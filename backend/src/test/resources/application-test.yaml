@@ -2,10 +2,6 @@ server:
   port: 0
 
 spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/adcca_test
-    username: adcca
-    password: adcca
   flyway:
     enabled: true
     schemas: public
@@ -14,11 +10,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: none
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          enabled: false
+  mail:
+    host: localhost
+    port: 1025
 
 zonky:
   test:

@@ -26,6 +26,7 @@ class SecurityConfiguration {
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/actuator/health/**").permitAll()
+                    .requestMatchers("/api/v1/health").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                     .requestMatchers("/api/v1/**").authenticated()
                     .anyRequest().denyAll()
