@@ -3,7 +3,7 @@ import "./SportPage.css";
 export function BirthdaysPage() {
 	return (
 		<div className="sport">
-			<section className="sport__hero">
+			<section className="sport__hero sport__hero--festas">
 				<div className="container">
 					<h1 className="sport__title">Festas de Aniversário</h1>
 					<p className="sport__tagline">Party in Company — celebrar a vida da melhor maneira</p>

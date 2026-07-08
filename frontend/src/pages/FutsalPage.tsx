@@ -4,7 +4,7 @@ import "./SportPage.css";
 export function FutsalPage() {
 	return (
 		<div className="sport">
-			<section className="sport__hero">
+			<section className="sport__hero sport__hero--futsal">
 				<div className="container">
 					<h1 className="sport__title">Futsal</h1>
 					<p className="sport__tagline">Dos Petizes aos Juniores — competição na AF Braga</p>

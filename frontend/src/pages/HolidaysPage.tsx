@@ -3,7 +3,7 @@ import "./SportPage.css";
 export function HolidaysPage() {
 	return (
 		<div className="sport">
-			<section className="sport__hero">
+			<section className="sport__hero sport__hero--ferias">
 				<div className="container">
 					<h1 className="sport__title">Férias Desportivas</h1>
 					<p className="sport__tagline">

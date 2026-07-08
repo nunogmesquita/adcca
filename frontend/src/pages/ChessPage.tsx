@@ -4,7 +4,7 @@ import "./SportPage.css";
 export function ChessPage() {
 	return (
 		<div className="sport">
-			<section className="sport__hero">
+			<section className="sport__hero sport__hero--xadrez">
 				<div className="container">
 					<h1 className="sport__title">Xadrez</h1>
 					<p className="sport__tagline">Iniciação e competição — do 1.º ao 12.º ano</p>

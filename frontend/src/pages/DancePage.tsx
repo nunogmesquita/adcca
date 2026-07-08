@@ -4,7 +4,7 @@ import "./SportPage.css";
 export function DancePage() {
 	return (
 		<div className="sport">
-			<section className="sport__hero">
+			<section className="sport__hero sport__hero--danca">
 				<div className="container">
 					<h1 className="sport__title">Dança Criativa</h1>
 					<p className="sport__tagline">Expressão livre do movimento criativo</p>

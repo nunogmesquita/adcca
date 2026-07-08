@@ -4,7 +4,7 @@ import "./SportPage.css";
 export function VolleyballPage() {
 	return (
 		<div className="sport">
-			<section className="sport__hero">
+			<section className="sport__hero sport__hero--voleibol">
 				<div className="container">
 					<h1 className="sport__title">Voleibol</h1>
 					<p className="sport__tagline">Federadas na Associação de Voleibol de Braga</p>

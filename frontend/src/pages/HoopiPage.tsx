@@ -4,7 +4,7 @@ import "./SportPage.css";
 export function HoopiPage() {
 	return (
 		<div className="sport">
-			<section className="sport__hero">
+			<section className="sport__hero sport__hero--hoopi">
 				<div className="container">
 					<h1 className="sport__title">Hoopi</h1>
 					<p className="sport__tagline">
