@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.gradle/
+build/
+target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# CDK
+cdk.out/
