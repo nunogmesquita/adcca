@@ -1,0 +1,354 @@
+/* Page header */
+.schedules__header {
+	background: var(--color-primary);
+	padding: 40px 0;
+	text-align: center;
+}
+
+.schedules__title {
+	font-family: var(--font-display);
+	font-size: 52px;
+	font-weight: 600;
+	color: var(--color-white);
+	margin-bottom: 6px;
+}
+
+.schedules__subtitle {
+	color: rgba(255, 255, 255, 0.85);
+	font-size: 15px;
+}
+
+/* Filters */
+.schedules__filters {
+	background: var(--color-bg-light);
+	border-bottom: 3px solid var(--color-secondary);
+	padding: 24px 0;
+	position: sticky;
+	top: 0;
+	z-index: 100;
+}
+
+.filters {
+	display: flex;
+	gap: 16px;
+	align-items: flex-end;
+	flex-wrap: wrap;
+}
+
+.filters__group {
+	flex: 1;
+	min-width: 160px;
+}
+
+.filters__group label {
+	display: block;
+	font-weight: 600;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+	color: var(--color-text);
+	margin-bottom: 6px;
+}
+
+.filters__group select {
+	width: 100%;
+	padding: 10px 36px 10px 14px;
+	border: 2px solid var(--color-border);
+	border-radius: 6px;
+	font-family: var(--font-body);
+	font-size: 14px;
+	background: var(--color-white);
+	color: #333;
+	cursor: pointer;
+	transition: border-color 0.2s;
+	appearance: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2354595F' d='M6 8.825L1.175 4 2.238 2.938 6 6.7l3.763-3.763L10.825 4z'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 12px center;
+}
+
+.filters__group select:focus {
+	outline: none;
+	border-color: var(--color-primary);
+}
+
+.filters__reset {
+	padding: 10px 20px;
+	background: var(--color-text);
+	color: var(--color-white);
+	border: none;
+	border-radius: 6px;
+	font-family: var(--font-body);
+	font-size: 14px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background 0.2s;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.filters__reset:hover {
+	background: #333;
+}
+
+/* CTA */
+.schedules__cta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	background: linear-gradient(135deg, var(--color-primary) 0%, #d4180f 100%);
+	color: var(--color-white);
+	padding: 16px 24px;
+	border-radius: 10px;
+	margin-top: 24px;
+	flex-wrap: wrap;
+}
+
+.schedules__cta span {
+	font-family: var(--font-heading);
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.schedules__cta-btn {
+	display: inline-block;
+	background: var(--color-secondary);
+	color: var(--color-white);
+	padding: 10px 24px;
+	border-radius: 6px;
+	font-weight: 600;
+	font-size: 14px;
+	transition: background 0.2s, transform 0.15s;
+}
+
+.schedules__cta-btn:hover {
+	background: #e07d2e;
+	transform: translateY(-1px);
+}
+
+/* Results */
+.schedules__results {
+	padding: 16px 0;
+	font-size: 14px;
+	color: var(--color-text-light);
+}
+
+.schedules__results strong {
+	color: var(--color-primary);
+}
+
+/* Section titles */
+.schedules__section-title {
+	font-family: var(--font-display);
+	font-size: 38px;
+	font-weight: 600;
+	color: var(--color-primary);
+	margin: 30px 0 16px;
+	padding-bottom: 8px;
+	border-bottom: 2px solid var(--color-secondary);
+}
+
+.schedules__section-title--hoopi {
+	color: var(--color-secondary);
+	border-bottom-color: var(--color-secondary);
+}
+
+/* Activity grid */
+.activity-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	gap: 16px;
+	margin-bottom: 30px;
+}
+
+.activity-grid__subtitle {
+	grid-column: 1 / -1;
+	font-family: var(--font-heading);
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--color-primary);
+	margin-top: 24px;
+	margin-bottom: 4px;
+	padding-left: 12px;
+	border-left: 3px solid var(--color-primary);
+}
+
+.activity-grid__subtitle--hoopi {
+	color: var(--color-secondary);
+	border-left-color: var(--color-secondary);
+}
+
+/* Activity card */
+.activity-card {
+	background: var(--color-white);
+	border: 1px solid var(--color-border);
+	border-radius: 10px;
+	padding: 20px;
+	border-left: 4px solid var(--color-primary);
+	display: flex;
+	flex-direction: column;
+	cursor: pointer;
+	text-decoration: none;
+	color: inherit;
+	transition: box-shadow 0.2s, transform 0.15s;
+}
+
+.activity-card:hover {
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+	transform: translateY(-2px);
+}
+
+.activity-card--hoopi {
+	border-left-color: var(--color-secondary);
+}
+
+.activity-card__sport {
+	font-weight: 700;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.8px;
+	color: var(--color-secondary);
+	margin-bottom: 4px;
+}
+
+.activity-card__level {
+	font-family: var(--font-heading);
+	font-size: 18px;
+	font-weight: 600;
+	color: #333;
+	margin-bottom: 10px;
+}
+
+.activity-card__details {
+	font-size: 13px;
+	line-height: 1.8;
+	flex: 1;
+}
+
+.activity-card__row {
+	display: flex;
+	gap: 8px;
+}
+
+.activity-card__label {
+	font-weight: 600;
+	color: var(--color-text);
+	min-width: 90px;
+	flex-shrink: 0;
+}
+
+.activity-card__value {
+	color: #666;
+}
+
+.activity-card__note {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin-top: 10px;
+	padding: 8px 12px;
+	background: #fff3e0;
+	border: 1px solid var(--color-secondary);
+	border-radius: 6px;
+	font-size: 12px;
+	line-height: 1.5;
+	color: #7a4100;
+}
+
+.activity-card__note::before {
+	content: "\26A0\FE0F";
+	flex-shrink: 0;
+}
+
+.activity-card__price {
+	display: inline-block;
+	margin-top: 14px;
+	background: var(--color-primary);
+	color: var(--color-white);
+	padding: 4px 12px;
+	border-radius: 20px;
+	font-size: 13px;
+	font-weight: 600;
+	align-self: center;
+}
+
+.activity-card--hoopi .activity-card__price {
+	background: var(--color-secondary);
+}
+
+/* Notes */
+.schedules__notes {
+	background: var(--color-bg-light);
+	border-radius: 10px;
+	padding: 24px;
+	margin: 30px 0;
+}
+
+.schedules__notes h3 {
+	font-family: var(--font-display);
+	font-size: 30px;
+	color: var(--color-primary);
+	margin-bottom: 12px;
+}
+
+.schedules__notes ul {
+	list-style: none;
+	padding: 0;
+}
+
+.schedules__notes li {
+	font-size: 13px;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--color-border);
+	color: #555;
+}
+
+.schedules__notes li:last-child {
+	border-bottom: none;
+}
+
+.schedules__notes li strong {
+	color: #333;
+}
+
+/* Empty state */
+.schedules__empty {
+	text-align: center;
+	padding: 60px 20px;
+	color: #999;
+	font-size: 16px;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+	.schedules__title {
+		font-size: 38px;
+	}
+
+	.filters {
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.filters__group {
+		min-width: 100%;
+	}
+
+	.filters__reset {
+		width: 100%;
+	}
+
+	.activity-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.schedules__section-title {
+		font-size: 30px;
+	}
+
+	.schedules__cta {
+		flex-direction: column;
+		text-align: center;
+	}
+}

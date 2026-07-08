@@ -1,0 +1,228 @@
+/* Hero */
+.home__hero {
+	background: linear-gradient(135deg, var(--color-primary) 0%, #8b0000 100%);
+	padding: 80px 0;
+	text-align: center;
+}
+
+.home__hero-title {
+	font-family: var(--font-display);
+	font-size: 80px;
+	color: var(--color-white);
+	margin-bottom: 8px;
+}
+
+.home__hero-tagline {
+	font-family: var(--font-heading);
+	font-size: 18px;
+	color: rgba(255, 255, 255, 0.9);
+	margin-bottom: 16px;
+}
+
+.home__hero-description {
+	font-size: 16px;
+	color: rgba(255, 255, 255, 0.75);
+	max-width: 500px;
+	margin: 0 auto 32px;
+}
+
+.home__hero-actions {
+	display: flex;
+	gap: 12px;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+
+/* Buttons */
+.btn {
+	display: inline-block;
+	padding: 12px 28px;
+	border-radius: 8px;
+	font-family: var(--font-body);
+	font-size: 15px;
+	font-weight: 600;
+	text-decoration: none;
+	transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+	cursor: pointer;
+	border: none;
+}
+
+.btn:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn--primary {
+	background: var(--color-secondary);
+	color: var(--color-white);
+}
+
+.btn--primary:hover {
+	background: #e07d2e;
+}
+
+.btn--secondary {
+	background: rgba(255, 255, 255, 0.15);
+	color: var(--color-white);
+	border: 2px solid rgba(255, 255, 255, 0.4);
+}
+
+.btn--secondary:hover {
+	background: rgba(255, 255, 255, 0.25);
+}
+
+.btn--outline {
+	background: transparent;
+	color: var(--color-primary);
+	border: 2px solid var(--color-primary);
+}
+
+.btn--outline:hover {
+	background: var(--color-primary);
+	color: var(--color-white);
+}
+
+/* Stats */
+.home__stats {
+	padding: 48px 0;
+	background: var(--color-bg-light);
+}
+
+.home__stats-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 24px;
+	text-align: center;
+}
+
+.home__stat-number {
+	display: block;
+	font-family: var(--font-body);
+	font-size: 42px;
+	font-weight: 700;
+	color: var(--color-secondary);
+}
+
+.home__stat-label {
+	display: block;
+	font-family: var(--font-heading);
+	font-size: 14px;
+	color: var(--color-text);
+	margin-top: 4px;
+}
+
+/* Activities */
+.home__activities {
+	padding: 60px 0;
+}
+
+.home__section-title {
+	font-family: var(--font-display);
+	font-size: 44px;
+	color: var(--color-primary);
+	text-align: center;
+	margin-bottom: 32px;
+}
+
+.home__activities-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 20px;
+}
+
+.home__activity-card {
+	background: var(--color-white);
+	border: 1px solid var(--color-border);
+	border-radius: 12px;
+	padding: 28px 24px;
+	text-align: center;
+	transition: box-shadow 0.2s, transform 0.15s, border-color 0.2s;
+	text-decoration: none;
+	color: inherit;
+}
+
+.home__activity-card:hover {
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+	transform: translateY(-3px);
+	border-color: var(--color-secondary);
+}
+
+.home__activity-icon {
+	font-size: 36px;
+	margin-bottom: 12px;
+}
+
+.home__activity-card h3 {
+	font-family: var(--font-heading);
+	font-size: 18px;
+	font-weight: 600;
+	color: #333;
+	margin-bottom: 8px;
+}
+
+.home__activity-card p {
+	font-size: 13px;
+	color: var(--color-text-light);
+	line-height: 1.5;
+}
+
+/* CTA */
+.home__cta {
+	padding: 60px 0;
+}
+
+.home__cta-box {
+	background: var(--color-bg-light);
+	border-radius: 16px;
+	padding: 48px;
+	text-align: center;
+	border: 1px solid var(--color-border);
+}
+
+.home__cta-box h2 {
+	font-family: var(--font-display);
+	font-size: 40px;
+	color: var(--color-primary);
+	margin-bottom: 12px;
+}
+
+.home__cta-box p {
+	font-size: 15px;
+	color: var(--color-text-light);
+	margin-bottom: 24px;
+}
+
+.home__cta-actions {
+	display: flex;
+	gap: 12px;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+	.home__hero {
+		padding: 50px 0;
+	}
+
+	.home__hero-title {
+		font-size: 56px;
+	}
+
+	.home__stats-grid {
+		grid-template-columns: 1fr;
+		gap: 20px;
+	}
+
+	.home__activities-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.home__cta-box {
+		padding: 32px 20px;
+	}
+
+	.home__cta-box h2 {
+		font-size: 32px;
+	}
+}
