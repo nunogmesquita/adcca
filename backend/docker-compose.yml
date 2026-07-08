@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: adcca-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: adcca
+      POSTGRES_USER: adcca
+      POSTGRES_PASSWORD: adcca
+    volumes:
+      - adcca-pgdata:/var/lib/postgresql/data
+
+volumes:
+  adcca-pgdata:

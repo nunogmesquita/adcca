@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+spring:
+  flyway:
+    baseline-on-migrate: false
+    schemas: public
+    locations: classpath:db/migration
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://127.0.0.1:5432/adcca
+    username: adcca
+    password: adcca
+  mail:
+    host: localhost
+    port: 1025
+
+logging:
+  level:
+    pt.adcca: DEBUG
+    org.springframework.security: DEBUG
