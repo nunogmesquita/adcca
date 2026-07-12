@@ -16,18 +16,16 @@ export function HoopiPage() {
 				<div className="container">
 					<div className="mx-auto max-w-3xl space-y-3">
 						<p className="text-sm leading-relaxed text-text">
-							O Programa de Desenvolvimento Integral (Hoopi), constitui-se como uma
-							parte fundamental da Associação Desportiva do Colégio das Caldinhas
-							(ADCCA), integrado no Projeto Educativo do Colégio das Caldinhas.
-							Procura potenciar aprendizagens e fomentar valores que complementem as
-							vivências curriculares.
+							O Programa de Desenvolvimento Integral (Hoopi), constitui-se como uma parte
+							fundamental da Associação Desportiva do Colégio das Caldinhas (ADCCA), integrado no
+							Projeto Educativo do Colégio das Caldinhas. Procura potenciar aprendizagens e fomentar
+							valores que complementem as vivências curriculares.
 						</p>
 						<p className="text-sm leading-relaxed text-text">
-							Destinam-se a crianças com idades compreendidas entre os 6 e os 12
-							anos, sejam elas alunos do 1.º e 2.º CEB do INA ou escolas da
-							comunidade envolvente. Têm inscrição obrigatória com uma fidelização
-							mínima de um período escolar e desenvolvem-se às quartas-feiras à
-							tarde, entre as 15h e as 17h.
+							Destinam-se a crianças com idades compreendidas entre os 6 e os 12 anos, sejam elas
+							alunos do 1.º e 2.º CEB do INA ou escolas da comunidade envolvente. Têm inscrição
+							obrigatória com uma fidelização mínima de um período escolar e desenvolvem-se às
+							quartas-feiras à tarde, entre as 15h e as 17h.
 						</p>
 						<p className="text-sm leading-relaxed text-text">
 							Atualmente, fazem parte da oferta formativa as seguintes atividades:

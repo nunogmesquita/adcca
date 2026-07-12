@@ -157,13 +157,19 @@ function StepIndicator({ current }: { current: Step }) {
 		<div className="mb-8 flex items-center justify-between">
 			{steps.map((s, i) => (
 				<div key={s.key} className="flex items-center">
-					<div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${i <= currentIdx ? "bg-primary text-white" : "bg-border text-text-light"}`}>
+					<div
+						className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${i <= currentIdx ? "bg-primary text-white" : "bg-border text-text-light"}`}
+					>
 						{i + 1}
 					</div>
-					<span className={`ml-2 hidden text-xs font-medium sm:inline ${i <= currentIdx ? "text-primary" : "text-text-light"}`}>
+					<span
+						className={`ml-2 hidden text-xs font-medium sm:inline ${i <= currentIdx ? "text-primary" : "text-text-light"}`}
+					>
 						{s.label}
 					</span>
-					{i < steps.length - 1 && <div className={`mx-3 h-0.5 w-6 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />}
+					{i < steps.length - 1 && (
+						<div className={`mx-3 h-0.5 w-6 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />
+					)}
 				</div>
 			))}
 		</div>
@@ -174,7 +180,9 @@ function StepType({ onSelect }: { onSelect: () => void }) {
 	return (
 		<div className="space-y-4">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">Tipo de inscrição</h2>
-			<p className="text-sm text-text-light">Selecione o tipo de inscrição que pretende realizar.</p>
+			<p className="text-sm text-text-light">
+				Selecione o tipo de inscrição que pretende realizar.
+			</p>
 
 			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<button
@@ -197,11 +205,24 @@ function StepType({ onSelect }: { onSelect: () => void }) {
 	);
 }
 
-function StepAthlete({ name, setName, birthYear, setBirthYear, schoolYear, setSchoolYear, onBack, onNext }: {
-	name: string; setName: (v: string) => void;
-	birthYear: string; setBirthYear: (v: string) => void;
-	schoolYear: string; setSchoolYear: (v: string) => void;
-	onBack: () => void; onNext: () => void;
+function StepAthlete({
+	name,
+	setName,
+	birthYear,
+	setBirthYear,
+	schoolYear,
+	setSchoolYear,
+	onBack,
+	onNext,
+}: {
+	name: string;
+	setName: (v: string) => void;
+	birthYear: string;
+	setBirthYear: (v: string) => void;
+	schoolYear: string;
+	setSchoolYear: (v: string) => void;
+	onBack: () => void;
+	onNext: () => void;
 }) {
 	const currentYear = new Date().getFullYear();
 	const years = Array.from({ length: 20 }, (_, i) => currentYear - 3 - i);
@@ -214,18 +235,40 @@ function StepAthlete({ name, setName, birthYear, setBirthYear, schoolYear, setSc
 
 			<div className="space-y-4">
 				<FormField label="Nome completo do atleta" required>
-					<input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome completo" className="form-input" />
+					<input
+						type="text"
+						value={name}
+						onChange={(e) => setName(e.target.value)}
+						placeholder="Nome completo"
+						className="form-input"
+					/>
 				</FormField>
 				<FormField label="Ano de nascimento" required>
-					<select value={birthYear} onChange={(e) => setBirthYear(e.target.value)} className="form-input">
+					<select
+						value={birthYear}
+						onChange={(e) => setBirthYear(e.target.value)}
+						className="form-input"
+					>
 						<option value="">Selecionar...</option>
-						{years.map((y) => <option key={y} value={y}>{y}</option>)}
+						{years.map((y) => (
+							<option key={y} value={y}>
+								{y}
+							</option>
+						))}
 					</select>
 				</FormField>
 				<FormField label="Ano escolar (próximo ano letivo)" required>
-					<select value={schoolYear} onChange={(e) => setSchoolYear(e.target.value)} className="form-input">
+					<select
+						value={schoolYear}
+						onChange={(e) => setSchoolYear(e.target.value)}
+						className="form-input"
+					>
 						<option value="">Selecionar...</option>
-						{SCHOOL_YEARS.map((sy) => <option key={sy.key} value={sy.key}>{sy.label}</option>)}
+						{SCHOOL_YEARS.map((sy) => (
+							<option key={sy.key} value={sy.key}>
+								{sy.label}
+							</option>
+						))}
 					</select>
 				</FormField>
 			</div>
@@ -235,11 +278,24 @@ function StepAthlete({ name, setName, birthYear, setBirthYear, schoolYear, setSc
 	);
 }
 
-function StepActivities({ activities, loading, birthYear, schoolYear, selectedIds, setSelectedIds, onBack, onNext }: {
-	activities: ActivityResponse[]; loading: boolean;
-	birthYear: string; schoolYear: string;
-	selectedIds: string[]; setSelectedIds: (v: string[]) => void;
-	onBack: () => void; onNext: () => void;
+function StepActivities({
+	activities,
+	loading,
+	birthYear,
+	schoolYear,
+	selectedIds,
+	setSelectedIds,
+	onBack,
+	onNext,
+}: {
+	activities: ActivityResponse[];
+	loading: boolean;
+	birthYear: string;
+	schoolYear: string;
+	selectedIds: string[];
+	setSelectedIds: (v: string[]) => void;
+	onBack: () => void;
+	onNext: () => void;
 }) {
 	const available = useMemo(() => {
 		return activities.filter((a) => {
@@ -255,12 +311,18 @@ function StepActivities({ activities, loading, birthYear, schoolYear, selectedId
 		const warnings: string[] = [];
 		for (let i = 0; i < selected.length; i++) {
 			for (let j = i + 1; j < selected.length; j++) {
-				const a = selected[i]!;
-				const b = selected[j]!;
+				const a = selected[i];
+				const b = selected[j];
+				if (!a || !b) continue;
 				for (const slotA of a.schedule) {
 					for (const slotB of b.schedule) {
-						if (slotA.weekdayKey === slotB.weekdayKey && timesOverlap(slotA.startTime, slotA.endTime, slotB.startTime, slotB.endTime)) {
-							warnings.push(`"${a.sport} - ${a.level}" e "${b.sport} - ${b.level}" têm horários sobrepostos (${slotA.weekday}).`);
+						if (
+							slotA.weekdayKey === slotB.weekdayKey &&
+							timesOverlap(slotA.startTime, slotA.endTime, slotB.startTime, slotB.endTime)
+						) {
+							warnings.push(
+								`"${a.sport} - ${a.level}" e "${b.sport} - ${b.level}" têm horários sobrepostos (${slotA.weekday}).`,
+							);
 						}
 					}
 				}
@@ -270,7 +332,9 @@ function StepActivities({ activities, loading, birthYear, schoolYear, selectedId
 	}, [available, selectedIds]);
 
 	function toggleActivity(id: string) {
-		setSelectedIds(selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
+		setSelectedIds(
+			selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id],
+		);
 	}
 
 	if (loading) return <div className="py-10 text-center text-text-light">A carregar...</div>;
@@ -279,14 +343,19 @@ function StepActivities({ activities, loading, birthYear, schoolYear, selectedId
 		<div className="space-y-5">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">Atividades disponíveis</h2>
 			<p className="text-sm text-text-light">
-				Selecione as atividades em que pretende inscrever o atleta. Mostrando {available.length} atividade(s) compatíveis.
+				Selecione as atividades em que pretende inscrever o atleta. Mostrando {available.length}{" "}
+				atividade(s) compatíveis.
 			</p>
 
 			{conflicts.length > 0 && (
 				<div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
-					<div className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800">⚠️ Conflito de horários</div>
+					<div className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800">
+						⚠️ Conflito de horários
+					</div>
 					<ul className="space-y-1 text-xs text-amber-700">
-						{conflicts.map((c) => <li key={c}>{c}</li>)}
+						{conflicts.map((c) => (
+							<li key={c}>{c}</li>
+						))}
 					</ul>
 				</div>
 			)}
@@ -294,7 +363,9 @@ function StepActivities({ activities, loading, birthYear, schoolYear, selectedId
 			<div className="space-y-3">
 				{available.map((activity) => {
 					const isSelected = selectedIds.includes(activity.id);
-					const scheduleText = activity.schedule.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`).join(" | ");
+					const scheduleText = activity.schedule
+						.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`)
+						.join(" | ");
 					return (
 						<button
 							key={activity.id}
@@ -305,13 +376,21 @@ function StepActivities({ activities, loading, birthYear, schoolYear, selectedId
 							<div className="flex items-center justify-between">
 								<div>
 									<div className="text-[10px] font-bold uppercase tracking-wider text-secondary">
-										{activity.programKey === "HOOPI" ? `Projeto Hoopi - ${activity.sport}` : activity.sport}
+										{activity.programKey === "HOOPI"
+											? `Projeto Hoopi - ${activity.sport}`
+											: activity.sport}
 									</div>
-									<div className="font-heading text-base font-semibold text-gray-800">{activity.level}</div>
+									<div className="font-heading text-base font-semibold text-gray-800">
+										{activity.level}
+									</div>
 									<div className="mt-1 text-xs text-text-light">{scheduleText}</div>
-									<div className="mt-0.5 text-xs text-text-light">{activity.location} · {activity.price}</div>
+									<div className="mt-0.5 text-xs text-text-light">
+										{activity.location} · {activity.price}
+									</div>
 								</div>
-								<div className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${isSelected ? "border-primary bg-primary text-white" : "border-border"}`}>
+								<div
+									className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${isSelected ? "border-primary bg-primary text-white" : "border-border"}`}
+								>
 									{isSelected && <span className="text-xs">✓</span>}
 								</div>
 							</div>
@@ -331,11 +410,24 @@ function StepActivities({ activities, loading, birthYear, schoolYear, selectedId
 	);
 }
 
-function StepExtra({ hasSibling, setHasSibling, siblingName, setSiblingName, isCoachChild, setIsCoachChild, onBack, onNext }: {
-	hasSibling: boolean | null; setHasSibling: (v: boolean) => void;
-	siblingName: string; setSiblingName: (v: string) => void;
-	isCoachChild: boolean | null; setIsCoachChild: (v: boolean) => void;
-	onBack: () => void; onNext: () => void;
+function StepExtra({
+	hasSibling,
+	setHasSibling,
+	siblingName,
+	setSiblingName,
+	isCoachChild,
+	setIsCoachChild,
+	onBack,
+	onNext,
+}: {
+	hasSibling: boolean | null;
+	setHasSibling: (v: boolean) => void;
+	siblingName: string;
+	setSiblingName: (v: string) => void;
+	isCoachChild: boolean | null;
+	setIsCoachChild: (v: boolean) => void;
+	onBack: () => void;
+	onNext: () => void;
 }) {
 	const canProceed = hasSibling !== null && isCoachChild !== null;
 
@@ -345,22 +437,40 @@ function StepExtra({ hasSibling, setHasSibling, siblingName, setSiblingName, isC
 
 			<div className="space-y-6">
 				<div>
-					<p className="mb-2 text-sm font-medium text-gray-800">O atleta tem irmão(ã) inscrito(a) ou a inscrever na ADCCA?</p>
+					<p className="mb-2 text-sm font-medium text-gray-800">
+						O atleta tem irmão(ã) inscrito(a) ou a inscrever na ADCCA?
+					</p>
 					<p className="mb-3 text-xs text-text-light">Desconto de 20% aplicável para irmãos.</p>
 					<div className="flex gap-3">
-						<ToggleButton selected={hasSibling === true} onClick={() => setHasSibling(true)}>Sim</ToggleButton>
-						<ToggleButton selected={hasSibling === false} onClick={() => setHasSibling(false)}>Não</ToggleButton>
+						<ToggleButton selected={hasSibling === true} onClick={() => setHasSibling(true)}>
+							Sim
+						</ToggleButton>
+						<ToggleButton selected={hasSibling === false} onClick={() => setHasSibling(false)}>
+							Não
+						</ToggleButton>
 					</div>
 					{hasSibling && (
-						<input type="text" value={siblingName} onChange={(e) => setSiblingName(e.target.value)} placeholder="Nome do(a) irmão(ã)" className="form-input mt-3" />
+						<input
+							type="text"
+							value={siblingName}
+							onChange={(e) => setSiblingName(e.target.value)}
+							placeholder="Nome do(a) irmão(ã)"
+							className="form-input mt-3"
+						/>
 					)}
 				</div>
 
 				<div>
-					<p className="mb-2 text-sm font-medium text-gray-800">O atleta é filho(a) de um treinador da ADCCA?</p>
+					<p className="mb-2 text-sm font-medium text-gray-800">
+						O atleta é filho(a) de um treinador da ADCCA?
+					</p>
 					<div className="flex gap-3">
-						<ToggleButton selected={isCoachChild === true} onClick={() => setIsCoachChild(true)}>Sim</ToggleButton>
-						<ToggleButton selected={isCoachChild === false} onClick={() => setIsCoachChild(false)}>Não</ToggleButton>
+						<ToggleButton selected={isCoachChild === true} onClick={() => setIsCoachChild(true)}>
+							Sim
+						</ToggleButton>
+						<ToggleButton selected={isCoachChild === false} onClick={() => setIsCoachChild(false)}>
+							Não
+						</ToggleButton>
 					</div>
 				</div>
 			</div>
@@ -370,32 +480,74 @@ function StepExtra({ hasSibling, setHasSibling, siblingName, setSiblingName, isC
 	);
 }
 
-function StepParent({ name, setName, email, setEmail, phone, setPhone, nif, setNif, onBack, onNext }: {
-	name: string; setName: (v: string) => void;
-	email: string; setEmail: (v: string) => void;
-	phone: string; setPhone: (v: string) => void;
-	nif: string; setNif: (v: string) => void;
-	onBack: () => void; onNext: () => void;
+function StepParent({
+	name,
+	setName,
+	email,
+	setEmail,
+	phone,
+	setPhone,
+	nif,
+	setNif,
+	onBack,
+	onNext,
+}: {
+	name: string;
+	setName: (v: string) => void;
+	email: string;
+	setEmail: (v: string) => void;
+	phone: string;
+	setPhone: (v: string) => void;
+	nif: string;
+	setNif: (v: string) => void;
+	onBack: () => void;
+	onNext: () => void;
 }) {
 	const canProceed = name.trim() && email.trim() && phone.trim();
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">Dados do encarregado de educação</h2>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				Dados do encarregado de educação
+			</h2>
 			<p className="text-sm text-text-light">Informação do responsável pela inscrição.</p>
 
 			<div className="space-y-4">
 				<FormField label="Nome completo" required>
-					<input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome completo" className="form-input" />
+					<input
+						type="text"
+						value={name}
+						onChange={(e) => setName(e.target.value)}
+						placeholder="Nome completo"
+						className="form-input"
+					/>
 				</FormField>
 				<FormField label="Email" required>
-					<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@exemplo.pt" className="form-input" />
+					<input
+						type="email"
+						value={email}
+						onChange={(e) => setEmail(e.target.value)}
+						placeholder="email@exemplo.pt"
+						className="form-input"
+					/>
 				</FormField>
 				<FormField label="Telefone" required>
-					<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+351 912 345 678" className="form-input" />
+					<input
+						type="tel"
+						value={phone}
+						onChange={(e) => setPhone(e.target.value)}
+						placeholder="+351 912 345 678"
+						className="form-input"
+					/>
 				</FormField>
 				<FormField label="NIF (opcional)">
-					<input type="text" value={nif} onChange={(e) => setNif(e.target.value)} placeholder="123456789" className="form-input" />
+					<input
+						type="text"
+						value={nif}
+						onChange={(e) => setNif(e.target.value)}
+						placeholder="123456789"
+						className="form-input"
+					/>
 				</FormField>
 			</div>
 
@@ -404,11 +556,33 @@ function StepParent({ name, setName, email, setEmail, phone, setPhone, nif, setN
 	);
 }
 
-function StepSummary({ athleteName, birthYear, schoolYear, selectedIds, activities, hasSibling, siblingName, isCoachChild, parentName, parentEmail, parentPhone, parentNif, onBack }: {
-	athleteName: string; birthYear: string; schoolYear: string;
-	selectedIds: string[]; activities: ActivityResponse[];
-	hasSibling: boolean | null; siblingName: string; isCoachChild: boolean | null;
-	parentName: string; parentEmail: string; parentPhone: string; parentNif: string;
+function StepSummary({
+	athleteName,
+	birthYear,
+	schoolYear,
+	selectedIds,
+	activities,
+	hasSibling,
+	siblingName,
+	isCoachChild,
+	parentName,
+	parentEmail,
+	parentPhone,
+	parentNif,
+	onBack,
+}: {
+	athleteName: string;
+	birthYear: string;
+	schoolYear: string;
+	selectedIds: string[];
+	activities: ActivityResponse[];
+	hasSibling: boolean | null;
+	siblingName: string;
+	isCoachChild: boolean | null;
+	parentName: string;
+	parentEmail: string;
+	parentPhone: string;
+	parentNif: string;
 	onBack: () => void;
 }) {
 	const selectedActivities = activities.filter((a) => selectedIds.includes(a.id));
@@ -435,7 +609,10 @@ function StepSummary({ athleteName, birthYear, schoolYear, selectedIds, activiti
 				</SummarySection>
 
 				<SummarySection title="Informações adicionais">
-					<SummaryRow label="Irmão na ADCCA" value={hasSibling ? `Sim — ${siblingName || "(não indicado)"}` : "Não"} />
+					<SummaryRow
+						label="Irmão na ADCCA"
+						value={hasSibling ? `Sim — ${siblingName || "(não indicado)"}` : "Não"}
+					/>
 					<SummaryRow label="Filho(a) de treinador" value={isCoachChild ? "Sim" : "Não"} />
 				</SummarySection>
 
@@ -448,12 +625,18 @@ function StepSummary({ athleteName, birthYear, schoolYear, selectedIds, activiti
 			</div>
 
 			<div className="flex items-center justify-between pt-4">
-				<button type="button" onClick={onBack} className="text-sm font-medium text-text-light hover:text-text">
+				<button
+					type="button"
+					onClick={onBack}
+					className="text-sm font-medium text-text-light hover:text-text"
+				>
 					← Voltar
 				</button>
 				<button
 					type="button"
-					onClick={() => alert("Inscrição submetida com sucesso! (integração com backend em breve)")}
+					onClick={() =>
+						alert("Inscrição submetida com sucesso! (integração com backend em breve)")
+					}
 					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg"
 				>
 					Submeter inscrição
@@ -465,21 +648,41 @@ function StepSummary({ athleteName, birthYear, schoolYear, selectedIds, activiti
 
 // --- Utility Components ---
 
-function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+function FormField({
+	label,
+	required,
+	children,
+}: {
+	label: string;
+	required?: boolean;
+	children: React.ReactNode;
+}) {
 	return (
 		<div>
-			<label className="mb-1 block text-sm font-medium text-gray-800">
+			<span className="mb-1 block text-sm font-medium text-gray-800">
 				{label} {required && <span className="text-primary">*</span>}
-			</label>
+			</span>
 			{children}
 		</div>
 	);
 }
 
-function NavButtons({ onBack, onNext, canProceed }: { onBack: () => void; onNext: () => void; canProceed: boolean }) {
+function NavButtons({
+	onBack,
+	onNext,
+	canProceed,
+}: {
+	onBack: () => void;
+	onNext: () => void;
+	canProceed: boolean;
+}) {
 	return (
 		<div className="flex items-center justify-between pt-6">
-			<button type="button" onClick={onBack} className="text-sm font-medium text-text-light hover:text-text">
+			<button
+				type="button"
+				onClick={onBack}
+				className="text-sm font-medium text-text-light hover:text-text"
+			>
 				← Voltar
 			</button>
 			<button
@@ -494,7 +697,15 @@ function NavButtons({ onBack, onNext, canProceed }: { onBack: () => void; onNext
 	);
 }
 
-function ToggleButton({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+function ToggleButton({
+	selected,
+	onClick,
+	children,
+}: {
+	selected: boolean;
+	onClick: () => void;
+	children: React.ReactNode;
+}) {
 	return (
 		<button
 			type="button"

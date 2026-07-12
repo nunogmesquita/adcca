@@ -13,6 +13,7 @@ export function Header() {
 
 				{/* Mobile toggle */}
 				<button
+					type="button"
 					className="flex flex-col gap-1 p-2 md:hidden"
 					onClick={() => setMenuOpen(!menuOpen)}
 					aria-label="Abrir menu"
@@ -40,10 +41,18 @@ export function Header() {
 					</Dropdown>
 
 					<Dropdown label="Outras atividades">
-						<NavItem to="/ferias-desportivas" label="Férias desportivas" onClick={() => setMenuOpen(false)} />
+						<NavItem
+							to="/ferias-desportivas"
+							label="Férias desportivas"
+							onClick={() => setMenuOpen(false)}
+						/>
 						<NavItem to="/hoopi" label="Hoopi" onClick={() => setMenuOpen(false)} />
 						<NavItem to="/prolongamento" label="Prolongamento" onClick={() => setMenuOpen(false)} />
-						<NavItem to="/festas-de-aniversario" label="Festas de aniversário" onClick={() => setMenuOpen(false)} />
+						<NavItem
+							to="/festas-de-aniversario"
+							label="Festas de aniversário"
+							onClick={() => setMenuOpen(false)}
+						/>
 					</Dropdown>
 
 					<NavItem to="/horarios" label="Horários" onClick={() => setMenuOpen(false)} />

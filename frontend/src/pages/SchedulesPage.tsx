@@ -3,9 +3,24 @@ import type { ActivityResponse } from "../api/client";
 import { useActivities } from "../hooks/useActivities";
 
 const SCHOOL_YEAR_ORDER = [
-	"VERDINHOS", "VERDES", "LARANJAS", "AMARELOS", "AZUIS", "VERMELHOS",
-	"ANO_1", "ANO_2", "ANO_3", "ANO_4", "ANO_5", "ANO_6",
-	"ANO_7", "ANO_8", "ANO_9", "ANO_10", "ANO_11", "ANO_12",
+	"VERDINHOS",
+	"VERDES",
+	"LARANJAS",
+	"AMARELOS",
+	"AZUIS",
+	"VERMELHOS",
+	"ANO_1",
+	"ANO_2",
+	"ANO_3",
+	"ANO_4",
+	"ANO_5",
+	"ANO_6",
+	"ANO_7",
+	"ANO_8",
+	"ANO_9",
+	"ANO_10",
+	"ANO_11",
+	"ANO_12",
 ];
 
 export function SchedulesPage() {
@@ -47,9 +62,7 @@ export function SchedulesPage() {
 	}
 
 	if (loading) {
-		return (
-			<div className="py-20 text-center text-text-light">A carregar atividades...</div>
-		);
+		return <div className="py-20 text-center text-text-light">A carregar atividades...</div>;
 	}
 
 	return (
@@ -69,18 +82,30 @@ export function SchedulesPage() {
 				<div className="container flex flex-wrap items-end gap-4">
 					<FilterSelect label="Ano de Nascimento" value={birthYear} onChange={setBirthYear}>
 						<option value="">Todos</option>
-						{allBirthYears.map((y) => <option key={y} value={y}>{y}</option>)}
+						{allBirthYears.map((y) => (
+							<option key={y} value={y}>
+								{y}
+							</option>
+						))}
 					</FilterSelect>
 					<FilterSelect label="Ano Escolar" value={schoolYear} onChange={setSchoolYear}>
 						<option value="">Todos</option>
 						{allSchoolYears.map((y) => {
 							const display = activities.flatMap((a) => a.schoolYears).find((sy) => sy.key === y);
-							return <option key={y} value={y}>{display?.displayName ?? y}</option>;
+							return (
+								<option key={y} value={y}>
+									{display?.displayName ?? y}
+								</option>
+							);
 						})}
 					</FilterSelect>
 					<FilterSelect label="Modalidade" value={sport} onChange={setSport}>
 						<option value="">Todas</option>
-						{allSports.map((s) => <option key={s} value={s}>{s}</option>)}
+						{allSports.map((s) => (
+							<option key={s} value={s}>
+								{s}
+							</option>
+						))}
 					</FilterSelect>
 					<button
 						type="button"
@@ -107,9 +132,15 @@ export function SchedulesPage() {
 
 				<p className="py-4 text-sm text-text-light">
 					{hasFilters ? (
-						<>A mostrar <strong className="text-primary">{filtered.length}</strong> atividade(s) compatível(eis).</>
+						<>
+							A mostrar <strong className="text-primary">{filtered.length}</strong> atividade(s)
+							compatível(eis).
+						</>
 					) : (
-						<>A mostrar <strong className="text-primary">todas as {filtered.length}</strong> atividades disponíveis.</>
+						<>
+							A mostrar <strong className="text-primary">todas as {filtered.length}</strong>{" "}
+							atividades disponíveis.
+						</>
 					)}
 				</p>
 
@@ -130,10 +161,22 @@ export function SchedulesPage() {
 				<div className="my-8 rounded-xl bg-bg-light p-6">
 					<h3 className="mb-3 font-display text-3xl text-primary">Informações Importantes</h3>
 					<ul className="space-y-2 text-xs text-text">
-						<li className="border-b border-border pb-2"><strong>Desconto de 20%</strong> para irmãos e/ou atletas que frequentem mais do que uma modalidade.</li>
-						<li className="border-b border-border pb-2"><strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 EUR/ano — inclui exame médico e seguro desportivo.</li>
-						<li className="border-b border-border pb-2"><strong>Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi):</strong> 20 EUR/ano — inclui seguro desportivo.</li>
-						<li><strong>Adapt. Meio Aquático — Bebés:</strong> Obrigatória a presença de um adulto na piscina.</li>
+						<li className="border-b border-border pb-2">
+							<strong>Desconto de 20%</strong> para irmãos e/ou atletas que frequentem mais do que
+							uma modalidade.
+						</li>
+						<li className="border-b border-border pb-2">
+							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 EUR/ano — inclui exame
+							médico e seguro desportivo.
+						</li>
+						<li className="border-b border-border pb-2">
+							<strong>Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi):</strong> 20
+							EUR/ano — inclui seguro desportivo.
+						</li>
+						<li>
+							<strong>Adapt. Meio Aquático — Bebés:</strong> Obrigatória a presença de um adulto na
+							piscina.
+						</li>
 					</ul>
 				</div>
 			</div>
@@ -142,11 +185,21 @@ export function SchedulesPage() {
 }
 
 function FilterSelect({
-	label, value, onChange, children,
-}: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
+	label,
+	value,
+	onChange,
+	children,
+}: {
+	label: string;
+	value: string;
+	onChange: (v: string) => void;
+	children: React.ReactNode;
+}) {
 	return (
-		<div className="min-w-[160px] flex-1">
-			<label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text">{label}</label>
+		<label className="min-w-[160px] flex-1">
+			<span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text">
+				{label}
+			</span>
 			<select
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
@@ -154,23 +207,33 @@ function FilterSelect({
 			>
 				{children}
 			</select>
-		</div>
+		</label>
 	);
 }
 
-function ActivityGrid({ activities, variant }: { activities: ActivityResponse[]; variant: "regular" | "hoopi" }) {
+function ActivityGrid({
+	activities,
+	variant,
+}: {
+	activities: ActivityResponse[];
+	variant: "regular" | "hoopi";
+}) {
 	let currentSport = "";
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			{activities.map((activity) => {
 				const showSubtitle = activity.sport !== currentSport;
 				if (showSubtitle) currentSport = activity.sport;
-				const subtitleColor = variant === "hoopi" ? "text-secondary border-secondary" : "text-primary border-primary";
+				const subtitleColor =
+					variant === "hoopi" ? "text-secondary border-secondary" : "text-primary border-primary";
 				const prefix = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
 				return (
 					<>
 						{showSubtitle && (
-							<div key={`sub-${activity.sport}`} className={`col-span-full mt-6 mb-2 border-l-[3px] pl-3 font-heading text-base font-semibold ${subtitleColor}`}>
+							<div
+								key={`sub-${activity.sport}`}
+								className={`col-span-full mt-6 mb-2 border-l-[3px] pl-3 font-heading text-base font-semibold ${subtitleColor}`}
+							>
 								{prefix}
 							</div>
 						)}
@@ -182,7 +245,13 @@ function ActivityGrid({ activities, variant }: { activities: ActivityResponse[];
 	);
 }
 
-function ActivityCard({ activity, variant }: { activity: ActivityResponse; variant: "regular" | "hoopi" }) {
+function ActivityCard({
+	activity,
+	variant,
+}: {
+	activity: ActivityResponse;
+	variant: "regular" | "hoopi";
+}) {
 	const borderColor = variant === "hoopi" ? "border-l-secondary" : "border-l-primary";
 	const priceColor = variant === "hoopi" ? "bg-secondary" : "bg-primary";
 	const sportLabel = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
@@ -199,9 +268,7 @@ function ActivityCard({ activity, variant }: { activity: ActivityResponse; varia
 			<div className="text-[11px] font-bold uppercase tracking-wider text-secondary">
 				{sportLabel}
 			</div>
-			<div className="mt-1 font-heading text-lg font-semibold text-gray-800">
-				{activity.level}
-			</div>
+			<div className="mt-1 font-heading text-lg font-semibold text-gray-800">{activity.level}</div>
 			<div className="mt-3 flex-1 space-y-1 text-xs leading-relaxed">
 				<Row label="Horário" value={scheduleDisplay} />
 				<Row label="Treinador" value={activity.coach ?? "A definir"} />
@@ -214,7 +281,9 @@ function ActivityCard({ activity, variant }: { activity: ActivityResponse; varia
 					</div>
 				)}
 			</div>
-			<span className={`mt-4 self-center rounded-full ${priceColor} px-3 py-1 text-xs font-semibold text-white`}>
+			<span
+				className={`mt-4 self-center rounded-full ${priceColor} px-3 py-1 text-xs font-semibold text-white`}
+			>
 				{activity.price}
 			</span>
 		</a>

@@ -4,9 +4,7 @@ export function ContactsPage() {
 			<section className="bg-primary py-12 text-center">
 				<div className="container">
 					<h1 className="font-display text-5xl font-semibold text-white">Contactos</h1>
-					<p className="mt-2 font-heading text-base text-white/80">
-						Entre em contacto connosco
-					</p>
+					<p className="mt-2 font-heading text-base text-white/80">Entre em contacto connosco</p>
 				</div>
 			</section>
 
@@ -40,7 +38,13 @@ function ContactCard({
 	address,
 	email,
 	phones,
-}: { title: string; mapSrc: string; address: string; email: string; phones: string[] }) {
+}: {
+	title: string;
+	mapSrc: string;
+	address: string;
+	email: string;
+	phones: string[];
+}) {
 	return (
 		<div className="rounded-xl border border-border bg-white p-6">
 			<h3 className="mb-4 font-heading text-xl font-semibold text-primary">{title}</h3>

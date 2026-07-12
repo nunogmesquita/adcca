@@ -7,15 +7,13 @@ export function HomePage() {
 			{/* Hero */}
 			<section className="bg-gradient-to-br from-primary to-primary-dark bg-cover bg-center py-24 text-center">
 				<div className="container">
-					<h1 className="font-display text-7xl font-semibold text-white md:text-8xl">
-						ADCCA
-					</h1>
+					<h1 className="font-display text-7xl font-semibold text-white md:text-8xl">ADCCA</h1>
 					<p className="mt-2 font-heading text-lg text-white/90">
 						Associação Desportiva do Colégio das Caldinhas
 					</p>
 					<p className="mx-auto mt-4 max-w-md text-base text-white/75">
-						Formamos crianças e jovens através do desporto, desenvolvendo as
-						dimensões pessoal, social e humana.
+						Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal,
+						social e humana.
 					</p>
 					<div className="mt-8 flex flex-wrap justify-center gap-3">
 						<a
@@ -42,21 +40,15 @@ export function HomePage() {
 					<div className="grid grid-cols-1 gap-6 text-center md:grid-cols-3">
 						<div>
 							<span className="text-4xl font-bold text-secondary">300+</span>
-							<span className="mt-1 block font-heading text-sm text-text">
-								Atletas
-							</span>
+							<span className="mt-1 block font-heading text-sm text-text">Atletas</span>
 						</div>
 						<div>
 							<span className="text-4xl font-bold text-secondary">6</span>
-							<span className="mt-1 block font-heading text-sm text-text">
-								Modalidades
-							</span>
+							<span className="mt-1 block font-heading text-sm text-text">Modalidades</span>
 						</div>
 						<div>
 							<span className="text-4xl font-bold text-secondary">15</span>
-							<span className="mt-1 block font-heading text-sm text-text">
-								Anos de existência
-							</span>
+							<span className="mt-1 block font-heading text-sm text-text">Anos de existência</span>
 						</div>
 					</div>
 				</div>
@@ -65,16 +57,44 @@ export function HomePage() {
 			{/* Activities */}
 			<section className="py-16">
 				<div className="container">
-					<h2 className="mb-8 text-center font-display text-5xl text-primary">
-						Modalidades
-					</h2>
+					<h2 className="mb-8 text-center font-display text-5xl text-primary">Modalidades</h2>
 					<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-						<ActivityCard to="/futsal" icon="⚽" title="Futsal" description="Dos Petizes aos Juniores, competição na AF Braga" />
-						<ActivityCard to="/voleibol" icon="🏐" title="Voleibol" description="Minis a Iniciadas, federadas na AV Braga" />
-						<ActivityCard to="/xadrez" icon="♞" title="Xadrez" description="Iniciação e competição, do 1.º ao 12.º ano" />
-						<ActivityCard to="/danca" icon="💃" title="Dança Criativa" description="Expressão livre do movimento para os mais novos" />
-						<ActivityCard to="/hoopi" icon="🏅" title="Hoopi" description="Patinagem, Ténis, Xadrez — quartas à tarde" />
-						<ActivityCard to="/ferias-desportivas" icon="☀️" title="Férias Desportivas" description="Atividades nas interrupções letivas" />
+						<ActivityCard
+							to="/futsal"
+							icon="⚽"
+							title="Futsal"
+							description="Dos Petizes aos Juniores, competição na AF Braga"
+						/>
+						<ActivityCard
+							to="/voleibol"
+							icon="🏐"
+							title="Voleibol"
+							description="Minis a Iniciadas, federadas na AV Braga"
+						/>
+						<ActivityCard
+							to="/xadrez"
+							icon="♞"
+							title="Xadrez"
+							description="Iniciação e competição, do 1.º ao 12.º ano"
+						/>
+						<ActivityCard
+							to="/danca"
+							icon="💃"
+							title="Dança Criativa"
+							description="Expressão livre do movimento para os mais novos"
+						/>
+						<ActivityCard
+							to="/hoopi"
+							icon="🏅"
+							title="Hoopi"
+							description="Patinagem, Ténis, Xadrez — quartas à tarde"
+						/>
+						<ActivityCard
+							to="/ferias-desportivas"
+							icon="☀️"
+							title="Férias Desportivas"
+							description="Atividades nas interrupções letivas"
+						/>
 					</div>
 				</div>
 			</section>
@@ -87,8 +107,7 @@ export function HomePage() {
 							Inscrições abertas para a Época 2026/2027
 						</h2>
 						<p className="mt-3 text-sm text-text-light">
-							Encontre a atividade ideal para o seu filho(a). Consulte os horários e
-							inscreva-se.
+							Encontre a atividade ideal para o seu filho(a). Consulte os horários e inscreva-se.
 						</p>
 						<div className="mt-6 flex flex-wrap justify-center gap-3">
 							<Link
@@ -118,7 +137,12 @@ function ActivityCard({
 	icon,
 	title,
 	description,
-}: { to: string; icon: string; title: string; description: string }) {
+}: {
+	to: string;
+	icon: string;
+	title: string;
+	description: string;
+}) {
 	return (
 		<Link
 			to={to}

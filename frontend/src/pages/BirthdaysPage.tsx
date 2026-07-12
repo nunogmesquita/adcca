@@ -3,9 +3,7 @@ export function BirthdaysPage() {
 		<div>
 			<section className="bg-primary bg-[url('/images/festas.svg')] bg-cover bg-center py-12 text-center">
 				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						Festas de Aniversário
-					</h1>
+					<h1 className="font-display text-5xl font-semibold text-white">Festas de Aniversário</h1>
 					<p className="mt-2 font-heading text-base text-white/80">
 						Party in Company — celebrar a vida da melhor maneira
 					</p>
@@ -16,14 +14,12 @@ export function BirthdaysPage() {
 				<div className="container">
 					<div className="mx-auto max-w-3xl space-y-3">
 						<p className="text-sm leading-relaxed text-text">
-							A vida é uma festa! A vida de quem mais gostamos é uma festa que não
-							tem fim!
+							A vida é uma festa! A vida de quem mais gostamos é uma festa que não tem fim!
 						</p>
 						<p className="text-sm leading-relaxed text-text">
-							Celebrar a vida é o que fazemos de melhor! O projeto Party in Company
-							foi pensado para ajudar os alunos e amigos do Colégio das Caldinhas a
-							celebrar a vida da melhor maneira possível... com os seus, entre os
-							seus, na sua casa-mãe e com os maiores dos amigos!
+							Celebrar a vida é o que fazemos de melhor! O projeto Party in Company foi pensado para
+							ajudar os alunos e amigos do Colégio das Caldinhas a celebrar a vida da melhor maneira
+							possível... com os seus, entre os seus, na sua casa-mãe e com os maiores dos amigos!
 						</p>
 						<p className="text-sm leading-relaxed text-text">
 							Connosco a regra é SER FELIZ e AGRADECIDO! Ora vê se te anima:
