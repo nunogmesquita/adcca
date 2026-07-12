@@ -10,19 +10,33 @@ export async function fetchActivities(season = "2026/2027") {
 	return response.json() as Promise<ActivityResponse[]>;
 }
 
+export interface ScheduleSlotResponse {
+	weekday: string;
+	weekdayKey: string;
+	startTime: string;
+	endTime: string;
+}
+
+export interface SchoolYearResponse {
+	key: string;
+	displayName: string;
+}
+
 export interface ActivityResponse {
 	id: string;
 	sport: string;
+	sportKey: string;
 	level: string;
 	season: string;
-	days: string;
-	schedule: string[];
+	schedule: ScheduleSlotResponse[];
 	coach: string | null;
 	price: string;
 	location: string;
-	type: "main" | "hoopi";
+	locationKey: string;
+	program: string;
+	programKey: string;
 	birthYears: number[];
-	schoolYears: string[];
+	schoolYears: SchoolYearResponse[];
 	startDate: string | null;
 	note: string | null;
 }

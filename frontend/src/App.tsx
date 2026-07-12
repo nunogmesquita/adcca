@@ -5,6 +5,7 @@ import { BirthdaysPage } from "./pages/BirthdaysPage";
 import { ChessPage } from "./pages/ChessPage";
 import { ContactsPage } from "./pages/ContactsPage";
 import { DancePage } from "./pages/DancePage";
+import { EnrollmentPage } from "./pages/EnrollmentPage";
 import { ExtensionPage } from "./pages/ExtensionPage";
 import { FutsalPage } from "./pages/FutsalPage";
 import { HolidaysPage } from "./pages/HolidaysPage";
@@ -25,6 +26,7 @@ export function App() {
 				<Route path="xadrez" element={<ChessPage />} />
 				<Route path="danca" element={<DancePage />} />
 				<Route path="horarios" element={<SchedulesPage />} />
+				<Route path="inscricoes" element={<EnrollmentPage />} />
 				<Route path="hoopi" element={<HoopiPage />} />
 				<Route path="prolongamento" element={<ExtensionPage />} />
 				<Route path="ferias-desportivas" element={<HolidaysPage />} />

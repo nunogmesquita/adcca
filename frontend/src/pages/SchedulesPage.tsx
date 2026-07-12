@@ -1,43 +1,55 @@
 import { useMemo, useState } from "react";
-import {
-	type Activity,
-	ENROLLMENT_URL,
-	SCHOOL_YEAR_ORDER,
-	activities,
-} from "../data/activities";
+import type { ActivityResponse } from "../api/client";
+import { useActivities } from "../hooks/useActivities";
+
+const SCHOOL_YEAR_ORDER = [
+	"VERDINHOS", "VERDES", "LARANJAS", "AMARELOS", "AZUIS", "VERMELHOS",
+	"ANO_1", "ANO_2", "ANO_3", "ANO_4", "ANO_5", "ANO_6",
+	"ANO_7", "ANO_8", "ANO_9", "ANO_10", "ANO_11", "ANO_12",
+];
 
 export function SchedulesPage() {
+	const { activities, loading } = useActivities();
 	const [birthYear, setBirthYear] = useState("");
 	const [schoolYear, setSchoolYear] = useState("");
 	const [sport, setSport] = useState("");
 
 	const allBirthYears = useMemo(
 		() => [...new Set(activities.flatMap((a) => a.birthYears))].sort((a, b) => b - a),
-		[],
+		[activities],
 	);
 	const allSchoolYears = useMemo(() => {
-		const years = [...new Set(activities.flatMap((a) => a.schoolYears))];
+		const years = [...new Set(activities.flatMap((a) => a.schoolYears.map((sy) => sy.key)))];
 		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
-	}, []);
-	const allSports = useMemo(() => [...new Set(activities.map((a) => a.sport))].sort(), []);
+	}, [activities]);
+	const allSports = useMemo(
+		() => [...new Set(activities.map((a) => a.sport))].sort(),
+		[activities],
+	);
 
 	const filtered = useMemo(() => {
 		return activities.filter((a) => {
 			const matchBirth = !birthYear || a.birthYears.includes(Number(birthYear));
-			const matchSchool = !schoolYear || a.schoolYears.includes(schoolYear);
+			const matchSchool = !schoolYear || a.schoolYears.some((sy) => sy.key === schoolYear);
 			const matchSport = !sport || a.sport === sport;
 			return matchBirth && matchSchool && matchSport;
 		});
-	}, [birthYear, schoolYear, sport]);
+	}, [activities, birthYear, schoolYear, sport]);
 
-	const mainActivities = filtered.filter((a) => a.type === "main");
-	const hoopiActivities = filtered.filter((a) => a.type === "hoopi");
+	const regularActivities = filtered.filter((a) => a.programKey === "REGULAR");
+	const hoopiActivities = filtered.filter((a) => a.programKey === "HOOPI");
 	const hasFilters = birthYear || schoolYear || sport;
 
 	function resetFilters() {
 		setBirthYear("");
 		setSchoolYear("");
 		setSport("");
+	}
+
+	if (loading) {
+		return (
+			<div className="py-20 text-center text-text-light">A carregar atividades...</div>
+		);
 	}
 
 	return (
@@ -61,7 +73,10 @@ export function SchedulesPage() {
 					</FilterSelect>
 					<FilterSelect label="Ano Escolar" value={schoolYear} onChange={setSchoolYear}>
 						<option value="">Todos</option>
-						{allSchoolYears.map((y) => <option key={y} value={y}>{y}</option>)}
+						{allSchoolYears.map((y) => {
+							const display = activities.flatMap((a) => a.schoolYears).find((sy) => sy.key === y);
+							return <option key={y} value={y}>{display?.displayName ?? y}</option>;
+						})}
 					</FilterSelect>
 					<FilterSelect label="Modalidade" value={sport} onChange={setSport}>
 						<option value="">Todas</option>
@@ -83,9 +98,7 @@ export function SchedulesPage() {
 						Inscrições abertas para a Época 2026/2027!
 					</span>
 					<a
-						href={ENROLLMENT_URL}
-						target="_blank"
-						rel="noopener noreferrer"
+						href="/inscricoes"
 						className="rounded-md bg-secondary px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark"
 					>
 						Inscrever agora
@@ -100,12 +113,12 @@ export function SchedulesPage() {
 					)}
 				</p>
 
-				{mainActivities.length > 0 && (
-					<ActivityGrid activities={mainActivities} type="main" />
+				{regularActivities.length > 0 && (
+					<ActivityGrid activities={regularActivities} variant="regular" />
 				)}
 
 				{hoopiActivities.length > 0 && (
-					<ActivityGrid activities={hoopiActivities} type="hoopi" />
+					<ActivityGrid activities={hoopiActivities} variant="hoopi" />
 				)}
 
 				{filtered.length === 0 && (
@@ -145,15 +158,15 @@ function FilterSelect({
 	);
 }
 
-function ActivityGrid({ activities, type }: { activities: Activity[]; type: "main" | "hoopi" }) {
+function ActivityGrid({ activities, variant }: { activities: ActivityResponse[]; variant: "regular" | "hoopi" }) {
 	let currentSport = "";
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-			{activities.map((activity, index) => {
+			{activities.map((activity) => {
 				const showSubtitle = activity.sport !== currentSport;
 				if (showSubtitle) currentSport = activity.sport;
-				const subtitleColor = type === "hoopi" ? "text-secondary border-secondary" : "text-primary border-primary";
-				const prefix = type === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+				const subtitleColor = variant === "hoopi" ? "text-secondary border-secondary" : "text-primary border-primary";
+				const prefix = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
 				return (
 					<>
 						{showSubtitle && (
@@ -161,7 +174,7 @@ function ActivityGrid({ activities, type }: { activities: Activity[]; type: "mai
 								{prefix}
 							</div>
 						)}
-						<ActivityCard key={`${activity.sport}-${activity.level}-${index}`} activity={activity} />
+						<ActivityCard key={activity.id} activity={activity} variant={variant} />
 					</>
 				);
 			})}
@@ -169,16 +182,18 @@ function ActivityGrid({ activities, type }: { activities: Activity[]; type: "mai
 	);
 }
 
-function ActivityCard({ activity }: { activity: Activity }) {
-	const borderColor = activity.type === "hoopi" ? "border-l-secondary" : "border-l-primary";
-	const priceColor = activity.type === "hoopi" ? "bg-secondary" : "bg-primary";
-	const sportLabel = activity.type === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+function ActivityCard({ activity, variant }: { activity: ActivityResponse; variant: "regular" | "hoopi" }) {
+	const borderColor = variant === "hoopi" ? "border-l-secondary" : "border-l-primary";
+	const priceColor = variant === "hoopi" ? "bg-secondary" : "bg-primary";
+	const sportLabel = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+
+	const scheduleDisplay = activity.schedule
+		.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`)
+		.join(" / ");
 
 	return (
 		<a
-			href={ENROLLMENT_URL}
-			target="_blank"
-			rel="noopener noreferrer"
+			href="/inscricoes"
 			className={`flex flex-col rounded-xl border border-border ${borderColor} border-l-4 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md`}
 		>
 			<div className="text-[11px] font-bold uppercase tracking-wider text-secondary">
@@ -188,11 +203,9 @@ function ActivityCard({ activity }: { activity: Activity }) {
 				{activity.level}
 			</div>
 			<div className="mt-3 flex-1 space-y-1 text-xs leading-relaxed">
-				<Row label="Dias" value={activity.days} />
-				<Row label="Horário" value={activity.schedule.join(" / ")} />
-				<Row label="Treinador" value={activity.coach} />
+				<Row label="Horário" value={scheduleDisplay} />
+				<Row label="Treinador" value={activity.coach ?? "A definir"} />
 				<Row label="Local" value={activity.location} />
-				<Row label="Início" value={activity.start} />
 				<Row label="Nascimento" value={activity.birthYears.join(", ")} />
 				{activity.note && (
 					<div className="mt-2 flex gap-1.5 rounded-md border border-secondary bg-orange-50 p-2 text-[11px] text-amber-800">
