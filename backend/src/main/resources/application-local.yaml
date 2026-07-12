@@ -3,7 +3,8 @@ server:
 
 spring:
   flyway:
-    baseline-on-migrate: false
+    enabled: true
+    baseline-on-migrate: true
     schemas: public
     locations: classpath:db/migration
   datasource:
@@ -11,6 +12,10 @@ spring:
     url: jdbc:postgresql://127.0.0.1:5432/adcca
     username: adcca
     password: adcca
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
   mail:
     host: localhost
     port: 1025
@@ -19,3 +24,9 @@ logging:
   level:
     pt.adcca: DEBUG
     org.springframework.security: DEBUG
+    org.flywaydb: DEBUG
+
+management:
+  health:
+    mail:
+      enabled: false
