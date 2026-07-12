@@ -27,6 +27,7 @@ class SecurityConfiguration {
                 auth
                     .requestMatchers("/actuator/health/**").permitAll()
                     .requestMatchers("/api/v1/health").permitAll()
+                    .requestMatchers("/api/v1/activities/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                     .requestMatchers("/api/v1/**").authenticated()
                     .anyRequest().denyAll()
