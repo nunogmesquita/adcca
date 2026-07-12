@@ -1,16 +1,16 @@
 # ADCCA - Associação Desportiva do Colégio das Caldinhas
 
-Website and management platform for ADCCA, a sports association based at the Colégio das Caldinhas (Caldas de Vizela, Portugal). The association manages activities across multiple sports (Futsal, Voleibol, Xadrez, Dança Criativa, Ginástica, Natação) for children aged 3-18.
+Website and management platform for ADCCA, a sports association based at the Colégio das Caldinhas. The association manages activities across multiple sports for children aged 3-18.
 
 ## Project overview
 
 This is a monorepo containing:
 
-| Folder | Description | Stack |
-|--------|-------------|-------|
+| Folder | Description                    | Stack |
+|--------|--------------------------------|-------|
 | `frontend/` | Public website + Parent portal | React 19, TypeScript, Vite, React Router |
-| `backend/` | REST API | Kotlin 2.4, Spring Boot 4.1, PostgreSQL, Flyway |
-| `infrastructure/` | Cloud infrastructure (coming soon) | AWS CDK (TypeScript) |
+| `backend/` | REST API                       | Kotlin 2.4, Spring Boot 4.1, PostgreSQL, Flyway |
+| `infrastructure/` | CDK (coming soon)              | AWS CDK (TypeScript) |
 
 ## Architecture
 
@@ -91,31 +91,6 @@ cd backend
 cd backend
 ./mvnw verify -P integration-test
 ```
-
-## Tech stack details
-
-### Frontend
-- **React 19** with TypeScript
-- **Vite** for build/dev server
-- **React Router 7** for client-side routing
-- **Biome** for linting and formatting
-- CSS Modules with CSS custom properties (design tokens)
-
-### Backend
-- **Kotlin 2.4** with coroutines-ready
-- **Spring Boot 4.1** (Spring Framework 7)
-- **Spring Security** with JWT (jjwt 0.13)
-- **Spring Data JPA** with Hibernate
-- **Flyway** for database migrations
-- **PostgreSQL 16**
-- **Jackson** with Kotlin module for JSON
-- **JaCoCo** for code coverage
-- **Embedded Postgres** (Zonky) for integration tests
-
-### Testing strategy
-- **Unit tests** (`*Test.kt`): Fast, isolated, mockito-kotlin. Run with `mvn test`.
-- **Integration tests** (`*IT.kt`): Full Spring context, embedded Postgres, real HTTP. Run with `mvn verify`.
-- **Frontend**: Biome lint checks. (Vitest to be added)
 
 ## Domain model
 
