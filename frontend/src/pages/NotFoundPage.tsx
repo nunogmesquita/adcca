@@ -2,25 +2,12 @@ import { Link } from "react-router-dom";
 
 export function NotFoundPage() {
 	return (
-		<div className="container" style={{ padding: "80px 20px", textAlign: "center" }}>
-			<h1
-				style={{
-					fontFamily: "var(--font-display)",
-					fontSize: "64px",
-					color: "var(--color-primary)",
-				}}
-			>
-				404
-			</h1>
-			<p style={{ fontSize: "18px", marginTop: "12px" }}>Página não encontrada.</p>
+		<div className="container py-20 text-center">
+			<h1 className="font-display text-7xl text-primary">404</h1>
+			<p className="mt-3 text-lg text-text">Página não encontrada.</p>
 			<Link
 				to="/"
-				style={{
-					display: "inline-block",
-					marginTop: "24px",
-					color: "var(--color-primary)",
-					fontWeight: 600,
-				}}
+				className="mt-6 inline-block font-semibold text-primary hover:opacity-70"
 			>
 				← Voltar à página inicial
 			</Link>
