@@ -2,28 +2,40 @@ package pt.adcca.model
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.FetchType
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import pt.adcca.controller.ActivityResponse
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
+import pt.adcca.model.enums.Location
+import pt.adcca.model.enums.Program
+import pt.adcca.model.enums.SchoolYear
+import pt.adcca.model.enums.Sport
+import java.time.Instant
 
 @Entity
 @Table(name = "activities")
 class Activity(
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var sport: String,
+    var sport: Sport,
 
-    @Column(nullable = false)
-    var level: String,
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "level_id", nullable = false)
+    var level: Level,
 
     @Column(nullable = false)
     var season: String,
 
-    @Column(nullable = false)
-    var days: String,
-
-    @Column(nullable = false)
-    var schedule: String,
+    /** Training schedule: array of {weekday, startTime, endTime} stored as JSONB */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "schedule", columnDefinition = "jsonb", nullable = false)
+    var schedule: List<ScheduleSlot> = emptyList(),
 
     @Column
     var coach: String? = null,
@@ -31,20 +43,31 @@ class Activity(
     @Column(nullable = false)
     var price: String,
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var location: String,
+    var location: Location,
 
+    /**
+     * Program this activity belongs to:
+     * - REGULAR: standard weekly activities
+     * - HOOPI: Wednesday afternoon development program
+     */
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var type: String = "main",
+    var program: Program = Program.REGULAR,
 
-    @Column(name = "birth_years", nullable = false)
-    var birthYears: String = "",
+    /** Birth years eligible for this activity */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "birth_years", columnDefinition = "integer[]", nullable = false)
+    var birthYears: List<Int> = emptyList(),
 
-    @Column(name = "school_years", nullable = false)
-    var schoolYears: String = "",
+    /** School years eligible for this activity */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "school_years", columnDefinition = "varchar[]", nullable = false)
+    var schoolYears: List<String> = emptyList(),
 
     @Column(name = "start_date")
-    var startDate: String? = null,
+    var startDate: Instant? = null,
 
     @Column
     var note: String? = null,
@@ -53,20 +76,3 @@ class Activity(
     var enrollments: MutableList<Enrollment> = mutableListOf()
 
 ) : BaseEntity()
-
-fun Activity.toResponse() = ActivityResponse(
-    id = id.toString(),
-    sport = sport,
-    level = level,
-    season = season,
-    days = days,
-    schedule = schedule.split("|").map { it.trim() },
-    coach = coach,
-    price = price,
-    location = location,
-    type = type,
-    birthYears = birthYears.split(",").mapNotNull { it.trim().toIntOrNull() },
-    schoolYears = schoolYears.split(",").map { it.trim() },
-    startDate = startDate,
-    note = note,
-)
