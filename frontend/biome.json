@@ -1,11 +1,11 @@
 {
-  "organizeImports": {
+  "assist": {
     "enabled": true
   },
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "preset": "recommended"
     }
   },
   "formatter": {

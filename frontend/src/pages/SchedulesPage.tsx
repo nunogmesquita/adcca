@@ -1,10 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-	type Activity,
-	ENROLLMENT_URL,
-	SCHOOL_YEAR_ORDER,
-	activities,
-} from "../data/activities";
+import { type Activity, activities, ENROLLMENT_URL, SCHOOL_YEAR_ORDER } from "../data/activities";
 import "./SchedulesPage.css";
 
 export function SchedulesPage() {
@@ -19,15 +14,10 @@ export function SchedulesPage() {
 
 	const allSchoolYears = useMemo(() => {
 		const years = [...new Set(activities.flatMap((a) => a.schoolYears))];
-		return years.sort(
-			(a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b),
-		);
+		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
 	}, []);
 
-	const allSports = useMemo(
-		() => [...new Set(activities.map((a) => a.sport))].sort(),
-		[],
-	);
+	const allSports = useMemo(() => [...new Set(activities.map((a) => a.sport))].sort(), []);
 
 	const filtered = useMemo(() => {
 		return activities.filter((a) => {
@@ -54,9 +44,7 @@ export function SchedulesPage() {
 			<div className="schedules__header">
 				<div className="container">
 					<h1 className="schedules__title">Horários e Atividades 2026/2027</h1>
-					<p className="schedules__subtitle">
-						Encontre a atividade ideal para o seu filho(a)
-					</p>
+					<p className="schedules__subtitle">Encontre a atividade ideal para o seu filho(a)</p>
 				</div>
 			</div>
 
@@ -97,11 +85,7 @@ export function SchedulesPage() {
 
 						<div className="filters__group">
 							<label htmlFor="filter-sport">Modalidade</label>
-							<select
-								id="filter-sport"
-								value={sport}
-								onChange={(e) => setSport(e.target.value)}
-							>
+							<select id="filter-sport" value={sport} onChange={(e) => setSport(e.target.value)}>
 								<option value="">Todas</option>
 								{allSports.map((s) => (
 									<option key={s} value={s}>
@@ -134,13 +118,12 @@ export function SchedulesPage() {
 				<p className="schedules__results">
 					{hasFilters ? (
 						<>
-							A mostrar <strong>{filtered.length}</strong> atividade(s) compatível(eis)
-							com os filtros selecionados.
+							A mostrar <strong>{filtered.length}</strong> atividade(s) compatível(eis) com os
+							filtros selecionados.
 						</>
 					) : (
 						<>
-							A mostrar <strong>todas as {filtered.length}</strong> atividades
-							disponíveis.
+							A mostrar <strong>todas as {filtered.length}</strong> atividades disponíveis.
 						</>
 					)}
 				</p>
@@ -171,20 +154,20 @@ export function SchedulesPage() {
 					<h3>Informações Importantes</h3>
 					<ul>
 						<li>
-							<strong>Desconto de 20%</strong> para irmãos e/ou atletas que frequentem
-							mais do que uma modalidade na ADCCA.
+							<strong>Desconto de 20%</strong> para irmãos e/ou atletas que frequentem mais do que
+							uma modalidade na ADCCA.
 						</li>
 						<li>
-							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 EUR/ano —
-							inclui exame médico desportivo e seguro desportivo anual.
+							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 EUR/ano — inclui exame
+							médico desportivo e seguro desportivo anual.
 						</li>
 						<li>
-							<strong>Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi):</strong>{" "}
-							20 EUR/ano — inclui seguro desportivo anual.
+							<strong>Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi):</strong> 20
+							EUR/ano — inclui seguro desportivo anual.
 						</li>
 						<li>
-							<strong>Adaptação ao Meio Aquático — Bebés:</strong> Neste escalão será
-							obrigatória a presença de um adulto na piscina, com a criança.
+							<strong>Adaptação ao Meio Aquático — Bebés:</strong> Neste escalão será obrigatória a
+							presença de um adulto na piscina, com a criança.
 						</li>
 					</ul>
 				</div>
@@ -193,15 +176,12 @@ export function SchedulesPage() {
 	);
 }
 
-function ActivityGrid({
-	activities,
-	type,
-}: { activities: Activity[]; type: "main" | "hoopi" }) {
+function ActivityGrid({ activities, type }: { activities: Activity[]; type: "main" | "hoopi" }) {
 	let currentSport = "";
 
 	return (
 		<div className="activity-grid">
-			{activities.map((activity, index) => {
+			{activities.map((activity) => {
 				const showSubtitle = activity.sport !== currentSport;
 				if (showSubtitle) currentSport = activity.sport;
 
@@ -215,7 +195,10 @@ function ActivityGrid({
 								{activity.sport}
 							</div>
 						)}
-						<ActivityCard key={`${activity.sport}-${activity.level}-${index}`} activity={activity} />
+						<ActivityCard
+							key={`${activity.sport}-${activity.level}-${activity.days}`}
+							activity={activity}
+						/>
 					</>
 				);
 			})}
@@ -242,7 +225,7 @@ function ActivityCard({ activity }: { activity: Activity }) {
 					<span className="activity-card__label">Horário</span>
 					<span className="activity-card__value">
 						{activity.schedule.map((s, i) => (
-							<span key={i}>
+							<span key={s}>
 								{s}
 								{i < activity.schedule.length - 1 && <br />}
 							</span>
@@ -263,13 +246,9 @@ function ActivityCard({ activity }: { activity: Activity }) {
 				</div>
 				<div className="activity-card__row">
 					<span className="activity-card__label">Nascimento</span>
-					<span className="activity-card__value">
-						{activity.birthYears.join(", ")}
-					</span>
+					<span className="activity-card__value">{activity.birthYears.join(", ")}</span>
 				</div>
-				{activity.note && (
-					<div className="activity-card__note">{activity.note}</div>
-				)}
+				{activity.note && <div className="activity-card__note">{activity.note}</div>}
 			</div>
 			<span className="activity-card__price">{activity.price}</span>
 		</a>

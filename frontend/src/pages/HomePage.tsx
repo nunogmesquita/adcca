@@ -10,12 +10,10 @@ export function HomePage() {
 				<div className="container">
 					<div className="home__hero-content">
 						<h1 className="home__hero-title">ADCCA</h1>
-						<p className="home__hero-tagline">
-							Associação Desportiva do Colégio das Caldinhas
-						</p>
+						<p className="home__hero-tagline">Associação Desportiva do Colégio das Caldinhas</p>
 						<p className="home__hero-description">
-							Formamos crianças e jovens através do desporto, desenvolvendo as
-							dimensões pessoal, social e humana.
+							Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal,
+							social e humana.
 						</p>
 						<div className="home__hero-actions">
 							<a
@@ -99,8 +97,7 @@ export function HomePage() {
 					<div className="home__cta-box">
 						<h2>Inscrições abertas para a Época 2026/2027</h2>
 						<p>
-							Encontre a atividade ideal para o seu filho(a). Consulte os horários
-							e inscreva-se.
+							Encontre a atividade ideal para o seu filho(a). Consulte os horários e inscreva-se.
 						</p>
 						<div className="home__cta-actions">
 							<Link to="/horarios" className="btn btn--primary">

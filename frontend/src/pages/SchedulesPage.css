@@ -119,7 +119,9 @@
 	border-radius: 6px;
 	font-weight: 600;
 	font-size: 14px;
-	transition: background 0.2s, transform 0.15s;
+	transition:
+		background 0.2s,
+		transform 0.15s;
 }
 
 .schedules__cta-btn:hover {
@@ -191,7 +193,9 @@
 	cursor: pointer;
 	text-decoration: none;
 	color: inherit;
-	transition: box-shadow 0.2s, transform 0.15s;
+	transition:
+		box-shadow 0.2s,
+		transform 0.15s;
 }
 
 .activity-card:hover {

@@ -1,18 +1,18 @@
-import { Routes, Route } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
-import { HomePage } from "./pages/HomePage";
 import { AboutPage } from "./pages/AboutPage";
-import { FutsalPage } from "./pages/FutsalPage";
-import { VolleyballPage } from "./pages/VolleyballPage";
-import { ChessPage } from "./pages/ChessPage";
-import { DancePage } from "./pages/DancePage";
-import { SchedulesPage } from "./pages/SchedulesPage";
-import { HoopiPage } from "./pages/HoopiPage";
-import { ExtensionPage } from "./pages/ExtensionPage";
-import { HolidaysPage } from "./pages/HolidaysPage";
 import { BirthdaysPage } from "./pages/BirthdaysPage";
+import { ChessPage } from "./pages/ChessPage";
 import { ContactsPage } from "./pages/ContactsPage";
+import { DancePage } from "./pages/DancePage";
+import { ExtensionPage } from "./pages/ExtensionPage";
+import { FutsalPage } from "./pages/FutsalPage";
+import { HolidaysPage } from "./pages/HolidaysPage";
+import { HomePage } from "./pages/HomePage";
+import { HoopiPage } from "./pages/HoopiPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { SchedulesPage } from "./pages/SchedulesPage";
+import { VolleyballPage } from "./pages/VolleyballPage";
 
 export function App() {
 	return (

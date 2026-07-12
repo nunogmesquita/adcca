@@ -8,37 +8,44 @@
 }
 
 .sport__hero--futsal {
-	background-image: linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
+	background-image:
+		linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
 		url("/images/futsal.svg");
 }
 
 .sport__hero--voleibol {
-	background-image: linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
+	background-image:
+		linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
 		url("/images/voleibol.svg");
 }
 
 .sport__hero--xadrez {
-	background-image: linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
+	background-image:
+		linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
 		url("/images/xadrez.svg");
 }
 
 .sport__hero--danca {
-	background-image: linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
+	background-image:
+		linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
 		url("/images/danca.svg");
 }
 
 .sport__hero--hoopi {
-	background-image: linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
+	background-image:
+		linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
 		url("/images/hoopi.svg");
 }
 
 .sport__hero--ferias {
-	background-image: linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
+	background-image:
+		linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
 		url("/images/ferias.svg");
 }
 
 .sport__hero--festas {
-	background-image: linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
+	background-image:
+		linear-gradient(135deg, rgba(179, 9, 9, 0.8) 0%, rgba(139, 0, 0, 0.85) 100%),
 		url("/images/festas.svg");
 }
 
@@ -107,7 +114,9 @@
 	border-radius: 8px;
 	font-weight: 600;
 	font-size: 14px;
-	transition: background 0.2s, transform 0.15s;
+	transition:
+		background 0.2s,
+		transform 0.15s;
 }
 
 .sport__cta-link:hover {

@@ -13,6 +13,7 @@ export function Header() {
 				</Link>
 
 				<button
+					type="button"
 					className="header__toggle"
 					onClick={() => setMenuOpen(!menuOpen)}
 					aria-label="Abrir menu"
