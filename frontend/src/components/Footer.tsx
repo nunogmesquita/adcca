@@ -1,20 +1,21 @@
 import { Link } from "react-router-dom";
-import "./Footer.css";
 
 export function Footer() {
 	return (
-		<footer className="footer">
-			<div className="footer__inner">
-				<div className="footer__brand">
-					<img src="/logo-adcca.png" alt="ADCCA" className="footer__logo" />
-				</div>
+		<footer className="mt-16 bg-primary py-8">
+			<div className="container flex flex-col items-center justify-between gap-5 md:flex-row">
+				<img
+					src="/logo-adcca.png"
+					alt="ADCCA"
+					className="h-10 w-auto brightness-0 invert"
+				/>
 
-				<div className="footer__social">
+				<div className="flex gap-4">
 					<a
 						href="https://www.facebook.com/ADCCA"
 						target="_blank"
 						rel="noopener noreferrer"
-						aria-label="Facebook"
+						className="text-xs font-medium text-secondary transition hover:opacity-80"
 					>
 						Facebook
 					</a>
@@ -22,7 +23,7 @@ export function Footer() {
 						href="https://www.instagram.com/adcca_oficial/"
 						target="_blank"
 						rel="noopener noreferrer"
-						aria-label="Instagram"
+						className="text-xs font-medium text-secondary transition hover:opacity-80"
 					>
 						Instagram
 					</a>
@@ -30,16 +31,22 @@ export function Footer() {
 						href="https://www.youtube.com/channel/UC06sguMNY6tsRohMdsuBLCQ"
 						target="_blank"
 						rel="noopener noreferrer"
-						aria-label="YouTube"
+						className="text-xs font-medium text-secondary transition hover:opacity-80"
 					>
 						YouTube
 					</a>
 				</div>
 
-				<div className="footer__links">
-					<Link to="/quem-somos">Quem somos</Link>
-					<Link to="/horarios">Horários</Link>
-					<Link to="/contactos">Contactos</Link>
+				<div className="flex gap-4">
+					<Link to="/quem-somos" className="text-xs text-white/70 transition hover:text-white">
+						Quem somos
+					</Link>
+					<Link to="/horarios" className="text-xs text-white/70 transition hover:text-white">
+						Horários
+					</Link>
+					<Link to="/contactos" className="text-xs text-white/70 transition hover:text-white">
+						Contactos
+					</Link>
 				</div>
 			</div>
 		</footer>
