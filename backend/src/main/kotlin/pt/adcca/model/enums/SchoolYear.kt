@@ -19,4 +19,5 @@ enum class SchoolYear(val displayName: String) {
     ANO_10("10.º Ano"),
     ANO_11("11.º Ano"),
     ANO_12("12.º Ano"),
+    ANO_FAC_1("1.º Ano Faculdade"),
 }

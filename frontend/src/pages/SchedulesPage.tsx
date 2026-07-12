@@ -21,6 +21,7 @@ const SCHOOL_YEAR_ORDER = [
 	"ANO_10",
 	"ANO_11",
 	"ANO_12",
+	"ANO_FAC_1",
 ];
 
 export function SchedulesPage() {

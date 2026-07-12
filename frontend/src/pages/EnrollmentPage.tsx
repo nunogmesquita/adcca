@@ -21,17 +21,47 @@ const SCHOOL_YEARS = [
 	{ key: "ANO_10", label: "10.º Ano" },
 	{ key: "ANO_11", label: "11.º Ano" },
 	{ key: "ANO_12", label: "12.º Ano" },
+	{ key: "ANO_FAC_1", label: "1.º Ano Faculdade" },
 ];
 
-type Step = "type" | "athlete" | "activities" | "extra" | "parent" | "summary";
+const HOOPI_SCHOOL_KEYS = ["ANO_1", "ANO_2", "ANO_3", "ANO_4", "ANO_5", "ANO_6"];
+
+const HOOPI_INFO = `O projeto Hoopi destina-se aos alunos 1º e 2ºCEB.
+O modelo adotado nas atividades Hoopi, permite que os alunos tenham em cada sessão:
+- Uma breve explicação da atividade;
+- Uma atividade física/desportiva/lúdica;
+- Um momento de reflexão sobre a atividade e os aspetos fundamentais, trabalhados na mesma;
+- Um desafio para a semana, de acordo com as características da atividade;
+
+O valor da frequência mensal nas atividades (fidelização mínima de um período letivo) é de 25€.
+
+Estas atividades destinam-se aos alunos do 1º e 2º CEB e cada uma delas terá o limite mínimo e máximo de inscrições, consoante a natureza da própria atividade.
+Para a seleção dos alunos, será tida em conta a ordem de inscrição.
+
+Obrigado!`;
+
+const PT_NIF_REGEX = /^[1-9]\d{8}$/;
+
+type Step = "type" | "athlete" | "activities" | "extra" | "parent" | "uploads" | "summary";
 
 export function EnrollmentPage() {
 	const [step, setStep] = useState<Step>("type");
+	const [showHoopiDialog, setShowHoopiDialog] = useState(false);
 
 	// Athlete data
 	const [athleteName, setAthleteName] = useState("");
-	const [birthYear, setBirthYear] = useState("");
+	const [birthDate, setBirthDate] = useState("");
 	const [schoolYear, setSchoolYear] = useState("");
+	const [athleteGender, setAthleteGender] = useState("");
+	const [athleteNif, setAthleteNif] = useState("");
+	const [athleteCc, setAthleteCc] = useState("");
+	const [athleteNiss, setAthleteNiss] = useState("");
+	const [athleteUtente, setAthleteUtente] = useState("");
+	const [athleteAddress, setAthleteAddress] = useState("");
+	const [athleteZipCode, setAthleteZipCode] = useState("");
+	const [athleteHeight, setAthleteHeight] = useState("");
+	const [athleteWeight, setAthleteWeight] = useState("");
+	const [isColegioStudent, setIsColegioStudent] = useState<boolean | null>(null);
 
 	// Selected activities
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -46,8 +76,31 @@ export function EnrollmentPage() {
 	const [parentEmail, setParentEmail] = useState("");
 	const [parentPhone, setParentPhone] = useState("");
 	const [parentNif, setParentNif] = useState("");
+	const [parentCc, setParentCc] = useState("");
+	const [parentRelation, setParentRelation] = useState("");
+	const [parentWhatsApp, setParentWhatsApp] = useState<boolean | null>(null);
+
+	// Consents
+	const [consentCancel, setConsentCancel] = useState(false);
+	const [consentData, setConsentData] = useState(false);
+	const [consentImage, setConsentImage] = useState(false);
+	const [observations, setObservations] = useState("");
 
 	const { activities, loading } = useActivities();
+
+	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
+
+	// Check if eligible for Hoopi
+	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
+
+	function handleAthleteNext() {
+		if (isHoopiEligible && !showHoopiDialog) {
+			setShowHoopiDialog(true);
+		} else {
+			setShowHoopiDialog(false);
+			setStep("activities");
+		}
+	}
 
 	return (
 		<div>
@@ -59,22 +112,54 @@ export function EnrollmentPage() {
 			</section>
 
 			<div className="container max-w-2xl py-10">
-				{/* Progress */}
 				<StepIndicator current={step} />
 
 				{step === "type" && <StepType onSelect={() => setStep("athlete")} />}
 
 				{step === "athlete" && (
-					<StepAthlete
-						name={athleteName}
-						setName={setAthleteName}
-						birthYear={birthYear}
-						setBirthYear={setBirthYear}
-						schoolYear={schoolYear}
-						setSchoolYear={setSchoolYear}
-						onBack={() => setStep("type")}
-						onNext={() => setStep("activities")}
-					/>
+					<>
+						{showHoopiDialog && (
+							<HoopiDialog
+								onClose={() => {
+									setShowHoopiDialog(false);
+									setStep("activities");
+								}}
+							/>
+						)}
+						{!showHoopiDialog && (
+							<StepAthlete
+								name={athleteName}
+								setName={setAthleteName}
+								birthDate={birthDate}
+								setBirthDate={setBirthDate}
+								schoolYear={schoolYear}
+								setSchoolYear={setSchoolYear}
+								gender={athleteGender}
+								setGender={setAthleteGender}
+								nif={athleteNif}
+								setNif={setAthleteNif}
+								cc={athleteCc}
+								setCc={setAthleteCc}
+								niss={athleteNiss}
+								setNiss={setAthleteNiss}
+								utente={athleteUtente}
+								setUtente={setAthleteUtente}
+								address={athleteAddress}
+								setAddress={setAthleteAddress}
+								zipCode={athleteZipCode}
+								setZipCode={setAthleteZipCode}
+								height={athleteHeight}
+								setHeight={setAthleteHeight}
+								weight={athleteWeight}
+								setWeight={setAthleteWeight}
+								isColegioStudent={isColegioStudent}
+								setIsColegioStudent={setIsColegioStudent}
+								activities={activities}
+								onBack={() => setStep("type")}
+								onNext={handleAthleteNext}
+							/>
+						)}
+					</>
 				)}
 
 				{step === "activities" && (
@@ -113,26 +198,32 @@ export function EnrollmentPage() {
 						setPhone={setParentPhone}
 						nif={parentNif}
 						setNif={setParentNif}
+						cc={parentCc}
+						setCc={setParentCc}
+						relation={parentRelation}
+						setRelation={setParentRelation}
+						whatsApp={parentWhatsApp}
+						setWhatsApp={setParentWhatsApp}
 						onBack={() => setStep("extra")}
-						onNext={() => setStep("summary")}
+						onNext={() => setStep("uploads")}
 					/>
+				)}
+
+				{step === "uploads" && (
+					<StepUploads onBack={() => setStep("parent")} onNext={() => setStep("summary")} />
 				)}
 
 				{step === "summary" && (
 					<StepSummary
-						athleteName={athleteName}
-						birthYear={birthYear}
-						schoolYear={schoolYear}
-						selectedIds={selectedIds}
-						activities={activities}
-						hasSibling={hasSibling}
-						siblingName={siblingName}
-						isCoachChild={isCoachChild}
-						parentName={parentName}
-						parentEmail={parentEmail}
-						parentPhone={parentPhone}
-						parentNif={parentNif}
-						onBack={() => setStep("parent")}
+						consentCancel={consentCancel}
+						setConsentCancel={setConsentCancel}
+						consentData={consentData}
+						setConsentData={setConsentData}
+						consentImage={consentImage}
+						setConsentImage={setConsentImage}
+						observations={observations}
+						setObservations={setObservations}
+						onBack={() => setStep("uploads")}
 					/>
 				)}
 			</div>
@@ -147,28 +238,28 @@ function StepIndicator({ current }: { current: Step }) {
 		{ key: "type", label: "Tipo" },
 		{ key: "athlete", label: "Atleta" },
 		{ key: "activities", label: "Atividades" },
-		{ key: "extra", label: "Info extra" },
-		{ key: "parent", label: "Encarregado" },
+		{ key: "extra", label: "Informação Extra" },
+		{ key: "parent", label: "Enc. Educação" },
+		{ key: "uploads", label: "Documentos" },
 		{ key: "summary", label: "Resumo" },
 	];
 	const currentIdx = steps.findIndex((s) => s.key === current);
-
 	return (
-		<div className="mb-8 flex items-center justify-between">
+		<div className="mb-8 flex items-center justify-between overflow-x-auto">
 			{steps.map((s, i) => (
-				<div key={s.key} className="flex items-center">
+				<div key={s.key} className="flex shrink-0 items-center">
 					<div
-						className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${i <= currentIdx ? "bg-primary text-white" : "bg-border text-text-light"}`}
+						className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold ${i <= currentIdx ? "bg-primary text-white" : "bg-border text-text-light"}`}
 					>
 						{i + 1}
 					</div>
 					<span
-						className={`ml-2 hidden text-xs font-medium sm:inline ${i <= currentIdx ? "text-primary" : "text-text-light"}`}
+						className={`ml-1 hidden text-[10px] font-medium sm:inline ${i <= currentIdx ? "text-primary" : "text-text-light"}`}
 					>
 						{s.label}
 					</span>
 					{i < steps.length - 1 && (
-						<div className={`mx-3 h-0.5 w-6 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />
+						<div className={`mx-2 h-0.5 w-4 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />
 					)}
 				</div>
 			))}
@@ -183,7 +274,6 @@ function StepType({ onSelect }: { onSelect: () => void }) {
 			<p className="text-sm text-text-light">
 				Selecione o tipo de inscrição que pretende realizar.
 			</p>
-
 			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<button
 					type="button"
@@ -194,7 +284,6 @@ function StepType({ onSelect }: { onSelect: () => void }) {
 					<h3 className="mt-2 font-heading text-lg font-semibold text-primary">Nova Inscrição</h3>
 					<p className="mt-1 text-xs text-text-light">Primeira inscrição na ADCCA</p>
 				</button>
-
 				<div className="cursor-not-allowed rounded-xl border-2 border-border bg-bg-light p-6 text-left opacity-50">
 					<div className="text-2xl">🔄</div>
 					<h3 className="mt-2 font-heading text-lg font-semibold text-gray-400">Renovação</h3>
@@ -205,36 +294,103 @@ function StepType({ onSelect }: { onSelect: () => void }) {
 	);
 }
 
+function HoopiDialog({ onClose }: { onClose: () => void }) {
+	return (
+		<div className="rounded-xl border-2 border-secondary bg-orange-50 p-6">
+			<h3 className="mb-3 font-heading text-lg font-semibold text-secondary">Projeto Hoopi</h3>
+			<p className="whitespace-pre-line text-sm leading-relaxed text-text">{HOOPI_INFO}</p>
+			<button
+				type="button"
+				onClick={onClose}
+				className="mt-5 rounded-lg bg-secondary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-secondary/90"
+			>
+				Entendi, continuar →
+			</button>
+		</div>
+	);
+}
+
 function StepAthlete({
 	name,
 	setName,
-	birthYear,
-	setBirthYear,
+	birthDate,
+	setBirthDate,
 	schoolYear,
 	setSchoolYear,
+	gender,
+	setGender,
+	nif,
+	setNif,
+	cc,
+	setCc,
+	niss,
+	setNiss,
+	utente,
+	setUtente,
+	address,
+	setAddress,
+	zipCode,
+	setZipCode,
+	height,
+	setHeight,
+	weight,
+	setWeight,
+	isColegioStudent,
+	setIsColegioStudent,
+	activities,
 	onBack,
 	onNext,
 }: {
 	name: string;
 	setName: (v: string) => void;
-	birthYear: string;
-	setBirthYear: (v: string) => void;
+	birthDate: string;
+	setBirthDate: (v: string) => void;
 	schoolYear: string;
 	setSchoolYear: (v: string) => void;
+	gender: string;
+	setGender: (v: string) => void;
+	nif: string;
+	setNif: (v: string) => void;
+	cc: string;
+	setCc: (v: string) => void;
+	niss: string;
+	setNiss: (v: string) => void;
+	utente: string;
+	setUtente: (v: string) => void;
+	address: string;
+	setAddress: (v: string) => void;
+	zipCode: string;
+	setZipCode: (v: string) => void;
+	height: string;
+	setHeight: (v: string) => void;
+	weight: string;
+	setWeight: (v: string) => void;
+	isColegioStudent: boolean | null;
+	setIsColegioStudent: (v: boolean) => void;
+	activities: ActivityResponse[];
 	onBack: () => void;
 	onNext: () => void;
 }) {
-	const currentYear = new Date().getFullYear();
-	const years = Array.from({ length: 20 }, (_, i) => currentYear - 3 - i);
-	const canProceed = name.trim() && birthYear && schoolYear;
+	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
+	const hasMatchingActivities = birthYear
+		? activities.some((a) => a.birthYears.includes(birthYear))
+		: true;
+	const nifValid = !nif || PT_NIF_REGEX.test(nif);
+	const canProceed =
+		name.trim() &&
+		birthDate &&
+		schoolYear &&
+		gender &&
+		hasMatchingActivities &&
+		isColegioStudent !== null;
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">Dados do atleta</h2>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">Dados do/a atleta</h2>
 			<p className="text-sm text-text-light">Informação sobre a criança/jovem a inscrever.</p>
 
 			<div className="space-y-4">
-				<FormField label="Nome completo do atleta" required>
+				<Field label="Nome completo do/a atleta" required>
 					<input
 						type="text"
 						value={name}
@@ -242,22 +398,38 @@ function StepAthlete({
 						placeholder="Nome completo"
 						className="form-input"
 					/>
-				</FormField>
-				<FormField label="Ano de nascimento" required>
-					<select
-						value={birthYear}
-						onChange={(e) => setBirthYear(e.target.value)}
-						className="form-input"
-					>
-						<option value="">Selecionar...</option>
-						{years.map((y) => (
-							<option key={y} value={y}>
-								{y}
-							</option>
-						))}
-					</select>
-				</FormField>
-				<FormField label="Ano escolar (próximo ano letivo)" required>
+				</Field>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field label="Data de nascimento" required>
+						<input
+							type="date"
+							value={birthDate}
+							onChange={(e) => setBirthDate(e.target.value)}
+							className="form-input"
+						/>
+					</Field>
+					<Field label="Género" required>
+						<select
+							value={gender}
+							onChange={(e) => setGender(e.target.value)}
+							className="form-input"
+						>
+							<option value="">Selecionar...</option>
+							<option value="M">Masculino</option>
+							<option value="F">Feminino</option>
+							<option value="O">Outro</option>
+						</select>
+					</Field>
+				</div>
+
+				{birthDate && !hasMatchingActivities && (
+					<div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+						Não existem atividades disponíveis para a data de nascimento indicada. Por favor,
+						verifique.
+					</div>
+				)}
+
+				<Field label="Ano escolar (próximo ano letivo)" required>
 					<select
 						value={schoolYear}
 						onChange={(e) => setSchoolYear(e.target.value)}
@@ -270,9 +442,112 @@ function StepAthlete({
 							</option>
 						))}
 					</select>
-				</FormField>
-			</div>
+				</Field>
 
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field label="NIF do/a atleta">
+						<input
+							type="text"
+							value={nif}
+							onChange={(e) => setNif(e.target.value)}
+							placeholder="123456789"
+							maxLength={9}
+							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}
+						/>
+						{nif && !nifValid && (
+							<span className="mt-1 block text-xs text-red-500">NIF inválido (9 dígitos)</span>
+						)}
+					</Field>
+					<Field label="N.º Cartão de Cidadão">
+						<input
+							type="text"
+							value={cc}
+							onChange={(e) => setCc(e.target.value)}
+							placeholder="12345678 9 XX0"
+							className="form-input"
+						/>
+					</Field>
+				</div>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field label="NISS (Seg. Social)">
+						<input
+							type="text"
+							value={niss}
+							onChange={(e) => setNiss(e.target.value)}
+							placeholder="12345678901"
+							className="form-input"
+						/>
+					</Field>
+					<Field label="N.º Utente (SNS)">
+						<input
+							type="text"
+							value={utente}
+							onChange={(e) => setUtente(e.target.value)}
+							placeholder="123456789"
+							className="form-input"
+						/>
+					</Field>
+				</div>
+				<Field label="Morada">
+					<input
+						type="text"
+						value={address}
+						onChange={(e) => setAddress(e.target.value)}
+						placeholder="Rua, n.º, andar"
+						className="form-input"
+					/>
+				</Field>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+					<Field label="Código postal">
+						<input
+							type="text"
+							value={zipCode}
+							onChange={(e) => setZipCode(e.target.value)}
+							placeholder="4780-035"
+							className="form-input"
+						/>
+					</Field>
+					<Field label="Altura (cm)">
+						<input
+							type="number"
+							value={height}
+							onChange={(e) => setHeight(e.target.value)}
+							placeholder="130"
+							className="form-input"
+						/>
+					</Field>
+					<Field label="Peso (kg)">
+						<input
+							type="number"
+							value={weight}
+							onChange={(e) => setWeight(e.target.value)}
+							placeholder="35"
+							className="form-input"
+						/>
+					</Field>
+				</div>
+
+				<div>
+					<p className="mb-2 text-sm font-medium text-gray-800">
+						É aluno/a de alguma das escolas do Colégio das Caldinhas?{" "}
+						<span className="text-primary">*</span>
+					</p>
+					<div className="flex gap-3">
+						<ToggleBtn
+							selected={isColegioStudent === true}
+							onClick={() => setIsColegioStudent(true)}
+						>
+							Sim
+						</ToggleBtn>
+						<ToggleBtn
+							selected={isColegioStudent === false}
+							onClick={() => setIsColegioStudent(false)}
+						>
+							Não
+						</ToggleBtn>
+					</div>
+				</div>
+			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />
 		</div>
 	);
@@ -290,7 +565,7 @@ function StepActivities({
 }: {
 	activities: ActivityResponse[];
 	loading: boolean;
-	birthYear: string;
+	birthYear: number | null;
 	schoolYear: string;
 	selectedIds: string[];
 	setSelectedIds: (v: string[]) => void;
@@ -299,13 +574,12 @@ function StepActivities({
 }) {
 	const available = useMemo(() => {
 		return activities.filter((a) => {
-			const matchBirth = a.birthYears.includes(Number(birthYear));
+			const matchBirth = birthYear ? a.birthYears.includes(birthYear) : false;
 			const matchSchool = a.schoolYears.some((sy) => sy.key === schoolYear);
 			return matchBirth || matchSchool;
 		});
 	}, [activities, birthYear, schoolYear]);
 
-	// Detect schedule conflicts among selected activities
 	const conflicts = useMemo(() => {
 		const selected = available.filter((a) => selectedIds.includes(a.id));
 		const warnings: string[] = [];
@@ -343,8 +617,8 @@ function StepActivities({
 		<div className="space-y-5">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">Atividades disponíveis</h2>
 			<p className="text-sm text-text-light">
-				Selecione as atividades em que pretende inscrever o atleta. Mostrando {available.length}{" "}
-				atividade(s) compatíveis.
+				Selecione as atividades em que pretende inscrever o/a atleta. ({available.length}{" "}
+				disponíveis)
 			</p>
 
 			{conflicts.length > 0 && (
@@ -360,7 +634,7 @@ function StepActivities({
 				</div>
 			)}
 
-			<div className="space-y-3">
+			<div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
 				{available.map((activity) => {
 					const isSelected = selectedIds.includes(activity.id);
 					const scheduleText = activity.schedule
@@ -401,10 +675,9 @@ function StepActivities({
 
 			{available.length === 0 && (
 				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					Nenhuma atividade disponível para o ano de nascimento e ano escolar indicados.
+					Nenhuma atividade disponível para os dados indicados.
 				</div>
 			)}
-
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={selectedIds.length > 0} />
 		</div>
 	);
@@ -430,51 +703,49 @@ function StepExtra({
 	onNext: () => void;
 }) {
 	const canProceed = hasSibling !== null && isCoachChild !== null;
-
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">Informações adicionais</h2>
-
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">Informação Extra</h2>
 			<div className="space-y-6">
 				<div>
 					<p className="mb-2 text-sm font-medium text-gray-800">
-						O atleta tem irmão(ã) inscrito(a) ou a inscrever na ADCCA?
+						O/A atleta tem irmão/ã inscrito/a ou a inscrever na ADCCA?
 					</p>
-					<p className="mb-3 text-xs text-text-light">Desconto de 20% aplicável para irmãos.</p>
+					<p className="mb-3 text-xs text-text-light">
+						Desconto de 20% aplicável para irmãos e/ou atletas com mais que uma modalidade.
+					</p>
 					<div className="flex gap-3">
-						<ToggleButton selected={hasSibling === true} onClick={() => setHasSibling(true)}>
+						<ToggleBtn selected={hasSibling === true} onClick={() => setHasSibling(true)}>
 							Sim
-						</ToggleButton>
-						<ToggleButton selected={hasSibling === false} onClick={() => setHasSibling(false)}>
+						</ToggleBtn>
+						<ToggleBtn selected={hasSibling === false} onClick={() => setHasSibling(false)}>
 							Não
-						</ToggleButton>
+						</ToggleBtn>
 					</div>
 					{hasSibling && (
 						<input
 							type="text"
 							value={siblingName}
 							onChange={(e) => setSiblingName(e.target.value)}
-							placeholder="Nome do(a) irmão(ã)"
+							placeholder="Nome do/a irmão/ã"
 							className="form-input mt-3"
 						/>
 					)}
 				</div>
-
 				<div>
 					<p className="mb-2 text-sm font-medium text-gray-800">
-						O atleta é filho(a) de um treinador da ADCCA?
+						O/A atleta é filho/a de um/a treinador/a da ADCCA?
 					</p>
 					<div className="flex gap-3">
-						<ToggleButton selected={isCoachChild === true} onClick={() => setIsCoachChild(true)}>
+						<ToggleBtn selected={isCoachChild === true} onClick={() => setIsCoachChild(true)}>
 							Sim
-						</ToggleButton>
-						<ToggleButton selected={isCoachChild === false} onClick={() => setIsCoachChild(false)}>
+						</ToggleBtn>
+						<ToggleBtn selected={isCoachChild === false} onClick={() => setIsCoachChild(false)}>
 							Não
-						</ToggleButton>
+						</ToggleBtn>
 					</div>
 				</div>
 			</div>
-
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 		</div>
 	);
@@ -489,6 +760,12 @@ function StepParent({
 	setPhone,
 	nif,
 	setNif,
+	cc,
+	setCc,
+	relation,
+	setRelation,
+	whatsApp,
+	setWhatsApp,
 	onBack,
 	onNext,
 }: {
@@ -500,20 +777,24 @@ function StepParent({
 	setPhone: (v: string) => void;
 	nif: string;
 	setNif: (v: string) => void;
+	cc: string;
+	setCc: (v: string) => void;
+	relation: string;
+	setRelation: (v: string) => void;
+	whatsApp: boolean | null;
+	setWhatsApp: (v: boolean) => void;
 	onBack: () => void;
 	onNext: () => void;
 }) {
-	const canProceed = name.trim() && email.trim() && phone.trim();
-
+	const nifValid = !nif || PT_NIF_REGEX.test(nif);
+	const canProceed = name.trim() && email.trim() && phone.trim() && relation && whatsApp !== null;
 	return (
 		<div className="space-y-5">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				Dados do encarregado de educação
+				Dados do/a Encarregado/a de Educação
 			</h2>
-			<p className="text-sm text-text-light">Informação do responsável pela inscrição.</p>
-
 			<div className="space-y-4">
-				<FormField label="Nome completo" required>
+				<Field label="Nome completo" required>
 					<input
 						type="text"
 						value={name}
@@ -521,108 +802,194 @@ function StepParent({
 						placeholder="Nome completo"
 						className="form-input"
 					/>
-				</FormField>
-				<FormField label="Email" required>
-					<input
-						type="email"
-						value={email}
-						onChange={(e) => setEmail(e.target.value)}
-						placeholder="email@exemplo.pt"
+				</Field>
+				<Field label="Parentesco em relação ao/à atleta" required>
+					<select
+						value={relation}
+						onChange={(e) => setRelation(e.target.value)}
 						className="form-input"
-					/>
-				</FormField>
-				<FormField label="Telefone" required>
-					<input
-						type="tel"
-						value={phone}
-						onChange={(e) => setPhone(e.target.value)}
-						placeholder="+351 912 345 678"
-						className="form-input"
-					/>
-				</FormField>
-				<FormField label="NIF (opcional)">
-					<input
-						type="text"
-						value={nif}
-						onChange={(e) => setNif(e.target.value)}
-						placeholder="123456789"
-						className="form-input"
-					/>
-				</FormField>
+					>
+						<option value="">Selecionar...</option>
+						<option value="pai">Pai</option>
+						<option value="mae">Mãe</option>
+						<option value="tutor">Tutor/a legal</option>
+						<option value="outro">Outro</option>
+					</select>
+				</Field>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field label="Email" required>
+						<input
+							type="email"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							placeholder="email@exemplo.pt"
+							className="form-input"
+						/>
+					</Field>
+					<Field label="Telefone" required>
+						<input
+							type="tel"
+							value={phone}
+							onChange={(e) => setPhone(e.target.value)}
+							placeholder="+351 912 345 678"
+							className="form-input"
+						/>
+					</Field>
+				</div>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field label="NIF">
+						<input
+							type="text"
+							value={nif}
+							onChange={(e) => setNif(e.target.value)}
+							placeholder="123456789"
+							maxLength={9}
+							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}
+						/>
+						{nif && !nifValid && (
+							<span className="mt-1 block text-xs text-red-500">NIF inválido</span>
+						)}
+					</Field>
+					<Field label="N.º Cartão de Cidadão">
+						<input
+							type="text"
+							value={cc}
+							onChange={(e) => setCc(e.target.value)}
+							placeholder="12345678 9 XX0"
+							className="form-input"
+						/>
+					</Field>
+				</div>
+				<div>
+					<p className="mb-2 text-sm font-medium text-gray-800">
+						Autorizo a cedência deste contacto para a criação de grupos de WhatsApp, relativos às
+						atividades em que o meu educando se encontra? <span className="text-primary">*</span>
+					</p>
+					<div className="flex gap-3">
+						<ToggleBtn selected={whatsApp === true} onClick={() => setWhatsApp(true)}>
+							Sim
+						</ToggleBtn>
+						<ToggleBtn selected={whatsApp === false} onClick={() => setWhatsApp(false)}>
+							Não
+						</ToggleBtn>
+					</div>
+				</div>
 			</div>
-
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />
 		</div>
 	);
 }
 
-function StepSummary({
-	athleteName,
-	birthYear,
-	schoolYear,
-	selectedIds,
-	activities,
-	hasSibling,
-	siblingName,
-	isCoachChild,
-	parentName,
-	parentEmail,
-	parentPhone,
-	parentNif,
-	onBack,
-}: {
-	athleteName: string;
-	birthYear: string;
-	schoolYear: string;
-	selectedIds: string[];
-	activities: ActivityResponse[];
-	hasSibling: boolean | null;
-	siblingName: string;
-	isCoachChild: boolean | null;
-	parentName: string;
-	parentEmail: string;
-	parentPhone: string;
-	parentNif: string;
-	onBack: () => void;
-}) {
-	const selectedActivities = activities.filter((a) => selectedIds.includes(a.id));
-	const schoolYearLabel = SCHOOL_YEARS.find((sy) => sy.key === schoolYear)?.label ?? schoolYear;
-
+function StepUploads({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">Resumo da inscrição</h2>
-			<p className="text-sm text-text-light">Verifique os dados antes de submeter.</p>
-
-			<div className="space-y-4 rounded-xl border border-border bg-bg-light p-6">
-				<SummarySection title="Atleta">
-					<SummaryRow label="Nome" value={athleteName} />
-					<SummaryRow label="Nascimento" value={birthYear} />
-					<SummaryRow label="Ano escolar" value={schoolYearLabel} />
-				</SummarySection>
-
-				<SummarySection title="Atividades selecionadas">
-					{selectedActivities.map((a) => (
-						<div key={a.id} className="text-sm text-text">
-							<strong>{a.sport}</strong> — {a.level} ({a.price})
-						</div>
-					))}
-				</SummarySection>
-
-				<SummarySection title="Informações adicionais">
-					<SummaryRow
-						label="Irmão na ADCCA"
-						value={hasSibling ? `Sim — ${siblingName || "(não indicado)"}` : "Não"}
-					/>
-					<SummaryRow label="Filho(a) de treinador" value={isCoachChild ? "Sim" : "Não"} />
-				</SummarySection>
-
-				<SummarySection title="Encarregado de educação">
-					<SummaryRow label="Nome" value={parentName} />
-					<SummaryRow label="Email" value={parentEmail} />
-					<SummaryRow label="Telefone" value={parentPhone} />
-					{parentNif && <SummaryRow label="NIF" value={parentNif} />}
-				</SummarySection>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">Documentos</h2>
+			<p className="text-sm text-text-light">
+				Carregue os documentos necessários para a inscrição.
+			</p>
+			<div className="space-y-4">
+				<div className="rounded-lg border-2 border-dashed border-border bg-bg-light p-8 text-center">
+					<div className="text-3xl">📄</div>
+					<p className="mt-2 text-sm font-medium text-gray-800">Cartão de Cidadão do/a atleta</p>
+					<p className="mt-1 text-xs text-text-light">
+						Funcionalidade de upload em breve disponível
+					</p>
+				</div>
+				<div className="rounded-lg border-2 border-dashed border-border bg-bg-light p-8 text-center">
+					<div className="text-3xl">📄</div>
+					<p className="mt-2 text-sm font-medium text-gray-800">
+						Cartão de Cidadão do/a Encarregado/a de Educação
+					</p>
+					<p className="mt-1 text-xs text-text-light">
+						Funcionalidade de upload em breve disponível
+					</p>
+				</div>
 			</div>
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={true} />
+		</div>
+	);
+}
+
+function StepSummary({
+	consentCancel,
+	setConsentCancel,
+	consentData,
+	setConsentData,
+	consentImage,
+	setConsentImage,
+	observations,
+	setObservations,
+	onBack,
+}: {
+	consentCancel: boolean;
+	setConsentCancel: (v: boolean) => void;
+	consentData: boolean;
+	setConsentData: (v: boolean) => void;
+	consentImage: boolean;
+	setConsentImage: (v: boolean) => void;
+	observations: string;
+	setObservations: (v: string) => void;
+	onBack: () => void;
+}) {
+	const allConsented = consentCancel && consentData && consentImage;
+	return (
+		<div className="space-y-5">
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">Resumo e declarações</h2>
+			<p className="text-sm text-text-light">
+				Leia e aceite as seguintes declarações para concluir a inscrição.
+			</p>
+
+			<div className="space-y-4 rounded-xl border border-border bg-bg-light p-5">
+				<label className="flex items-start gap-3 cursor-pointer">
+					<input
+						type="checkbox"
+						checked={consentCancel}
+						onChange={(e) => setConsentCancel(e.target.checked)}
+						className="mt-0.5 h-4 w-4 accent-primary"
+					/>
+					<span className="text-xs leading-relaxed text-text">
+						Tomei conhecimento que, em caso de desistência, esta só é válida após o envio de
+						informação de cancelamento de inscrição da atividades à direção da ADCCA, via email ou
+						mensagem.
+					</span>
+				</label>
+				<label className="flex items-start gap-3 cursor-pointer">
+					<input
+						type="checkbox"
+						checked={consentData}
+						onChange={(e) => setConsentData(e.target.checked)}
+						className="mt-0.5 h-4 w-4 accent-primary"
+					/>
+					<span className="text-xs leading-relaxed text-text">
+						Tomei conhecimento e autorizo a ADCCA a utilizar os meus dados pessoais relativos à
+						identificação, endereço e contactos para fins diretamente relacionados com a gestão da
+						formação pela ADCCA, bem como a divulgação de ações de formação e/ou outros eventos
+						relacionados com a sua atividade.
+					</span>
+				</label>
+				<label className="flex items-start gap-3 cursor-pointer">
+					<input
+						type="checkbox"
+						checked={consentImage}
+						onChange={(e) => setConsentImage(e.target.checked)}
+						className="mt-0.5 h-4 w-4 accent-primary"
+					/>
+					<span className="text-xs leading-relaxed text-text">
+						Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários,
+						no âmbito das atividades da ADCCA.
+					</span>
+				</label>
+			</div>
+
+			<Field label="Observações (opcional)">
+				<textarea
+					value={observations}
+					onChange={(e) => setObservations(e.target.value)}
+					rows={3}
+					placeholder="Alguma informação adicional que considere relevante..."
+					className="form-input resize-none"
+				/>
+			</Field>
 
 			<div className="flex items-center justify-between pt-4">
 				<button
@@ -634,10 +1001,9 @@ function StepSummary({
 				</button>
 				<button
 					type="button"
-					onClick={() =>
-						alert("Inscrição submetida com sucesso! (integração com backend em breve)")
-					}
-					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg"
+					disabled={!allConsented}
+					onClick={() => alert("Inscrição submetida! (integração com backend em breve)")}
+					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
 				>
 					Submeter inscrição
 				</button>
@@ -648,7 +1014,7 @@ function StepSummary({
 
 // --- Utility Components ---
 
-function FormField({
+function Field({
 	label,
 	required,
 	children,
@@ -697,7 +1063,7 @@ function NavButtons({
 	);
 }
 
-function ToggleButton({
+function ToggleBtn({
 	selected,
 	onClick,
 	children,
@@ -714,24 +1080,6 @@ function ToggleButton({
 		>
 			{children}
 		</button>
-	);
-}
-
-function SummarySection({ title, children }: { title: string; children: React.ReactNode }) {
-	return (
-		<div className="border-b border-border pb-3 last:border-0 last:pb-0">
-			<h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-text-light">{title}</h4>
-			<div className="space-y-1">{children}</div>
-		</div>
-	);
-}
-
-function SummaryRow({ label, value }: { label: string; value: string }) {
-	return (
-		<div className="flex gap-2 text-sm">
-			<span className="min-w-[120px] text-text-light">{label}:</span>
-			<span className="font-medium text-gray-800">{value}</span>
-		</div>
 	);
 }
 
