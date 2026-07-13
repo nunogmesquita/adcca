@@ -39,7 +39,7 @@ class Athlete(
     var niss: String? = null,
 
     @Column(length = 9)
-    var utente: String? = null,
+    var healthNumber: String? = null,
 
     @Column
     var address: String? = null,
@@ -59,8 +59,8 @@ class Athlete(
     @Column
     var weight: Int? = null,
 
-    @Column(name = "is_colegio_student", nullable = false)
-    var isColegioStudent: Boolean = false,
+    @Column(name = "is_caldinhas_student", nullable = false)
+    var isCaldinhasStudent: Boolean = false,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id", nullable = false)

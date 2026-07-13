@@ -12,7 +12,7 @@ CREATE TABLE parents (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
--- Athletes (previously "children")
+-- Athletes
 CREATE TABLE athletes (
     id UUID PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
@@ -22,14 +22,14 @@ CREATE TABLE athletes (
     nif VARCHAR(9),
     cc VARCHAR(12),
     niss VARCHAR(11),
-    utente VARCHAR(9),
+    health_number VARCHAR(9),
     address VARCHAR(255),
     zip_code VARCHAR(10),
     city VARCHAR(100),
     phone VARCHAR(9),
     height INTEGER,
     weight INTEGER,
-    is_colegio_student BOOLEAN NOT NULL DEFAULT FALSE,
+    is_caldinhas_student BOOLEAN NOT NULL DEFAULT FALSE,
     parent_id UUID NOT NULL REFERENCES parents(id),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
@@ -55,12 +55,12 @@ CREATE TABLE activities (
     season VARCHAR(20) NOT NULL,
     schedule JSONB NOT NULL DEFAULT '[]',
     coach VARCHAR(255),
-    price VARCHAR(50) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
     location VARCHAR(50) NOT NULL,
     program VARCHAR(20) NOT NULL DEFAULT 'REGULAR',
     birth_years INTEGER[] NOT NULL DEFAULT '{}',
     school_years VARCHAR[] NOT NULL DEFAULT '{}',
-    start_date TIMESTAMP WITH TIME ZONE,
+    start_date DATE,
     note TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
@@ -73,14 +73,11 @@ CREATE TABLE enrollment_submissions (
     parent_id UUID NOT NULL REFERENCES parents(id),
     season VARCHAR(20) NOT NULL,
     has_sibling BOOLEAN NOT NULL DEFAULT FALSE,
-    sibling_name VARCHAR(255),
     is_coach_child BOOLEAN NOT NULL DEFAULT FALSE,
     consent_cancel BOOLEAN NOT NULL,
     consent_data BOOLEAN NOT NULL,
-    consent_image BOOLEAN NOT NULL DEFAULT FALSE,
+    consent_image BOOLEAN,
     observations TEXT,
-    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-    submitted_at TIMESTAMP WITH TIME ZONE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
@@ -92,7 +89,6 @@ CREATE TABLE enrollments (
     athlete_id UUID NOT NULL REFERENCES athletes(id),
     activity_id UUID NOT NULL REFERENCES activities(id),
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
-    enrolled_at TIMESTAMP WITH TIME ZONE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );

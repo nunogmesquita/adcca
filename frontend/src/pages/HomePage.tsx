@@ -132,11 +132,27 @@ export function HomePage() {
 					</h2>
 					<div className="flex flex-wrap items-center justify-center gap-10">
 						<SponsorLogo src="/sponsors/bruma.png" alt="Bruma" href="https://www.bruma.pt/" />
-						<SponsorLogo src="/sponsors/ferfichapa.png" alt="Ferfichapa" href="https://www.perfichapa.com/" />
-						<SponsorLogo src="/sponsors/formacao_saraiva.png" alt="Formação Saraiva" href="https://www.formacaosaraiva.pt/" />
-						<SponsorLogo src="/sponsors/kanimambo.png" alt="Kanimambo" href="https://www.facebook.com/kanimambostirso/" />
+						<SponsorLogo
+							src="/sponsors/ferfichapa.png"
+							alt="Ferfichapa"
+							href="https://www.perfichapa.com/"
+						/>
+						<SponsorLogo
+							src="/sponsors/formacao_saraiva.png"
+							alt="Formação Saraiva"
+							href="https://www.formacaosaraiva.pt/"
+						/>
+						<SponsorLogo
+							src="/sponsors/kanimambo.png"
+							alt="Kanimambo"
+							href="https://www.facebook.com/kanimambostirso/"
+						/>
 						<SponsorLogo src="/sponsors/medsky.png" alt="Medsky" href="https://www.medsky.pt/" />
-						<SponsorLogo src="/sponsors/twins_socks.png" alt="Twins Socks" href="https://www.facebook.com/twinssocks/" />
+						<SponsorLogo
+							src="/sponsors/twins_socks.png"
+							alt="Twins Socks"
+							href="https://www.facebook.com/twinssocks/"
+						/>
 					</div>
 				</div>
 			</section>
@@ -166,7 +182,6 @@ function ActivityCard({
 		</Link>
 	);
 }
-
 
 function SponsorLogo({ src, alt, href }: { src: string; alt: string; href: string }) {
 	return (

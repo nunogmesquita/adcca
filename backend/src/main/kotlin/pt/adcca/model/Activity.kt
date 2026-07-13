@@ -14,7 +14,8 @@ import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.Sport
-import java.time.Instant
+import java.math.BigDecimal
+import java.time.LocalDate
 
 @Entity
 @Table(name = "activities")
@@ -42,8 +43,8 @@ class Activity(
     @Column
     var coach: String? = null,
 
-    @Column(nullable = false)
-    var price: String,
+    @Column(nullable = false, precision = 10, scale = 2)
+    var price: BigDecimal,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -69,7 +70,7 @@ class Activity(
     var schoolYears: List<String> = emptyList(),
 
     @Column(name = "start_date")
-    var startDate: Instant? = null,
+    var startDate: LocalDate? = null,
 
     @Column
     var note: String? = null,

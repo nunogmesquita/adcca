@@ -27,9 +27,6 @@ data class CreateEnrollmentRequest(
     @field:NotNull(message = "Informação sobre irmãos é obrigatória")
     val hasSibling: Boolean,
 
-    @field:Size(max = 255)
-    val siblingName: String? = null,
-
     @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
     val isCoachChild: Boolean,
 
@@ -39,7 +36,7 @@ data class CreateEnrollmentRequest(
     @field:NotNull(message = "Consentimento de dados é obrigatório")
     val consentData: Boolean,
 
-    val consentImage: Boolean = false,
+    val consentImage: Boolean? = null,
 
     @field:Size(max = 2000)
     val observations: String? = null,
@@ -75,8 +72,8 @@ data class AthleteRequest(
     val niss: String? = null,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^\\d{9}$", message = "N.º Utente inválido")
-    val utente: String? = null,
+    @field:Pattern(regexp = "^$|^\\d{9}$", message = "N.º de saúde inválido")
+    val healthNumber: String? = null,
 
     @field:Size(max = 255)
     val address: String? = null,
@@ -97,8 +94,8 @@ data class AthleteRequest(
     @field:Positive(message = "Peso deve ser positivo")
     val weight: Int? = null,
 
-    @field:NotNull(message = "Informação sobre aluno do Colégio é obrigatória")
-    val isColegioStudent: Boolean,
+    @field:NotNull(message = "Informação sobre aluno das Caldinhas é obrigatória")
+    val isCaldinhasStudent: Boolean,
 )
 
 data class ParentRequest(
@@ -135,5 +132,4 @@ data class EnrollmentSubmissionResponse(
     val submissionId: String,
     val enrollmentCount: Int,
     val athleteName: String,
-    val status: String,
 )

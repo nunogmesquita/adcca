@@ -21,14 +21,14 @@ export interface CreateEnrollmentRequest {
 		nif?: string;
 		cc?: string;
 		niss?: string;
-		utente?: string;
+		healthNumber?: string;
 		address?: string;
 		zipCode?: string;
 		city?: string;
 		phone?: string;
 		height?: number;
 		weight?: number;
-		isColegioStudent: boolean;
+		isCaldinhasStudent: boolean;
 	};
 	parent: {
 		name: string;
@@ -41,11 +41,10 @@ export interface CreateEnrollmentRequest {
 	};
 	activityIds: string[];
 	hasSibling: boolean;
-	siblingName?: string;
 	isCoachChild: boolean;
 	consentCancel: boolean;
 	consentData: boolean;
-	consentImage: boolean;
+	consentImage?: boolean;
 	observations?: string;
 }
 
@@ -53,7 +52,6 @@ export interface EnrollmentSubmissionResponse {
 	submissionId: string;
 	enrollmentCount: number;
 	athleteName: string;
-	status: string;
 }
 
 export async function submitEnrollment(
@@ -92,7 +90,7 @@ export interface ActivityResponse {
 	season: string;
 	schedule: ScheduleSlotResponse[];
 	coach: string | null;
-	price: string;
+	price: number;
 	location: string;
 	locationKey: string;
 	program: string;

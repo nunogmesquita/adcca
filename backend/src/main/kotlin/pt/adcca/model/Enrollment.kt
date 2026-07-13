@@ -8,7 +8,6 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import java.time.Instant
 
 @Entity
 @Table(name = "enrollments")
@@ -29,9 +28,6 @@ class Enrollment(
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     var status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
-
-    @Column(name = "enrolled_at", nullable = false)
-    var enrolledAt: Instant = Instant.now(),
 
 ) : BaseEntity()
 

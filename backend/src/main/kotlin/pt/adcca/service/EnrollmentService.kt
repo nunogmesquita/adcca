@@ -14,12 +14,10 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.SubmissionStatus
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.time.Instant
 import java.util.UUID
 
 @Service
@@ -63,14 +61,11 @@ class EnrollmentService(
             parent = parent,
             season = "2026/2027",
             hasSibling = request.hasSibling,
-            siblingName = if (request.hasSibling) request.siblingName else null,
             isCoachChild = request.isCoachChild,
             consentCancel = request.consentCancel,
             consentData = request.consentData,
             consentImage = request.consentImage,
             observations = request.observations?.trim()?.ifBlank { null },
-            status = SubmissionStatus.PENDING,
-            submittedAt = Instant.now(),
         )
 
         // Create individual enrollments
@@ -79,7 +74,6 @@ class EnrollmentService(
                 submission = submission,
                 athlete = athlete,
                 activity = activity,
-                enrolledAt = Instant.now(),
             )
         }
         submission.enrollments.addAll(enrollments)
@@ -90,7 +84,6 @@ class EnrollmentService(
             submissionId = savedSubmission.id.toString(),
             enrollmentCount = enrollments.size,
             athleteName = athlete.name,
-            status = savedSubmission.status.name,
         )
     }
 
@@ -131,14 +124,14 @@ class EnrollmentService(
             nif = request.nif?.ifBlank { null },
             cc = request.cc?.ifBlank { null },
             niss = request.niss?.ifBlank { null },
-            utente = request.utente?.ifBlank { null },
+            healthNumber = request.healthNumber?.ifBlank { null },
             address = request.address?.trim()?.ifBlank { null },
             zipCode = request.zipCode?.trim()?.ifBlank { null },
             city = request.city?.trim()?.ifBlank { null },
             phone = request.phone?.ifBlank { null },
             height = request.height,
             weight = request.weight,
-            isColegioStudent = request.isColegioStudent,
+            isCaldinhasStudent = request.isCaldinhasStudent,
             parent = parent,
         )
         return athleteRepository.save(athlete)

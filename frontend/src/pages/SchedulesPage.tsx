@@ -285,7 +285,7 @@ function ActivityCard({
 			<span
 				className={`mt-4 self-center rounded-full ${priceColor} px-3 py-1 text-xs font-semibold text-white`}
 			>
-				{activity.price}
+				{activity.price} EUR/mês
 			</span>
 		</a>
 	);
