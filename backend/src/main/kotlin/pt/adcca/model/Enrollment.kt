@@ -15,8 +15,12 @@ import java.time.Instant
 class Enrollment(
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "child_id", nullable = false)
-    var child: Child,
+    @JoinColumn(name = "submission_id", nullable = false)
+    var submission: EnrollmentSubmission,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "athlete_id", nullable = false)
+    var athlete: Athlete,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "activity_id", nullable = false)

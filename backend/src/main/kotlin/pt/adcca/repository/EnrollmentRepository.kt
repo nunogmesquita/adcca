@@ -5,6 +5,7 @@ import pt.adcca.model.Enrollment
 import java.util.UUID
 
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
-    fun findByChildId(childId: UUID): List<Enrollment>
+    fun findByAthleteId(athleteId: UUID): List<Enrollment>
     fun findByActivityId(activityId: UUID): List<Enrollment>
+    fun findBySubmissionId(submissionId: UUID): List<Enrollment>
 }

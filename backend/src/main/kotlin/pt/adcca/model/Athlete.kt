@@ -1,0 +1,72 @@
+package pt.adcca.model
+
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.FetchType
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToMany
+import jakarta.persistence.Table
+import pt.adcca.model.enums.Gender
+import java.time.LocalDate
+
+@Entity
+@Table(name = "athletes")
+class Athlete(
+
+    @Column(nullable = false)
+    var name: String,
+
+    @Column(name = "birth_date", nullable = false)
+    var birthDate: LocalDate,
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 1)
+    var gender: Gender,
+
+    @Column(name = "school_year")
+    var schoolYear: String? = null,
+
+    @Column(length = 9)
+    var nif: String? = null,
+
+    @Column(length = 12)
+    var cc: String? = null,
+
+    @Column(length = 11)
+    var niss: String? = null,
+
+    @Column(length = 9)
+    var utente: String? = null,
+
+    @Column
+    var address: String? = null,
+
+    @Column(name = "zip_code", length = 10)
+    var zipCode: String? = null,
+
+    @Column(length = 100)
+    var city: String? = null,
+
+    @Column(length = 9)
+    var phone: String? = null,
+
+    @Column
+    var height: Int? = null,
+
+    @Column
+    var weight: Int? = null,
+
+    @Column(name = "is_colegio_student", nullable = false)
+    var isColegioStudent: Boolean = false,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id", nullable = false)
+    var parent: Parent,
+
+    @OneToMany(mappedBy = "athlete")
+    var enrollments: MutableList<Enrollment> = mutableListOf()
+
+) : BaseEntity()

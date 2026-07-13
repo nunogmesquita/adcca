@@ -1,22 +1,35 @@
--- Parents
+-- Parents (Encarregados de Educação)
 CREATE TABLE parents (
     id UUID PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL,
-    phone VARCHAR(50),
-    nif VARCHAR(20),
-    temp_password BOOLEAN NOT NULL DEFAULT TRUE,
+    phone VARCHAR(9),
+    nif VARCHAR(9),
+    cc VARCHAR(12),
+    relation VARCHAR(20) NOT NULL,
+    whats_app_consent BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
--- Children
-CREATE TABLE children (
+-- Athletes (previously "children")
+CREATE TABLE athletes (
     id UUID PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
-    birth_year INTEGER NOT NULL,
+    birth_date DATE NOT NULL,
+    gender VARCHAR(1) NOT NULL,
     school_year VARCHAR(50),
+    nif VARCHAR(9),
+    cc VARCHAR(12),
+    niss VARCHAR(11),
+    utente VARCHAR(9),
+    address VARCHAR(255),
+    zip_code VARCHAR(10),
+    city VARCHAR(100),
+    phone VARCHAR(9),
+    height INTEGER,
+    weight INTEGER,
+    is_colegio_student BOOLEAN NOT NULL DEFAULT FALSE,
     parent_id UUID NOT NULL REFERENCES parents(id),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
@@ -36,6 +49,7 @@ CREATE TABLE levels (
 -- Activities
 CREATE TABLE activities (
     id UUID PRIMARY KEY,
+    code VARCHAR(10) NOT NULL UNIQUE,
     sport VARCHAR(50) NOT NULL,
     level_id UUID NOT NULL REFERENCES levels(id),
     season VARCHAR(20) NOT NULL,
@@ -52,10 +66,30 @@ CREATE TABLE activities (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
--- Enrollments
+-- Enrollment Submissions (groups enrollments from a single form)
+CREATE TABLE enrollment_submissions (
+    id UUID PRIMARY KEY,
+    athlete_id UUID NOT NULL REFERENCES athletes(id),
+    parent_id UUID NOT NULL REFERENCES parents(id),
+    season VARCHAR(20) NOT NULL,
+    has_sibling BOOLEAN NOT NULL DEFAULT FALSE,
+    sibling_name VARCHAR(255),
+    is_coach_child BOOLEAN NOT NULL DEFAULT FALSE,
+    consent_cancel BOOLEAN NOT NULL,
+    consent_data BOOLEAN NOT NULL,
+    consent_image BOOLEAN NOT NULL DEFAULT FALSE,
+    observations TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    submitted_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+-- Enrollments (one per activity per athlete)
 CREATE TABLE enrollments (
     id UUID PRIMARY KEY,
-    child_id UUID NOT NULL REFERENCES children(id),
+    submission_id UUID NOT NULL REFERENCES enrollment_submissions(id),
+    athlete_id UUID NOT NULL REFERENCES athletes(id),
     activity_id UUID NOT NULL REFERENCES activities(id),
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     enrolled_at TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -77,13 +111,18 @@ CREATE TABLE payments (
 );
 
 -- Indexes
-CREATE INDEX idx_children_parent_id ON children(parent_id);
+CREATE INDEX idx_athletes_parent_id ON athletes(parent_id);
 CREATE INDEX idx_levels_sport ON levels(sport);
 CREATE INDEX idx_activities_season ON activities(season);
 CREATE INDEX idx_activities_sport ON activities(sport);
 CREATE INDEX idx_activities_program ON activities(program);
 CREATE INDEX idx_activities_level_id ON activities(level_id);
-CREATE INDEX idx_enrollments_child_id ON enrollments(child_id);
+CREATE INDEX idx_activities_code ON activities(code);
+CREATE INDEX idx_enrollment_submissions_athlete_id ON enrollment_submissions(athlete_id);
+CREATE INDEX idx_enrollment_submissions_parent_id ON enrollment_submissions(parent_id);
+CREATE INDEX idx_enrollment_submissions_season ON enrollment_submissions(season);
+CREATE INDEX idx_enrollments_submission_id ON enrollments(submission_id);
+CREATE INDEX idx_enrollments_athlete_id ON enrollments(athlete_id);
 CREATE INDEX idx_enrollments_activity_id ON enrollments(activity_id);
 CREATE INDEX idx_payments_enrollment_id ON payments(enrollment_id);
 CREATE INDEX idx_payments_status ON payments(status);
