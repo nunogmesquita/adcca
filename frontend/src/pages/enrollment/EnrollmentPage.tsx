@@ -1,0 +1,227 @@
+import { useState } from "react";
+import { useActivities } from "../../hooks/useActivities";
+import { HoopiDialog } from "./components/HoopiDialog";
+import { StepIndicator } from "./components/StepIndicator";
+import type { Step } from "./enrollment.constants";
+import { HOOPI_SCHOOL_KEYS, STEPS } from "./enrollment.constants";
+import { enrollmentTexts as t } from "./enrollment.texts";
+import { StepActivities } from "./steps/StepActivities";
+import { StepAthlete } from "./steps/StepAthlete";
+import { StepExtra } from "./steps/StepExtra";
+import { StepParent } from "./steps/StepParent";
+import { StepSummary } from "./steps/StepSummary";
+import { StepType } from "./steps/StepType";
+import { StepUploads } from "./steps/StepUploads";
+
+export function EnrollmentPage() {
+	const [step, setStepRaw] = useState<Step>("type");
+	const [maxStepIdx, setMaxStepIdx] = useState(0);
+	const setStep = (s: Step) => {
+		const idx = STEPS.indexOf(s);
+		setMaxStepIdx((prev) => Math.max(prev, idx));
+		setStepRaw(s);
+	};
+	const [showHoopiDialog, setShowHoopiDialog] = useState(false);
+
+	// Athlete data
+	const [athleteName, setAthleteName] = useState("");
+	const [birthDate, setBirthDate] = useState("");
+	const [schoolYear, setSchoolYear] = useState("");
+	const [athleteGender, setAthleteGender] = useState("");
+	const [athleteNif, setAthleteNif] = useState("");
+	const [athleteCc, setAthleteCc] = useState("");
+	const [athleteNiss, setAthleteNiss] = useState("");
+	const [athleteUtente, setAthleteUtente] = useState("");
+	const [athleteAddress, setAthleteAddress] = useState("");
+	const [athleteZipCode, setAthleteZipCode] = useState("");
+	const [athleteCity, setAthleteCity] = useState("");
+	const [athleteHeight, setAthleteHeight] = useState("");
+	const [athleteWeight, setAthleteWeight] = useState("");
+	const [isColegioStudent, setIsColegioStudent] = useState<boolean | null>(null);
+	const [athletePhone, setAthletePhone] = useState("");
+
+	// Selected activities
+	const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+	const athleteShortName = (() => {
+		const parts = athleteName.trim().split(/\s+/);
+		return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : athleteName;
+	})();
+
+	// Extra questions
+	const [hasSibling, setHasSibling] = useState<boolean | null>(null);
+	const [siblingName, setSiblingName] = useState("");
+	const [isCoachChild, setIsCoachChild] = useState<boolean | null>(null);
+
+	// Parent data
+	const [parentName, setParentName] = useState("");
+	const [parentEmail, setParentEmail] = useState("");
+	const [parentPhone, setParentPhone] = useState("");
+	const [parentNif, setParentNif] = useState("");
+	const [parentCc, setParentCc] = useState("");
+	const [parentRelation, setParentRelation] = useState("");
+	const [parentWhatsApp, setParentWhatsApp] = useState<boolean | null>(null);
+
+	// Consents
+	const [consentCancel, setConsentCancel] = useState(false);
+	const [consentData, setConsentData] = useState(false);
+	const [consentImage, setConsentImage] = useState(false);
+	const [observations, setObservations] = useState("");
+
+	const { activities, loading } = useActivities();
+
+	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
+	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
+
+	function handleAthleteNext() {
+		if (isHoopiEligible && !showHoopiDialog) {
+			setShowHoopiDialog(true);
+		} else {
+			setShowHoopiDialog(false);
+			setStep("activities");
+		}
+	}
+
+	return (
+		<div>
+			<section className="bg-primary py-10 text-center">
+				<div className="container">
+					<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
+					<p className="mt-1 text-sm text-white/85">{t.season}</p>
+				</div>
+			</section>
+
+			<div className="container max-w-2xl py-10">
+				<StepIndicator current={step} maxStepIdx={maxStepIdx} onStepClick={setStep} />
+
+				{step === "type" && <StepType onSelect={() => setStep("athlete")} />}
+
+				{step === "athlete" && (
+					<>
+						{showHoopiDialog && (
+							<HoopiDialog
+								onClose={() => {
+									setShowHoopiDialog(false);
+									setStep("activities");
+								}}
+							/>
+						)}
+						{!showHoopiDialog && (
+							<StepAthlete
+								name={athleteName}
+								setName={setAthleteName}
+								birthDate={birthDate}
+								setBirthDate={setBirthDate}
+								schoolYear={schoolYear}
+								setSchoolYear={setSchoolYear}
+								gender={athleteGender}
+								setGender={setAthleteGender}
+								nif={athleteNif}
+								setNif={setAthleteNif}
+								cc={athleteCc}
+								setCc={setAthleteCc}
+								niss={athleteNiss}
+								setNiss={setAthleteNiss}
+								utente={athleteUtente}
+								setUtente={setAthleteUtente}
+								address={athleteAddress}
+								setAddress={setAthleteAddress}
+								zipCode={athleteZipCode}
+								setZipCode={setAthleteZipCode}
+								city={athleteCity}
+								setCity={setAthleteCity}
+								height={athleteHeight}
+								setHeight={setAthleteHeight}
+								weight={athleteWeight}
+								setWeight={setAthleteWeight}
+								isColegioStudent={isColegioStudent}
+								setIsColegioStudent={setIsColegioStudent}
+								athletePhone={athletePhone}
+								setAthletePhone={setAthletePhone}
+								activities={activities}
+								onBack={() => setStep("type")}
+								onNext={handleAthleteNext}
+							/>
+						)}
+					</>
+				)}
+
+				{step === "activities" && (
+					<StepActivities
+						activities={activities}
+						loading={loading}
+						birthYear={birthYear}
+						schoolYear={schoolYear}
+						selectedIds={selectedIds}
+						setSelectedIds={setSelectedIds}
+						athleteName={athleteShortName}
+						athleteGender={athleteGender}
+						onBack={() => setStep("athlete")}
+						onNext={() => setStep("extra")}
+					/>
+				)}
+
+				{step === "extra" && (
+					<StepExtra
+						hasSibling={hasSibling}
+						setHasSibling={setHasSibling}
+						siblingName={siblingName}
+						setSiblingName={setSiblingName}
+						isCoachChild={isCoachChild}
+						setIsCoachChild={setIsCoachChild}
+						athleteName={athleteShortName}
+						athleteGender={athleteGender}
+						onBack={() => setStep("activities")}
+						onNext={() => setStep("parent")}
+					/>
+				)}
+
+				{step === "parent" && (
+					<StepParent
+						name={parentName}
+						setName={setParentName}
+						email={parentEmail}
+						setEmail={setParentEmail}
+						phone={parentPhone}
+						setPhone={setParentPhone}
+						nif={parentNif}
+						setNif={setParentNif}
+						cc={parentCc}
+						setCc={setParentCc}
+						relation={parentRelation}
+						setRelation={setParentRelation}
+						whatsApp={parentWhatsApp}
+						setWhatsApp={setParentWhatsApp}
+						athleteName={athleteShortName}
+						athleteGender={athleteGender}
+						onBack={() => setStep("extra")}
+						onNext={() => setStep("uploads")}
+					/>
+				)}
+
+				{step === "uploads" && (
+					<StepUploads
+						athleteName={athleteShortName}
+						athleteGender={athleteGender}
+						onBack={() => setStep("parent")}
+						onNext={() => setStep("summary")}
+					/>
+				)}
+
+				{step === "summary" && (
+					<StepSummary
+						consentCancel={consentCancel}
+						setConsentCancel={setConsentCancel}
+						consentData={consentData}
+						setConsentData={setConsentData}
+						consentImage={consentImage}
+						setConsentImage={setConsentImage}
+						observations={observations}
+						setObservations={setObservations}
+						onBack={() => setStep("uploads")}
+					/>
+				)}
+			</div>
+		</div>
+	);
+}
