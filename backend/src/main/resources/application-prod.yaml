@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    schemas: public
+    locations: classpath:db/migration
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+
+logging:
+  level:
+    pt.adcca: INFO
+    org.springframework.security: WARN
+
+management:
+  health:
+    mail:
+      enabled: false

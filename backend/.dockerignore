@@ -1,0 +1,6 @@
+target/dependency/
+build/
+.idea/
+*.iml
+.DS_Store
+src/
