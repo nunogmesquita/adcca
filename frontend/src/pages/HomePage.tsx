@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { ENROLLMENT_URL } from "../data/activities";
 
 export function HomePage() {
 	return (
@@ -16,14 +15,12 @@ export function HomePage() {
 						social e humana.
 					</p>
 					<div className="mt-8 flex flex-wrap justify-center gap-3">
-						<a
-							href={ENROLLMENT_URL}
-							target="_blank"
-							rel="noopener noreferrer"
+						<Link
+							to="/inscricoes"
 							className="rounded-lg bg-secondary px-7 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark hover:shadow-lg"
 						>
 							Inscrições 2026/2027
-						</a>
+						</Link>
 						<Link
 							to="/horarios"
 							className="rounded-lg border-2 border-white/40 bg-white/15 px-7 py-3 text-sm font-semibold text-white transition hover:bg-white/25"
@@ -116,15 +113,30 @@ export function HomePage() {
 							>
 								Consultar horários
 							</Link>
-							<a
-								href={ENROLLMENT_URL}
-								target="_blank"
-								rel="noopener noreferrer"
+							<Link
+								to="/inscricoes"
 								className="rounded-lg border-2 border-primary bg-transparent px-7 py-3 text-sm font-semibold text-primary transition hover:bg-primary hover:text-white"
 							>
 								Inscrever agora
-							</a>
+							</Link>
 						</div>
+					</div>
+				</div>
+			</section>
+
+			{/* Sponsors */}
+			<section className="border-t border-border py-12">
+				<div className="container">
+					<h2 className="mb-8 text-center font-heading text-sm font-semibold uppercase tracking-widest text-text-light">
+						Parceiros e Patrocinadores
+					</h2>
+					<div className="flex flex-wrap items-center justify-center gap-10">
+						<SponsorLogo src="/sponsors/bruma.png" alt="Bruma" href="https://www.bruma.pt/" />
+						<SponsorLogo src="/sponsors/ferfichapa.png" alt="Ferfichapa" href="https://www.perfichapa.com/" />
+						<SponsorLogo src="/sponsors/formacao_saraiva.png" alt="Formação Saraiva" href="https://www.formacaosaraiva.pt/" />
+						<SponsorLogo src="/sponsors/kanimambo.png" alt="Kanimambo" href="https://www.facebook.com/kanimambostirso/" />
+						<SponsorLogo src="/sponsors/medsky.png" alt="Medsky" href="https://www.medsky.pt/" />
+						<SponsorLogo src="/sponsors/twins_socks.png" alt="Twins Socks" href="https://www.facebook.com/twinssocks/" />
 					</div>
 				</div>
 			</section>
@@ -152,5 +164,18 @@ function ActivityCard({
 			<h3 className="font-heading text-lg font-semibold text-gray-800">{title}</h3>
 			<p className="mt-2 text-xs text-text-light leading-relaxed">{description}</p>
 		</Link>
+	);
+}
+
+
+function SponsorLogo({ src, alt, href }: { src: string; alt: string; href: string }) {
+	return (
+		<a href={href} target="_blank" rel="noopener noreferrer">
+			<img
+				src={src}
+				alt={alt}
+				className="h-12 w-auto object-contain grayscale opacity-60 transition hover:grayscale-0 hover:opacity-100"
+			/>
+		</a>
 	);
 }

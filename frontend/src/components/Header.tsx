@@ -56,6 +56,7 @@ export function Header() {
 					</Dropdown>
 
 					<NavItem to="/horarios" label="Horários" onClick={() => setMenuOpen(false)} />
+					<NavItem to="/inscricoes" label="Inscrições" onClick={() => setMenuOpen(false)} />
 					<NavItem to="/contactos" label="Contactos" onClick={() => setMenuOpen(false)} />
 				</nav>
 			</div>
