@@ -26,6 +26,7 @@ class EnrollmentService(
     private val athleteRepository: AthleteRepository,
     private val activityRepository: ActivityRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
+    private val cognitoService: CognitoService,
 ) {
 
     @Transactional
@@ -79,6 +80,14 @@ class EnrollmentService(
         submission.enrollments.addAll(enrollments)
 
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
+
+        // Create Cognito account for parent (async-safe: won't fail the enrollment)
+        val nameParts = parent.name.split(" ", limit = 2)
+        cognitoService.createParentAccount(
+            email = parent.email,
+            givenName = nameParts.first(),
+            familyName = nameParts.getOrElse(1) { "" },
+        )
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),

@@ -2,10 +2,16 @@ package pt.adcca.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Profile
+import org.springframework.core.convert.converter.Converter
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.core.GrantedAuthority
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
@@ -16,7 +22,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 class SecurityConfiguration {
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    @Profile("prod")
+    fun prodSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .cors { it.configurationSource(corsConfigurationSource()) }
             .csrf { it.disable() }
@@ -26,14 +33,51 @@ class SecurityConfiguration {
                     .requestMatchers("/actuator/health/**").permitAll()
                     .requestMatchers("/error").permitAll()
                     .requestMatchers("/api/v1/health").permitAll()
-                    .requestMatchers("/api/v1/activities/**").permitAll()
-                    .requestMatchers("/api/v1/activities").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                    .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
+                    .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")
                     .requestMatchers("/api/v1/**").authenticated()
                     .anyRequest().denyAll()
             }
+            .oauth2ResourceServer { oauth2 ->
+                oauth2.jwt { jwt ->
+                    jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())
+                }
+            }
         return http.build()
+    }
+
+    @Bean
+    @Profile("local", "test")
+    fun localSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        http
+            .cors { it.configurationSource(corsConfigurationSource()) }
+            .csrf { it.disable() }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .authorizeHttpRequests { auth ->
+                auth
+                    .requestMatchers("/actuator/health/**").permitAll()
+                    .requestMatchers("/error").permitAll()
+                    .requestMatchers("/api/v1/health").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
+                    // In local/test, allow all admin/me endpoints without auth
+                    .requestMatchers("/api/v1/admin/**").permitAll()
+                    .requestMatchers("/api/v1/me/**").permitAll()
+                    .requestMatchers("/api/v1/**").permitAll()
+                    .anyRequest().denyAll()
+            }
+        return http.build()
+    }
+
+    @Bean
+    fun jwtAuthenticationConverter(): JwtAuthenticationConverter {
+        val converter = JwtAuthenticationConverter()
+        converter.setJwtGrantedAuthoritiesConverter(CognitoGroupsConverter())
+        return converter
     }
 
     @Bean
@@ -46,5 +90,16 @@ class SecurityConfiguration {
         val source = UrlBasedCorsConfigurationSource()
         source.registerCorsConfiguration("/**", configuration)
         return source
+    }
+}
+
+/**
+ * Extracts Cognito groups from the JWT "cognito:groups" claim
+ * and maps them to Spring Security authorities as ROLE_ADMIN, ROLE_PARENT.
+ */
+class CognitoGroupsConverter : Converter<Jwt, Collection<GrantedAuthority>> {
+    override fun convert(jwt: Jwt): Collection<GrantedAuthority> {
+        val groups = jwt.getClaimAsStringList("cognito:groups") ?: emptyList()
+        return groups.map { SimpleGrantedAuthority("ROLE_$it") }
     }
 }

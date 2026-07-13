@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
+import { AuthStack } from "../lib/auth-stack";
 import { BackendStack } from "../lib/backend-stack";
 import { AWS_ACCOUNT, env } from "../lib/config";
 import { DatabaseStack } from "../lib/database-stack";
@@ -17,6 +18,8 @@ if (currentAccount && currentAccount !== AWS_ACCOUNT) {
 
 const network = new NetworkStack(app, "AdccaNetwork", { env });
 
+const auth = new AuthStack(app, "AdccaAuth", { env });
+
 const database = new DatabaseStack(app, "AdccaDatabase", {
 	env,
 	vpc: network.vpc,
@@ -28,6 +31,7 @@ new BackendStack(app, "AdccaBackend", {
 	vpc: network.vpc,
 	dbInstance: database.dbInstance,
 	dbSecurityGroup: network.dbSecurityGroup,
+	userPool: auth.userPool,
 });
 
 new FrontendStack(app, "AdccaFrontend", { env });

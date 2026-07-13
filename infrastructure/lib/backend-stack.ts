@@ -1,5 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import * as apprunner from "aws-cdk-lib/aws-apprunner";
+import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as iam from "aws-cdk-lib/aws-iam";
@@ -10,6 +11,7 @@ export interface BackendStackProps extends cdk.StackProps {
 	vpc: ec2.Vpc;
 	dbInstance: rds.DatabaseInstance;
 	dbSecurityGroup: ec2.SecurityGroup;
+	userPool: cognito.UserPool;
 }
 
 export class BackendStack extends cdk.Stack {
@@ -59,6 +61,14 @@ export class BackendStack extends cdk.Stack {
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
 		props.dbInstance.secret!.grantRead(instanceRole);
 
+		// Allow App Runner to manage Cognito users (create parent accounts)
+		instanceRole.addToPolicy(
+			new iam.PolicyStatement({
+				actions: ["cognito-idp:AdminCreateUser", "cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminGetUser"],
+				resources: [props.userPool.userPoolArn],
+			}),
+		);
+
 		// App Runner service
 		const service = new apprunner.CfnService(this, "BackendService", {
 			serviceName: "adcca-backend",
@@ -76,6 +86,14 @@ export class BackendStack extends cdk.Stack {
 							{
 								name: "DB_URL",
 								value: `jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`,
+							},
+							{
+								name: "COGNITO_USER_POOL_ID",
+								value: props.userPool.userPoolId,
+							},
+							{
+								name: "COGNITO_REGION",
+								value: this.region,
 							},
 						],
 						runtimeEnvironmentSecrets: [

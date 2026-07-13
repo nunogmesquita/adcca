@@ -26,3 +26,12 @@ management:
   health:
     mail:
       enabled: false
+
+# Cognito JWT validation
+spring.security.oauth2.resourceserver.jwt:
+  issuer-uri: https://cognito-idp.${COGNITO_REGION}.amazonaws.com/${COGNITO_USER_POOL_ID}
+  jwk-set-uri: https://cognito-idp.${COGNITO_REGION}.amazonaws.com/${COGNITO_USER_POOL_ID}/.well-known/jwks.json
+
+cognito:
+  user-pool-id: ${COGNITO_USER_POOL_ID}
+  region: ${COGNITO_REGION}
