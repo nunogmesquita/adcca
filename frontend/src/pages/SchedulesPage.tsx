@@ -274,7 +274,7 @@ function ActivityCard({
 				<Row label="Horário" value={scheduleDisplay} />
 				<Row label="Treinador" value={activity.coach ?? "A definir"} />
 				<Row label="Local" value={activity.location} />
-				<Row label="Nascimento" value={activity.birthYears.join(", ")} />
+				<Row label="Nascimento" value={formatBirthYears(activity.birthYears)} />
 				{activity.note && (
 					<div className="mt-2 flex gap-1.5 rounded-md border border-secondary bg-orange-50 p-2 text-[11px] text-amber-800">
 						<span>⚠️</span>
@@ -298,4 +298,32 @@ function Row({ label, value }: { label: string; value: string }) {
 			<span className="text-gray-600">{value}</span>
 		</div>
 	);
+}
+
+function formatBirthYears(years: number[]): string {
+	if (years.length === 0) return "";
+	const sorted = [...years].sort((a, b) => a - b);
+	if (sorted.length === 1) return String(sorted[0]);
+
+	// Check if it's a consecutive range
+	const isConsecutive = sorted.every((y, i) => i === 0 || y === sorted[i - 1]! + 1);
+	if (isConsecutive) return `${sorted[0]}-${sorted[sorted.length - 1]}`;
+
+	// Group into consecutive ranges
+	const ranges: string[] = [];
+	let start = sorted[0]!;
+	let end = sorted[0]!;
+
+	for (let i = 1; i < sorted.length; i++) {
+		if (sorted[i] === end + 1) {
+			end = sorted[i]!;
+		} else {
+			ranges.push(start === end ? String(start) : `${start}-${end}`);
+			start = sorted[i]!;
+			end = sorted[i]!;
+		}
+	}
+	ranges.push(start === end ? String(start) : `${start}-${end}`);
+
+	return ranges.join(", ");
 }
