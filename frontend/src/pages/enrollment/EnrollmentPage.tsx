@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { CreateEnrollmentRequest } from "../../api/client";
+import { submitEnrollment } from "../../api/client";
 import { useActivities } from "../../hooks/useActivities";
 import { HoopiDialog } from "./components/HoopiDialog";
 import { StepIndicator } from "./components/StepIndicator";
@@ -67,6 +69,9 @@ export function EnrollmentPage() {
 	const [consentData, setConsentData] = useState(false);
 	const [consentImage, setConsentImage] = useState(false);
 	const [observations, setObservations] = useState("");
+	const [submitting, setSubmitting] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
+	const [submitted, setSubmitted] = useState(false);
 
 	const { activities, loading } = useActivities();
 
@@ -79,6 +84,64 @@ export function EnrollmentPage() {
 		} else {
 			setShowHoopiDialog(false);
 			setStep("activities");
+		}
+	}
+
+	async function handleSubmit() {
+		setSubmitting(true);
+		setSubmitError(null);
+
+		const RELATION_MAP: Record<string, string> = {
+			pai: "PAI",
+			mae: "MAE",
+			tutor: "TUTOR",
+			outro: "OUTRO",
+		};
+
+		const request: CreateEnrollmentRequest = {
+			athlete: {
+				name: athleteName.trim(),
+				birthDate: birthDate,
+				gender: athleteGender,
+				schoolYear: schoolYear,
+				nif: athleteNif || undefined,
+				cc: athleteCc || undefined,
+				niss: athleteNiss || undefined,
+				utente: athleteUtente || undefined,
+				address: athleteAddress || undefined,
+				zipCode: athleteZipCode || undefined,
+				city: athleteCity || undefined,
+				phone: athletePhone || undefined,
+				height: athleteHeight ? Number.parseInt(athleteHeight, 10) : undefined,
+				weight: athleteWeight ? Number.parseInt(athleteWeight, 10) : undefined,
+				isColegioStudent: isColegioStudent === true,
+			},
+			parent: {
+				name: parentName.trim(),
+				email: parentEmail.trim().toLowerCase(),
+				phone: parentPhone,
+				nif: parentNif || undefined,
+				cc: parentCc || undefined,
+				relation: RELATION_MAP[parentRelation] || "OUTRO",
+				whatsAppConsent: parentWhatsApp === true,
+			},
+			activityIds: selectedIds,
+			hasSibling: hasSibling === true,
+			siblingName: hasSibling ? siblingName || undefined : undefined,
+			isCoachChild: isCoachChild === true,
+			consentCancel,
+			consentData,
+			consentImage,
+			observations: observations.trim() || undefined,
+		};
+
+		try {
+			await submitEnrollment(request);
+			setSubmitted(true);
+		} catch (err) {
+			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
+		} finally {
+			setSubmitting(false);
 		}
 	}
 
@@ -218,6 +281,10 @@ export function EnrollmentPage() {
 						setConsentImage={setConsentImage}
 						observations={observations}
 						setObservations={setObservations}
+						submitting={submitting}
+						submitError={submitError}
+						submitted={submitted}
+						onSubmit={handleSubmit}
 						onBack={() => setStep("uploads")}
 					/>
 				)}

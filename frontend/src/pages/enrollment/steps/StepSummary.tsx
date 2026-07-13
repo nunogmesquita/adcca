@@ -10,6 +10,10 @@ interface StepSummaryProps {
 	setConsentImage: (v: boolean) => void;
 	observations: string;
 	setObservations: (v: string) => void;
+	submitting: boolean;
+	submitError: string | null;
+	submitted: boolean;
+	onSubmit: () => void;
 	onBack: () => void;
 }
 
@@ -22,9 +26,28 @@ export function StepSummary({
 	setConsentImage,
 	observations,
 	setObservations,
+	submitting,
+	submitError,
+	submitted,
+	onSubmit,
 	onBack,
 }: StepSummaryProps) {
 	const allConsented = consentCancel && consentData;
+
+	if (submitted) {
+		return (
+			<div className="space-y-5 text-center">
+				<div className="text-5xl">✅</div>
+				<h2 className="font-heading text-2xl font-semibold text-gray-800">
+					Inscrição submetida com sucesso!
+				</h2>
+				<p className="text-sm text-text-light">
+					A sua inscrição foi recebida e será analisada pela direção da ADCCA. Receberá um email de
+					confirmação em breve.
+				</p>
+			</div>
+		);
+	}
 
 	return (
 		<div className="space-y-5">
@@ -75,21 +98,28 @@ export function StepSummary({
 				/>
 			</Field>
 
+			{submitError && (
+				<div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
+					{submitError}
+				</div>
+			)}
+
 			<div className="flex items-center justify-between pt-4">
 				<button
 					type="button"
 					onClick={onBack}
-					className="text-sm font-medium text-text-light hover:text-text"
+					disabled={submitting}
+					className="text-sm font-medium text-text-light hover:text-text disabled:opacity-50"
 				>
 					{t.navigation.back}
 				</button>
 				<button
 					type="button"
-					disabled={!allConsented}
-					onClick={() => alert(t.stepSummary.submitAlert)}
+					disabled={!allConsented || submitting}
+					onClick={onSubmit}
 					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
 				>
-					{t.stepSummary.submitBtn}
+					{submitting ? "A submeter..." : t.stepSummary.submitBtn}
 				</button>
 			</div>
 		</div>
