@@ -33,7 +33,7 @@ export class DatabaseStack extends cdk.Stack {
 			maxAllocatedStorage: 50,
 			storageType: rds.StorageType.GP3,
 			multiAz: false,
-			backupRetention: cdk.Duration.days(7),
+			backupRetention: cdk.Duration.days(1),
 			deletionProtection: true,
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
 			publiclyAccessible: false,

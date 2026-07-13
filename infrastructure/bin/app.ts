@@ -2,16 +2,18 @@
 import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
 import { BackendStack } from "../lib/backend-stack";
+import { AWS_ACCOUNT, env } from "../lib/config";
 import { DatabaseStack } from "../lib/database-stack";
 import { FrontendStack } from "../lib/frontend-stack";
 import { NetworkStack } from "../lib/network-stack";
 
 const app = new cdk.App();
 
-const env: cdk.Environment = {
-	account: process.env.CDK_DEFAULT_ACCOUNT,
-	region: process.env.CDK_DEFAULT_REGION || "eu-west-1",
-};
+// Safety guard: fail fast if deploying to the wrong account
+const currentAccount = process.env.CDK_DEFAULT_ACCOUNT;
+if (currentAccount && currentAccount !== AWS_ACCOUNT) {
+	throw new Error(`Wrong AWS account! Expected ${AWS_ACCOUNT}, got ${currentAccount}. Check your AWS_PROFILE.`);
+}
 
 const network = new NetworkStack(app, "AdccaNetwork", { env });
 
