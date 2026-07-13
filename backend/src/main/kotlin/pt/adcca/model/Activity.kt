@@ -21,6 +21,9 @@ import java.time.Instant
 @Table(name = "activities")
 class Activity(
 
+    @Column(nullable = false, unique = true, length = 10)
+    var code: String,
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     var sport: Sport,
