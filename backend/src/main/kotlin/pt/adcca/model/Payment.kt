@@ -34,7 +34,7 @@ class Payment(
     var status: PaymentStatus = PaymentStatus.PENDING,
 
     @Column(name = "paid_at")
-    var paidAt: Instant? = null
+    var paidAt: Instant? = null,
 
 ) : BaseEntity()
 

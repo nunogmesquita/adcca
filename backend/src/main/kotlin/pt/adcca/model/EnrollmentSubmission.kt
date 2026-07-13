@@ -57,6 +57,6 @@ class EnrollmentSubmission(
     var submittedAt: Instant = Instant.now(),
 
     @OneToMany(mappedBy = "submission", cascade = [CascadeType.ALL], orphanRemoval = true)
-    var enrollments: MutableList<Enrollment> = mutableListOf()
+    var enrollments: MutableList<Enrollment> = mutableListOf(),
 
 ) : BaseEntity()

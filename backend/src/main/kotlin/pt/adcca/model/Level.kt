@@ -11,7 +11,7 @@ import pt.adcca.model.enums.Sport
 @Entity
 @Table(
     name = "levels",
-    uniqueConstraints = [UniqueConstraint(columnNames = ["sport", "name"])]
+    uniqueConstraints = [UniqueConstraint(columnNames = ["sport", "name"])],
 )
 class Level(
 

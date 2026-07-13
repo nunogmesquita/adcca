@@ -31,7 +31,7 @@ class Enrollment(
     var status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
 
     @Column(name = "enrolled_at", nullable = false)
-    var enrolledAt: Instant = Instant.now()
+    var enrolledAt: Instant = Instant.now(),
 
 ) : BaseEntity()
 

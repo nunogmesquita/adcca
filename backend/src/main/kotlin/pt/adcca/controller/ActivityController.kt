@@ -12,12 +12,12 @@ import pt.adcca.service.ActivityService
 @RestController
 @RequestMapping("/api/v1/activities")
 class ActivityController(
-    private val activityService: ActivityService
+    private val activityService: ActivityService,
 ) {
 
     @GetMapping
     fun getActivities(
-        @RequestParam(required = false, defaultValue = "2026/2027") season: String
+        @RequestParam(required = false, defaultValue = "2026/2027") season: String,
     ): List<ActivityResponse> {
         return activityService.getActivitiesBySeason(season).map { it.toResponse() }
     }

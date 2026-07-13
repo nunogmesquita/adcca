@@ -13,7 +13,6 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Program
-import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Sport
 import java.time.Instant
 
@@ -76,6 +75,6 @@ class Activity(
     var note: String? = null,
 
     @OneToMany(mappedBy = "activity")
-    var enrollments: MutableList<Enrollment> = mutableListOf()
+    var enrollments: MutableList<Enrollment> = mutableListOf(),
 
 ) : BaseEntity()

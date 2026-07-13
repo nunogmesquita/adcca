@@ -67,6 +67,6 @@ class Athlete(
     var parent: Parent,
 
     @OneToMany(mappedBy = "athlete")
-    var enrollments: MutableList<Enrollment> = mutableListOf()
+    var enrollments: MutableList<Enrollment> = mutableListOf(),
 
 ) : BaseEntity()

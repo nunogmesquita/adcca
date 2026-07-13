@@ -1,0 +1,38 @@
+style:
+  active: true
+  ForbiddenComment:
+    active: false
+  SerialVersionUIDInSerializableClass:
+    active: false
+  ReturnCount:
+    active: true
+    max: 3
+  ThrowsCount:
+    active: true
+    max: 4
+  UnusedImports:
+    active: true
+    autoCorrect: true
+
+complexity:
+  active: true
+  LongParameterList:
+    active: true
+    constructorThreshold: 20
+    functionThreshold: 6
+
+formatting:
+  active: true
+  autoCorrect: true
+  Indentation:
+    active: true
+    indentSize: 4
+  MaximumLineLength:
+    active: true
+    maxLineLength: 120
+  TrailingCommaOnCallSite:
+    active: true
+    useTrailingCommaOnCallSite: true
+  TrailingCommaOnDeclarationSite:
+    active: true
+    useTrailingCommaOnDeclarationSite: true

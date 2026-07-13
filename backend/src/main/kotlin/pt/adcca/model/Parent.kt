@@ -36,6 +36,6 @@ class Parent(
     var whatsAppConsent: Boolean = false,
 
     @OneToMany(mappedBy = "parent", cascade = [CascadeType.ALL], orphanRemoval = true)
-    var athletes: MutableList<Athlete> = mutableListOf()
+    var athletes: MutableList<Athlete> = mutableListOf(),
 
 ) : BaseEntity()

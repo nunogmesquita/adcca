@@ -6,7 +6,7 @@ import pt.adcca.repository.ActivityRepository
 
 @Service
 class ActivityService(
-    private val activityRepository: ActivityRepository
+    private val activityRepository: ActivityRepository,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
