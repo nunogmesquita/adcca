@@ -42,6 +42,15 @@ Obrigado!`;
 
 const PT_NIF_REGEX = /^[1-9]\d{8}$/;
 
+function validateNif(nif: string): boolean {
+	if (!PT_NIF_REGEX.test(nif)) return false;
+	const digits = nif.split("").map(Number);
+	const checksum = digits.slice(0, 8).reduce((sum, d, i) => sum + d * (9 - i), 0);
+	const remainder = checksum % 11;
+	const checkDigit = remainder < 2 ? 0 : 11 - remainder;
+	return digits[8] === checkDigit;
+}
+
 type Step = "type" | "athlete" | "activities" | "extra" | "parent" | "uploads" | "summary";
 
 export function EnrollmentPage() {
@@ -62,6 +71,7 @@ export function EnrollmentPage() {
 	const [athleteHeight, setAthleteHeight] = useState("");
 	const [athleteWeight, setAthleteWeight] = useState("");
 	const [isColegioStudent, setIsColegioStudent] = useState<boolean | null>(null);
+	const [athletePhone, setAthletePhone] = useState("");
 
 	// Selected activities
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -154,6 +164,8 @@ export function EnrollmentPage() {
 								setWeight={setAthleteWeight}
 								isColegioStudent={isColegioStudent}
 								setIsColegioStudent={setIsColegioStudent}
+								athletePhone={athletePhone}
+								setAthletePhone={setAthletePhone}
 								activities={activities}
 								onBack={() => setStep("type")}
 								onNext={handleAthleteNext}
@@ -245,7 +257,7 @@ function StepIndicator({ current }: { current: Step }) {
 	];
 	const currentIdx = steps.findIndex((s) => s.key === current);
 	return (
-		<div className="mb-8 flex items-center justify-between overflow-x-auto">
+		<div className="mb-8 flex flex-wrap items-center justify-center gap-1 sm:justify-between">
 			{steps.map((s, i) => (
 				<div key={s.key} className="flex shrink-0 items-center">
 					<div
@@ -254,7 +266,7 @@ function StepIndicator({ current }: { current: Step }) {
 						{i + 1}
 					</div>
 					<span
-						className={`ml-1 hidden text-[10px] font-medium sm:inline ${i <= currentIdx ? "text-primary" : "text-text-light"}`}
+						className={`ml-1 hidden text-[10px] font-medium lg:inline ${i <= currentIdx ? "text-primary" : "text-text-light"}`}
 					>
 						{s.label}
 					</span>
@@ -337,6 +349,8 @@ function StepAthlete({
 	setWeight,
 	isColegioStudent,
 	setIsColegioStudent,
+	athletePhone,
+	setAthletePhone,
 	activities,
 	onBack,
 	onNext,
@@ -367,6 +381,8 @@ function StepAthlete({
 	setWeight: (v: string) => void;
 	isColegioStudent: boolean | null;
 	setIsColegioStudent: (v: boolean) => void;
+	athletePhone: string;
+	setAthletePhone: (v: string) => void;
 	activities: ActivityResponse[];
 	onBack: () => void;
 	onNext: () => void;
@@ -375,7 +391,7 @@ function StepAthlete({
 	const hasMatchingActivities = birthYear
 		? activities.some((a) => a.birthYears.includes(birthYear))
 		: true;
-	const nifValid = !nif || PT_NIF_REGEX.test(nif);
+	const nifValid = !nif || validateNif(nif);
 	const canProceed =
 		name.trim() &&
 		birthDate &&
@@ -417,7 +433,6 @@ function StepAthlete({
 							<option value="">Selecionar...</option>
 							<option value="M">Masculino</option>
 							<option value="F">Feminino</option>
-							<option value="O">Outro</option>
 						</select>
 					</Field>
 				</div>
@@ -464,6 +479,7 @@ function StepAthlete({
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
 							placeholder="12345678 9 XX0"
+							maxLength={12}
 							className="form-input"
 						/>
 					</Field>
@@ -475,6 +491,7 @@ function StepAthlete({
 							value={niss}
 							onChange={(e) => setNiss(e.target.value)}
 							placeholder="12345678901"
+							maxLength={11}
 							className="form-input"
 						/>
 					</Field>
@@ -484,6 +501,7 @@ function StepAthlete({
 							value={utente}
 							onChange={(e) => setUtente(e.target.value)}
 							placeholder="123456789"
+							maxLength={9}
 							className="form-input"
 						/>
 					</Field>
@@ -526,6 +544,17 @@ function StepAthlete({
 						/>
 					</Field>
 				</div>
+
+				<Field label="Telefone do/a atleta (opcional)">
+					<input
+						type="tel"
+						value={athletePhone}
+						onChange={(e) => setAthletePhone(e.target.value)}
+						placeholder="912 345 678"
+						maxLength={9}
+						className="form-input"
+					/>
+				</Field>
 
 				<div>
 					<p className="mb-2 text-sm font-medium text-gray-800">
@@ -649,14 +678,12 @@ function StepActivities({
 						>
 							<div className="flex items-center justify-between">
 								<div>
-									<div className="text-[10px] font-bold uppercase tracking-wider text-secondary">
+									<div className="font-heading text-base font-semibold text-gray-800">
 										{activity.programKey === "HOOPI"
 											? `Projeto Hoopi - ${activity.sport}`
 											: activity.sport}
 									</div>
-									<div className="font-heading text-base font-semibold text-gray-800">
-										{activity.level}
-									</div>
+									<div className="mt-0.5 text-xs font-medium text-secondary">{activity.level}</div>
 									<div className="mt-1 text-xs text-text-light">{scheduleText}</div>
 									<div className="mt-0.5 text-xs text-text-light">
 										{activity.location} · {activity.price}
@@ -786,7 +813,7 @@ function StepParent({
 	onBack: () => void;
 	onNext: () => void;
 }) {
-	const nifValid = !nif || PT_NIF_REGEX.test(nif);
+	const nifValid = !nif || validateNif(nif);
 	const canProceed = name.trim() && email.trim() && phone.trim() && relation && whatsApp !== null;
 	return (
 		<div className="space-y-5">
@@ -831,7 +858,8 @@ function StepParent({
 							type="tel"
 							value={phone}
 							onChange={(e) => setPhone(e.target.value)}
-							placeholder="+351 912 345 678"
+							placeholder="912 345 678"
+							maxLength={9}
 							className="form-input"
 						/>
 					</Field>
@@ -856,6 +884,7 @@ function StepParent({
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
 							placeholder="12345678 9 XX0"
+							maxLength={12}
 							className="form-input"
 						/>
 					</Field>
