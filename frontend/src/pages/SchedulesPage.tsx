@@ -167,12 +167,12 @@ export function SchedulesPage() {
 							uma modalidade.
 						</li>
 						<li className="border-b border-border pb-2">
-							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 EUR/ano — inclui exame
+							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 €/ano — inclui exame
 							médico e seguro desportivo.
 						</li>
 						<li className="border-b border-border pb-2">
 							<strong>Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi):</strong> 20
-							EUR/ano — inclui seguro desportivo.
+							€/ano — inclui seguro desportivo.
 						</li>
 						<li>
 							<strong>Adapt. Meio Aquático — Bebés:</strong> Obrigatória a presença de um adulto na
@@ -285,7 +285,7 @@ function ActivityCard({
 			<span
 				className={`mt-4 self-center rounded-full ${priceColor} px-3 py-1 text-xs font-semibold text-white`}
 			>
-				{activity.price} EUR/mês
+				{activity.price} €/mês
 			</span>
 		</a>
 	);

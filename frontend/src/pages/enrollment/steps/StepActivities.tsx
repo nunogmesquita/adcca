@@ -119,7 +119,7 @@ export function StepActivities({
 									<div className="mt-0.5 text-xs font-medium text-secondary">{activity.level}</div>
 									<div className="mt-1 text-xs text-text-light">{scheduleText}</div>
 									<div className="mt-0.5 text-xs text-text-light">
-										{activity.location} · {activity.price} EUR/mês
+										{activity.location} · {activity.price} €/mês
 									</div>
 								</div>
 								<div
