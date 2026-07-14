@@ -3,9 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminActivities } from "./AdminActivities";
 
 vi.mock("../../api/admin", () => ({
-	fetchSeasons: vi.fn().mockResolvedValue([
-		{ id: "s1", name: "2026/2027", isActive: true },
-	]),
+	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", isActive: true }]),
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",

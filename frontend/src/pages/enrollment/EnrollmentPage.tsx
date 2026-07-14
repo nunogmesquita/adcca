@@ -42,8 +42,8 @@ export function EnrollmentPage() {
 	const [isColegioStudent, setIsColegioStudent] = useState<boolean | null>(null);
 	const [athletePhone, setAthletePhone] = useState("");
 
-	// Selected activities
-	const [selectedIds, setSelectedIds] = useState<string[]>([]);
+	// Selected activities (sport + levelGroup pairs)
+	const [selections, setSelections] = useState<{ sport: string; levelGroup: string }[]>([]);
 
 	const athleteShortName = (() => {
 		const parts = athleteName.trim().split(/\s+/);
@@ -125,7 +125,7 @@ export function EnrollmentPage() {
 				relation: RELATION_MAP[parentRelation] || "OUTRO",
 				whatsAppConsent: parentWhatsApp === true,
 			},
-			activityIds: selectedIds,
+			selections: selections,
 			hasSibling: hasSibling === true,
 			isCoachChild: isCoachChild === true,
 			consentCancel,
@@ -214,8 +214,8 @@ export function EnrollmentPage() {
 						loading={loading}
 						birthYear={birthYear}
 						schoolYear={schoolYear}
-						selectedIds={selectedIds}
-						setSelectedIds={setSelectedIds}
+						selections={selections}
+						setSelections={setSelections}
 						athleteName={athleteShortName}
 						athleteGender={athleteGender}
 						onBack={() => setStep("athlete")}

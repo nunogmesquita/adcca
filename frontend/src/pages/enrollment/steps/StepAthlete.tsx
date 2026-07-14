@@ -1,4 +1,4 @@
-import type { ActivityResponse } from "@/api/client.ts";
+import type { ActivityGroupResponse } from "../../../api/client";
 import { Field } from "../components/Field";
 import { NavButtons } from "../components/NavButtons";
 import { ToggleBtn } from "../components/ToggleBtn";
@@ -37,7 +37,7 @@ interface StepAthleteProps {
 	setIsColegioStudent: (v: boolean) => void;
 	athletePhone: string;
 	setAthletePhone: (v: string) => void;
-	activities: ActivityResponse[];
+	activities: ActivityGroupResponse[];
 	onBack: () => void;
 	onNext: () => void;
 }

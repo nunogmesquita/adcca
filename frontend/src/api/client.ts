@@ -1,16 +1,69 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
-export async function fetchActivities(season = "2026/2027") {
-	const response = await fetch(
-		`${API_BASE_URL}/api/v1/activities?season=${encodeURIComponent(season)}`,
-	);
+// --- Public: Grouped activities for enrollment form ---
+
+export interface ActivityGroupResponse {
+	sport: string;
+	sportKey: string;
+	levelGroup: string;
+	levelDisplayName: string;
+	program: string;
+	programKey: string;
+	price: number;
+	location: string;
+	birthYears: number[];
+	schoolYears: { key: string; displayName: string }[];
+	scheduleOptions: {
+		slots: { weekday: string; weekdayKey: string; startTime: string; endTime: string }[];
+	}[];
+	note: string | null;
+}
+
+export async function fetchActivities(): Promise<ActivityGroupResponse[]> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/activities`);
 	if (!response.ok) {
 		throw new Error(`Failed to fetch activities: ${response.status}`);
 	}
-	return response.json() as Promise<ActivityResponse[]>;
+	return response.json();
+}
+
+// --- Public: Full activity list for schedules page ---
+
+export interface ActivityResponse {
+	id: string;
+	code: string;
+	sport: string;
+	sportKey: string;
+	level: string;
+	levelGroupKey: string;
+	season: string;
+	schedule: { weekday: string; weekdayKey: string; startTime: string; endTime: string }[];
+	coach: string | null;
+	price: number;
+	location: string;
+	locationKey: string;
+	program: string;
+	programKey: string;
+	birthYears: number[];
+	schoolYears: { key: string; displayName: string }[];
+	startDate: string | null;
+	note: string | null;
+}
+
+export async function fetchAllActivities(): Promise<ActivityResponse[]> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/activities/all`);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch activities: ${response.status}`);
+	}
+	return response.json();
 }
 
 // --- Enrollment API ---
+
+export interface ActivitySelection {
+	sport: string;
+	levelGroup: string;
+}
 
 export interface CreateEnrollmentRequest {
 	athlete: {
@@ -39,7 +92,7 @@ export interface CreateEnrollmentRequest {
 		relation: string;
 		whatsAppConsent: boolean;
 	};
-	activityIds: string[];
+	selections: ActivitySelection[];
 	hasSibling: boolean;
 	isCoachChild: boolean;
 	consentCancel: boolean;
@@ -66,37 +119,5 @@ export async function submitEnrollment(
 		const error = await response.json().catch(() => null);
 		throw new Error(error?.detail || `Failed to submit enrollment: ${response.status}`);
 	}
-	return response.json() as Promise<EnrollmentSubmissionResponse>;
-}
-
-export interface ScheduleSlotResponse {
-	weekday: string;
-	weekdayKey: string;
-	startTime: string;
-	endTime: string;
-}
-
-export interface SchoolYearResponse {
-	key: string;
-	displayName: string;
-}
-
-export interface ActivityResponse {
-	id: string;
-	code: string;
-	sport: string;
-	sportKey: string;
-	level: string;
-	season: string;
-	schedule: ScheduleSlotResponse[];
-	coach: string | null;
-	price: number;
-	location: string;
-	locationKey: string;
-	program: string;
-	programKey: string;
-	birthYears: number[];
-	schoolYears: SchoolYearResponse[];
-	startDate: string | null;
-	note: string | null;
+	return response.json();
 }

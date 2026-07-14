@@ -1,16 +1,15 @@
 import { useMemo } from "react";
-import type { ActivityResponse } from "@/api/client.ts";
+import type { ActivityGroupResponse } from "../../../api/client";
 import { NavButtons } from "../components/NavButtons";
 import { enrollmentTexts as t } from "../enrollment.texts";
-import { timesOverlap } from "../enrollment.utils";
 
 interface StepActivitiesProps {
-	activities: ActivityResponse[];
+	activities: ActivityGroupResponse[];
 	loading: boolean;
 	birthYear: number | null;
 	schoolYear: string;
-	selectedIds: string[];
-	setSelectedIds: (v: string[]) => void;
+	selections: { sport: string; levelGroup: string }[];
+	setSelections: (v: { sport: string; levelGroup: string }[]) => void;
 	athleteName: string;
 	athleteGender: string;
 	onBack: () => void;
@@ -22,8 +21,8 @@ export function StepActivities({
 	loading,
 	birthYear,
 	schoolYear,
-	selectedIds,
-	setSelectedIds,
+	selections,
+	setSelections,
 	athleteName,
 	athleteGender,
 	onBack,
@@ -37,35 +36,21 @@ export function StepActivities({
 		});
 	}, [activities, birthYear, schoolYear]);
 
-	const conflicts = useMemo(() => {
-		const selected = available.filter((a) => selectedIds.includes(a.id));
-		const warnings: string[] = [];
-		for (let i = 0; i < selected.length; i++) {
-			for (let j = i + 1; j < selected.length; j++) {
-				const a = selected[i];
-				const b = selected[j];
-				if (!a || !b) continue;
-				for (const slotA of a.schedule) {
-					for (const slotB of b.schedule) {
-						if (
-							slotA.weekdayKey === slotB.weekdayKey &&
-							timesOverlap(slotA.startTime, slotA.endTime, slotB.startTime, slotB.endTime)
-						) {
-							warnings.push(
-								`"${a.sport} - ${a.level}" e "${b.sport} - ${b.level}" têm horários sobrepostos (${slotA.weekday}).`,
-							);
-						}
-					}
-				}
-			}
-		}
-		return warnings;
-	}, [available, selectedIds]);
-
-	function toggleActivity(id: string) {
-		setSelectedIds(
-			selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id],
+	function isSelected(activity: ActivityGroupResponse): boolean {
+		return selections.some(
+			(s) => s.sport === activity.sportKey && s.levelGroup === activity.levelGroup,
 		);
+	}
+
+	function toggleActivity(activity: ActivityGroupResponse) {
+		const key = { sport: activity.sportKey, levelGroup: activity.levelGroup };
+		if (isSelected(activity)) {
+			setSelections(
+				selections.filter((s) => !(s.sport === key.sport && s.levelGroup === key.levelGroup)),
+			);
+		} else {
+			setSelections([...selections, key]);
+		}
 	}
 
 	if (loading)
@@ -83,31 +68,15 @@ export function StepActivities({
 				{t.stepActivities.discountNote}
 			</p>
 
-			{conflicts.length > 0 && (
-				<div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
-					<div className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800">
-						⚠️ {t.stepActivities.conflictTitle}
-					</div>
-					<ul className="space-y-1 text-xs text-amber-700">
-						{conflicts.map((c) => (
-							<li key={c}>{c}</li>
-						))}
-					</ul>
-				</div>
-			)}
-
-			<div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
+			<div className="max-h-[400px] space-y-3 overflow-y-auto pr-2">
 				{available.map((activity) => {
-					const isSelected = selectedIds.includes(activity.id);
-					const scheduleText = activity.schedule
-						.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`)
-						.join(" | ");
+					const selected = isSelected(activity);
 					return (
 						<button
-							key={activity.id}
+							key={`${activity.sportKey}-${activity.levelGroup}`}
 							type="button"
-							onClick={() => toggleActivity(activity.id)}
-							className={`w-full rounded-lg border-2 p-4 text-left transition ${isSelected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
+							onClick={() => toggleActivity(activity)}
+							className={`w-full rounded-lg border-2 p-4 text-left transition ${selected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
 						>
 							<div className="flex items-center justify-between">
 								<div>
@@ -116,16 +85,29 @@ export function StepActivities({
 											? `Projeto Hoopi - ${activity.sport}`
 											: activity.sport}
 									</div>
-									<div className="mt-0.5 text-xs font-medium text-secondary">{activity.level}</div>
-									<div className="mt-1 text-xs text-text-light">{scheduleText}</div>
-									<div className="mt-0.5 text-xs text-text-light">
-										{activity.location} · {activity.price} €/mês
+									<div className="mt-0.5 text-xs font-medium text-secondary">
+										{activity.levelDisplayName}
+									</div>
+									<div className="mt-2 space-y-1">
+										{activity.scheduleOptions.map((option) => (
+											<div
+												key={`${activity.sportKey}-${activity.levelGroup}-opt-${option.slots.map((s) => s.weekdayKey).join("-")}`}
+												className="text-xs text-text-light"
+											>
+												{option.slots
+													.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`)
+													.join(" | ")}
+											</div>
+										))}
+									</div>
+									<div className="mt-1 text-xs text-text-light">
+										{activity.location} · {activity.price} EUR/mês
 									</div>
 								</div>
 								<div
-									className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${isSelected ? "border-primary bg-primary text-white" : "border-border"}`}
+									className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${selected ? "border-primary bg-primary text-white" : "border-border"}`}
 								>
-									{isSelected && <span className="text-xs">✓</span>}
+									{selected && <span className="text-xs">✓</span>}
 								</div>
 							</div>
 						</button>
@@ -138,7 +120,7 @@ export function StepActivities({
 					{t.stepActivities.noActivities}
 				</div>
 			)}
-			<NavButtons onBack={onBack} onNext={onNext} canProceed={selectedIds.length > 0} />
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={selections.length > 0} />
 		</div>
 	);
 }
