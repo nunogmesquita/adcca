@@ -43,6 +43,7 @@ class AdminControllerIT : IntegrationTestBase() {
         val level = levelRepository.save(Level(
             sport = Sport.VOLEIBOL,
             name = "IT Admin Minis",
+            groupKey = "MINIS",
             displayOrder = 1,
         ))
         activityRepository.save(Activity(
@@ -79,6 +80,7 @@ class AdminControllerIT : IntegrationTestBase() {
         val level = levelRepository.save(Level(
             sport = Sport.XADREZ,
             name = "IT Admin Xadrez",
+            groupKey = "XADREZ",
             displayOrder = 1,
         ))
         val activity = activityRepository.save(Activity(

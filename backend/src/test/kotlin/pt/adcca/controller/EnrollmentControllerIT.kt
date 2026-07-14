@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
@@ -10,17 +11,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
+import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
-import pt.adcca.model.Activity
-import pt.adcca.model.Level
-import pt.adcca.model.enums.Location
-import pt.adcca.model.enums.Sport
-import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.LevelRepository
+import pt.adcca.model.Season
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CognitoService
-import java.math.BigDecimal
 import java.time.LocalDate
 
 class EnrollmentControllerIT : IntegrationTestBase() {
@@ -32,32 +29,22 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     private lateinit var objectMapper: ObjectMapper
 
     @Autowired
-    private lateinit var activityRepository: ActivityRepository
-
-    @Autowired
-    private lateinit var levelRepository: LevelRepository
+    private lateinit var seasonRepository: SeasonRepository
 
     @MockitoBean
     private lateinit var cognitoService: CognitoService
+
+    @BeforeEach
+    fun setupSeason() {
+        if (seasonRepository.findByName("2026/2027").isEmpty) {
+            seasonRepository.save(Season(name = "2026/2027", isActive = true))
+        }
+    }
 
     @Test
     fun `Should create enrollment successfully`() {
         // Given
         doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
-
-        val level = levelRepository.save(Level(
-            sport = Sport.FUTSAL,
-            name = "IT Enrollment Petizes",
-            displayOrder = 1,
-        ))
-        val activity = activityRepository.save(Activity(
-            code = "IT-ENR1",
-            sport = Sport.FUTSAL,
-            level = level,
-            season = "2026/2027",
-            price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
-        ))
 
         val request = CreateEnrollmentRequest(
             athlete = AthleteRequest(
@@ -69,12 +56,12 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             ),
             parent = ParentRequest(
                 name = "Ana Santos",
-                email = "ana.santos@example.com",
+                email = "ana.santos.enr@example.com",
                 phone = "913456789",
                 relation = "MAE",
                 whatsAppConsent = true,
             ),
-            activityIds = listOf(activity.id.toString()),
+            selections = listOf(ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES")),
             hasSibling = false,
             isCoachChild = false,
             consentCancel = true,
@@ -95,7 +82,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should return 400 when no activities selected`() {
+    fun `Should return 400 when no selections provided`() {
         // Given
         val request = CreateEnrollmentRequest(
             athlete = AthleteRequest(
@@ -107,12 +94,12 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             ),
             parent = ParentRequest(
                 name = "Test Parent",
-                email = "test@example.com",
+                email = "test.enr@example.com",
                 phone = "914567890",
                 relation = "PAI",
                 whatsAppConsent = false,
             ),
-            activityIds = emptyList(),
+            selections = emptyList(),
             hasSibling = false,
             isCoachChild = false,
             consentCancel = true,
@@ -142,12 +129,12 @@ class EnrollmentControllerIT : IntegrationTestBase() {
                 },
                 "parent": {
                     "name": "Parent Name",
-                    "email": "parent@example.com",
+                    "email": "parent.enr@example.com",
                     "phone": "915678901",
                     "relation": "PAI",
                     "whatsAppConsent": true
                 },
-                "activityIds": ["${java.util.UUID.randomUUID()}"],
+                "selections": [{"sport": "FUTSAL", "levelGroup": "PETIZES"}],
                 "hasSibling": false,
                 "isCoachChild": false,
                 "consentCancel": true,

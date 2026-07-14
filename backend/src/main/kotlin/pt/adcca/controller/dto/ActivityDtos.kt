@@ -89,6 +89,10 @@ data class CreateLevelRequest(
     @field:Size(max = 100)
     val name: String,
 
+    @field:NotBlank(message = "Chave de grupo é obrigatória")
+    @field:Size(max = 50)
+    val groupKey: String,
+
     val displayOrder: Int = 0,
 )
 
@@ -103,6 +107,7 @@ data class LevelResponse(
     val sport: String,
     val sportKey: String,
     val name: String,
+    val groupKey: String,
     val displayOrder: Int,
 )
 
@@ -118,8 +123,16 @@ data class EnrollmentSubmissionAdminResponse(
     val parentName: String,
     val parentEmail: String,
     val season: String,
-    val activityCodes: List<String>,
+    val selections: List<EnrollmentSelectionAdmin>,
     val hasSibling: Boolean,
     val isCoachChild: Boolean,
     val createdAt: String,
+)
+
+data class EnrollmentSelectionAdmin(
+    val enrollmentId: String,
+    val sport: String,
+    val sportKey: String,
+    val levelGroup: String,
+    val assignedActivityCode: String?,
 )

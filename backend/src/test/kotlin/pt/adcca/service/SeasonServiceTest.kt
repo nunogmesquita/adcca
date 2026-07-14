@@ -111,7 +111,7 @@ class SeasonServiceTest {
     fun `Should copy activities to new season`() {
         // Given
         val activityId = UUID.randomUUID()
-        val level = Level(sport = Sport.FUTSAL, name = "Petizes", displayOrder = 1)
+        val level = Level(sport = Sport.FUTSAL, name = "Petizes", groupKey = "Petizes", displayOrder = 1)
         val activity = Activity(
             code = "FUT1",
             sport = Sport.FUTSAL,

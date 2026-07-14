@@ -7,26 +7,25 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.error.BadRequestException
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityRepository
+import pt.adcca.model.enums.Sport
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.util.UUID
+import pt.adcca.repository.SeasonRepository
 
 @Service
 class EnrollmentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
-    private val activityRepository: ActivityRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val cognitoService: CognitoService,
+    private val seasonRepository: SeasonRepository,
 ) {
 
     @Transactional
@@ -36,15 +35,12 @@ class EnrollmentService(
             throw BadRequestException("Os consentimentos obrigatórios devem ser aceites")
         }
 
-        // Resolve activities
-        val activityIds = request.activityIds.map { id ->
-            runCatching { UUID.fromString(id) }.getOrElse {
-                throw BadRequestException("ID de atividade inválido: $id")
+        // Validate selections
+        val selections = request.selections.map { sel ->
+            val sport = runCatching { Sport.valueOf(sel.sport) }.getOrElse {
+                throw BadRequestException("Modalidade inválida: ${sel.sport}")
             }
-        }
-        val activities = activityRepository.findAllById(activityIds)
-        if (activities.size != activityIds.size) {
-            throw NotFoundException("Uma ou mais atividades não foram encontradas")
+            sport to sel.levelGroup
         }
 
         // Find or create parent
@@ -56,11 +52,15 @@ class EnrollmentService(
             parent = parent,
         )
 
+        // Get active season
+        val activeSeason = seasonRepository.findByIsActiveTrue()
+            .orElseThrow { BadRequestException("Nenhuma época ativa definida") }
+
         // Create submission
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
-            season = "2026/2027",
+            season = activeSeason.name,
             hasSibling = request.hasSibling,
             isCoachChild = request.isCoachChild,
             consentCancel = request.consentCancel,
@@ -69,12 +69,13 @@ class EnrollmentService(
             observations = request.observations?.trim()?.ifBlank { null },
         )
 
-        // Create individual enrollments
-        val enrollments = activities.map { activity ->
+        // Create individual enrollments (one per sport+levelGroup selection)
+        val enrollments = selections.map { (sport, levelGroup) ->
             Enrollment(
                 submission = submission,
                 athlete = athlete,
-                activity = activity,
+                sport = sport,
+                levelGroup = levelGroup,
             )
         }
         submission.enrollments.addAll(enrollments)

@@ -36,7 +36,7 @@ class ActivityServiceTest {
     )
 
     private fun createActivity(id: UUID, code: String, sport: Sport, levelName: String): Activity {
-        val level = Level(sport = sport, name = levelName, displayOrder = 1)
+        val level = Level(sport = sport, name = levelName, groupKey = levelName.uppercase(), displayOrder = 1)
         val activity = Activity(
             code = code,
             sport = sport,

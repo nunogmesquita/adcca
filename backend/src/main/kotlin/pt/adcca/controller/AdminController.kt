@@ -186,6 +186,7 @@ class AdminController(
                 sport = it.sport.displayName,
                 sportKey = it.sport.name,
                 name = it.name,
+                groupKey = it.groupKey,
                 displayOrder = it.displayOrder,
             )
         }
@@ -198,6 +199,7 @@ class AdminController(
             pt.adcca.model.Level(
                 sport = Sport.valueOf(request.sport),
                 name = request.name.trim(),
+                groupKey = request.groupKey.trim().uppercase(),
                 displayOrder = request.displayOrder,
             ),
         )
@@ -206,6 +208,7 @@ class AdminController(
             sport = level.sport.displayName,
             sportKey = level.sport.name,
             name = level.name,
+            groupKey = level.groupKey,
             displayOrder = level.displayOrder,
         )
     }
@@ -219,6 +222,21 @@ class AdminController(
         val targetSeason = season ?: seasonService.getActiveSeason().name
         return activityService.getEnrollmentsBySeason(targetSeason)
     }
+
+    @PutMapping("/enrollments/{id}/assign")
+    fun assignTeam(
+        @PathVariable id: UUID,
+        @RequestBody body: Map<String, String>,
+    ): Map<String, String> {
+        val activityId = UUID.fromString(
+            body["activityId"] ?: throw pt.adcca.error.BadRequestException("activityId é obrigatório"),
+        )
+        activityService.assignEnrollmentToActivity(
+            enrollmentId = id,
+            activityId = activityId,
+        )
+        return mapOf("status" to "assigned")
+    }
 }
 
 private fun Activity.toAdminResponse() = ActivityResponse(
@@ -227,6 +245,7 @@ private fun Activity.toAdminResponse() = ActivityResponse(
     sport = sport.displayName,
     sportKey = sport.name,
     level = level.name,
+    levelGroupKey = level.groupKey,
     season = season,
     schedule = schedule.map {
         ScheduleSlotResponse(

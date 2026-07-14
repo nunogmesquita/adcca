@@ -43,6 +43,7 @@ class ActivityControllerIT : IntegrationTestBase() {
         val level = levelRepository.save(Level(
             sport = Sport.FUTSAL,
             name = "IT Petizes",
+            groupKey = "PETIZES",
             displayOrder = 1,
         ))
         activityRepository.save(Activity(
@@ -55,7 +56,7 @@ class ActivityControllerIT : IntegrationTestBase() {
         ))
 
         // When / Then
-        mockMvc.get("/api/v1/activities")
+        mockMvc.get("/api/v1/activities/all")
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.code == 'IT-FUT1')]") { exists() }
@@ -67,7 +68,7 @@ class ActivityControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return empty list for unknown season`() {
         // When / Then
-        mockMvc.get("/api/v1/activities?season=2099/2100")
+        mockMvc.get("/api/v1/activities/all?season=2099/2100")
             .andExpect {
                 status { isOk() }
                 jsonPath("$") { isArray() }
@@ -81,6 +82,7 @@ class ActivityControllerIT : IntegrationTestBase() {
         val level = levelRepository.save(Level(
             sport = Sport.XADREZ,
             name = "IT Competição",
+            groupKey = "COMPETICAO",
             displayOrder = 2,
         ))
         activityRepository.save(Activity(
@@ -100,7 +102,7 @@ class ActivityControllerIT : IntegrationTestBase() {
         ))
 
         // When / Then
-        mockMvc.get("/api/v1/activities?season=2026/2027")
+        mockMvc.get("/api/v1/activities/all?season=2026/2027")
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.code == 'IT-XAD1')].schedule[0].weekday") { value("Terça-feira") }

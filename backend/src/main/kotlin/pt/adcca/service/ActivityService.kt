@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.EnrollmentSelectionAdmin
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -150,12 +151,31 @@ class ActivityService(
                 parentName = submission.parent.name,
                 parentEmail = submission.parent.email,
                 season = submission.season,
-                activityCodes = submission.enrollments.map { it.activity.code },
+                selections = submission.enrollments.map { enrollment ->
+                    EnrollmentSelectionAdmin(
+                        enrollmentId = enrollment.id.toString(),
+                        sport = enrollment.sport.displayName,
+                        sportKey = enrollment.sport.name,
+                        levelGroup = enrollment.levelGroup,
+                        assignedActivityCode = enrollment.activity?.code,
+                    )
+                },
                 hasSibling = submission.hasSibling,
                 isCoachChild = submission.isCoachChild,
                 createdAt = submission.createdAt.toString(),
             )
         }
+    }
+
+    @Transactional
+    fun assignEnrollmentToActivity(enrollmentId: UUID, activityId: UUID) {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
+        val activity = activityRepository.findByIdWithLevel(activityId)
+            ?: throw NotFoundException("Atividade não encontrada: $activityId")
+
+        enrollment.activity = activity
+        enrollmentRepository.save(enrollment)
     }
 
     fun generateActivityCode(sport: Sport, program: Program, season: String): String {

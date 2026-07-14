@@ -10,25 +10,21 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.error.BadRequestException
-import pt.adcca.error.NotFoundException
-import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Level
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.Sport
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
+import pt.adcca.repository.SeasonRepository
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
@@ -37,16 +33,16 @@ class EnrollmentServiceTest {
 
     private val parentRepository: ParentRepository = mock()
     private val athleteRepository: AthleteRepository = mock()
-    private val activityRepository: ActivityRepository = mock()
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
     private val cognitoService: CognitoService = mock()
+    private val seasonRepository: SeasonRepository = mock()
 
     private val service = EnrollmentService(
         parentRepository = parentRepository,
         athleteRepository = athleteRepository,
-        activityRepository = activityRepository,
         enrollmentSubmissionRepository = enrollmentSubmissionRepository,
         cognitoService = cognitoService,
+        seasonRepository = seasonRepository,
     )
 
     private val validAthleteRequest = AthleteRequest(
@@ -65,40 +61,33 @@ class EnrollmentServiceTest {
         whatsAppConsent = true,
     )
 
-    private fun createValidRequest(activityIds: List<String> = listOf(UUID.randomUUID().toString())) =
-        CreateEnrollmentRequest(
-            athlete = validAthleteRequest,
-            parent = validParentRequest,
-            activityIds = activityIds,
-            hasSibling = false,
-            isCoachChild = false,
-            consentCancel = true,
-            consentData = true,
-            consentImage = true,
-        )
+    private fun createValidRequest(
+        selections: List<ActivitySelectionRequest> = listOf(
+            ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES"),
+        ),
+    ) = CreateEnrollmentRequest(
+        athlete = validAthleteRequest,
+        parent = validParentRequest,
+        selections = selections,
+        hasSibling = false,
+        isCoachChild = false,
+        consentCancel = true,
+        consentData = true,
+        consentImage = true,
+    )
 
-    private fun createActivity(id: UUID = UUID.randomUUID()): Activity {
-        val level = Level(sport = Sport.FUTSAL, name = "Petizes", displayOrder = 1)
-        val activity = Activity(
-            code = "FUT1",
-            sport = Sport.FUTSAL,
-            level = level,
-            season = "2026/2027",
-            price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
-        )
-        activity.id = id
-        return activity
+    private fun mockActiveSeason() {
+        val season = Season(name = "2026/2027", isActive = true)
+        season.id = UUID.randomUUID()
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
     }
 
     @Test
     fun `Should create enrollment successfully`() {
         // Given
-        val activityId = UUID.randomUUID()
-        val request = createValidRequest(listOf(activityId.toString()))
-        val activity = createActivity(activityId)
+        mockActiveSeason()
+        val request = createValidRequest()
 
-        whenever(activityRepository.findAllById(listOf(activityId))).thenReturn(listOf(activity))
         whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -120,9 +109,8 @@ class EnrollmentServiceTest {
     @Test
     fun `Should find existing parent by email and update data`() {
         // Given
-        val activityId = UUID.randomUUID()
-        val request = createValidRequest(listOf(activityId.toString()))
-        val activity = createActivity(activityId)
+        mockActiveSeason()
+        val request = createValidRequest()
 
         val existingParent = Parent(
             name = "Maria Old Name",
@@ -133,7 +121,6 @@ class EnrollmentServiceTest {
         )
         existingParent.id = UUID.randomUUID()
 
-        whenever(activityRepository.findAllById(listOf(activityId))).thenReturn(listOf(activity))
         whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(existingParent))
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -167,9 +154,18 @@ class EnrollmentServiceTest {
     }
 
     @Test
-    fun `Should throw BadRequestException for invalid activity ID format`() {
+    fun `Should throw BadRequestException for invalid sport`() {
         // Given
-        val request = createValidRequest(listOf("not-a-uuid"))
+        mockActiveSeason()
+        val request = createValidRequest(
+            selections = listOf(ActivitySelectionRequest(sport = "INVALID", levelGroup = "PETIZES")),
+        )
+
+        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
+        }
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
@@ -178,27 +174,11 @@ class EnrollmentServiceTest {
     }
 
     @Test
-    fun `Should throw NotFoundException when activity does not exist`() {
-        // Given
-        val activityId = UUID.randomUUID()
-        val request = createValidRequest(listOf(activityId.toString()))
-
-        whenever(activityRepository.findAllById(listOf(activityId))).thenReturn(emptyList())
-
-        // When / Then
-        assertThrows(NotFoundException::class.java) {
-            service.createEnrollment(request)
-        }
-    }
-
-    @Test
     fun `Should create Cognito account after enrollment`() {
         // Given
-        val activityId = UUID.randomUUID()
-        val request = createValidRequest(listOf(activityId.toString()))
-        val activity = createActivity(activityId)
+        mockActiveSeason()
+        val request = createValidRequest()
 
-        whenever(activityRepository.findAllById(listOf(activityId))).thenReturn(listOf(activity))
         whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -220,16 +200,16 @@ class EnrollmentServiceTest {
     }
 
     @Test
-    fun `Should handle multiple activities in single enrollment`() {
+    fun `Should handle multiple selections in single enrollment`() {
         // Given
-        val activityId1 = UUID.randomUUID()
-        val activityId2 = UUID.randomUUID()
-        val request = createValidRequest(listOf(activityId1.toString(), activityId2.toString()))
-        val activity1 = createActivity(activityId1)
-        val activity2 = createActivity(activityId2).also { it.code = "FUT2" }
+        mockActiveSeason()
+        val request = createValidRequest(
+            selections = listOf(
+                ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES"),
+                ActivitySelectionRequest(sport = "XADREZ", levelGroup = "INICIACAO"),
+            ),
+        )
 
-        whenever(activityRepository.findAllById(listOf(activityId1, activityId2)))
-            .thenReturn(listOf(activity1, activity2))
         whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {

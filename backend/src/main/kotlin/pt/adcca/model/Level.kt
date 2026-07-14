@@ -22,6 +22,9 @@ class Level(
     @Column(nullable = false)
     var name: String,
 
+    @Column(name = "group_key", nullable = false, length = 50)
+    var groupKey: String,
+
     @Column(name = "display_order", nullable = false)
     var displayOrder: Int = 0,
 

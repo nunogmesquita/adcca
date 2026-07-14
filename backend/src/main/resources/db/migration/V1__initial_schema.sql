@@ -40,6 +40,7 @@ CREATE TABLE levels (
     id UUID PRIMARY KEY,
     sport VARCHAR(50) NOT NULL,
     name VARCHAR(100) NOT NULL,
+    group_key VARCHAR(50) NOT NULL,
     display_order INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -82,12 +83,14 @@ CREATE TABLE enrollment_submissions (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
--- Enrollments (one per activity per athlete)
+-- Enrollments (one per sport+levelGroup per athlete)
 CREATE TABLE enrollments (
     id UUID PRIMARY KEY,
     submission_id UUID NOT NULL REFERENCES enrollment_submissions(id),
     athlete_id UUID NOT NULL REFERENCES athletes(id),
-    activity_id UUID NOT NULL REFERENCES activities(id),
+    sport VARCHAR(50) NOT NULL,
+    level_group VARCHAR(50) NOT NULL,
+    activity_id UUID REFERENCES activities(id),
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
