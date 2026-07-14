@@ -26,7 +26,7 @@ export function AdminActivities() {
 	useEffect(() => {
 		fetchSeasons().then((data) => {
 			setSeasons(data);
-			const active = data.find((s) => s.isActive);
+			const active = data.find((s) => s.active);
 			if (active) setSelectedSeason(active.name);
 		});
 	}, []);

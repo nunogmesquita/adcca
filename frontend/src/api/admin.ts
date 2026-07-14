@@ -34,7 +34,7 @@ async function authFetch(url: string, options?: RequestInit): Promise<Response> 
 export interface Season {
 	id: string;
 	name: string;
-	isActive: boolean;
+	active: boolean;
 }
 
 export async function fetchSeasons(): Promise<Season[]> {

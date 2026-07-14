@@ -15,7 +15,7 @@ export function SeasonSelector({
 	onActivate,
 	onCreateSeason,
 }: SeasonSelectorProps) {
-	const activeSeason = seasons.find((s) => s.isActive);
+	const activeSeason = seasons.find((s) => s.active);
 	const selectedSeason = seasons.find((s) => s.name === selected);
 
 	return (
@@ -31,12 +31,12 @@ export function SeasonSelector({
 			>
 				{seasons.map((s) => (
 					<option key={s.id} value={s.name}>
-						{s.name} {s.isActive ? "(ativa)" : ""}
+						{s.name} {s.active ? "(ativa)" : ""}
 					</option>
 				))}
 			</select>
 
-			{selectedSeason && !selectedSeason.isActive && (
+			{selectedSeason && !selectedSeason.active && (
 				<button
 					type="button"
 					onClick={() => onActivate(selectedSeason.id)}
