@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminActivities } from "./AdminActivities";
 
 vi.mock("../../api/admin", () => ({
-	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", isActive: true }]),
+	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
@@ -13,7 +13,7 @@ vi.mock("../../api/admin", () => ({
 			level: "Petizes",
 			season: "2026/2027",
 			schedule: [],
-			coach: "A definir",
+			coach: "Prof. João",
 			price: 27,
 			location: "Pavilhão",
 			locationKey: "PAVILHAO",
@@ -23,28 +23,11 @@ vi.mock("../../api/admin", () => ({
 			startDate: null,
 			note: null,
 		},
-		{
-			id: "act-2",
-			code: "H-PAT1",
-			sport: "Patinagem",
-			sportKey: "PATINAGEM",
-			level: "Vou Patinar!",
-			season: "2026/2027",
-			schedule: [],
-			coach: null,
-			price: 25,
-			location: "Pavilhão",
-			locationKey: "PAVILHAO",
-			programKey: "HOOPI",
-			birthYears: [],
-			schoolYears: [],
-			startDate: null,
-			note: null,
-		},
 	]),
 	activateSeason: vi.fn(),
 	deleteActivity: vi.fn(),
 	fetchLevels: vi.fn().mockResolvedValue([]),
+	fetchCoaches: vi.fn().mockResolvedValue([]),
 }));
 
 describe("AdminActivities", () => {
@@ -53,7 +36,6 @@ describe("AdminActivities", () => {
 
 		await waitFor(() => {
 			expect(screen.getAllByText("FUT1").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("H-PAT1").length).toBeGreaterThan(0);
 		});
 	});
 

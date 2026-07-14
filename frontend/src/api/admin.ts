@@ -119,7 +119,7 @@ export interface CreateActivityRequest {
 	sport: string;
 	levelId: string;
 	schedule: { weekday: string; startTime: string; endTime: string }[];
-	coach?: string;
+	coachId?: string;
 	price: number;
 	location: string;
 	program: string;
@@ -168,6 +168,7 @@ export interface Level {
 	sport: string;
 	sportKey: string;
 	name: string;
+	groupKey: string;
 	displayOrder: number;
 }
 
@@ -179,9 +180,40 @@ export async function fetchLevels(): Promise<Level[]> {
 export async function createLevel(request: {
 	sport: string;
 	name: string;
+	groupKey: string;
 	displayOrder: number;
 }): Promise<Level> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/levels`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+// --- Coaches ---
+
+export interface Coach {
+	id: string;
+	name: string;
+	birthDate: string | null;
+	specialities: string[];
+	phone: string | null;
+	email: string | null;
+}
+
+export async function fetchCoaches(): Promise<Coach[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches`);
+	return response.json();
+}
+
+export async function createCoach(request: {
+	name: string;
+	birthDate?: string;
+	specialities?: string[];
+	phone?: string;
+	email?: string;
+}): Promise<Coach> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches`, {
 		method: "POST",
 		body: JSON.stringify(request),
 	});

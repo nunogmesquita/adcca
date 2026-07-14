@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import {
 	type AdminActivity,
+	type Coach,
 	createActivity,
+	createCoach,
+	createLevel,
+	fetchCoaches,
 	fetchLevels,
 	type Level,
 	updateActivity,
@@ -42,6 +46,50 @@ const WEEKDAYS = [
 	{ key: "FRIDAY", label: "Sexta-feira" },
 ];
 
+const SCHOOL_YEARS = [
+	"VERDINHOS",
+	"VERDES",
+	"LARANJAS",
+	"AMARELOS",
+	"AZUIS",
+	"VERMELHOS",
+	"ANO_1",
+	"ANO_2",
+	"ANO_3",
+	"ANO_4",
+	"ANO_5",
+	"ANO_6",
+	"ANO_7",
+	"ANO_8",
+	"ANO_9",
+	"ANO_10",
+	"ANO_11",
+	"ANO_12",
+	"ANO_FAC_1",
+];
+
+const SCHOOL_YEAR_LABELS: Record<string, string> = {
+	VERDINHOS: "Verdinhos",
+	VERDES: "Verdes",
+	LARANJAS: "Laranjas",
+	AMARELOS: "Amarelos",
+	AZUIS: "Azuis",
+	VERMELHOS: "Vermelhos",
+	ANO_1: "1.º Ano",
+	ANO_2: "2.º Ano",
+	ANO_3: "3.º Ano",
+	ANO_4: "4.º Ano",
+	ANO_5: "5.º Ano",
+	ANO_6: "6.º Ano",
+	ANO_7: "7.º Ano",
+	ANO_8: "8.º Ano",
+	ANO_9: "9.º Ano",
+	ANO_10: "10.º Ano",
+	ANO_11: "11.º Ano",
+	ANO_12: "12.º Ano",
+	ANO_FAC_1: "1.º Ano Faculdade",
+};
+
 interface ActivityFormProps {
 	season: string;
 	activity: AdminActivity | null;
@@ -58,6 +106,7 @@ interface ScheduleEntry {
 export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFormProps) {
 	const isEdit = !!activity;
 	const [levels, setLevels] = useState<Level[]>([]);
+	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [sport, setSport] = useState(activity?.sportKey || "");
 	const [levelId, setLevelId] = useState("");
 	const [schedule, setSchedule] = useState<ScheduleEntry[]>(
@@ -67,18 +116,25 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 			endTime: s.endTime,
 		})) || [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
 	);
-	const [coach, setCoach] = useState(activity?.coach || "");
+	const [coachId, setCoachId] = useState("");
 	const [price, setPrice] = useState(String(activity?.price || ""));
 	const [location, setLocation] = useState(activity?.locationKey || "");
 	const [program, setProgram] = useState(activity?.programKey || "REGULAR");
 	const [birthYears, setBirthYears] = useState(activity?.birthYears.join(", ") || "");
-	const [schoolYears, setSchoolYears] = useState(
-		activity?.schoolYears.map((s) => s.key).join(", ") || "",
+	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(
+		new Set(activity?.schoolYears.map((s) => s.key) || []),
 	);
 	const [startDate, setStartDate] = useState(activity?.startDate || "");
 	const [note, setNote] = useState(activity?.note || "");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	// Create inline states
+	const [showCreateLevel, setShowCreateLevel] = useState(false);
+	const [newLevelName, setNewLevelName] = useState("");
+	const [newLevelGroupKey, setNewLevelGroupKey] = useState("");
+	const [showCreateCoach, setShowCreateCoach] = useState(false);
+	const [newCoachName, setNewCoachName] = useState("");
 
 	useEffect(() => {
 		fetchLevels().then((data) => {
@@ -90,9 +146,23 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 				if (match) setLevelId(match.id);
 			}
 		});
+		fetchCoaches().then(setCoaches);
 	}, [activity]);
 
 	const filteredLevels = levels.filter((l) => l.sportKey === sport);
+
+	function toggleSchoolYear(key: string) {
+		const next = new Set(selectedSchoolYears);
+		if (next.has(key)) next.delete(key);
+		else next.add(key);
+		setSelectedSchoolYears(next);
+	}
+
+	function handleBirthYearsChange(value: string) {
+		// Only allow digits, commas, and spaces
+		const cleaned = value.replace(/[^\d, ]/g, "");
+		setBirthYears(cleaned);
+	}
 
 	function addScheduleSlot() {
 		setSchedule([...schedule, { weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }]);
@@ -111,6 +181,30 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 		setSchedule(updated);
 	}
 
+	async function handleCreateLevel() {
+		if (!newLevelName || !sport) return;
+		const level = await createLevel({
+			sport,
+			name: newLevelName,
+			groupKey: newLevelGroupKey || newLevelName.toUpperCase().replace(/\s+/g, "_"),
+			displayOrder: filteredLevels.length + 1,
+		});
+		setLevels([...levels, level]);
+		setLevelId(level.id);
+		setShowCreateLevel(false);
+		setNewLevelName("");
+		setNewLevelGroupKey("");
+	}
+
+	async function handleCreateCoach() {
+		if (!newCoachName) return;
+		const coach = await createCoach({ name: newCoachName });
+		setCoaches([...coaches, coach]);
+		setCoachId(coach.id);
+		setShowCreateCoach(false);
+		setNewCoachName("");
+	}
+
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setLoading(true);
@@ -120,22 +214,18 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 			.split(",")
 			.map((y) => Number.parseInt(y.trim(), 10))
 			.filter((y) => !Number.isNaN(y));
-		const parsedSchoolYears = schoolYears
-			.split(",")
-			.map((y) => y.trim())
-			.filter(Boolean);
 
 		try {
 			if (isEdit) {
 				await updateActivity(activity.id, {
 					levelId,
 					schedule,
-					coach: coach || undefined,
+					coachId: coachId || undefined,
 					price: Number.parseFloat(price),
 					location,
 					program,
 					birthYears: parsedBirthYears,
-					schoolYears: parsedSchoolYears,
+					schoolYears: [...selectedSchoolYears],
 					startDate: startDate || undefined,
 					note: note || undefined,
 				});
@@ -145,12 +235,12 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 					sport,
 					levelId,
 					schedule,
-					coach: coach || undefined,
+					coachId: coachId || undefined,
 					price: Number.parseFloat(price),
 					location,
 					program,
 					birthYears: parsedBirthYears,
-					schoolYears: parsedSchoolYears,
+					schoolYears: [...selectedSchoolYears],
 					startDate: startDate || undefined,
 					note: note || undefined,
 				});
@@ -163,6 +253,9 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 		}
 	}
 
+	const disabledFieldClass = "form-input bg-gray-100 cursor-not-allowed";
+	const editableFieldClass = "form-input bg-white";
+
 	return (
 		<div>
 			<h1 className="font-heading text-2xl font-semibold text-gray-800">
@@ -171,6 +264,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 			<p className="mt-1 text-sm text-text-light">Época: {season}</p>
 
 			<form onSubmit={handleSubmit} className="mt-6 max-w-2xl space-y-4">
+				{/* Sport + Level (non-editable in edit mode) */}
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="sport">
@@ -184,7 +278,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 								setLevelId("");
 							}}
 							disabled={isEdit}
-							className="form-input"
+							className={isEdit ? disabledFieldClass : editableFieldClass}
 							required
 						>
 							<option value="">Selecionar...</option>
@@ -199,23 +293,68 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="level">
 							Escalão *
 						</label>
-						<select
-							id="level"
-							value={levelId}
-							onChange={(e) => setLevelId(e.target.value)}
-							className="form-input"
-							required
-						>
-							<option value="">Selecionar...</option>
-							{filteredLevels.map((l) => (
-								<option key={l.id} value={l.id}>
-									{l.name}
-								</option>
-							))}
-						</select>
+						<div className="flex gap-2">
+							<select
+								id="level"
+								value={levelId}
+								onChange={(e) => setLevelId(e.target.value)}
+								className={editableFieldClass}
+								required
+							>
+								<option value="">Selecionar...</option>
+								{filteredLevels.map((l) => (
+									<option key={l.id} value={l.id}>
+										{l.name}
+									</option>
+								))}
+							</select>
+							<button
+								type="button"
+								onClick={() => setShowCreateLevel(true)}
+								className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light"
+								title="Criar escalão"
+							>
+								+
+							</button>
+						</div>
+						{showCreateLevel && (
+							<div className="mt-2 rounded border border-border bg-bg-light p-2 space-y-2">
+								<input
+									type="text"
+									value={newLevelName}
+									onChange={(e) => setNewLevelName(e.target.value)}
+									placeholder="Nome (ex: Infantis D)"
+									className="form-input text-xs"
+								/>
+								<input
+									type="text"
+									value={newLevelGroupKey}
+									onChange={(e) => setNewLevelGroupKey(e.target.value)}
+									placeholder="Chave grupo (ex: INFANTIS)"
+									className="form-input text-xs"
+								/>
+								<div className="flex gap-2">
+									<button
+										type="button"
+										onClick={handleCreateLevel}
+										className="rounded bg-primary px-2 py-1 text-xs text-white"
+									>
+										Criar
+									</button>
+									<button
+										type="button"
+										onClick={() => setShowCreateLevel(false)}
+										className="text-xs text-text-light"
+									>
+										Cancelar
+									</button>
+								</div>
+							</div>
+						)}
 					</div>
 				</div>
 
+				{/* Price, Location, Program */}
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="price">
@@ -227,7 +366,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 							step="0.01"
 							value={price}
 							onChange={(e) => setPrice(e.target.value)}
-							className="form-input"
+							className={editableFieldClass}
 							required
 						/>
 					</div>
@@ -239,7 +378,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 							id="location"
 							value={location}
 							onChange={(e) => setLocation(e.target.value)}
-							className="form-input"
+							className={editableFieldClass}
 							required
 						>
 							<option value="">Selecionar...</option>
@@ -258,7 +397,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 							id="program"
 							value={program}
 							onChange={(e) => setProgram(e.target.value)}
-							className="form-input"
+							className={editableFieldClass}
 							required
 						>
 							{PROGRAMS.map((p) => (
@@ -270,18 +409,61 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 					</div>
 				</div>
 
+				{/* Coach dropdown */}
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="coach">
 						Treinador
 					</label>
-					<input
-						id="coach"
-						type="text"
-						value={coach}
-						onChange={(e) => setCoach(e.target.value)}
-						placeholder="Nome do treinador"
-						className="form-input"
-					/>
+					<div className="flex gap-2">
+						<select
+							id="coach"
+							value={coachId}
+							onChange={(e) => setCoachId(e.target.value)}
+							className={editableFieldClass}
+						>
+							<option value="">Sem treinador atribuído</option>
+							{coaches.map((c) => (
+								<option key={c.id} value={c.id}>
+									{c.name}
+								</option>
+							))}
+						</select>
+						<button
+							type="button"
+							onClick={() => setShowCreateCoach(true)}
+							className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light"
+							title="Criar treinador"
+						>
+							+
+						</button>
+					</div>
+					{showCreateCoach && (
+						<div className="mt-2 rounded border border-border bg-bg-light p-2 space-y-2">
+							<input
+								type="text"
+								value={newCoachName}
+								onChange={(e) => setNewCoachName(e.target.value)}
+								placeholder="Nome do treinador"
+								className="form-input text-xs"
+							/>
+							<div className="flex gap-2">
+								<button
+									type="button"
+									onClick={handleCreateCoach}
+									className="rounded bg-primary px-2 py-1 text-xs text-white"
+								>
+									Criar
+								</button>
+								<button
+									type="button"
+									onClick={() => setShowCreateCoach(false)}
+									className="text-xs text-text-light"
+								>
+									Cancelar
+								</button>
+							</div>
+						</div>
+					)}
 				</div>
 
 				{/* Schedule */}
@@ -293,7 +475,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 							onClick={addScheduleSlot}
 							className="text-xs font-medium text-primary hover:underline"
 						>
-							+ Adicionar horário
+							+ Adicionar
 						</button>
 					</div>
 					<div className="space-y-2">
@@ -305,7 +487,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 								<select
 									value={slot.weekday}
 									onChange={(e) => updateScheduleSlot(i, "weekday", e.target.value)}
-									className="form-input flex-1"
+									className={`${editableFieldClass} flex-1`}
 								>
 									{WEEKDAYS.map((d) => (
 										<option key={d.key} value={d.key}>
@@ -317,14 +499,14 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 									type="time"
 									value={slot.startTime}
 									onChange={(e) => updateScheduleSlot(i, "startTime", e.target.value)}
-									className="form-input w-28"
+									className={`${editableFieldClass} w-28`}
 								/>
 								<span className="text-text-light">—</span>
 								<input
 									type="time"
 									value={slot.endTime}
 									onChange={(e) => updateScheduleSlot(i, "endTime", e.target.value)}
-									className="form-input w-28"
+									className={`${editableFieldClass} w-28`}
 								/>
 								{schedule.length > 1 && (
 									<button
@@ -340,35 +522,44 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 					</div>
 				</div>
 
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="birthYears">
-							Anos de nascimento (separados por vírgula)
-						</label>
-						<input
-							id="birthYears"
-							type="text"
-							value={birthYears}
-							onChange={(e) => setBirthYears(e.target.value)}
-							placeholder="2016, 2017, 2018"
-							className="form-input"
-						/>
-					</div>
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="schoolYears">
-							Anos escolares (separados por vírgula)
-						</label>
-						<input
-							id="schoolYears"
-							type="text"
-							value={schoolYears}
-							onChange={(e) => setSchoolYears(e.target.value)}
-							placeholder="ANO_4, ANO_5, ANO_6"
-							className="form-input"
-						/>
+				{/* Birth years (numbers + comma only) */}
+				<div>
+					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="birthYears">
+						Anos de nascimento
+					</label>
+					<input
+						id="birthYears"
+						type="text"
+						value={birthYears}
+						onChange={(e) => handleBirthYearsChange(e.target.value)}
+						placeholder="2016, 2017, 2018"
+						className={editableFieldClass}
+						pattern="[0-9, ]*"
+					/>
+				</div>
+
+				{/* School years multi-select */}
+				<div>
+					<span className="mb-2 block text-sm font-medium text-gray-800">Anos escolares</span>
+					<div className="flex flex-wrap gap-2 rounded border border-border bg-white p-3">
+						{SCHOOL_YEARS.map((sy) => (
+							<button
+								key={sy}
+								type="button"
+								onClick={() => toggleSchoolYear(sy)}
+								className={`rounded px-2 py-1 text-xs font-medium transition ${
+									selectedSchoolYears.has(sy)
+										? "bg-primary text-white"
+										: "bg-bg-light text-text-light hover:bg-border"
+								}`}
+							>
+								{SCHOOL_YEAR_LABELS[sy] || sy}
+							</button>
+						))}
 					</div>
 				</div>
 
+				{/* Start date + note */}
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="startDate">
@@ -379,7 +570,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 							type="date"
 							value={startDate}
 							onChange={(e) => setStartDate(e.target.value)}
-							className="form-input"
+							className={editableFieldClass}
 						/>
 					</div>
 					<div>
@@ -392,7 +583,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 							value={note}
 							onChange={(e) => setNote(e.target.value)}
 							placeholder="Nota adicional..."
-							className="form-input"
+							className={editableFieldClass}
 						/>
 					</div>
 				</div>

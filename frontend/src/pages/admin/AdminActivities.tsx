@@ -11,6 +11,7 @@ import { ActivityForm } from "./components/ActivityForm";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { DeleteConfirmDialog } from "./components/DeleteConfirmDialog";
 import { SeasonSelector } from "./components/SeasonSelector";
+import { SortableTable } from "./components/SortableTable";
 
 export function AdminActivities() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
@@ -118,60 +119,12 @@ export function AdminActivities() {
 			) : activities.length === 0 ? (
 				<p className="mt-6 text-sm text-text-light">Nenhuma atividade nesta época.</p>
 			) : (
-				<div className="mt-6 overflow-x-auto rounded-xl border border-border bg-white">
-					<table className="w-full text-left text-sm">
-						<thead className="border-b border-border bg-bg-light">
-							<tr>
-								<th className="px-4 py-3 font-medium text-text-light">Código</th>
-								<th className="px-4 py-3 font-medium text-text-light">Modalidade</th>
-								<th className="px-4 py-3 font-medium text-text-light">Escalão</th>
-								<th className="px-4 py-3 font-medium text-text-light">Treinador</th>
-								<th className="px-4 py-3 font-medium text-text-light">Preço</th>
-								<th className="px-4 py-3 font-medium text-text-light">Programa</th>
-								<th className="px-4 py-3 font-medium text-text-light">Ações</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-border">
-							{activities.map((a) => (
-								<tr key={a.id} className="hover:bg-bg-light">
-									<td className="px-4 py-3">
-										<span className="rounded bg-secondary/10 px-1.5 py-0.5 text-xs font-bold text-secondary">
-											{a.code}
-										</span>
-									</td>
-									<td className="px-4 py-3 font-medium text-gray-800">{a.sport}</td>
-									<td className="px-4 py-3">{a.level}</td>
-									<td className="px-4 py-3 text-text-light">{a.coach ?? "A definir"}</td>
-									<td className="px-4 py-3">{a.price} EUR</td>
-									<td className="px-4 py-3">
-										<span
-											className={`rounded px-1.5 py-0.5 text-xs font-medium ${a.programKey === "HOOPI" ? "bg-secondary/10 text-secondary" : "bg-primary/10 text-primary"}`}
-										>
-											{a.programKey}
-										</span>
-									</td>
-									<td className="px-4 py-3">
-										<div className="flex gap-2">
-											<button
-												type="button"
-												onClick={() => setEditingActivity(a)}
-												className="text-xs font-medium text-primary hover:underline"
-											>
-												Editar
-											</button>
-											<button
-												type="button"
-												onClick={() => setDeleteTarget(a)}
-												className="text-xs font-medium text-red-600 hover:underline"
-											>
-												Eliminar
-											</button>
-										</div>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
+				<div className="mt-6">
+					<SortableTable
+						activities={activities}
+						onEdit={(a) => setEditingActivity(a)}
+						onDelete={(a) => setDeleteTarget(a)}
+					/>
 				</div>
 			)}
 

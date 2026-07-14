@@ -1,0 +1,192 @@
+import { useMemo, useState } from "react";
+import type { AdminActivity } from "../../../api/admin";
+
+type SortField = "code" | "sport" | "level" | "coach" | "price" | "programKey" | "location";
+type SortDir = "asc" | "desc";
+
+const ALL_COLUMNS: { key: SortField; label: string }[] = [
+	{ key: "code", label: "Código" },
+	{ key: "sport", label: "Modalidade" },
+	{ key: "level", label: "Escalão" },
+	{ key: "coach", label: "Treinador" },
+	{ key: "price", label: "Preço" },
+	{ key: "programKey", label: "Programa" },
+	{ key: "location", label: "Local" },
+];
+
+interface SortableTableProps {
+	activities: AdminActivity[];
+	onEdit: (a: AdminActivity) => void;
+	onDelete: (a: AdminActivity) => void;
+}
+
+export function SortableTable({ activities, onEdit, onDelete }: SortableTableProps) {
+	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(
+		new Set(ALL_COLUMNS.map((c) => c.key)),
+	);
+	const [sortField, setSortField] = useState<SortField>("code");
+	const [sortDir, setSortDir] = useState<SortDir>("asc");
+	const [showColFilter, setShowColFilter] = useState(false);
+
+	function handleSort(field: SortField) {
+		if (sortField === field) {
+			setSortDir(sortDir === "asc" ? "desc" : "asc");
+		} else {
+			setSortField(field);
+			setSortDir("asc");
+		}
+	}
+
+	function toggleColumn(key: SortField) {
+		const next = new Set(visibleCols);
+		if (next.has(key)) {
+			if (next.size > 1) next.delete(key);
+		} else {
+			next.add(key);
+		}
+		setVisibleCols(next);
+	}
+
+	const sorted = useMemo(() => {
+		return [...activities].sort((a, b) => {
+			const aVal = getCellValue(a, sortField);
+			const bVal = getCellValue(b, sortField);
+			const cmp = aVal.localeCompare(bVal, "pt", { numeric: true });
+			return sortDir === "asc" ? cmp : -cmp;
+		});
+	}, [activities, sortField, sortDir]);
+
+	const columns = ALL_COLUMNS.filter((c) => visibleCols.has(c.key));
+
+	return (
+		<div>
+			{/* Column visibility toggle */}
+			<div className="mb-3 flex items-center gap-2">
+				<button
+					type="button"
+					onClick={() => setShowColFilter(!showColFilter)}
+					className="rounded border border-border px-2 py-1 text-xs font-medium text-text hover:bg-bg-light"
+				>
+					Colunas ▾
+				</button>
+				{showColFilter && (
+					<div className="flex flex-wrap gap-1">
+						{ALL_COLUMNS.map((col) => (
+							<button
+								key={col.key}
+								type="button"
+								onClick={() => toggleColumn(col.key)}
+								className={`rounded px-2 py-0.5 text-xs transition ${
+									visibleCols.has(col.key)
+										? "bg-primary/10 text-primary font-medium"
+										: "bg-bg-light text-text-light"
+								}`}
+							>
+								{col.label}
+							</button>
+						))}
+					</div>
+				)}
+			</div>
+
+			<div className="overflow-x-auto rounded-xl border border-border bg-white">
+				<table className="w-full text-left text-sm">
+					<thead className="border-b border-border bg-bg-light">
+						<tr>
+							{columns.map((col) => (
+								<th
+									key={col.key}
+									className="px-4 py-3 font-medium text-text-light cursor-pointer select-none hover:text-gray-800"
+									onClick={() => handleSort(col.key)}
+								>
+									{col.label}
+									{sortField === col.key && (
+										<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+									)}
+								</th>
+							))}
+							<th className="px-4 py-3 font-medium text-text-light">Ações</th>
+						</tr>
+					</thead>
+					<tbody className="divide-y divide-border">
+						{sorted.map((a) => (
+							<tr key={a.id} className="hover:bg-bg-light">
+								{columns.map((col) => (
+									<td key={col.key} className="px-4 py-3">
+										{renderCell(a, col.key)}
+									</td>
+								))}
+								<td className="px-4 py-3">
+									<div className="flex gap-2">
+										<button
+											type="button"
+											onClick={() => onEdit(a)}
+											className="text-xs font-medium text-primary hover:underline"
+										>
+											Editar
+										</button>
+										<button
+											type="button"
+											onClick={() => onDelete(a)}
+											className="text-xs font-medium text-red-600 hover:underline"
+										>
+											Eliminar
+										</button>
+									</div>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	);
+}
+
+function getCellValue(a: AdminActivity, field: SortField): string {
+	switch (field) {
+		case "code":
+			return a.code;
+		case "sport":
+			return a.sport;
+		case "level":
+			return a.level;
+		case "coach":
+			return a.coach ?? "";
+		case "price":
+			return String(a.price);
+		case "programKey":
+			return a.programKey;
+		case "location":
+			return a.location;
+	}
+}
+
+function renderCell(a: AdminActivity, field: SortField) {
+	switch (field) {
+		case "code":
+			return (
+				<span className="rounded bg-secondary/10 px-1.5 py-0.5 text-xs font-bold text-secondary">
+					{a.code}
+				</span>
+			);
+		case "sport":
+			return <span className="font-medium text-gray-800">{a.sport}</span>;
+		case "level":
+			return a.level;
+		case "coach":
+			return <span className="text-text-light">{a.coach ?? "A definir"}</span>;
+		case "price":
+			return `${a.price} EUR`;
+		case "programKey":
+			return (
+				<span
+					className={`rounded px-1.5 py-0.5 text-xs font-medium ${a.programKey === "HOOPI" ? "bg-secondary/10 text-secondary" : "bg-primary/10 text-primary"}`}
+				>
+					{a.programKey}
+				</span>
+			);
+		case "location":
+			return <span className="text-text-light">{a.location}</span>;
+	}
+}
