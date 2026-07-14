@@ -1,0 +1,36 @@
+package pt.adcca.controller.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
+import java.time.LocalDate
+
+data class CreateCoachRequest(
+    @field:NotBlank(message = "Nome é obrigatório")
+    @field:Size(max = 255)
+    val name: String,
+
+    val birthDate: LocalDate? = null,
+    val specialities: List<String> = emptyList(),
+
+    @field:Size(max = 9)
+    val phone: String? = null,
+
+    val email: String? = null,
+
+    @field:Size(max = 9)
+    val nif: String? = null,
+
+    @field:Size(max = 12)
+    val cc: String? = null,
+)
+
+data class CoachResponse(
+    val id: String,
+    val name: String,
+    val birthDate: String?,
+    val specialities: List<String>,
+    val phone: String?,
+    val email: String?,
+    val nif: String?,
+    val cc: String?,
+)

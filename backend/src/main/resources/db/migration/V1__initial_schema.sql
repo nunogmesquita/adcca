@@ -47,6 +47,20 @@ CREATE TABLE levels (
     UNIQUE (sport, name)
 );
 
+-- Coaches
+CREATE TABLE coaches (
+    id UUID PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    birth_date DATE,
+    specialities JSONB DEFAULT '[]',
+    phone VARCHAR(9),
+    email VARCHAR(255),
+    nif VARCHAR(9),
+    cc VARCHAR(12),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
 -- Activities
 CREATE TABLE activities (
     id UUID PRIMARY KEY,
@@ -55,7 +69,7 @@ CREATE TABLE activities (
     level_id UUID NOT NULL REFERENCES levels(id),
     season VARCHAR(20) NOT NULL,
     schedule JSONB NOT NULL DEFAULT '[]',
-    coach VARCHAR(255),
+    coach_id UUID REFERENCES coaches(id),
     price DECIMAL(10,2) NOT NULL,
     location VARCHAR(50) NOT NULL,
     program VARCHAR(20) NOT NULL DEFAULT 'REGULAR',

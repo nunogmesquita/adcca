@@ -20,7 +20,7 @@ data class CreateActivityRequest(
     @field:NotNull(message = "Horário é obrigatório")
     val schedule: List<ScheduleSlotRequest>,
 
-    val coach: String? = null,
+    val coachId: String? = null,
 
     @field:NotNull(message = "Preço é obrigatório")
     @field:Positive(message = "Preço deve ser positivo")
@@ -47,7 +47,7 @@ data class UpdateActivityRequest(
     @field:NotNull(message = "Horário é obrigatório")
     val schedule: List<ScheduleSlotRequest>,
 
-    val coach: String? = null,
+    val coachId: String? = null,
 
     @field:NotNull(message = "Preço é obrigatório")
     @field:Positive(message = "Preço deve ser positivo")

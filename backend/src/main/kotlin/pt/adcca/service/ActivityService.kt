@@ -10,6 +10,7 @@ import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.LevelRepository
@@ -25,6 +26,7 @@ class ActivityService(
     private val enrollmentRepository: EnrollmentRepository,
     private val levelRepository: LevelRepository,
     private val seasonRepository: SeasonRepository,
+    private val coachRepository: CoachRepository,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -48,7 +50,7 @@ class ActivityService(
         sport: Sport,
         levelId: UUID,
         schedule: List<pt.adcca.model.ScheduleSlot>,
-        coach: String?,
+        coachId: UUID?,
         price: BigDecimal,
         location: Location,
         program: Program,
@@ -72,7 +74,7 @@ class ActivityService(
             level = level,
             season = season,
             schedule = schedule,
-            coach = coach,
+            coach = coachId?.let { coachRepository.findById(it).orElse(null) },
             price = price,
             location = location,
             program = program,
@@ -89,7 +91,7 @@ class ActivityService(
         id: UUID,
         levelId: UUID,
         schedule: List<pt.adcca.model.ScheduleSlot>,
-        coach: String?,
+        coachId: UUID?,
         price: BigDecimal,
         location: Location,
         program: Program,
@@ -105,7 +107,7 @@ class ActivityService(
 
         activity.level = level
         activity.schedule = schedule
-        activity.coach = coach
+        activity.coach = coachId?.let { coachRepository.findById(it).orElse(null) }
         activity.price = price
         activity.location = location
         activity.program = program

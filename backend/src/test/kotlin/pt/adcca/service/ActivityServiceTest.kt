@@ -12,6 +12,7 @@ import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.LevelRepository
@@ -26,6 +27,7 @@ class ActivityServiceTest {
     private val enrollmentRepository: EnrollmentRepository = mock()
     private val levelRepository: LevelRepository = mock()
     private val seasonRepository: SeasonRepository = mock()
+    private val coachRepository: CoachRepository = mock()
 
     private val service = ActivityService(
         activityRepository = activityRepository,
@@ -33,6 +35,7 @@ class ActivityServiceTest {
         enrollmentRepository = enrollmentRepository,
         levelRepository = levelRepository,
         seasonRepository = seasonRepository,
+        coachRepository = coachRepository,
     )
 
     private fun createActivity(id: UUID, code: String, sport: Sport, levelName: String): Activity {

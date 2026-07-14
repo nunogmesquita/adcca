@@ -40,8 +40,9 @@ class Activity(
     @Column(name = "schedule", columnDefinition = "jsonb", nullable = false)
     var schedule: List<ScheduleSlot> = emptyList(),
 
-    @Column
-    var coach: String? = null,
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "coach_id")
+    var coach: Coach? = null,
 
     @Column(nullable = false, precision = 10, scale = 2)
     var price: BigDecimal,

@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateActivityRequest
+import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.CreateLevelRequest
 import pt.adcca.controller.dto.CreateSeasonRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
@@ -27,6 +29,7 @@ import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Sport
 import pt.adcca.model.enums.Weekday
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.service.ActivityService
 import pt.adcca.service.DeleteActivityResult
@@ -39,6 +42,7 @@ class AdminController(
     private val activityService: ActivityService,
     private val seasonService: SeasonService,
     private val levelRepository: LevelRepository,
+    private val coachRepository: CoachRepository,
 ) {
 
     // --- Seasons ---
@@ -109,7 +113,7 @@ class AdminController(
                     endTime = it.endTime,
                 )
             },
-            coach = request.coach?.trim()?.ifBlank { null },
+            coachId = request.coachId?.let { UUID.fromString(it) },
             price = request.price,
             location = Location.valueOf(request.location),
             program = Program.valueOf(request.program),
@@ -136,7 +140,7 @@ class AdminController(
                     endTime = it.endTime,
                 )
             },
-            coach = request.coach?.trim()?.ifBlank { null },
+            coachId = request.coachId?.let { UUID.fromString(it) },
             price = request.price,
             location = Location.valueOf(request.location),
             program = Program.valueOf(request.program),
@@ -213,6 +217,30 @@ class AdminController(
         )
     }
 
+    // --- Coaches ---
+
+    @GetMapping("/coaches")
+    fun listCoaches(): List<CoachResponse> {
+        return coachRepository.findAll().map { it.toResponse() }
+    }
+
+    @PostMapping("/coaches")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse {
+        val coach = coachRepository.save(
+            pt.adcca.model.Coach(
+                name = request.name.trim(),
+                birthDate = request.birthDate,
+                specialities = request.specialities,
+                phone = request.phone?.ifBlank { null },
+                email = request.email?.ifBlank { null },
+                nif = request.nif?.ifBlank { null },
+                cc = request.cc?.ifBlank { null },
+            ),
+        )
+        return coach.toResponse()
+    }
+
     // --- Enrollments ---
 
     @GetMapping("/enrollments")
@@ -255,7 +283,7 @@ private fun Activity.toAdminResponse() = ActivityResponse(
             endTime = it.endTime,
         )
     },
-    coach = coach,
+    coach = coach?.name,
     price = price.toDouble(),
     location = location.displayName,
     locationKey = location.name,
@@ -267,4 +295,15 @@ private fun Activity.toAdminResponse() = ActivityResponse(
     }.map { SchoolYearResponse(key = it.name, displayName = it.displayName) },
     startDate = startDate?.toString(),
     note = note,
+)
+
+private fun pt.adcca.model.Coach.toResponse() = CoachResponse(
+    id = id.toString(),
+    name = name,
+    birthDate = birthDate?.toString(),
+    specialities = specialities,
+    phone = phone,
+    email = email,
+    nif = nif,
+    cc = cc,
 )
