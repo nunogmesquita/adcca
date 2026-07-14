@@ -65,13 +65,21 @@ export async function activateSeason(id: string): Promise<Season> {
 
 // --- Enrollments ---
 
+export interface EnrollmentSelectionAdmin {
+	enrollmentId: string;
+	sport: string;
+	sportKey: string;
+	levelGroup: string;
+	assignedActivityCode: string | null;
+}
+
 export interface EnrollmentSubmissionAdmin {
 	id: string;
 	athleteName: string;
 	parentName: string;
 	parentEmail: string;
 	season: string;
-	activityCodes: string[];
+	selections: EnrollmentSelectionAdmin[];
 	hasSibling: boolean;
 	isCoachChild: boolean;
 	createdAt: string;

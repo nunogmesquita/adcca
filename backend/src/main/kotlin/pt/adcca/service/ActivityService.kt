@@ -145,6 +145,7 @@ class ActivityService(
         activityRepository.delete(activity)
     }
 
+    @Transactional(readOnly = true)
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {
         return enrollmentSubmissionRepository.findBySeason(season).map { submission ->
             EnrollmentSubmissionAdminResponse(
