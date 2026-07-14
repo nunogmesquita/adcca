@@ -9,8 +9,8 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
 	const { user, loading } = useAuth();
 
-	// Skip auth in development mode
-	if (import.meta.env.DEV) {
+	// Skip auth in development mode (not in test)
+	if (import.meta.env.DEV && !import.meta.env.VITEST) {
 		return <>{children}</>;
 	}
 

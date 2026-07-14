@@ -13,4 +13,9 @@ export default defineConfig({
   define: {
     global: "globalThis",
   },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
 })
