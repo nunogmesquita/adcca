@@ -14,10 +14,10 @@ class HealthControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return health status ok`() {
         // When / Then
-        mockMvc.get("/api/v1/health")
+        mockMvc.get("/actuator/health")
             .andExpect {
                 status { isOk() }
-                jsonPath("$.status") { value("ok") }
+                jsonPath("$.status") { value("UP") }
             }
     }
 }

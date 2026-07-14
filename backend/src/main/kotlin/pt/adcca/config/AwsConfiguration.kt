@@ -19,9 +19,9 @@ class AwsConfiguration {
     }
 
     @Bean
-    @Profile("local", "test")
+    @Profile("!prod")
     fun localCognitoClient(): CognitoIdentityProviderClient {
-        // In local/test, provide a client that won't be called
+        // In non-prod environments, provide a client that won't be called
         // (CognitoService gracefully handles failures)
         return CognitoIdentityProviderClient.builder()
             .region(Region.EU_WEST_1)

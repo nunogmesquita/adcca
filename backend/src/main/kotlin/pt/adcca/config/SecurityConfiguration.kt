@@ -42,9 +42,12 @@ class SecurityConfiguration(
             .addFilterBefore(flowIdFilter, ExceptionTranslationFilter::class.java)
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/actuator/health/**").permitAll()
+                    .requestMatchers(
+                        "/actuator/health",
+                        "/actuator/health/readiness",
+                        "/actuator/health/liveness",
+                    ).permitAll()
                     .requestMatchers("/error").permitAll()
-                    .requestMatchers("/api/v1/health").permitAll()
                     .requestMatchers(HttpMethod.OPTIONS).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
@@ -64,7 +67,7 @@ class SecurityConfiguration(
     }
 
     @Bean
-    @Profile("local", "test")
+    @Profile("!prod")
     fun localSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .cors { it.configurationSource(corsConfigurationSource()) }
@@ -73,14 +76,17 @@ class SecurityConfiguration(
             .addFilterBefore(flowIdFilter, ExceptionTranslationFilter::class.java)
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/actuator/health/**").permitAll()
+                    .requestMatchers(
+                        "/actuator/health",
+                        "/actuator/health/readiness",
+                        "/actuator/health/liveness",
+                    ).permitAll()
                     .requestMatchers("/error").permitAll()
-                    .requestMatchers("/api/v1/health").permitAll()
                     .requestMatchers(HttpMethod.OPTIONS).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
-                    // In local/test, allow all admin/me endpoints without auth
+                    // In non-prod, allow all admin/me endpoints without auth
                     .requestMatchers("/api/v1/admin/**").permitAll()
                     .requestMatchers("/api/v1/me/**").permitAll()
                     .requestMatchers("/api/v1/**").permitAll()

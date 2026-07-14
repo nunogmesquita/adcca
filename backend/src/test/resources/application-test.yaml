@@ -18,6 +18,11 @@ spring:
     host: localhost
     port: 1025
 
+management:
+  health:
+    mail:
+      enabled: false
+
 cognito:
   user-pool-id: test-pool-id
   region: eu-west-1
