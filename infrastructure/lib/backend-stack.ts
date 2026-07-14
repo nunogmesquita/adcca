@@ -1,6 +1,5 @@
 import * as cdk from "aws-cdk-lib";
-import * as apprunner from "aws-cdk-lib/aws-apprunner";
-import * as cognito from "aws-cdk-lib/aws-cognito";
+import type * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as iam from "aws-cdk-lib/aws-iam";
@@ -20,7 +19,6 @@ export class BackendStack extends cdk.Stack {
 
 		// ECR repository for backend images
 		const repository = new ecr.Repository(this, "BackendRepo", {
-			repositoryName: "adcca-backend",
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
 			lifecycleRules: [
 				{
@@ -30,38 +28,36 @@ export class BackendStack extends cdk.Stack {
 			],
 		});
 
-		// VPC Connector for App Runner to reach RDS in private subnets
-		const vpcConnector = new apprunner.CfnVpcConnector(this, "VpcConnector", {
-			vpcConnectorName: "adcca-vpc-connector",
-			subnets: props.vpc.selectSubnets({
-				subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-			}).subnetIds,
-			securityGroups: [props.dbSecurityGroup.securityGroupId],
+		// Security group for EC2 instance
+		const ec2SecurityGroup = new ec2.SecurityGroup(this, "Ec2SecurityGroup", {
+			vpc: props.vpc,
+			description: "Allow HTTP/HTTPS traffic to backend EC2",
+			allowAllOutbound: true,
 		});
+		ec2SecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), "Allow HTTP");
+		ec2SecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), "Allow HTTPS");
 
-		// Allow App Runner (via VPC connector) to reach the database
+		// Allow EC2 to connect to RDS (using VPC CIDR to avoid cross-stack cycle)
 		props.dbSecurityGroup.addIngressRule(
-			props.dbSecurityGroup,
+			ec2.Peer.ipv4(props.vpc.vpcCidrBlock),
 			ec2.Port.tcp(5432),
-			"Allow App Runner to connect to PostgreSQL",
+			"Allow VPC traffic to PostgreSQL",
 		);
 
-		// IAM role for App Runner to pull images from ECR
-		const accessRole = new iam.Role(this, "AppRunnerAccessRole", {
-			roleName: "adcca-apprunner-access",
-			assumedBy: new iam.ServicePrincipal("build.apprunner.amazonaws.com"),
+		// IAM role for EC2 instance
+		const instanceRole = new iam.Role(this, "Ec2InstanceRole", {
+			assumedBy: new iam.ServicePrincipal("ec2.amazonaws.com"),
+			managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName("AmazonSSMManagedInstanceCore")],
 		});
-		repository.grantPull(accessRole);
 
-		// IAM role for the App Runner instance (to read secrets)
-		const instanceRole = new iam.Role(this, "AppRunnerInstanceRole", {
-			roleName: "adcca-apprunner-instance",
-			assumedBy: new iam.ServicePrincipal("tasks.apprunner.amazonaws.com"),
-		});
+		// ECR pull permissions
+		repository.grantPull(instanceRole);
+
+		// Secrets Manager read (for DB credentials)
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
 		props.dbInstance.secret!.grantRead(instanceRole);
 
-		// Allow App Runner to manage Cognito users (create parent accounts)
+		// Cognito permissions (create parent accounts)
 		instanceRole.addToPolicy(
 			new iam.PolicyStatement({
 				actions: ["cognito-idp:AdminCreateUser", "cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminGetUser"],
@@ -69,64 +65,80 @@ export class BackendStack extends cdk.Stack {
 			}),
 		);
 
-		// App Runner service
-		const service = new apprunner.CfnService(this, "BackendService", {
-			serviceName: "adcca-backend",
-			sourceConfiguration: {
-				authenticationConfiguration: {
-					accessRoleArn: accessRole.roleArn,
+		// User data script: install Docker, Caddy, pull image, run
+		const userData = ec2.UserData.forLinux();
+		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
+		const secretArn = props.dbInstance.secret!.secretArn;
+		userData.addCommands(
+			// Install Docker
+			"yum update -y",
+			"yum install -y docker jq",
+			"systemctl enable docker",
+			"systemctl start docker",
+			"usermod -aG docker ec2-user",
+
+			// Install Caddy
+			"yum install -y yum-utils",
+			"yum-config-manager --add-repo https://copr.fedorainfracloud.org/coprs/caddy/caddy/repo/epel-9-x86_64/",
+			"yum install -y caddy",
+
+			// Fetch DB credentials from Secrets Manager
+			`DB_SECRET=$(aws secretsmanager get-secret-value --secret-id ${secretArn} --region ${this.region} --query SecretString --output text)`,
+			"DB_USERNAME=$(echo $DB_SECRET | jq -r .username)",
+			"DB_PASSWORD=$(echo $DB_SECRET | jq -r .password)",
+
+			// Login to ECR
+			`aws ecr get-login-password --region ${this.region} | docker login --username AWS --password-stdin ${repository.repositoryUri}`,
+
+			// Pull and run backend container
+			`docker pull ${repository.repositoryUri}:latest || true`,
+			[
+				"docker run -d --name adcca-backend --restart always -p 8080:8080",
+				`-e SPRING_PROFILES_ACTIVE=prod`,
+				`-e DB_URL=jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`,
+				"-e DB_USERNAME=$DB_USERNAME",
+				"-e DB_PASSWORD=$DB_PASSWORD",
+				`-e COGNITO_USER_POOL_ID=${props.userPool.userPoolId}`,
+				`-e COGNITO_REGION=${this.region}`,
+				`${repository.repositoryUri}:latest`,
+			].join(" "),
+
+			// Configure Caddy (reverse proxy with automatic HTTPS)
+			"cat > /etc/caddy/Caddyfile << EOF",
+			":80 {",
+			"  reverse_proxy localhost:8080",
+			"}",
+			"EOF",
+			"systemctl enable caddy",
+			"systemctl start caddy",
+		);
+
+		// EC2 Instance
+		const instance = new ec2.Instance(this, "BackendInstance", {
+			instanceName: "adcca-backend",
+			instanceType: ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.SMALL),
+			machineImage: ec2.MachineImage.latestAmazonLinux2023(),
+			vpc: props.vpc,
+			vpcSubnets: { subnetType: ec2.SubnetType.PUBLIC },
+			securityGroup: ec2SecurityGroup,
+			role: instanceRole,
+			userData,
+			associatePublicIpAddress: true,
+			blockDevices: [
+				{
+					deviceName: "/dev/xvda",
+					volume: ec2.BlockDeviceVolume.ebs(20, {
+						volumeType: ec2.EbsDeviceVolumeType.GP3,
+						encrypted: true,
+					}),
 				},
-				imageRepository: {
-					imageIdentifier: `${repository.repositoryUri}:latest`,
-					imageRepositoryType: "ECR",
-					imageConfiguration: {
-						port: "8080",
-						runtimeEnvironmentVariables: [
-							{ name: "SPRING_PROFILES_ACTIVE", value: "prod" },
-							{
-								name: "DB_URL",
-								value: `jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`,
-							},
-							{
-								name: "COGNITO_USER_POOL_ID",
-								value: props.userPool.userPoolId,
-							},
-							{
-								name: "COGNITO_REGION",
-								value: this.region,
-							},
-						],
-						runtimeEnvironmentSecrets: [
-							// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
-							{ name: "DB_USERNAME", value: `${props.dbInstance.secret!.secretArn}:username::` },
-							// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
-							{ name: "DB_PASSWORD", value: `${props.dbInstance.secret!.secretArn}:password::` },
-						],
-					},
-				},
-			},
-			instanceConfiguration: {
-				cpu: "0.25 vCPU",
-				memory: "0.5 GB",
-				instanceRoleArn: instanceRole.roleArn,
-			},
-			networkConfiguration: {
-				egressConfiguration: {
-					egressType: "VPC",
-					vpcConnectorArn: vpcConnector.attrVpcConnectorArn,
-				},
-			},
-			healthCheckConfiguration: {
-				protocol: "HTTP",
-				path: "/actuator/health",
-				interval: 10,
-				timeout: 5,
-				healthyThreshold: 1,
-				unhealthyThreshold: 3,
-			},
+			],
 		});
 
-		service.addDependency(vpcConnector);
+		// Elastic IP for stable public address
+		const eip = new ec2.CfnEIP(this, "BackendEip", {
+			instanceId: instance.instanceId,
+		});
 
 		// Outputs
 		new cdk.CfnOutput(this, "EcrRepositoryUri", {
@@ -134,9 +146,14 @@ export class BackendStack extends cdk.Stack {
 			description: "ECR repository URI for pushing backend images",
 		});
 
-		new cdk.CfnOutput(this, "ServiceUrl", {
-			value: `https://${service.attrServiceUrl}`,
-			description: "App Runner service URL",
+		new cdk.CfnOutput(this, "InstancePublicIp", {
+			value: eip.attrPublicIp,
+			description: "Backend EC2 public IP (Elastic IP)",
+		});
+
+		new cdk.CfnOutput(this, "InstanceId", {
+			value: instance.instanceId,
+			description: "EC2 instance ID (for SSM access)",
 		});
 	}
 }

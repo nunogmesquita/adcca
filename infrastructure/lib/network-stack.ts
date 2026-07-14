@@ -31,8 +31,7 @@ export class NetworkStack extends cdk.Stack {
 		// Security group for the database
 		this.dbSecurityGroup = new ec2.SecurityGroup(this, "DbSecurityGroup", {
 			vpc: this.vpc,
-			securityGroupName: "adcca-db-sg",
-			description: "Allow PostgreSQL access from App Runner",
+			description: "Allow PostgreSQL access from backend EC2",
 			allowAllOutbound: false,
 		});
 	}

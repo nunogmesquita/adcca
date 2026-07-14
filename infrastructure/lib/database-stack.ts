@@ -15,7 +15,6 @@ export class DatabaseStack extends cdk.Stack {
 		super(scope, id, props);
 
 		this.dbInstance = new rds.DatabaseInstance(this, "PostgresInstance", {
-			instanceIdentifier: "adcca-db",
 			engine: rds.DatabaseInstanceEngine.postgres({
 				version: rds.PostgresEngineVersion.VER_16,
 			}),
