@@ -10,7 +10,7 @@ data class CreateCoachRequest(
     val name: String,
 
     val birthDate: LocalDate? = null,
-    val specialities: List<String> = emptyList(),
+    val specialities: List<String>? = null,
 
     @field:Size(max = 9)
     val phone: String? = null,

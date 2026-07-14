@@ -231,7 +231,7 @@ class AdminController(
             pt.adcca.model.Coach(
                 name = request.name.trim(),
                 birthDate = request.birthDate,
-                specialities = request.specialities,
+                specialities = request.specialities ?: emptyList(),
                 phone = request.phone?.ifBlank { null },
                 email = request.email?.ifBlank { null },
                 nif = request.nif?.ifBlank { null },
