@@ -1,0 +1,938 @@
+openapi: 3.1.0
+info:
+  title: ADCCA API
+  description: REST API for Associação Desportiva do Colégio das Caldinhas
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+paths:
+  # ─── Public Activities ───────────────────────────────────────────────
+
+  /api/v1/activities:
+    get:
+      summary: Get activities grouped by sport + level group
+      description: Returns activities condensed for the enrollment form. Groups by sport + levelGroup with multiple schedule options.
+      tags: [Activities]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Season name. Defaults to active season.
+      responses:
+        "200":
+          description: Grouped activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityGroupResponse"
+
+  /api/v1/activities/all:
+    get:
+      summary: Get all activities (flat list)
+      description: Returns the full non-grouped activity list for admin and schedules page.
+      tags: [Activities]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Full activity list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityResponse"
+
+  # ─── Enrollments ─────────────────────────────────────────────────────
+
+  /api/v1/enrollments:
+    post:
+      summary: Create enrollment
+      tags: [Enrollments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEnrollmentRequest"
+      responses:
+        "201":
+          description: Enrollment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentSubmissionResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  # ─── Admin Seasons ───────────────────────────────────────────────────
+
+  /api/v1/admin/seasons:
+    get:
+      summary: List all seasons
+      tags: [Admin - Seasons]
+      responses:
+        "200":
+          description: List of seasons
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SeasonResponse"
+    post:
+      summary: Create a season
+      tags: [Admin - Seasons]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSeasonRequest"
+      responses:
+        "201":
+          description: Season created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonResponse"
+
+  /api/v1/admin/seasons/{id}/activate:
+    put:
+      summary: Activate a season
+      tags: [Admin - Seasons]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Season activated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonResponse"
+
+  # ─── Admin Activities ────────────────────────────────────────────────
+
+  /api/v1/admin/activities:
+    get:
+      summary: List activities for a season
+      tags: [Admin - Activities]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Season name. Defaults to active season.
+      responses:
+        "200":
+          description: Activity list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityResponse"
+    post:
+      summary: Create an activity
+      tags: [Admin - Activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActivityRequest"
+      responses:
+        "201":
+          description: Activity created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /api/v1/admin/activities/{id}:
+    get:
+      summary: Get activity by ID
+      tags: [Admin - Activities]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Activity details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityResponse"
+        "404":
+          description: Activity not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    put:
+      summary: Update an activity
+      tags: [Admin - Activities]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActivityRequest"
+      responses:
+        "200":
+          description: Activity updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    delete:
+      summary: Delete an activity
+      tags: [Admin - Activities]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: force
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Force delete even if activity has enrollments.
+      responses:
+        "200":
+          description: Delete result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteActivityResponse"
+
+  # ─── Admin Levels ────────────────────────────────────────────────────
+
+  /api/v1/admin/levels:
+    get:
+      summary: List all levels
+      tags: [Admin - Levels]
+      responses:
+        "200":
+          description: Level list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LevelResponse"
+    post:
+      summary: Create a level
+      tags: [Admin - Levels]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLevelRequest"
+      responses:
+        "201":
+          description: Level created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LevelResponse"
+
+  # ─── Admin Coaches ───────────────────────────────────────────────────
+
+  /api/v1/admin/coaches:
+    get:
+      summary: List all coaches
+      tags: [Admin - Coaches]
+      responses:
+        "200":
+          description: Coach list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoachResponse"
+    post:
+      summary: Create a coach
+      tags: [Admin - Coaches]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCoachRequest"
+      responses:
+        "201":
+          description: Coach created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+
+  # ─── Admin Enrollments ───────────────────────────────────────────────
+
+  /api/v1/admin/enrollments:
+    get:
+      summary: List enrollments for a season
+      tags: [Admin - Enrollments]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Season name. Defaults to active season.
+      responses:
+        "200":
+          description: Enrollment list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EnrollmentSubmissionAdminResponse"
+
+  /api/v1/admin/enrollments/{id}/assign:
+    put:
+      summary: Assign enrollment to a specific activity
+      tags: [Admin - Enrollments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activityId]
+              properties:
+                activityId:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: Assignment successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    examples:
+                      - assigned
+
+components:
+  schemas:
+    # ─── Enums ───────────────────────────────────────────────────────────
+
+    Sport:
+      type: string
+      enum: [FUTSAL, VOLEIBOL, XADREZ, DANCA_CRIATIVA, GINASTICA, ADAPT_MEIO_AQUATICO, PATINAGEM, TENIS, KARATE]
+
+    Location:
+      type: string
+      enum: [PAVILHAO, GINASIO_PEQUENO, CAMPO_DA_RAMPA, BOSQUE, SALA_ADCCA, SALA_XADREZ, PISCINA_DAS_TERMAS]
+
+    Program:
+      type: string
+      enum: [REGULAR, HOOPI]
+
+    Weekday:
+      type: string
+      enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY]
+
+    SchoolYear:
+      type: string
+      enum: [VERDINHOS, VERDES, LARANJAS, AMARELOS, AZUIS, VERMELHOS, ANO_1, ANO_2, ANO_3, ANO_4, ANO_5, ANO_6, ANO_7, ANO_8, ANO_9, ANO_10, ANO_11, ANO_12, ANO_FAC_1]
+
+    Gender:
+      type: string
+      enum: [M, F]
+
+    ParentRelation:
+      type: string
+      enum: [PAI, MAE, TUTOR, OUTRO]
+
+    # ─── Responses ───────────────────────────────────────────────────────
+
+    ActivityResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        sport:
+          type: string
+        sportKey:
+          $ref: "#/components/schemas/Sport"
+        level:
+          type: string
+        levelGroupKey:
+          type: string
+        season:
+          type: string
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlotResponse"
+        coach:
+          type: [string, "null"]
+        price:
+          type: number
+          format: double
+        location:
+          type: string
+        locationKey:
+          $ref: "#/components/schemas/Location"
+        program:
+          type: string
+        programKey:
+          $ref: "#/components/schemas/Program"
+        birthYears:
+          type: array
+          items:
+            type: integer
+        schoolYears:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolYearResponse"
+        startDate:
+          type: [string, "null"]
+          format: date
+        note:
+          type: [string, "null"]
+
+    ScheduleSlotResponse:
+      type: object
+      properties:
+        weekday:
+          type: string
+        weekdayKey:
+          $ref: "#/components/schemas/Weekday"
+        startTime:
+          type: string
+          examples:
+            - "18:00"
+        endTime:
+          type: string
+          examples:
+            - "19:30"
+
+    SchoolYearResponse:
+      type: object
+      properties:
+        key:
+          $ref: "#/components/schemas/SchoolYear"
+        displayName:
+          type: string
+
+    ActivityGroupResponse:
+      type: object
+      properties:
+        sport:
+          type: string
+        sportKey:
+          $ref: "#/components/schemas/Sport"
+        levelGroup:
+          type: string
+        levelDisplayName:
+          type: string
+        program:
+          type: string
+        programKey:
+          $ref: "#/components/schemas/Program"
+        price:
+          type: number
+          format: double
+        location:
+          type: string
+        birthYears:
+          type: array
+          items:
+            type: integer
+        schoolYears:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolYearPublicResponse"
+        scheduleOptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleOptionResponse"
+        note:
+          type: [string, "null"]
+
+    SchoolYearPublicResponse:
+      type: object
+      properties:
+        key:
+          $ref: "#/components/schemas/SchoolYear"
+        displayName:
+          type: string
+
+    ScheduleOptionResponse:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlotPublicResponse"
+
+    ScheduleSlotPublicResponse:
+      type: object
+      properties:
+        weekday:
+          type: string
+        weekdayKey:
+          $ref: "#/components/schemas/Weekday"
+        startTime:
+          type: string
+        endTime:
+          type: string
+
+    SeasonResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isActive:
+          type: boolean
+
+    LevelResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sport:
+          type: string
+        sportKey:
+          $ref: "#/components/schemas/Sport"
+        name:
+          type: string
+        groupKey:
+          type: string
+        displayOrder:
+          type: integer
+
+    CoachResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        birthDate:
+          type: [string, "null"]
+          format: date
+        specialities:
+          type: array
+          items:
+            type: string
+        phone:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+
+    DeleteActivityResponse:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        enrollmentCount:
+          type: integer
+        message:
+          type: string
+
+    EnrollmentSubmissionResponse:
+      type: object
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        enrollmentCount:
+          type: integer
+        athleteName:
+          type: string
+
+    EnrollmentSubmissionAdminResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        athleteName:
+          type: string
+        parentName:
+          type: string
+        parentEmail:
+          type: string
+        season:
+          type: string
+        selections:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnrollmentSelectionAdmin"
+        hasSibling:
+          type: boolean
+        isCoachChild:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    EnrollmentSelectionAdmin:
+      type: object
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        sport:
+          type: string
+        sportKey:
+          $ref: "#/components/schemas/Sport"
+        levelGroup:
+          type: string
+        assignedActivityCode:
+          type: [string, "null"]
+
+    # ─── Requests ────────────────────────────────────────────────────────
+
+    CreateActivityRequest:
+      type: object
+      required: [season, sport, levelId, schedule, price, location, program]
+      properties:
+        season:
+          type: string
+        sport:
+          $ref: "#/components/schemas/Sport"
+        levelId:
+          type: string
+          format: uuid
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlotRequest"
+        coachId:
+          type: [string, "null"]
+          format: uuid
+        price:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+        location:
+          $ref: "#/components/schemas/Location"
+        program:
+          $ref: "#/components/schemas/Program"
+        birthYears:
+          type: array
+          items:
+            type: integer
+        schoolYears:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolYear"
+        startDate:
+          type: [string, "null"]
+          format: date
+        note:
+          type: [string, "null"]
+          maxLength: 500
+
+    UpdateActivityRequest:
+      type: object
+      required: [levelId, schedule, price, location, program]
+      properties:
+        levelId:
+          type: string
+          format: uuid
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlotRequest"
+        coachId:
+          type: [string, "null"]
+          format: uuid
+        price:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+        location:
+          $ref: "#/components/schemas/Location"
+        program:
+          $ref: "#/components/schemas/Program"
+        birthYears:
+          type: array
+          items:
+            type: integer
+        schoolYears:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolYear"
+        startDate:
+          type: [string, "null"]
+          format: date
+        note:
+          type: [string, "null"]
+          maxLength: 500
+
+    ScheduleSlotRequest:
+      type: object
+      required: [weekday, startTime, endTime]
+      properties:
+        weekday:
+          $ref: "#/components/schemas/Weekday"
+        startTime:
+          type: string
+          examples:
+            - "18:00"
+        endTime:
+          type: string
+          examples:
+            - "19:30"
+
+    CreateSeasonRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        copyFromSeason:
+          type: [string, "null"]
+        activityIdsToCopy:
+          type: [array, "null"]
+          items:
+            type: string
+            format: uuid
+
+    CreateLevelRequest:
+      type: object
+      required: [sport, name, groupKey]
+      properties:
+        sport:
+          $ref: "#/components/schemas/Sport"
+        name:
+          type: string
+          maxLength: 100
+        groupKey:
+          type: string
+          maxLength: 50
+        displayOrder:
+          type: integer
+          default: 0
+
+    CreateCoachRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: [string, "null"]
+          format: date
+        specialities:
+          type: [array, "null"]
+          items:
+            type: string
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+        email:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+
+    CreateEnrollmentRequest:
+      type: object
+      required: [athlete, parent, selections, hasSibling, isCoachChild, consentCancel, consentData]
+      properties:
+        athlete:
+          $ref: "#/components/schemas/AthleteRequest"
+        parent:
+          $ref: "#/components/schemas/ParentRequest"
+        selections:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ActivitySelectionRequest"
+        hasSibling:
+          type: boolean
+        isCoachChild:
+          type: boolean
+        consentCancel:
+          type: boolean
+        consentData:
+          type: boolean
+        consentImage:
+          type: [boolean, "null"]
+        observations:
+          type: [string, "null"]
+          maxLength: 2000
+
+    AthleteRequest:
+      type: object
+      required: [name, birthDate, gender, schoolYear, isCaldinhasStudent]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: string
+          maxLength: 50
+        nif:
+          type: [string, "null"]
+          pattern: "^$|^[1-9]\\d{8}$"
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        niss:
+          type: [string, "null"]
+          pattern: "^$|^\\d{11}$"
+        healthNumber:
+          type: [string, "null"]
+          pattern: "^$|^\\d{9}$"
+        address:
+          type: [string, "null"]
+          maxLength: 255
+        zipCode:
+          type: [string, "null"]
+          maxLength: 10
+        city:
+          type: [string, "null"]
+          maxLength: 100
+        phone:
+          type: [string, "null"]
+          pattern: "^$|^9\\d{8}$"
+        height:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        weight:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        isCaldinhasStudent:
+          type: boolean
+
+    ParentRequest:
+      type: object
+      required: [name, email, phone, relation, whatsAppConsent]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+          pattern: "^9\\d{8}$"
+        nif:
+          type: [string, "null"]
+          pattern: "^$|^[1-9]\\d{8}$"
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+
+    ActivitySelectionRequest:
+      type: object
+      required: [sport, levelGroup]
+      properties:
+        sport:
+          type: string
+        levelGroup:
+          type: string
+
+    # ─── Error ───────────────────────────────────────────────────────────
+
+    ProblemDetail:
+      type: object
+      description: RFC 7807 Problem Detail
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
