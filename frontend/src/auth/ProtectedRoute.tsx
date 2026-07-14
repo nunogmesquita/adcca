@@ -1,0 +1,29 @@
+import { Navigate } from "react-router-dom";
+import { useAuth } from "./AuthContext";
+
+interface ProtectedRouteProps {
+	children: React.ReactNode;
+	requiredRole?: "ADMIN" | "PARENT";
+}
+
+export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+	const { user, loading } = useAuth();
+
+	if (loading) {
+		return (
+			<div className="flex min-h-screen items-center justify-center">
+				<div className="text-sm text-text-light">A carregar...</div>
+			</div>
+		);
+	}
+
+	if (!user) {
+		return <Navigate to="/login" replace />;
+	}
+
+	if (requiredRole === "ADMIN" && !user.isAdmin) {
+		return <Navigate to="/" replace />;
+	}
+
+	return <>{children}</>;
+}

@@ -167,8 +167,8 @@ export function SchedulesPage() {
 							uma modalidade.
 						</li>
 						<li className="border-b border-border pb-2">
-							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 €/ano — inclui exame
-							médico e seguro desportivo.
+							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 €/ano — inclui exame médico
+							e seguro desportivo.
 						</li>
 						<li className="border-b border-border pb-2">
 							<strong>Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi):</strong> 20

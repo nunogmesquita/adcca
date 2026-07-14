@@ -1,6 +1,13 @@
 import { Route, Routes } from "react-router-dom";
+import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/Layout";
 import { AboutPage } from "./pages/AboutPage";
+import { AdminActivities } from "./pages/admin/AdminActivities";
+import { AdminDashboard } from "./pages/admin/AdminDashboard";
+import { AdminEnrollments } from "./pages/admin/AdminEnrollments";
+import { AdminLayout } from "./pages/admin/AdminLayout";
+import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
+import { LoginPage } from "./pages/auth/LoginPage";
 import { BirthdaysPage } from "./pages/BirthdaysPage";
 import { ChessPage } from "./pages/ChessPage";
 import { ContactsPage } from "./pages/ContactsPage";
@@ -18,6 +25,7 @@ import { VolleyballPage } from "./pages/VolleyballPage";
 export function App() {
 	return (
 		<Routes>
+			{/* Public pages */}
 			<Route element={<Layout />}>
 				<Route index element={<HomePage />} />
 				<Route path="quem-somos" element={<AboutPage />} />
@@ -33,6 +41,24 @@ export function App() {
 				<Route path="festas-de-aniversario" element={<BirthdaysPage />} />
 				<Route path="contactos" element={<ContactsPage />} />
 				<Route path="*" element={<NotFoundPage />} />
+			</Route>
+
+			{/* Auth pages */}
+			<Route path="login" element={<LoginPage />} />
+			<Route path="alterar-password" element={<ChangePasswordPage />} />
+
+			{/* Admin panel (protected) */}
+			<Route
+				path="admin"
+				element={
+					<ProtectedRoute requiredRole="ADMIN">
+						<AdminLayout />
+					</ProtectedRoute>
+				}
+			>
+				<Route index element={<AdminDashboard />} />
+				<Route path="inscricoes" element={<AdminEnrollments />} />
+				<Route path="atividades" element={<AdminActivities />} />
 			</Route>
 		</Routes>
 	);
