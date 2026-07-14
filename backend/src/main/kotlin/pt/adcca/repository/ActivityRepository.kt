@@ -9,15 +9,39 @@ import java.util.UUID
 
 interface ActivityRepository : JpaRepository<Activity, UUID> {
 
-    @Query("SELECT a FROM Activity a JOIN FETCH a.level WHERE a.season = :season")
+    @Query(
+        """
+        SELECT a FROM Activity a
+        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        WHERE a.season = :season
+        """,
+    )
     fun findBySeason(season: String): List<Activity>
 
-    @Query("SELECT a FROM Activity a JOIN FETCH a.level WHERE a.id = :id")
+    @Query(
+        """
+        SELECT a FROM Activity a
+        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        WHERE a.id = :id
+        """,
+    )
     fun findByIdWithLevel(id: UUID): Activity?
 
-    @Query("SELECT a FROM Activity a JOIN FETCH a.level WHERE a.season = :season AND a.sport = :sport")
+    @Query(
+        """
+        SELECT a FROM Activity a
+        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        WHERE a.season = :season AND a.sport = :sport
+        """,
+    )
     fun findBySeasonAndSport(season: String, sport: Sport): List<Activity>
 
-    @Query("SELECT a FROM Activity a JOIN FETCH a.level WHERE a.season = :season AND a.program = :program")
+    @Query(
+        """
+        SELECT a FROM Activity a
+        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        WHERE a.season = :season AND a.program = :program
+        """,
+    )
     fun findBySeasonAndProgram(season: String, program: Program): List<Activity>
 }
