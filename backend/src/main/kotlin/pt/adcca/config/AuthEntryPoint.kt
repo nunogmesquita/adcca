@@ -1,0 +1,54 @@
+package pt.adcca.config
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ProblemDetail
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.AuthenticationException
+import org.springframework.security.web.AuthenticationEntryPoint
+import org.springframework.security.web.access.AccessDeniedHandler
+import org.springframework.stereotype.Component
+
+/**
+ * Returns RFC 7807 (application/problem+json) responses for authentication
+ * and authorization failures, instead of Spring's default HTML error pages.
+ */
+@Component
+class AuthEntryPoint(
+    private val objectMapper: ObjectMapper,
+) : AuthenticationEntryPoint, AccessDeniedHandler {
+
+    override fun commence(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        authException: AuthenticationException,
+    ) {
+        writeResponse(
+            response = response,
+            status = HttpStatus.UNAUTHORIZED,
+            detail = "Autenticação necessária",
+        )
+    }
+
+    override fun handle(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        accessDeniedException: AccessDeniedException,
+    ) {
+        writeResponse(
+            response = response,
+            status = HttpStatus.FORBIDDEN,
+            detail = "Sem permissões para aceder a este recurso",
+        )
+    }
+
+    private fun writeResponse(response: HttpServletResponse, status: HttpStatus, detail: String) {
+        val problem = ProblemDetail.forStatusAndDetail(status, detail)
+        response.status = status.value()
+        response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
+        objectMapper.writeValue(response.outputStream, problem)
+    }
+}

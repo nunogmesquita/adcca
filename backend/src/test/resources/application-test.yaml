@@ -22,6 +22,11 @@ cognito:
   user-pool-id: test-pool-id
   region: eu-west-1
 
+web:
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+
 zonky:
   test:
     database:

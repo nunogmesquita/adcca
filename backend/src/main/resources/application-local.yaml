@@ -35,3 +35,8 @@ management:
 cognito:
   user-pool-id: local-mock
   region: eu-west-1
+
+web:
+  cors:
+    allowed-origins:
+      - http://localhost:5173

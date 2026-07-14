@@ -35,3 +35,9 @@ spring.security.oauth2.resourceserver.jwt:
 cognito:
   user-pool-id: ${COGNITO_USER_POOL_ID}
   region: ${COGNITO_REGION}
+
+web:
+  cors:
+    allowed-origins:
+      - https://adcca.pt
+      - https://www.adcca.pt

@@ -1,5 +1,6 @@
 package pt.adcca.config
 
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
@@ -13,13 +14,19 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.ExceptionTranslationFilter
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 @EnableMethodSecurity
-class SecurityConfiguration {
+@EnableConfigurationProperties(CorsProperties::class)
+class SecurityConfiguration(
+    private val authEntryPoint: AuthEntryPoint,
+    private val flowIdFilter: FlowIdFilter,
+    private val corsProperties: CorsProperties,
+) {
 
     @Bean
     @Profile("prod")
@@ -28,11 +35,17 @@ class SecurityConfiguration {
             .cors { it.configurationSource(corsConfigurationSource()) }
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .exceptionHandling {
+                it.authenticationEntryPoint(authEntryPoint)
+                    .accessDeniedHandler(authEntryPoint)
+            }
+            .addFilterBefore(flowIdFilter, ExceptionTranslationFilter::class.java)
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/actuator/health/**").permitAll()
                     .requestMatchers("/error").permitAll()
                     .requestMatchers("/api/v1/health").permitAll()
+                    .requestMatchers(HttpMethod.OPTIONS).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
@@ -45,6 +58,7 @@ class SecurityConfiguration {
                 oauth2.jwt { jwt ->
                     jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())
                 }
+                oauth2.authenticationEntryPoint(authEntryPoint)
             }
         return http.build()
     }
@@ -56,11 +70,13 @@ class SecurityConfiguration {
             .cors { it.configurationSource(corsConfigurationSource()) }
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .addFilterBefore(flowIdFilter, ExceptionTranslationFilter::class.java)
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/actuator/health/**").permitAll()
                     .requestMatchers("/error").permitAll()
                     .requestMatchers("/api/v1/health").permitAll()
+                    .requestMatchers(HttpMethod.OPTIONS).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
@@ -83,7 +99,7 @@ class SecurityConfiguration {
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
-        configuration.allowedOrigins = listOf("http://localhost:5173", "https://adcca.pt")
+        configuration.allowedOrigins = corsProperties.allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
         configuration.allowedHeaders = listOf("*")
         configuration.allowCredentials = true
