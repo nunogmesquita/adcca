@@ -29,7 +29,41 @@ async function authFetch(url: string, options?: RequestInit): Promise<Response> 
 	return response;
 }
 
-// --- Admin: Enrollments ---
+// --- Seasons ---
+
+export interface Season {
+	id: string;
+	name: string;
+	isActive: boolean;
+}
+
+export async function fetchSeasons(): Promise<Season[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/seasons`);
+	return response.json();
+}
+
+export interface CreateSeasonRequest {
+	name: string;
+	copyFromSeason?: string;
+	activityIdsToCopy?: string[];
+}
+
+export async function createSeason(request: CreateSeasonRequest): Promise<Season> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/seasons`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function activateSeason(id: string): Promise<Season> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/seasons/${id}/activate`, {
+		method: "PUT",
+	});
+	return response.json();
+}
+
+// --- Enrollments ---
 
 export interface EnrollmentSubmissionAdmin {
 	id: string;
@@ -43,16 +77,15 @@ export interface EnrollmentSubmissionAdmin {
 	createdAt: string;
 }
 
-export async function fetchAdminEnrollments(
-	season = "2026/2027",
-): Promise<EnrollmentSubmissionAdmin[]> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/enrollments?season=${encodeURIComponent(season)}`,
-	);
+export async function fetchAdminEnrollments(season?: string): Promise<EnrollmentSubmissionAdmin[]> {
+	const url = season
+		? `${API_BASE_URL}/api/v1/admin/enrollments?season=${encodeURIComponent(season)}`
+		: `${API_BASE_URL}/api/v1/admin/enrollments`;
+	const response = await authFetch(url);
 	return response.json();
 }
 
-// --- Admin: Activities ---
+// --- Activities ---
 
 export interface AdminActivity {
 	id: string;
@@ -61,15 +94,96 @@ export interface AdminActivity {
 	sportKey: string;
 	level: string;
 	season: string;
+	schedule: { weekday: string; weekdayKey: string; startTime: string; endTime: string }[];
 	coach: string | null;
 	price: number;
 	location: string;
+	locationKey: string;
 	programKey: string;
+	birthYears: number[];
+	schoolYears: { key: string; displayName: string }[];
+	startDate: string | null;
+	note: string | null;
 }
 
-export async function fetchAdminActivities(season = "2026/2027"): Promise<AdminActivity[]> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/activities?season=${encodeURIComponent(season)}`,
-	);
+export async function fetchAdminActivities(season?: string): Promise<AdminActivity[]> {
+	const url = season
+		? `${API_BASE_URL}/api/v1/admin/activities?season=${encodeURIComponent(season)}`
+		: `${API_BASE_URL}/api/v1/admin/activities`;
+	const response = await authFetch(url);
+	return response.json();
+}
+
+export interface CreateActivityRequest {
+	season: string;
+	sport: string;
+	levelId: string;
+	schedule: { weekday: string; startTime: string; endTime: string }[];
+	coach?: string;
+	price: number;
+	location: string;
+	program: string;
+	birthYears: number[];
+	schoolYears: string[];
+	startDate?: string;
+	note?: string;
+}
+
+export async function createActivity(request: CreateActivityRequest): Promise<AdminActivity> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function updateActivity(
+	id: string,
+	request: Omit<CreateActivityRequest, "season" | "sport">,
+): Promise<AdminActivity> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export interface DeleteActivityResponse {
+	deleted: boolean;
+	enrollmentCount: number;
+	message: string;
+}
+
+export async function deleteActivity(id: string, force = false): Promise<DeleteActivityResponse> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}?force=${force}`, {
+		method: "DELETE",
+	});
+	return response.json();
+}
+
+// --- Levels ---
+
+export interface Level {
+	id: string;
+	sport: string;
+	sportKey: string;
+	name: string;
+	displayOrder: number;
+}
+
+export async function fetchLevels(): Promise<Level[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/levels`);
+	return response.json();
+}
+
+export async function createLevel(request: {
+	sport: string;
+	name: string;
+	displayOrder: number;
+}): Promise<Level> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/levels`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
 	return response.json();
 }

@@ -1,28 +1,93 @@
 package pt.adcca.controller
 
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.CreateActivityRequest
+import pt.adcca.controller.dto.CreateLevelRequest
+import pt.adcca.controller.dto.CreateSeasonRequest
+import pt.adcca.controller.dto.DeleteActivityResponse
+import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
+import pt.adcca.controller.dto.LevelResponse
+import pt.adcca.controller.dto.SeasonResponse
+import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.model.Activity
+import pt.adcca.model.ScheduleSlot
+import pt.adcca.model.enums.Location
+import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.SchoolYear
+import pt.adcca.model.enums.Sport
+import pt.adcca.model.enums.Weekday
+import pt.adcca.repository.LevelRepository
 import pt.adcca.service.ActivityService
+import pt.adcca.service.DeleteActivityResult
+import pt.adcca.service.SeasonService
 import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin")
 class AdminController(
     private val activityService: ActivityService,
+    private val seasonService: SeasonService,
+    private val levelRepository: LevelRepository,
 ) {
+
+    // --- Seasons ---
+
+    @GetMapping("/seasons")
+    fun listSeasons(): List<SeasonResponse> {
+        return seasonService.getAllSeasons().map {
+            SeasonResponse(
+                id = it.id.toString(),
+                name = it.name,
+                isActive = it.isActive,
+            )
+        }
+    }
+
+    @PostMapping("/seasons")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createSeason(@Valid @RequestBody request: CreateSeasonRequest): SeasonResponse {
+        val activityIds = request.activityIdsToCopy?.map { UUID.fromString(it) }
+        val season = seasonService.createSeason(
+            name = request.name,
+            copyFromSeason = request.copyFromSeason,
+            activityIdsToCopy = activityIds,
+        )
+        return SeasonResponse(
+            id = season.id.toString(),
+            name = season.name,
+            isActive = season.isActive,
+        )
+    }
+
+    @PutMapping("/seasons/{id}/activate")
+    fun activateSeason(@PathVariable id: UUID): SeasonResponse {
+        val season = seasonService.activateSeason(id)
+        return SeasonResponse(
+            id = season.id.toString(),
+            name = season.name,
+            isActive = season.isActive,
+        )
+    }
 
     // --- Activities ---
 
     @GetMapping("/activities")
     fun listActivities(
-        @RequestParam(required = false, defaultValue = "2026/2027") season: String,
+        @RequestParam(required = false) season: String?,
     ): List<ActivityResponse> {
-        return activityService.getActivitiesBySeason(season).map { it.toAdminResponse() }
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return activityService.getActivitiesBySeason(targetSeason).map { it.toAdminResponse() }
     }
 
     @GetMapping("/activities/{id}")
@@ -30,13 +95,129 @@ class AdminController(
         return activityService.getActivityById(id).toAdminResponse()
     }
 
+    @PostMapping("/activities")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createActivity(@Valid @RequestBody request: CreateActivityRequest): ActivityResponse {
+        val activity = activityService.createActivity(
+            season = request.season,
+            sport = Sport.valueOf(request.sport),
+            levelId = UUID.fromString(request.levelId),
+            schedule = request.schedule.map {
+                ScheduleSlot(
+                    weekday = Weekday.valueOf(it.weekday),
+                    startTime = it.startTime,
+                    endTime = it.endTime,
+                )
+            },
+            coach = request.coach?.trim()?.ifBlank { null },
+            price = request.price,
+            location = Location.valueOf(request.location),
+            program = Program.valueOf(request.program),
+            birthYears = request.birthYears,
+            schoolYears = request.schoolYears,
+            startDate = request.startDate,
+            note = request.note?.trim()?.ifBlank { null },
+        )
+        return activity.toAdminResponse()
+    }
+
+    @PutMapping("/activities/{id}")
+    fun updateActivity(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateActivityRequest,
+    ): ActivityResponse {
+        val activity = activityService.updateActivity(
+            id = id,
+            levelId = UUID.fromString(request.levelId),
+            schedule = request.schedule.map {
+                ScheduleSlot(
+                    weekday = Weekday.valueOf(it.weekday),
+                    startTime = it.startTime,
+                    endTime = it.endTime,
+                )
+            },
+            coach = request.coach?.trim()?.ifBlank { null },
+            price = request.price,
+            location = Location.valueOf(request.location),
+            program = Program.valueOf(request.program),
+            birthYears = request.birthYears,
+            schoolYears = request.schoolYears,
+            startDate = request.startDate,
+            note = request.note?.trim()?.ifBlank { null },
+        )
+        return activity.toAdminResponse()
+    }
+
+    @DeleteMapping("/activities/{id}")
+    fun deleteActivity(
+        @PathVariable id: UUID,
+        @RequestParam(defaultValue = "false") force: Boolean,
+    ): DeleteActivityResponse {
+        if (force) {
+            activityService.forceDeleteActivity(id)
+            return DeleteActivityResponse(
+                deleted = true,
+                enrollmentCount = 0,
+                message = "Atividade eliminada com sucesso",
+            )
+        }
+
+        return when (val result = activityService.deleteActivity(id)) {
+            is DeleteActivityResult.Deleted -> DeleteActivityResponse(
+                deleted = true,
+                enrollmentCount = 0,
+                message = "Atividade eliminada com sucesso",
+            )
+            is DeleteActivityResult.HasEnrollments -> DeleteActivityResponse(
+                deleted = false,
+                enrollmentCount = result.count,
+                message = "Esta atividade tem ${result.count} inscrição(ões). Pretende eliminar mesmo assim?",
+            )
+        }
+    }
+
+    // --- Levels ---
+
+    @GetMapping("/levels")
+    fun listLevels(): List<LevelResponse> {
+        return levelRepository.findAll().map {
+            LevelResponse(
+                id = it.id.toString(),
+                sport = it.sport.displayName,
+                sportKey = it.sport.name,
+                name = it.name,
+                displayOrder = it.displayOrder,
+            )
+        }
+    }
+
+    @PostMapping("/levels")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createLevel(@Valid @RequestBody request: CreateLevelRequest): LevelResponse {
+        val level = levelRepository.save(
+            pt.adcca.model.Level(
+                sport = Sport.valueOf(request.sport),
+                name = request.name.trim(),
+                displayOrder = request.displayOrder,
+            ),
+        )
+        return LevelResponse(
+            id = level.id.toString(),
+            sport = level.sport.displayName,
+            sportKey = level.sport.name,
+            name = level.name,
+            displayOrder = level.displayOrder,
+        )
+    }
+
     // --- Enrollments ---
 
     @GetMapping("/enrollments")
     fun listEnrollments(
-        @RequestParam(required = false, defaultValue = "2026/2027") season: String,
+        @RequestParam(required = false) season: String?,
     ): List<EnrollmentSubmissionAdminResponse> {
-        return activityService.getEnrollmentsBySeason(season)
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return activityService.getEnrollmentsBySeason(targetSeason)
     }
 }
 
@@ -67,16 +248,4 @@ private fun Activity.toAdminResponse() = ActivityResponse(
     }.map { SchoolYearResponse(key = it.name, displayName = it.displayName) },
     startDate = startDate?.toString(),
     note = note,
-)
-
-data class EnrollmentSubmissionAdminResponse(
-    val id: String,
-    val athleteName: String,
-    val parentName: String,
-    val parentEmail: String,
-    val season: String,
-    val activityCodes: List<String>,
-    val hasSibling: Boolean,
-    val isCoachChild: Boolean,
-    val createdAt: String,
 )

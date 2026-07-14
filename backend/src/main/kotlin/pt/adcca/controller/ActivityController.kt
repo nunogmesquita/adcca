@@ -17,9 +17,14 @@ class ActivityController(
 
     @GetMapping
     fun getActivities(
-        @RequestParam(required = false, defaultValue = "2026/2027") season: String,
+        @RequestParam(required = false) season: String?,
     ): List<ActivityResponse> {
-        return activityService.getActivitiesBySeason(season).map { it.toResponse() }
+        val activities = if (season != null) {
+            activityService.getActivitiesBySeason(season)
+        } else {
+            activityService.getActivitiesForActiveSeason()
+        }
+        return activities.map { it.toResponse() }
     }
 }
 

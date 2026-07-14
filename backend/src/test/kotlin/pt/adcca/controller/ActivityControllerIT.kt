@@ -1,5 +1,6 @@
 package pt.adcca.controller
 
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
@@ -7,13 +8,25 @@ import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Level
+import pt.adcca.model.Season
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.LevelRepository
+import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
 
 class ActivityControllerIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
+
+    @BeforeEach
+    fun setupSeason() {
+        if (seasonRepository.findByName("2026/2027").isEmpty) {
+            seasonRepository.save(Season(name = "2026/2027", isActive = true))
+        }
+    }
 
     @Autowired
     private lateinit var mockMvc: MockMvc

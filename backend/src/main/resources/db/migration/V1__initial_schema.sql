@@ -106,6 +106,15 @@ CREATE TABLE payments (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
+-- Seasons
+CREATE TABLE seasons (
+    id UUID PRIMARY KEY,
+    name VARCHAR(20) NOT NULL UNIQUE,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
 -- Indexes
 CREATE INDEX idx_athletes_parent_id ON athletes(parent_id);
 CREATE INDEX idx_levels_sport ON levels(sport);

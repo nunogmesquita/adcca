@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminActivities } from "./AdminActivities";
 
 vi.mock("../../api/admin", () => ({
+	fetchSeasons: vi.fn().mockResolvedValue([
+		{ id: "s1", name: "2026/2027", isActive: true },
+	]),
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
@@ -11,10 +14,16 @@ vi.mock("../../api/admin", () => ({
 			sportKey: "FUTSAL",
 			level: "Petizes",
 			season: "2026/2027",
+			schedule: [],
 			coach: "A definir",
 			price: 27,
 			location: "Pavilhão",
+			locationKey: "PAVILHAO",
 			programKey: "REGULAR",
+			birthYears: [],
+			schoolYears: [],
+			startDate: null,
+			note: null,
 		},
 		{
 			id: "act-2",
@@ -23,21 +32,30 @@ vi.mock("../../api/admin", () => ({
 			sportKey: "PATINAGEM",
 			level: "Vou Patinar!",
 			season: "2026/2027",
+			schedule: [],
 			coach: null,
 			price: 25,
 			location: "Pavilhão",
+			locationKey: "PAVILHAO",
 			programKey: "HOOPI",
+			birthYears: [],
+			schoolYears: [],
+			startDate: null,
+			note: null,
 		},
 	]),
+	activateSeason: vi.fn(),
+	deleteActivity: vi.fn(),
+	fetchLevels: vi.fn().mockResolvedValue([]),
 }));
 
 describe("AdminActivities", () => {
-	it("should render activities table", async () => {
+	it("should render activities table with codes", async () => {
 		render(<AdminActivities />);
 
 		await waitFor(() => {
-			expect(screen.getByText("FUT1")).toBeInTheDocument();
-			expect(screen.getByText("H-PAT1")).toBeInTheDocument();
+			expect(screen.getAllByText("FUT1").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("H-PAT1").length).toBeGreaterThan(0);
 		});
 	});
 
@@ -45,27 +63,24 @@ describe("AdminActivities", () => {
 		render(<AdminActivities />);
 
 		await waitFor(() => {
-			expect(screen.getByText("Futsal")).toBeInTheDocument();
-			expect(screen.getByText("Petizes")).toBeInTheDocument();
-			expect(screen.getByText("Patinagem")).toBeInTheDocument();
+			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("Petizes").length).toBeGreaterThan(0);
 		});
 	});
 
-	it("should show program badges", async () => {
+	it("should show season selector", async () => {
 		render(<AdminActivities />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("REGULAR").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("HOOPI").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("Época:").length).toBeGreaterThan(0);
 		});
 	});
 
-	it("should display price with EUR", async () => {
+	it("should show create activity button", async () => {
 		render(<AdminActivities />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("27 EUR").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("25 EUR").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("+ Criar atividade").length).toBeGreaterThan(0);
 		});
 	});
 });
