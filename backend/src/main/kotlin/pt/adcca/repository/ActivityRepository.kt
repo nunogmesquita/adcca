@@ -12,6 +12,9 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query("SELECT a FROM Activity a JOIN FETCH a.level WHERE a.season = :season")
     fun findBySeason(season: String): List<Activity>
 
+    @Query("SELECT a FROM Activity a JOIN FETCH a.level WHERE a.id = :id")
+    fun findByIdWithLevel(id: UUID): Activity?
+
     @Query("SELECT a FROM Activity a JOIN FETCH a.level WHERE a.season = :season AND a.sport = :sport")
     fun findBySeasonAndSport(season: String, sport: Sport): List<Activity>
 

@@ -19,8 +19,8 @@ class ActivityService(
     }
 
     fun getActivityById(id: UUID): Activity {
-        return activityRepository.findById(id)
-            .orElseThrow { NotFoundException("Atividade não encontrada: $id") }
+        return activityRepository.findByIdWithLevel(id)
+            ?: throw NotFoundException("Atividade não encontrada: $id")
     }
 
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {

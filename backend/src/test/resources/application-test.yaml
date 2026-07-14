@@ -10,9 +10,17 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: none
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 5000
   mail:
     host: localhost
     port: 1025
+
+cognito:
+  user-pool-id: test-pool-id
+  region: eu-west-1
 
 zonky:
   test:

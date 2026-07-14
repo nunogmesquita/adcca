@@ -9,6 +9,11 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
 	const { user, loading } = useAuth();
 
+	// Skip auth in development mode
+	if (import.meta.env.DEV) {
+		return <>{children}</>;
+	}
+
 	if (loading) {
 		return (
 			<div className="flex min-h-screen items-center justify-center">
