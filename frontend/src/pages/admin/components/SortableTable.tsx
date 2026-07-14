@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import type { AdminActivity } from "../../../api/admin";
 
-type SortField = "code" | "sport" | "level" | "coach" | "price" | "programKey" | "location";
+type SortField = "code" | "sport" | "level" | "coach" | "price" | "programKey" | "location" | "schedule";
 type SortDir = "asc" | "desc";
 
 const ALL_COLUMNS: { key: SortField; label: string }[] = [
 	{ key: "code", label: "Código" },
 	{ key: "sport", label: "Modalidade" },
 	{ key: "level", label: "Escalão" },
+	{ key: "schedule", label: "Horário" },
 	{ key: "coach", label: "Treinador" },
 	{ key: "price", label: "Preço" },
 	{ key: "programKey", label: "Programa" },
@@ -61,30 +62,35 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 	return (
 		<div>
 			{/* Column visibility toggle */}
-			<div className="mb-3 flex items-center gap-2">
+			<div className="relative mb-3">
 				<button
 					type="button"
 					onClick={() => setShowColFilter(!showColFilter)}
-					className="rounded border border-border px-2 py-1 text-xs font-medium text-text hover:bg-bg-light"
+					className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-bg-light"
 				>
-					Colunas ▾
+					<span>⚙️</span>
 				</button>
 				{showColFilter && (
-					<div className="flex flex-wrap gap-1">
-						{ALL_COLUMNS.map((col) => (
-							<button
-								key={col.key}
-								type="button"
-								onClick={() => toggleColumn(col.key)}
-								className={`rounded px-2 py-0.5 text-xs transition ${
-									visibleCols.has(col.key)
-										? "bg-primary/10 text-primary font-medium"
-										: "bg-bg-light text-text-light"
-								}`}
-							>
-								{col.label}
-							</button>
-						))}
+					<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
+						<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+							{ALL_COLUMNS.map((col) => (
+								<button
+									key={col.key}
+									type="button"
+									onClick={() => toggleColumn(col.key)}
+									className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
+										visibleCols.has(col.key)
+											? "bg-primary/10 font-medium text-primary"
+											: "text-text-light hover:bg-bg-light"
+									}`}
+								>
+									<span className="w-3.5 text-center">
+										{visibleCols.has(col.key) ? "✓" : ""}
+									</span>
+									{col.label}
+								</button>
+							))}
+						</div>
 					</div>
 				)}
 			</div>
@@ -121,14 +127,14 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 										<button
 											type="button"
 											onClick={() => onEdit(a)}
-											className="text-xs font-medium text-primary hover:underline"
+											className="text-xs font-medium text-green-800 hover:underline"
 										>
 											Editar
 										</button>
 										<button
 											type="button"
 											onClick={() => onDelete(a)}
-											className="text-xs font-medium text-red-600 hover:underline"
+											className="text-xs font-medium text-primary hover:underline"
 										>
 											Eliminar
 										</button>
@@ -159,6 +165,8 @@ function getCellValue(a: AdminActivity, field: SortField): string {
 			return a.programKey;
 		case "location":
 			return a.location;
+		case "schedule":
+			return a.schedule.map((s) => `${s.weekday} ${s.startTime}`).join(", ");
 	}
 }
 
@@ -188,5 +196,15 @@ function renderCell(a: AdminActivity, field: SortField) {
 			);
 		case "location":
 			return <span className="text-text-light">{a.location}</span>;
+		case "schedule":
+			return (
+				<div className="space-y-0.5">
+					{a.schedule.map((s) => (
+						<div key={`${s.weekdayKey}-${s.startTime}`} className="text-xs text-text-light">
+							<span className="font-medium text-gray-800">{s.weekday}</span> {s.startTime}-{s.endTime}
+						</div>
+					))}
+				</div>
+			);
 	}
 }
