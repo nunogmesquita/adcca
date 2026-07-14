@@ -15,26 +15,26 @@ data class CreateEnrollmentRequest(
 
     @field:Valid
     @field:NotNull(message = "Dados do atleta são obrigatórios")
-    val athlete: AthleteRequest,
+    var athlete: AthleteRequest,
 
     @field:Valid
     @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
-    val parent: ParentRequest,
+    var parent: ParentRequest,
 
     @field:NotEmpty(message = "Deve selecionar pelo menos uma atividade")
     val activityIds: List<String>,
 
     @field:NotNull(message = "Informação sobre irmãos é obrigatória")
-    val hasSibling: Boolean,
+    var hasSibling: Boolean,
 
     @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
-    val isCoachChild: Boolean,
+    var isCoachChild: Boolean,
 
     @field:NotNull(message = "Consentimento de cancelamento é obrigatório")
-    val consentCancel: Boolean,
+    var consentCancel: Boolean,
 
     @field:NotNull(message = "Consentimento de dados é obrigatório")
-    val consentData: Boolean,
+    var consentData: Boolean,
 
     val consentImage: Boolean? = null,
 
@@ -50,7 +50,7 @@ data class AthleteRequest(
 
     @field:NotNull(message = "Data de nascimento é obrigatória")
     @field:Past(message = "Data de nascimento deve ser no passado")
-    val birthDate: LocalDate,
+    var birthDate: LocalDate,
 
     @field:NotBlank(message = "Género é obrigatório")
     @field:Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")
@@ -95,7 +95,7 @@ data class AthleteRequest(
     val weight: Int? = null,
 
     @field:NotNull(message = "Informação sobre aluno das Caldinhas é obrigatória")
-    val isCaldinhasStudent: Boolean,
+    var isCaldinhasStudent: Boolean,
 )
 
 data class ParentRequest(
@@ -125,7 +125,7 @@ data class ParentRequest(
     val relation: String,
 
     @field:NotNull(message = "Consentimento WhatsApp é obrigatório")
-    val whatsAppConsent: Boolean,
+    var whatsAppConsent: Boolean,
 )
 
 data class EnrollmentSubmissionResponse(
