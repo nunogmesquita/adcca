@@ -29,7 +29,7 @@ export const enrollmentTexts = {
 	stepAthlete: {
 		title: "Dados do/a atleta",
 		subtitle: "Informação sobre a criança/jovem a inscrever.",
-		fullName: "Nome completo do/a atleta",
+		fullName: "Nome completo",
 		birthDate: "Data de nascimento",
 		gender: "Género",
 		genderPlaceholder: "Selecionar...",
@@ -37,7 +37,7 @@ export const enrollmentTexts = {
 		genderFemale: "Feminino",
 		schoolYear: "Ano escolar (próximo ano letivo)",
 		schoolYearPlaceholder: "Selecionar...",
-		nif: "NIF do/a atleta",
+		nif: "NIF",
 		cc: "N.º Cartão de Cidadão",
 		niss: "NISS (Seg. Social)",
 		utente: "N.º Utente (SNS)",
