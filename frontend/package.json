@@ -14,7 +14,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "amazon-cognito-identity-js": "^6.3.20",
+    "amazon-cognito-identity-js": "6.3.20",
     "jspdf": "4.2.1",
     "jspdf-autotable": "5.0.8",
     "react": "19.2.7",
@@ -23,17 +23,17 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.3",
-    "@tailwindcss/vite": "^4.3.2",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.2",
-    "@testing-library/user-event": "^14.6.1",
+    "@tailwindcss/vite": "4.3.2",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.1",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.1.0",
     "@vitejs/plugin-react": "6.0.3",
-    "jsdom": "^29.1.1",
-    "tailwindcss": "^4.3.2",
+    "jsdom": "29.1.1",
+    "tailwindcss": "4.3.2",
     "typescript": "7.0.2",
     "vite": "8.1.4",
-    "vitest": "^4.1.10"
+    "vitest": "4.1.10"
   }
 }
