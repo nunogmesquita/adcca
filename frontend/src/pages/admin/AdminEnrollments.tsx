@@ -4,8 +4,11 @@ import { type EnrollmentSubmissionAdmin, fetchAdminEnrollments } from "../../api
 type SortField = "athleteName" | "parentName" | "parentEmail" | "selections" | "hasSibling" | "createdAt";
 type SortDir = "asc" | "desc";
 
-const ALL_COLUMNS: { key: SortField; label: string }[] = [
+const PINNED_COLUMNS: { key: SortField; label: string }[] = [
 	{ key: "athleteName", label: "Atleta" },
+];
+
+const ALL_COLUMNS: { key: SortField; label: string }[] = [
 	{ key: "parentName", label: "Encarregado de Educação" },
 	{ key: "parentEmail", label: "Email" },
 	{ key: "selections", label: "Atividades" },
@@ -17,6 +20,7 @@ export function AdminEnrollments() {
 	const [enrollments, setEnrollments] = useState<EnrollmentSubmissionAdmin[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(new Set(ALL_COLUMNS.map((c) => c.key)));
+
 	const [sortField, setSortField] = useState<SortField>("createdAt");
 	const [sortDir, setSortDir] = useState<SortDir>("desc");
 	const [showColFilter, setShowColFilter] = useState(false);
@@ -56,7 +60,7 @@ export function AdminEnrollments() {
 		});
 	}, [enrollments, sortField, sortDir]);
 
-	const columns = ALL_COLUMNS.filter((c) => visibleCols.has(c.key));
+	const columns = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => visibleCols.has(c.key))];
 
 	return (
 		<div>
