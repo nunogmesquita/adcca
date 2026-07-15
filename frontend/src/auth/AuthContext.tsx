@@ -15,6 +15,7 @@ const userPool = new CognitoUserPool({
 
 export interface AuthUser {
 	email: string;
+	name: string;
 	groups: string[];
 	isAdmin: boolean;
 }
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		const groups: string[] = payload["cognito:groups"] || [];
 		return {
 			email: payload.email || "",
+			name: payload.name || payload.given_name || payload.email?.split("@")[0] || "",
 			groups,
 			isAdmin: groups.includes("ADMIN"),
 		};
