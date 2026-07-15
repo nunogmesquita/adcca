@@ -9,7 +9,9 @@ export function AdminLayout() {
 	return (
 		<div className="flex min-h-screen">
 			{/* Sidebar */}
-			<aside className={`sticky top-0 h-screen relative flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}>
+			<aside
+				className={`sticky top-0 h-screen relative flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}
+			>
 				{/* Toggle button */}
 				<button
 					type="button"
@@ -23,8 +25,12 @@ export function AdminLayout() {
 					<div className="mb-6 flex items-center gap-3">
 						<img src="/logo-adcca.png" alt="ADCCA" className="h-10 w-auto shrink-0" />
 						<div>
-							<p className="text-[11px] font-semibold leading-tight text-gray-800">Associação Desportiva do Colégio das Caldinhas</p>
-							<p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-light">Admin{user?.name ? ` · ${user.name}` : ""}</p>
+							<p className="text-[11px] font-semibold leading-tight text-gray-800">
+								Associação Desportiva do Colégio das Caldinhas
+							</p>
+							<p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-light">
+								Admin{user?.name ? ` · ${user.name}` : ""}
+							</p>
 						</div>
 					</div>
 

@@ -12,6 +12,7 @@ import { EnrollmentDeleteDialog } from "./components/EnrollmentDeleteDialog";
 import { EnrollmentForm } from "./components/EnrollmentForm";
 import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
 import { SeasonSelector } from "./components/SeasonSelector";
+import { TablePaginationFooter, useTablePagination } from "./components/TablePagination";
 
 type SortField =
 	| "athleteName"
@@ -255,6 +256,8 @@ export function AdminEnrollments() {
 	);
 
 	const columns = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => visibleCols.has(c.key))];
+
+	const { visibleCount, pageSize, onPageSizeChange, loadMore } = useTablePagination(sorted.length);
 
 	// Export columns and data
 	const exportColumns: ExportColumn[] = [
@@ -617,7 +620,7 @@ export function AdminEnrollments() {
 									</tr>
 								</thead>
 								<tbody className="divide-y divide-border">
-									{sorted.map((e) => (
+									{sorted.slice(0, visibleCount).map((e) => (
 										<tr key={e.id} className="hover:bg-bg-light">
 											{columns.map((col) => (
 												<td key={col.key} className="px-4 py-3">
@@ -648,6 +651,13 @@ export function AdminEnrollments() {
 							</table>
 						</div>
 					)}
+					<TablePaginationFooter
+						visibleCount={visibleCount}
+						total={sorted.length}
+						pageSize={pageSize}
+						onLoadMore={loadMore}
+						onPageSizeChange={onPageSizeChange}
+					/>
 				</div>
 			)}
 

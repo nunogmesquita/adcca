@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { AdminActivity } from "../../../api/admin";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
+import { TablePaginationFooter, useTablePagination } from "./TablePagination";
 
 type SortField =
 	| "code"
@@ -158,6 +159,8 @@ export function SortableTable({ activities, season, onEdit, onDelete }: Sortable
 	);
 
 	const columns = ALL_COLUMNS.filter((c) => visibleCols.has(c.key));
+
+	const { visibleCount, pageSize, onPageSizeChange, loadMore } = useTablePagination(sorted.length);
 
 	// Export state & logic
 	const [showExport, setShowExport] = useState(false);
@@ -427,7 +430,7 @@ export function SortableTable({ activities, season, onEdit, onDelete }: Sortable
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-border">
-							{sorted.map((a) => (
+							{sorted.slice(0, visibleCount).map((a) => (
 								<tr key={a.id} className="hover:bg-bg-light">
 									{columns.map((col) => (
 										<td key={col.key} className="px-4 py-3">
@@ -458,6 +461,14 @@ export function SortableTable({ activities, season, onEdit, onDelete }: Sortable
 					</table>
 				</div>
 			)}
+
+			<TablePaginationFooter
+				visibleCount={visibleCount}
+				total={sorted.length}
+				pageSize={pageSize}
+				onLoadMore={loadMore}
+				onPageSizeChange={onPageSizeChange}
+			/>
 
 			{showExport && (
 				<ExportDialog
