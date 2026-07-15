@@ -172,7 +172,7 @@ class AthleteService(
         val parent = athlete.parent
         parent.name = request.parent.name.trim()
         parent.email = request.parent.email.trim().lowercase()
-        parent.phone = request.parent.phone
+        parent.phone = request.parent.phone?.ifBlank { null }
         parent.nif = request.parent.nif?.ifBlank { null }
         parent.cc = request.parent.cc?.ifBlank { null }
         parent.relation = ParentRelation.valueOf(request.parent.relation)

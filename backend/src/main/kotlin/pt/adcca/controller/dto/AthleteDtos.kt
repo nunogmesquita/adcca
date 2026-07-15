@@ -160,8 +160,7 @@ data class UpdateAthleteParentRequest(
     @field:Size(max = 255)
     val email: String,
 
-    @field:NotBlank(message = "Contacto é obrigatório")
-    val phone: String,
+    val phone: String? = null,
 
     @field:Size(max = 9)
     val nif: String? = null,

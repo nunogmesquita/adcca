@@ -423,7 +423,7 @@ export interface UpdateAthleteRequest {
 	parent: {
 		name: string;
 		email: string;
-		phone: string;
+		phone?: string | null;
 		nif?: string | null;
 		cc?: string | null;
 		relation: string;

@@ -66,7 +66,28 @@ export function AthleteDetailPage() {
 		setSaving(true);
 		setError(null);
 		try {
-			const updated = await updateAthlete(id, form);
+			// Clean up empty strings to null for optional fields before sending
+			const cleanedForm: UpdateAthleteRequest = {
+				...form,
+				schoolYear: form.schoolYear || null,
+				nif: form.nif || null,
+				cc: form.cc || null,
+				niss: form.niss || null,
+				healthNumber: form.healthNumber || null,
+				address: form.address || null,
+				zipCode: form.zipCode || null,
+				city: form.city || null,
+				phone: form.phone || null,
+				height: form.height && form.height > 0 ? form.height : null,
+				weight: form.weight && form.weight > 0 ? form.weight : null,
+				parent: {
+					...form.parent,
+					phone: form.parent.phone || null,
+					nif: form.parent.nif || null,
+					cc: form.parent.cc || null,
+				},
+			};
+			const updated = await updateAthlete(id, cleanedForm);
 			setAthlete(updated);
 			setForm(buildFormFromAthlete(updated));
 			setEditing(false);
@@ -198,7 +219,7 @@ export function AthleteDetailPage() {
 					/>
 					<Field
 						label="Ano escolar"
-						value={form.schoolYear ?? ""}
+						value={editing ? (form.schoolYear ?? "") : formatSchoolYear(form.schoolYear)}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, schoolYear: v || null })}
 					/>
@@ -330,7 +351,7 @@ export function AthleteDetailPage() {
 
 			{/* Siblings */}
 			<Section title="Irmãos">
-				{athlete.siblings.length === 0 ? (
+				{(athlete.siblings ?? []).length === 0 ? (
 					<p className="text-sm text-text-light">Sem irmãos registados.</p>
 				) : (
 					<div className="flex flex-wrap gap-3">
