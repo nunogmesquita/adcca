@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Past
@@ -17,6 +18,7 @@ data class AthleteListResponse(
     val gender: String,
     val schoolYear: String?,
     val phone: String?,
+    @get:JsonProperty("isCaldinhasStudent")
     val isCaldinhasStudent: Boolean,
     val parentName: String,
     val parentEmail: String,
@@ -43,6 +45,7 @@ data class AthleteDetailResponse(
     val city: String?,
     val height: Int?,
     val weight: Int?,
+    @get:JsonProperty("isCaldinhasStudent")
     val isCaldinhasStudent: Boolean,
     val parent: AthleteParentResponse,
     val siblings: List<AthleteSiblingResponse>,
@@ -143,6 +146,7 @@ data class UpdateAthleteRequest(
     @field:Positive(message = "Peso deve ser positivo")
     val weight: Int? = null,
 
+    @JsonProperty("isCaldinhasStudent")
     val isCaldinhasStudent: Boolean = false,
 
     @field:jakarta.validation.Valid
