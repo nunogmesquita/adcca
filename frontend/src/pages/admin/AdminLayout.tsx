@@ -9,7 +9,7 @@ export function AdminLayout() {
 	return (
 		<div className="flex min-h-screen">
 			{/* Sidebar */}
-			<aside className={`relative flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}>
+			<aside className={`sticky top-0 h-screen relative flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}>
 				{/* Toggle button */}
 				<button
 					type="button"
@@ -49,7 +49,7 @@ export function AdminLayout() {
 			</aside>
 
 			{/* Main content */}
-			<main className="flex-1 bg-bg-light p-8">
+			<main className="flex-1 overflow-y-auto bg-bg-light p-8">
 				<Outlet />
 			</main>
 		</div>
