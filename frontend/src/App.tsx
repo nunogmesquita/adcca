@@ -5,10 +5,12 @@ import { AboutPage } from "./pages/AboutPage";
 import { AdminActivities } from "./pages/admin/AdminActivities";
 import { AdminAthletes } from "./pages/admin/AdminAthletes";
 import { AdminBirthdays } from "./pages/admin/AdminBirthdays";
+import { AdminCoaches } from "./pages/admin/AdminCoaches";
 import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminEnrollments } from "./pages/admin/AdminEnrollments";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 import { AthleteDetailPage } from "./pages/admin/AthleteDetailPage";
+import { CoachDetailPage } from "./pages/admin/CoachDetailPage";
 import { ProfilePage } from "./pages/admin/ProfilePage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -63,6 +65,8 @@ export function App() {
 				<Route index element={<AdminDashboard />} />
 				<Route path="athletes" element={<AdminAthletes />} />
 				<Route path="athletes/:id" element={<AthleteDetailPage />} />
+				<Route path="equipa-tecnica" element={<AdminCoaches />} />
+				<Route path="equipa-tecnica/:id" element={<CoachDetailPage />} />
 				<Route path="inscricoes" element={<AdminEnrollments />} />
 				<Route path="atividades" element={<AdminActivities />} />
 				<Route path="aniversarios" element={<AdminBirthdays />} />

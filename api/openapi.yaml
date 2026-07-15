@@ -318,6 +318,67 @@ paths:
               schema:
                 $ref: "#/components/schemas/CoachResponse"
 
+  /api/v1/admin/coaches/{id}:
+    get:
+      summary: Get a coach by ID
+      tags: [Admin - Coaches]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Coach detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+        "404":
+          description: Coach not found
+    put:
+      summary: Update a coach
+      tags: [Admin - Coaches]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCoachRequest"
+      responses:
+        "200":
+          description: Coach updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+        "404":
+          description: Coach not found
+    delete:
+      summary: Delete a coach
+      tags: [Admin - Coaches]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Coach deleted
+        "404":
+          description: Coach not found
+
   # ─── Admin Enrollments ───────────────────────────────────────────────
 
   /api/v1/admin/enrollments:
@@ -989,6 +1050,32 @@ components:
           default: 0
 
     CreateCoachRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: [string, "null"]
+          format: date
+        specialities:
+          type: [array, "null"]
+          items:
+            type: string
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+        email:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+
+    UpdateCoachRequest:
       type: object
       required: [name]
       properties:

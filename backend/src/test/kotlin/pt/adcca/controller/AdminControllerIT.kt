@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
-import pt.adcca.model.Enrollment
+import pt.adcca.model.Coach
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Level
 import pt.adcca.model.Parent
@@ -24,6 +24,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.ParentRepository
@@ -50,6 +51,9 @@ class AdminControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var coachRepository: CoachRepository
 
     @Autowired
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
@@ -778,5 +782,153 @@ class AdminControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isBadRequest() }
         }
+    }
+
+    // --- Admin Coaches Integration Tests ---
+
+    @Test
+    fun `Should list coaches`() {
+        // Given
+        coachRepository.save(Coach(name = "IT Coach List", specialities = listOf("Futsal")))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/coaches")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$") { isArray() }
+                jsonPath("$[?(@.name == 'IT Coach List')]") { exists() }
+            }
+    }
+
+    @Test
+    fun `Should create a coach`() {
+        // Given
+        val body = mapOf(
+            "name" to "IT New Coach",
+            "birthDate" to "1988-03-15",
+            "specialities" to listOf("Voleibol"),
+            "phone" to "912111222",
+            "email" to "it-coach-${System.nanoTime()}@adcca.pt",
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.id") { exists() }
+            jsonPath("$.name") { value("IT New Coach") }
+            jsonPath("$.birthDate") { value("1988-03-15") }
+            jsonPath("$.specialities[0]") { value("Voleibol") }
+            jsonPath("$.phone") { value("912111222") }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when creating coach without name`() {
+        // When / Then
+        mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to ""))
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return coach by ID`() {
+        // Given
+        val coach = coachRepository.save(Coach(
+            name = "IT Coach Detail",
+            specialities = listOf("Xadrez"),
+            phone = "913222333",
+            email = "it-detail-coach@adcca.pt",
+            nif = "111222333",
+        ))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/coaches/${coach.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(coach.id.toString()) }
+                jsonPath("$.name") { value("IT Coach Detail") }
+                jsonPath("$.specialities[0]") { value("Xadrez") }
+                jsonPath("$.phone") { value("913222333") }
+                jsonPath("$.nif") { value("111222333") }
+            }
+    }
+
+    @Test
+    fun `Should return 404 for unknown coach ID`() {
+        // When / Then
+        mockMvc.get("/api/v1/admin/coaches/00000000-0000-0000-0000-000000000000")
+            .andExpect {
+                status { isNotFound() }
+            }
+    }
+
+    @Test
+    fun `Should update a coach`() {
+        // Given
+        val coach = coachRepository.save(Coach(
+            name = "IT Coach Before",
+            specialities = listOf("Futsal"),
+        ))
+        val body = mapOf(
+            "name" to "IT Coach After",
+            "specialities" to listOf("Futsal", "Voleibol"),
+            "phone" to "914333444",
+            "email" to "updated@adcca.pt",
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/coaches/${coach.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("IT Coach After") }
+            jsonPath("$.specialities.length()") { value(2) }
+            jsonPath("$.phone") { value("914333444") }
+            jsonPath("$.email") { value("updated@adcca.pt") }
+        }
+    }
+
+    @Test
+    fun `Should return 404 when updating non-existent coach`() {
+        // When / Then
+        mockMvc.put("/api/v1/admin/coaches/00000000-0000-0000-0000-000000000000") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to "Ghost"))
+        }.andExpect {
+            status { isNotFound() }
+        }
+    }
+
+    @Test
+    fun `Should delete a coach`() {
+        // Given
+        val coach = coachRepository.save(Coach(name = "IT Coach Delete", specialities = emptyList()))
+
+        // When / Then
+        mockMvc.delete("/api/v1/admin/coaches/${coach.id}")
+            .andExpect {
+                status { isNoContent() }
+            }
+
+        mockMvc.get("/api/v1/admin/coaches/${coach.id}")
+            .andExpect {
+                status { isNotFound() }
+            }
+    }
+
+    @Test
+    fun `Should return 404 when deleting non-existent coach`() {
+        // When / Then
+        mockMvc.delete("/api/v1/admin/coaches/00000000-0000-0000-0000-000000000000")
+            .andExpect {
+                status { isNotFound() }
+            }
     }
 }

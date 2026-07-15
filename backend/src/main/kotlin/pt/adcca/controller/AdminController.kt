@@ -28,6 +28,7 @@ import pt.adcca.controller.dto.SeasonResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
+import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Location
@@ -39,6 +40,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.service.ActivityService
 import pt.adcca.service.AthleteService
+import pt.adcca.service.CoachService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.SeasonService
 import java.util.UUID
@@ -49,6 +51,7 @@ import java.util.UUID
 class AdminController(
     private val activityService: ActivityService,
     private val athleteService: AthleteService,
+    private val coachService: CoachService,
     private val seasonService: SeasonService,
     private val levelRepository: LevelRepository,
     private val coachRepository: CoachRepository,
@@ -233,6 +236,9 @@ class AdminController(
         return coachRepository.findAll().map { it.toResponse() }
     }
 
+    @GetMapping("/coaches/{id}")
+    fun getCoach(@PathVariable id: UUID): CoachResponse = coachService.getCoachById(id)
+
     @PostMapping("/coaches")
     @ResponseStatus(HttpStatus.CREATED)
     fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse {
@@ -249,6 +255,16 @@ class AdminController(
         )
         return coach.toResponse()
     }
+
+    @PutMapping("/coaches/{id}")
+    fun updateCoach(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateCoachRequest,
+    ): CoachResponse = coachService.updateCoach(id, request)
+
+    @DeleteMapping("/coaches/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteCoach(@PathVariable id: UUID) = coachService.deleteCoach(id)
 
     // --- Athletes ---
 

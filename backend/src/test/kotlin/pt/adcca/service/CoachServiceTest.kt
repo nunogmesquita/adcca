@@ -1,0 +1,180 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Coach
+import pt.adcca.repository.CoachRepository
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
+
+class CoachServiceTest {
+
+    private val coachRepository: CoachRepository = mock()
+    private val service = CoachService(coachRepository)
+
+    private fun createCoach(
+        id: UUID = UUID.randomUUID(),
+        name: String = "João Silva",
+        birthDate: LocalDate? = LocalDate.of(1985, 4, 20),
+        specialities: List<String> = listOf("Futsal"),
+        phone: String? = "912345678",
+        email: String? = "joao@adcca.pt",
+        nif: String? = "123456789",
+        cc: String? = null,
+    ): Coach {
+        val coach = Coach(
+            name = name,
+            birthDate = birthDate,
+            specialities = specialities,
+            phone = phone,
+            email = email,
+            nif = nif,
+            cc = cc,
+        )
+        coach.id = id
+        coach.createdAt = Instant.now()
+        coach.updatedAt = Instant.now()
+        return coach
+    }
+
+    // --- getCoachById ---
+
+    @Test
+    fun `Should return coach by ID`() {
+        // Given
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id, name = "João Silva")
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+
+        // When
+        val result = service.getCoachById(id)
+
+        // Then
+        assertEquals(id.toString(), result.id)
+        assertEquals("João Silva", result.name)
+        assertEquals("1985-04-20", result.birthDate)
+        assertEquals(listOf("Futsal"), result.specialities)
+        assertEquals("912345678", result.phone)
+        assertEquals("joao@adcca.pt", result.email)
+        assertEquals("123456789", result.nif)
+    }
+
+    @Test
+    fun `Should throw NotFoundException for unknown coach ID`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        whenever(coachRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.getCoachById(unknownId)
+        }
+    }
+
+    // --- updateCoach ---
+
+    @Test
+    fun `Should update coach fields`() {
+        // Given
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id, name = "Old Name")
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        val request = UpdateCoachRequest(
+            name = "New Name",
+            birthDate = LocalDate.of(1990, 6, 15),
+            specialities = listOf("Voleibol", "Futsal"),
+            phone = "919876543",
+            email = "new@adcca.pt",
+            nif = "987654321",
+            cc = "12345678ZZ9",
+        )
+
+        // When
+        val result = service.updateCoach(id, request)
+
+        // Then
+        assertEquals("New Name", result.name)
+        assertEquals("1990-06-15", result.birthDate)
+        assertEquals(listOf("Voleibol", "Futsal"), result.specialities)
+        assertEquals("919876543", result.phone)
+        assertEquals("new@adcca.pt", result.email)
+        assertEquals("987654321", result.nif)
+        assertEquals("12345678ZZ9", result.cc)
+        verify(coachRepository).save(coach)
+    }
+
+    @Test
+    fun `Should trim name and normalize blank optional fields to null on update`() {
+        // Given
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id, phone = "912345678", nif = "123456789")
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        val request = UpdateCoachRequest(
+            name = "  Trimmed Name  ",
+            phone = "",
+            email = "  ",
+            nif = null,
+        )
+
+        // When
+        val result = service.updateCoach(id, request)
+
+        // Then
+        assertEquals("Trimmed Name", result.name)
+        assertEquals(null, result.phone)
+        assertEquals(null, result.email)
+        assertEquals(null, result.nif)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when updating non-existent coach`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        whenever(coachRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.updateCoach(unknownId, UpdateCoachRequest(name = "Name"))
+        }
+    }
+
+    // --- deleteCoach ---
+
+    @Test
+    fun `Should delete coach by ID`() {
+        // Given
+        val id = UUID.randomUUID()
+        whenever(coachRepository.existsById(id)).thenReturn(true)
+
+        // When
+        service.deleteCoach(id)
+
+        // Then
+        verify(coachRepository).deleteById(id)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when deleting non-existent coach`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        whenever(coachRepository.existsById(unknownId)).thenReturn(false)
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.deleteCoach(unknownId)
+        }
+    }
+}

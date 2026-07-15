@@ -24,6 +24,26 @@ data class CreateCoachRequest(
     val cc: String? = null,
 )
 
+data class UpdateCoachRequest(
+    @field:NotBlank(message = "Nome é obrigatório")
+    @field:Size(max = 255)
+    val name: String,
+
+    val birthDate: LocalDate? = null,
+    val specialities: List<String>? = null,
+
+    @field:Size(max = 9)
+    val phone: String? = null,
+
+    val email: String? = null,
+
+    @field:Size(max = 9)
+    val nif: String? = null,
+
+    @field:Size(max = 12)
+    val cc: String? = null,
+)
+
 data class CoachResponse(
     val id: String,
     val name: String,
