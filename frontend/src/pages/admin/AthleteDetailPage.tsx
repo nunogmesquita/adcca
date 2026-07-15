@@ -1,0 +1,524 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+	type AthleteDetail,
+	fetchAthleteById,
+	type UpdateAthleteRequest,
+	updateAthlete,
+} from "../../api/admin";
+import { formatSchoolYear } from "../../utils/schoolYear";
+
+function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
+	return {
+		name: a.name,
+		birthDate: a.birthDate,
+		gender: a.gender,
+		schoolYear: a.schoolYear,
+		nif: a.nif,
+		cc: a.cc,
+		niss: a.niss,
+		healthNumber: a.healthNumber,
+		address: a.address,
+		zipCode: a.zipCode,
+		city: a.city,
+		phone: a.phone,
+		height: a.height,
+		weight: a.weight,
+		isCaldinhasStudent: a.isCaldinhasStudent,
+		parent: {
+			name: a.parent.name,
+			email: a.parent.email,
+			phone: a.parent.phone ?? "",
+			nif: a.parent.nif,
+			cc: a.parent.cc,
+			relation: a.parent.relation,
+			whatsAppConsent: a.parent.whatsAppConsent,
+		},
+	};
+}
+
+export function AthleteDetailPage() {
+	const { id } = useParams<{ id: string }>();
+	const navigate = useNavigate();
+	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [editing, setEditing] = useState(false);
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	// Form state
+	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
+
+	useEffect(() => {
+		if (!id) return;
+		setLoading(true);
+		fetchAthleteById(id)
+			.then((data) => {
+				setAthlete(data);
+				setForm(buildFormFromAthlete(data));
+			})
+			.catch(() => setError("Atleta não encontrado."))
+			.finally(() => setLoading(false));
+	}, [id]);
+
+	async function handleSave() {
+		if (!id || !form) return;
+		setSaving(true);
+		setError(null);
+		try {
+			const updated = await updateAthlete(id, form);
+			setAthlete(updated);
+			setForm(buildFormFromAthlete(updated));
+			setEditing(false);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao guardar.");
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	function handleCancel() {
+		if (athlete) {
+			setForm(buildFormFromAthlete(athlete));
+		}
+		setEditing(false);
+		setError(null);
+	}
+
+	if (loading) {
+		return <p className="text-sm text-text-light">A carregar...</p>;
+	}
+
+	if (error && !athlete) {
+		return (
+			<div>
+				<button
+					type="button"
+					onClick={() => navigate("/admin/athletes")}
+					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
+				>
+					← Voltar aos atletas
+				</button>
+				<p className="text-sm text-red-600">{error}</p>
+			</div>
+		);
+	}
+
+	if (!athlete || !form) return null;
+
+	return (
+		<div className="max-w-4xl">
+			{/* Back + Actions */}
+			<div className="flex items-center justify-between mb-6">
+				<button
+					type="button"
+					onClick={() => navigate("/admin/athletes")}
+					className="text-sm text-primary hover:underline cursor-pointer"
+				>
+					← Voltar aos atletas
+				</button>
+				{!editing ? (
+					<button
+						type="button"
+						onClick={() => setEditing(true)}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+					>
+						Editar
+					</button>
+				) : (
+					<div className="flex gap-2">
+						<button
+							type="button"
+							onClick={handleCancel}
+							className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
+						>
+							Cancelar
+						</button>
+						<button
+							type="button"
+							onClick={handleSave}
+							disabled={saving}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+						>
+							{saving ? "A guardar..." : "Guardar"}
+						</button>
+					</div>
+				)}
+			</div>
+
+			{error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+
+			{/* Header with photo placeholder */}
+			<div className="flex items-start gap-6 mb-8">
+				<div className="h-24 w-24 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 text-xs text-center">
+					<span>
+						Foto
+						<br />
+						(em breve)
+					</span>
+				</div>
+				<div>
+					<h1 className="text-2xl font-semibold text-gray-800">{athlete.name}</h1>
+					<p className="text-sm text-text-light mt-1">
+						{athlete.gender === "M" ? "Masculino" : "Feminino"} ·{" "}
+						{new Date(athlete.birthDate).toLocaleDateString("pt-PT")} ·{" "}
+						{formatSchoolYear(athlete.schoolYear) || "Sem ano escolar"}
+					</p>
+					<p className="text-xs text-text-light mt-1">
+						Registado em {new Date(athlete.createdAt).toLocaleDateString("pt-PT")}
+					</p>
+				</div>
+			</div>
+
+			{/* Personal Info */}
+			<Section title="Dados pessoais">
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					<Field
+						label="Nome"
+						value={form.name}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, name: v })}
+					/>
+					<Field
+						label="Data de nascimento"
+						value={form.birthDate}
+						type="date"
+						editing={editing}
+						onChange={(v) => setForm({ ...form, birthDate: v })}
+					/>
+					<SelectField
+						label="Género"
+						value={form.gender}
+						options={[
+							{ value: "M", label: "Masculino" },
+							{ value: "F", label: "Feminino" },
+						]}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, gender: v })}
+					/>
+					<Field
+						label="Ano escolar"
+						value={form.schoolYear ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, schoolYear: v || null })}
+					/>
+					<Field
+						label="Contacto"
+						value={form.phone ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, phone: v || null })}
+					/>
+					<Field
+						label="NIF"
+						value={form.nif ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, nif: v || null })}
+					/>
+					<Field
+						label="CC"
+						value={form.cc ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, cc: v || null })}
+					/>
+					<Field
+						label="NISS"
+						value={form.niss ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, niss: v || null })}
+					/>
+					<Field
+						label="N.º Utente"
+						value={form.healthNumber ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, healthNumber: v || null })}
+					/>
+					<Field
+						label="Morada"
+						value={form.address ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, address: v || null })}
+					/>
+					<Field
+						label="Código postal"
+						value={form.zipCode ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, zipCode: v || null })}
+					/>
+					<Field
+						label="Localidade"
+						value={form.city ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, city: v || null })}
+					/>
+					<Field
+						label="Altura (cm)"
+						value={form.height != null ? String(form.height) : ""}
+						type="number"
+						editing={editing}
+						onChange={(v) => setForm({ ...form, height: v ? Number(v) : null })}
+					/>
+					<Field
+						label="Peso (kg)"
+						value={form.weight != null ? String(form.weight) : ""}
+						type="number"
+						editing={editing}
+						onChange={(v) => setForm({ ...form, weight: v ? Number(v) : null })}
+					/>
+					<CheckboxField
+						label="Aluno das Caldinhas"
+						checked={form.isCaldinhasStudent}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, isCaldinhasStudent: v })}
+					/>
+				</div>
+			</Section>
+
+			{/* Parent Info */}
+			<Section title="Encarregado de Educação">
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					<Field
+						label="Nome"
+						value={form.parent.name}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, name: v } })}
+					/>
+					<Field
+						label="Email"
+						value={form.parent.email}
+						type="email"
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, email: v } })}
+					/>
+					<Field
+						label="Contacto"
+						value={form.parent.phone}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, phone: v } })}
+					/>
+					<Field
+						label="NIF"
+						value={form.parent.nif ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, nif: v || null } })}
+					/>
+					<Field
+						label="CC"
+						value={form.parent.cc ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, cc: v || null } })}
+					/>
+					<SelectField
+						label="Relação"
+						value={form.parent.relation}
+						options={[
+							{ value: "PAI", label: "Pai" },
+							{ value: "MAE", label: "Mãe" },
+							{ value: "TUTOR", label: "Tutor" },
+							{ value: "OUTRO", label: "Outro" },
+						]}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, relation: v } })}
+					/>
+					<CheckboxField
+						label="Consentimento WhatsApp"
+						checked={form.parent.whatsAppConsent}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, whatsAppConsent: v } })}
+					/>
+				</div>
+			</Section>
+
+			{/* Enrollment History */}
+			<Section title="Histórico de inscrições">
+				{athlete.enrollmentHistory.length === 0 ? (
+					<p className="text-sm text-text-light">Sem inscrições registadas.</p>
+				) : (
+					<div className="space-y-4">
+						{athlete.enrollmentHistory.map((entry) => (
+							<div key={entry.submissionId} className="rounded-lg border border-border p-4">
+								<div className="flex items-center justify-between mb-2">
+									<span className="text-sm font-semibold text-gray-800">Época {entry.season}</span>
+									<span className="text-xs text-text-light">
+										{new Date(entry.createdAt).toLocaleDateString("pt-PT")}
+									</span>
+								</div>
+								<div className="flex flex-wrap gap-2">
+									{entry.selections.map((sel) => (
+										<span
+											key={sel.enrollmentId}
+											className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${
+												sel.status === "ACTIVE"
+													? "bg-green-100 text-green-700"
+													: sel.status === "CANCELLED"
+														? "bg-red-100 text-red-600"
+														: "bg-gray-100 text-gray-600"
+											}`}
+										>
+											{sel.sport} — {sel.levelGroup}
+											{sel.assignedActivityCode && (
+												<span className="text-[10px] opacity-70">({sel.assignedActivityCode})</span>
+											)}
+										</span>
+									))}
+								</div>
+								{(entry.hasSibling || entry.isCoachChild) && (
+									<div className="mt-2 flex gap-3 text-xs text-text-light">
+										{entry.hasSibling && <span>Irmão inscrito</span>}
+										{entry.isCoachChild && <span>Filho de treinador</span>}
+									</div>
+								)}
+							</div>
+						))}
+					</div>
+				)}
+			</Section>
+
+			{/* Documents placeholder */}
+			<Section title="Documentos">
+				<div className="rounded-lg border-2 border-dashed border-border p-8 text-center">
+					<p className="text-sm text-text-light">Secção de documentos em desenvolvimento.</p>
+					<p className="text-xs text-text-light mt-1">
+						Em breve: Cartão de Cidadão, fichas médicas e outros documentos.
+					</p>
+					<button
+						type="button"
+						disabled
+						className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light opacity-50 cursor-not-allowed"
+					>
+						Carregar documento (em breve)
+					</button>
+				</div>
+			</Section>
+		</div>
+	);
+}
+
+// --- Reusable form components ---
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+	return (
+		<div className="mb-8">
+			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">
+				{title}
+			</h2>
+			{children}
+		</div>
+	);
+}
+
+function Field({
+	label,
+	value,
+	type = "text",
+	editing,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	type?: string;
+	editing: boolean;
+	onChange: (value: string) => void;
+}) {
+	if (!editing) {
+		return (
+			<div>
+				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
+				<p className="text-sm text-gray-800">
+					{type === "date" && value ? new Date(value).toLocaleDateString("pt-PT") : value || "—"}
+				</p>
+			</div>
+		);
+	}
+
+	return (
+		<div>
+			<label className="text-xs font-medium text-text-light mb-1 block">
+				{label}
+				<input
+					type={type}
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+				/>
+			</label>
+		</div>
+	);
+}
+
+function SelectField({
+	label,
+	value,
+	options,
+	editing,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	options: { value: string; label: string }[];
+	editing: boolean;
+	onChange: (value: string) => void;
+}) {
+	if (!editing) {
+		const displayLabel = options.find((o) => o.value === value)?.label ?? value;
+		return (
+			<div>
+				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
+				<p className="text-sm text-gray-800">{displayLabel}</p>
+			</div>
+		);
+	}
+
+	return (
+		<div>
+			<label className="text-xs font-medium text-text-light mb-1 block">
+				{label}
+				<select
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+				>
+					{options.map((o) => (
+						<option key={o.value} value={o.value}>
+							{o.label}
+						</option>
+					))}
+				</select>
+			</label>
+		</div>
+	);
+}
+
+function CheckboxField({
+	label,
+	checked,
+	editing,
+	onChange,
+}: {
+	label: string;
+	checked: boolean;
+	editing: boolean;
+	onChange: (value: boolean) => void;
+}) {
+	if (!editing) {
+		return (
+			<div>
+				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
+				<p className="text-sm text-gray-800">{checked ? "Sim" : "Não"}</p>
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex items-center gap-2 pt-5">
+			<label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+				<input
+					type="checkbox"
+					checked={checked}
+					onChange={(e) => onChange(e.target.checked)}
+					className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+				/>
+				{label}
+			</label>
+		</div>
+	);
+}

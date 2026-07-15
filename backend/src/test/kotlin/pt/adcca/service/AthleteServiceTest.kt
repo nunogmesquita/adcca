@@ -1,0 +1,635 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.UpdateAthleteParentRequest
+import pt.adcca.controller.dto.UpdateAthleteRequest
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Level
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.Location
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.Sport
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.ParentRepository
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
+
+class AthleteServiceTest {
+
+    private val athleteRepository: AthleteRepository = mock()
+    private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
+    private val parentRepository: ParentRepository = mock()
+
+    private val service = AthleteService(
+        athleteRepository = athleteRepository,
+        enrollmentSubmissionRepository = enrollmentSubmissionRepository,
+        parentRepository = parentRepository,
+    )
+
+    private fun createParent(
+        id: UUID = UUID.randomUUID(),
+        name: String = "Ana Ferreira",
+        email: String = "ana@email.com",
+        phone: String? = "912345678",
+        relation: ParentRelation = ParentRelation.MAE,
+    ): Parent {
+        val parent = Parent(
+            name = name,
+            email = email,
+            phone = phone,
+            relation = relation,
+        )
+        parent.id = id
+        parent.createdAt = Instant.now()
+        parent.updatedAt = Instant.now()
+        return parent
+    }
+
+    private fun createAthlete(
+        id: UUID = UUID.randomUUID(),
+        name: String = "Tomás Ferreira",
+        birthDate: LocalDate = LocalDate.of(2017, 3, 12),
+        gender: Gender = Gender.M,
+        schoolYear: String? = "ANO_4",
+        parent: Parent = createParent(),
+        isCaldinhasStudent: Boolean = true,
+        nif: String? = null,
+        cc: String? = null,
+        niss: String? = null,
+        healthNumber: String? = null,
+        address: String? = null,
+        zipCode: String? = null,
+        city: String? = null,
+        phone: String? = null,
+        height: Int? = null,
+        weight: Int? = null,
+    ): Athlete {
+        val athlete = Athlete(
+            name = name,
+            birthDate = birthDate,
+            gender = gender,
+            schoolYear = schoolYear,
+            nif = nif,
+            cc = cc,
+            niss = niss,
+            healthNumber = healthNumber,
+            address = address,
+            zipCode = zipCode,
+            city = city,
+            phone = phone,
+            height = height,
+            weight = weight,
+            isCaldinhasStudent = isCaldinhasStudent,
+            parent = parent,
+        )
+        athlete.id = id
+        athlete.createdAt = Instant.now()
+        athlete.updatedAt = Instant.now()
+        return athlete
+    }
+
+    private fun createSubmission(
+        athlete: Athlete,
+        season: String = "2026/2027",
+        hasSibling: Boolean = false,
+        isCoachChild: Boolean = false,
+        enrollments: List<Enrollment> = emptyList(),
+    ): EnrollmentSubmission {
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = athlete.parent,
+            season = season,
+            hasSibling = hasSibling,
+            isCoachChild = isCoachChild,
+            consentCancel = true,
+            consentData = true,
+        )
+        submission.id = UUID.randomUUID()
+        submission.createdAt = Instant.now()
+        submission.updatedAt = Instant.now()
+        submission.enrollments.addAll(enrollments)
+        return submission
+    }
+
+    private fun createEnrollment(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        sport: Sport = Sport.FUTSAL,
+        levelGroup: String = "BENJAMINS",
+        activity: Activity? = null,
+        status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
+    ): Enrollment {
+        val enrollment = Enrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = sport,
+            levelGroup = levelGroup,
+            activity = activity,
+            status = status,
+        )
+        enrollment.id = UUID.randomUUID()
+        enrollment.createdAt = Instant.now()
+        enrollment.updatedAt = Instant.now()
+        return enrollment
+    }
+
+    private fun createActivity(code: String = "FUT3", sport: Sport = Sport.FUTSAL): Activity {
+        val level = Level(sport = sport, name = "Benjamins", groupKey = "BENJAMINS", displayOrder = 3)
+        val activity = Activity(
+            code = code,
+            sport = sport,
+            level = level,
+            season = "2026/2027",
+            price = BigDecimal("28.00"),
+            location = Location.PAVILHAO,
+        )
+        activity.id = UUID.randomUUID()
+        return activity
+    }
+
+    // --- getAthletes ---
+
+    @Test
+    fun `Should return all athletes with enrollment info`() {
+        // Given
+        val parent = createParent()
+        val athlete1 = createAthlete(name = "Tomás Ferreira", parent = parent)
+        val athlete2 = createAthlete(
+            name = "Beatriz Ferreira",
+            birthDate = LocalDate.of(2019, 7, 25),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            parent = parent,
+        )
+
+        val submission1 = createSubmission(athlete = athlete1)
+        val enrollment1 = createEnrollment(
+            submission = submission1,
+            athlete = athlete1,
+            sport = Sport.FUTSAL,
+            levelGroup = "BENJAMINS",
+        )
+        val enrollment2 = createEnrollment(
+            submission = submission1,
+            athlete = athlete1,
+            sport = Sport.XADREZ,
+            levelGroup = "INICIACAO",
+        )
+        submission1.enrollments.addAll(listOf(enrollment1, enrollment2))
+
+        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete1, athlete2))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete1.id!!)).thenReturn(listOf(submission1))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete2.id!!)).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthletes()
+
+        // Then
+        assertEquals(2, result.size)
+
+        val first = result[0]
+        assertEquals("Tomás Ferreira", first.name)
+        assertEquals("ANO_4", first.schoolYear)
+        assertEquals("Ana Ferreira", first.parentName)
+        assertEquals("ana@email.com", first.parentEmail)
+        assertEquals(2, first.enrollmentCount)
+        assertEquals(2, first.activeSports.size)
+        assertTrue(first.activeSports.contains("Futsal"))
+        assertTrue(first.activeSports.contains("Xadrez"))
+
+        val second = result[1]
+        assertEquals("Beatriz Ferreira", second.name)
+        assertEquals(0, second.enrollmentCount)
+        assertEquals(0, second.activeSports.size)
+    }
+
+    @Test
+    fun `Should return empty list when no athletes exist`() {
+        // Given
+        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthletes()
+
+        // Then
+        assertEquals(0, result.size)
+    }
+
+    @Test
+    fun `Should only count ACTIVE enrollments in activeSports`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent = parent)
+
+        val submission = createSubmission(athlete = athlete)
+        val activeEnrollment = createEnrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = Sport.FUTSAL,
+            status = EnrollmentStatus.ACTIVE,
+        )
+        val cancelledEnrollment = createEnrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = Sport.VOLEIBOL,
+            status = EnrollmentStatus.CANCELLED,
+        )
+        submission.enrollments.addAll(listOf(activeEnrollment, cancelledEnrollment))
+
+        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+
+        // When
+        val result = service.getAthletes()
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals(2, result[0].enrollmentCount) // total enrollments
+        assertEquals(1, result[0].activeSports.size) // only ACTIVE sports
+        assertEquals("Futsal", result[0].activeSports[0])
+    }
+
+    @Test
+    fun `Should deduplicate sports in activeSports list`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent = parent)
+
+        val submission1 = createSubmission(athlete = athlete, season = "2025/2026")
+        val enrollment1 = createEnrollment(
+            submission = submission1,
+            athlete = athlete,
+            sport = Sport.FUTSAL,
+            levelGroup = "TRAQUINAS",
+        )
+        submission1.enrollments.add(enrollment1)
+
+        val submission2 = createSubmission(athlete = athlete, season = "2026/2027")
+        val enrollment2 = createEnrollment(
+            submission = submission2,
+            athlete = athlete,
+            sport = Sport.FUTSAL,
+            levelGroup = "BENJAMINS",
+        )
+        submission2.enrollments.add(enrollment2)
+
+        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission1, submission2))
+
+        // When
+        val result = service.getAthletes()
+
+        // Then
+        assertEquals(1, result[0].activeSports.size)
+        assertEquals("Futsal", result[0].activeSports[0])
+    }
+
+    // --- getAthleteById ---
+
+    @Test
+    fun `Should return athlete detail with full info`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+        val parent = createParent(
+            name = "Ana Ferreira",
+            email = "ana@email.com",
+            phone = "912345678",
+            relation = ParentRelation.MAE,
+        )
+        val athlete = createAthlete(
+            id = athleteId,
+            name = "Diogo Mendes",
+            birthDate = LocalDate.of(2012, 6, 14),
+            gender = Gender.M,
+            schoolYear = "ANO_9",
+            nif = "999888777",
+            cc = "99887766ZZ3",
+            niss = "99887766543",
+            healthNumber = "987654321",
+            address = "Av. da Liberdade, 100",
+            zipCode = "4700-001",
+            city = "Guimarães",
+            phone = "916333444",
+            height = 172,
+            weight = 62,
+            isCaldinhasStudent = false,
+            parent = parent,
+        )
+
+        val activity = createActivity(code = "XAD2", sport = Sport.XADREZ)
+        val submission = createSubmission(
+            athlete = athlete,
+            season = "2026/2027",
+            hasSibling = false,
+            isCoachChild = false,
+        )
+        val enrollment = createEnrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = Sport.XADREZ,
+            levelGroup = "COMPETICAO",
+            activity = activity,
+            status = EnrollmentStatus.ACTIVE,
+        )
+        submission.enrollments.add(enrollment)
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission))
+
+        // When
+        val result = service.getAthleteById(athleteId)
+
+        // Then
+        assertEquals("Diogo Mendes", result.name)
+        assertEquals("2012-06-14", result.birthDate)
+        assertEquals("M", result.gender)
+        assertEquals("ANO_9", result.schoolYear)
+        assertEquals("999888777", result.nif)
+        assertEquals("99887766ZZ3", result.cc)
+        assertEquals("99887766543", result.niss)
+        assertEquals("987654321", result.healthNumber)
+        assertEquals("Av. da Liberdade, 100", result.address)
+        assertEquals("4700-001", result.zipCode)
+        assertEquals("Guimarães", result.city)
+        assertEquals("916333444", result.phone)
+        assertEquals(172, result.height)
+        assertEquals(62, result.weight)
+        assertEquals(false, result.isCaldinhasStudent)
+
+        // Parent info
+        assertEquals("Ana Ferreira", result.parent.name)
+        assertEquals("ana@email.com", result.parent.email)
+        assertEquals("912345678", result.parent.phone)
+        assertEquals("MAE", result.parent.relation)
+
+        // Enrollment history
+        assertEquals(1, result.enrollmentHistory.size)
+        val entry = result.enrollmentHistory[0]
+        assertEquals("2026/2027", entry.season)
+        assertEquals(1, entry.selections.size)
+        assertEquals("Xadrez", entry.selections[0].sport)
+        assertEquals("XADREZ", entry.selections[0].sportKey)
+        assertEquals("COMPETICAO", entry.selections[0].levelGroup)
+        assertEquals("XAD2", entry.selections[0].assignedActivityCode)
+        assertEquals("ACTIVE", entry.selections[0].status)
+
+        // Documents placeholder
+        assertEquals(0, result.documents.size)
+    }
+
+    @Test
+    fun `Should throw NotFoundException for unknown athlete ID`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        whenever(athleteRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.getAthleteById(unknownId)
+        }
+    }
+
+    @Test
+    fun `Should return athlete with no enrollments`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+        val parent = createParent()
+        val athlete = createAthlete(
+            id = athleteId,
+            name = "Carolina Almeida",
+            parent = parent,
+        )
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthleteById(athleteId)
+
+        // Then
+        assertEquals("Carolina Almeida", result.name)
+        assertEquals(0, result.enrollmentHistory.size)
+        assertEquals(0, result.documents.size)
+    }
+
+    @Test
+    fun `Should return athlete with multiple seasons in enrollment history`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+        val parent = createParent()
+        val athlete = createAthlete(id = athleteId, parent = parent)
+
+        val submission1 = createSubmission(athlete = athlete, season = "2025/2026")
+        val enrollment1 = createEnrollment(
+            submission = submission1,
+            athlete = athlete,
+            sport = Sport.FUTSAL,
+            levelGroup = "TRAQUINAS",
+            status = EnrollmentStatus.COMPLETED,
+        )
+        submission1.enrollments.add(enrollment1)
+
+        val submission2 = createSubmission(athlete = athlete, season = "2026/2027")
+        val enrollment2 = createEnrollment(
+            submission = submission2,
+            athlete = athlete,
+            sport = Sport.FUTSAL,
+            levelGroup = "BENJAMINS",
+        )
+        submission2.enrollments.add(enrollment2)
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission1, submission2))
+
+        // When
+        val result = service.getAthleteById(athleteId)
+
+        // Then
+        assertEquals(2, result.enrollmentHistory.size)
+        assertEquals("2025/2026", result.enrollmentHistory[0].season)
+        assertEquals("COMPLETED", result.enrollmentHistory[0].selections[0].status)
+        assertEquals("2026/2027", result.enrollmentHistory[1].season)
+        assertEquals("ACTIVE", result.enrollmentHistory[1].selections[0].status)
+    }
+
+    // --- updateAthlete ---
+
+    @Test
+    fun `Should update athlete and parent fields`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+        val parent = createParent(
+            name = "Old Name",
+            email = "old@email.com",
+        )
+        val athlete = createAthlete(
+            id = athleteId,
+            name = "Old Athlete",
+            parent = parent,
+        )
+
+        val request = UpdateAthleteRequest(
+            name = "New Athlete Name",
+            birthDate = LocalDate.of(2016, 5, 20),
+            gender = "F",
+            schoolYear = "ANO_5",
+            nif = "111222333",
+            cc = "11223344ZZ0",
+            niss = "11223344567",
+            healthNumber = "123456789",
+            address = "Rua Nova, 10",
+            zipCode = "4710-200",
+            city = "Braga",
+            phone = "918765432",
+            height = 135,
+            weight = 30,
+            isCaldinhasStudent = true,
+            parent = UpdateAthleteParentRequest(
+                name = "New Parent Name",
+                email = "new.parent@email.com",
+                phone = "929876543",
+                nif = "998877665",
+                cc = "99887766ZZ5",
+                relation = "PAI",
+                whatsAppConsent = true,
+            ),
+        )
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.updateAthlete(id = athleteId, request = request)
+
+        // Then
+        assertEquals("New Athlete Name", result.name)
+        assertEquals("2016-05-20", result.birthDate)
+        assertEquals("F", result.gender)
+        assertEquals("ANO_5", result.schoolYear)
+        assertEquals("111222333", result.nif)
+        assertEquals("11223344ZZ0", result.cc)
+        assertEquals("11223344567", result.niss)
+        assertEquals("123456789", result.healthNumber)
+        assertEquals("Rua Nova, 10", result.address)
+        assertEquals("4710-200", result.zipCode)
+        assertEquals("Braga", result.city)
+        assertEquals("918765432", result.phone)
+        assertEquals(135, result.height)
+        assertEquals(30, result.weight)
+        assertEquals(true, result.isCaldinhasStudent)
+
+        assertEquals("New Parent Name", result.parent.name)
+        assertEquals("new.parent@email.com", result.parent.email)
+        assertEquals("929876543", result.parent.phone)
+        assertEquals("998877665", result.parent.nif)
+        assertEquals("99887766ZZ5", result.parent.cc)
+        assertEquals("PAI", result.parent.relation)
+        assertEquals(true, result.parent.whatsAppConsent)
+
+        verify(athleteRepository).save(athlete)
+        verify(parentRepository).save(parent)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when updating non-existent athlete`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        whenever(athleteRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        val request = UpdateAthleteRequest(
+            name = "Name",
+            birthDate = LocalDate.of(2016, 1, 1),
+            gender = "M",
+            parent = UpdateAthleteParentRequest(
+                name = "Parent",
+                email = "parent@email.com",
+                phone = "912345678",
+                relation = "PAI",
+            ),
+        )
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.updateAthlete(id = unknownId, request = request)
+        }
+    }
+
+    @Test
+    fun `Should trim and normalize blank optional fields to null on update`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+        val parent = createParent()
+        val athlete = createAthlete(
+            id = athleteId,
+            nif = "111222333",
+            address = "Old Address",
+            parent = parent,
+        )
+
+        val request = UpdateAthleteRequest(
+            name = "  Trimmed Name  ",
+            birthDate = LocalDate.of(2017, 3, 12),
+            gender = "M",
+            schoolYear = "ANO_4",
+            nif = "",          // blank → should become null
+            cc = "  ",         // whitespace → should become null
+            niss = null,
+            healthNumber = null,
+            address = "   ",   // whitespace → should become null
+            zipCode = null,
+            city = null,
+            phone = "",        // blank → should become null
+            height = null,
+            weight = null,
+            isCaldinhasStudent = true,
+            parent = UpdateAthleteParentRequest(
+                name = "  Parent Trimmed  ",
+                email = "  TEST@Email.Com  ",
+                phone = "912345678",
+                nif = "",      // blank → should become null
+                cc = null,
+                relation = "MAE",
+                whatsAppConsent = false,
+            ),
+        )
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.updateAthlete(id = athleteId, request = request)
+
+        // Then
+        assertEquals("Trimmed Name", result.name)
+        assertEquals(null, result.nif)
+        assertEquals(null, result.cc)
+        assertEquals(null, result.address)
+        assertEquals(null, result.phone)
+
+        assertEquals("Parent Trimmed", result.parent.name)
+        assertEquals("test@email.com", result.parent.email) // lowercased + trimmed
+        assertEquals(null, result.parent.nif)
+    }
+}

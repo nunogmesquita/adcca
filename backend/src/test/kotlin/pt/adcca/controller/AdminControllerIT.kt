@@ -433,4 +433,277 @@ class AdminControllerIT : IntegrationTestBase() {
                 status { isNotFound() }
             }
     }
+
+    // --- Admin Athletes Integration Tests ---
+
+    @Test
+    fun `Should return athletes list`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Athletes Parent",
+            email = "it-athletes-${System.nanoTime()}@example.com",
+            phone = "920000001",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        ))
+        athleteRepository.save(Athlete(
+            name = "IT Athlete List",
+            birthDate = LocalDate.of(2016, 3, 15),
+            gender = Gender.M,
+            schoolYear = "ANO_5",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/athletes")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$") { isArray() }
+                jsonPath("$[?(@.name == 'IT Athlete List')]") { exists() }
+                jsonPath("$[?(@.name == 'IT Athlete List')].parentName") { value("IT Athletes Parent") }
+            }
+    }
+
+    @Test
+    fun `Should return athlete detail by ID`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Detail Parent",
+            email = "it-detail-${System.nanoTime()}@example.com",
+            phone = "921000002",
+            nif = "123456789",
+            relation = ParentRelation.PAI,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Detail Athlete",
+            birthDate = LocalDate.of(2014, 7, 20),
+            gender = Gender.F,
+            schoolYear = "ANO_7",
+            nif = "987654321",
+            cc = "12345678ZZ9",
+            address = "Rua IT, 42",
+            zipCode = "4700-100",
+            city = "Guimarães",
+            height = 155,
+            weight = 42,
+            isCaldinhasStudent = false,
+            parent = parent,
+        ))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.name") { value("IT Detail Athlete") }
+                jsonPath("$.birthDate") { value("2014-07-20") }
+                jsonPath("$.gender") { value("F") }
+                jsonPath("$.schoolYear") { value("ANO_7") }
+                jsonPath("$.nif") { value("987654321") }
+                jsonPath("$.cc") { value("12345678ZZ9") }
+                jsonPath("$.address") { value("Rua IT, 42") }
+                jsonPath("$.zipCode") { value("4700-100") }
+                jsonPath("$.city") { value("Guimarães") }
+                jsonPath("$.height") { value(155) }
+                jsonPath("$.weight") { value(42) }
+                jsonPath("$.parent.name") { value("IT Detail Parent") }
+                jsonPath("$.parent.email") { exists() }
+                jsonPath("$.parent.nif") { value("123456789") }
+                jsonPath("$.parent.relation") { value("PAI") }
+                jsonPath("$.enrollmentHistory") { isArray() }
+                jsonPath("$.documents") { isArray() }
+                jsonPath("$.documents.length()") { value(0) }
+            }
+    }
+
+    @Test
+    fun `Should return athlete detail with enrollment history`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT History Parent",
+            email = "it-history-${System.nanoTime()}@example.com",
+            phone = "922000003",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT History Athlete",
+            birthDate = LocalDate.of(2015, 11, 8),
+            gender = Gender.M,
+            schoolYear = "ANO_6",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = "2026/2027",
+            hasSibling = true,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+        ))
+        // Need to add enrollment via the submission
+        val enrollment = pt.adcca.model.Enrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = Sport.FUTSAL,
+            levelGroup = "INFANTIS",
+        )
+        submission.enrollments.add(enrollment)
+        enrollmentSubmissionRepository.save(submission)
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.enrollmentHistory.length()") { value(1) }
+                jsonPath("$.enrollmentHistory[0].season") { value("2026/2027") }
+                jsonPath("$.enrollmentHistory[0].hasSibling") { value(true) }
+                jsonPath("$.enrollmentHistory[0].selections.length()") { value(1) }
+                jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("Futsal") }
+                jsonPath("$.enrollmentHistory[0].selections[0].sportKey") { value("FUTSAL") }
+                jsonPath("$.enrollmentHistory[0].selections[0].levelGroup") { value("INFANTIS") }
+                jsonPath("$.enrollmentHistory[0].selections[0].status") { value("ACTIVE") }
+            }
+    }
+
+    @Test
+    fun `Should return 404 for unknown athlete ID`() {
+        // When / Then
+        mockMvc.get("/api/v1/admin/athletes/00000000-0000-0000-0000-000000000000")
+            .andExpect {
+                status { isNotFound() }
+            }
+    }
+
+    @Test
+    fun `Should update athlete via admin endpoint`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Update Ath Parent",
+            email = "it-upd-ath-${System.nanoTime()}@example.com",
+            phone = "923000004",
+            relation = ParentRelation.PAI,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Before Update",
+            birthDate = LocalDate.of(2017, 2, 28),
+            gender = Gender.M,
+            schoolYear = "ANO_3",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+
+        val updateBody = mapOf(
+            "name" to "IT After Update",
+            "birthDate" to "2017-02-28",
+            "gender" to "M",
+            "schoolYear" to "ANO_4",
+            "nif" to "555666777",
+            "address" to "Rua Atualizada, 5",
+            "zipCode" to "4800-050",
+            "city" to "Vizela",
+            "height" to 125,
+            "weight" to 28,
+            "isCaldinhasStudent" to false,
+            "parent" to mapOf(
+                "name" to "IT Updated Ath Parent",
+                "email" to parent.email,
+                "phone" to "924000005",
+                "relation" to "MAE",
+                "whatsAppConsent" to true,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("IT After Update") }
+            jsonPath("$.schoolYear") { value("ANO_4") }
+            jsonPath("$.nif") { value("555666777") }
+            jsonPath("$.address") { value("Rua Atualizada, 5") }
+            jsonPath("$.zipCode") { value("4800-050") }
+            jsonPath("$.city") { value("Vizela") }
+            jsonPath("$.height") { value(125) }
+            jsonPath("$.weight") { value(28) }
+            jsonPath("$.parent.name") { value("IT Updated Ath Parent") }
+            jsonPath("$.parent.phone") { value("924000005") }
+            jsonPath("$.parent.relation") { value("MAE") }
+            jsonPath("$.parent.whatsAppConsent") { value(true) }
+        }
+    }
+
+    @Test
+    fun `Should return 404 when updating non-existent athlete`() {
+        // Given
+        val updateBody = mapOf(
+            "name" to "Ghost",
+            "birthDate" to "2016-01-01",
+            "gender" to "M",
+            "isCaldinhasStudent" to false,
+            "parent" to mapOf(
+                "name" to "Ghost Parent",
+                "email" to "ghost@example.com",
+                "phone" to "925000006",
+                "relation" to "PAI",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/00000000-0000-0000-0000-000000000000") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isNotFound() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when updating athlete with invalid gender`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Invalid Gender Parent",
+            email = "it-inv-gender-${System.nanoTime()}@example.com",
+            phone = "926000007",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Invalid Gender",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "X", // Invalid
+            "isCaldinhasStudent" to true,
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "phone" to "926000007",
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
 }

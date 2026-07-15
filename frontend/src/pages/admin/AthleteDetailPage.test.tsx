@@ -1,0 +1,226 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AthleteDetailPage } from "./AthleteDetailPage";
+
+const mockNavigate = vi.fn();
+
+vi.mock("react-router-dom", () => ({
+	useParams: () => ({ id: "ath-1" }),
+	useNavigate: () => mockNavigate,
+}));
+
+const mockUpdateAthlete = vi.fn();
+
+vi.mock("../../api/admin", () => ({
+	fetchAthleteById: vi.fn().mockResolvedValue({
+		id: "ath-1",
+		name: "Diogo Mendes",
+		birthDate: "2012-06-14",
+		gender: "M",
+		schoolYear: "ANO_9",
+		phone: "916333444",
+		nif: "999888777",
+		cc: "99887766ZZ3",
+		niss: "99887766543",
+		healthNumber: "987654321",
+		address: "Av. da Liberdade, 100",
+		zipCode: "4700-001",
+		city: "Guimarães",
+		height: 172,
+		weight: 62,
+		isCaldinhasStudent: false,
+		parent: {
+			id: "par-1",
+			name: "Sofia Mendes",
+			email: "sofia@email.com",
+			phone: "956789012",
+			nif: "567890123",
+			cc: null,
+			relation: "TUTOR",
+			whatsAppConsent: false,
+		},
+		enrollmentHistory: [
+			{
+				submissionId: "sub-1",
+				season: "2026/2027",
+				selections: [
+					{
+						enrollmentId: "enr-1",
+						sport: "Xadrez",
+						sportKey: "XADREZ",
+						levelGroup: "COMPETICAO",
+						assignedActivityCode: "XAD2",
+						status: "ACTIVE",
+					},
+					{
+						enrollmentId: "enr-2",
+						sport: "Voleibol",
+						sportKey: "VOLEIBOL",
+						levelGroup: "INICIADAS",
+						assignedActivityCode: null,
+						status: "CANCELLED",
+					},
+				],
+				hasSibling: false,
+				isCoachChild: false,
+				createdAt: "2026-07-03T11:00:00Z",
+			},
+		],
+		documents: [],
+		createdAt: "2026-06-01T10:00:00Z",
+	}),
+	updateAthlete: (...args: unknown[]) => mockUpdateAthlete(...args),
+}));
+
+describe("AthleteDetailPage", () => {
+	beforeEach(() => {
+		mockNavigate.mockClear();
+		mockUpdateAthlete.mockClear();
+		mockUpdateAthlete.mockResolvedValue({
+			id: "ath-1",
+			name: "Diogo Mendes",
+			birthDate: "2012-06-14",
+			gender: "M",
+			schoolYear: "ANO_9",
+			phone: "916333444",
+			nif: "999888777",
+			cc: "99887766ZZ3",
+			niss: "99887766543",
+			healthNumber: "987654321",
+			address: "Av. da Liberdade, 100",
+			zipCode: "4700-001",
+			city: "Guimarães",
+			height: 172,
+			weight: 62,
+			isCaldinhasStudent: false,
+			parent: {
+				id: "par-1",
+				name: "Sofia Mendes",
+				email: "sofia@email.com",
+				phone: "956789012",
+				nif: "567890123",
+				cc: null,
+				relation: "TUTOR",
+				whatsAppConsent: false,
+			},
+			enrollmentHistory: [],
+			documents: [],
+			createdAt: "2026-06-01T10:00:00Z",
+		});
+	});
+
+	it("should render athlete personal details", async () => {
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Diogo Mendes").length).toBeGreaterThanOrEqual(1);
+		});
+
+		expect(screen.getAllByText("99887766ZZ3").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Av. da Liberdade, 100").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Guimarães").length).toBeGreaterThanOrEqual(1);
+	});
+
+	it("should render parent information", async () => {
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Sofia Mendes").length).toBeGreaterThanOrEqual(1);
+		});
+
+		expect(screen.getAllByText("sofia@email.com").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Tutor").length).toBeGreaterThanOrEqual(1);
+	});
+
+	it("should render enrollment history", async () => {
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText(/Época 2026\/2027/).length).toBeGreaterThanOrEqual(1);
+		});
+
+		expect(screen.getAllByText(/Xadrez — COMPETICAO/).length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText(/Voleibol — INICIADAS/).length).toBeGreaterThanOrEqual(1);
+	});
+
+	it("should show documents placeholder", async () => {
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText(/documentos em desenvolvimento/).length).toBeGreaterThanOrEqual(1);
+		});
+	});
+
+	it("should show photo placeholder", async () => {
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText(/Foto/).length).toBeGreaterThanOrEqual(1);
+		});
+	});
+
+	it("should enter edit mode and show save/cancel", async () => {
+		const user = userEvent.setup();
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getAllByText("Editar")[0]);
+
+		expect(screen.getAllByText("Guardar").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Cancelar").length).toBeGreaterThanOrEqual(1);
+	});
+
+	it("should cancel edit mode", async () => {
+		const user = userEvent.setup();
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getAllByText("Cancelar")[0]);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
+		});
+	});
+
+	it("should call updateAthlete on save", async () => {
+		const user = userEvent.setup();
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getAllByText("Guardar")[0]);
+
+		await waitFor(() => {
+			expect(mockUpdateAthlete).toHaveBeenCalledWith(
+				"ath-1",
+				expect.objectContaining({
+					name: "Diogo Mendes",
+					gender: "M",
+				}),
+			);
+		});
+	});
+
+	it("should navigate back when clicking back link", async () => {
+		const user = userEvent.setup();
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("← Voltar aos atletas").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getAllByText("← Voltar aos atletas")[0]);
+		expect(mockNavigate).toHaveBeenCalledWith("/admin/athletes");
+	});
+});

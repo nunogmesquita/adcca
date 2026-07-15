@@ -465,6 +465,82 @@ paths:
                     examples:
                       - assigned
 
+  # ─── Admin Athletes ──────────────────────────────────────────────────
+
+  /api/v1/admin/athletes:
+    get:
+      summary: List all athletes (deduplicated, one per athlete)
+      tags: [Admin - Athletes]
+      responses:
+        "200":
+          description: Athletes list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteListResponse"
+
+  /api/v1/admin/athletes/{id}:
+    get:
+      summary: Get athlete detail by ID
+      tags: [Admin - Athletes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Athlete detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteDetailResponse"
+        "404":
+          description: Athlete not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    put:
+      summary: Update an athlete
+      tags: [Admin - Athletes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAthleteRequest"
+      responses:
+        "200":
+          description: Athlete updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteDetailResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Athlete not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
 components:
   schemas:
     # ─── Enums ───────────────────────────────────────────────────────────
@@ -1179,6 +1255,240 @@ components:
           type: boolean
         message:
           type: string
+
+    # ─── Athlete Schemas ─────────────────────────────────────────────────
+
+    AthleteListResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        isCaldinhasStudent:
+          type: boolean
+        parentName:
+          type: string
+        parentEmail:
+          type: string
+        enrollmentCount:
+          type: integer
+        activeSports:
+          type: array
+          items:
+            type: string
+
+    AthleteDetailResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        niss:
+          type: [string, "null"]
+        healthNumber:
+          type: [string, "null"]
+        address:
+          type: [string, "null"]
+        zipCode:
+          type: [string, "null"]
+        city:
+          type: [string, "null"]
+        height:
+          type: [integer, "null"]
+        weight:
+          type: [integer, "null"]
+        isCaldinhasStudent:
+          type: boolean
+        parent:
+          $ref: "#/components/schemas/AthleteParentResponse"
+        enrollmentHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteEnrollmentHistoryEntry"
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteDocumentResponse"
+        createdAt:
+          type: string
+          format: date-time
+
+    AthleteParentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+
+    AthleteEnrollmentHistoryEntry:
+      type: object
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        season:
+          type: string
+        selections:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteEnrollmentSelection"
+        hasSibling:
+          type: boolean
+        isCoachChild:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    AthleteEnrollmentSelection:
+      type: object
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        sport:
+          type: string
+        sportKey:
+          $ref: "#/components/schemas/Sport"
+        levelGroup:
+          type: string
+        assignedActivityCode:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [ACTIVE, CANCELLED, COMPLETED]
+
+    AthleteDocumentResponse:
+      type: object
+      description: Placeholder for future document feature
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        fileName:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+
+    UpdateAthleteRequest:
+      type: object
+      required: [name, birthDate, gender, parent]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+          maxLength: 50
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        niss:
+          type: [string, "null"]
+          maxLength: 11
+        healthNumber:
+          type: [string, "null"]
+          maxLength: 9
+        address:
+          type: [string, "null"]
+          maxLength: 255
+        zipCode:
+          type: [string, "null"]
+          maxLength: 10
+        city:
+          type: [string, "null"]
+          maxLength: 100
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+        height:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        weight:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        isCaldinhasStudent:
+          type: boolean
+          default: false
+        parent:
+          $ref: "#/components/schemas/UpdateAthleteParentRequest"
+
+    UpdateAthleteParentRequest:
+      type: object
+      required: [name, email, phone, relation]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+          default: false
 
     # ─── Error ───────────────────────────────────────────────────────────
 

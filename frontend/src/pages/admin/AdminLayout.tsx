@@ -36,6 +36,7 @@ export function AdminLayout() {
 
 					<nav className="space-y-1">
 						<SidebarLink to="/admin" end label="Dashboard" />
+						<SidebarLink to="/admin/athletes" label="Atletas" />
 						<SidebarLink to="/admin/inscricoes" label="Inscrições" />
 						<SidebarLink to="/admin/atividades" label="Atividades" />
 						<SidebarLink to="/admin/aniversarios" label="Aniversários" />

@@ -1,0 +1,170 @@
+package pt.adcca.controller.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Past
+import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.Size
+import java.time.LocalDate
+
+// --- Athlete List Response (one row per athlete, deduplicated) ---
+
+data class AthleteListResponse(
+    val id: String,
+    val name: String,
+    val birthDate: String,
+    val gender: String,
+    val schoolYear: String?,
+    val phone: String?,
+    val isCaldinhasStudent: Boolean,
+    val parentName: String,
+    val parentEmail: String,
+    val enrollmentCount: Int,
+    val activeSports: List<String>,
+)
+
+// --- Athlete Detail Response (full info + parent + enrollment history) ---
+
+data class AthleteDetailResponse(
+    val id: String,
+    val name: String,
+    val birthDate: String,
+    val gender: String,
+    val schoolYear: String?,
+    val phone: String?,
+    val nif: String?,
+    val cc: String?,
+    val niss: String?,
+    val healthNumber: String?,
+    val address: String?,
+    val zipCode: String?,
+    val city: String?,
+    val height: Int?,
+    val weight: Int?,
+    val isCaldinhasStudent: Boolean,
+    val parent: AthleteParentResponse,
+    val enrollmentHistory: List<AthleteEnrollmentHistoryEntry>,
+    val documents: List<AthleteDocumentResponse>,
+    val createdAt: String,
+)
+
+data class AthleteParentResponse(
+    val id: String,
+    val name: String,
+    val email: String,
+    val phone: String?,
+    val nif: String?,
+    val cc: String?,
+    val relation: String,
+    val whatsAppConsent: Boolean,
+)
+
+data class AthleteEnrollmentHistoryEntry(
+    val submissionId: String,
+    val season: String,
+    val selections: List<AthleteEnrollmentSelection>,
+    val hasSibling: Boolean,
+    val isCoachChild: Boolean,
+    val createdAt: String,
+)
+
+data class AthleteEnrollmentSelection(
+    val enrollmentId: String,
+    val sport: String,
+    val sportKey: String,
+    val levelGroup: String,
+    val assignedActivityCode: String?,
+    val status: String,
+)
+
+data class AthleteDocumentResponse(
+    val id: String,
+    val label: String,
+    val fileName: String,
+    val uploadedAt: String,
+)
+
+// --- Update Athlete Request ---
+
+data class UpdateAthleteRequest(
+    @field:NotBlank(message = "Nome do atleta é obrigatório")
+    @field:Size(max = 255)
+    val name: String,
+
+    @field:NotNull(message = "Data de nascimento é obrigatória")
+    @field:Past(message = "Data de nascimento deve ser no passado")
+    val birthDate: LocalDate,
+
+    @field:NotBlank(message = "Género é obrigatório")
+    @field:Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")
+    val gender: String,
+
+    @field:Size(max = 50)
+    val schoolYear: String? = null,
+
+    @field:Size(max = 9)
+    val nif: String? = null,
+
+    @field:Size(max = 12)
+    val cc: String? = null,
+
+    @field:Size(max = 11)
+    val niss: String? = null,
+
+    @field:Size(max = 9)
+    val healthNumber: String? = null,
+
+    @field:Size(max = 255)
+    val address: String? = null,
+
+    @field:Size(max = 10)
+    val zipCode: String? = null,
+
+    @field:Size(max = 100)
+    val city: String? = null,
+
+    @field:Size(max = 9)
+    val phone: String? = null,
+
+    @field:Positive(message = "Altura deve ser positiva")
+    val height: Int? = null,
+
+    @field:Positive(message = "Peso deve ser positivo")
+    val weight: Int? = null,
+
+    val isCaldinhasStudent: Boolean = false,
+
+    @field:jakarta.validation.Valid
+    @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
+    val parent: UpdateAthleteParentRequest,
+)
+
+data class UpdateAthleteParentRequest(
+    @field:NotBlank(message = "Nome do encarregado é obrigatório")
+    @field:Size(max = 255)
+    val name: String,
+
+    @field:NotBlank(message = "Email é obrigatório")
+    @field:jakarta.validation.constraints.Email(message = "Email inválido")
+    @field:Size(max = 255)
+    val email: String,
+
+    @field:NotBlank(message = "Contacto é obrigatório")
+    val phone: String,
+
+    @field:Size(max = 9)
+    val nif: String? = null,
+
+    @field:Size(max = 12)
+    val cc: String? = null,
+
+    @field:NotBlank(message = "Grau de parentesco é obrigatório")
+    @field:Pattern(
+        regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
+        message = "Grau de parentesco inválido",
+    )
+    val relation: String,
+
+    val whatsAppConsent: Boolean = false,
+)

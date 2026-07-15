@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.AthleteDetailResponse
+import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
@@ -25,6 +27,7 @@ import pt.adcca.controller.dto.LevelResponse
 import pt.adcca.controller.dto.SeasonResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
+import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Location
@@ -35,14 +38,17 @@ import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.service.ActivityService
+import pt.adcca.service.AthleteService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.SeasonService
 import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin")
+@Suppress("TooManyFunctions")
 class AdminController(
     private val activityService: ActivityService,
+    private val athleteService: AthleteService,
     private val seasonService: SeasonService,
     private val levelRepository: LevelRepository,
     private val coachRepository: CoachRepository,
@@ -242,6 +248,29 @@ class AdminController(
             ),
         )
         return coach.toResponse()
+    }
+
+    // --- Athletes ---
+
+    @GetMapping("/athletes")
+    fun listAthletes(): List<AthleteListResponse> {
+        return athleteService.getAthletes()
+    }
+
+    @GetMapping("/athletes/{id}")
+    fun getAthlete(@PathVariable id: UUID): AthleteDetailResponse {
+        return athleteService.getAthleteById(id)
+    }
+
+    @PutMapping("/athletes/{id}")
+    fun updateAthlete(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateAthleteRequest,
+    ): AthleteDetailResponse {
+        return athleteService.updateAthlete(
+            id = id,
+            request = request,
+        )
     }
 
     // --- Enrollments ---

@@ -7,6 +7,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "../../api/admin";
+import { formatSchoolYear } from "../../utils/schoolYear";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { EnrollmentDeleteDialog } from "./components/EnrollmentDeleteDialog";
 import { EnrollmentForm } from "./components/EnrollmentForm";
@@ -62,6 +63,7 @@ const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] 
 	{ key: "selections", label: "Atividades", defaultVisible: true },
 	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
 	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
+	{ key: "createdAt", label: "Data inscrição", defaultVisible: true },
 ];
 
 export function AdminEnrollments() {
@@ -289,7 +291,7 @@ export function AdminEnrollments() {
 			athleteName: e.athlete.name,
 			birthDate: e.athlete.birthDate,
 			gender: e.athlete.gender === "M" ? "Masculino" : "Feminino",
-			schoolYear: e.athlete.schoolYear ?? "",
+			schoolYear: formatSchoolYear(e.athlete.schoolYear),
 			phone: e.athlete.phone ?? "",
 			nif: e.athlete.nif ?? "",
 			cc: e.athlete.cc ?? "",
@@ -445,7 +447,7 @@ export function AdminEnrollments() {
 								<option value="">Todos</option>
 								{availableSchoolYears.map((sy) => (
 									<option key={sy} value={sy}>
-										{sy}
+										{formatSchoolYear(sy)}
 									</option>
 								))}
 							</select>
@@ -751,7 +753,11 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 		case "gender":
 			return e.athlete.gender === "M" ? "Masculino" : "Feminino";
 		case "schoolYear":
-			return e.athlete.schoolYear ?? <span className="text-text-light">—</span>;
+			return e.athlete.schoolYear ? (
+				formatSchoolYear(e.athlete.schoolYear)
+			) : (
+				<span className="text-text-light">—</span>
+			);
 		case "phone":
 			return e.athlete.phone ?? <span className="text-text-light">—</span>;
 		case "nif":

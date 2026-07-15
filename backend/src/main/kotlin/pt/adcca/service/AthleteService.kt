@@ -1,0 +1,149 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AthleteDetailResponse
+import pt.adcca.controller.dto.AthleteEnrollmentHistoryEntry
+import pt.adcca.controller.dto.AthleteEnrollmentSelection
+import pt.adcca.controller.dto.AthleteListResponse
+import pt.adcca.controller.dto.AthleteParentResponse
+import pt.adcca.controller.dto.UpdateAthleteRequest
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.ParentRepository
+import java.util.UUID
+
+@Service
+class AthleteService(
+    private val athleteRepository: AthleteRepository,
+    private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
+    private val parentRepository: ParentRepository,
+) {
+
+    @Transactional(readOnly = true)
+    fun getAthletes(): List<AthleteListResponse> {
+        return athleteRepository.findAll().map { athlete ->
+            val athleteId = athlete.id!!
+            val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
+            val allEnrollments = submissions.flatMap { it.enrollments }
+            val activeSports = allEnrollments
+                .filter { it.status.name == "ACTIVE" }
+                .map { it.sport.displayName }
+                .distinct()
+
+            AthleteListResponse(
+                id = athlete.id.toString(),
+                name = athlete.name,
+                birthDate = athlete.birthDate.toString(),
+                gender = athlete.gender.name,
+                schoolYear = athlete.schoolYear,
+                phone = athlete.phone,
+                isCaldinhasStudent = athlete.isCaldinhasStudent,
+                parentName = athlete.parent.name,
+                parentEmail = athlete.parent.email,
+                enrollmentCount = allEnrollments.size,
+                activeSports = activeSports,
+            )
+        }
+    }
+
+    @Transactional(readOnly = true)
+    fun getAthleteById(id: UUID): AthleteDetailResponse {
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $id") }
+
+        val athleteId = athlete.id!!
+        val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
+        val parent = athlete.parent
+
+        return AthleteDetailResponse(
+            id = athlete.id.toString(),
+            name = athlete.name,
+            birthDate = athlete.birthDate.toString(),
+            gender = athlete.gender.name,
+            schoolYear = athlete.schoolYear,
+            phone = athlete.phone,
+            nif = athlete.nif,
+            cc = athlete.cc,
+            niss = athlete.niss,
+            healthNumber = athlete.healthNumber,
+            address = athlete.address,
+            zipCode = athlete.zipCode,
+            city = athlete.city,
+            height = athlete.height,
+            weight = athlete.weight,
+            isCaldinhasStudent = athlete.isCaldinhasStudent,
+            parent = AthleteParentResponse(
+                id = parent.id.toString(),
+                name = parent.name,
+                email = parent.email,
+                phone = parent.phone,
+                nif = parent.nif,
+                cc = parent.cc,
+                relation = parent.relation.name,
+                whatsAppConsent = parent.whatsAppConsent,
+            ),
+            enrollmentHistory = submissions.map { submission ->
+                AthleteEnrollmentHistoryEntry(
+                    submissionId = submission.id.toString(),
+                    season = submission.season,
+                    selections = submission.enrollments.map { enrollment ->
+                        AthleteEnrollmentSelection(
+                            enrollmentId = enrollment.id.toString(),
+                            sport = enrollment.sport.displayName,
+                            sportKey = enrollment.sport.name,
+                            levelGroup = enrollment.levelGroup,
+                            assignedActivityCode = enrollment.activity?.code,
+                            status = enrollment.status.name,
+                        )
+                    },
+                    hasSibling = submission.hasSibling,
+                    isCoachChild = submission.isCoachChild,
+                    createdAt = submission.createdAt.toString(),
+                )
+            },
+            documents = emptyList(), // Placeholder - documents feature not yet implemented
+            createdAt = athlete.createdAt.toString(),
+        )
+    }
+
+    @Transactional
+    fun updateAthlete(id: UUID, request: UpdateAthleteRequest): AthleteDetailResponse {
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $id") }
+
+        // Update athlete fields
+        athlete.name = request.name.trim()
+        athlete.birthDate = request.birthDate
+        athlete.gender = Gender.valueOf(request.gender)
+        athlete.schoolYear = request.schoolYear
+        athlete.nif = request.nif?.ifBlank { null }
+        athlete.cc = request.cc?.ifBlank { null }
+        athlete.niss = request.niss?.ifBlank { null }
+        athlete.healthNumber = request.healthNumber?.ifBlank { null }
+        athlete.address = request.address?.trim()?.ifBlank { null }
+        athlete.zipCode = request.zipCode?.trim()?.ifBlank { null }
+        athlete.city = request.city?.trim()?.ifBlank { null }
+        athlete.phone = request.phone?.ifBlank { null }
+        athlete.height = request.height
+        athlete.weight = request.weight
+        athlete.isCaldinhasStudent = request.isCaldinhasStudent
+        athleteRepository.save(athlete)
+
+        // Update parent
+        val parent = athlete.parent
+        parent.name = request.parent.name.trim()
+        parent.email = request.parent.email.trim().lowercase()
+        parent.phone = request.parent.phone
+        parent.nif = request.parent.nif?.ifBlank { null }
+        parent.cc = request.parent.cc?.ifBlank { null }
+        parent.relation = ParentRelation.valueOf(request.parent.relation)
+        parent.whatsAppConsent = request.parent.whatsAppConsent
+        parentRepository.save(parent)
+
+        return getAthleteById(id)
+    }
+}

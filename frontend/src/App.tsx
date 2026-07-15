@@ -3,10 +3,12 @@ import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/Layout";
 import { AboutPage } from "./pages/AboutPage";
 import { AdminActivities } from "./pages/admin/AdminActivities";
+import { AdminAthletes } from "./pages/admin/AdminAthletes";
 import { AdminBirthdays } from "./pages/admin/AdminBirthdays";
 import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminEnrollments } from "./pages/admin/AdminEnrollments";
 import { AdminLayout } from "./pages/admin/AdminLayout";
+import { AthleteDetailPage } from "./pages/admin/AthleteDetailPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { BirthdaysPage } from "./pages/BirthdaysPage";
@@ -58,6 +60,8 @@ export function App() {
 				}
 			>
 				<Route index element={<AdminDashboard />} />
+				<Route path="athletes" element={<AdminAthletes />} />
+				<Route path="athletes/:id" element={<AthleteDetailPage />} />
 				<Route path="inscricoes" element={<AdminEnrollments />} />
 				<Route path="atividades" element={<AdminActivities />} />
 				<Route path="aniversarios" element={<AdminBirthdays />} />
