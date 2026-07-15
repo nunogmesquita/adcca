@@ -3,6 +3,7 @@ import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/Layout";
 import { AboutPage } from "./pages/AboutPage";
 import { AdminActivities } from "./pages/admin/AdminActivities";
+import { AdminBirthdays } from "./pages/admin/AdminBirthdays";
 import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminEnrollments } from "./pages/admin/AdminEnrollments";
 import { AdminLayout } from "./pages/admin/AdminLayout";
@@ -59,6 +60,7 @@ export function App() {
 				<Route index element={<AdminDashboard />} />
 				<Route path="inscricoes" element={<AdminEnrollments />} />
 				<Route path="atividades" element={<AdminActivities />} />
+				<Route path="aniversarios" element={<AdminBirthdays />} />
 			</Route>
 		</Routes>
 	);

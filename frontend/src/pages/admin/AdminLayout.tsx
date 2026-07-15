@@ -19,6 +19,7 @@ export function AdminLayout() {
 					<SidebarLink to="/admin" end label="Dashboard" />
 					<SidebarLink to="/admin/inscricoes" label="Inscrições" />
 					<SidebarLink to="/admin/atividades" label="Atividades" />
+					<SidebarLink to="/admin/aniversarios" label="Aniversários" />
 				</nav>
 
 				<div className="mt-auto pt-8 border-t border-border mt-8">
