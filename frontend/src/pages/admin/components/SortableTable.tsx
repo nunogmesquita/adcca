@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { AdminActivity } from "../../../api/admin";
+import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 
 type SortField =
 	| "code"
@@ -25,11 +26,12 @@ const ALL_COLUMNS: { key: SortField; label: string }[] = [
 
 interface SortableTableProps {
 	activities: AdminActivity[];
+	season: string;
 	onEdit: (a: AdminActivity) => void;
 	onDelete: (a: AdminActivity) => void;
 }
 
-export function SortableTable({ activities, onEdit, onDelete }: SortableTableProps) {
+export function SortableTable({ activities, season, onEdit, onDelete }: SortableTableProps) {
 	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(
 		new Set(ALL_COLUMNS.map((c) => c.key)),
 	);
@@ -156,6 +158,38 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 	);
 
 	const columns = ALL_COLUMNS.filter((c) => visibleCols.has(c.key));
+
+	// Export state & logic
+	const [showExport, setShowExport] = useState(false);
+
+	const exportColumns: ExportColumn[] = [
+		{ key: "code", label: "Código" },
+		{ key: "sport", label: "Modalidade" },
+		{ key: "level", label: "Escalão" },
+		{ key: "schedule", label: "Horário" },
+		{ key: "coach", label: "Treinador" },
+		{ key: "price", label: "Preço" },
+		{ key: "programKey", label: "Programa" },
+		{ key: "location", label: "Local" },
+	];
+
+	const exportData = useMemo(() => {
+		return filtered.map((a) => ({
+			code: a.code,
+			sport: a.sport,
+			level: a.level,
+			schedule: a.schedule.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`).join(", "),
+			coach: a.coach ?? "A definir",
+			price: `${a.price} EUR`,
+			programKey: a.programKey,
+			location: a.location,
+		}));
+	}, [filtered]);
+
+	function handlePrint() {
+		const visibleExportCols = exportColumns.filter((c) => visibleCols.has(c.key as SortField));
+		printTable(`Atividades - ${season}`, visibleExportCols, exportData);
+	}
 
 	return (
 		<div>
@@ -288,35 +322,66 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 				</p>
 			)}
 
-			{/* Column visibility toggle */}
-			<div className="relative mb-3">
+			{/* Toolbar: column filter + export/print */}
+			<div className="relative mb-3 flex items-center gap-2">
 				<button
 					type="button"
 					onClick={() => setShowColFilter(!showColFilter)}
-					className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-bg-light"
+					className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white"
 				>
 					<span>⚙️</span>
 				</button>
+				<div className="ml-auto flex items-center gap-2">
+					<button
+						type="button"
+						onClick={() => {
+							setShowColFilter(false);
+							handlePrint();
+						}}
+						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
+					>
+						Imprimir
+					</button>
+					<button
+						type="button"
+						onClick={() => {
+							setShowColFilter(false);
+							setShowExport(true);
+						}}
+						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
+					>
+						Exportar
+					</button>
+				</div>
 				{showColFilter && (
-					<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
-						<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-							{ALL_COLUMNS.map((col) => (
-								<button
-									key={col.key}
-									type="button"
-									onClick={() => toggleColumn(col.key)}
-									className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
-										visibleCols.has(col.key)
-											? "bg-primary/10 font-medium text-primary"
-											: "text-text-light hover:bg-bg-light"
-									}`}
-								>
-									<span className="w-3.5 text-center">{visibleCols.has(col.key) ? "✓" : ""}</span>
-									{col.label}
-								</button>
-							))}
+					<>
+						<button
+							type="button"
+							className="fixed inset-0 z-0 cursor-default"
+							onClick={() => setShowColFilter(false)}
+							aria-label="Fechar menu"
+							tabIndex={-1}
+						/>
+						<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
+							<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+								{ALL_COLUMNS.map((col) => (
+									<button
+										key={col.key}
+										type="button"
+										onClick={() => toggleColumn(col.key)}
+										className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
+											visibleCols.has(col.key)
+												? "bg-primary/10 font-medium text-primary"
+												: "text-text-light hover:bg-bg-light"
+										}`}
+									>
+										<span className="w-3.5 text-center">{visibleCols.has(col.key) ? "✓" : ""}</span>
+										{col.label}
+									</button>
+								))}
+							</div>
 						</div>
-					</div>
+					</>
 				)}
 			</div>
 
@@ -337,7 +402,8 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 										}
 										className="relative select-none px-4 py-3 font-medium text-text-light"
 									>
-										<span
+										<button
+											type="button"
 											className="cursor-pointer hover:text-gray-800"
 											onClick={() => handleSort(col.key)}
 										>
@@ -345,7 +411,8 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 											{sortField === col.key && (
 												<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
 											)}
-										</span>
+										</button>
+										{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
 										<span
 											className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
 											onMouseDown={(e) =>
@@ -390,6 +457,17 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 						</tbody>
 					</table>
 				</div>
+			)}
+
+			{showExport && (
+				<ExportDialog
+					title={`Atividades - ${season}`}
+					columns={exportColumns}
+					defaultSelected={ALL_COLUMNS.map((c) => c.key)}
+					pinnedColumns={["code"]}
+					data={exportData}
+					onClose={() => setShowExport(false)}
+				/>
 			)}
 		</div>
 	);

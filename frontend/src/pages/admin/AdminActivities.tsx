@@ -122,6 +122,7 @@ export function AdminActivities() {
 				<div className="mt-6">
 					<SortableTable
 						activities={activities}
+						season={selectedSeason}
 						onEdit={(a) => setEditingActivity(a)}
 						onDelete={(a) => setDeleteTarget(a)}
 					/>

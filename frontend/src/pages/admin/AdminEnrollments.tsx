@@ -10,6 +10,7 @@ import {
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { EnrollmentDeleteDialog } from "./components/EnrollmentDeleteDialog";
 import { EnrollmentForm } from "./components/EnrollmentForm";
+import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
 import { SeasonSelector } from "./components/SeasonSelector";
 
 type SortField =
@@ -75,6 +76,7 @@ export function AdminEnrollments() {
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCreateSeason, setShowCreateSeason] = useState(false);
 	const [deleteTarget, setDeleteTarget] = useState<EnrollmentSubmissionAdmin | null>(null);
+	const [showExport, setShowExport] = useState(false);
 
 	// Search & filter state
 	const [search, setSearch] = useState("");
@@ -254,6 +256,68 @@ export function AdminEnrollments() {
 
 	const columns = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => visibleCols.has(c.key))];
 
+	// Export columns and data
+	const exportColumns: ExportColumn[] = [
+		{ key: "athleteName", label: "Atleta" },
+		{ key: "birthDate", label: "Nascimento" },
+		{ key: "gender", label: "Género" },
+		{ key: "schoolYear", label: "Ano escolar" },
+		{ key: "phone", label: "Contacto" },
+		{ key: "nif", label: "NIF" },
+		{ key: "cc", label: "CC" },
+		{ key: "niss", label: "NISS" },
+		{ key: "healthNumber", label: "Utente" },
+		{ key: "address", label: "Morada" },
+		{ key: "zipCode", label: "Código Postal" },
+		{ key: "city", label: "Localidade" },
+		{ key: "height", label: "Altura" },
+		{ key: "weight", label: "Peso" },
+		{ key: "isCaldinhasStudent", label: "Aluno CC" },
+		{ key: "parentName", label: "EE" },
+		{ key: "parentEmail", label: "Email EE" },
+		{ key: "selections", label: "Atividades" },
+		{ key: "hasSibling", label: "Irmão Inscrito" },
+		{ key: "isCoachChild", label: "Filho treinador" },
+		{ key: "createdAt", label: "Data inscrição" },
+	];
+
+	const exportData = useMemo(() => {
+		return filtered.map((e) => ({
+			athleteName: e.athlete.name,
+			birthDate: e.athlete.birthDate,
+			gender: e.athlete.gender === "M" ? "Masculino" : "Feminino",
+			schoolYear: e.athlete.schoolYear ?? "",
+			phone: e.athlete.phone ?? "",
+			nif: e.athlete.nif ?? "",
+			cc: e.athlete.cc ?? "",
+			niss: e.athlete.niss ?? "",
+			healthNumber: e.athlete.healthNumber ?? "",
+			address: e.athlete.address ?? "",
+			zipCode: e.athlete.zipCode ?? "",
+			city: e.athlete.city ?? "",
+			height: e.athlete.height ? `${e.athlete.height}` : "",
+			weight: e.athlete.weight ? `${e.athlete.weight}` : "",
+			isCaldinhasStudent: e.athlete.isCaldinhasStudent ? "Sim" : "Não",
+			parentName: e.parentName,
+			parentEmail: e.parentEmail,
+			selections: e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", "),
+			hasSibling: e.hasSibling ? "Sim" : "Não",
+			isCoachChild: e.isCoachChild ? "Sim" : "Não",
+			createdAt: new Date(e.createdAt).toLocaleDateString("pt-PT"),
+		}));
+	}, [filtered]);
+
+	const defaultExportCols = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => c.defaultVisible)].map(
+		(c) => c.key,
+	);
+
+	function handlePrint() {
+		const visibleExportCols = exportColumns.filter(
+			(c) => visibleCols.has(c.key as SortField) || c.key === "athleteName",
+		);
+		printTable(`Inscrições - ${selectedSeason}`, visibleExportCols, exportData);
+	}
+
 	// Show form if creating or editing
 	if (showCreateForm || editingEnrollment) {
 		return (
@@ -280,13 +344,15 @@ export function AdminEnrollments() {
 					<h1 className="font-heading text-2xl font-semibold text-gray-800">Inscrições</h1>
 					<p className="mt-1 text-sm text-text-light">Gestão de inscrições por época</p>
 				</div>
-				<button
-					type="button"
-					onClick={() => setShowCreateForm(true)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-				>
-					+ Criar inscrição
-				</button>
+				<div className="flex items-center gap-2">
+					<button
+						type="button"
+						onClick={() => setShowCreateForm(true)}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+					>
+						+ Criar inscrição
+					</button>
+				</div>
 			</div>
 
 			<SeasonSelector
@@ -442,37 +508,68 @@ export function AdminEnrollments() {
 						</p>
 					)}
 
-					{/* Column filter */}
-					<div className="relative mb-3">
+					{/* Toolbar: column filter + export/print */}
+					<div className="relative mb-3 flex items-center gap-2">
 						<button
 							type="button"
 							onClick={() => setShowColFilter(!showColFilter)}
-							className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-bg-light"
+							className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white"
 						>
 							<span>⚙️</span>
 						</button>
+						<div className="ml-auto flex items-center gap-2">
+							<button
+								type="button"
+								onClick={() => {
+									setShowColFilter(false);
+									handlePrint();
+								}}
+								className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
+							>
+								Imprimir
+							</button>
+							<button
+								type="button"
+								onClick={() => {
+									setShowColFilter(false);
+									setShowExport(true);
+								}}
+								className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
+							>
+								Exportar
+							</button>
+						</div>
 						{showColFilter && (
-							<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
-								<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-									{ALL_COLUMNS.map((col) => (
-										<button
-											key={col.key}
-											type="button"
-											onClick={() => toggleColumn(col.key)}
-											className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
-												visibleCols.has(col.key)
-													? "bg-primary/10 font-medium text-primary"
-													: "text-text-light hover:bg-bg-light"
-											}`}
-										>
-											<span className="w-3.5 text-center">
-												{visibleCols.has(col.key) ? "✓" : ""}
-											</span>
-											{col.label}
-										</button>
-									))}
+							<>
+								<button
+									type="button"
+									className="fixed inset-0 z-0 cursor-default"
+									onClick={() => setShowColFilter(false)}
+									aria-label="Fechar menu"
+									tabIndex={-1}
+								/>
+								<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
+									<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+										{ALL_COLUMNS.map((col) => (
+											<button
+												key={col.key}
+												type="button"
+												onClick={() => toggleColumn(col.key)}
+												className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
+													visibleCols.has(col.key)
+														? "bg-primary/10 font-medium text-primary"
+														: "text-text-light hover:bg-bg-light"
+												}`}
+											>
+												<span className="w-3.5 text-center">
+													{visibleCols.has(col.key) ? "✓" : ""}
+												</span>
+												{col.label}
+											</button>
+										))}
+									</div>
 								</div>
-							</div>
+							</>
 						)}
 					</div>
 
@@ -495,7 +592,8 @@ export function AdminEnrollments() {
 												}
 												className="relative select-none px-4 py-3 font-medium text-text-light"
 											>
-												<span
+												<button
+													type="button"
 													className="cursor-pointer hover:text-gray-800"
 													onClick={() => handleSort(col.key)}
 												>
@@ -503,7 +601,8 @@ export function AdminEnrollments() {
 													{sortField === col.key && (
 														<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
 													)}
-												</span>
+												</button>
+												{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
 												<span
 													className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
 													onMouseDown={(e) =>
@@ -569,6 +668,17 @@ export function AdminEnrollments() {
 					enrollment={deleteTarget}
 					onConfirm={() => handleDelete(deleteTarget)}
 					onCancel={() => setDeleteTarget(null)}
+				/>
+			)}
+
+			{showExport && (
+				<ExportDialog
+					title={`Inscrições - ${selectedSeason}`}
+					columns={exportColumns}
+					defaultSelected={defaultExportCols}
+					pinnedColumns={["athleteName"]}
+					data={exportData}
+					onClose={() => setShowExport(false)}
 				/>
 			)}
 		</div>

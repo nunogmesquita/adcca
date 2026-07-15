@@ -55,6 +55,7 @@ const SCHOOL_YEARS = [
 ];
 
 interface SelectionEntry {
+	id: string;
 	sport: string;
 	levelGroup: string;
 }
@@ -99,9 +100,11 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 
 	// Selections
 	const [selections, setSelections] = useState<SelectionEntry[]>(
-		enrollment?.selections.map((s) => ({ sport: s.sportKey, levelGroup: s.levelGroup })) ?? [
-			{ sport: "", levelGroup: "" },
-		],
+		enrollment?.selections.map((s) => ({
+			id: crypto.randomUUID(),
+			sport: s.sportKey,
+			levelGroup: s.levelGroup,
+		})) ?? [{ id: crypto.randomUUID(), sport: "", levelGroup: "" }],
 	);
 
 	// Submission flags
@@ -119,7 +122,7 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 	}, []);
 
 	function addSelection() {
-		setSelections([...selections, { sport: "", levelGroup: "" }]);
+		setSelections([...selections, { id: crypto.randomUUID(), sport: "", levelGroup: "" }]);
 	}
 
 	function removeSelection(index: number) {
@@ -536,7 +539,7 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 					<legend className="px-2 text-sm font-semibold text-gray-800">Atividades</legend>
 					<div className="space-y-3">
 						{selections.map((sel, index) => (
-							<div key={index} className="flex items-end gap-3">
+							<div key={sel.id} className="flex items-end gap-3">
 								<div className="flex-1">
 									<label
 										className="mb-1 block text-sm font-medium text-gray-800"
