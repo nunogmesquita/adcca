@@ -25,6 +25,8 @@ interface AuthContextValue {
 	loading: boolean;
 	login: (email: string, password: string) => Promise<LoginResult>;
 	completeNewPassword: (newPassword: string) => Promise<void>;
+	updateProfile: (attrs: { name: string }) => Promise<void>;
+	changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
 	logout: () => void;
 	getToken: () => Promise<string | null>;
 }
@@ -126,6 +128,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		[cognitoUser, extractUser],
 	);
 
+	const updateProfile = useCallback(({ name }: { name: string }): Promise<void> => {
+		return new Promise((resolve, reject) => {
+			const currentUser = userPool.getCurrentUser();
+			if (!currentUser) {
+				reject(new Error("No active session"));
+				return;
+			}
+			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
+				if (err || !session?.isValid()) {
+					reject(new Error("Sessão inválida"));
+					return;
+				}
+				currentUser.updateAttributes([{ Name: "name", Value: name }], (updateErr) => {
+					if (updateErr) {
+						reject(new Error(updateErr.message));
+						return;
+					}
+					setUser((prev) => (prev ? { ...prev, name } : prev));
+					resolve();
+				});
+			});
+		});
+	}, []);
+
+	const changePassword = useCallback((oldPassword: string, newPassword: string): Promise<void> => {
+		return new Promise((resolve, reject) => {
+			const currentUser = userPool.getCurrentUser();
+			if (!currentUser) {
+				reject(new Error("No active session"));
+				return;
+			}
+			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
+				if (err || !session?.isValid()) {
+					reject(new Error("Sessão inválida"));
+					return;
+				}
+				currentUser.changePassword(oldPassword, newPassword, (changeErr) => {
+					if (changeErr) {
+						reject(new Error(changeErr.message));
+						return;
+					}
+					resolve();
+				});
+			});
+		});
+	}, []);
+
 	const logout = useCallback(() => {
 		const currentUser = userPool.getCurrentUser();
 		if (currentUser) {
@@ -153,8 +202,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const value = useMemo(
-		() => ({ user, loading, login, completeNewPassword, logout, getToken }),
-		[user, loading, login, completeNewPassword, logout, getToken],
+		() => ({
+			user,
+			loading,
+			login,
+			completeNewPassword,
+			updateProfile,
+			changePassword,
+			logout,
+			getToken,
+		}),
+		[user, loading, login, completeNewPassword, updateProfile, changePassword, logout, getToken],
 	);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

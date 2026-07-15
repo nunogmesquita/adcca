@@ -9,6 +9,7 @@ import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminEnrollments } from "./pages/admin/AdminEnrollments";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 import { AthleteDetailPage } from "./pages/admin/AthleteDetailPage";
+import { ProfilePage } from "./pages/admin/ProfilePage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { BirthdaysPage } from "./pages/BirthdaysPage";
@@ -65,6 +66,7 @@ export function App() {
 				<Route path="inscricoes" element={<AdminEnrollments />} />
 				<Route path="atividades" element={<AdminActivities />} />
 				<Route path="aniversarios" element={<AdminBirthdays />} />
+				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
 		</Routes>
 	);

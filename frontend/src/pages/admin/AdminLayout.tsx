@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 
 export function AdminLayout() {
@@ -45,6 +45,12 @@ export function AdminLayout() {
 
 				<div className={`border-t border-border p-4 ${collapsed ? "hidden" : ""}`}>
 					<p className="text-xs text-text-light truncate">{user?.email}</p>
+					<Link
+						to="/admin/perfil"
+						className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
+					>
+						O meu perfil
+					</Link>
 					<button
 						type="button"
 						onClick={logout}

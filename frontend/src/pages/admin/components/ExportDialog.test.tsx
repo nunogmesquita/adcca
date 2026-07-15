@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportDialog } from "./ExportDialog";
@@ -60,6 +60,7 @@ describe("ExportDialog", () => {
 		// When — uncheck "Email"
 		const checkboxes = screen.getAllByRole("checkbox");
 		const emailCheckbox = checkboxes[1]; // name=0, email=1, sport=2
+		// biome-ignore lint/style/noNonNullAssertion: index is known
 		await user.click(emailCheckbox!);
 
 		// Then
@@ -73,6 +74,7 @@ describe("ExportDialog", () => {
 
 		// When
 		const todosButton = screen.getAllByRole("button").find((b) => b.textContent === "Todos");
+		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
 		await user.click(todosButton!);
 
 		// Then
@@ -86,6 +88,7 @@ describe("ExportDialog", () => {
 
 		// When
 		const limparButton = screen.getAllByRole("button").find((b) => b.textContent === "Limpar");
+		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
 		await user.click(limparButton!);
 
 		// Then
@@ -94,11 +97,11 @@ describe("ExportDialog", () => {
 
 	it("Should not allow unchecking pinned columns", async () => {
 		// Given
-		const user = userEvent.setup();
 		renderDialog({ pinnedColumns: ["name"] });
 
 		// When — try to click the pinned "Nome" checkbox (disabled)
 		const checkboxes = screen.getAllByRole("checkbox");
+		// biome-ignore lint/style/noNonNullAssertion: index is known
 		const nameCheckbox = checkboxes[0]!;
 
 		// Then — it should be disabled and checked
@@ -116,6 +119,7 @@ describe("ExportDialog", () => {
 
 		// When
 		const cancelButton = screen.getAllByRole("button").find((b) => b.textContent === "Cancelar");
+		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
 		await user.click(cancelButton!);
 
 		// Then
@@ -137,6 +141,7 @@ describe("ExportDialog", () => {
 		const exportButton = screen
 			.getAllByRole("button")
 			.find((b) => b.textContent?.includes("Exportar CSV"));
+		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
 		await user.click(exportButton!);
 
 		// Then
@@ -161,6 +166,7 @@ describe("ExportDialog", () => {
 		// When
 		const radios = screen.getAllByRole("radio");
 		const pdfRadio = radios.find((r) => r.getAttribute("value") === "pdf");
+		// biome-ignore lint/style/noNonNullAssertion: radio is always rendered
 		await user.click(pdfRadio!);
 
 		// Then
