@@ -214,11 +214,13 @@ class AthleteServiceTest {
         assertEquals(2, first.activeSports.size)
         assertTrue(first.activeSports.contains("Futsal"))
         assertTrue(first.activeSports.contains("Xadrez"))
+        assertEquals(1, first.siblingCount)
 
         val second = result[1]
         assertEquals("Beatriz Ferreira", second.name)
         assertEquals(0, second.enrollmentCount)
         assertEquals(0, second.activeSports.size)
+        assertEquals(1, second.siblingCount)
     }
 
     @Test
@@ -352,6 +354,7 @@ class AthleteServiceTest {
         submission.enrollments.add(enrollment)
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission))
 
         // When
@@ -419,6 +422,7 @@ class AthleteServiceTest {
         )
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
@@ -428,6 +432,81 @@ class AthleteServiceTest {
         assertEquals("Carolina Almeida", result.name)
         assertEquals(0, result.enrollmentHistory.size)
         assertEquals(0, result.documents.size)
+        assertEquals(0, result.siblings.size)
+    }
+
+    @Test
+    fun `Should return siblings for athlete with shared parent`() {
+        // Given
+        val parent = createParent(name = "Ana Ferreira", email = "ana@email.com")
+        val athleteId = UUID.randomUUID()
+        val siblingId = UUID.randomUUID()
+
+        val athlete = createAthlete(
+            id = athleteId,
+            name = "Tomás Ferreira",
+            birthDate = LocalDate.of(2017, 3, 12),
+            schoolYear = "ANO_4",
+            parent = parent,
+        )
+        val sibling = createAthlete(
+            id = siblingId,
+            name = "Beatriz Ferreira",
+            birthDate = LocalDate.of(2019, 7, 25),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            parent = parent,
+        )
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete, sibling))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthleteById(athleteId)
+
+        // Then
+        assertEquals(1, result.siblings.size)
+        assertEquals("Beatriz Ferreira", result.siblings[0].name)
+        assertEquals("2019-07-25", result.siblings[0].birthDate)
+        assertEquals("F", result.siblings[0].gender)
+        assertEquals("ANO_2", result.siblings[0].schoolYear)
+    }
+
+    @Test
+    fun `Should return multiple siblings for athlete with shared parent`() {
+        // Given
+        val parent = createParent(name = "Marta Costa", email = "marta@email.com")
+        val athleteId = UUID.randomUUID()
+
+        val athlete = createAthlete(
+            id = athleteId,
+            name = "Inês Costa",
+            parent = parent,
+        )
+        val sibling1 = createAthlete(
+            id = UUID.randomUUID(),
+            name = "Francisco Costa",
+            parent = parent,
+        )
+        val sibling2 = createAthlete(
+            id = UUID.randomUUID(),
+            name = "Miguel Costa",
+            parent = parent,
+        )
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete, sibling1, sibling2))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthleteById(athleteId)
+
+        // Then
+        assertEquals(2, result.siblings.size)
+        val siblingNames = result.siblings.map { it.name }
+        assertTrue(siblingNames.contains("Francisco Costa"))
+        assertTrue(siblingNames.contains("Miguel Costa"))
     }
 
     @Test
@@ -457,6 +536,7 @@ class AthleteServiceTest {
         submission2.enrollments.add(enrollment2)
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission1, submission2))
 
         // When
@@ -514,6 +594,7 @@ class AthleteServiceTest {
         )
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
@@ -614,6 +695,7 @@ class AthleteServiceTest {
         )
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())

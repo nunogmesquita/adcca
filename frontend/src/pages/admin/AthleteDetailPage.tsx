@@ -328,6 +328,36 @@ export function AthleteDetailPage() {
 				</div>
 			</Section>
 
+			{/* Siblings */}
+			<Section title="Irmãos">
+				{athlete.siblings.length === 0 ? (
+					<p className="text-sm text-text-light">Sem irmãos registados.</p>
+				) : (
+					<div className="flex flex-wrap gap-3">
+						{athlete.siblings.map((sibling) => (
+							<button
+								key={sibling.id}
+								type="button"
+								onClick={() => navigate(`/admin/athletes/${sibling.id}`)}
+								className="flex items-center gap-3 rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-primary/5 transition cursor-pointer"
+							>
+								<div className="h-10 w-10 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
+									{sibling.name.charAt(0)}
+								</div>
+								<div className="text-left">
+									<p className="text-sm font-medium text-gray-800">{sibling.name}</p>
+									<p className="text-xs text-text-light">
+										{sibling.gender === "M" ? "M" : "F"} ·{" "}
+										{new Date(sibling.birthDate).toLocaleDateString("pt-PT")}
+										{sibling.schoolYear && ` · ${formatSchoolYear(sibling.schoolYear)}`}
+									</p>
+								</div>
+							</button>
+						))}
+					</div>
+				)}
+			</Section>
+
 			{/* Enrollment History */}
 			<Section title="Histórico de inscrições">
 				{athlete.enrollmentHistory.length === 0 ? (

@@ -640,6 +640,79 @@ class AdminControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should return athlete detail with siblings`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Siblings Parent",
+            email = "it-siblings-${System.nanoTime()}@example.com",
+            phone = "930000001",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        ))
+        val athlete1 = athleteRepository.save(Athlete(
+            name = "IT Sibling A",
+            birthDate = LocalDate.of(2016, 3, 15),
+            gender = Gender.M,
+            schoolYear = "ANO_5",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val athlete2 = athleteRepository.save(Athlete(
+            name = "IT Sibling B",
+            birthDate = LocalDate.of(2018, 8, 22),
+            gender = Gender.F,
+            schoolYear = "ANO_3",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+
+        // When / Then — athlete1 should see athlete2 as sibling
+        mockMvc.get("/api/v1/admin/athletes/${athlete1.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.siblings.length()") { value(1) }
+                jsonPath("$.siblings[0].name") { value("IT Sibling B") }
+                jsonPath("$.siblings[0].gender") { value("F") }
+                jsonPath("$.siblings[0].schoolYear") { value("ANO_3") }
+            }
+
+        // And athlete2 should see athlete1 as sibling
+        mockMvc.get("/api/v1/admin/athletes/${athlete2.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.siblings.length()") { value(1) }
+                jsonPath("$.siblings[0].name") { value("IT Sibling A") }
+            }
+    }
+
+    @Test
+    fun `Should return empty siblings for athlete without siblings`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Only Child Parent",
+            email = "it-only-child-${System.nanoTime()}@example.com",
+            phone = "931000002",
+            relation = ParentRelation.PAI,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Only Child",
+            birthDate = LocalDate.of(2017, 5, 10),
+            gender = Gender.M,
+            schoolYear = "ANO_4",
+            isCaldinhasStudent = false,
+            parent = parent,
+        ))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.siblings.length()") { value(0) }
+            }
+    }
+
+    @Test
     fun `Should return 404 when updating non-existent athlete`() {
         // Given
         val updateBody = mapOf(

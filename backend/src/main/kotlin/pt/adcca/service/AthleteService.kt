@@ -7,6 +7,7 @@ import pt.adcca.controller.dto.AthleteEnrollmentHistoryEntry
 import pt.adcca.controller.dto.AthleteEnrollmentSelection
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthleteParentResponse
+import pt.adcca.controller.dto.AthleteSiblingResponse
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.enums.Gender
@@ -25,7 +26,12 @@ class AthleteService(
 
     @Transactional(readOnly = true)
     fun getAthletes(): List<AthleteListResponse> {
-        return athleteRepository.findAll().map { athlete ->
+        val allAthletes = athleteRepository.findAll()
+
+        // Pre-compute sibling counts: group by parent_id
+        val athletesByParent = allAthletes.groupBy { it.parent.id }
+
+        return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
             val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
             val allEnrollments = submissions.flatMap { it.enrollments }
@@ -33,6 +39,8 @@ class AthleteService(
                 .filter { it.status.name == "ACTIVE" }
                 .map { it.sport.displayName }
                 .distinct()
+
+            val siblingCount = (athletesByParent[athlete.parent.id]?.size ?: 1) - 1
 
             AthleteListResponse(
                 id = athlete.id.toString(),
@@ -46,6 +54,7 @@ class AthleteService(
                 parentEmail = athlete.parent.email,
                 enrollmentCount = allEnrollments.size,
                 activeSports = activeSports,
+                siblingCount = siblingCount,
             )
         }
     }
@@ -58,6 +67,7 @@ class AthleteService(
         val athleteId = athlete.id!!
         val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
         val parent = athlete.parent
+        val siblings = findSiblings(parentId = parent.id!!, excludeAthleteId = athleteId)
 
         return AthleteDetailResponse(
             id = athlete.id.toString(),
@@ -76,38 +86,63 @@ class AthleteService(
             height = athlete.height,
             weight = athlete.weight,
             isCaldinhasStudent = athlete.isCaldinhasStudent,
-            parent = AthleteParentResponse(
-                id = parent.id.toString(),
-                name = parent.name,
-                email = parent.email,
-                phone = parent.phone,
-                nif = parent.nif,
-                cc = parent.cc,
-                relation = parent.relation.name,
-                whatsAppConsent = parent.whatsAppConsent,
-            ),
-            enrollmentHistory = submissions.map { submission ->
-                AthleteEnrollmentHistoryEntry(
-                    submissionId = submission.id.toString(),
-                    season = submission.season,
-                    selections = submission.enrollments.map { enrollment ->
-                        AthleteEnrollmentSelection(
-                            enrollmentId = enrollment.id.toString(),
-                            sport = enrollment.sport.displayName,
-                            sportKey = enrollment.sport.name,
-                            levelGroup = enrollment.levelGroup,
-                            assignedActivityCode = enrollment.activity?.code,
-                            status = enrollment.status.name,
-                        )
-                    },
-                    hasSibling = submission.hasSibling,
-                    isCoachChild = submission.isCoachChild,
-                    createdAt = submission.createdAt.toString(),
-                )
-            },
+            parent = mapParentResponse(parent),
+            siblings = siblings,
+            enrollmentHistory = mapEnrollmentHistory(submissions),
             documents = emptyList(), // Placeholder - documents feature not yet implemented
             createdAt = athlete.createdAt.toString(),
         )
+    }
+
+    private fun findSiblings(parentId: UUID, excludeAthleteId: UUID): List<AthleteSiblingResponse> {
+        return athleteRepository.findByParentId(parentId)
+            .filter { it.id != excludeAthleteId }
+            .map { sibling ->
+                AthleteSiblingResponse(
+                    id = sibling.id.toString(),
+                    name = sibling.name,
+                    birthDate = sibling.birthDate.toString(),
+                    gender = sibling.gender.name,
+                    schoolYear = sibling.schoolYear,
+                )
+            }
+    }
+
+    private fun mapParentResponse(parent: pt.adcca.model.Parent): AthleteParentResponse {
+        return AthleteParentResponse(
+            id = parent.id.toString(),
+            name = parent.name,
+            email = parent.email,
+            phone = parent.phone,
+            nif = parent.nif,
+            cc = parent.cc,
+            relation = parent.relation.name,
+            whatsAppConsent = parent.whatsAppConsent,
+        )
+    }
+
+    private fun mapEnrollmentHistory(
+        submissions: List<pt.adcca.model.EnrollmentSubmission>,
+    ): List<AthleteEnrollmentHistoryEntry> {
+        return submissions.map { submission ->
+            AthleteEnrollmentHistoryEntry(
+                submissionId = submission.id.toString(),
+                season = submission.season,
+                selections = submission.enrollments.map { enrollment ->
+                    AthleteEnrollmentSelection(
+                        enrollmentId = enrollment.id.toString(),
+                        sport = enrollment.sport.displayName,
+                        sportKey = enrollment.sport.name,
+                        levelGroup = enrollment.levelGroup,
+                        assignedActivityCode = enrollment.activity?.code,
+                        status = enrollment.status.name,
+                    )
+                },
+                hasSibling = submission.hasSibling,
+                isCoachChild = submission.isCoachChild,
+                createdAt = submission.createdAt.toString(),
+            )
+        }
     }
 
     @Transactional

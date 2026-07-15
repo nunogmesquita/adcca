@@ -22,6 +22,7 @@ data class AthleteListResponse(
     val parentEmail: String,
     val enrollmentCount: Int,
     val activeSports: List<String>,
+    val siblingCount: Int,
 )
 
 // --- Athlete Detail Response (full info + parent + enrollment history) ---
@@ -44,9 +45,18 @@ data class AthleteDetailResponse(
     val weight: Int?,
     val isCaldinhasStudent: Boolean,
     val parent: AthleteParentResponse,
+    val siblings: List<AthleteSiblingResponse>,
     val enrollmentHistory: List<AthleteEnrollmentHistoryEntry>,
     val documents: List<AthleteDocumentResponse>,
     val createdAt: String,
+)
+
+data class AthleteSiblingResponse(
+    val id: String,
+    val name: String,
+    val birthDate: String,
+    val gender: String,
+    val schoolYear: String?,
 )
 
 data class AthleteParentResponse(

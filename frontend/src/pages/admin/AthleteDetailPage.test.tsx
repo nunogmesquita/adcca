@@ -67,6 +67,15 @@ vi.mock("../../api/admin", () => ({
 				createdAt: "2026-07-03T11:00:00Z",
 			},
 		],
+		siblings: [
+			{
+				id: "ath-sibling-1",
+				name: "Maria Mendes",
+				birthDate: "2015-02-10",
+				gender: "F",
+				schoolYear: "ANO_6",
+			},
+		],
 		documents: [],
 		createdAt: "2026-06-01T10:00:00Z",
 	}),
@@ -105,6 +114,7 @@ describe("AthleteDetailPage", () => {
 				whatsAppConsent: false,
 			},
 			enrollmentHistory: [],
+			siblings: [],
 			documents: [],
 			createdAt: "2026-06-01T10:00:00Z",
 		});
@@ -157,6 +167,14 @@ describe("AthleteDetailPage", () => {
 
 		await waitFor(() => {
 			expect(screen.getAllByText(/Foto/).length).toBeGreaterThanOrEqual(1);
+		});
+	});
+
+	it("should render siblings section with sibling names", async () => {
+		render(<AthleteDetailPage />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Maria Mendes").length).toBeGreaterThanOrEqual(1);
 		});
 	});
 

@@ -333,6 +333,7 @@ export interface AthleteListItem {
 	parentEmail: string;
 	enrollmentCount: number;
 	activeSports: string[];
+	siblingCount: number;
 }
 
 export interface AthleteParent {
@@ -371,6 +372,14 @@ export interface AthleteDocument {
 	uploadedAt: string;
 }
 
+export interface AthleteSibling {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+}
+
 export interface AthleteDetail {
 	id: string;
 	name: string;
@@ -389,6 +398,7 @@ export interface AthleteDetail {
 	weight: number | null;
 	isCaldinhasStudent: boolean;
 	parent: AthleteParent;
+	siblings: AthleteSibling[];
 	enrollmentHistory: AthleteEnrollmentHistoryEntry[];
 	documents: AthleteDocument[];
 	createdAt: string;

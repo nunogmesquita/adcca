@@ -15,7 +15,8 @@ type SortField =
 	| "parentName"
 	| "parentEmail"
 	| "enrollmentCount"
-	| "activeSports";
+	| "activeSports"
+	| "siblingCount";
 type SortDir = "asc" | "desc";
 
 const PINNED_COLUMNS: { key: SortField; label: string }[] = [{ key: "name", label: "Atleta" }];
@@ -30,6 +31,7 @@ const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] 
 	{ key: "parentEmail", label: "Email EE", defaultVisible: false },
 	{ key: "activeSports", label: "Modalidades", defaultVisible: true },
 	{ key: "enrollmentCount", label: "Inscrições", defaultVisible: true },
+	{ key: "siblingCount", label: "Irmãos", defaultVisible: true },
 ];
 
 export function AdminAthletes() {
@@ -171,6 +173,7 @@ export function AdminAthletes() {
 		{ key: "parentEmail", label: "Email EE" },
 		{ key: "activeSports", label: "Modalidades" },
 		{ key: "enrollmentCount", label: "Inscrições" },
+		{ key: "siblingCount", label: "Irmãos" },
 	];
 
 	const exportData = useMemo(() => {
@@ -185,6 +188,7 @@ export function AdminAthletes() {
 			parentEmail: a.parentEmail,
 			activeSports: a.activeSports.join(", "),
 			enrollmentCount: String(a.enrollmentCount),
+			siblingCount: String(a.siblingCount),
 		}));
 	}, [filtered]);
 
@@ -502,6 +506,8 @@ function getSortValue(a: AthleteListItem, field: SortField): string {
 			return String(a.enrollmentCount).padStart(5, "0");
 		case "activeSports":
 			return a.activeSports.join(", ");
+		case "siblingCount":
+			return String(a.siblingCount).padStart(5, "0");
 	}
 }
 
@@ -544,5 +550,13 @@ function renderCell(a: AthleteListItem, field: SortField) {
 			);
 		case "enrollmentCount":
 			return <span className="text-text-light">{a.enrollmentCount}</span>;
+		case "siblingCount":
+			return a.siblingCount > 0 ? (
+				<span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+					{a.siblingCount}
+				</span>
+			) : (
+				<span className="text-text-light">—</span>
+			);
 	}
 }

@@ -23,6 +23,7 @@ vi.mock("../../api/admin", () => ({
 			parentEmail: "ana@email.com",
 			enrollmentCount: 2,
 			activeSports: ["Futsal", "Xadrez"],
+			siblingCount: 1,
 		},
 		{
 			id: "ath-2",
@@ -36,6 +37,7 @@ vi.mock("../../api/admin", () => ({
 			parentEmail: "marta@email.com",
 			enrollmentCount: 1,
 			activeSports: ["Voleibol"],
+			siblingCount: 0,
 		},
 		{
 			id: "ath-3",
@@ -49,6 +51,7 @@ vi.mock("../../api/admin", () => ({
 			parentEmail: "pedro@email.com",
 			enrollmentCount: 0,
 			activeSports: [],
+			siblingCount: 0,
 		},
 	]),
 }));
@@ -89,9 +92,7 @@ describe("AdminAthletes", () => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		const searchInputs = container.querySelectorAll(
-			"input[placeholder='Nome do atleta ou EE...']",
-		);
+		const searchInputs = container.querySelectorAll("input[placeholder='Nome do atleta ou EE...']");
 		await user.type(searchInputs[0] as HTMLInputElement, "Inês");
 
 		await waitFor(() => {
