@@ -1,11 +1,39 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type EnrollmentSubmissionAdmin, fetchAdminEnrollments } from "../../api/admin";
+import {
+	activateSeason,
+	deleteAdminEnrollment,
+	type EnrollmentSubmissionAdmin,
+	fetchAdminEnrollments,
+	fetchSeasons,
+	type Season,
+} from "../../api/admin";
+import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
+import { EnrollmentDeleteDialog } from "./components/EnrollmentDeleteDialog";
+import { EnrollmentForm } from "./components/EnrollmentForm";
+import { SeasonSelector } from "./components/SeasonSelector";
 
 type SortField =
-	| "athleteName" | "birthDate" | "gender" | "schoolYear" | "phone"
-	| "nif" | "cc" | "niss" | "healthNumber" | "address" | "zipCode" | "city"
-	| "height" | "weight" | "isCaldinhasStudent"
-	| "parentName" | "parentEmail" | "selections" | "hasSibling" | "isCoachChild" | "createdAt";
+	| "athleteName"
+	| "birthDate"
+	| "gender"
+	| "schoolYear"
+	| "phone"
+	| "nif"
+	| "cc"
+	| "niss"
+	| "healthNumber"
+	| "address"
+	| "zipCode"
+	| "city"
+	| "height"
+	| "weight"
+	| "isCaldinhasStudent"
+	| "parentName"
+	| "parentEmail"
+	| "selections"
+	| "hasSibling"
+	| "isCoachChild"
+	| "createdAt";
 type SortDir = "asc" | "desc";
 
 const PINNED_COLUMNS: { key: SortField; label: string }[] = [
@@ -13,30 +41,42 @@ const PINNED_COLUMNS: { key: SortField; label: string }[] = [
 ];
 
 const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] = [
-	{ key: "birthDate",         label: "Nascimento",      defaultVisible: true },
-	{ key: "gender",            label: "Género",          defaultVisible: false },
-	{ key: "schoolYear",        label: "Ano escolar",     defaultVisible: true  },
-	{ key: "phone",             label: "Contacto",        defaultVisible: false },
-	{ key: "nif",               label: "NIF",             defaultVisible: false },
-	{ key: "cc",                label: "CC",              defaultVisible: false },
-	{ key: "niss",              label: "NISS",            defaultVisible: false },
-	{ key: "healthNumber",      label: "Utente",          defaultVisible: false },
-	{ key: "address",           label: "Morada",          defaultVisible: false },
-	{ key: "zipCode",           label: "Código Postal",   defaultVisible: false },
-	{ key: "city",              label: "Localidade",      defaultVisible: false },
-	{ key: "height",            label: "Altura",          defaultVisible: false },
-	{ key: "weight",            label: "Peso",            defaultVisible: false },
-	{ key: "isCaldinhasStudent",label: "Aluno CC",        defaultVisible: false },
-	{ key: "parentName",        label: "EE",              defaultVisible: true  },
-	{ key: "parentEmail",       label: "Email",           defaultVisible: true  },
-	{ key: "selections",        label: "Atividades",      defaultVisible: true  },
-	{ key: "hasSibling",        label: "Irmão Inscrito",  defaultVisible: false  },
-	{ key: "isCoachChild",      label: "Filho treinador", defaultVisible: false },
+	{ key: "birthDate", label: "Nascimento", defaultVisible: true },
+	{ key: "gender", label: "Género", defaultVisible: false },
+	{ key: "schoolYear", label: "Ano escolar", defaultVisible: true },
+	{ key: "phone", label: "Contacto", defaultVisible: false },
+	{ key: "nif", label: "NIF", defaultVisible: false },
+	{ key: "cc", label: "CC", defaultVisible: false },
+	{ key: "niss", label: "NISS", defaultVisible: false },
+	{ key: "healthNumber", label: "Utente", defaultVisible: false },
+	{ key: "address", label: "Morada", defaultVisible: false },
+	{ key: "zipCode", label: "Código Postal", defaultVisible: false },
+	{ key: "city", label: "Localidade", defaultVisible: false },
+	{ key: "height", label: "Altura", defaultVisible: false },
+	{ key: "weight", label: "Peso", defaultVisible: false },
+	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
+	{ key: "parentName", label: "EE", defaultVisible: true },
+	{ key: "parentEmail", label: "Email", defaultVisible: true },
+	{ key: "selections", label: "Atividades", defaultVisible: true },
+	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
+	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
 ];
 
 export function AdminEnrollments() {
+	const [seasons, setSeasons] = useState<Season[]>([]);
+	const [selectedSeason, setSelectedSeason] = useState<string>("");
 	const [enrollments, setEnrollments] = useState<EnrollmentSubmissionAdmin[]>([]);
 	const [loading, setLoading] = useState(true);
+
+	// CRUD state
+	const [editingEnrollment, setEditingEnrollment] = useState<EnrollmentSubmissionAdmin | null>(
+		null,
+	);
+	const [showCreateForm, setShowCreateForm] = useState(false);
+	const [showCreateSeason, setShowCreateSeason] = useState(false);
+	const [deleteTarget, setDeleteTarget] = useState<EnrollmentSubmissionAdmin | null>(null);
+
+	// Table state
 	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(
 		new Set(ALL_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key)),
 	);
@@ -65,12 +105,44 @@ export function AdminEnrollments() {
 		document.addEventListener("mouseup", onMouseUp);
 	}
 
+	// Load seasons on mount
 	useEffect(() => {
-		fetchAdminEnrollments()
+		fetchSeasons().then((data) => {
+			setSeasons(data);
+			const active = data.find((s) => s.active);
+			if (active) setSelectedSeason(active.name);
+		});
+	}, []);
+
+	// Load enrollments when season changes
+	useEffect(() => {
+		if (!selectedSeason) return;
+		setLoading(true);
+		fetchAdminEnrollments(selectedSeason)
 			.then(setEnrollments)
 			.catch(() => setEnrollments([]))
 			.finally(() => setLoading(false));
-	}, []);
+	}, [selectedSeason]);
+
+	function refreshEnrollments() {
+		if (!selectedSeason) return;
+		fetchAdminEnrollments(selectedSeason).then(setEnrollments);
+	}
+
+	function refreshSeasons() {
+		fetchSeasons().then(setSeasons);
+	}
+
+	async function handleActivate(seasonId: string) {
+		await activateSeason(seasonId);
+		refreshSeasons();
+	}
+
+	async function handleDelete(enrollment: EnrollmentSubmissionAdmin) {
+		await deleteAdminEnrollment(enrollment.id);
+		refreshEnrollments();
+		setDeleteTarget(null);
+	}
 
 	function handleSort(field: SortField) {
 		if (sortField === field) {
@@ -102,15 +174,53 @@ export function AdminEnrollments() {
 
 	const columns = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => visibleCols.has(c.key))];
 
+	// Show form if creating or editing
+	if (showCreateForm || editingEnrollment) {
+		return (
+			<EnrollmentForm
+				season={selectedSeason}
+				enrollment={editingEnrollment}
+				onSave={() => {
+					setShowCreateForm(false);
+					setEditingEnrollment(null);
+					refreshEnrollments();
+				}}
+				onCancel={() => {
+					setShowCreateForm(false);
+					setEditingEnrollment(null);
+				}}
+			/>
+		);
+	}
+
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">Inscrições</h1>
-			<p className="mt-1 text-sm text-text-light">Todas as inscrições submetidas para 2026/2027</p>
+			<div className="flex items-center justify-between">
+				<div>
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">Inscrições</h1>
+					<p className="mt-1 text-sm text-text-light">Gestão de inscrições por época</p>
+				</div>
+				<button
+					type="button"
+					onClick={() => setShowCreateForm(true)}
+					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+				>
+					+ Criar inscrição
+				</button>
+			</div>
+
+			<SeasonSelector
+				seasons={seasons}
+				selected={selectedSeason}
+				onSelect={setSelectedSeason}
+				onActivate={handleActivate}
+				onCreateSeason={() => setShowCreateSeason(true)}
+			/>
 
 			{loading ? (
 				<p className="mt-6 text-sm text-text-light">A carregar...</p>
 			) : enrollments.length === 0 ? (
-				<p className="mt-6 text-sm text-text-light">Nenhuma inscrição encontrada.</p>
+				<p className="mt-6 text-sm text-text-light">Nenhuma inscrição nesta época.</p>
 			) : (
 				<div className="mt-6">
 					{/* Column filter */}
@@ -154,10 +264,17 @@ export function AdminEnrollments() {
 									{columns.map((col) => (
 										<th
 											key={col.key}
-											style={colWidths[col.key] ? { width: colWidths[col.key], minWidth: colWidths[col.key] } : undefined}
+											style={
+												colWidths[col.key]
+													? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+													: undefined
+											}
 											className="relative select-none px-4 py-3 font-medium text-text-light"
 										>
-											<span className="cursor-pointer hover:text-gray-800" onClick={() => handleSort(col.key)}>
+											<span
+												className="cursor-pointer hover:text-gray-800"
+												onClick={() => handleSort(col.key)}
+											>
 												{col.label}
 												{sortField === col.key && (
 													<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
@@ -165,10 +282,15 @@ export function AdminEnrollments() {
 											</span>
 											<span
 												className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-												onMouseDown={(e) => onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)}
+												onMouseDown={(e) =>
+													onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+												}
 											/>
 										</th>
 									))}
+									<th className="relative select-none px-4 py-3 font-medium text-text-light">
+										Ações
+									</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-border">
@@ -179,6 +301,24 @@ export function AdminEnrollments() {
 												{renderCell(e, col.key)}
 											</td>
 										))}
+										<td className="px-4 py-3">
+											<div className="flex gap-2">
+												<button
+													type="button"
+													onClick={() => setEditingEnrollment(e)}
+													className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
+												>
+													Editar
+												</button>
+												<button
+													type="button"
+													onClick={() => setDeleteTarget(e)}
+													className="text-xs font-medium text-primary hover:underline cursor-pointer"
+												>
+													Eliminar
+												</button>
+											</div>
+										</td>
 									</tr>
 								))}
 							</tbody>
@@ -186,55 +326,121 @@ export function AdminEnrollments() {
 					</div>
 				</div>
 			)}
+
+			{showCreateSeason && (
+				<CreateSeasonDialog
+					seasons={seasons}
+					activities={[]}
+					onCreated={() => {
+						setShowCreateSeason(false);
+						refreshSeasons();
+					}}
+					onClose={() => setShowCreateSeason(false)}
+				/>
+			)}
+
+			{deleteTarget && (
+				<EnrollmentDeleteDialog
+					enrollment={deleteTarget}
+					onConfirm={() => handleDelete(deleteTarget)}
+					onCancel={() => setDeleteTarget(null)}
+				/>
+			)}
 		</div>
 	);
 }
 
 function getSortValue(e: EnrollmentSubmissionAdmin, field: SortField): string {
 	switch (field) {
-		case "athleteName":        return e.athlete.name;
-		case "birthDate":          return e.athlete.birthDate;
-		case "gender":             return e.athlete.gender;
-		case "schoolYear":         return e.athlete.schoolYear ?? "";
-		case "phone":              return e.athlete.phone ?? "";
-		case "nif":                return e.athlete.nif ?? "";
-		case "cc":                 return e.athlete.cc ?? "";
-		case "niss":               return e.athlete.niss ?? "";
-		case "healthNumber":       return e.athlete.healthNumber ?? "";
-		case "address":            return e.athlete.address ?? "";
-		case "zipCode":            return e.athlete.zipCode ?? "";
-		case "city":               return e.athlete.city ?? "";
-		case "height":             return String(e.athlete.height ?? "");
-		case "weight":             return String(e.athlete.weight ?? "");
-		case "isCaldinhasStudent": return e.athlete.isCaldinhasStudent ? "1" : "0";
-		case "parentName":         return e.parentName;
-		case "parentEmail":        return e.parentEmail;
-		case "selections":         return e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", ");
-		case "hasSibling":         return e.hasSibling ? "1" : "0";
-		case "isCoachChild":       return e.isCoachChild ? "1" : "0";
-		case "createdAt":          return e.createdAt;
+		case "athleteName":
+			return e.athlete.name;
+		case "birthDate":
+			return e.athlete.birthDate;
+		case "gender":
+			return e.athlete.gender;
+		case "schoolYear":
+			return e.athlete.schoolYear ?? "";
+		case "phone":
+			return e.athlete.phone ?? "";
+		case "nif":
+			return e.athlete.nif ?? "";
+		case "cc":
+			return e.athlete.cc ?? "";
+		case "niss":
+			return e.athlete.niss ?? "";
+		case "healthNumber":
+			return e.athlete.healthNumber ?? "";
+		case "address":
+			return e.athlete.address ?? "";
+		case "zipCode":
+			return e.athlete.zipCode ?? "";
+		case "city":
+			return e.athlete.city ?? "";
+		case "height":
+			return String(e.athlete.height ?? "");
+		case "weight":
+			return String(e.athlete.weight ?? "");
+		case "isCaldinhasStudent":
+			return e.athlete.isCaldinhasStudent ? "1" : "0";
+		case "parentName":
+			return e.parentName;
+		case "parentEmail":
+			return e.parentEmail;
+		case "selections":
+			return e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", ");
+		case "hasSibling":
+			return e.hasSibling ? "1" : "0";
+		case "isCoachChild":
+			return e.isCoachChild ? "1" : "0";
+		case "createdAt":
+			return e.createdAt;
 	}
 }
 
 function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 	switch (field) {
-		case "athleteName":        return <span className="font-medium text-gray-800">{e.athlete.name}</span>;
-		case "birthDate":          return <span className="text-text-light">{e.athlete.birthDate}</span>;
-		case "gender":             return e.athlete.gender === "M" ? "Masculino" : "Feminino";
-		case "schoolYear":         return e.athlete.schoolYear ?? <span className="text-text-light">—</span>;
-		case "phone":              return e.athlete.phone ?? <span className="text-text-light">—</span>;
-		case "nif":                return e.athlete.nif ?? <span className="text-text-light">—</span>;
-		case "cc":                 return e.athlete.cc ?? <span className="text-text-light">—</span>;
-		case "niss":               return e.athlete.niss ?? <span className="text-text-light">—</span>;
-		case "healthNumber":       return e.athlete.healthNumber ?? <span className="text-text-light">—</span>;
-		case "address":            return e.athlete.address ?? <span className="text-text-light">—</span>;
-		case "zipCode":            return e.athlete.zipCode ?? <span className="text-text-light">—</span>;
-		case "city":               return e.athlete.city ?? <span className="text-text-light">—</span>;
-		case "height":             return e.athlete.height ? `${e.athlete.height} cm` : <span className="text-text-light">—</span>;
-		case "weight":             return e.athlete.weight ? `${e.athlete.weight} kg` : <span className="text-text-light">—</span>;
-		case "isCaldinhasStudent": return e.athlete.isCaldinhasStudent ? "Sim" : "Não";
-		case "parentName":         return e.parentName;
-		case "parentEmail":        return <span className="text-text-light">{e.parentEmail}</span>;
+		case "athleteName":
+			return <span className="font-medium text-gray-800">{e.athlete.name}</span>;
+		case "birthDate":
+			return <span className="text-text-light">{e.athlete.birthDate}</span>;
+		case "gender":
+			return e.athlete.gender === "M" ? "Masculino" : "Feminino";
+		case "schoolYear":
+			return e.athlete.schoolYear ?? <span className="text-text-light">—</span>;
+		case "phone":
+			return e.athlete.phone ?? <span className="text-text-light">—</span>;
+		case "nif":
+			return e.athlete.nif ?? <span className="text-text-light">—</span>;
+		case "cc":
+			return e.athlete.cc ?? <span className="text-text-light">—</span>;
+		case "niss":
+			return e.athlete.niss ?? <span className="text-text-light">—</span>;
+		case "healthNumber":
+			return e.athlete.healthNumber ?? <span className="text-text-light">—</span>;
+		case "address":
+			return e.athlete.address ?? <span className="text-text-light">—</span>;
+		case "zipCode":
+			return e.athlete.zipCode ?? <span className="text-text-light">—</span>;
+		case "city":
+			return e.athlete.city ?? <span className="text-text-light">—</span>;
+		case "height":
+			return e.athlete.height ? (
+				`${e.athlete.height} cm`
+			) : (
+				<span className="text-text-light">—</span>
+			);
+		case "weight":
+			return e.athlete.weight ? (
+				`${e.athlete.weight} kg`
+			) : (
+				<span className="text-text-light">—</span>
+			);
+		case "isCaldinhasStudent":
+			return e.athlete.isCaldinhasStudent ? "Sim" : "Não";
+		case "parentName":
+			return e.parentName;
+		case "parentEmail":
+			return <span className="text-text-light">{e.parentEmail}</span>;
 		case "selections":
 			return (
 				<div className="flex flex-wrap gap-1">
@@ -251,8 +457,13 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 					))}
 				</div>
 			);
-		case "hasSibling":   return e.hasSibling ? "Sim" : "Não";
-		case "isCoachChild": return e.isCoachChild ? "Sim" : "Não";
-		case "createdAt":    return <span className="text-text-light">{new Date(e.createdAt).toLocaleDateString("pt-PT")}</span>;
+		case "hasSibling":
+			return e.hasSibling ? "Sim" : "Não";
+		case "isCoachChild":
+			return e.isCoachChild ? "Sim" : "Não";
+		case "createdAt":
+			return (
+				<span className="text-text-light">{new Date(e.createdAt).toLocaleDateString("pt-PT")}</span>
+			);
 	}
 }

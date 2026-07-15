@@ -14,14 +14,17 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateActivityRequest
+import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.CreateLevelRequest
 import pt.adcca.controller.dto.CreateSeasonRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
+import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.LevelResponse
 import pt.adcca.controller.dto.SeasonResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
+import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Location
@@ -249,6 +252,39 @@ class AdminController(
     ): List<EnrollmentSubmissionAdminResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
         return activityService.getEnrollmentsBySeason(targetSeason)
+    }
+
+    @PostMapping("/enrollments")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createEnrollment(
+        @RequestParam(required = false) season: String?,
+        @Valid @RequestBody request: CreateAdminEnrollmentRequest,
+    ): EnrollmentSubmissionAdminResponse {
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return activityService.createAdminEnrollment(
+            season = targetSeason,
+            request = request,
+        )
+    }
+
+    @PutMapping("/enrollments/{id}")
+    fun updateEnrollment(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateAdminEnrollmentRequest,
+    ): EnrollmentSubmissionAdminResponse {
+        return activityService.updateAdminEnrollment(
+            submissionId = id,
+            request = request,
+        )
+    }
+
+    @DeleteMapping("/enrollments/{id}")
+    fun deleteEnrollment(@PathVariable id: UUID): DeleteEnrollmentResponse {
+        activityService.deleteAdminEnrollment(id)
+        return DeleteEnrollmentResponse(
+            deleted = true,
+            message = "Inscrição eliminada com sucesso",
+        )
     }
 
     @PutMapping("/enrollments/{id}/assign")

@@ -246,3 +246,75 @@ export async function createCoach(request: {
 	});
 	return response.json();
 }
+
+// --- Admin Enrollment CRUD ---
+
+export interface CreateAdminEnrollmentRequest {
+	athlete: {
+		name: string;
+		birthDate: string;
+		gender: string;
+		schoolYear?: string;
+		nif?: string;
+		cc?: string;
+		niss?: string;
+		healthNumber?: string;
+		address?: string;
+		zipCode?: string;
+		city?: string;
+		phone?: string;
+		height?: number;
+		weight?: number;
+		isCaldinhasStudent: boolean;
+	};
+	parent: {
+		name: string;
+		email: string;
+		phone: string;
+		nif?: string;
+		cc?: string;
+		relation: string;
+		whatsAppConsent: boolean;
+	};
+	selections: { sport: string; levelGroup: string }[];
+	hasSibling: boolean;
+	isCoachChild: boolean;
+	observations?: string;
+}
+
+export type UpdateAdminEnrollmentRequest = CreateAdminEnrollmentRequest;
+
+export interface DeleteEnrollmentResponse {
+	deleted: boolean;
+	message: string;
+}
+
+export async function createAdminEnrollment(
+	request: CreateAdminEnrollmentRequest,
+	season?: string,
+): Promise<EnrollmentSubmissionAdmin> {
+	const params = season ? `?season=${encodeURIComponent(season)}` : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments${params}`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function updateAdminEnrollment(
+	id: string,
+	request: UpdateAdminEnrollmentRequest,
+): Promise<EnrollmentSubmissionAdmin> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/${id}`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function deleteAdminEnrollment(id: string): Promise<DeleteEnrollmentResponse> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/${id}`, {
+		method: "DELETE",
+	});
+	return response.json();
+}

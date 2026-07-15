@@ -2,19 +2,31 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AdminAthleteRequest
+import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.AthleteAdminResponse
+import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
+import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
+import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.LevelRepository
+import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -28,6 +40,8 @@ class ActivityService(
     private val levelRepository: LevelRepository,
     private val seasonRepository: SeasonRepository,
     private val coachRepository: CoachRepository,
+    private val parentRepository: ParentRepository,
+    private val athleteRepository: AthleteRepository,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -198,6 +212,204 @@ class ActivityService(
 
         enrollment.activity = activity
         enrollmentRepository.save(enrollment)
+    }
+
+    @Transactional
+    fun createAdminEnrollment(
+        season: String,
+        request: CreateAdminEnrollmentRequest,
+    ): EnrollmentSubmissionAdminResponse {
+        val parent = findOrCreateParentForAdmin(request.parent)
+        val athlete = createAthleteForAdmin(
+            request = request.athlete,
+            parent = parent,
+        )
+
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = season,
+            hasSibling = request.hasSibling,
+            isCoachChild = request.isCoachChild,
+            consentCancel = true,
+            consentData = true,
+            consentImage = null,
+            observations = request.observations?.trim()?.ifBlank { null },
+        )
+
+        val enrollments = request.selections.map { sel ->
+            val sport = runCatching { Sport.valueOf(sel.sport) }.getOrElse {
+                throw pt.adcca.error.BadRequestException("Modalidade inválida: ${sel.sport}")
+            }
+            Enrollment(
+                submission = submission,
+                athlete = athlete,
+                sport = sport,
+                levelGroup = sel.levelGroup,
+            )
+        }
+        submission.enrollments.addAll(enrollments)
+
+        val saved = enrollmentSubmissionRepository.save(submission)
+        return mapToAdminResponse(saved)
+    }
+
+    @Transactional
+    fun updateAdminEnrollment(
+        submissionId: UUID,
+        request: UpdateAdminEnrollmentRequest,
+    ): EnrollmentSubmissionAdminResponse {
+        val submission = enrollmentSubmissionRepository.findById(submissionId)
+            .orElseThrow { NotFoundException("Inscrição não encontrada: $submissionId") }
+
+        // Update athlete
+        val athlete = submission.athlete
+        athlete.name = request.athlete.name.trim()
+        athlete.birthDate = request.athlete.birthDate
+        athlete.gender = Gender.valueOf(request.athlete.gender)
+        athlete.schoolYear = request.athlete.schoolYear
+        athlete.nif = request.athlete.nif?.ifBlank { null }
+        athlete.cc = request.athlete.cc?.ifBlank { null }
+        athlete.niss = request.athlete.niss?.ifBlank { null }
+        athlete.healthNumber = request.athlete.healthNumber?.ifBlank { null }
+        athlete.address = request.athlete.address?.trim()?.ifBlank { null }
+        athlete.zipCode = request.athlete.zipCode?.trim()?.ifBlank { null }
+        athlete.city = request.athlete.city?.trim()?.ifBlank { null }
+        athlete.phone = request.athlete.phone?.ifBlank { null }
+        athlete.height = request.athlete.height
+        athlete.weight = request.athlete.weight
+        athlete.isCaldinhasStudent = request.athlete.isCaldinhasStudent
+        athleteRepository.save(athlete)
+
+        // Update parent
+        val parent = submission.parent
+        parent.name = request.parent.name.trim()
+        parent.email = request.parent.email.trim().lowercase()
+        parent.phone = request.parent.phone
+        parent.nif = request.parent.nif?.ifBlank { null }
+        parent.cc = request.parent.cc?.ifBlank { null }
+        parent.relation = ParentRelation.valueOf(request.parent.relation)
+        parent.whatsAppConsent = request.parent.whatsAppConsent
+        parentRepository.save(parent)
+
+        // Update submission fields
+        submission.hasSibling = request.hasSibling
+        submission.isCoachChild = request.isCoachChild
+        submission.observations = request.observations?.trim()?.ifBlank { null }
+
+        // Replace enrollments
+        submission.enrollments.clear()
+        val newEnrollments = request.selections.map { sel ->
+            val sport = runCatching { Sport.valueOf(sel.sport) }.getOrElse {
+                throw pt.adcca.error.BadRequestException("Modalidade inválida: ${sel.sport}")
+            }
+            Enrollment(
+                submission = submission,
+                athlete = athlete,
+                sport = sport,
+                levelGroup = sel.levelGroup,
+            )
+        }
+        submission.enrollments.addAll(newEnrollments)
+
+        val saved = enrollmentSubmissionRepository.save(submission)
+        return mapToAdminResponse(saved)
+    }
+
+    @Transactional
+    fun deleteAdminEnrollment(submissionId: UUID) {
+        val submission = enrollmentSubmissionRepository.findById(submissionId)
+            .orElseThrow { NotFoundException("Inscrição não encontrada: $submissionId") }
+        enrollmentSubmissionRepository.delete(submission)
+    }
+
+    private fun findOrCreateParentForAdmin(request: AdminParentRequest): Parent {
+        val normalizedEmail = request.email.trim().lowercase()
+        val existing = parentRepository.findByEmail(normalizedEmail)
+
+        return if (existing.isPresent) {
+            val parent = existing.get()
+            parent.name = request.name.trim()
+            parent.phone = request.phone
+            parent.nif = request.nif?.ifBlank { null }
+            parent.cc = request.cc?.ifBlank { null }
+            parent.relation = ParentRelation.valueOf(request.relation)
+            parent.whatsAppConsent = request.whatsAppConsent
+            parentRepository.save(parent)
+        } else {
+            val parent = Parent(
+                name = request.name.trim(),
+                email = normalizedEmail,
+                phone = request.phone,
+                nif = request.nif?.ifBlank { null },
+                cc = request.cc?.ifBlank { null },
+                relation = ParentRelation.valueOf(request.relation),
+                whatsAppConsent = request.whatsAppConsent,
+            )
+            parentRepository.save(parent)
+        }
+    }
+
+    private fun createAthleteForAdmin(request: AdminAthleteRequest, parent: Parent): Athlete {
+        val athlete = Athlete(
+            name = request.name.trim(),
+            birthDate = request.birthDate,
+            gender = Gender.valueOf(request.gender),
+            schoolYear = request.schoolYear,
+            nif = request.nif?.ifBlank { null },
+            cc = request.cc?.ifBlank { null },
+            niss = request.niss?.ifBlank { null },
+            healthNumber = request.healthNumber?.ifBlank { null },
+            address = request.address?.trim()?.ifBlank { null },
+            zipCode = request.zipCode?.trim()?.ifBlank { null },
+            city = request.city?.trim()?.ifBlank { null },
+            phone = request.phone?.ifBlank { null },
+            height = request.height,
+            weight = request.weight,
+            isCaldinhasStudent = request.isCaldinhasStudent,
+            parent = parent,
+        )
+        return athleteRepository.save(athlete)
+    }
+
+    private fun mapToAdminResponse(submission: EnrollmentSubmission): EnrollmentSubmissionAdminResponse {
+        val athlete = submission.athlete
+        return EnrollmentSubmissionAdminResponse(
+            id = submission.id.toString(),
+            athlete = AthleteAdminResponse(
+                id = athlete.id.toString(),
+                name = athlete.name,
+                birthDate = athlete.birthDate.toString(),
+                gender = athlete.gender.name,
+                schoolYear = athlete.schoolYear,
+                phone = athlete.phone,
+                nif = athlete.nif,
+                cc = athlete.cc,
+                niss = athlete.niss,
+                healthNumber = athlete.healthNumber,
+                address = athlete.address,
+                zipCode = athlete.zipCode,
+                city = athlete.city,
+                height = athlete.height,
+                weight = athlete.weight,
+                isCaldinhasStudent = athlete.isCaldinhasStudent,
+            ),
+            parentName = submission.parent.name,
+            parentEmail = submission.parent.email,
+            season = submission.season,
+            selections = submission.enrollments.map { enrollment ->
+                EnrollmentSelectionAdmin(
+                    enrollmentId = enrollment.id.toString(),
+                    sport = enrollment.sport.displayName,
+                    sportKey = enrollment.sport.name,
+                    levelGroup = enrollment.levelGroup,
+                    assignedActivityCode = enrollment.activity?.code,
+                )
+            },
+            hasSibling = submission.hasSibling,
+            isCoachChild = submission.isCoachChild,
+            createdAt = submission.createdAt.toString(),
+        )
     }
 
     fun generateActivityCode(sport: Sport, program: Program, season: String): String {

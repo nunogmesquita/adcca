@@ -340,6 +340,95 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/EnrollmentSubmissionAdminResponse"
+    post:
+      summary: Create an enrollment (admin)
+      tags: [Admin - Enrollments]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Season name. Defaults to active season.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdminEnrollmentRequest"
+      responses:
+        "201":
+          description: Enrollment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentSubmissionAdminResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /api/v1/admin/enrollments/{id}:
+    put:
+      summary: Update an enrollment (admin)
+      tags: [Admin - Enrollments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAdminEnrollmentRequest"
+      responses:
+        "200":
+          description: Enrollment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentSubmissionAdminResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Enrollment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    delete:
+      summary: Delete an enrollment (admin)
+      tags: [Admin - Enrollments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Enrollment deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteEnrollmentResponse"
+        "404":
+          description: Enrollment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
 
   /api/v1/admin/enrollments/{id}/assign:
     put:
@@ -625,8 +714,8 @@ components:
         id:
           type: string
           format: uuid
-        athleteName:
-          type: string
+        athlete:
+          $ref: "#/components/schemas/AthleteAdminResponse"
         parentName:
           type: string
         parentEmail:
@@ -644,6 +733,44 @@ components:
         createdAt:
           type: string
           format: date-time
+
+    AthleteAdminResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        niss:
+          type: [string, "null"]
+        healthNumber:
+          type: [string, "null"]
+        address:
+          type: [string, "null"]
+        zipCode:
+          type: [string, "null"]
+        city:
+          type: [string, "null"]
+        height:
+          type: [integer, "null"]
+        weight:
+          type: [integer, "null"]
+        isCaldinhasStudent:
+          type: boolean
 
     EnrollmentSelectionAdmin:
       type: object
@@ -918,6 +1045,139 @@ components:
         sport:
           type: string
         levelGroup:
+          type: string
+
+    CreateAdminEnrollmentRequest:
+      type: object
+      required: [athlete, parent, selections, hasSibling, isCoachChild]
+      properties:
+        athlete:
+          $ref: "#/components/schemas/AdminAthleteRequest"
+        parent:
+          $ref: "#/components/schemas/AdminParentRequest"
+        selections:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/AdminEnrollmentSelectionRequest"
+        hasSibling:
+          type: boolean
+        isCoachChild:
+          type: boolean
+        observations:
+          type: [string, "null"]
+          maxLength: 2000
+
+    UpdateAdminEnrollmentRequest:
+      type: object
+      required: [athlete, parent, selections, hasSibling, isCoachChild]
+      properties:
+        athlete:
+          $ref: "#/components/schemas/AdminAthleteRequest"
+        parent:
+          $ref: "#/components/schemas/AdminParentRequest"
+        selections:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/AdminEnrollmentSelectionRequest"
+        hasSibling:
+          type: boolean
+        isCoachChild:
+          type: boolean
+        observations:
+          type: [string, "null"]
+          maxLength: 2000
+
+    AdminAthleteRequest:
+      type: object
+      required: [name, birthDate, gender]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+          maxLength: 50
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        niss:
+          type: [string, "null"]
+          maxLength: 11
+        healthNumber:
+          type: [string, "null"]
+          maxLength: 9
+        address:
+          type: [string, "null"]
+          maxLength: 255
+        zipCode:
+          type: [string, "null"]
+          maxLength: 10
+        city:
+          type: [string, "null"]
+          maxLength: 100
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+        height:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        weight:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        isCaldinhasStudent:
+          type: boolean
+          default: false
+
+    AdminParentRequest:
+      type: object
+      required: [name, email, phone, relation]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+          default: false
+
+    AdminEnrollmentSelectionRequest:
+      type: object
+      required: [sport, levelGroup]
+      properties:
+        sport:
+          $ref: "#/components/schemas/Sport"
+        levelGroup:
+          type: string
+
+    DeleteEnrollmentResponse:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        message:
           type: string
 
     # ─── Error ───────────────────────────────────────────────────────────
