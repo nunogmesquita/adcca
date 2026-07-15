@@ -1,35 +1,197 @@
 import { useEffect, useState } from "react";
-import { fetchAdminEnrollments } from "../../api/admin";
+import { Link } from "react-router-dom";
+import {
+	type AdminActivity,
+	type EnrollmentSubmissionAdmin,
+	fetchAdminActivities,
+	fetchAdminEnrollments,
+} from "../../api/admin";
+
+interface DashboardStats {
+	totalEnrollments: number;
+	totalAthletes: number;
+	totalActivities: number;
+	activitiesWithoutCoach: number;
+	sportBreakdown: { sport: string; count: number }[];
+	genderBreakdown: { male: number; female: number };
+	recentEnrollments: number;
+}
+
+function computeStats(
+	enrollments: EnrollmentSubmissionAdmin[],
+	activities: AdminActivity[],
+): DashboardStats {
+	// Total individual enrollments (one per sport selection)
+	let totalEnrollments = 0;
+	for (const enrollment of enrollments) {
+		totalEnrollments += enrollment.selections.length;
+	}
+
+	const uniqueAthletes = new Set(enrollments.map((e) => e.athlete.id));
+
+	// Sport breakdown from selections
+	const sportCounts: Record<string, number> = {};
+	for (const enrollment of enrollments) {
+		for (const sel of enrollment.selections) {
+			sportCounts[sel.sport] = (sportCounts[sel.sport] ?? 0) + 1;
+		}
+	}
+	const sportBreakdown = Object.entries(sportCounts)
+		.map(([sport, count]) => ({ sport, count }))
+		.sort((a, b) => b.count - a.count);
+
+	// Gender breakdown
+	const male = enrollments.filter((e) => e.athlete.gender === "M").length;
+	const female = enrollments.filter((e) => e.athlete.gender === "F").length;
+
+	// Recent enrollments (last 7 days) — count individual selections
+	const sevenDaysAgo = new Date();
+	sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+	let recentEnrollments = 0;
+	for (const e of enrollments) {
+		if (new Date(e.createdAt) >= sevenDaysAgo) {
+			recentEnrollments += e.selections.length;
+		}
+	}
+
+	// Activities without coach
+	const activitiesWithoutCoach = activities.filter((a) => !a.coach).length;
+
+	return {
+		totalEnrollments,
+		totalAthletes: uniqueAthletes.size,
+		totalActivities: activities.length,
+		activitiesWithoutCoach,
+		sportBreakdown,
+		genderBreakdown: { male, female },
+		recentEnrollments,
+	};
+}
 
 export function AdminDashboard() {
-	const [enrollmentCount, setEnrollmentCount] = useState<number | null>(null);
+	const [stats, setStats] = useState<DashboardStats | null>(null);
+	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
-		fetchAdminEnrollments()
-			.then((data) => setEnrollmentCount(data.length))
-			.catch(() => setEnrollmentCount(0));
+		Promise.all([fetchAdminEnrollments(), fetchAdminActivities()])
+			.then(([enrollments, activities]) => {
+				setStats(computeStats(enrollments, activities));
+			})
+			.catch(() => setStats(null))
+			.finally(() => setLoading(false));
 	}, []);
+
+	if (loading) {
+		return (
+			<div>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">Dashboard</h1>
+				<p className="mt-4 text-sm text-text-light">A carregar...</p>
+			</div>
+		);
+	}
+
+	if (!stats) {
+		return (
+			<div>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">Dashboard</h1>
+				<p className="mt-4 text-sm text-text-light">Erro ao carregar dados.</p>
+			</div>
+		);
+	}
 
 	return (
 		<div>
 			<h1 className="font-heading text-2xl font-semibold text-gray-800">Dashboard</h1>
-			<p className="mt-1 text-sm text-text-light">Visão geral da época 2026/2027</p>
+			<p className="mt-1 text-sm text-text-light">Visão geral da época ativa</p>
 
-			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+			{/* Primary stats */}
+			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				<StatCard
 					label="Inscrições"
-					value={enrollmentCount !== null ? String(enrollmentCount) : "..."}
+					value={String(stats.totalEnrollments)}
+					to="/admin/inscricoes"
+				/>
+				<StatCard label="Atletas" value={String(stats.totalAthletes)} to="/admin/inscricoes" />
+				<StatCard label="Atividades" value={String(stats.totalActivities)} to="/admin/atividades" />
+				<StatCard
+					label="Últimos 7 dias"
+					value={String(stats.recentEnrollments)}
+					subtitle="novas inscrições"
+					to="/admin/inscricoes"
 				/>
 			</div>
+
+			{/* Secondary stats */}
+			<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<StatCard
+					label="Sem treinador"
+					value={String(stats.activitiesWithoutCoach)}
+					subtitle="atividades"
+					to="/admin/atividades"
+					variant={stats.activitiesWithoutCoach > 0 ? "warning" : "default"}
+				/>
+				<StatCard
+					label="Rapazes"
+					value={String(stats.genderBreakdown.male)}
+					to="/admin/inscricoes"
+				/>
+				<StatCard
+					label="Raparigas"
+					value={String(stats.genderBreakdown.female)}
+					to="/admin/inscricoes"
+				/>
+			</div>
+
+			{/* Sport breakdown */}
+			{stats.sportBreakdown.length > 0 && (
+				<div className="mt-6">
+					<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
+						Inscrições por modalidade
+					</h2>
+					<div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						{stats.sportBreakdown.map(({ sport, count }) => (
+							<Link
+								key={sport}
+								to="/admin/inscricoes"
+								className="flex items-center justify-between rounded-lg border border-border bg-white px-4 py-3 transition hover:border-primary/50 hover:shadow-sm"
+							>
+								<span className="text-sm font-medium text-gray-800">{sport}</span>
+								<span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-bold text-primary">
+									{count}
+								</span>
+							</Link>
+						))}
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({
+	label,
+	value,
+	subtitle,
+	to,
+	variant = "default",
+}: {
+	label: string;
+	value: string;
+	subtitle?: string;
+	to: string;
+	variant?: "default" | "warning";
+}) {
+	const borderClass =
+		variant === "warning" ? "border-amber-300 bg-amber-50" : "border-border bg-white";
+
 	return (
-		<div className="rounded-xl border border-border bg-white p-5">
+		<Link
+			to={to}
+			className={`block rounded-xl border p-5 transition hover:shadow-sm hover:border-primary/50 ${borderClass}`}
+		>
 			<p className="text-xs font-medium uppercase tracking-wider text-text-light">{label}</p>
 			<p className="mt-1 text-3xl font-bold text-gray-800">{value}</p>
-		</div>
+			{subtitle && <p className="mt-0.5 text-xs text-text-light">{subtitle}</p>}
+		</Link>
 	);
 }
