@@ -100,7 +100,7 @@ export function AdminActivities() {
 				<button
 					type="button"
 					onClick={() => setShowCreateForm(true)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark"
+					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
 				>
 					+ Criar atividade
 				</button>

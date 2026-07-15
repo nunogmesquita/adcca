@@ -127,14 +127,14 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 										<button
 											type="button"
 											onClick={() => onEdit(a)}
-											className="text-xs font-medium text-green-800 hover:underline"
+											className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
 										>
 											Editar
 										</button>
 										<button
 											type="button"
 											onClick={() => onDelete(a)}
-											className="text-xs font-medium text-primary hover:underline"
+											className="text-xs font-medium text-primary hover:underline cursor-pointer"
 										>
 											Eliminar
 										</button>

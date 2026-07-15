@@ -55,7 +55,7 @@ export function SeasonSelector({
 			<button
 				type="button"
 				onClick={onCreateSeason}
-				className="rounded border border-border px-2 py-1 text-xs font-medium text-text hover:bg-bg-light"
+				className="rounded border border-border px-2 py-1 text-xs font-medium text-text hover:bg-bg-light cursor-pointer"
 			>
 				+ Nova época
 			</button>

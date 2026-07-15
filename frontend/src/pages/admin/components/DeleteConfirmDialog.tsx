@@ -29,14 +29,14 @@ export function DeleteConfirmDialog({
 							<button
 								type="button"
 								onClick={onCancel}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light"
+								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
 							>
 								Cancelar
 							</button>
 							<button
 								type="button"
 								onClick={onForceConfirm}
-								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 cursor-pointer"
 							>
 								Eliminar mesmo assim
 							</button>
@@ -55,14 +55,14 @@ export function DeleteConfirmDialog({
 							<button
 								type="button"
 								onClick={onCancel}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light"
+								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
 							>
 								Cancelar
 							</button>
 							<button
 								type="button"
 								onClick={onConfirm}
-								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 cursor-pointer"
 							>
 								Eliminar
 							</button>

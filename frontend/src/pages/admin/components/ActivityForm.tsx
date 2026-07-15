@@ -258,7 +258,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">
+			<h1 className="font-heading text-2xl font-semibold text-gray-800 cursor-pointer">
 				{isEdit ? "Editar atividade" : "Criar atividade"}
 			</h1>
 			<p className="mt-1 text-sm text-text-light">Época: {season}</p>
@@ -311,7 +311,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 							<button
 								type="button"
 								onClick={() => setShowCreateLevel(true)}
-								className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light"
+								className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
 								title="Criar escalão"
 							>
 								+
@@ -337,14 +337,14 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 									<button
 										type="button"
 										onClick={handleCreateLevel}
-										className="rounded bg-primary px-2 py-1 text-xs text-white"
+										className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
 									>
 										Criar
 									</button>
 									<button
 										type="button"
 										onClick={() => setShowCreateLevel(false)}
-										className="text-xs text-text-light"
+										className="text-xs text-text-light cursor-pointer"
 									>
 										Cancelar
 									</button>
@@ -431,7 +431,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 						<button
 							type="button"
 							onClick={() => setShowCreateCoach(true)}
-							className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light"
+							className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
 							title="Criar treinador"
 						>
 							+
@@ -450,14 +450,14 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 								<button
 									type="button"
 									onClick={handleCreateCoach}
-									className="rounded bg-primary px-2 py-1 text-xs text-white"
+									className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
 								>
 									Criar
 								</button>
 								<button
 									type="button"
 									onClick={() => setShowCreateCoach(false)}
-									className="text-xs text-text-light"
+									className="text-xs text-text-light cursor-pointer"
 								>
 									Cancelar
 								</button>
@@ -473,7 +473,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 						<button
 							type="button"
 							onClick={addScheduleSlot}
-							className="text-xs font-medium text-primary hover:underline"
+							className="text-xs font-medium text-primary hover:underline cursor-pointer"
 						>
 							+ Adicionar
 						</button>
@@ -512,9 +512,9 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 									<button
 										type="button"
 										onClick={() => removeScheduleSlot(i)}
-										className="text-xs text-red-500 hover:underline"
+										className="cursor-pointer"
 									>
-										×
+										🗑️
 									</button>
 								)}
 							</div>
@@ -525,7 +525,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 				{/* Birth years (numbers + comma only) */}
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="birthYears">
-						Anos de nascimento
+						Anos de nascimento (separados por vírgulas)
 					</label>
 					<input
 						id="birthYears"
@@ -547,7 +547,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 								key={sy}
 								type="button"
 								onClick={() => toggleSchoolYear(sy)}
-								className={`rounded px-2 py-1 text-xs font-medium transition ${
+								className={`cursor-pointer rounded px-2 py-1 text-xs font-medium transition ${
 									selectedSchoolYears.has(sy)
 										? "bg-primary text-white"
 										: "bg-bg-light text-text-light hover:bg-border"
@@ -598,7 +598,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 					<button
 						type="submit"
 						disabled={loading}
-						className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+						className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
 					>
 						{loading ? "A guardar..." : isEdit ? "Guardar alterações" : "Criar atividade"}
 					</button>
@@ -606,7 +606,7 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 						type="button"
 						onClick={onCancel}
 						disabled={loading}
-						className="rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-text hover:bg-bg-light"
+						className="rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-text hover:bg-border cursor-pointer"
 					>
 						Cancelar
 					</button>

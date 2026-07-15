@@ -6,7 +6,7 @@ type SortDir = "asc" | "desc";
 
 const ALL_COLUMNS: { key: SortField; label: string }[] = [
 	{ key: "athleteName", label: "Atleta" },
-	{ key: "parentName", label: "Encarregado" },
+	{ key: "parentName", label: "Encarregado de Educação" },
 	{ key: "parentEmail", label: "Email" },
 	{ key: "selections", label: "Atividades" },
 	{ key: "hasSibling", label: "Irmão" },

@@ -148,7 +148,7 @@ export function CreateSeasonDialog({
 						type="button"
 						onClick={onClose}
 						disabled={loading}
-						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light"
+						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
 					>
 						Cancelar
 					</button>
