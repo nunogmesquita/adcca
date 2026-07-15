@@ -119,7 +119,7 @@ data class DeleteActivityResponse(
 
 data class EnrollmentSubmissionAdminResponse(
     val id: String,
-    val athleteName: String,
+    val athlete: AthleteAdminResponse,
     val parentName: String,
     val parentEmail: String,
     val season: String,
@@ -127,6 +127,25 @@ data class EnrollmentSubmissionAdminResponse(
     val hasSibling: Boolean,
     val isCoachChild: Boolean,
     val createdAt: String,
+)
+
+data class AthleteAdminResponse(
+    val id: String,
+    val name: String,
+    val birthDate: String,
+    val gender: String,
+    val schoolYear: String?,
+    val phone: String?,
+    val nif: String?,
+    val cc: String?,
+    val niss: String?,
+    val healthNumber: String?,
+    val address: String?,
+    val zipCode: String?,
+    val city: String?,
+    val height: Int?,
+    val weight: Int?,
+    val isCaldinhasStudent: Boolean,
 )
 
 data class EnrollmentSelectionAdmin(

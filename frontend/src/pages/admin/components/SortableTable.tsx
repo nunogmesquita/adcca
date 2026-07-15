@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { AdminActivity } from "../../../api/admin";
 
 type SortField = "code" | "sport" | "level" | "coach" | "price" | "programKey" | "location" | "schedule";
@@ -28,6 +28,27 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 	const [sortField, setSortField] = useState<SortField>("code");
 	const [sortDir, setSortDir] = useState<SortDir>("asc");
 	const [showColFilter, setShowColFilter] = useState(false);
+	const [colWidths, setColWidths] = useState<Record<string, number>>({});
+	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+
+	function onResizeStart(e: React.MouseEvent, key: string, thEl: HTMLElement) {
+		e.preventDefault();
+		e.stopPropagation();
+		resizingRef.current = { key, startX: e.clientX, startWidth: thEl.offsetWidth };
+		function onMouseMove(ev: MouseEvent) {
+			const resizing = resizingRef.current;
+			if (!resizing) return;
+			const newWidth = Math.max(60, resizing.startWidth + ev.clientX - resizing.startX);
+			setColWidths((prev) => ({ ...prev, [resizing.key]: newWidth }));
+		}
+		function onMouseUp() {
+			resizingRef.current = null;
+			document.removeEventListener("mousemove", onMouseMove);
+			document.removeEventListener("mouseup", onMouseUp);
+		}
+		document.addEventListener("mousemove", onMouseMove);
+		document.addEventListener("mouseup", onMouseUp);
+	}
 
 	function handleSort(field: SortField) {
 		if (sortField === field) {
@@ -96,22 +117,28 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 			</div>
 
 			<div className="overflow-x-auto rounded-xl border border-border bg-white">
-				<table className="w-full text-left text-sm">
+				<table className="w-full table-fixed text-left text-sm">
 					<thead className="border-b border-border bg-bg-light">
 						<tr>
 							{columns.map((col) => (
 								<th
 									key={col.key}
-									className="px-4 py-3 font-medium text-text-light cursor-pointer select-none hover:text-gray-800"
-									onClick={() => handleSort(col.key)}
+									style={colWidths[col.key] ? { width: colWidths[col.key], minWidth: colWidths[col.key] } : undefined}
+									className="relative select-none px-4 py-3 font-medium text-text-light"
 								>
-									{col.label}
-									{sortField === col.key && (
-										<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-									)}
+									<span className="cursor-pointer hover:text-gray-800" onClick={() => handleSort(col.key)}>
+										{col.label}
+										{sortField === col.key && (
+											<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+										)}
+									</span>
+									<span
+										className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
+										onMouseDown={(e) => onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)}
+									/>
 								</th>
 							))}
-							<th className="px-4 py-3 font-medium text-text-light">Ações</th>
+							<th className="relative select-none px-4 py-3 font-medium text-text-light">Ações</th>
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-border">

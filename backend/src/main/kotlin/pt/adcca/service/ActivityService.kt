@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AthleteAdminResponse
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.error.NotFoundException
@@ -148,9 +149,27 @@ class ActivityService(
     @Transactional(readOnly = true)
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {
         return enrollmentSubmissionRepository.findBySeason(season).map { submission ->
+            val athlete = submission.athlete
             EnrollmentSubmissionAdminResponse(
                 id = submission.id.toString(),
-                athleteName = submission.athlete.name,
+                athlete = AthleteAdminResponse(
+                    id = athlete.id.toString(),
+                    name = athlete.name,
+                    birthDate = athlete.birthDate.toString(),
+                    gender = athlete.gender.name,
+                    schoolYear = athlete.schoolYear,
+                    phone = athlete.phone,
+                    nif = athlete.nif,
+                    cc = athlete.cc,
+                    niss = athlete.niss,
+                    healthNumber = athlete.healthNumber,
+                    address = athlete.address,
+                    zipCode = athlete.zipCode,
+                    city = athlete.city,
+                    height = athlete.height,
+                    weight = athlete.weight,
+                    isCaldinhasStudent = athlete.isCaldinhasStudent,
+                ),
                 parentName = submission.parent.name,
                 parentEmail = submission.parent.email,
                 season = submission.season,

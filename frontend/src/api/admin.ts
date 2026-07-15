@@ -73,9 +73,28 @@ export interface EnrollmentSelectionAdmin {
 	assignedActivityCode: string | null;
 }
 
+export interface AthleteAdmin {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	phone: string | null;
+	nif: string | null;
+	cc: string | null;
+	niss: string | null;
+	healthNumber: string | null;
+	address: string | null;
+	zipCode: string | null;
+	city: string | null;
+	height: number | null;
+	weight: number | null;
+	isCaldinhasStudent: boolean;
+}
+
 export interface EnrollmentSubmissionAdmin {
 	id: string;
-	athleteName: string;
+	athlete: AthleteAdmin;
 	parentName: string;
 	parentEmail: string;
 	season: string;

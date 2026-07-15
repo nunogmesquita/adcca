@@ -1,29 +1,69 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type EnrollmentSubmissionAdmin, fetchAdminEnrollments } from "../../api/admin";
 
-type SortField = "athleteName" | "parentName" | "parentEmail" | "selections" | "hasSibling" | "createdAt";
+type SortField =
+	| "athleteName" | "birthDate" | "gender" | "schoolYear" | "phone"
+	| "nif" | "cc" | "niss" | "healthNumber" | "address" | "zipCode" | "city"
+	| "height" | "weight" | "isCaldinhasStudent"
+	| "parentName" | "parentEmail" | "selections" | "hasSibling" | "isCoachChild" | "createdAt";
 type SortDir = "asc" | "desc";
 
 const PINNED_COLUMNS: { key: SortField; label: string }[] = [
 	{ key: "athleteName", label: "Atleta" },
 ];
 
-const ALL_COLUMNS: { key: SortField; label: string }[] = [
-	{ key: "parentName", label: "Encarregado de Educação" },
-	{ key: "parentEmail", label: "Email" },
-	{ key: "selections", label: "Atividades" },
-	{ key: "hasSibling", label: "Irmão" },
-	{ key: "createdAt", label: "Data" },
+const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] = [
+	{ key: "birthDate",         label: "Nascimento",      defaultVisible: true },
+	{ key: "gender",            label: "Género",          defaultVisible: false },
+	{ key: "schoolYear",        label: "Ano escolar",     defaultVisible: true  },
+	{ key: "phone",             label: "Contacto",        defaultVisible: false },
+	{ key: "nif",               label: "NIF",             defaultVisible: false },
+	{ key: "cc",                label: "CC",              defaultVisible: false },
+	{ key: "niss",              label: "NISS",            defaultVisible: false },
+	{ key: "healthNumber",      label: "Utente",          defaultVisible: false },
+	{ key: "address",           label: "Morada",          defaultVisible: false },
+	{ key: "zipCode",           label: "Código Postal",   defaultVisible: false },
+	{ key: "city",              label: "Localidade",      defaultVisible: false },
+	{ key: "height",            label: "Altura",          defaultVisible: false },
+	{ key: "weight",            label: "Peso",            defaultVisible: false },
+	{ key: "isCaldinhasStudent",label: "Aluno CC",        defaultVisible: false },
+	{ key: "parentName",        label: "EE",              defaultVisible: true  },
+	{ key: "parentEmail",       label: "Email",           defaultVisible: true  },
+	{ key: "selections",        label: "Atividades",      defaultVisible: true  },
+	{ key: "hasSibling",        label: "Irmão Inscrito",  defaultVisible: false  },
+	{ key: "isCoachChild",      label: "Filho treinador", defaultVisible: false },
 ];
 
 export function AdminEnrollments() {
 	const [enrollments, setEnrollments] = useState<EnrollmentSubmissionAdmin[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(new Set(ALL_COLUMNS.map((c) => c.key)));
-
+	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(
+		new Set(ALL_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key)),
+	);
 	const [sortField, setSortField] = useState<SortField>("createdAt");
 	const [sortDir, setSortDir] = useState<SortDir>("desc");
 	const [showColFilter, setShowColFilter] = useState(false);
+	const [colWidths, setColWidths] = useState<Record<string, number>>({});
+	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+
+	function onResizeStart(e: React.MouseEvent, key: string, thEl: HTMLElement) {
+		e.preventDefault();
+		e.stopPropagation();
+		resizingRef.current = { key, startX: e.clientX, startWidth: thEl.offsetWidth };
+		function onMouseMove(ev: MouseEvent) {
+			const resizing = resizingRef.current;
+			if (!resizing) return;
+			const newWidth = Math.max(60, resizing.startWidth + ev.clientX - resizing.startX);
+			setColWidths((prev) => ({ ...prev, [resizing.key]: newWidth }));
+		}
+		function onMouseUp() {
+			resizingRef.current = null;
+			document.removeEventListener("mousemove", onMouseMove);
+			document.removeEventListener("mouseup", onMouseUp);
+		}
+		document.addEventListener("mousemove", onMouseMove);
+		document.addEventListener("mouseup", onMouseUp);
+	}
 
 	useEffect(() => {
 		fetchAdminEnrollments()
@@ -108,19 +148,25 @@ export function AdminEnrollments() {
 					</div>
 
 					<div className="overflow-x-auto rounded-xl border border-border bg-white">
-						<table className="w-full text-left text-sm">
+						<table className="w-full table-fixed text-left text-sm">
 							<thead className="border-b border-border bg-bg-light">
 								<tr>
 									{columns.map((col) => (
 										<th
 											key={col.key}
-											className="cursor-pointer select-none px-4 py-3 font-medium text-text-light hover:text-gray-800"
-											onClick={() => handleSort(col.key)}
+											style={colWidths[col.key] ? { width: colWidths[col.key], minWidth: colWidths[col.key] } : undefined}
+											className="relative select-none px-4 py-3 font-medium text-text-light"
 										>
-											{col.label}
-											{sortField === col.key && (
-												<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-											)}
+											<span className="cursor-pointer hover:text-gray-800" onClick={() => handleSort(col.key)}>
+												{col.label}
+												{sortField === col.key && (
+													<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+												)}
+											</span>
+											<span
+												className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
+												onMouseDown={(e) => onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)}
+											/>
 										</th>
 									))}
 								</tr>
@@ -146,23 +192,49 @@ export function AdminEnrollments() {
 
 function getSortValue(e: EnrollmentSubmissionAdmin, field: SortField): string {
 	switch (field) {
-		case "athleteName": return e.athleteName;
-		case "parentName": return e.parentName;
-		case "parentEmail": return e.parentEmail;
-		case "selections": return e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", ");
-		case "hasSibling": return e.hasSibling ? "1" : "0";
-		case "createdAt": return e.createdAt;
+		case "athleteName":        return e.athlete.name;
+		case "birthDate":          return e.athlete.birthDate;
+		case "gender":             return e.athlete.gender;
+		case "schoolYear":         return e.athlete.schoolYear ?? "";
+		case "phone":              return e.athlete.phone ?? "";
+		case "nif":                return e.athlete.nif ?? "";
+		case "cc":                 return e.athlete.cc ?? "";
+		case "niss":               return e.athlete.niss ?? "";
+		case "healthNumber":       return e.athlete.healthNumber ?? "";
+		case "address":            return e.athlete.address ?? "";
+		case "zipCode":            return e.athlete.zipCode ?? "";
+		case "city":               return e.athlete.city ?? "";
+		case "height":             return String(e.athlete.height ?? "");
+		case "weight":             return String(e.athlete.weight ?? "");
+		case "isCaldinhasStudent": return e.athlete.isCaldinhasStudent ? "1" : "0";
+		case "parentName":         return e.parentName;
+		case "parentEmail":        return e.parentEmail;
+		case "selections":         return e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", ");
+		case "hasSibling":         return e.hasSibling ? "1" : "0";
+		case "isCoachChild":       return e.isCoachChild ? "1" : "0";
+		case "createdAt":          return e.createdAt;
 	}
 }
 
 function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 	switch (field) {
-		case "athleteName":
-			return <span className="font-medium text-gray-800">{e.athleteName}</span>;
-		case "parentName":
-			return e.parentName;
-		case "parentEmail":
-			return <span className="text-text-light">{e.parentEmail}</span>;
+		case "athleteName":        return <span className="font-medium text-gray-800">{e.athlete.name}</span>;
+		case "birthDate":          return <span className="text-text-light">{e.athlete.birthDate}</span>;
+		case "gender":             return e.athlete.gender === "M" ? "Masculino" : "Feminino";
+		case "schoolYear":         return e.athlete.schoolYear ?? <span className="text-text-light">—</span>;
+		case "phone":              return e.athlete.phone ?? <span className="text-text-light">—</span>;
+		case "nif":                return e.athlete.nif ?? <span className="text-text-light">—</span>;
+		case "cc":                 return e.athlete.cc ?? <span className="text-text-light">—</span>;
+		case "niss":               return e.athlete.niss ?? <span className="text-text-light">—</span>;
+		case "healthNumber":       return e.athlete.healthNumber ?? <span className="text-text-light">—</span>;
+		case "address":            return e.athlete.address ?? <span className="text-text-light">—</span>;
+		case "zipCode":            return e.athlete.zipCode ?? <span className="text-text-light">—</span>;
+		case "city":               return e.athlete.city ?? <span className="text-text-light">—</span>;
+		case "height":             return e.athlete.height ? `${e.athlete.height} cm` : <span className="text-text-light">—</span>;
+		case "weight":             return e.athlete.weight ? `${e.athlete.weight} kg` : <span className="text-text-light">—</span>;
+		case "isCaldinhasStudent": return e.athlete.isCaldinhasStudent ? "Sim" : "Não";
+		case "parentName":         return e.parentName;
+		case "parentEmail":        return <span className="text-text-light">{e.parentEmail}</span>;
 		case "selections":
 			return (
 				<div className="flex flex-wrap gap-1">
@@ -179,13 +251,8 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 					))}
 				</div>
 			);
-		case "hasSibling":
-			return e.hasSibling ? "Sim" : "Não";
-		case "createdAt":
-			return (
-				<span className="text-text-light">
-					{new Date(e.createdAt).toLocaleDateString("pt-PT")}
-				</span>
-			);
+		case "hasSibling":   return e.hasSibling ? "Sim" : "Não";
+		case "isCoachChild": return e.isCoachChild ? "Sim" : "Não";
+		case "createdAt":    return <span className="text-text-light">{new Date(e.createdAt).toLocaleDateString("pt-PT")}</span>;
 	}
 }
