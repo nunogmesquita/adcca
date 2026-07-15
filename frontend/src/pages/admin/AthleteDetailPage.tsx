@@ -7,6 +7,7 @@ import {
 	updateAthlete,
 } from "../../api/admin";
 import { formatSchoolYear } from "../../utils/schoolYear";
+import { validateNif } from "../enrollment/enrollment.utils";
 
 function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 	return {
@@ -61,8 +62,28 @@ export function AthleteDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
+	function hasValidationErrors(): boolean {
+		if (!form) return true;
+		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
+		if (form.nif && !validateNif(form.nif)) return true;
+		if (form.niss && !/^\d{11}$/.test(form.niss)) return true;
+		if (form.healthNumber && !/^\d{9}$/.test(form.healthNumber)) return true;
+		if (
+			form.parent.email &&
+			!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.parent.email)
+		)
+			return true;
+		if (form.parent.phone && !/^9\d{8}$/.test(form.parent.phone)) return true;
+		if (form.parent.nif && !validateNif(form.parent.nif)) return true;
+		return false;
+	}
+
 	async function handleSave() {
 		if (!id || !form) return;
+		if (hasValidationErrors()) {
+			setError("Existem campos com erros de validação.");
+			return;
+		}
 		setSaving(true);
 		setError(null);
 		try {
@@ -228,30 +249,43 @@ export function AthleteDetailPage() {
 						value={form.phone ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, phone: v || null })}
+						maxLength={9}
+						validate={(v) => /^9\d{8}$/.test(v)}
+						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 					/>
 					<Field
 						label="NIF"
 						value={form.nif ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, nif: v || null })}
+						maxLength={9}
+						validate={validateNif}
+						errorMessage="NIF inválido"
 					/>
 					<Field
 						label="CC"
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, cc: v || null })}
+						maxLength={12}
 					/>
 					<Field
 						label="NISS"
 						value={form.niss ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, niss: v || null })}
+						maxLength={11}
+						validate={(v) => /^\d{11}$/.test(v)}
+						errorMessage="NISS inválido (11 dígitos)"
 					/>
 					<Field
 						label="N.º Utente"
 						value={form.healthNumber ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, healthNumber: v || null })}
+						maxLength={9}
+						validate={(v) => /^\d{9}$/.test(v)}
+						errorMessage="N.º Utente inválido (9 dígitos)"
 					/>
 					<Field
 						label="Morada"
@@ -309,24 +343,33 @@ export function AthleteDetailPage() {
 						type="email"
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, email: v } })}
+						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
+						errorMessage="Email inválido"
 					/>
 					<Field
 						label="Contacto"
-						value={form.parent.phone}
+						value={form.parent.phone ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, phone: v } })}
+						maxLength={9}
+						validate={(v) => /^9\d{8}$/.test(v)}
+						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 					/>
 					<Field
 						label="NIF"
 						value={form.parent.nif ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, nif: v || null } })}
+						maxLength={9}
+						validate={validateNif}
+						errorMessage="NIF inválido"
 					/>
 					<Field
 						label="CC"
 						value={form.parent.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, cc: v || null } })}
+						maxLength={12}
 					/>
 					<SelectField
 						label="Relação"
@@ -463,12 +506,18 @@ function Field({
 	type = "text",
 	editing,
 	onChange,
+	maxLength,
+	validate,
+	errorMessage,
 }: {
 	label: string;
 	value: string;
 	type?: string;
 	editing: boolean;
 	onChange: (value: string) => void;
+	maxLength?: number;
+	validate?: (v: string) => boolean;
+	errorMessage?: string;
 }) {
 	if (!editing) {
 		return (
@@ -481,6 +530,8 @@ function Field({
 		);
 	}
 
+	const showError = value && validate && !validate(value);
+
 	return (
 		<div>
 			<label className="text-xs font-medium text-text-light mb-1 block">
@@ -489,9 +540,13 @@ function Field({
 					type={type}
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+					maxLength={maxLength}
+					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
 				/>
 			</label>
+			{showError && errorMessage && (
+				<span className="mt-1 block text-xs text-red-500">{errorMessage}</span>
+			)}
 		</div>
 	);
 }
