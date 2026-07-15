@@ -1,7 +1,15 @@
 import { useMemo, useRef, useState } from "react";
 import type { AdminActivity } from "../../../api/admin";
 
-type SortField = "code" | "sport" | "level" | "coach" | "price" | "programKey" | "location" | "schedule";
+type SortField =
+	| "code"
+	| "sport"
+	| "level"
+	| "coach"
+	| "price"
+	| "programKey"
+	| "location"
+	| "schedule";
 type SortDir = "asc" | "desc";
 
 const ALL_COLUMNS: { key: SortField; label: string }[] = [
@@ -30,6 +38,13 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 	const [showColFilter, setShowColFilter] = useState(false);
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
 	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+
+	// Search & filter state
+	const [search, setSearch] = useState("");
+	const [filterSport, setFilterSport] = useState("");
+	const [filterCoach, setFilterCoach] = useState("");
+	const [filterProgram, setFilterProgram] = useState("");
+	const [filterLocation, setFilterLocation] = useState("");
 
 	function onResizeStart(e: React.MouseEvent, key: string, thEl: HTMLElement) {
 		e.preventDefault();
@@ -69,19 +84,210 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 		setVisibleCols(next);
 	}
 
+	// Derive filter options from data
+	const availableSports = useMemo(() => {
+		const sports = new Set(activities.map((a) => a.sport));
+		return [...sports].sort((a, b) => a.localeCompare(b, "pt"));
+	}, [activities]);
+
+	const availableCoaches = useMemo(() => {
+		const coaches = new Set<string>();
+		for (const a of activities) {
+			coaches.add(a.coach ?? "");
+		}
+		return [...coaches].sort((a, b) => a.localeCompare(b, "pt"));
+	}, [activities]);
+
+	const availablePrograms = useMemo(() => {
+		const programs = new Set(activities.map((a) => a.programKey));
+		return [...programs].sort();
+	}, [activities]);
+
+	const availableLocations = useMemo(() => {
+		const locations = new Set(activities.map((a) => a.location));
+		return [...locations].sort((a, b) => a.localeCompare(b, "pt"));
+	}, [activities]);
+
+	// Filter + sort
+	const filtered = useMemo(() => {
+		const searchLower = search.toLowerCase().trim();
+
+		return activities.filter((a) => {
+			// Text search (code or sport name)
+			if (searchLower) {
+				const codeMatch = a.code.toLowerCase().includes(searchLower);
+				const sportMatch = a.sport.toLowerCase().includes(searchLower);
+				const levelMatch = a.level.toLowerCase().includes(searchLower);
+				if (!codeMatch && !sportMatch && !levelMatch) return false;
+			}
+
+			// Sport filter
+			if (filterSport && a.sport !== filterSport) return false;
+
+			// Coach filter
+			if (filterCoach === "__none__" && a.coach !== null) return false;
+			if (filterCoach && filterCoach !== "__none__" && a.coach !== filterCoach) return false;
+
+			// Program filter
+			if (filterProgram && a.programKey !== filterProgram) return false;
+
+			// Location filter
+			if (filterLocation && a.location !== filterLocation) return false;
+
+			return true;
+		});
+	}, [activities, search, filterSport, filterCoach, filterProgram, filterLocation]);
+
 	const sorted = useMemo(() => {
-		return [...activities].sort((a, b) => {
+		return [...filtered].sort((a, b) => {
 			const aVal = getCellValue(a, sortField);
 			const bVal = getCellValue(b, sortField);
 			const cmp = aVal.localeCompare(bVal, "pt", { numeric: true });
 			return sortDir === "asc" ? cmp : -cmp;
 		});
-	}, [activities, sortField, sortDir]);
+	}, [filtered, sortField, sortDir]);
+
+	const hasActiveFilters = !!(
+		search ||
+		filterSport ||
+		filterCoach ||
+		filterProgram ||
+		filterLocation
+	);
 
 	const columns = ALL_COLUMNS.filter((c) => visibleCols.has(c.key));
 
 	return (
 		<div>
+			{/* Search & Filters */}
+			<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
+				<div className="flex-1 min-w-[180px]">
+					<label
+						className="mb-1 block text-xs font-medium text-text-light"
+						htmlFor="activity-search"
+					>
+						Pesquisar
+					</label>
+					<input
+						id="activity-search"
+						type="text"
+						value={search}
+						onChange={(e) => setSearch(e.target.value)}
+						placeholder="Código, modalidade ou escalão..."
+						className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+					/>
+				</div>
+				<div>
+					<label
+						className="mb-1 block text-xs font-medium text-text-light"
+						htmlFor="filter-act-sport"
+					>
+						Modalidade
+					</label>
+					<select
+						id="filter-act-sport"
+						value={filterSport}
+						onChange={(e) => setFilterSport(e.target.value)}
+						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+					>
+						<option value="">Todas</option>
+						{availableSports.map((s) => (
+							<option key={s} value={s}>
+								{s}
+							</option>
+						))}
+					</select>
+				</div>
+				<div>
+					<label
+						className="mb-1 block text-xs font-medium text-text-light"
+						htmlFor="filter-act-coach"
+					>
+						Treinador
+					</label>
+					<select
+						id="filter-act-coach"
+						value={filterCoach}
+						onChange={(e) => setFilterCoach(e.target.value)}
+						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+					>
+						<option value="">Todos</option>
+						<option value="__none__">Sem treinador</option>
+						{availableCoaches
+							.filter((c) => c !== "")
+							.map((c) => (
+								<option key={c} value={c}>
+									{c}
+								</option>
+							))}
+					</select>
+				</div>
+				<div>
+					<label
+						className="mb-1 block text-xs font-medium text-text-light"
+						htmlFor="filter-act-program"
+					>
+						Programa
+					</label>
+					<select
+						id="filter-act-program"
+						value={filterProgram}
+						onChange={(e) => setFilterProgram(e.target.value)}
+						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+					>
+						<option value="">Todos</option>
+						{availablePrograms.map((p) => (
+							<option key={p} value={p}>
+								{p}
+							</option>
+						))}
+					</select>
+				</div>
+				<div>
+					<label
+						className="mb-1 block text-xs font-medium text-text-light"
+						htmlFor="filter-act-location"
+					>
+						Local
+					</label>
+					<select
+						id="filter-act-location"
+						value={filterLocation}
+						onChange={(e) => setFilterLocation(e.target.value)}
+						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+					>
+						<option value="">Todos</option>
+						{availableLocations.map((l) => (
+							<option key={l} value={l}>
+								{l}
+							</option>
+						))}
+					</select>
+				</div>
+				{hasActiveFilters && (
+					<button
+						type="button"
+						onClick={() => {
+							setSearch("");
+							setFilterSport("");
+							setFilterCoach("");
+							setFilterProgram("");
+							setFilterLocation("");
+						}}
+						className="rounded border border-border px-2 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
+					>
+						Limpar
+					</button>
+				)}
+			</div>
+
+			{/* Results count */}
+			{hasActiveFilters && (
+				<p className="mb-2 text-xs text-text-light">
+					{filtered.length} de {activities.length} atividades
+				</p>
+			)}
+
 			{/* Column visibility toggle */}
 			<div className="relative mb-3">
 				<button
@@ -105,9 +311,7 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 											: "text-text-light hover:bg-bg-light"
 									}`}
 								>
-									<span className="w-3.5 text-center">
-										{visibleCols.has(col.key) ? "✓" : ""}
-									</span>
+									<span className="w-3.5 text-center">{visibleCols.has(col.key) ? "✓" : ""}</span>
 									{col.label}
 								</button>
 							))}
@@ -116,62 +320,77 @@ export function SortableTable({ activities, onEdit, onDelete }: SortableTablePro
 				)}
 			</div>
 
-			<div className="overflow-x-auto rounded-xl border border-border bg-white">
-				<table className="w-full table-fixed text-left text-sm">
-					<thead className="border-b border-border bg-bg-light">
-						<tr>
-							{columns.map((col) => (
-								<th
-									key={col.key}
-									style={colWidths[col.key] ? { width: colWidths[col.key], minWidth: colWidths[col.key] } : undefined}
-									className="relative select-none px-4 py-3 font-medium text-text-light"
-								>
-									<span className="cursor-pointer hover:text-gray-800" onClick={() => handleSort(col.key)}>
-										{col.label}
-										{sortField === col.key && (
-											<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-										)}
-									</span>
-									<span
-										className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-										onMouseDown={(e) => onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)}
-									/>
-								</th>
-							))}
-							<th className="relative select-none px-4 py-3 font-medium text-text-light">Ações</th>
-						</tr>
-					</thead>
-					<tbody className="divide-y divide-border">
-						{sorted.map((a) => (
-							<tr key={a.id} className="hover:bg-bg-light">
+			{filtered.length === 0 ? (
+				<p className="mt-4 text-sm text-text-light">Nenhum resultado com os filtros aplicados.</p>
+			) : (
+				<div className="overflow-x-auto rounded-xl border border-border bg-white">
+					<table className="w-full table-fixed text-left text-sm">
+						<thead className="border-b border-border bg-bg-light">
+							<tr>
 								{columns.map((col) => (
-									<td key={col.key} className="px-4 py-3">
-										{renderCell(a, col.key)}
-									</td>
+									<th
+										key={col.key}
+										style={
+											colWidths[col.key]
+												? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+												: undefined
+										}
+										className="relative select-none px-4 py-3 font-medium text-text-light"
+									>
+										<span
+											className="cursor-pointer hover:text-gray-800"
+											onClick={() => handleSort(col.key)}
+										>
+											{col.label}
+											{sortField === col.key && (
+												<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+											)}
+										</span>
+										<span
+											className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
+											onMouseDown={(e) =>
+												onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+											}
+										/>
+									</th>
 								))}
-								<td className="px-4 py-3">
-									<div className="flex gap-2">
-										<button
-											type="button"
-											onClick={() => onEdit(a)}
-											className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
-										>
-											Editar
-										</button>
-										<button
-											type="button"
-											onClick={() => onDelete(a)}
-											className="text-xs font-medium text-primary hover:underline cursor-pointer"
-										>
-											Eliminar
-										</button>
-									</div>
-								</td>
+								<th className="relative select-none px-4 py-3 font-medium text-text-light">
+									Ações
+								</th>
 							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+						</thead>
+						<tbody className="divide-y divide-border">
+							{sorted.map((a) => (
+								<tr key={a.id} className="hover:bg-bg-light">
+									{columns.map((col) => (
+										<td key={col.key} className="px-4 py-3">
+											{renderCell(a, col.key)}
+										</td>
+									))}
+									<td className="px-4 py-3">
+										<div className="flex gap-2">
+											<button
+												type="button"
+												onClick={() => onEdit(a)}
+												className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
+											>
+												Editar
+											</button>
+											<button
+												type="button"
+												onClick={() => onDelete(a)}
+												className="text-xs font-medium text-primary hover:underline cursor-pointer"
+											>
+												Eliminar
+											</button>
+										</div>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
 		</div>
 	);
 }
@@ -228,7 +447,8 @@ function renderCell(a: AdminActivity, field: SortField) {
 				<div className="space-y-0.5">
 					{a.schedule.map((s) => (
 						<div key={`${s.weekdayKey}-${s.startTime}`} className="text-xs text-text-light">
-							<span className="font-medium text-gray-800">{s.weekday}</span> {s.startTime}-{s.endTime}
+							<span className="font-medium text-gray-800">{s.weekday}</span> {s.startTime}-
+							{s.endTime}
 						</div>
 					))}
 				</div>

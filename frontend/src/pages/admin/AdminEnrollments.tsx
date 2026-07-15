@@ -76,6 +76,14 @@ export function AdminEnrollments() {
 	const [showCreateSeason, setShowCreateSeason] = useState(false);
 	const [deleteTarget, setDeleteTarget] = useState<EnrollmentSubmissionAdmin | null>(null);
 
+	// Search & filter state
+	const [search, setSearch] = useState("");
+	const [filterSport, setFilterSport] = useState("");
+	const [filterGender, setFilterGender] = useState("");
+	const [filterSchoolYear, setFilterSchoolYear] = useState("");
+	const [filterSibling, setFilterSibling] = useState("");
+	const [filterCoachChild, setFilterCoachChild] = useState("");
+
 	// Table state
 	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(
 		new Set(ALL_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key)),
@@ -163,14 +171,86 @@ export function AdminEnrollments() {
 		setVisibleCols(next);
 	}
 
+	// Derive available filter options from data
+	const availableSports = useMemo(() => {
+		const sports = new Set<string>();
+		for (const e of enrollments) {
+			for (const s of e.selections) {
+				sports.add(s.sport);
+			}
+		}
+		return [...sports].sort((a, b) => a.localeCompare(b, "pt"));
+	}, [enrollments]);
+
+	const availableSchoolYears = useMemo(() => {
+		const years = new Set<string>();
+		for (const e of enrollments) {
+			if (e.athlete.schoolYear) years.add(e.athlete.schoolYear);
+		}
+		return [...years].sort((a, b) => a.localeCompare(b, "pt"));
+	}, [enrollments]);
+
+	// Filter + sort
+	const filtered = useMemo(() => {
+		const searchLower = search.toLowerCase().trim();
+
+		return enrollments.filter((e) => {
+			// Text search (athlete name or parent name)
+			if (searchLower) {
+				const nameMatch = e.athlete.name.toLowerCase().includes(searchLower);
+				const parentMatch = e.parentName.toLowerCase().includes(searchLower);
+				if (!nameMatch && !parentMatch) return false;
+			}
+
+			// Sport filter
+			if (filterSport) {
+				const hasSport = e.selections.some((s) => s.sport === filterSport);
+				if (!hasSport) return false;
+			}
+
+			// Gender filter
+			if (filterGender && e.athlete.gender !== filterGender) return false;
+
+			// School year filter
+			if (filterSchoolYear && e.athlete.schoolYear !== filterSchoolYear) return false;
+
+			// Sibling filter
+			if (filterSibling === "yes" && !e.hasSibling) return false;
+			if (filterSibling === "no" && e.hasSibling) return false;
+
+			// Coach child filter
+			if (filterCoachChild === "yes" && !e.isCoachChild) return false;
+			if (filterCoachChild === "no" && e.isCoachChild) return false;
+
+			return true;
+		});
+	}, [
+		enrollments,
+		search,
+		filterSport,
+		filterGender,
+		filterSchoolYear,
+		filterSibling,
+		filterCoachChild,
+	]);
+
 	const sorted = useMemo(() => {
-		return [...enrollments].sort((a, b) => {
+		return [...filtered].sort((a, b) => {
 			const aVal = getSortValue(a, sortField);
 			const bVal = getSortValue(b, sortField);
 			const cmp = aVal.localeCompare(bVal, "pt", { numeric: true });
 			return sortDir === "asc" ? cmp : -cmp;
 		});
-	}, [enrollments, sortField, sortDir]);
+	}, [filtered, sortField, sortDir]);
+
+	const hasActiveFilters = !!(
+		search ||
+		filterSport ||
+		filterGender ||
+		filterSchoolYear ||
+		filterSibling ||
+		filterCoachChild
+	);
 
 	const columns = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => visibleCols.has(c.key))];
 
@@ -223,6 +303,145 @@ export function AdminEnrollments() {
 				<p className="mt-6 text-sm text-text-light">Nenhuma inscrição nesta época.</p>
 			) : (
 				<div className="mt-6">
+					{/* Search & Filters */}
+					<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
+						<div className="flex-1 min-w-[200px]">
+							<label
+								className="mb-1 block text-xs font-medium text-text-light"
+								htmlFor="enrollment-search"
+							>
+								Pesquisar
+							</label>
+							<input
+								id="enrollment-search"
+								type="text"
+								value={search}
+								onChange={(e) => setSearch(e.target.value)}
+								placeholder="Nome do atleta ou EE..."
+								className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+							/>
+						</div>
+						<div>
+							<label
+								className="mb-1 block text-xs font-medium text-text-light"
+								htmlFor="filter-sport"
+							>
+								Modalidade
+							</label>
+							<select
+								id="filter-sport"
+								value={filterSport}
+								onChange={(e) => setFilterSport(e.target.value)}
+								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+							>
+								<option value="">Todas</option>
+								{availableSports.map((s) => (
+									<option key={s} value={s}>
+										{s}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label
+								className="mb-1 block text-xs font-medium text-text-light"
+								htmlFor="filter-gender"
+							>
+								Género
+							</label>
+							<select
+								id="filter-gender"
+								value={filterGender}
+								onChange={(e) => setFilterGender(e.target.value)}
+								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+							>
+								<option value="">Todos</option>
+								<option value="M">Masculino</option>
+								<option value="F">Feminino</option>
+							</select>
+						</div>
+						<div>
+							<label
+								className="mb-1 block text-xs font-medium text-text-light"
+								htmlFor="filter-school-year"
+							>
+								Ano escolar
+							</label>
+							<select
+								id="filter-school-year"
+								value={filterSchoolYear}
+								onChange={(e) => setFilterSchoolYear(e.target.value)}
+								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+							>
+								<option value="">Todos</option>
+								{availableSchoolYears.map((sy) => (
+									<option key={sy} value={sy}>
+										{sy}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label
+								className="mb-1 block text-xs font-medium text-text-light"
+								htmlFor="filter-sibling"
+							>
+								Irmão
+							</label>
+							<select
+								id="filter-sibling"
+								value={filterSibling}
+								onChange={(e) => setFilterSibling(e.target.value)}
+								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+							>
+								<option value="">Todos</option>
+								<option value="yes">Sim</option>
+								<option value="no">Não</option>
+							</select>
+						</div>
+						<div>
+							<label
+								className="mb-1 block text-xs font-medium text-text-light"
+								htmlFor="filter-coach-child"
+							>
+								Filho trein.
+							</label>
+							<select
+								id="filter-coach-child"
+								value={filterCoachChild}
+								onChange={(e) => setFilterCoachChild(e.target.value)}
+								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
+							>
+								<option value="">Todos</option>
+								<option value="yes">Sim</option>
+								<option value="no">Não</option>
+							</select>
+						</div>
+						{hasActiveFilters && (
+							<button
+								type="button"
+								onClick={() => {
+									setSearch("");
+									setFilterSport("");
+									setFilterGender("");
+									setFilterSchoolYear("");
+									setFilterSibling("");
+									setFilterCoachChild("");
+								}}
+								className="rounded border border-border px-2 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
+							>
+								Limpar
+							</button>
+						)}
+					</div>
+
+					{/* Results count */}
+					{hasActiveFilters && (
+						<p className="mb-2 text-xs text-text-light">
+							{filtered.length} de {enrollments.length} inscrições
+						</p>
+					)}
+
 					{/* Column filter */}
 					<div className="relative mb-3">
 						<button
@@ -257,73 +476,79 @@ export function AdminEnrollments() {
 						)}
 					</div>
 
-					<div className="overflow-x-auto rounded-xl border border-border bg-white">
-						<table className="w-full table-fixed text-left text-sm">
-							<thead className="border-b border-border bg-bg-light">
-								<tr>
-									{columns.map((col) => (
-										<th
-											key={col.key}
-											style={
-												colWidths[col.key]
-													? { width: colWidths[col.key], minWidth: colWidths[col.key] }
-													: undefined
-											}
-											className="relative select-none px-4 py-3 font-medium text-text-light"
-										>
-											<span
-												className="cursor-pointer hover:text-gray-800"
-												onClick={() => handleSort(col.key)}
-											>
-												{col.label}
-												{sortField === col.key && (
-													<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-												)}
-											</span>
-											<span
-												className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-												onMouseDown={(e) =>
-													onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
-												}
-											/>
-										</th>
-									))}
-									<th className="relative select-none px-4 py-3 font-medium text-text-light">
-										Ações
-									</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{sorted.map((e) => (
-									<tr key={e.id} className="hover:bg-bg-light">
+					{filtered.length === 0 ? (
+						<p className="mt-4 text-sm text-text-light">
+							Nenhum resultado com os filtros aplicados.
+						</p>
+					) : (
+						<div className="overflow-x-auto rounded-xl border border-border bg-white">
+							<table className="w-full table-fixed text-left text-sm">
+								<thead className="border-b border-border bg-bg-light">
+									<tr>
 										{columns.map((col) => (
-											<td key={col.key} className="px-4 py-3">
-												{renderCell(e, col.key)}
-											</td>
+											<th
+												key={col.key}
+												style={
+													colWidths[col.key]
+														? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+														: undefined
+												}
+												className="relative select-none px-4 py-3 font-medium text-text-light"
+											>
+												<span
+													className="cursor-pointer hover:text-gray-800"
+													onClick={() => handleSort(col.key)}
+												>
+													{col.label}
+													{sortField === col.key && (
+														<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+													)}
+												</span>
+												<span
+													className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
+													onMouseDown={(e) =>
+														onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+													}
+												/>
+											</th>
 										))}
-										<td className="px-4 py-3">
-											<div className="flex gap-2">
-												<button
-													type="button"
-													onClick={() => setEditingEnrollment(e)}
-													className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
-												>
-													Editar
-												</button>
-												<button
-													type="button"
-													onClick={() => setDeleteTarget(e)}
-													className="text-xs font-medium text-primary hover:underline cursor-pointer"
-												>
-													Eliminar
-												</button>
-											</div>
-										</td>
+										<th className="relative select-none px-4 py-3 font-medium text-text-light">
+											Ações
+										</th>
 									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
+								</thead>
+								<tbody className="divide-y divide-border">
+									{sorted.map((e) => (
+										<tr key={e.id} className="hover:bg-bg-light">
+											{columns.map((col) => (
+												<td key={col.key} className="px-4 py-3">
+													{renderCell(e, col.key)}
+												</td>
+											))}
+											<td className="px-4 py-3">
+												<div className="flex gap-2">
+													<button
+														type="button"
+														onClick={() => setEditingEnrollment(e)}
+														className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
+													>
+														Editar
+													</button>
+													<button
+														type="button"
+														onClick={() => setDeleteTarget(e)}
+														className="text-xs font-medium text-primary hover:underline cursor-pointer"
+													>
+														Eliminar
+													</button>
+												</div>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					)}
 				</div>
 			)}
 
