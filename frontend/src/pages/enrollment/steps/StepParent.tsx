@@ -99,7 +99,7 @@ export function StepParent({
 						<input
 							type="tel"
 							value={phone}
-							onChange={(e) => setPhone(e.target.value)}
+							onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
 							placeholder={t.stepParent.phonePlaceholder}
 							maxLength={9}
 							className={`form-input ${phone && !phoneValid ? "border-red-400" : ""}`}
@@ -114,7 +114,7 @@ export function StepParent({
 						<input
 							type="text"
 							value={nif}
-							onChange={(e) => setNif(e.target.value)}
+							onChange={(e) => setNif(e.target.value.replace(/\D/g, ""))}
 							placeholder="123456789"
 							maxLength={9}
 							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}

@@ -48,7 +48,7 @@ export const enrollmentTexts = {
 		zipCodePlaceholder: "4780-035",
 		city: "Localidade",
 		cityPlaceholder: "Vila Nova de Famalicão",
-		phone: "Contacto do/a atleta (opcional)",
+		phone: "Contacto do/a atleta",
 		height: "Altura (cm)",
 		weight: "Peso (kg)",
 		colegioQuestion: "É aluno/a de alguma das escolas do Colégio das Caldinhas?",
@@ -87,7 +87,7 @@ export const enrollmentTexts = {
 		email: "Email",
 		emailPlaceholder: "email@exemplo.pt",
 		phone: "Contacto",
-		phonePlaceholder: "912 345 678",
+		phonePlaceholder: "912345678",
 		nif: "NIF",
 		cc: "N.º Cartão de Cidadão",
 		whatsAppConsent:

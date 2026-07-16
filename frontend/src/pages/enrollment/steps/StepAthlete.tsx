@@ -157,7 +157,7 @@ export function StepAthlete({
 						<input
 							type="text"
 							value={nif}
-							onChange={(e) => setNif(e.target.value)}
+							onChange={(e) => setNif(e.target.value.replace(/\D/g, ""))}
 							placeholder="123456789"
 							maxLength={9}
 							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}
@@ -193,7 +193,7 @@ export function StepAthlete({
 						<input
 							type="text"
 							value={niss}
-							onChange={(e) => setNiss(e.target.value)}
+							onChange={(e) => setNiss(e.target.value.replace(/\D/g, ""))}
 							placeholder="12345678901"
 							maxLength={11}
 							className="form-input"
@@ -203,7 +203,7 @@ export function StepAthlete({
 						<input
 							type="text"
 							value={utente}
-							onChange={(e) => setUtente(e.target.value)}
+							onChange={(e) => setUtente(e.target.value.replace(/\D/g, ""))}
 							placeholder="123456789"
 							maxLength={9}
 							className="form-input"
@@ -245,8 +245,8 @@ export function StepAthlete({
 						<input
 							type="tel"
 							value={athletePhone}
-							onChange={(e) => setAthletePhone(e.target.value)}
-							placeholder="912 345 678"
+							onChange={(e) => setAthletePhone(e.target.value.replace(/\D/g, ""))}
+							placeholder="912345678"
 							maxLength={9}
 							className={`form-input ${athletePhone && !/^9\d{8}$/.test(athletePhone) ? "border-red-400" : ""}`}
 						/>

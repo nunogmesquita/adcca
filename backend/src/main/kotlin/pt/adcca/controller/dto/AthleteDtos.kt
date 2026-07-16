@@ -118,6 +118,7 @@ data class UpdateAthleteRequest(
     val schoolYear: String? = null,
 
     @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = "NIF inválido")
     val nif: String? = null,
 
     @field:Size(max = 13)
@@ -127,9 +128,11 @@ data class UpdateAthleteRequest(
     val ccValidity: LocalDate? = null,
 
     @field:Size(max = 11)
+    @field:Pattern(regexp = "^$|^\\d{11}$", message = "NISS inválido")
     val niss: String? = null,
 
     @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^\\d{9}$", message = "N.º de saúde inválido")
     val healthNumber: String? = null,
 
     @field:Size(max = 255)
@@ -142,6 +145,7 @@ data class UpdateAthleteRequest(
     val city: String? = null,
 
     @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^9\\d{8}$", message = "Contacto inválido")
     val phone: String? = null,
 
     @field:Positive(message = "Altura deve ser positiva")
@@ -168,6 +172,8 @@ data class UpdateAthleteParentRequest(
     @field:Size(max = 255)
     val email: String,
 
+    @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^9\\d{8}$", message = "Contacto inválido")
     val phone: String? = null,
 
     @field:Size(max = 9)

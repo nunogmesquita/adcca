@@ -745,6 +745,211 @@ class AdminControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should return 400 when updating athlete with invalid phone`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Invalid Phone Parent",
+            email = "it-inv-phone-${System.nanoTime()}@example.com",
+            phone = "926000011",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Invalid Phone",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "F",
+            "isCaldinhasStudent" to true,
+            "phone" to "ABC123456",
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when updating athlete with invalid parent phone`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Invalid Parent Phone",
+            email = "it-inv-pphone-${System.nanoTime()}@example.com",
+            phone = "926000012",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Invalid Parent Phone",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "F",
+            "isCaldinhasStudent" to true,
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "phone" to "ABC123456",
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when updating athlete with invalid nif`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Invalid NIF Parent",
+            email = "it-inv-nif-${System.nanoTime()}@example.com",
+            phone = "926000008",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Invalid NIF",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "F",
+            "isCaldinhasStudent" to true,
+            "nif" to "ABC123XYZ",
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when updating athlete with invalid niss`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Invalid NISS Parent",
+            email = "it-inv-niss-${System.nanoTime()}@example.com",
+            phone = "926000009",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Invalid NISS",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "F",
+            "isCaldinhasStudent" to true,
+            "niss" to "ABC12345678",
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when updating athlete with invalid health number`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Invalid Health Parent",
+            email = "it-inv-health-${System.nanoTime()}@example.com",
+            phone = "926000010",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Invalid Health",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "F",
+            "isCaldinhasStudent" to true,
+            "healthNumber" to "ABC123456",
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
     fun `Should return 400 when updating athlete with invalid gender`() {
         // Given
         val parent = parentRepository.save(Parent(

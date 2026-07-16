@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminAthletes } from "./AdminAthletes";
 
 const mockNavigate = vi.fn();
@@ -57,6 +57,8 @@ vi.mock("../../api/admin", () => ({
 }));
 
 describe("AdminAthletes", () => {
+	afterEach(() => cleanup());
+
 	it("should render athlete names and parent names", async () => {
 		render(<AdminAthletes />);
 

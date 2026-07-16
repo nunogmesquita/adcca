@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthleteDetailPage } from "./AthleteDetailPage";
 
 const mockNavigate = vi.fn();
@@ -84,6 +84,8 @@ vi.mock("../../api/admin", () => ({
 }));
 
 describe("AthleteDetailPage", () => {
+	afterEach(() => cleanup());
+
 	beforeEach(() => {
 		mockNavigate.mockClear();
 		mockUpdateAthlete.mockClear();
