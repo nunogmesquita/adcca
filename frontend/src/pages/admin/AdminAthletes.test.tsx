@@ -131,8 +131,8 @@ describe("AdminAthletes", () => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		const searchInputs = screen.getAllByPlaceholderText("Nome do atleta ou EE...");
-		await user.type(searchInputs[0], "ZZZZZ");
+		const searchInput = screen.getByPlaceholderText("Nome do atleta ou EE...");
+		await user.type(searchInput, "ZZZZZ");
 
 		await waitFor(() => {
 			expect(
@@ -149,7 +149,7 @@ describe("AdminAthletes", () => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getAllByText("Tomás Ferreira")[0]);
+		await user.click(screen.getByText("Tomás Ferreira"));
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/athletes/ath-1");
 	});
 });

@@ -13,7 +13,7 @@ export function StepType({ onSelect }: StepTypeProps) {
 				<button
 					type="button"
 					onClick={onSelect}
-					className="rounded-xl border-2 border-primary bg-white p-6 text-left transition hover:bg-primary/5"
+					className="rounded-xl border-2 border-primary bg-white p-6 text-left transition hover:bg-primary/5 cursor-pointer"
 				>
 					<div className="text-2xl">📝</div>
 					<h3 className="mt-2 font-heading text-lg font-semibold text-primary">

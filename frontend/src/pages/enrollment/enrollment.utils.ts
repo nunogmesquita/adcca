@@ -1,4 +1,9 @@
 const PT_NIF_REGEX = /^[1-9]\d{8}$/;
+const PT_CC_REGEX = /^\d{8}\s?[A-Z0-9]{4}$/;
+
+export function validateCc(cc: string): boolean {
+	return PT_CC_REGEX.test(cc);
+}
 
 export function validateNif(nif: string): boolean {
 	if (!PT_NIF_REGEX.test(nif)) return false;

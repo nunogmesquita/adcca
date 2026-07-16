@@ -4,7 +4,7 @@ import { NavButtons } from "../components/NavButtons";
 import { ToggleBtn } from "../components/ToggleBtn";
 import { SCHOOL_YEARS } from "../enrollment.constants";
 import { enrollmentTexts as t } from "../enrollment.texts";
-import { validateNif } from "../enrollment.utils";
+import { validateCc, validateNif } from "../enrollment.utils";
 
 interface StepAthleteProps {
 	name: string;
@@ -86,6 +86,7 @@ export function StepAthlete({
 		? activities.some((a) => a.birthYears.includes(birthYear))
 		: true;
 	const nifValid = !nif || validateNif(nif);
+	const ccValid = !cc || validateCc(cc);
 	const canProceed =
 		name.trim() &&
 		birthDate &&
@@ -171,9 +172,12 @@ export function StepAthlete({
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
 							placeholder="12345678 9 XX0"
-							maxLength={12}
-							className="form-input"
+							maxLength={13}
+							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
 						/>
+						{cc && !ccValid && (
+							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidCc}</span>
+						)}
 					</Field>
 					<Field label={t.stepAthlete.ccValidity}>
 						<input

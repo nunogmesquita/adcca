@@ -21,7 +21,7 @@ vi.mock("../../api/admin", () => ({
 		schoolYear: "ANO_9",
 		phone: "916333444",
 		nif: "999888773",
-		cc: "99887766ZZ3",
+		cc: "12345678ZZ30",
 		ccValidity: "2030-12-31",
 		niss: "99887766543",
 		healthNumber: "987654321",
@@ -95,7 +95,7 @@ describe("AthleteDetailPage", () => {
 			schoolYear: "ANO_9",
 			phone: "916333444",
 			nif: "999888773",
-			cc: "99887766ZZ3",
+			cc: "12345678ZZ30",
 			ccValidity: "2030-12-31",
 			niss: "99887766543",
 			healthNumber: "987654321",
@@ -129,7 +129,7 @@ describe("AthleteDetailPage", () => {
 			expect(screen.getAllByText("Diogo Mendes").length).toBeGreaterThanOrEqual(1);
 		});
 
-		expect(screen.getAllByText("99887766ZZ3").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("12345678ZZ30").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Av. da Liberdade, 100").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Guimarães").length).toBeGreaterThanOrEqual(1);
 	});
@@ -188,7 +188,7 @@ describe("AthleteDetailPage", () => {
 			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getAllByText("Editar")[0]);
+		await user.click(screen.getByText("Editar"));
 
 		expect(screen.getAllByText("Guardar").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Cancelar").length).toBeGreaterThanOrEqual(1);
@@ -202,8 +202,8 @@ describe("AthleteDetailPage", () => {
 			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getAllByText("Editar")[0]);
-		await user.click(screen.getAllByText("Cancelar")[0]);
+		await user.click(screen.getByText("Editar"));
+		await user.click(screen.getByText("Cancelar"));
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
@@ -218,8 +218,8 @@ describe("AthleteDetailPage", () => {
 			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getAllByText("Editar")[0]);
-		await user.click(screen.getAllByText("Guardar")[0]);
+		await user.click(screen.getByText("Editar"));
+		await user.click(screen.getByText("Guardar"));
 
 		await waitFor(() => {
 			expect(mockUpdateAthlete).toHaveBeenCalledWith(
@@ -240,7 +240,7 @@ describe("AthleteDetailPage", () => {
 			expect(screen.getAllByText("← Voltar aos atletas").length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getAllByText("← Voltar aos atletas")[0]);
+		await user.click(screen.getByText("← Voltar aos atletas"));
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/athletes");
 	});
 });

@@ -2,7 +2,7 @@ import { Field } from "../components/Field";
 import { NavButtons } from "../components/NavButtons";
 import { ToggleBtn } from "../components/ToggleBtn";
 import { enrollmentTexts as t } from "../enrollment.texts";
-import { validateNif } from "../enrollment.utils";
+import { validateCc, validateNif } from "../enrollment.utils";
 
 interface StepParentProps {
 	name: string;
@@ -44,6 +44,7 @@ export function StepParent({
 	onNext,
 }: StepParentProps) {
 	const nifValid = !nif || validateNif(nif);
+	const ccValid = !cc || validateCc(cc);
 	const emailValid = !email || /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
 	const phoneValid = !phone || /^9\d{8}$/.test(phone);
 	const canProceed =
@@ -128,9 +129,12 @@ export function StepParent({
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
 							placeholder="12345678 9 XX0"
-							maxLength={12}
-							className="form-input"
+							maxLength={13}
+							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
 						/>
+						{cc && !ccValid && (
+							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidCc}</span>
+						)}
 					</Field>
 				</div>
 				<div>

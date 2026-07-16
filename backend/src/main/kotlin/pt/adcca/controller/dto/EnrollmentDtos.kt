@@ -65,7 +65,8 @@ data class AthleteRequest(
     @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = "NIF inválido")
     val nif: String? = null,
 
-    @field:Size(max = 12)
+    @field:Size(max = 13)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
     val cc: String? = null,
 
     val ccValidity: LocalDate? = null,
@@ -120,7 +121,8 @@ data class ParentRequest(
     @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = "NIF inválido")
     val nif: String? = null,
 
-    @field:Size(max = 12)
+    @field:Size(max = 13)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
     val cc: String? = null,
 
     @field:NotBlank(message = "Grau de parentesco é obrigatório")

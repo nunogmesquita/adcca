@@ -121,6 +121,7 @@ export const enrollmentTexts = {
 
 	validation: {
 		invalidNif: "NIF inválido",
+		invalidCc: "N.º CC inválido",
 		invalidPhone: "Contacto inválido",
 		invalidEmail: "Email inválido",
 	},

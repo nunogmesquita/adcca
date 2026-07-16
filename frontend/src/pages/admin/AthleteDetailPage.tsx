@@ -7,7 +7,7 @@ import {
 	updateAthlete,
 } from "../../api/admin";
 import { formatSchoolYear } from "../../utils/schoolYear";
-import { validateNif } from "../enrollment/enrollment.utils";
+import { validateCc, validateNif } from "../enrollment/enrollment.utils";
 
 function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 	return {
@@ -67,6 +67,7 @@ export function AthleteDetailPage() {
 		if (!form) return true;
 		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
 		if (form.nif && !validateNif(form.nif)) return true;
+		if (form.cc && !validateCc(form.cc)) return true;
 		if (form.niss && !/^\d{11}$/.test(form.niss)) return true;
 		if (form.healthNumber && !/^\d{9}$/.test(form.healthNumber)) return true;
 		if (
@@ -269,7 +270,9 @@ export function AthleteDetailPage() {
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, cc: v || null })}
-						maxLength={12}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage="N.º CC inválido"
 					/>
 					<Field
 						label="Validade CC"
@@ -378,7 +381,9 @@ export function AthleteDetailPage() {
 						value={form.parent.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, cc: v || null } })}
-						maxLength={12}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage="N.º CC inválido"
 					/>
 					<SelectField
 						label="Relação"

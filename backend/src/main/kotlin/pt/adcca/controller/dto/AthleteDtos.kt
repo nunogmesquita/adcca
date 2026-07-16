@@ -120,7 +120,8 @@ data class UpdateAthleteRequest(
     @field:Size(max = 9)
     val nif: String? = null,
 
-    @field:Size(max = 12)
+    @field:Size(max = 13)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
     val cc: String? = null,
 
     val ccValidity: LocalDate? = null,
@@ -172,7 +173,8 @@ data class UpdateAthleteParentRequest(
     @field:Size(max = 9)
     val nif: String? = null,
 
-    @field:Size(max = 12)
+    @field:Size(max = 13)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
     val cc: String? = null,
 
     @field:NotBlank(message = "Grau de parentesco é obrigatório")

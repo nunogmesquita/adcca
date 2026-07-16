@@ -150,4 +150,41 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             status { isBadRequest() }
         }
     }
+
+    @Test
+    fun `Should return 400 when athlete CC is invalid`() {
+        // Given
+        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
+
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Test Child",
+                birthDate = LocalDate.of(2016, 1, 1),
+                gender = "M",
+                schoolYear = "ANO_5",
+                cc = "12345678ZZ9", // invalid: only 3 chars after digits
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "Test Parent",
+                email = "test.cc@example.com",
+                phone = "916000001",
+                relation = "PAI",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
 }
