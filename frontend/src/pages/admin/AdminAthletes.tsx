@@ -527,6 +527,7 @@ export function AdminAthletes() {
 												onMouseLeave={() => setHoveredId(null)}
 												className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(athlete.id) ? "bg-red-50" : ""}`}
 											>
+												{/* biome-ignore lint/a11y/useKeyWithClickEvents: stopPropagation only */}
 												<td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
 													<input
 														type="checkbox"

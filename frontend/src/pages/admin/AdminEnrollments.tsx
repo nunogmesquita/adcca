@@ -675,6 +675,7 @@ export function AdminEnrollments() {
 												onMouseLeave={() => setHoveredId(null)}
 												tabIndex={0}
 											>
+												{/* biome-ignore lint/a11y/useKeyWithClickEvents: stopPropagation only */}
 												<td className="px-3 py-3" onClick={(ev) => ev.stopPropagation()}>
 													<input
 														type="checkbox"
