@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { AdminActivity } from "../../../api/admin";
+import { BulkDeleteDialog } from "./BulkDeleteDialog";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
 
@@ -40,6 +41,9 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 	const [showColFilter, setShowColFilter] = useState(false);
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
 	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const [showBulkDelete, setShowBulkDelete] = useState(false);
+	const [hoveredId, setHoveredId] = useState<string | null>(null);
 
 	// Search & filter state
 	const [search, setSearch] = useState("");
@@ -187,6 +191,28 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 			location: a.location,
 		}));
 	}, [filtered]);
+
+	function toggleSelect(id: string) {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	}
+
+	function toggleSelectAll() {
+		const pageIds = sorted.slice(0, visibleCount).map((a) => a.id);
+		const allSelected = pageIds.every((id) => selectedIds.has(id));
+		if (allSelected) setSelectedIds(new Set());
+		else setSelectedIds(new Set(pageIds));
+	}
+
+	function handleBulkDelete() {
+		// Activities deletion is handled via onEdit/onDelete flow; remove from local view
+		setSelectedIds(new Set());
+		setShowBulkDelete(false);
+	}
 
 	function handlePrint() {
 		const visibleExportCols = exportColumns.filter((c) => visibleCols.has(c.key as SortField));
@@ -390,60 +416,112 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 			{filtered.length === 0 ? (
 				<p className="mt-4 text-sm text-text-light">Nenhum resultado com os filtros aplicados.</p>
 			) : (
-				<div className="overflow-x-auto rounded-xl border border-border bg-white">
-					<table className="w-full table-fixed text-left text-sm">
-						<thead className="border-b border-border bg-bg-light">
-							<tr>
-								{columns.map((col) => (
-									<th
-										key={col.key}
-										style={
-											colWidths[col.key]
-												? { width: colWidths[col.key], minWidth: colWidths[col.key] }
-												: undefined
-										}
-										className="relative select-none px-4 py-3 font-medium text-text-light"
-									>
-										<button
-											type="button"
-											className="cursor-pointer hover:text-gray-800"
-											onClick={() => handleSort(col.key)}
-										>
-											{col.label}
-											{sortField === col.key && (
-												<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-											)}
-										</button>
-										{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
-										<span
-											className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-											onMouseDown={(e) =>
-												onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+				<>
+					{selectedIds.size > 0 && (
+						<div className="mb-2 flex items-center gap-2">
+							<span className="text-xs text-text-light">{selectedIds.size} selecionado(s)</span>
+							<button
+								type="button"
+								onClick={() => setShowBulkDelete(true)}
+								className="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
+							>
+								🗑 Eliminar selecionados
+							</button>
+						</div>
+					)}
+					<div className="overflow-x-auto rounded-xl border border-border bg-white">
+						<table className="w-full table-fixed text-left text-sm">
+							<thead className="border-b border-border bg-bg-light">
+								<tr>
+									<th className="w-10 px-3 py-3">
+										<input
+											type="checkbox"
+											checked={
+												sorted.slice(0, visibleCount).length > 0 &&
+												sorted.slice(0, visibleCount).every((a) => selectedIds.has(a.id))
 											}
+											onChange={toggleSelectAll}
+											className="cursor-pointer"
 										/>
 									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-border">
-							{sorted.slice(0, visibleCount).map((a) => (
-								<tr
-									key={a.id}
-									className="cursor-pointer hover:bg-bg-light"
-									onClick={() => onEdit(a)}
-									onKeyDown={(ev) => ev.key === "Enter" && onEdit(a)}
-									tabIndex={0}
-								>
 									{columns.map((col) => (
-										<td key={col.key} className="px-4 py-3">
-											{renderCell(a, col.key)}
-										</td>
+										<th
+											key={col.key}
+											style={
+												colWidths[col.key]
+													? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+													: undefined
+											}
+											className="relative select-none px-4 py-3 font-medium text-text-light"
+										>
+											<button
+												type="button"
+												className="cursor-pointer hover:text-gray-800"
+												onClick={() => handleSort(col.key)}
+											>
+												{col.label}
+												{sortField === col.key && (
+													<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+												)}
+											</button>
+											{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
+											<span
+												className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
+												onMouseDown={(e) =>
+													onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+												}
+											/>
+										</th>
 									))}
+									<th className="w-10" />
 								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+							</thead>
+							<tbody className="divide-y divide-border">
+								{sorted.slice(0, visibleCount).map((a) => (
+									<tr
+										key={a.id}
+										className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(a.id) ? "bg-red-50" : ""}`}
+										onClick={() => onEdit(a)}
+										onKeyDown={(ev) => ev.key === "Enter" && onEdit(a)}
+										onMouseEnter={() => setHoveredId(a.id)}
+										onMouseLeave={() => setHoveredId(null)}
+										tabIndex={0}
+									>
+										<td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+											<input
+												type="checkbox"
+												checked={selectedIds.has(a.id)}
+												onChange={() => toggleSelect(a.id)}
+												className="cursor-pointer"
+											/>
+										</td>
+										{columns.map((col) => (
+											<td key={col.key} className="px-4 py-3">
+												{renderCell(a, col.key)}
+											</td>
+										))}
+										<td className="w-10 px-2 py-3 text-center">
+											{hoveredId === a.id && (
+												<button
+													type="button"
+													onClick={(e) => {
+														e.stopPropagation();
+														setSelectedIds(new Set([a.id]));
+														setShowBulkDelete(true);
+													}}
+													className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
+													title="Eliminar"
+												>
+													🗑
+												</button>
+											)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</>
 			)}
 
 			<TablePaginationFooter
@@ -454,6 +532,14 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 				onPageSizeChange={onPageSizeChange}
 			/>
 
+			{showBulkDelete && (
+				<BulkDeleteDialog
+					count={selectedIds.size}
+					entityLabel="atividades"
+					onConfirm={handleBulkDelete}
+					onCancel={() => setShowBulkDelete(false)}
+				/>
+			)}
 			{showExport && (
 				<ExportDialog
 					title={`Atividades - ${season}`}

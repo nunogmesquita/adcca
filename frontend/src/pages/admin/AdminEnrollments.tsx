@@ -7,6 +7,7 @@ import {
 	type Season,
 } from "../../api/admin";
 import { formatSchoolYear } from "../../utils/schoolYear";
+import { BulkDeleteDialog } from "./components/BulkDeleteDialog";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { EnrollmentForm } from "./components/EnrollmentForm";
 import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
@@ -95,6 +96,9 @@ export function AdminEnrollments() {
 	const [showColFilter, setShowColFilter] = useState(false);
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
 	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const [showBulkDelete, setShowBulkDelete] = useState(false);
+	const [hoveredId, setHoveredId] = useState<string | null>(null);
 
 	function onResizeStart(e: React.MouseEvent, key: string, thEl: HTMLElement) {
 		e.preventDefault();
@@ -306,6 +310,28 @@ export function AdminEnrollments() {
 	const defaultExportCols = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => c.defaultVisible)].map(
 		(c) => c.key,
 	);
+
+	function toggleSelect(id: string) {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	}
+
+	function toggleSelectAll() {
+		const pageIds = sorted.slice(0, visibleCount).map((e) => e.id);
+		const allSelected = pageIds.every((id) => selectedIds.has(id));
+		if (allSelected) setSelectedIds(new Set());
+		else setSelectedIds(new Set(pageIds));
+	}
+
+	function handleBulkDelete() {
+		setEnrollments((prev) => prev.filter((e) => !selectedIds.has(e.id)));
+		setSelectedIds(new Set());
+		setShowBulkDelete(false);
+	}
 
 	function handlePrint() {
 		const visibleExportCols = exportColumns.filter(
@@ -574,60 +600,116 @@ export function AdminEnrollments() {
 							Nenhum resultado com os filtros aplicados.
 						</p>
 					) : (
-						<div className="overflow-x-auto rounded-xl border border-border bg-white">
-							<table className="w-full table-fixed text-left text-sm">
-								<thead className="border-b border-border bg-bg-light">
-									<tr>
-										{columns.map((col) => (
-											<th
-												key={col.key}
-												style={
-													colWidths[col.key]
-														? { width: colWidths[col.key], minWidth: colWidths[col.key] }
-														: undefined
-												}
-												className="relative select-none px-4 py-3 font-medium text-text-light"
-											>
-												<button
-													type="button"
-													className="cursor-pointer hover:text-gray-800"
-													onClick={() => handleSort(col.key)}
-												>
-													{col.label}
-													{sortField === col.key && (
-														<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-													)}
-												</button>
-												{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
-												<span
-													className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-													onMouseDown={(e) =>
-														onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+						<>
+							{selectedIds.size > 0 && (
+								<div className="mb-2 flex items-center gap-2">
+									<span className="text-xs text-text-light">{selectedIds.size} selecionado(s)</span>
+									<button
+										type="button"
+										onClick={() => setShowBulkDelete(true)}
+										className="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
+									>
+										🗑 Eliminar selecionados
+									</button>
+								</div>
+							)}
+							<div className="overflow-x-auto rounded-xl border border-border bg-white">
+								<table className="w-full table-fixed text-left text-sm">
+									<thead className="border-b border-border bg-bg-light">
+										<tr>
+											<th className="w-10 px-3 py-3">
+												<input
+													type="checkbox"
+													checked={
+														sorted.slice(0, visibleCount).length > 0 &&
+														sorted.slice(0, visibleCount).every((e) => selectedIds.has(e.id))
 													}
+													onChange={toggleSelectAll}
+													className="cursor-pointer"
 												/>
 											</th>
-										))}
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{sorted.slice(0, visibleCount).map((e) => (
-										<tr
-											key={e.id}
-											className="cursor-pointer hover:bg-bg-light"
-											onClick={() => setEditingEnrollment(e)}
-											onKeyDown={(ev) => ev.key === "Enter" && setEditingEnrollment(e)}
-											tabIndex={0}
-										>
 											{columns.map((col) => (
-												<td key={col.key} className="px-4 py-3">
-													{renderCell(e, col.key)}
-												</td>
+												<th
+													key={col.key}
+													style={
+														colWidths[col.key]
+															? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+															: undefined
+													}
+													className="relative select-none px-4 py-3 font-medium text-text-light"
+												>
+													<button
+														type="button"
+														className="cursor-pointer hover:text-gray-800"
+														onClick={() => handleSort(col.key)}
+													>
+														{col.label}
+														{sortField === col.key && (
+															<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+														)}
+													</button>
+													{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
+													<span
+														className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
+														onMouseDown={(e) =>
+															onResizeStart(
+																e,
+																col.key,
+																e.currentTarget.closest("th") as HTMLElement,
+															)
+														}
+													/>
+												</th>
 											))}
+											<th className="w-10" />
 										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
+									</thead>
+									<tbody className="divide-y divide-border">
+										{sorted.slice(0, visibleCount).map((e) => (
+											<tr
+												key={e.id}
+												className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(e.id) ? "bg-red-50" : ""}`}
+												onClick={() => setEditingEnrollment(e)}
+												onKeyDown={(ev) => ev.key === "Enter" && setEditingEnrollment(e)}
+												onMouseEnter={() => setHoveredId(e.id)}
+												onMouseLeave={() => setHoveredId(null)}
+												tabIndex={0}
+											>
+												<td className="px-3 py-3" onClick={(ev) => ev.stopPropagation()}>
+													<input
+														type="checkbox"
+														checked={selectedIds.has(e.id)}
+														onChange={() => toggleSelect(e.id)}
+														className="cursor-pointer"
+													/>
+												</td>
+												{columns.map((col) => (
+													<td key={col.key} className="px-4 py-3">
+														{renderCell(e, col.key)}
+													</td>
+												))}
+												<td className="w-10 px-2 py-3 text-center">
+													{hoveredId === e.id && (
+														<button
+															type="button"
+															onClick={(ev) => {
+																ev.stopPropagation();
+																setSelectedIds(new Set([e.id]));
+																setShowBulkDelete(true);
+															}}
+															className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
+															title="Eliminar"
+														>
+															🗑
+														</button>
+													)}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+						</>
 					)}
 					<TablePaginationFooter
 						visibleCount={visibleCount}
@@ -639,6 +721,14 @@ export function AdminEnrollments() {
 				</div>
 			)}
 
+			{showBulkDelete && (
+				<BulkDeleteDialog
+					count={selectedIds.size}
+					entityLabel="inscrições"
+					onConfirm={handleBulkDelete}
+					onCancel={() => setShowBulkDelete(false)}
+				/>
+			)}
 			{showCreateSeason && (
 				<CreateSeasonDialog
 					seasons={seasons}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type Coach, fetchCoaches } from "../../api/admin";
+import { BulkDeleteDialog } from "./components/BulkDeleteDialog";
 import { CreateCoachForm } from "./components/CreateCoachForm";
 import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
 
@@ -33,6 +34,9 @@ export function AdminCoaches() {
 	const [showColFilter, setShowColFilter] = useState(false);
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
 	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const [showBulkDelete, setShowBulkDelete] = useState(false);
+	const [hoveredId, setHoveredId] = useState<string | null>(null);
 
 	function onResizeStart(e: React.MouseEvent, key: string, thEl: HTMLElement) {
 		e.preventDefault();
@@ -133,6 +137,27 @@ export function AdminCoaches() {
 			})),
 		[filtered],
 	);
+
+	function toggleSelect(id: string) {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	}
+
+	function toggleSelectAll() {
+		const allSelected = sorted.every((c) => selectedIds.has(c.id));
+		if (allSelected) setSelectedIds(new Set());
+		else setSelectedIds(new Set(sorted.map((c) => c.id)));
+	}
+
+	function handleBulkDelete() {
+		setCoaches((prev) => prev.filter((c) => !selectedIds.has(c.id)));
+		setSelectedIds(new Set());
+		setShowBulkDelete(false);
+	}
 
 	function handlePrint() {
 		const visibleExportCols = exportColumns.filter(
@@ -303,60 +328,121 @@ export function AdminCoaches() {
 							Nenhum resultado com os filtros aplicados.
 						</p>
 					) : (
-						<div className="overflow-x-auto rounded-xl border border-border bg-white">
-							<table className="w-full table-fixed text-left text-sm">
-								<thead className="border-b border-border bg-bg-light">
-									<tr>
-										{columns.map((col) => (
-											<th
-												key={col.key}
-												style={
-													colWidths[col.key]
-														? { width: colWidths[col.key], minWidth: colWidths[col.key] }
-														: undefined
-												}
-												className="relative select-none px-4 py-3 font-medium text-text-light"
-											>
-												<button
-													type="button"
-													className="cursor-pointer hover:text-gray-800"
-													onClick={() => handleSort(col.key)}
-												>
-													{col.label}
-													{sortField === col.key && (
-														<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-													)}
-												</button>
-												{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
-												<span
-													className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-													onMouseDown={(e) =>
-														onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
-													}
+						<>
+							{selectedIds.size > 0 && (
+								<div className="mb-2 flex items-center gap-2">
+									<span className="text-xs text-text-light">{selectedIds.size} selecionado(s)</span>
+									<button
+										type="button"
+										onClick={() => setShowBulkDelete(true)}
+										className="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
+									>
+										🗑 Eliminar selecionados
+									</button>
+								</div>
+							)}
+							<div className="overflow-x-auto rounded-xl border border-border bg-white">
+								<table className="w-full table-fixed text-left text-sm">
+									<thead className="border-b border-border bg-bg-light">
+										<tr>
+											<th className="w-10 px-3 py-3">
+												<input
+													type="checkbox"
+													checked={sorted.length > 0 && sorted.every((c) => selectedIds.has(c.id))}
+													onChange={toggleSelectAll}
+													className="cursor-pointer"
 												/>
 											</th>
-										))}
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{sorted.map((coach) => (
-										<tr
-											key={coach.id}
-											onClick={() => navigate(`/admin/equipa-tecnica/${coach.id}`)}
-											className="cursor-pointer hover:bg-bg-light"
-										>
 											{columns.map((col) => (
-												<td key={col.key} className="px-4 py-3">
-													{renderCell(coach, col.key)}
-												</td>
+												<th
+													key={col.key}
+													style={
+														colWidths[col.key]
+															? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+															: undefined
+													}
+													className="relative select-none px-4 py-3 font-medium text-text-light"
+												>
+													<button
+														type="button"
+														className="cursor-pointer hover:text-gray-800"
+														onClick={() => handleSort(col.key)}
+													>
+														{col.label}
+														{sortField === col.key && (
+															<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+														)}
+													</button>
+													{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
+													<span
+														className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
+														onMouseDown={(e) =>
+															onResizeStart(
+																e,
+																col.key,
+																e.currentTarget.closest("th") as HTMLElement,
+															)
+														}
+													/>
+												</th>
 											))}
+											<th className="w-10" />
 										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
+									</thead>
+									<tbody className="divide-y divide-border">
+										{sorted.map((coach) => (
+											<tr
+												key={coach.id}
+												onClick={() => navigate(`/admin/equipa-tecnica/${coach.id}`)}
+												onMouseEnter={() => setHoveredId(coach.id)}
+												onMouseLeave={() => setHoveredId(null)}
+												className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(coach.id) ? "bg-red-50" : ""}`}
+											>
+												<td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+													<input
+														type="checkbox"
+														checked={selectedIds.has(coach.id)}
+														onChange={() => toggleSelect(coach.id)}
+														className="cursor-pointer"
+													/>
+												</td>
+												{columns.map((col) => (
+													<td key={col.key} className="px-4 py-3">
+														{renderCell(coach, col.key)}
+													</td>
+												))}
+												<td className="w-10 px-2 py-3 text-center">
+													{hoveredId === coach.id && (
+														<button
+															type="button"
+															onClick={(e) => {
+																e.stopPropagation();
+																setSelectedIds(new Set([coach.id]));
+																setShowBulkDelete(true);
+															}}
+															className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
+															title="Eliminar"
+														>
+															🗑
+														</button>
+													)}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+						</>
 					)}
 				</div>
+			)}
+			{showBulkDelete && (
+				<BulkDeleteDialog
+					count={selectedIds.size}
+					entityLabel="treinadores"
+					onConfirm={handleBulkDelete}
+					onCancel={() => setShowBulkDelete(false)}
+				/>
 			)}
 			{showExport && (
 				<ExportDialog
