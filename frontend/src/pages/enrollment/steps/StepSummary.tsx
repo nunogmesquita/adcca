@@ -42,8 +42,7 @@ export function StepSummary({
 					Inscrição submetida com sucesso!
 				</h2>
 				<p className="text-sm text-text-light">
-					A sua inscrição foi recebida e será analisada pela direção da ADCCA. Receberá um email de
-					confirmação em breve.
+					A sua inscrição foi recebida. Receberá um email de confirmação em breve.
 				</p>
 			</div>
 		);
@@ -117,7 +116,7 @@ export function StepSummary({
 					type="button"
 					disabled={!allConsented || submitting}
 					onClick={onSubmit}
-					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer"
 				>
 					{submitting ? "A submeter..." : t.stepSummary.submitBtn}
 				</button>

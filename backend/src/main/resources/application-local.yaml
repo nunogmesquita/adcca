@@ -31,8 +31,8 @@ management:
     mail:
       enabled: false
 
-# Cognito disabled in local - using mock/permit-all
 cognito:
+  enabled: false
   user-pool-id: local-mock
   region: eu-west-1
 

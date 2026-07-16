@@ -15,6 +15,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoun
 class CognitoService(
     private val cognitoClient: CognitoIdentityProviderClient,
     @Value("\${cognito.user-pool-id}") private val userPoolId: String,
+    @Value("\${cognito.enabled:true}") private val enabled: Boolean,
 ) {
 
     private val log = LoggerFactory.getLogger(CognitoService::class.java)
@@ -25,6 +26,11 @@ class CognitoService(
      * The parent will receive an email with a temporary password.
      */
     fun createParentAccount(email: String, givenName: String, familyName: String) {
+        if (!enabled) {
+            log.debug("Cognito disabled, skipping account creation for: {}", email)
+            return
+        }
+
         val normalizedEmail = email.trim().lowercase()
 
         if (userExists(normalizedEmail)) {

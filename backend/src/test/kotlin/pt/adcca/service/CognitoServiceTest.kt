@@ -19,6 +19,7 @@ class CognitoServiceTest {
     private val service = CognitoService(
         cognitoClient = cognitoClient,
         userPoolId = "eu-west-1_testPool",
+        enabled = true,
     )
 
     @Test

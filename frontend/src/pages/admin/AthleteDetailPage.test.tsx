@@ -50,7 +50,7 @@ vi.mock("../../api/admin", () => ({
 						enrollmentId: "enr-1",
 						sport: "Xadrez",
 						sportKey: "XADREZ",
-						levelGroup: "COMPETICAO",
+						levelGroup: "COMPETICÃO",
 						assignedActivityCode: "XAD2",
 						status: "ACTIVE",
 					},
