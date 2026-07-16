@@ -59,7 +59,7 @@ const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] 
 	{ key: "weight", label: "Peso", defaultVisible: false },
 	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
 	{ key: "parentName", label: "EE", defaultVisible: true },
-	{ key: "parentEmail", label: "Email", defaultVisible: true },
+	{ key: "parentEmail", label: "Email", defaultVisible: false },
 	{ key: "selections", label: "Atividades", defaultVisible: true },
 	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
 	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
@@ -749,7 +749,7 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 		case "athleteName":
 			return <span className="font-medium text-gray-800">{e.athlete.name}</span>;
 		case "birthDate":
-			return <span className="text-text-light">{e.athlete.birthDate}</span>;
+			return <span className="text-text-light">{new Date(e.athlete.birthDate).toLocaleDateString("pt-PT")}</span>;
 		case "gender":
 			return e.athlete.gender === "M" ? "Masculino" : "Feminino";
 		case "schoolYear":
@@ -791,7 +791,7 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 		case "parentName":
 			return e.parentName;
 		case "parentEmail":
-			return <span className="text-text-light">{e.parentEmail}</span>;
+			return <span className="block truncate text-text-light" title={e.parentEmail}>{e.parentEmail}</span>;
 		case "selections":
 			return (
 				<div className="flex flex-wrap gap-1">
