@@ -306,27 +306,25 @@ function formatBirthYears(years: number[]): string {
 	if (sorted.length === 1) return String(sorted[0]);
 
 	// Check if it's a consecutive range
-	// biome-ignore lint/style/noNonNullAssertion: sorted is non-empty, index is safe
-	const isConsecutive = sorted.every((y, i) => i === 0 || y === sorted[i - 1]! + 1);
+	const isConsecutive = sorted.every((y, i) => i === 0 || y === (sorted[i - 1] ?? 0) + 1);
 	if (isConsecutive) return `${sorted[0]}-${sorted[sorted.length - 1]}`;
 
 	// Group into consecutive ranges
 	const ranges: string[] = [];
-	// biome-ignore lint/style/noNonNullAssertion: sorted is non-empty
-	let start = sorted[0]!;
-	// biome-ignore lint/style/noNonNullAssertion: sorted is non-empty
-	let end = sorted[0]!;
+	const first = sorted[0];
+	if (first === undefined) return "";
+	let start = first;
+	let end = first;
 
 	for (let i = 1; i < sorted.length; i++) {
-		if (sorted[i] === end + 1) {
-			// biome-ignore lint/style/noNonNullAssertion: index is within bounds
-			end = sorted[i]!;
+		const current = sorted[i];
+		if (current === undefined) break;
+		if (current === end + 1) {
+			end = current;
 		} else {
 			ranges.push(start === end ? String(start) : `${start}-${end}`);
-			// biome-ignore lint/style/noNonNullAssertion: index is within bounds
-			start = sorted[i]!;
-			// biome-ignore lint/style/noNonNullAssertion: index is within bounds
-			end = sorted[i]!;
+			start = current;
+			end = current;
 		}
 	}
 	ranges.push(start === end ? String(start) : `${start}-${end}`);

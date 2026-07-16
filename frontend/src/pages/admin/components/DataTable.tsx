@@ -250,8 +250,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 													<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
 												)}
 											</button>
-											{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
 											<span
+												aria-hidden="true"
 												className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
 												onMouseDown={(e) =>
 													onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
@@ -273,8 +273,13 @@ export function DataTable<K extends string, R extends { id: string }>({
 										onMouseLeave={() => setHoveredId(null)}
 										tabIndex={0}
 									>
-										{/* biome-ignore lint/a11y/useKeyWithClickEvents: stopPropagation only */}
-										<td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+										<td
+											className="px-3 py-3"
+											onClick={(e) => e.stopPropagation()}
+											onKeyDown={(e) => {
+												if (e.key === "Enter") e.stopPropagation();
+											}}
+										>
 											<input
 												type="checkbox"
 												checked={selectedIds.has(row.id)}

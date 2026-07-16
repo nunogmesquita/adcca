@@ -25,8 +25,9 @@ function renderPage() {
 
 function getPasswordSection() {
 	const heading = screen.getAllByRole("heading", { name: "Alterar palavra-passe" })[0];
-	// biome-ignore lint/style/noNonNullAssertion: heading is always inside a section
-	return heading.closest("section")!;
+	const section = heading?.closest("section");
+	if (!section) throw new Error("Password section not found");
+	return section;
 }
 
 describe("ProfilePage", () => {

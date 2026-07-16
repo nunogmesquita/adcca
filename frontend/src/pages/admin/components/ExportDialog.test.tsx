@@ -60,8 +60,8 @@ describe("ExportDialog", () => {
 		// When — uncheck "Email"
 		const checkboxes = screen.getAllByRole("checkbox");
 		const emailCheckbox = checkboxes[1]; // name=0, email=1, sport=2
-		// biome-ignore lint/style/noNonNullAssertion: index is known
-		await user.click(emailCheckbox!);
+		expect(emailCheckbox).toBeDefined();
+		await user.click(emailCheckbox as HTMLElement);
 
 		// Then
 		expect(screen.getByText("2 registos · 2 campos selecionados")).toBeInTheDocument();
@@ -73,9 +73,7 @@ describe("ExportDialog", () => {
 		renderDialog({ defaultSelected: ["name"] });
 
 		// When
-		const todosButton = screen.getAllByRole("button").find((b) => b.textContent === "Todos");
-		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
-		await user.click(todosButton!);
+		await user.click(screen.getByRole("button", { name: "Todos" }));
 
 		// Then
 		expect(screen.getByText("2 registos · 3 campos selecionados")).toBeInTheDocument();
@@ -87,9 +85,7 @@ describe("ExportDialog", () => {
 		renderDialog({ pinnedColumns: ["name"] });
 
 		// When
-		const limparButton = screen.getAllByRole("button").find((b) => b.textContent === "Limpar");
-		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
-		await user.click(limparButton!);
+		await user.click(screen.getByRole("button", { name: "Limpar" }));
 
 		// Then
 		expect(screen.getByText("2 registos · 1 campos selecionados")).toBeInTheDocument();
@@ -101,8 +97,8 @@ describe("ExportDialog", () => {
 
 		// When — try to click the pinned "Nome" checkbox (disabled)
 		const checkboxes = screen.getAllByRole("checkbox");
-		// biome-ignore lint/style/noNonNullAssertion: index is known
-		const nameCheckbox = checkboxes[0]!;
+		const nameCheckbox = checkboxes[0];
+		expect(nameCheckbox).toBeDefined();
 
 		// Then — it should be disabled and checked
 		expect(nameCheckbox).toBeChecked();
@@ -118,9 +114,7 @@ describe("ExportDialog", () => {
 		renderDialog({ onClose });
 
 		// When
-		const cancelButton = screen.getAllByRole("button").find((b) => b.textContent === "Cancelar");
-		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
-		await user.click(cancelButton!);
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
 
 		// Then
 		expect(onClose).toHaveBeenCalledTimes(1);
@@ -138,11 +132,7 @@ describe("ExportDialog", () => {
 		renderDialog({ onClose });
 
 		// When — export CSV (default format)
-		const exportButton = screen
-			.getAllByRole("button")
-			.find((b) => b.textContent?.includes("Exportar CSV"));
-		// biome-ignore lint/style/noNonNullAssertion: button is always rendered
-		await user.click(exportButton!);
+		await user.click(screen.getByRole("button", { name: /Exportar CSV/ }));
 
 		// Then
 		expect(onClose).toHaveBeenCalledTimes(1);
@@ -166,13 +156,10 @@ describe("ExportDialog", () => {
 		// When
 		const radios = screen.getAllByRole("radio");
 		const pdfRadio = radios.find((r) => r.getAttribute("value") === "pdf");
-		// biome-ignore lint/style/noNonNullAssertion: radio is always rendered
-		await user.click(pdfRadio!);
+		expect(pdfRadio).toBeDefined();
+		await user.click(pdfRadio as HTMLElement);
 
 		// Then
-		const exportButton = screen
-			.getAllByRole("button")
-			.find((b) => b.textContent?.includes("Exportar PDF"));
-		expect(exportButton).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Exportar PDF/ })).toBeInTheDocument();
 	});
 });
