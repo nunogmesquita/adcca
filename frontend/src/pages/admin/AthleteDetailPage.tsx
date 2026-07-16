@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
 	type AthleteDetail,
+	deleteAthlete,
 	fetchAthleteById,
 	type UpdateAthleteRequest,
 	updateAthlete,
@@ -46,6 +47,8 @@ export function AthleteDetailPage() {
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [deleting, setDeleting] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	// Form state
@@ -131,6 +134,19 @@ export function AthleteDetailPage() {
 		setError(null);
 	}
 
+	async function handleDelete() {
+		if (!id) return;
+		setDeleting(true);
+		try {
+			await deleteAthlete(id);
+			navigate("/admin/athletes");
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
+			setDeleting(false);
+			setShowDeleteDialog(false);
+		}
+	}
+
 	if (loading) {
 		return <p className="text-sm text-text-light">A carregar...</p>;
 	}
@@ -164,13 +180,22 @@ export function AthleteDetailPage() {
 					← Voltar aos atletas
 				</button>
 				{!editing ? (
-					<button
-						type="button"
-						onClick={() => setEditing(true)}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-					>
-						Editar
-					</button>
+					<div className="flex gap-2">
+						<button
+							type="button"
+							onClick={() => setEditing(true)}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+						>
+							Editar
+						</button>
+						<button
+							type="button"
+							onClick={() => setShowDeleteDialog(true)}
+							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+						>
+							Eliminar
+						</button>
+					</div>
 				) : (
 					<div className="flex gap-2">
 						<button
@@ -501,6 +526,33 @@ export function AthleteDetailPage() {
 					</button>
 				</div>
 			</Section>
+			{showDeleteDialog && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+					<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+						<h3 className="font-heading text-lg font-semibold text-gray-800">Eliminar atleta</h3>
+						<p className="mt-3 text-sm text-text-light">
+							Tem a certeza que pretende eliminar o atleta <strong>{athlete.name}</strong>?
+						</p>
+						<div className="mt-5 flex justify-end gap-3">
+							<button
+								type="button"
+								onClick={() => setShowDeleteDialog(false)}
+								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
+							>
+								Cancelar
+							</button>
+							<button
+								type="button"
+								onClick={handleDelete}
+								disabled={deleting}
+								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+							>
+								{deleting ? "A eliminar..." : "Eliminar"}
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }

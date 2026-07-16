@@ -6,6 +6,7 @@ vi.mock("../../api/admin", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
 	activateSeason: vi.fn(),
 	deleteAdminEnrollment: vi.fn(),
+	fetchLevels: vi.fn().mockResolvedValue([]),
 	fetchAdminEnrollments: vi.fn().mockResolvedValue([
 		{
 			id: "sub-1",

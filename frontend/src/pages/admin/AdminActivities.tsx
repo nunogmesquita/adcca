@@ -2,14 +2,12 @@ import { useEffect, useState } from "react";
 import {
 	type AdminActivity,
 	activateSeason,
-	deleteActivity,
 	fetchAdminActivities,
 	fetchSeasons,
 	type Season,
 } from "../../api/admin";
 import { ActivityForm } from "./components/ActivityForm";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
-import { DeleteConfirmDialog } from "./components/DeleteConfirmDialog";
 import { SeasonSelector } from "./components/SeasonSelector";
 import { SortableTable } from "./components/SortableTable";
 
@@ -21,8 +19,6 @@ export function AdminActivities() {
 	const [editingActivity, setEditingActivity] = useState<AdminActivity | null>(null);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCreateSeason, setShowCreateSeason] = useState(false);
-	const [deleteTarget, setDeleteTarget] = useState<AdminActivity | null>(null);
-	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
 
 	useEffect(() => {
 		fetchSeasons().then((data) => {
@@ -54,24 +50,6 @@ export function AdminActivities() {
 		refreshSeasons();
 	}
 
-	async function handleDelete(activity: AdminActivity) {
-		const result = await deleteActivity(activity.id);
-		if (result.deleted) {
-			refreshActivities();
-			setDeleteTarget(null);
-			setDeleteWarning(null);
-		} else {
-			setDeleteWarning(result.message);
-		}
-	}
-
-	async function handleForceDelete(activity: AdminActivity) {
-		await deleteActivity(activity.id, true);
-		refreshActivities();
-		setDeleteTarget(null);
-		setDeleteWarning(null);
-	}
-
 	if (showCreateForm || editingActivity) {
 		return (
 			<ActivityForm
@@ -85,6 +63,10 @@ export function AdminActivities() {
 				onCancel={() => {
 					setShowCreateForm(false);
 					setEditingActivity(null);
+				}}
+				onDelete={() => {
+					setEditingActivity(null);
+					refreshActivities();
 				}}
 			/>
 		);
@@ -124,7 +106,6 @@ export function AdminActivities() {
 						activities={activities}
 						season={selectedSeason}
 						onEdit={(a) => setEditingActivity(a)}
-						onDelete={(a) => setDeleteTarget(a)}
 					/>
 				</div>
 			)}
@@ -138,19 +119,6 @@ export function AdminActivities() {
 						refreshSeasons();
 					}}
 					onClose={() => setShowCreateSeason(false)}
-				/>
-			)}
-
-			{deleteTarget && (
-				<DeleteConfirmDialog
-					activity={deleteTarget}
-					warning={deleteWarning}
-					onConfirm={() => handleDelete(deleteTarget)}
-					onForceConfirm={() => handleForceDelete(deleteTarget)}
-					onCancel={() => {
-						setDeleteTarget(null);
-						setDeleteWarning(null);
-					}}
 				/>
 			)}
 		</div>

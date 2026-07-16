@@ -30,6 +30,7 @@ export function CoachDetailPage() {
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [deleting, setDeleting] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSpecialities, setAllSpecialities] = useState<string[]>([]);
@@ -105,7 +106,7 @@ export function CoachDetailPage() {
 	}
 
 	async function handleDelete() {
-		if (!id || !window.confirm("Tem a certeza que pretende eliminar este treinador?")) return;
+		if (!id) return;
 		setDeleting(true);
 		try {
 			await deleteCoach(id);
@@ -113,6 +114,7 @@ export function CoachDetailPage() {
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
 			setDeleting(false);
+			setShowDeleteDialog(false);
 		}
 	}
 
@@ -169,11 +171,10 @@ export function CoachDetailPage() {
 						</button>
 						<button
 							type="button"
-							onClick={handleDelete}
-							disabled={deleting}
-							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+							onClick={() => setShowDeleteDialog(true)}
+							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
 						>
-							{deleting ? "A eliminar..." : "Eliminar"}
+							Eliminar
 						</button>
 					</div>
 				) : (
@@ -332,6 +333,33 @@ export function CoachDetailPage() {
 					</div>
 				)}
 			</Section>
+			{showDeleteDialog && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+					<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+						<h3 className="font-heading text-lg font-semibold text-gray-800">Eliminar treinador</h3>
+						<p className="mt-3 text-sm text-text-light">
+							Tem a certeza que pretende eliminar o treinador <strong>{coach.name}</strong>?
+						</p>
+						<div className="mt-5 flex justify-end gap-3">
+							<button
+								type="button"
+								onClick={() => setShowDeleteDialog(false)}
+								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
+							>
+								Cancelar
+							</button>
+							<button
+								type="button"
+								onClick={handleDelete}
+								disabled={deleting}
+								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+							>
+								{deleting ? "A eliminar..." : "Eliminar"}
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }

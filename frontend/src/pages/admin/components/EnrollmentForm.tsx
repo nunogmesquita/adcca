@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import {
 	type CreateAdminEnrollmentRequest,
 	createAdminEnrollment,
+	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
 	fetchLevels,
 	type Level,
 	updateAdminEnrollment,
 } from "../../../api/admin";
+import { formatSchoolYear } from "../../../utils/schoolYear";
+import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
 
 const GENDERS = [
 	{ key: "M", label: "Masculino" },
@@ -69,6 +72,8 @@ interface EnrollmentFormProps {
 
 export function EnrollmentForm({ season, enrollment, onSave, onCancel }: EnrollmentFormProps) {
 	const isEdit = !!enrollment;
+	const [editing, setEditing] = useState(!isEdit);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
 	// Athlete fields
 	const [athleteName, setAthleteName] = useState(enrollment?.athlete.name ?? "");
@@ -120,6 +125,52 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 	useEffect(() => {
 		fetchLevels().then(setLevels);
 	}, []);
+
+	async function handleDelete() {
+		if (!enrollment) return;
+		try {
+			await deleteAdminEnrollment(enrollment.id);
+			onSave();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao eliminar inscrição");
+			setShowDeleteDialog(false);
+		}
+	}
+
+	function resetFields() {
+		setAthleteName(enrollment?.athlete.name ?? "");
+		setBirthDate(enrollment?.athlete.birthDate ?? "");
+		setGender(enrollment?.athlete.gender ?? "");
+		setSchoolYear(enrollment?.athlete.schoolYear ?? "");
+		setAthleteNif(enrollment?.athlete.nif ?? "");
+		setAthleteCc(enrollment?.athlete.cc ?? "");
+		setAthleteNiss(enrollment?.athlete.niss ?? "");
+		setHealthNumber(enrollment?.athlete.healthNumber ?? "");
+		setAddress(enrollment?.athlete.address ?? "");
+		setZipCode(enrollment?.athlete.zipCode ?? "");
+		setCity(enrollment?.athlete.city ?? "");
+		setAthletePhone(enrollment?.athlete.phone ?? "");
+		setHeight(enrollment?.athlete.height?.toString() ?? "");
+		setWeight(enrollment?.athlete.weight?.toString() ?? "");
+		setIsCaldinhasStudent(enrollment?.athlete.isCaldinhasStudent ?? false);
+		setParentName(enrollment?.parentName ?? "");
+		setParentEmail(enrollment?.parentEmail ?? "");
+		setHasSibling(enrollment?.hasSibling ?? false);
+		setIsCoachChild(enrollment?.isCoachChild ?? false);
+		setSelections(
+			enrollment?.selections.map((s) => ({
+				id: crypto.randomUUID(),
+				sport: s.sportKey,
+				levelGroup: s.levelGroup,
+			})) ?? [{ id: crypto.randomUUID(), sport: "", levelGroup: "" }],
+		);
+	}
+
+	function handleCancelEdit() {
+		resetFields();
+		setEditing(false);
+		setError(null);
+	}
 
 	function addSelection() {
 		setSelections([...selections, { id: crypto.randomUUID(), sport: "", levelGroup: "" }]);
@@ -201,479 +252,543 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 	}
 
 	return (
-		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">
-				{isEdit ? "Editar inscrição" : "Criar inscrição"}
-			</h1>
-			<p className="mt-1 text-sm text-text-light">Época: {season}</p>
-
-			<form onSubmit={handleSubmit} className="mt-6 max-w-3xl space-y-6">
-				{/* Athlete section */}
-				<fieldset className="rounded-lg border border-border p-4">
-					<legend className="px-2 text-sm font-semibold text-gray-800">Atleta</legend>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="athleteName">
-								Nome *
-							</label>
-							<input
-								id="athleteName"
-								type="text"
-								value={athleteName}
-								onChange={(e) => setAthleteName(e.target.value)}
-								className="form-input"
-								required
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="birthDate">
-								Nascimento *
-							</label>
-							<input
-								id="birthDate"
-								type="date"
-								value={birthDate}
-								onChange={(e) => setBirthDate(e.target.value)}
-								className="form-input"
-								required
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="gender">
-								Género *
-							</label>
-							<select
-								id="gender"
-								value={gender}
-								onChange={(e) => setGender(e.target.value)}
-								className="form-input"
-								required
-							>
-								<option value="">Selecionar...</option>
-								{GENDERS.map((g) => (
-									<option key={g.key} value={g.key}>
-										{g.label}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="schoolYear">
-								Ano escolar
-							</label>
-							<select
-								id="schoolYear"
-								value={schoolYear}
-								onChange={(e) => setSchoolYear(e.target.value)}
-								className="form-input"
-							>
-								<option value="">Selecionar...</option>
-								{SCHOOL_YEARS.map((sy) => (
-									<option key={sy.key} value={sy.key}>
-										{sy.label}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-sm font-medium text-gray-800"
-								htmlFor="athletePhone"
-							>
-								Contacto
-							</label>
-							<input
-								id="athletePhone"
-								type="text"
-								value={athletePhone}
-								onChange={(e) => setAthletePhone(e.target.value)}
-								className="form-input"
-								maxLength={9}
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="athleteNif">
-								NIF
-							</label>
-							<input
-								id="athleteNif"
-								type="text"
-								value={athleteNif}
-								onChange={(e) => setAthleteNif(e.target.value)}
-								className="form-input"
-								maxLength={9}
-								pattern="^$|^[1-9]\d{8}$"
-								title="NIF deve ter 9 dígitos e não começar por 0"
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="athleteCc">
-								CC
-							</label>
-							<input
-								id="athleteCc"
-								type="text"
-								value={athleteCc}
-								onChange={(e) => setAthleteCc(e.target.value)}
-								className="form-input"
-								maxLength={12}
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="athleteNiss">
-								NISS
-							</label>
-							<input
-								id="athleteNiss"
-								type="text"
-								value={athleteNiss}
-								onChange={(e) => setAthleteNiss(e.target.value)}
-								className="form-input"
-								maxLength={11}
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-sm font-medium text-gray-800"
-								htmlFor="healthNumber"
-							>
-								N.º Utente
-							</label>
-							<input
-								id="healthNumber"
-								type="text"
-								value={healthNumber}
-								onChange={(e) => setHealthNumber(e.target.value)}
-								className="form-input"
-								maxLength={9}
-							/>
-						</div>
-						<div className="sm:col-span-2">
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="address">
-								Morada
-							</label>
-							<input
-								id="address"
-								type="text"
-								value={address}
-								onChange={(e) => setAddress(e.target.value)}
-								className="form-input"
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="zipCode">
-								Código Postal
-							</label>
-							<input
-								id="zipCode"
-								type="text"
-								value={zipCode}
-								onChange={(e) => setZipCode(e.target.value)}
-								className="form-input"
-								maxLength={8}
-								pattern="^\d{4}-\d{3}$"
-								title="Código postal no formato 0000-000"
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="city">
-								Localidade
-							</label>
-							<input
-								id="city"
-								type="text"
-								value={city}
-								onChange={(e) => setCity(e.target.value)}
-								className="form-input"
-								maxLength={100}
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="height">
-								Altura (cm)
-							</label>
-							<input
-								id="height"
-								type="number"
-								value={height}
-								onChange={(e) => setHeight(e.target.value)}
-								className="form-input"
-								min={1}
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="weight">
-								Peso (kg)
-							</label>
-							<input
-								id="weight"
-								type="number"
-								value={weight}
-								onChange={(e) => setWeight(e.target.value)}
-								className="form-input"
-								min={1}
-							/>
-						</div>
-						<div className="flex items-center gap-2 pt-6">
-							<input
-								id="isCaldinhasStudent"
-								type="checkbox"
-								checked={isCaldinhasStudent}
-								onChange={(e) => setIsCaldinhasStudent(e.target.checked)}
-								className="h-4 w-4 rounded border-border text-primary"
-							/>
-							<label className="text-sm font-medium text-gray-800" htmlFor="isCaldinhasStudent">
-								Aluno das Caldinhas
-							</label>
-						</div>
-					</div>
-				</fieldset>
-
-				{/* Parent section */}
-				<fieldset className="rounded-lg border border-border p-4">
-					<legend className="px-2 text-sm font-semibold text-gray-800">
-						Encarregado de Educação
-					</legend>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parentName">
-								Nome *
-							</label>
-							<input
-								id="parentName"
-								type="text"
-								value={parentName}
-								onChange={(e) => setParentName(e.target.value)}
-								className="form-input"
-								required
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parentEmail">
-								Email *
-							</label>
-							<input
-								id="parentEmail"
-								type="email"
-								value={parentEmail}
-								onChange={(e) => setParentEmail(e.target.value)}
-								className="form-input"
-								required
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parentPhone">
-								Contacto *
-							</label>
-							<input
-								id="parentPhone"
-								type="text"
-								value={parentPhone}
-								onChange={(e) => setParentPhone(e.target.value)}
-								className="form-input"
-								maxLength={9}
-								required
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="relation">
-								Parentesco *
-							</label>
-							<select
-								id="relation"
-								value={relation}
-								onChange={(e) => setRelation(e.target.value)}
-								className="form-input"
-								required
-							>
-								{RELATIONS.map((r) => (
-									<option key={r.key} value={r.key}>
-										{r.label}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parentNif">
-								NIF
-							</label>
-							<input
-								id="parentNif"
-								type="text"
-								value={parentNif}
-								onChange={(e) => setParentNif(e.target.value)}
-								className="form-input"
-								maxLength={9}
-								pattern="^$|^[1-9]\d{8}$"
-								title="NIF deve ter 9 dígitos e não começar por 0"
-							/>
-						</div>
-						<div>
-							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parentCc">
-								CC
-							</label>
-							<input
-								id="parentCc"
-								type="text"
-								value={parentCc}
-								onChange={(e) => setParentCc(e.target.value)}
-								className="form-input"
-								maxLength={12}
-							/>
-						</div>
-						<div className="flex items-center gap-2 pt-6">
-							<input
-								id="whatsAppConsent"
-								type="checkbox"
-								checked={whatsAppConsent}
-								onChange={(e) => setWhatsAppConsent(e.target.checked)}
-								className="h-4 w-4 rounded border-border text-primary"
-							/>
-							<label className="text-sm font-medium text-gray-800" htmlFor="whatsAppConsent">
-								Consentimento WhatsApp
-							</label>
-						</div>
-					</div>
-				</fieldset>
-
-				{/* Selections section */}
-				<fieldset className="rounded-lg border border-border p-4">
-					<legend className="px-2 text-sm font-semibold text-gray-800">Atividades</legend>
-					<div className="space-y-3">
-						{selections.map((sel, index) => (
-							<div key={sel.id} className="flex items-end gap-3">
-								<div className="flex-1">
-									<label
-										className="mb-1 block text-sm font-medium text-gray-800"
-										htmlFor={`sport-${index}`}
-									>
-										Modalidade *
-									</label>
-									<select
-										id={`sport-${index}`}
-										value={sel.sport}
-										onChange={(e) => {
-											updateSelection(index, "sport", e.target.value);
-											updateSelection(index, "levelGroup", "");
-										}}
-										className="form-input"
-										required
-									>
-										<option value="">Selecionar...</option>
-										{SPORTS.map((s) => (
-											<option key={s.key} value={s.key}>
-												{s.label}
-											</option>
-										))}
-									</select>
-								</div>
-								<div className="flex-1">
-									<label
-										className="mb-1 block text-sm font-medium text-gray-800"
-										htmlFor={`levelGroup-${index}`}
-									>
-										Escalão *
-									</label>
-									<select
-										id={`levelGroup-${index}`}
-										value={sel.levelGroup}
-										onChange={(e) => updateSelection(index, "levelGroup", e.target.value)}
-										className="form-input"
-										required
-									>
-										<option value="">Selecionar...</option>
-										{getLevelGroupsForSport(sel.sport).map((g) => (
-											<option key={g} value={g}>
-												{g}
-											</option>
-										))}
-									</select>
-								</div>
-								{selections.length > 1 && (
-									<button
-										type="button"
-										onClick={() => removeSelection(index)}
-										className="mb-0.5 rounded border border-border px-2 py-1.5 text-xs text-primary hover:bg-bg-light cursor-pointer"
-										title="Remover"
-									>
-										✕
-									</button>
-								)}
-							</div>
-						))}
+		<div className="max-w-4xl">
+			{/* Back + Actions */}
+			<div className="flex items-center justify-between mb-6">
+				<button
+					type="button"
+					onClick={onCancel}
+					className="text-sm text-primary hover:underline cursor-pointer"
+				>
+					← Voltar às inscrições
+				</button>
+				{isEdit && !editing ? (
+					<div className="flex gap-2">
 						<button
 							type="button"
-							onClick={addSelection}
-							className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-bg-light cursor-pointer"
+							onClick={() => setEditing(true)}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
 						>
-							+ Adicionar atividade
+							Editar
+						</button>
+						<button
+							type="button"
+							onClick={() => setShowDeleteDialog(true)}
+							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+						>
+							Eliminar
 						</button>
 					</div>
-				</fieldset>
-
-				{/* Flags */}
-				<fieldset className="rounded-lg border border-border p-4">
-					<legend className="px-2 text-sm font-semibold text-gray-800">
-						Informações adicionais
-					</legend>
-					<div className="flex flex-wrap gap-6">
-						<label className="flex items-center gap-2 text-sm font-medium text-gray-800">
-							<input
-								type="checkbox"
-								checked={hasSibling}
-								onChange={(e) => setHasSibling(e.target.checked)}
-								className="h-4 w-4 rounded border-border text-primary"
-							/>
-							Irmão inscrito
-						</label>
-						<label className="flex items-center gap-2 text-sm font-medium text-gray-800">
-							<input
-								type="checkbox"
-								checked={isCoachChild}
-								onChange={(e) => setIsCoachChild(e.target.checked)}
-								className="h-4 w-4 rounded border-border text-primary"
-							/>
-							Filho de treinador
-						</label>
+				) : isEdit && editing ? (
+					<div className="flex gap-2">
+						<button
+							type="button"
+							onClick={handleCancelEdit}
+							className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
+						>
+							Cancelar
+						</button>
+						<button
+							type="submit"
+							form="enrollment-form"
+							disabled={loading}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+						>
+							{loading ? "A guardar..." : "Guardar"}
+						</button>
 					</div>
-					<div className="mt-4">
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="observations">
-							Observações
-						</label>
-						<textarea
-							id="observations"
-							value={observations}
-							onChange={(e) => setObservations(e.target.value)}
-							className="form-input min-h-[80px] resize-y"
-							maxLength={2000}
+				) : null}
+			</div>
+
+			{isEdit && (
+				<div className="mb-8">
+					<h1 className="text-2xl font-semibold text-gray-800">{enrollment.athlete.name}</h1>
+					<p className="text-sm text-text-light mt-1">
+						{enrollment.athlete.gender === "M" ? "Masculino" : "Feminino"} ·{" "}
+						{new Date(enrollment.athlete.birthDate).toLocaleDateString("pt-PT")} ·{" "}
+						{formatSchoolYear(enrollment.athlete.schoolYear) || "Sem ano escolar"}
+					</p>
+					<p className="text-xs text-text-light mt-1">
+						Inscrito em {new Date(enrollment.createdAt).toLocaleDateString("pt-PT")} · Época:{" "}
+						{season}
+					</p>
+				</div>
+			)}
+
+			{!isEdit && (
+				<div className="mb-6">
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">Criar inscrição</h1>
+					<p className="mt-1 text-sm text-text-light">Época: {season}</p>
+				</div>
+			)}
+
+			{error && (
+				<div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+					{error}
+				</div>
+			)}
+
+			<form id="enrollment-form" onSubmit={handleSubmit} className="space-y-8">
+				{/* Athlete section */}
+				<Section title="Atleta">
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<Field
+							label="Nome"
+							value={athleteName}
+							editing={editing}
+							onChange={setAthleteName}
+							required
+						/>
+						<Field
+							label="Nascimento"
+							value={birthDate}
+							type="date"
+							editing={editing}
+							onChange={setBirthDate}
+							required
+						/>
+						<SelectField
+							label="Género"
+							value={gender}
+							options={GENDERS.map((g) => ({ value: g.key, label: g.label }))}
+							editing={editing}
+							onChange={setGender}
+							required
+						/>
+						<SelectField
+							label="Ano escolar"
+							value={schoolYear}
+							options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
+							editing={editing}
+							onChange={setSchoolYear}
+							placeholder="Selecionar..."
+						/>
+						<Field
+							label="Contacto"
+							value={athletePhone}
+							editing={editing}
+							onChange={setAthletePhone}
+							maxLength={9}
+						/>
+						<Field
+							label="NIF"
+							value={athleteNif}
+							editing={editing}
+							onChange={setAthleteNif}
+							maxLength={9}
+						/>
+						<Field
+							label="CC"
+							value={athleteCc}
+							editing={editing}
+							onChange={setAthleteCc}
+							maxLength={12}
+						/>
+						<Field
+							label="NISS"
+							value={athleteNiss}
+							editing={editing}
+							onChange={setAthleteNiss}
+							maxLength={11}
+						/>
+						<Field
+							label="N.º Utente"
+							value={healthNumber}
+							editing={editing}
+							onChange={setHealthNumber}
+							maxLength={9}
+						/>
+						<Field
+							label="Morada"
+							value={address}
+							editing={editing}
+							onChange={setAddress}
+							colSpan={2}
+						/>
+						<Field
+							label="Código Postal"
+							value={zipCode}
+							editing={editing}
+							onChange={setZipCode}
+							maxLength={8}
+						/>
+						<Field label="Localidade" value={city} editing={editing} onChange={setCity} />
+						<Field
+							label="Altura (cm)"
+							value={height}
+							type="number"
+							editing={editing}
+							onChange={setHeight}
+						/>
+						<Field
+							label="Peso (kg)"
+							value={weight}
+							type="number"
+							editing={editing}
+							onChange={setWeight}
+						/>
+						<CheckboxField
+							label="Aluno das Caldinhas"
+							checked={isCaldinhasStudent}
+							editing={editing}
+							onChange={setIsCaldinhasStudent}
 						/>
 					</div>
-				</fieldset>
+				</Section>
 
-				{/* Actions */}
-				{error && (
-					<div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-						{error}
+				{/* Parent section */}
+				<Section title="Encarregado de Educação">
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<Field
+							label="Nome"
+							value={parentName}
+							editing={editing}
+							onChange={setParentName}
+							required
+						/>
+						<Field
+							label="Email"
+							value={parentEmail}
+							type="email"
+							editing={editing}
+							onChange={setParentEmail}
+							required
+						/>
+						<Field
+							label="Contacto"
+							value={parentPhone}
+							editing={editing}
+							onChange={setParentPhone}
+							maxLength={9}
+							required={!isEdit}
+						/>
+						<SelectField
+							label="Parentesco"
+							value={relation}
+							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+							editing={editing}
+							onChange={setRelation}
+							required
+						/>
+						<Field
+							label="NIF"
+							value={parentNif}
+							editing={editing}
+							onChange={setParentNif}
+							maxLength={9}
+						/>
+						<Field
+							label="CC"
+							value={parentCc}
+							editing={editing}
+							onChange={setParentCc}
+							maxLength={12}
+						/>
+						<CheckboxField
+							label="Consentimento WhatsApp"
+							checked={whatsAppConsent}
+							editing={editing}
+							onChange={setWhatsAppConsent}
+						/>
+					</div>
+				</Section>
+
+				{/* Selections section */}
+				<Section title="Atividades">
+					{!editing ? (
+						<div className="flex flex-wrap gap-2">
+							{selections.map((sel) => (
+								<span
+									key={sel.id}
+									className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
+								>
+									{SPORTS.find((s) => s.key === sel.sport)?.label ?? sel.sport} — {sel.levelGroup}
+								</span>
+							))}
+						</div>
+					) : (
+						<div className="space-y-3">
+							{selections.map((sel, index) => (
+								<div key={sel.id} className="flex items-end gap-3">
+									<div className="flex-1">
+										<label
+											className="mb-1 block text-sm font-medium text-gray-800"
+											htmlFor={`sport-${index}`}
+										>
+											Modalidade *
+										</label>
+										<select
+											id={`sport-${index}`}
+											value={sel.sport}
+											onChange={(e) => {
+												updateSelection(index, "sport", e.target.value);
+												updateSelection(index, "levelGroup", "");
+											}}
+											className="form-input"
+											required
+										>
+											<option value="">Selecionar...</option>
+											{SPORTS.map((s) => (
+												<option key={s.key} value={s.key}>
+													{s.label}
+												</option>
+											))}
+										</select>
+									</div>
+									<div className="flex-1">
+										<label
+											className="mb-1 block text-sm font-medium text-gray-800"
+											htmlFor={`levelGroup-${index}`}
+										>
+											Escalão *
+										</label>
+										<select
+											id={`levelGroup-${index}`}
+											value={sel.levelGroup}
+											onChange={(e) => updateSelection(index, "levelGroup", e.target.value)}
+											className="form-input"
+											required
+										>
+											<option value="">Selecionar...</option>
+											{getLevelGroupsForSport(sel.sport).map((g) => (
+												<option key={g} value={g}>
+													{g}
+												</option>
+											))}
+										</select>
+									</div>
+									{selections.length > 1 && (
+										<button
+											type="button"
+											onClick={() => removeSelection(index)}
+											className="mb-0.5 rounded border border-border px-2 py-1.5 text-xs text-primary hover:bg-bg-light cursor-pointer"
+											title="Remover"
+										>
+											✕
+										</button>
+									)}
+								</div>
+							))}
+							<button
+								type="button"
+								onClick={addSelection}
+								className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-bg-light cursor-pointer"
+							>
+								+ Adicionar atividade
+							</button>
+						</div>
+					)}
+				</Section>
+
+				{/* Flags */}
+				<Section title="Informações adicionais">
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<CheckboxField
+							label="Irmão inscrito"
+							checked={hasSibling}
+							editing={editing}
+							onChange={setHasSibling}
+						/>
+						<CheckboxField
+							label="Filho de treinador"
+							checked={isCoachChild}
+							editing={editing}
+							onChange={setIsCoachChild}
+						/>
+					</div>
+					{editing && (
+						<div className="mt-4">
+							<label
+								className="mb-1 block text-sm font-medium text-gray-800"
+								htmlFor="observations"
+							>
+								Observações
+							</label>
+							<textarea
+								id="observations"
+								value={observations}
+								onChange={(e) => setObservations(e.target.value)}
+								className="form-input min-h-[80px] resize-y"
+								maxLength={2000}
+							/>
+						</div>
+					)}
+				</Section>
+
+				{/* Actions for create mode */}
+				{!isEdit && (
+					<div className="flex gap-3">
+						<button
+							type="submit"
+							disabled={loading}
+							className="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+						>
+							{loading ? "A guardar..." : "Criar inscrição"}
+						</button>
+						<button
+							type="button"
+							onClick={onCancel}
+							className="rounded-lg border border-border px-5 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
+						>
+							Cancelar
+						</button>
 					</div>
 				)}
-
-				<div className="flex gap-3">
-					<button
-						type="submit"
-						disabled={loading}
-						className="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{loading ? "A guardar..." : isEdit ? "Guardar alterações" : "Criar inscrição"}
-					</button>
-					<button
-						type="button"
-						onClick={onCancel}
-						className="rounded-lg border border-border px-5 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
-						Cancelar
-					</button>
-				</div>
 			</form>
+
+			{showDeleteDialog && enrollment && (
+				<EnrollmentDeleteDialog
+					enrollment={enrollment}
+					onConfirm={handleDelete}
+					onCancel={() => setShowDeleteDialog(false)}
+				/>
+			)}
+		</div>
+	);
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+	return (
+		<div className="mb-2">
+			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">
+				{title}
+			</h2>
+			{children}
+		</div>
+	);
+}
+
+function Field({
+	label,
+	value,
+	type = "text",
+	editing,
+	onChange,
+	maxLength,
+	required,
+	colSpan,
+}: {
+	label: string;
+	value: string;
+	type?: string;
+	editing: boolean;
+	onChange: (value: string) => void;
+	maxLength?: number;
+	required?: boolean;
+	colSpan?: number;
+}) {
+	const spanClass = colSpan === 2 ? "sm:col-span-2" : "";
+
+	if (!editing) {
+		return (
+			<div className={spanClass}>
+				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
+				<p className="text-sm text-gray-800">
+					{type === "date" && value ? new Date(value).toLocaleDateString("pt-PT") : value || "—"}
+				</p>
+			</div>
+		);
+	}
+
+	return (
+		<div className={spanClass}>
+			<label className="text-xs font-medium text-text-light mb-1 block">
+				{label}
+				{required && " *"}
+				<input
+					type={type}
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+					maxLength={maxLength}
+					required={required}
+					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+				/>
+			</label>
+		</div>
+	);
+}
+
+function SelectField({
+	label,
+	value,
+	options,
+	editing,
+	onChange,
+	placeholder,
+	required,
+}: {
+	label: string;
+	value: string;
+	options: { value: string; label: string }[];
+	editing: boolean;
+	onChange: (value: string) => void;
+	placeholder?: string;
+	required?: boolean;
+}) {
+	if (!editing) {
+		const displayLabel = options.find((o) => o.value === value)?.label ?? value;
+		return (
+			<div>
+				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
+				<p className="text-sm text-gray-800">{displayLabel || "—"}</p>
+			</div>
+		);
+	}
+
+	return (
+		<div>
+			<label className="text-xs font-medium text-text-light mb-1 block">
+				{label}
+				{required && " *"}
+				<select
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+					required={required}
+					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+				>
+					{placeholder && <option value="">{placeholder}</option>}
+					{options.map((o) => (
+						<option key={o.value} value={o.value}>
+							{o.label}
+						</option>
+					))}
+				</select>
+			</label>
+		</div>
+	);
+}
+
+function CheckboxField({
+	label,
+	checked,
+	editing,
+	onChange,
+}: {
+	label: string;
+	checked: boolean;
+	editing: boolean;
+	onChange: (value: boolean) => void;
+}) {
+	if (!editing) {
+		return (
+			<div>
+				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
+				<p className="text-sm text-gray-800">{checked ? "Sim" : "Não"}</p>
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex items-center gap-2 pt-5">
+			<label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+				<input
+					type="checkbox"
+					checked={checked}
+					onChange={(e) => onChange(e.target.checked)}
+					className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+				/>
+				{label}
+			</label>
 		</div>
 	);
 }

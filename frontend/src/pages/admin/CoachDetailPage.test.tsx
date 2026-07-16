@@ -167,7 +167,6 @@ describe("CoachDetailPage", () => {
 
 	it("should call deleteCoach and navigate back on delete confirm", async () => {
 		const user = userEvent.setup();
-		vi.spyOn(window, "confirm").mockReturnValue(true);
 		mockDeleteCoach.mockResolvedValue(undefined);
 
 		render(<CoachDetailPage />);
@@ -178,6 +177,14 @@ describe("CoachDetailPage", () => {
 
 		await user.click(screen.getAllByText("Eliminar")[0] as HTMLElement);
 
+		// Dialog appears — click the confirm Eliminar button
+		await waitFor(() => {
+			expect(screen.getAllByText("Eliminar treinador").length).toBeGreaterThanOrEqual(1);
+		});
+		await user.click(
+			screen.getAllByText("Eliminar")[screen.getAllByText("Eliminar").length - 1] as HTMLElement,
+		);
+
 		await waitFor(() => {
 			expect(mockDeleteCoach).toHaveBeenCalledWith("cc000001-0000-0000-0000-000000000005");
 			expect(mockNavigate).toHaveBeenCalledWith("/admin/equipa-tecnica");
@@ -186,7 +193,6 @@ describe("CoachDetailPage", () => {
 
 	it("should not delete when confirm is cancelled", async () => {
 		const user = userEvent.setup();
-		vi.spyOn(window, "confirm").mockReturnValue(false);
 
 		render(<CoachDetailPage />);
 
@@ -195,6 +201,12 @@ describe("CoachDetailPage", () => {
 		});
 
 		await user.click(screen.getAllByText("Eliminar")[0] as HTMLElement);
+
+		// Dialog appears — click Cancelar
+		await waitFor(() => {
+			expect(screen.getAllByText("Eliminar treinador").length).toBeGreaterThanOrEqual(1);
+		});
+		await user.click(screen.getByText("Cancelar"));
 
 		expect(mockDeleteCoach).not.toHaveBeenCalled();
 	});

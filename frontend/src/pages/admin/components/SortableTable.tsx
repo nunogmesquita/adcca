@@ -29,10 +29,9 @@ interface SortableTableProps {
 	activities: AdminActivity[];
 	season: string;
 	onEdit: (a: AdminActivity) => void;
-	onDelete: (a: AdminActivity) => void;
 }
 
-export function SortableTable({ activities, season, onEdit, onDelete }: SortableTableProps) {
+export function SortableTable({ activities, season, onEdit }: SortableTableProps) {
 	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(
 		new Set(ALL_COLUMNS.map((c) => c.key)),
 	);
@@ -424,37 +423,22 @@ export function SortableTable({ activities, season, onEdit, onDelete }: Sortable
 										/>
 									</th>
 								))}
-								<th className="relative select-none px-4 py-3 font-medium text-text-light">
-									Ações
-								</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-border">
 							{sorted.slice(0, visibleCount).map((a) => (
-								<tr key={a.id} className="hover:bg-bg-light">
+								<tr
+									key={a.id}
+									className="cursor-pointer hover:bg-bg-light"
+									onClick={() => onEdit(a)}
+									onKeyDown={(ev) => ev.key === "Enter" && onEdit(a)}
+									tabIndex={0}
+								>
 									{columns.map((col) => (
 										<td key={col.key} className="px-4 py-3">
 											{renderCell(a, col.key)}
 										</td>
 									))}
-									<td className="px-4 py-3">
-										<div className="flex gap-2">
-											<button
-												type="button"
-												onClick={() => onEdit(a)}
-												className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
-											>
-												Editar
-											</button>
-											<button
-												type="button"
-												onClick={() => onDelete(a)}
-												className="text-xs font-medium text-primary hover:underline cursor-pointer"
-											>
-												Eliminar
-											</button>
-										</div>
-									</td>
 								</tr>
 							))}
 						</tbody>

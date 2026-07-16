@@ -154,8 +154,8 @@ describe("AthleteDetailPage", () => {
 			expect(screen.getAllByText(/Época 2026\/2027/).length).toBeGreaterThanOrEqual(1);
 		});
 
-		expect(screen.getAllByText(/Xadrez — COMPETICAO/).length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText(/Voleibol — INICIADAS/).length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText(/Xadrez/).length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText(/Voleibol/).length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should show documents placeholder", async () => {

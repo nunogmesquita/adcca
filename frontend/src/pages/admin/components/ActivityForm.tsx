@@ -5,11 +5,13 @@ import {
 	createActivity,
 	createCoach,
 	createLevel,
+	deleteActivity,
 	fetchCoaches,
 	fetchLevels,
 	type Level,
 	updateActivity,
 } from "../../../api/admin";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 
 const SPORTS = [
 	{ key: "FUTSAL", label: "Futsal" },
@@ -95,6 +97,7 @@ interface ActivityFormProps {
 	activity: AdminActivity | null;
 	onSave: () => void;
 	onCancel: () => void;
+	onDelete?: () => void;
 }
 
 interface ScheduleEntry {
@@ -103,8 +106,11 @@ interface ScheduleEntry {
 	endTime: string;
 }
 
-export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFormProps) {
+export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: ActivityFormProps) {
 	const isEdit = !!activity;
+	const [editing, setEditing] = useState(!isEdit);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
 	const [levels, setLevels] = useState<Level[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [sport, setSport] = useState(activity?.sportKey || "");
@@ -179,6 +185,44 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 			updated[index] = { ...current, [field]: value };
 		}
 		setSchedule(updated);
+	}
+
+	function handleCancelEdit() {
+		if (activity) {
+			setSport(activity.sportKey || "");
+			setSchedule(
+				activity.schedule.map((s) => ({
+					weekday: s.weekdayKey,
+					startTime: s.startTime,
+					endTime: s.endTime,
+				})),
+			);
+			setPrice(String(activity.price || ""));
+			setLocation(activity.locationKey || "");
+			setProgram(activity.programKey || "REGULAR");
+			setBirthYears(activity.birthYears.join(", ") || "");
+			setSelectedSchoolYears(new Set(activity.schoolYears.map((s) => s.key)));
+			setStartDate(activity.startDate || "");
+			setNote(activity.note || "");
+		}
+		setEditing(false);
+		setError(null);
+	}
+
+	async function handleDelete() {
+		if (!activity) return;
+		const result = await deleteActivity(activity.id);
+		if (result.deleted) {
+			onDelete?.();
+		} else {
+			setDeleteWarning(result.message);
+		}
+	}
+
+	async function handleForceDelete() {
+		if (!activity) return;
+		await deleteActivity(activity.id, true);
+		onDelete?.();
 	}
 
 	async function handleCreateLevel() {
@@ -257,13 +301,137 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 	const editableFieldClass = "form-input bg-white";
 
 	return (
-		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800 cursor-pointer">
-				{isEdit ? "Editar atividade" : "Criar atividade"}
-			</h1>
-			<p className="mt-1 text-sm text-text-light">Época: {season}</p>
+		<div className="max-w-4xl">
+			{/* Back + Actions */}
+			<div className="flex items-center justify-between mb-6">
+				<button
+					type="button"
+					onClick={onCancel}
+					className="text-sm text-primary hover:underline cursor-pointer"
+				>
+					← Voltar às atividades
+				</button>
+				{isEdit && !editing ? (
+					<div className="flex gap-2">
+						<button
+							type="button"
+							onClick={() => setEditing(true)}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+						>
+							Editar
+						</button>
+						<button
+							type="button"
+							onClick={() => setShowDeleteDialog(true)}
+							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+						>
+							Eliminar
+						</button>
+					</div>
+				) : isEdit && editing ? (
+					<div className="flex gap-2">
+						<button
+							type="button"
+							onClick={handleCancelEdit}
+							className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
+						>
+							Cancelar
+						</button>
+						<button
+							type="submit"
+							form="activity-form"
+							disabled={loading}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+						>
+							{loading ? "A guardar..." : "Guardar"}
+						</button>
+					</div>
+				) : null}
+			</div>
 
-			<form onSubmit={handleSubmit} className="mt-6 max-w-2xl space-y-4">
+			{isEdit && activity && (
+				<div className="mb-8">
+					<h1 className="text-2xl font-semibold text-gray-800">
+						<span className="rounded bg-secondary/10 px-2 py-0.5 text-lg font-bold text-secondary mr-2">
+							{activity.code}
+						</span>
+						{activity.sport} — {activity.level}
+					</h1>
+					<p className="text-sm text-text-light mt-1">Época: {season}</p>
+				</div>
+			)}
+
+			{!isEdit && (
+				<div className="mb-6">
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">Criar atividade</h1>
+					<p className="mt-1 text-sm text-text-light">Época: {season}</p>
+				</div>
+			)}
+
+			{error && (
+				<div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700">
+					{error}
+				</div>
+			)}
+
+			{/* Read-only view */}
+			{isEdit && !editing && activity && (
+				<div className="space-y-8">
+					<ReadSection title="Atividade">
+						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+							<ReadField label="Modalidade" value={activity.sport} />
+							<ReadField label="Escalão" value={activity.level} />
+							<ReadField label="Preço" value={`${activity.price} EUR`} />
+							<ReadField label="Local" value={activity.location} />
+							<ReadField label="Programa" value={activity.programKey} />
+							<ReadField label="Treinador" value={activity.coach ?? "A definir"} />
+							<ReadField
+								label="Data de início"
+								value={
+									activity.startDate ? new Date(activity.startDate).toLocaleDateString("pt-PT") : ""
+								}
+							/>
+							<ReadField label="Nota" value={activity.note ?? ""} />
+						</div>
+					</ReadSection>
+					<ReadSection title="Horário">
+						<div className="space-y-1">
+							{activity.schedule.map((s) => (
+								<p key={`${s.weekdayKey}-${s.startTime}`} className="text-sm text-gray-800">
+									<span className="font-medium">{s.weekday}</span> {s.startTime}–{s.endTime}
+								</p>
+							))}
+						</div>
+					</ReadSection>
+					<ReadSection title="Anos de nascimento">
+						<p className="text-sm text-gray-800">
+							{activity.birthYears.length > 0 ? activity.birthYears.join(", ") : "—"}
+						</p>
+					</ReadSection>
+					<ReadSection title="Anos escolares">
+						{activity.schoolYears.length > 0 ? (
+							<div className="flex flex-wrap gap-2">
+								{activity.schoolYears.map((sy) => (
+									<span
+										key={sy.key}
+										className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary"
+									>
+										{SCHOOL_YEAR_LABELS[sy.key] ?? sy.key}
+									</span>
+								))}
+							</div>
+						) : (
+							<p className="text-sm text-gray-800">—</p>
+						)}
+					</ReadSection>
+				</div>
+			)}
+
+			<form
+				id="activity-form"
+				onSubmit={handleSubmit}
+				className={`${!editing ? "hidden" : ""} max-w-2xl space-y-4`}
+			>
 				{/* Sport + Level (non-editable in edit mode) */}
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div>
@@ -595,23 +763,60 @@ export function ActivityForm({ season, activity, onSave, onCancel }: ActivityFor
 				)}
 
 				<div className="flex gap-3 pt-4">
-					<button
-						type="submit"
-						disabled={loading}
-						className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{loading ? "A guardar..." : isEdit ? "Guardar alterações" : "Criar atividade"}
-					</button>
-					<button
-						type="button"
-						onClick={onCancel}
-						disabled={loading}
-						className="rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-text hover:bg-border cursor-pointer"
-					>
-						Cancelar
-					</button>
+					{!isEdit && (
+						<>
+							<button
+								type="submit"
+								disabled={loading}
+								className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+							>
+								{loading ? "A guardar..." : "Criar atividade"}
+							</button>
+							<button
+								type="button"
+								onClick={onCancel}
+								disabled={loading}
+								className="rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-text hover:bg-border cursor-pointer"
+							>
+								Cancelar
+							</button>
+						</>
+					)}
 				</div>
 			</form>
+
+			{showDeleteDialog && activity && (
+				<DeleteConfirmDialog
+					activity={activity}
+					warning={deleteWarning}
+					onConfirm={handleDelete}
+					onForceConfirm={handleForceDelete}
+					onCancel={() => {
+						setShowDeleteDialog(false);
+						setDeleteWarning(null);
+					}}
+				/>
+			)}
+		</div>
+	);
+}
+
+function ReadSection({ title, children }: { title: string; children: React.ReactNode }) {
+	return (
+		<div className="mb-2">
+			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">
+				{title}
+			</h2>
+			{children}
+		</div>
+	);
+}
+
+function ReadField({ label, value }: { label: string; value: string }) {
+	return (
+		<div>
+			<p className="text-xs font-medium text-text-light mb-1">{label}</p>
+			<p className="text-sm text-gray-800">{value || "—"}</p>
 		</div>
 	);
 }

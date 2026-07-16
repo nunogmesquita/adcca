@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	activateSeason,
-	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
 	fetchAdminEnrollments,
 	fetchSeasons,
@@ -9,7 +8,6 @@ import {
 } from "../../api/admin";
 import { formatSchoolYear } from "../../utils/schoolYear";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
-import { EnrollmentDeleteDialog } from "./components/EnrollmentDeleteDialog";
 import { EnrollmentForm } from "./components/EnrollmentForm";
 import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
 import { SeasonSelector } from "./components/SeasonSelector";
@@ -59,7 +57,7 @@ const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] 
 	{ key: "weight", label: "Peso", defaultVisible: false },
 	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
 	{ key: "parentName", label: "EE", defaultVisible: true },
-	{ key: "parentEmail", label: "Email", defaultVisible: false },
+	{ key: "parentEmail", label: "Email", defaultVisible: true },
 	{ key: "selections", label: "Atividades", defaultVisible: true },
 	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
 	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
@@ -78,7 +76,6 @@ export function AdminEnrollments() {
 	);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCreateSeason, setShowCreateSeason] = useState(false);
-	const [deleteTarget, setDeleteTarget] = useState<EnrollmentSubmissionAdmin | null>(null);
 	const [showExport, setShowExport] = useState(false);
 
 	// Search & filter state
@@ -149,12 +146,6 @@ export function AdminEnrollments() {
 	async function handleActivate(seasonId: string) {
 		await activateSeason(seasonId);
 		refreshSeasons();
-	}
-
-	async function handleDelete(enrollment: EnrollmentSubmissionAdmin) {
-		await deleteAdminEnrollment(enrollment.id);
-		refreshEnrollments();
-		setDeleteTarget(null);
 	}
 
 	function handleSort(field: SortField) {
@@ -616,37 +607,22 @@ export function AdminEnrollments() {
 												/>
 											</th>
 										))}
-										<th className="relative select-none px-4 py-3 font-medium text-text-light">
-											Ações
-										</th>
 									</tr>
 								</thead>
 								<tbody className="divide-y divide-border">
 									{sorted.slice(0, visibleCount).map((e) => (
-										<tr key={e.id} className="hover:bg-bg-light">
+										<tr
+											key={e.id}
+											className="cursor-pointer hover:bg-bg-light"
+											onClick={() => setEditingEnrollment(e)}
+											onKeyDown={(ev) => ev.key === "Enter" && setEditingEnrollment(e)}
+											tabIndex={0}
+										>
 											{columns.map((col) => (
 												<td key={col.key} className="px-4 py-3">
 													{renderCell(e, col.key)}
 												</td>
 											))}
-											<td className="px-4 py-3">
-												<div className="flex gap-2">
-													<button
-														type="button"
-														onClick={() => setEditingEnrollment(e)}
-														className="text-xs font-medium text-green-800 hover:underline cursor-pointer"
-													>
-														Editar
-													</button>
-													<button
-														type="button"
-														onClick={() => setDeleteTarget(e)}
-														className="text-xs font-medium text-primary hover:underline cursor-pointer"
-													>
-														Eliminar
-													</button>
-												</div>
-											</td>
 										</tr>
 									))}
 								</tbody>
@@ -672,14 +648,6 @@ export function AdminEnrollments() {
 						refreshSeasons();
 					}}
 					onClose={() => setShowCreateSeason(false)}
-				/>
-			)}
-
-			{deleteTarget && (
-				<EnrollmentDeleteDialog
-					enrollment={deleteTarget}
-					onConfirm={() => handleDelete(deleteTarget)}
-					onCancel={() => setDeleteTarget(null)}
 				/>
 			)}
 
@@ -749,7 +717,11 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 		case "athleteName":
 			return <span className="font-medium text-gray-800">{e.athlete.name}</span>;
 		case "birthDate":
-			return <span className="text-text-light">{new Date(e.athlete.birthDate).toLocaleDateString("pt-PT")}</span>;
+			return (
+				<span className="text-text-light">
+					{new Date(e.athlete.birthDate).toLocaleDateString("pt-PT")}
+				</span>
+			);
 		case "gender":
 			return e.athlete.gender === "M" ? "Masculino" : "Feminino";
 		case "schoolYear":
@@ -791,7 +763,11 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 		case "parentName":
 			return e.parentName;
 		case "parentEmail":
-			return <span className="block truncate text-text-light" title={e.parentEmail}>{e.parentEmail}</span>;
+			return (
+				<span className="block truncate text-text-light" title={e.parentEmail}>
+					{e.parentEmail}
+				</span>
+			);
 		case "selections":
 			return (
 				<div className="flex flex-wrap gap-1">
