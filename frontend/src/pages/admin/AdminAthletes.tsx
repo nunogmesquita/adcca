@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type AthleteListItem, fetchAthletes } from "../../api/admin";
-import { formatSchoolYear } from "../../utils/schoolYear";
+import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import type { ExportColumn } from "./components/ExportDialog";
@@ -111,7 +111,7 @@ export function AdminAthletes() {
 		() =>
 			filtered.map((a) => ({
 				name: a.name,
-				birthDate: a.birthDate,
+				birthDate: formatDate(a.birthDate),
 				gender: a.gender === "M" ? "Masculino" : "Feminino",
 				schoolYear: formatSchoolYear(a.schoolYear),
 				phone: a.phone ?? "",
@@ -338,7 +338,7 @@ function renderCell(a: AthleteListItem, field: SortField) {
 		case "name":
 			return <span className="font-medium text-gray-800">{a.name}</span>;
 		case "birthDate":
-			return <span className="text-text-light">{a.birthDate}</span>;
+			return <span className="text-text-light">{formatDate(a.birthDate)}</span>;
 		case "gender":
 			return a.gender === "M" ? "Masculino" : "Feminino";
 		case "schoolYear":

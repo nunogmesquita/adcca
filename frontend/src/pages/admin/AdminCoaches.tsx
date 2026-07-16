@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type Coach, fetchCoaches } from "../../api/admin";
+import { formatDate } from "../../utils/schoolYear";
 import { CreateCoachForm } from "./components/CreateCoachForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import type { ExportColumn } from "./components/ExportDialog";
@@ -77,7 +78,7 @@ export function AdminCoaches() {
 			filtered.map((c) => ({
 				name: c.name,
 				specialities: c.specialities.join(", "),
-				birthDate: c.birthDate ? new Date(c.birthDate).toLocaleDateString("pt-PT") : "",
+				birthDate: formatDate(c.birthDate),
 				phone: c.phone ?? "",
 				email: c.email ?? "",
 			})),
@@ -220,7 +221,7 @@ function renderCell(c: Coach, field: SortField) {
 			return <span className="font-medium text-gray-800">{c.name}</span>;
 		case "birthDate":
 			return c.birthDate ? (
-				<span className="text-text-light">{c.birthDate}</span>
+				<span className="text-text-light">{formatDate(c.birthDate)}</span>
 			) : (
 				<span className="text-text-light">—</span>
 			);

@@ -6,7 +6,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "../../api/admin";
-import { formatSchoolYear } from "../../utils/schoolYear";
+import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import { EnrollmentForm } from "./components/EnrollmentForm";
@@ -172,7 +172,7 @@ export function AdminEnrollments() {
 		() =>
 			filtered.map((e) => ({
 				athleteName: e.athlete.name,
-				birthDate: e.athlete.birthDate,
+				birthDate: formatDate(e.athlete.birthDate),
 				gender: e.athlete.gender === "M" ? "Masculino" : "Feminino",
 				schoolYear: formatSchoolYear(e.athlete.schoolYear),
 				phone: e.athlete.phone ?? "",
@@ -191,7 +191,7 @@ export function AdminEnrollments() {
 				selections: e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", "),
 				hasSibling: e.hasSibling ? "Sim" : "Não",
 				isCoachChild: e.isCoachChild ? "Sim" : "Não",
-				createdAt: new Date(e.createdAt).toLocaleDateString("pt-PT"),
+				createdAt: formatDate(e.createdAt),
 			})),
 		[filtered],
 	);
@@ -428,7 +428,7 @@ function getSortValue(e: EnrollmentSubmissionAdmin, field: SortField): string {
 		case "athleteName":
 			return e.athlete.name;
 		case "birthDate":
-			return e.athlete.birthDate;
+			return formatDate(e.athlete.birthDate);
 		case "gender":
 			return e.athlete.gender;
 		case "schoolYear":
@@ -475,11 +475,7 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 		case "athleteName":
 			return <span className="font-medium text-gray-800">{e.athlete.name}</span>;
 		case "birthDate":
-			return (
-				<span className="text-text-light">
-					{new Date(e.athlete.birthDate).toLocaleDateString("pt-PT")}
-				</span>
-			);
+			return <span className="text-text-light">{formatDate(e.athlete.birthDate)}</span>;
 		case "gender":
 			return e.athlete.gender === "M" ? "Masculino" : "Feminino";
 		case "schoolYear":
@@ -547,8 +543,6 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 		case "isCoachChild":
 			return e.isCoachChild ? "Sim" : "Não";
 		case "createdAt":
-			return (
-				<span className="text-text-light">{new Date(e.createdAt).toLocaleDateString("pt-PT")}</span>
-			);
+			return <span className="text-text-light">{formatDate(e.createdAt)}</span>;
 	}
 }
