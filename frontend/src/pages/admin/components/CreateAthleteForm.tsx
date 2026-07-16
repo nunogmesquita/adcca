@@ -2,7 +2,16 @@ import { useState } from "react";
 import { createAthlete } from "../../../api/admin";
 import { CheckboxField, Field, Section, SelectField } from "../../../components/form";
 import { RELATIONS, SCHOOL_YEARS } from "../../../data/constants";
-import { validateCc, validateNif } from "../../enrollment/enrollment.utils";
+import {
+	validationMessages as msg,
+	validateCc,
+	validateEmail,
+	validateHealthNumber,
+	validateNif,
+	validateNiss,
+	validatePhone,
+	validateZipCode,
+} from "../../../utils/validation";
 
 interface CreateAthleteFormProps {
 	onSave: (id: string) => void;
@@ -41,15 +50,14 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 	const [error, setError] = useState<string | null>(null);
 
 	function hasValidationErrors(): boolean {
-		if (phone && !/^9\d{8}$/.test(phone)) return true;
+		if (phone && !validatePhone(phone)) return true;
 		if (nif && !validateNif(nif)) return true;
 		if (cc && !validateCc(cc)) return true;
-		if (niss && !/^\d{11}$/.test(niss)) return true;
-		if (healthNumber && !/^\d{9}$/.test(healthNumber)) return true;
-		if (zipCode && !/^\d{4}-\d{3}$/.test(zipCode)) return true;
-		if (parentEmail && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(parentEmail))
-			return true;
-		if (parentPhone && !/^9\d{8}$/.test(parentPhone)) return true;
+		if (niss && !validateNiss(niss)) return true;
+		if (healthNumber && !validateHealthNumber(healthNumber)) return true;
+		if (zipCode && !validateZipCode(zipCode)) return true;
+		if (parentEmail && !validateEmail(parentEmail)) return true;
+		if (parentPhone && !validatePhone(parentPhone)) return true;
 		if (parentNif && !validateNif(parentNif)) return true;
 		return false;
 	}
@@ -57,7 +65,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		if (hasValidationErrors()) {
-			setError("Existem campos com erros de validação.");
+			setError(msg.formHasErrors);
 			return;
 		}
 		setLoading(true);
@@ -154,8 +162,8 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							onChange={setPhone}
 							maxLength={9}
 							digitsOnly
-							validate={(v) => /^9\d{8}$/.test(v)}
-							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+							validate={validatePhone}
+							errorMessage={msg.invalidPhone}
 						/>
 						<Field
 							label="NIF"
@@ -164,7 +172,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							maxLength={9}
 							digitsOnly
 							validate={validateNif}
-							errorMessage="NIF inválido"
+							errorMessage={msg.invalidNif}
 						/>
 						<Field
 							label="CC"
@@ -172,7 +180,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							onChange={setCc}
 							maxLength={13}
 							validate={validateCc}
-							errorMessage="N.º CC inválido"
+							errorMessage={msg.invalidCc}
 						/>
 						<Field label="Validade CC" value={ccValidity} type="date" onChange={setCcValidity} />
 						<Field
@@ -181,8 +189,8 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							onChange={setNiss}
 							maxLength={11}
 							digitsOnly
-							validate={(v) => /^\d{11}$/.test(v)}
-							errorMessage="NISS inválido (11 dígitos)"
+							validate={validateNiss}
+							errorMessage={msg.invalidNiss}
 						/>
 						<Field
 							label="N.º Utente"
@@ -190,8 +198,8 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							onChange={setHealthNumber}
 							maxLength={9}
 							digitsOnly
-							validate={(v) => /^\d{9}$/.test(v)}
-							errorMessage="N.º Utente inválido (9 dígitos)"
+							validate={validateHealthNumber}
+							errorMessage={msg.invalidHealthNumber}
 						/>
 						<Field label="Morada" value={address} onChange={setAddress} colSpan={2} />
 						<Field
@@ -199,8 +207,8 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={zipCode}
 							onChange={setZipCode}
 							maxLength={8}
-							validate={(v) => /^\d{4}-\d{3}$/.test(v)}
-							errorMessage="Código postal inválido (formato: 0000-000)"
+							validate={validateZipCode}
+							errorMessage={msg.invalidZipCode}
 						/>
 						<Field label="Localidade" value={city} onChange={setCity} />
 						<Field label="Altura (cm)" value={height} type="number" onChange={setHeight} />
@@ -221,8 +229,8 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={parentEmail}
 							type="email"
 							onChange={setParentEmail}
-							validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
-							errorMessage="Email inválido"
+							validate={validateEmail}
+							errorMessage={msg.invalidEmail}
 							required
 						/>
 						<Field
@@ -231,8 +239,8 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							onChange={setParentPhone}
 							maxLength={9}
 							digitsOnly
-							validate={(v) => /^9\d{8}$/.test(v)}
-							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+							validate={validatePhone}
+							errorMessage={msg.invalidPhone}
 						/>
 						<SelectField
 							label="Relação"
@@ -248,7 +256,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							maxLength={9}
 							digitsOnly
 							validate={validateNif}
-							errorMessage="NIF inválido"
+							errorMessage={msg.invalidNif}
 						/>
 						<Field label="CC" value={parentCc} onChange={setParentCc} maxLength={13} />
 						<CheckboxField

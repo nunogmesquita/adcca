@@ -11,7 +11,14 @@ import {
 import { CheckboxField, Field, Section, SelectField } from "../../../components/form";
 import { GENDERS, RELATIONS, SCHOOL_YEARS, SPORTS } from "../../../data/constants";
 import { formatSchoolYear } from "../../../utils/schoolYear";
-import { validateCc, validateNif } from "../../enrollment/enrollment.utils";
+import {
+	validationMessages as msg,
+	validateCc,
+	validateHealthNumber,
+	validateNif,
+	validateNiss,
+	validatePhone,
+} from "../../../utils/validation";
 import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
 
 interface SelectionEntry {
@@ -327,8 +334,8 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							onChange={setAthletePhone}
 							maxLength={9}
 							digitsOnly
-							validate={(v) => /^9\d{8}$/.test(v)}
-							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+							validate={validatePhone}
+							errorMessage={msg.invalidPhone}
 						/>
 						<Field
 							label="NIF"
@@ -338,7 +345,7 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							maxLength={9}
 							digitsOnly
 							validate={validateNif}
-							errorMessage="NIF inválido"
+							errorMessage={msg.invalidNif}
 						/>
 						<Field
 							label="CC"
@@ -347,7 +354,7 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							onChange={setAthleteCc}
 							maxLength={13}
 							validate={validateCc}
-							errorMessage="N.º CC inválido"
+							errorMessage={msg.invalidCc}
 						/>
 						<Field
 							label="NISS"
@@ -356,8 +363,8 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							onChange={setAthleteNiss}
 							maxLength={11}
 							digitsOnly
-							validate={(v) => /^\d{11}$/.test(v)}
-							errorMessage="NISS inválido (11 dígitos)"
+							validate={validateNiss}
+							errorMessage={msg.invalidNiss}
 						/>
 						<Field
 							label="N.º Utente"
@@ -366,8 +373,8 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							onChange={setHealthNumber}
 							maxLength={9}
 							digitsOnly
-							validate={(v) => /^\d{9}$/.test(v)}
-							errorMessage="N.º Utente inválido (9 dígitos)"
+							validate={validateHealthNumber}
+							errorMessage={msg.invalidHealthNumber}
 						/>
 						<Field
 							label="Morada"
@@ -432,8 +439,8 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							onChange={setParentPhone}
 							maxLength={9}
 							digitsOnly
-							validate={(v) => /^9\d{8}$/.test(v)}
-							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+							validate={validatePhone}
+							errorMessage={msg.invalidPhone}
 							required
 						/>
 						<SelectField
@@ -452,7 +459,7 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							maxLength={9}
 							digitsOnly
 							validate={validateNif}
-							errorMessage="NIF inválido"
+							errorMessage={msg.invalidNif}
 						/>
 						<Field
 							label="CC"
@@ -461,7 +468,7 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							onChange={setParentCc}
 							maxLength={13}
 							validate={validateCc}
-							errorMessage="N.º CC inválido"
+							errorMessage={msg.invalidCc}
 						/>
 						<CheckboxField
 							label="Consentimento WhatsApp"

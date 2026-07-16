@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { createCoach } from "../../../api/admin";
 import { Field } from "../../../components/form";
-import { validateNif } from "../../enrollment/enrollment.utils";
+import {
+	validationMessages as msg,
+	validateEmail,
+	validateNif,
+	validatePhone,
+} from "../../../utils/validation";
 
 const SPECIALITIES = ["Futsal", "Voleibol", "Xadrez", "Dança", "Hoopi", "Prolongamento"];
 
@@ -28,8 +33,8 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 	}
 
 	function hasValidationErrors(): boolean {
-		if (phone && !/^9\d{8}$/.test(phone)) return true;
-		if (email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) return true;
+		if (phone && !validatePhone(phone)) return true;
+		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
 		return false;
 	}
@@ -37,7 +42,7 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		if (hasValidationErrors()) {
-			setError("Existem campos com erros de validação.");
+			setError(msg.formHasErrors);
 			return;
 		}
 		setLoading(true);
@@ -90,16 +95,16 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 						onChange={setPhone}
 						maxLength={9}
 						digitsOnly
-						validate={(v) => /^9\d{8}$/.test(v)}
-						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
 					/>
 					<Field
 						label="Email"
 						value={email}
 						type="email"
 						onChange={setEmail}
-						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
-						errorMessage="Email inválido"
+						validate={validateEmail}
+						errorMessage={msg.invalidEmail}
 					/>
 					<Field
 						label="NIF"
@@ -108,7 +113,7 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 						maxLength={9}
 						digitsOnly
 						validate={validateNif}
-						errorMessage="NIF inválido"
+						errorMessage={msg.invalidNif}
 					/>
 					<Field label="CC" value={cc} onChange={setCc} maxLength={12} />
 				</div>

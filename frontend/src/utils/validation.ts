@@ -1,0 +1,65 @@
+// --- Regex patterns ---
+
+const PT_NIF_REGEX = /^[1-9]\d{8}$/;
+const PT_CC_REGEX = /^\d{8}\s?[A-Z0-9]{4}$/;
+const PT_PHONE_REGEX = /^9\d{8}$/;
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const PT_ZIP_CODE_REGEX = /^\d{4}-\d{3}$/;
+const NISS_REGEX = /^\d{11}$/;
+const HEALTH_NUMBER_REGEX = /^\d{9}$/;
+
+// --- Validators ---
+
+export function validateCc(cc: string): boolean {
+	return PT_CC_REGEX.test(cc);
+}
+
+export function validateNif(nif: string): boolean {
+	if (!PT_NIF_REGEX.test(nif)) return false;
+	const digits = nif.split("").map(Number);
+	const checksum = digits.slice(0, 8).reduce((sum, d, i) => sum + d * (9 - i), 0);
+	const remainder = checksum % 11;
+	const checkDigit = remainder < 2 ? 0 : 11 - remainder;
+	return digits[8] === checkDigit;
+}
+
+export function validatePhone(phone: string): boolean {
+	return PT_PHONE_REGEX.test(phone);
+}
+
+export function validateEmail(email: string): boolean {
+	return EMAIL_REGEX.test(email);
+}
+
+export function validateZipCode(zipCode: string): boolean {
+	return PT_ZIP_CODE_REGEX.test(zipCode);
+}
+
+export function validateNiss(niss: string): boolean {
+	return NISS_REGEX.test(niss);
+}
+
+export function validateHealthNumber(healthNumber: string): boolean {
+	return HEALTH_NUMBER_REGEX.test(healthNumber);
+}
+
+export function timesOverlap(startA: string, endA: string, startB: string, endB: string): boolean {
+	const toMin = (t: string) => {
+		const parts = t.split(":").map(Number);
+		return (parts[0] ?? 0) * 60 + (parts[1] ?? 0);
+	};
+	return toMin(startA) < toMin(endB) && toMin(startB) < toMin(endA);
+}
+
+// --- Validation error messages (consistent across all forms) ---
+
+export const validationMessages = {
+	invalidNif: "NIF inválido",
+	invalidCc: "N.º CC inválido",
+	invalidPhone: "Contacto inválido (9 dígitos, começando por 9)",
+	invalidEmail: "Email inválido",
+	invalidZipCode: "Código postal inválido (formato: 0000-000)",
+	invalidNiss: "NISS inválido (11 dígitos)",
+	invalidHealthNumber: "N.º Utente inválido (9 dígitos)",
+	formHasErrors: "Existem campos com erros de validação.",
+} as const;
