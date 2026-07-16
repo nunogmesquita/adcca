@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type AthleteListItem, fetchAthletes } from "../../api/admin";
 import { formatSchoolYear } from "../../utils/schoolYear";
+import { CreateAthleteForm } from "./components/CreateAthleteForm";
 import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
 import { TablePaginationFooter, useTablePagination } from "./components/TablePagination";
 
@@ -38,6 +39,7 @@ export function AdminAthletes() {
 	const navigate = useNavigate();
 	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	// Search & filter
 	const [search, setSearch] = useState("");
@@ -203,6 +205,18 @@ export function AdminAthletes() {
 		printTable("Atletas", visibleExportCols, exportData);
 	}
 
+	if (showCreateForm) {
+		return (
+			<CreateAthleteForm
+				onSave={(id) => {
+					setShowCreateForm(false);
+					navigate(`/admin/athletes/${id}`);
+				}}
+				onCancel={() => setShowCreateForm(false)}
+			/>
+		);
+	}
+
 	return (
 		<div>
 			<div className="flex items-center justify-between">
@@ -210,6 +224,13 @@ export function AdminAthletes() {
 					<h1 className="font-heading text-2xl font-semibold text-gray-800">Atletas</h1>
 					<p className="mt-1 text-sm text-text-light">Lista de todos os atletas registados</p>
 				</div>
+				<button
+					type="button"
+					onClick={() => setShowCreateForm(true)}
+					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+				>
+					+ Novo atleta
+				</button>
 			</div>
 
 			{loading ? (

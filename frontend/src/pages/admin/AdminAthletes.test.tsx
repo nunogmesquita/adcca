@@ -54,6 +54,7 @@ vi.mock("../../api/admin", () => ({
 			siblingCount: 0,
 		},
 	]),
+	createAthlete: vi.fn(),
 }));
 
 describe("AdminAthletes", () => {
@@ -153,5 +154,18 @@ describe("AdminAthletes", () => {
 
 		await user.click(screen.getByText("Tomás Ferreira"));
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/athletes/ath-1");
+	});
+
+	it("should show create form when Novo atleta is clicked", async () => {
+		const user = userEvent.setup();
+		render(<AdminAthletes />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getByText("+ Novo atleta"));
+		expect(screen.getByText("Novo atleta")).toBeInTheDocument();
+		expect(screen.getByText("← Voltar aos atletas")).toBeInTheDocument();
 	});
 });

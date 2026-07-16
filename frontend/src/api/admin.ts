@@ -488,3 +488,11 @@ export async function updateAthlete(
 export async function deleteAthlete(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`, { method: "DELETE" });
 }
+
+export async function createAthlete(request: UpdateAthleteRequest): Promise<AthleteDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
