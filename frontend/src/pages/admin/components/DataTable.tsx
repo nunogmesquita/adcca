@@ -114,11 +114,19 @@ export function DataTable<K extends string, R extends { id: string }>({
 		setShowBulkDelete(false);
 	}
 
+	const activeExportData =
+		selectedIds.size > 0
+			? rows
+					.filter((r) => selectedIds.has(r.id))
+					.map((r) => exportData[rows.indexOf(r)])
+					.filter((d): d is Record<string, string> => d !== undefined)
+			: exportData;
+
 	function handlePrint() {
 		const visibleExportCols = exportColumns.filter(
 			(c) => visibleCols.has(c.key as K) || pinnedColumns.some((p) => p.key === c.key),
 		);
-		printTable(exportTitle, visibleExportCols, exportData);
+		printTable(exportTitle, visibleExportCols, activeExportData);
 	}
 
 	const defaultExportCols = [
@@ -146,7 +154,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 						}}
 						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
 					>
-						Imprimir
+						Imprimir{selectedIds.size > 0 && ` (${selectedIds.size})`}
 					</button>
 					<button
 						type="button"
@@ -156,7 +164,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 						}}
 						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
 					>
-						Exportar
+						Exportar{selectedIds.size > 0 && ` (${selectedIds.size})`}
 					</button>
 				</div>
 				{showColFilter && (
@@ -325,7 +333,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 					columns={exportColumns}
 					defaultSelected={defaultExportCols}
 					pinnedColumns={pinnedColumns.map((c) => c.key)}
-					data={exportData}
+					data={activeExportData}
 					onClose={() => setShowExport(false)}
 				/>
 			)}
