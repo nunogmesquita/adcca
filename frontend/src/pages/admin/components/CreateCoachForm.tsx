@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createCoach } from "../../../api/admin";
+import { Field } from "../../../components/form";
 import { validateNif } from "../../enrollment/enrollment.utils";
 
 const SPECIALITIES = ["Futsal", "Voleibol", "Xadrez", "Dança", "Hoopi", "Prolongamento"];
@@ -81,13 +82,14 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 
 			<form onSubmit={handleSubmit} className="space-y-6">
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<Field label="Nome *" value={name} onChange={setName} required />
+					<Field label="Nome" value={name} onChange={setName} required />
 					<Field label="Data de nascimento" value={birthDate} type="date" onChange={setBirthDate} />
 					<Field
 						label="Contacto"
 						value={phone}
 						onChange={setPhone}
 						maxLength={9}
+						digitsOnly
 						validate={(v) => /^9\d{8}$/.test(v)}
 						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 					/>
@@ -104,6 +106,7 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 						value={nif}
 						onChange={setNif}
 						maxLength={9}
+						digitsOnly
 						validate={validateNif}
 						errorMessage="NIF inválido"
 					/>
@@ -147,46 +150,6 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 					</button>
 				</div>
 			</form>
-		</div>
-	);
-}
-
-function Field({
-	label,
-	value,
-	type = "text",
-	onChange,
-	maxLength,
-	validate,
-	errorMessage,
-	required,
-}: {
-	label: string;
-	value: string;
-	type?: string;
-	onChange: (v: string) => void;
-	maxLength?: number;
-	validate?: (v: string) => boolean;
-	errorMessage?: string;
-	required?: boolean;
-}) {
-	const showError = value && validate && !validate(value);
-	return (
-		<div>
-			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				<input
-					type={type}
-					value={value}
-					onChange={(e) => onChange(e.target.value)}
-					maxLength={maxLength}
-					required={required}
-					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
-				/>
-			</label>
-			{showError && errorMessage && (
-				<span className="mt-1 block text-xs text-red-500">{errorMessage}</span>
-			)}
 		</div>
 	);
 }

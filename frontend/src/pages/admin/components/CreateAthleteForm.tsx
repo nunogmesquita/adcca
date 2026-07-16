@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createAthlete } from "../../../api/admin";
+import { CheckboxField, Field, Section, SelectField } from "../../../components/form";
 import { validateCc, validateNif } from "../../enrollment/enrollment.utils";
 
 const SCHOOL_YEARS = [
@@ -150,16 +151,16 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 			<form onSubmit={handleSubmit} className="space-y-8">
 				<Section title="Atleta">
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-						<Field label="Nome *" value={name} onChange={setName} required />
+						<Field label="Nome" value={name} onChange={setName} required />
 						<Field
-							label="Data de nascimento *"
+							label="Data de nascimento"
 							value={birthDate}
 							type="date"
 							onChange={setBirthDate}
 							required
 						/>
 						<SelectField
-							label="Género *"
+							label="Género"
 							value={gender}
 							options={[
 								{ value: "M", label: "Masculino" },
@@ -180,6 +181,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={phone}
 							onChange={setPhone}
 							maxLength={9}
+							digitsOnly
 							validate={(v) => /^9\d{8}$/.test(v)}
 							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 						/>
@@ -188,6 +190,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={nif}
 							onChange={setNif}
 							maxLength={9}
+							digitsOnly
 							validate={validateNif}
 							errorMessage="NIF inválido"
 						/>
@@ -205,6 +208,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={niss}
 							onChange={setNiss}
 							maxLength={11}
+							digitsOnly
 							validate={(v) => /^\d{11}$/.test(v)}
 							errorMessage="NISS inválido (11 dígitos)"
 						/>
@@ -213,6 +217,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={healthNumber}
 							onChange={setHealthNumber}
 							maxLength={9}
+							digitsOnly
 							validate={(v) => /^\d{9}$/.test(v)}
 							errorMessage="N.º Utente inválido (9 dígitos)"
 						/>
@@ -238,9 +243,9 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 
 				<Section title="Encarregado de Educação">
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-						<Field label="Nome *" value={parentName} onChange={setParentName} required />
+						<Field label="Nome" value={parentName} onChange={setParentName} required />
 						<Field
-							label="Email *"
+							label="Email"
 							value={parentEmail}
 							type="email"
 							onChange={setParentEmail}
@@ -253,11 +258,12 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={parentPhone}
 							onChange={setParentPhone}
 							maxLength={9}
+							digitsOnly
 							validate={(v) => /^9\d{8}$/.test(v)}
 							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 						/>
 						<SelectField
-							label="Relação *"
+							label="Relação"
 							value={relation}
 							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
 							onChange={setRelation}
@@ -268,6 +274,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 							value={parentNif}
 							onChange={setParentNif}
 							maxLength={9}
+							digitsOnly
 							validate={validateNif}
 							errorMessage="NIF inválido"
 						/>
@@ -297,120 +304,6 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 					</button>
 				</div>
 			</form>
-		</div>
-	);
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-	return (
-		<div className="mb-2">
-			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">
-				{title}
-			</h2>
-			{children}
-		</div>
-	);
-}
-
-function Field({
-	label,
-	value,
-	type = "text",
-	onChange,
-	maxLength,
-	validate,
-	errorMessage,
-	required,
-	colSpan,
-}: {
-	label: string;
-	value: string;
-	type?: string;
-	onChange: (v: string) => void;
-	maxLength?: number;
-	validate?: (v: string) => boolean;
-	errorMessage?: string;
-	required?: boolean;
-	colSpan?: number;
-}) {
-	const showError = value && validate && !validate(value);
-	return (
-		<div className={colSpan === 2 ? "sm:col-span-2" : ""}>
-			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				<input
-					type={type}
-					value={value}
-					onChange={(e) => onChange(e.target.value)}
-					maxLength={maxLength}
-					required={required}
-					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
-				/>
-			</label>
-			{showError && errorMessage && (
-				<span className="mt-1 block text-xs text-red-500">{errorMessage}</span>
-			)}
-		</div>
-	);
-}
-
-function SelectField({
-	label,
-	value,
-	options,
-	onChange,
-	placeholder,
-	required,
-}: {
-	label: string;
-	value: string;
-	options: { value: string; label: string }[];
-	onChange: (v: string) => void;
-	placeholder?: string;
-	required?: boolean;
-}) {
-	return (
-		<div>
-			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				<select
-					value={value}
-					onChange={(e) => onChange(e.target.value)}
-					required={required}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
-				>
-					{placeholder && <option value="">{placeholder}</option>}
-					{options.map((o) => (
-						<option key={o.value} value={o.value}>
-							{o.label}
-						</option>
-					))}
-				</select>
-			</label>
-		</div>
-	);
-}
-
-function CheckboxField({
-	label,
-	checked,
-	onChange,
-}: {
-	label: string;
-	checked: boolean;
-	onChange: (v: boolean) => void;
-}) {
-	return (
-		<div className="flex items-center gap-2 pt-5">
-			<label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
-				<input
-					type="checkbox"
-					checked={checked}
-					onChange={(e) => onChange(e.target.checked)}
-					className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-				/>
-				{label}
-			</label>
 		</div>
 	);
 }
