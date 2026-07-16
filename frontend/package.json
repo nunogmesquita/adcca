@@ -11,6 +11,7 @@
     "lint:fix": "biome check --write src/",
     "format": "biome format --write src/",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "audit": "better-npm-audit audit"
   },
@@ -24,7 +25,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.3",
-    "better-npm-audit": "3.11.0",
     "@tailwindcss/vite": "4.3.2",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",
@@ -32,6 +32,8 @@
     "@types/react": "19.2.17",
     "@types/react-dom": "19.1.0",
     "@vitejs/plugin-react": "6.0.3",
+    "@vitest/coverage-v8": "^4.1.10",
+    "better-npm-audit": "3.11.0",
     "jsdom": "29.1.1",
     "tailwindcss": "4.3.2",
     "typescript": "7.0.2",

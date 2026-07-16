@@ -723,11 +723,14 @@ function Field({
 	return (
 		<div className={spanClass}>
 			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}{required && <span className="text-primary ml-0.5">*</span>}
+				{label}
+				{required && <span className="text-primary ml-0.5">*</span>}
 				<input
 					type={type}
 					value={value}
-					onChange={(e) => onChange(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value)}
+					onChange={(e) =>
+						onChange(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value)
+					}
 					inputMode={digitsOnly ? "numeric" : undefined}
 					maxLength={maxLength}
 					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
@@ -770,7 +773,8 @@ function SelectField({
 	return (
 		<div>
 			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}{required && <span className="text-primary ml-0.5">*</span>}
+				{label}
+				{required && <span className="text-primary ml-0.5">*</span>}
 				<select
 					value={value}
 					onChange={(e) => onChange(e.target.value)}

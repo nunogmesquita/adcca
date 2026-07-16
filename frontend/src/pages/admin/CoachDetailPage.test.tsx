@@ -22,7 +22,7 @@ vi.mock("../../api/admin", () => ({
 		phone: "912100005",
 		email: "tiago.ferreira@adcca.pt",
 		nif: "999888773",
-		cc: "11100005ZZ2",
+		cc: "11100005ZZ20",
 	}),
 	fetchCoaches: vi.fn().mockResolvedValue([
 		{
@@ -77,7 +77,7 @@ describe("CoachDetailPage", () => {
 			phone: "912100005",
 			email: "tiago.ferreira@adcca.pt",
 			nif: "999888773",
-			cc: "11100005ZZ2",
+			cc: "11100005ZZ20",
 		});
 	});
 
@@ -91,7 +91,7 @@ describe("CoachDetailPage", () => {
 		expect(screen.getAllByText("tiago.ferreira@adcca.pt").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("912100005").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("999888773").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("11100005ZZ2").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("11100005ZZ20").length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should render specialities as badges", async () => {
