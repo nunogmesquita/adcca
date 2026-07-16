@@ -17,6 +17,7 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 		schoolYear: a.schoolYear,
 		nif: a.nif,
 		cc: a.cc,
+		ccValidity: a.ccValidity,
 		niss: a.niss,
 		healthNumber: a.healthNumber,
 		address: a.address,
@@ -93,6 +94,7 @@ export function AthleteDetailPage() {
 				schoolYear: form.schoolYear || null,
 				nif: form.nif || null,
 				cc: form.cc || null,
+				ccValidity: form.ccValidity || null,
 				niss: form.niss || null,
 				healthNumber: form.healthNumber || null,
 				address: form.address || null,
@@ -268,6 +270,13 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, cc: v || null })}
 						maxLength={12}
+					/>
+					<Field
+						label="Validade CC"
+						value={form.ccValidity ?? ""}
+						type="date"
+						editing={editing}
+						onChange={(v) => setForm({ ...form, ccValidity: v || null })}
 					/>
 					<Field
 						label="NISS"

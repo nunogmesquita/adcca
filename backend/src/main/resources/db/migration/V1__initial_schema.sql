@@ -21,6 +21,7 @@ CREATE TABLE athletes (
     school_year VARCHAR(50),
     nif VARCHAR(9),
     cc VARCHAR(12),
+    cc_validity DATE,
     niss VARCHAR(11),
     health_number VARCHAR(9),
     address VARCHAR(255),

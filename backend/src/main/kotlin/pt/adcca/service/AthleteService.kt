@@ -78,6 +78,7 @@ class AthleteService(
             phone = athlete.phone,
             nif = athlete.nif,
             cc = athlete.cc,
+            ccValidity = athlete.ccValidity?.toString(),
             niss = athlete.niss,
             healthNumber = athlete.healthNumber,
             address = athlete.address,
@@ -157,6 +158,7 @@ class AthleteService(
         athlete.schoolYear = request.schoolYear
         athlete.nif = request.nif?.ifBlank { null }
         athlete.cc = request.cc?.ifBlank { null }
+        athlete.ccValidity = request.ccValidity
         athlete.niss = request.niss?.ifBlank { null }
         athlete.healthNumber = request.healthNumber?.ifBlank { null }
         athlete.address = request.address?.trim()?.ifBlank { null }

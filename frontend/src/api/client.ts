@@ -73,6 +73,7 @@ export interface CreateEnrollmentRequest {
 		schoolYear: string;
 		nif?: string;
 		cc?: string;
+		ccValidity?: string;
 		niss?: string;
 		healthNumber?: string;
 		address?: string;

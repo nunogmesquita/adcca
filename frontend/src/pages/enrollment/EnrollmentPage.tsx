@@ -32,6 +32,7 @@ export function EnrollmentPage() {
 	const [athleteGender, setAthleteGender] = useState("");
 	const [athleteNif, setAthleteNif] = useState("");
 	const [athleteCc, setAthleteCc] = useState("");
+	const [athleteCcValidity, setAthleteCcValidity] = useState("");
 	const [athleteNiss, setAthleteNiss] = useState("");
 	const [athleteUtente, setAthleteUtente] = useState("");
 	const [athleteAddress, setAthleteAddress] = useState("");
@@ -106,6 +107,7 @@ export function EnrollmentPage() {
 				schoolYear: schoolYear,
 				nif: athleteNif || undefined,
 				cc: athleteCc || undefined,
+				ccValidity: athleteCcValidity || undefined,
 				niss: athleteNiss || undefined,
 				healthNumber: athleteUtente || undefined,
 				address: athleteAddress || undefined,
@@ -182,6 +184,8 @@ export function EnrollmentPage() {
 								setNif={setAthleteNif}
 								cc={athleteCc}
 								setCc={setAthleteCc}
+								ccValidity={athleteCcValidity}
+								setCcValidity={setAthleteCcValidity}
 								niss={athleteNiss}
 								setNiss={setAthleteNiss}
 								utente={athleteUtente}

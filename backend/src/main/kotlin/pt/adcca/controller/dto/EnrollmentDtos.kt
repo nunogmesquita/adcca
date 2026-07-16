@@ -68,6 +68,8 @@ data class AthleteRequest(
     @field:Size(max = 12)
     val cc: String? = null,
 
+    val ccValidity: LocalDate? = null,
+
     @field:Size(max = 11)
     @field:Pattern(regexp = "^$|^\\d{11}$", message = "NISS inválido")
     val niss: String? = null,

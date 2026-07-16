@@ -420,6 +420,7 @@ export interface AthleteDetail {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	ccValidity: string | null;
 	niss: string | null;
 	healthNumber: string | null;
 	address: string | null;
@@ -442,6 +443,7 @@ export interface UpdateAthleteRequest {
 	schoolYear?: string | null;
 	nif?: string | null;
 	cc?: string | null;
+	ccValidity?: string | null;
 	niss?: string | null;
 	healthNumber?: string | null;
 	address?: string | null;

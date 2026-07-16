@@ -487,6 +487,7 @@ class AdminControllerIT : IntegrationTestBase() {
             schoolYear = "ANO_7",
             nif = "987654321",
             cc = "12345678ZZ9",
+            ccValidity = LocalDate.of(2030, 6, 30),
             address = "Rua IT, 42",
             zipCode = "4700-100",
             city = "Guimarães",
@@ -506,6 +507,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 jsonPath("$.schoolYear") { value("ANO_7") }
                 jsonPath("$.nif") { value("987654321") }
                 jsonPath("$.cc") { value("12345678ZZ9") }
+                jsonPath("$.ccValidity") { value("2030-06-30") }
                 jsonPath("$.address") { value("Rua IT, 42") }
                 jsonPath("$.zipCode") { value("4700-100") }
                 jsonPath("$.city") { value("Guimarães") }

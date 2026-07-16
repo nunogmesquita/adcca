@@ -38,6 +38,7 @@ data class AthleteDetailResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val ccValidity: String?,
     val niss: String?,
     val healthNumber: String?,
     val address: String?,
@@ -121,6 +122,8 @@ data class UpdateAthleteRequest(
 
     @field:Size(max = 12)
     val cc: String? = null,
+
+    val ccValidity: LocalDate? = null,
 
     @field:Size(max = 11)
     val niss: String? = null,

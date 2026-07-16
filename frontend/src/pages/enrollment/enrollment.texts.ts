@@ -39,6 +39,7 @@ export const enrollmentTexts = {
 		schoolYearPlaceholder: "Selecionar...",
 		nif: "NIF",
 		cc: "N.º Cartão de Cidadão",
+		ccValidity: "Validade do CC",
 		niss: "NISS (Seg. Social)",
 		utente: "N.º Utente (SNS)",
 		address: "Morada",

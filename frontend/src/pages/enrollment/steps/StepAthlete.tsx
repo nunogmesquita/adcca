@@ -19,6 +19,8 @@ interface StepAthleteProps {
 	setNif: (v: string) => void;
 	cc: string;
 	setCc: (v: string) => void;
+	ccValidity: string;
+	setCcValidity: (v: string) => void;
 	niss: string;
 	setNiss: (v: string) => void;
 	utente: string;
@@ -55,6 +57,8 @@ export function StepAthlete({
 	setNif,
 	cc,
 	setCc,
+	ccValidity,
+	setCcValidity,
 	niss,
 	setNiss,
 	utente,
@@ -147,7 +151,7 @@ export function StepAthlete({
 					</select>
 				</Field>
 
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 					<Field label={t.stepAthlete.nif}>
 						<input
 							type="text"
@@ -168,6 +172,14 @@ export function StepAthlete({
 							onChange={(e) => setCc(e.target.value)}
 							placeholder="12345678 9 XX0"
 							maxLength={12}
+							className="form-input"
+						/>
+					</Field>
+					<Field label={t.stepAthlete.ccValidity}>
+						<input
+							type="date"
+							value={ccValidity}
+							onChange={(e) => setCcValidity(e.target.value)}
 							className="form-input"
 						/>
 					</Field>

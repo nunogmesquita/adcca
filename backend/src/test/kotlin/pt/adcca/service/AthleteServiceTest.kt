@@ -73,6 +73,7 @@ class AthleteServiceTest {
         isCaldinhasStudent: Boolean = true,
         nif: String? = null,
         cc: String? = null,
+        ccValidity: java.time.LocalDate? = null,
         niss: String? = null,
         healthNumber: String? = null,
         address: String? = null,
@@ -89,6 +90,7 @@ class AthleteServiceTest {
             schoolYear = schoolYear,
             nif = nif,
             cc = cc,
+            ccValidity = ccValidity,
             niss = niss,
             healthNumber = healthNumber,
             address = address,
@@ -324,6 +326,7 @@ class AthleteServiceTest {
             schoolYear = "ANO_9",
             nif = "999888777",
             cc = "99887766ZZ3",
+            ccValidity = LocalDate.of(2030, 12, 31),
             niss = "99887766543",
             healthNumber = "987654321",
             address = "Av. da Liberdade, 100",
@@ -367,6 +370,7 @@ class AthleteServiceTest {
         assertEquals("ANO_9", result.schoolYear)
         assertEquals("999888777", result.nif)
         assertEquals("99887766ZZ3", result.cc)
+        assertEquals("2030-12-31", result.ccValidity)
         assertEquals("99887766543", result.niss)
         assertEquals("987654321", result.healthNumber)
         assertEquals("Av. da Liberdade, 100", result.address)

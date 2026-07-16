@@ -133,6 +133,7 @@ class EnrollmentService(
             schoolYear = request.schoolYear,
             nif = request.nif?.ifBlank { null },
             cc = request.cc?.ifBlank { null },
+            ccValidity = request.ccValidity,
             niss = request.niss?.ifBlank { null },
             healthNumber = request.healthNumber?.ifBlank { null },
             address = request.address?.trim()?.ifBlank { null },

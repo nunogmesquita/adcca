@@ -35,6 +35,9 @@ class Athlete(
     @Column(length = 12)
     var cc: String? = null,
 
+    @Column(name = "cc_validity")
+    var ccValidity: LocalDate? = null,
+
     @Column(length = 11)
     var niss: String? = null,
 
