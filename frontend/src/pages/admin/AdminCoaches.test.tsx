@@ -10,6 +10,16 @@ vi.mock("react-router-dom", () => ({
 }));
 
 vi.mock("../../api/admin", () => ({
+	createCoach: vi.fn().mockResolvedValue({
+		id: "new-coach-id",
+		name: "Novo Treinador",
+		birthDate: null,
+		specialities: [],
+		phone: null,
+		email: null,
+		nif: null,
+		cc: null,
+	}),
 	fetchCoaches: vi.fn().mockResolvedValue([
 		{
 			id: "cc000001-0000-0000-0000-000000000001",
@@ -210,5 +220,53 @@ describe("AdminCoaches", () => {
 		});
 
 		expect(screen.getByText("Imprimir")).toBeInTheDocument();
+	});
+
+	it("should show create form when Novo treinador is clicked", async () => {
+		const user = userEvent.setup();
+		render(<AdminCoaches />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getByText("+ Novo treinador"));
+		expect(screen.getByText("Novo treinador")).toBeInTheDocument();
+		expect(screen.getByText("← Voltar à equipa técnica")).toBeInTheDocument();
+	});
+
+	it("should return to list when cancel is clicked in create form", async () => {
+		const user = userEvent.setup();
+		render(<AdminCoaches />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getByText("+ Novo treinador"));
+		expect(screen.getByText("Novo treinador")).toBeInTheDocument();
+
+		await user.click(screen.getByText("Cancelar"));
+		expect(screen.getByText("Equipa Técnica")).toBeInTheDocument();
+	});
+
+	it("should navigate to new coach on successful create", async () => {
+		const { createCoach } = await import("../../api/admin");
+		const user = userEvent.setup();
+		render(<AdminCoaches />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getByText("+ Novo treinador"));
+
+		await user.type(screen.getByLabelText(/Nome \*/), "Novo Treinador");
+		await user.click(screen.getByText("Criar treinador"));
+
+		await waitFor(() => {
+			expect(createCoach).toHaveBeenCalled();
+			expect(mockNavigate).toHaveBeenCalledWith("/admin/equipa-tecnica/new-coach-id");
+		});
 	});
 });

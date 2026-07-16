@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type Coach, fetchCoaches } from "../../api/admin";
+import { CreateCoachForm } from "./components/CreateCoachForm";
 import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
 
 type SortField = "name" | "birthDate" | "phone" | "email" | "specialities";
@@ -19,6 +20,7 @@ export function AdminCoaches() {
 	const navigate = useNavigate();
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	const [search, setSearch] = useState("");
 	const [filterSpeciality, setFilterSpeciality] = useState("");
@@ -139,6 +141,18 @@ export function AdminCoaches() {
 		printTable("Equipa T\u00e9cnica", visibleExportCols, exportData);
 	}
 
+	if (showCreateForm) {
+		return (
+			<CreateCoachForm
+				onSave={(id) => {
+					setShowCreateForm(false);
+					navigate(`/admin/equipa-tecnica/${id}`);
+				}}
+				onCancel={() => setShowCreateForm(false)}
+			/>
+		);
+	}
+
 	return (
 		<div>
 			<div className="flex items-center justify-between">
@@ -146,6 +160,13 @@ export function AdminCoaches() {
 					<h1 className="font-heading text-2xl font-semibold text-gray-800">Equipa Técnica</h1>
 					<p className="mt-1 text-sm text-text-light">Lista de todos os treinadores registados</p>
 				</div>
+				<button
+					type="button"
+					onClick={() => setShowCreateForm(true)}
+					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+				>
+					+ Novo treinador
+				</button>
 			</div>
 
 			{loading ? (
