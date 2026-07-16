@@ -76,7 +76,7 @@ export function StepActivities({
 							key={`${activity.sportKey}-${activity.levelGroup}`}
 							type="button"
 							onClick={() => toggleActivity(activity)}
-							className={`w-full rounded-lg border-2 p-4 text-left transition ${selected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
+							className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${selected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
 						>
 							<div className="flex items-center justify-between">
 								<div>

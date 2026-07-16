@@ -12,7 +12,7 @@ export function HoopiDialog({ onClose }: HoopiDialogProps) {
 			<button
 				type="button"
 				onClick={onClose}
-				className="mt-5 rounded-lg bg-secondary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-secondary/90"
+				className="cursor-pointer rounded-lg bg-secondary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-secondary/90"
 			>
 				{t.hoopi.continueBtn}
 			</button>

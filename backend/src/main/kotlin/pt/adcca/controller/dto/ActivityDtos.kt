@@ -236,6 +236,7 @@ data class AdminAthleteRequest(
     val address: String? = null,
 
     @field:jakarta.validation.constraints.Size(max = 10)
+    @field:jakarta.validation.constraints.Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = "Código postal inválido")
     val zipCode: String? = null,
 
     @field:jakarta.validation.constraints.Size(max = 100)

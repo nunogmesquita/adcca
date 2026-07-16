@@ -70,6 +70,7 @@ export function AthleteDetailPage() {
 		if (form.cc && !validateCc(form.cc)) return true;
 		if (form.niss && !/^\d{11}$/.test(form.niss)) return true;
 		if (form.healthNumber && !/^\d{9}$/.test(form.healthNumber)) return true;
+		if (form.zipCode && !/^\d{4}-\d{3}$/.test(form.zipCode)) return true;
 		if (
 			form.parent.email &&
 			!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.parent.email)
@@ -310,6 +311,9 @@ export function AthleteDetailPage() {
 						value={form.zipCode ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, zipCode: v || null })}
+						maxLength={8}
+						validate={(v) => /^\d{4}-\d{3}$/.test(v)}
+						errorMessage="Código postal inválido (formato: 0000-000)"
 					/>
 					<Field
 						label="Localidade"

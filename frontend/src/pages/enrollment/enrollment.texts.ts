@@ -124,6 +124,7 @@ export const enrollmentTexts = {
 		invalidCc: "N.º CC inválido",
 		invalidPhone: "Contacto inválido",
 		invalidEmail: "Email inválido",
+		invalidZipCode: "Código postal inválido (formato: 0000-000)",
 	},
 
 	hoopi: {

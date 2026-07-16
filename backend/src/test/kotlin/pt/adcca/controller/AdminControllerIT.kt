@@ -950,6 +950,124 @@ class AdminControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should return 400 when updating athlete with invalid zip code`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Invalid Zip Parent",
+            email = "it-inv-zip-${System.nanoTime()}@example.com",
+            phone = "926000013",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Invalid Zip",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "F",
+            "isCaldinhasStudent" to true,
+            "zipCode" to "4700", // Invalid — missing suffix
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should accept valid zip code when updating athlete`() {
+        // Given
+        val parent = parentRepository.save(Parent(
+            name = "IT Valid Zip Parent",
+            email = "it-valid-zip-${System.nanoTime()}@example.com",
+            phone = "926000014",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Valid Zip",
+            birthDate = LocalDate.of(2018, 5, 10),
+            gender = Gender.F,
+            schoolYear = "ANO_2",
+            isCaldinhasStudent = true,
+            parent = parent,
+        ))
+        val updateBody = mapOf(
+            "name" to "Updated",
+            "birthDate" to "2018-05-10",
+            "gender" to "F",
+            "isCaldinhasStudent" to true,
+            "zipCode" to "4700-001",
+            "parent" to mapOf(
+                "name" to "Parent",
+                "email" to parent.email,
+                "relation" to "MAE",
+                "whatsAppConsent" to false,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.zipCode") { value("4700-001") }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when creating enrollment with invalid zip code`() {
+        // Given
+        val requestBody = mapOf(
+            "athlete" to mapOf(
+                "name" to "IT Bad Zip",
+                "birthDate" to "2016-06-01",
+                "gender" to "M",
+                "schoolYear" to "ANO_3",
+                "isCaldinhasStudent" to false,
+                "zipCode" to "47000-01", // Invalid format
+            ),
+            "parent" to mapOf(
+                "name" to "IT Bad Zip Parent",
+                "email" to "it-bad-zip-${System.nanoTime()}@example.com",
+                "phone" to "914000099",
+                "relation" to "PAI",
+                "whatsAppConsent" to false,
+            ),
+            "selections" to listOf(
+                mapOf("sport" to "FUTSAL", "levelGroup" to "PETIZES"),
+            ),
+            "hasSibling" to false,
+            "isCoachChild" to false,
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(requestBody)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
     fun `Should return 400 when updating athlete with invalid gender`() {
         // Given
         val parent = parentRepository.save(Parent(

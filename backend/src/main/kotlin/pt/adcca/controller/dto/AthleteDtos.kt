@@ -139,6 +139,7 @@ data class UpdateAthleteRequest(
     val address: String? = null,
 
     @field:Size(max = 10)
+    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = "Código postal inválido")
     val zipCode: String? = null,
 
     @field:Size(max = 100)

@@ -370,7 +370,9 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 								value={zipCode}
 								onChange={(e) => setZipCode(e.target.value)}
 								className="form-input"
-								maxLength={10}
+								maxLength={8}
+								pattern="^\d{4}-\d{3}$"
+								title="Código postal no formato 0000-000"
 							/>
 						</div>
 						<div>

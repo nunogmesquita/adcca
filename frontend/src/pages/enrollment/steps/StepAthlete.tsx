@@ -226,8 +226,12 @@ export function StepAthlete({
 							value={zipCode}
 							onChange={(e) => setZipCode(e.target.value)}
 							placeholder={t.stepAthlete.zipCodePlaceholder}
-							className="form-input"
+							maxLength={8}
+							className={`form-input ${zipCode && !/^\d{4}-\d{3}$/.test(zipCode) ? "border-red-400" : ""}`}
 						/>
+						{zipCode && !/^\d{4}-\d{3}$/.test(zipCode) && (
+							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidZipCode}</span>
+						)}
 					</Field>
 					<Field label={t.stepAthlete.city}>
 						<input
