@@ -8,6 +8,28 @@ import {
 	updateAthlete,
 } from "../../api/admin";
 import { formatSchoolYear } from "../../utils/schoolYear";
+
+const SCHOOL_YEAR_OPTIONS = [
+	{ value: "VERDINHOS", label: "Verdinhos" },
+	{ value: "VERDES", label: "Verdes" },
+	{ value: "LARANJAS", label: "Laranjas" },
+	{ value: "AMARELOS", label: "Amarelos" },
+	{ value: "AZUIS", label: "Azuis" },
+	{ value: "VERMELHOS", label: "Vermelhos" },
+	{ value: "ANO_1", label: "1.º Ano" },
+	{ value: "ANO_2", label: "2.º Ano" },
+	{ value: "ANO_3", label: "3.º Ano" },
+	{ value: "ANO_4", label: "4.º Ano" },
+	{ value: "ANO_5", label: "5.º Ano" },
+	{ value: "ANO_6", label: "6.º Ano" },
+	{ value: "ANO_7", label: "7.º Ano" },
+	{ value: "ANO_8", label: "8.º Ano" },
+	{ value: "ANO_9", label: "9.º Ano" },
+	{ value: "ANO_10", label: "10.º Ano" },
+	{ value: "ANO_11", label: "11.º Ano" },
+	{ value: "ANO_12", label: "12.º Ano" },
+	{ value: "ANO_FAC_1", label: "1.º Ano Faculdade" },
+];
 import { validateCc, validateNif } from "../enrollment/enrollment.utils";
 
 function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
@@ -247,6 +269,7 @@ export function AthleteDetailPage() {
 					<Field
 						label="Nome"
 						value={form.name}
+						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, name: v })}
 					/>
@@ -254,6 +277,7 @@ export function AthleteDetailPage() {
 						label="Data de nascimento"
 						value={form.birthDate}
 						type="date"
+						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, birthDate: v })}
 					/>
@@ -264,12 +288,17 @@ export function AthleteDetailPage() {
 							{ value: "M", label: "Masculino" },
 							{ value: "F", label: "Feminino" },
 						]}
+						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, gender: v })}
 					/>
-					<Field
+					<SelectField
 						label="Ano escolar"
-						value={editing ? (form.schoolYear ?? "") : formatSchoolYear(form.schoolYear)}
+						value={form.schoolYear ?? ""}
+						options={SCHOOL_YEAR_OPTIONS}
+						nullable
+						nullLabel="— Sem ano escolar —"
+						displayValue={formatSchoolYear(form.schoolYear)}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, schoolYear: v || null })}
 					/>
@@ -279,6 +308,7 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, phone: v || null })}
 						maxLength={9}
+						digitsOnly
 						validate={(v) => /^9\d{8}$/.test(v)}
 						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 					/>
@@ -288,6 +318,7 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, nif: v || null })}
 						maxLength={9}
+						digitsOnly
 						validate={validateNif}
 						errorMessage="NIF inválido"
 					/>
@@ -313,6 +344,7 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, niss: v || null })}
 						maxLength={11}
+						digitsOnly
 						validate={(v) => /^\d{11}$/.test(v)}
 						errorMessage="NISS inválido (11 dígitos)"
 					/>
@@ -322,6 +354,7 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, healthNumber: v || null })}
 						maxLength={9}
+						digitsOnly
 						validate={(v) => /^\d{9}$/.test(v)}
 						errorMessage="N.º Utente inválido (9 dígitos)"
 					/>
@@ -375,6 +408,7 @@ export function AthleteDetailPage() {
 					<Field
 						label="Nome"
 						value={form.parent.name}
+						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, name: v } })}
 					/>
@@ -382,6 +416,7 @@ export function AthleteDetailPage() {
 						label="Email"
 						value={form.parent.email}
 						type="email"
+						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, email: v } })}
 						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
@@ -393,6 +428,7 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, phone: v } })}
 						maxLength={9}
+						digitsOnly
 						validate={(v) => /^9\d{8}$/.test(v)}
 						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 					/>
@@ -402,6 +438,7 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, nif: v || null } })}
 						maxLength={9}
+						digitsOnly
 						validate={validateNif}
 						errorMessage="NIF inválido"
 					/>
@@ -423,6 +460,7 @@ export function AthleteDetailPage() {
 							{ value: "TUTOR", label: "Tutor" },
 							{ value: "OUTRO", label: "Outro" },
 						]}
+						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, relation: v } })}
 					/>
@@ -574,18 +612,22 @@ function Field({
 	label,
 	value,
 	type = "text",
+	required,
 	editing,
 	onChange,
 	maxLength,
+	digitsOnly,
 	validate,
 	errorMessage,
 }: {
 	label: string;
 	value: string;
 	type?: string;
+	required?: boolean;
 	editing: boolean;
 	onChange: (value: string) => void;
 	maxLength?: number;
+	digitsOnly?: boolean;
 	validate?: (v: string) => boolean;
 	errorMessage?: string;
 }) {
@@ -605,11 +647,12 @@ function Field({
 	return (
 		<div>
 			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
+				{label}{required && <span className="text-primary ml-0.5">*</span>}
 				<input
 					type={type}
 					value={value}
-					onChange={(e) => onChange(e.target.value)}
+					onChange={(e) => onChange(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value)}
+					inputMode={digitsOnly ? "numeric" : undefined}
 					maxLength={maxLength}
 					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
 				/>
@@ -625,21 +668,29 @@ function SelectField({
 	label,
 	value,
 	options,
+	nullable,
+	nullLabel,
+	displayValue,
+	required,
 	editing,
 	onChange,
 }: {
 	label: string;
 	value: string;
 	options: { value: string; label: string }[];
+	nullable?: boolean;
+	nullLabel?: string;
+	displayValue?: string;
+	required?: boolean;
 	editing: boolean;
 	onChange: (value: string) => void;
 }) {
 	if (!editing) {
-		const displayLabel = options.find((o) => o.value === value)?.label ?? value;
+		const display = displayValue ?? options.find((o) => o.value === value)?.label ?? value;
 		return (
 			<div>
 				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">{displayLabel}</p>
+				<p className="text-sm text-gray-800">{display || "—"}</p>
 			</div>
 		);
 	}
@@ -647,12 +698,13 @@ function SelectField({
 	return (
 		<div>
 			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
+				{label}{required && <span className="text-primary ml-0.5">*</span>}
 				<select
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
 					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
 				>
+					{nullable && <option value="">{nullLabel ?? "—"}</option>}
 					{options.map((o) => (
 						<option key={o.value} value={o.value}>
 							{o.label}

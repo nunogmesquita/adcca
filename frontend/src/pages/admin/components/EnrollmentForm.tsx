@@ -9,6 +9,7 @@ import {
 	updateAdminEnrollment,
 } from "../../../api/admin";
 import { formatSchoolYear } from "../../../utils/schoolYear";
+import { validateCc, validateNif } from "../../enrollment/enrollment.utils";
 import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
 
 const GENDERS = [
@@ -369,6 +370,9 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							editing={editing}
 							onChange={setAthletePhone}
 							maxLength={9}
+							digitsOnly
+							validate={(v) => /^9\d{8}$/.test(v)}
+							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
 						/>
 						<Field
 							label="NIF"
@@ -376,13 +380,18 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							editing={editing}
 							onChange={setAthleteNif}
 							maxLength={9}
+							digitsOnly
+							validate={validateNif}
+							errorMessage="NIF inválido"
 						/>
 						<Field
 							label="CC"
 							value={athleteCc}
 							editing={editing}
 							onChange={setAthleteCc}
-							maxLength={12}
+							maxLength={13}
+							validate={validateCc}
+							errorMessage="N.º CC inválido"
 						/>
 						<Field
 							label="NISS"
@@ -390,6 +399,9 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							editing={editing}
 							onChange={setAthleteNiss}
 							maxLength={11}
+							digitsOnly
+							validate={(v) => /^\d{11}$/.test(v)}
+							errorMessage="NISS inválido (11 dígitos)"
 						/>
 						<Field
 							label="N.º Utente"
@@ -397,6 +409,9 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							editing={editing}
 							onChange={setHealthNumber}
 							maxLength={9}
+							digitsOnly
+							validate={(v) => /^\d{9}$/.test(v)}
+							errorMessage="N.º Utente inválido (9 dígitos)"
 						/>
 						<Field
 							label="Morada"
@@ -460,7 +475,10 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							editing={editing}
 							onChange={setParentPhone}
 							maxLength={9}
-							required={!isEdit}
+							digitsOnly
+							validate={(v) => /^9\d{8}$/.test(v)}
+							errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+							required
 						/>
 						<SelectField
 							label="Parentesco"
@@ -476,13 +494,18 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 							editing={editing}
 							onChange={setParentNif}
 							maxLength={9}
+							digitsOnly
+							validate={validateNif}
+							errorMessage="NIF inválido"
 						/>
 						<Field
 							label="CC"
 							value={parentCc}
 							editing={editing}
 							onChange={setParentCc}
-							maxLength={12}
+							maxLength={13}
+							validate={validateCc}
+							errorMessage="N.º CC inválido"
 						/>
 						<CheckboxField
 							label="Consentimento WhatsApp"
@@ -662,22 +685,29 @@ function Field({
 	label,
 	value,
 	type = "text",
+	required,
+	digitsOnly,
 	editing,
 	onChange,
 	maxLength,
-	required,
+	validate,
+	errorMessage,
 	colSpan,
 }: {
 	label: string;
 	value: string;
 	type?: string;
+	required?: boolean;
+	digitsOnly?: boolean;
 	editing: boolean;
 	onChange: (value: string) => void;
 	maxLength?: number;
-	required?: boolean;
+	validate?: (v: string) => boolean;
+	errorMessage?: string;
 	colSpan?: number;
 }) {
 	const spanClass = colSpan === 2 ? "sm:col-span-2" : "";
+	const showError = value && validate && !validate(value);
 
 	if (!editing) {
 		return (
@@ -693,17 +723,19 @@ function Field({
 	return (
 		<div className={spanClass}>
 			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				{required && " *"}
+				{label}{required && <span className="text-primary ml-0.5">*</span>}
 				<input
 					type={type}
 					value={value}
-					onChange={(e) => onChange(e.target.value)}
+					onChange={(e) => onChange(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value)}
+					inputMode={digitsOnly ? "numeric" : undefined}
 					maxLength={maxLength}
-					required={required}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
 				/>
 			</label>
+			{showError && errorMessage && (
+				<span className="mt-1 block text-xs text-red-500">{errorMessage}</span>
+			)}
 		</div>
 	);
 }
@@ -712,18 +744,18 @@ function SelectField({
 	label,
 	value,
 	options,
+	required,
 	editing,
 	onChange,
 	placeholder,
-	required,
 }: {
 	label: string;
 	value: string;
 	options: { value: string; label: string }[];
+	required?: boolean;
 	editing: boolean;
 	onChange: (value: string) => void;
 	placeholder?: string;
-	required?: boolean;
 }) {
 	if (!editing) {
 		const displayLabel = options.find((o) => o.value === value)?.label ?? value;
@@ -738,12 +770,10 @@ function SelectField({
 	return (
 		<div>
 			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				{required && " *"}
+				{label}{required && <span className="text-primary ml-0.5">*</span>}
 				<select
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					required={required}
 					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
 				>
 					{placeholder && <option value="">{placeholder}</option>}

@@ -8,7 +8,7 @@ import {
 	type UpdateCoachRequest,
 	updateCoach,
 } from "../../api/admin";
-import { validateNif } from "../enrollment/enrollment.utils";
+import { validateCc, validateNif } from "../enrollment/enrollment.utils";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
@@ -66,6 +66,7 @@ export function CoachDetailPage() {
 		if (!form) return true;
 		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
 		if (form.nif && !validateNif(form.nif)) return true;
+		if (form.cc && !validateCc(form.cc)) return true;
 		if (form.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email))
 			return true;
 		return false;
@@ -228,6 +229,7 @@ export function CoachDetailPage() {
 					<Field
 						label="Nome"
 						value={form.name}
+						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, name: v })}
 					/>
@@ -241,6 +243,7 @@ export function CoachDetailPage() {
 					<Field
 						label="Contacto"
 						value={form.phone ?? ""}
+						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...form, phone: v || null })}
 						maxLength={9}
@@ -259,6 +262,7 @@ export function CoachDetailPage() {
 					<Field
 						label="NIF"
 						value={form.nif ?? ""}
+						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...form, nif: v || null })}
 						maxLength={9}
@@ -270,7 +274,9 @@ export function CoachDetailPage() {
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, cc: v || null })}
-						maxLength={12}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage="N.º CC inválido"
 					/>
 				</div>
 			</Section>
@@ -379,6 +385,8 @@ function Field({
 	label,
 	value,
 	type = "text",
+	required,
+	digitsOnly,
 	editing,
 	onChange,
 	maxLength,
@@ -388,6 +396,8 @@ function Field({
 	label: string;
 	value: string;
 	type?: string;
+	required?: boolean;
+	digitsOnly?: boolean;
 	editing: boolean;
 	onChange: (value: string) => void;
 	maxLength?: number;
@@ -410,11 +420,12 @@ function Field({
 	return (
 		<div>
 			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
+				{label}{required && <span className="text-primary ml-0.5">*</span>}
 				<input
 					type={type}
 					value={value}
-					onChange={(e) => onChange(e.target.value)}
+					onChange={(e) => onChange(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value)}
+					inputMode={digitsOnly ? "numeric" : undefined}
 					maxLength={maxLength}
 					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
 				/>
