@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type Coach, fetchCoaches } from "../../api/admin";
+import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
 
 type SortField = "name" | "birthDate" | "phone" | "email" | "specialities";
 type SortDir = "asc" | "desc";
@@ -109,6 +110,35 @@ export function AdminCoaches() {
 	const hasActiveFilters = !!(search || filterSpeciality);
 	const columns = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => visibleCols.has(c.key))];
 
+	const [showExport, setShowExport] = useState(false);
+
+	const exportColumns: ExportColumn[] = [
+		{ key: "name", label: "Nome" },
+		{ key: "specialities", label: "Especialidades" },
+		{ key: "birthDate", label: "Nascimento" },
+		{ key: "phone", label: "Contacto" },
+		{ key: "email", label: "Email" },
+	];
+
+	const exportData = useMemo(
+		() =>
+			filtered.map((c) => ({
+				name: c.name,
+				specialities: c.specialities.join(", "),
+				birthDate: c.birthDate ? new Date(c.birthDate).toLocaleDateString("pt-PT") : "",
+				phone: c.phone ?? "",
+				email: c.email ?? "",
+			})),
+		[filtered],
+	);
+
+	function handlePrint() {
+		const visibleExportCols = exportColumns.filter(
+			(c) => visibleCols.has(c.key as SortField) || c.key === "name",
+		);
+		printTable("Equipa T\u00e9cnica", visibleExportCols, exportData);
+	}
+
 	return (
 		<div>
 			<div className="flex items-center justify-between">
@@ -192,6 +222,28 @@ export function AdminCoaches() {
 						>
 							<span>⚙️</span>
 						</button>
+						<div className="ml-auto flex items-center gap-2">
+							<button
+								type="button"
+								onClick={() => {
+									setShowColFilter(false);
+									handlePrint();
+								}}
+								className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
+							>
+								Imprimir
+							</button>
+							<button
+								type="button"
+								onClick={() => {
+									setShowColFilter(false);
+									setShowExport(true);
+								}}
+								className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
+							>
+								Exportar
+							</button>
+						</div>
 						{showColFilter && (
 							<>
 								{/* biome-ignore lint/a11y/useKeyWithClickEvents: overlay dismiss */}
@@ -284,6 +336,19 @@ export function AdminCoaches() {
 						</div>
 					)}
 				</div>
+			)}
+			{showExport && (
+				<ExportDialog
+					title="Equipa Técnica"
+					columns={exportColumns}
+					defaultSelected={[
+						"name",
+						...ALL_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key),
+					]}
+					pinnedColumns={["name"]}
+					data={exportData}
+					onClose={() => setShowExport(false)}
+				/>
 			)}
 		</div>
 	);

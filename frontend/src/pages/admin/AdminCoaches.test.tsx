@@ -189,4 +189,26 @@ describe("AdminCoaches", () => {
 			"/admin/equipa-tecnica/cc000001-0000-0000-0000-000000000001",
 		);
 	});
+
+	it("should show export dialog when Exportar is clicked", async () => {
+		const user = userEvent.setup();
+		render(<AdminCoaches />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
+		});
+
+		await user.click(screen.getByText("Exportar"));
+		expect(screen.getByText("Exportar dados")).toBeInTheDocument();
+	});
+
+	it("should render Imprimir button", async () => {
+		render(<AdminCoaches />);
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
+		});
+
+		expect(screen.getByText("Imprimir")).toBeInTheDocument();
+	});
 });
