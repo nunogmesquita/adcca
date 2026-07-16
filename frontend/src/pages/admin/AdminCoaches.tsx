@@ -10,7 +10,7 @@ type SortDir = "asc" | "desc";
 const PINNED_COLUMNS: { key: SortField; label: string }[] = [{ key: "name", label: "Nome" }];
 
 const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] = [
-	{ key: "specialities", label: "Especialidades", defaultVisible: true },
+	{ key: "specialities", label: "Modalidades", defaultVisible: true },
 	{ key: "birthDate", label: "Nascimento", defaultVisible: true },
 	{ key: "phone", label: "Contacto", defaultVisible: true },
 	{ key: "email", label: "Email", defaultVisible: true },

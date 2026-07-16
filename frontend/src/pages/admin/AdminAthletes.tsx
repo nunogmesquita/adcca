@@ -553,7 +553,7 @@ function renderCell(a: AthleteListItem, field: SortField) {
 		case "parentName":
 			return a.parentName;
 		case "parentEmail":
-			return <span className="text-text-light">{a.parentEmail}</span>;
+			return <span className="block truncate text-text-light">{a.parentEmail}</span>;
 		case "activeSports":
 			return a.activeSports.length > 0 ? (
 				<div className="flex flex-wrap gap-1">
