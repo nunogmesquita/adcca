@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	activateSeason,
 	type EnrollmentSubmissionAdmin,
@@ -7,12 +7,11 @@ import {
 	type Season,
 } from "../../api/admin";
 import { formatSchoolYear } from "../../utils/schoolYear";
-import { BulkDeleteDialog } from "./components/BulkDeleteDialog";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
+import { type ColumnDef, DataTable } from "./components/DataTable";
 import { EnrollmentForm } from "./components/EnrollmentForm";
-import { type ExportColumn, ExportDialog, printTable } from "./components/ExportDialog";
+import type { ExportColumn } from "./components/ExportDialog";
 import { SeasonSelector } from "./components/SeasonSelector";
-import { TablePaginationFooter, useTablePagination } from "./components/TablePagination";
 
 type SortField =
 	| "athleteName"
@@ -38,14 +37,11 @@ type SortField =
 	| "createdAt";
 type SortDir = "asc" | "desc";
 
-const PINNED_COLUMNS: { key: SortField; label: string }[] = [
-	{ key: "athleteName", label: "Atleta" },
-];
-
-const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] = [
-	{ key: "birthDate", label: "Nascimento", defaultVisible: true },
+const COLUMNS: ColumnDef<SortField>[] = [
+	{ key: "athleteName", label: "Atleta", toggleable: false },
+	{ key: "birthDate", label: "Nascimento" },
 	{ key: "gender", label: "Género", defaultVisible: false },
-	{ key: "schoolYear", label: "Ano escolar", defaultVisible: true },
+	{ key: "schoolYear", label: "Ano escolar" },
 	{ key: "phone", label: "Contacto", defaultVisible: false },
 	{ key: "nif", label: "NIF", defaultVisible: false },
 	{ key: "cc", label: "CC", defaultVisible: false },
@@ -57,13 +53,15 @@ const ALL_COLUMNS: { key: SortField; label: string; defaultVisible: boolean }[] 
 	{ key: "height", label: "Altura", defaultVisible: false },
 	{ key: "weight", label: "Peso", defaultVisible: false },
 	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
-	{ key: "parentName", label: "EE", defaultVisible: true },
-	{ key: "parentEmail", label: "Email", defaultVisible: true },
-	{ key: "selections", label: "Atividades", defaultVisible: true },
+	{ key: "parentName", label: "EE" },
+	{ key: "parentEmail", label: "Email" },
+	{ key: "selections", label: "Atividades" },
 	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
 	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
-	{ key: "createdAt", label: "Data inscrição", defaultVisible: true },
+	{ key: "createdAt", label: "Data inscrição" },
 ];
+
+const EXPORT_COLUMNS: ExportColumn[] = COLUMNS.map((c) => ({ key: c.key, label: c.label }));
 
 export function AdminEnrollments() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
@@ -71,55 +69,21 @@ export function AdminEnrollments() {
 	const [enrollments, setEnrollments] = useState<EnrollmentSubmissionAdmin[]>([]);
 	const [loading, setLoading] = useState(true);
 
-	// CRUD state
 	const [editingEnrollment, setEditingEnrollment] = useState<EnrollmentSubmissionAdmin | null>(
 		null,
 	);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCreateSeason, setShowCreateSeason] = useState(false);
-	const [showExport, setShowExport] = useState(false);
 
-	// Search & filter state
 	const [search, setSearch] = useState("");
 	const [filterSport, setFilterSport] = useState("");
 	const [filterGender, setFilterGender] = useState("");
 	const [filterSchoolYear, setFilterSchoolYear] = useState("");
 	const [filterSibling, setFilterSibling] = useState("");
 	const [filterCoachChild, setFilterCoachChild] = useState("");
-
-	// Table state
-	const [visibleCols, setVisibleCols] = useState<Set<SortField>>(
-		new Set(ALL_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key)),
-	);
 	const [sortField, setSortField] = useState<SortField>("createdAt");
 	const [sortDir, setSortDir] = useState<SortDir>("desc");
-	const [showColFilter, setShowColFilter] = useState(false);
-	const [colWidths, setColWidths] = useState<Record<string, number>>({});
-	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
-	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-	const [showBulkDelete, setShowBulkDelete] = useState(false);
-	const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-	function onResizeStart(e: React.MouseEvent, key: string, thEl: HTMLElement) {
-		e.preventDefault();
-		e.stopPropagation();
-		resizingRef.current = { key, startX: e.clientX, startWidth: thEl.offsetWidth };
-		function onMouseMove(ev: MouseEvent) {
-			const resizing = resizingRef.current;
-			if (!resizing) return;
-			const newWidth = Math.max(60, resizing.startWidth + ev.clientX - resizing.startX);
-			setColWidths((prev) => ({ ...prev, [resizing.key]: newWidth }));
-		}
-		function onMouseUp() {
-			resizingRef.current = null;
-			document.removeEventListener("mousemove", onMouseMove);
-			document.removeEventListener("mouseup", onMouseUp);
-		}
-		document.addEventListener("mousemove", onMouseMove);
-		document.addEventListener("mouseup", onMouseUp);
-	}
-
-	// Load seasons on mount
 	useEffect(() => {
 		fetchSeasons().then((data) => {
 			setSeasons(data);
@@ -128,7 +92,6 @@ export function AdminEnrollments() {
 		});
 	}, []);
 
-	// Load enrollments when season changes
 	useEffect(() => {
 		if (!selectedSeason) return;
 		setLoading(true);
@@ -153,75 +116,37 @@ export function AdminEnrollments() {
 	}
 
 	function handleSort(field: SortField) {
-		if (sortField === field) {
-			setSortDir(sortDir === "asc" ? "desc" : "asc");
-		} else {
+		if (sortField === field) setSortDir(sortDir === "asc" ? "desc" : "asc");
+		else {
 			setSortField(field);
 			setSortDir("asc");
 		}
 	}
 
-	function toggleColumn(key: SortField) {
-		const next = new Set(visibleCols);
-		if (next.has(key)) {
-			if (next.size > 1) next.delete(key);
-		} else {
-			next.add(key);
-		}
-		setVisibleCols(next);
-	}
-
-	// Derive available filter options from data
 	const availableSports = useMemo(() => {
 		const sports = new Set<string>();
-		for (const e of enrollments) {
-			for (const s of e.selections) {
-				sports.add(s.sport);
-			}
-		}
+		for (const e of enrollments) for (const s of e.selections) sports.add(s.sport);
 		return [...sports].sort((a, b) => a.localeCompare(b, "pt"));
 	}, [enrollments]);
 
 	const availableSchoolYears = useMemo(() => {
 		const years = new Set<string>();
-		for (const e of enrollments) {
-			if (e.athlete.schoolYear) years.add(e.athlete.schoolYear);
-		}
+		for (const e of enrollments) if (e.athlete.schoolYear) years.add(e.athlete.schoolYear);
 		return [...years].sort((a, b) => a.localeCompare(b, "pt"));
 	}, [enrollments]);
 
-	// Filter + sort
 	const filtered = useMemo(() => {
-		const searchLower = search.toLowerCase().trim();
-
+		const q = search.toLowerCase().trim();
 		return enrollments.filter((e) => {
-			// Text search (athlete name or parent name)
-			if (searchLower) {
-				const nameMatch = e.athlete.name.toLowerCase().includes(searchLower);
-				const parentMatch = e.parentName.toLowerCase().includes(searchLower);
-				if (!nameMatch && !parentMatch) return false;
-			}
-
-			// Sport filter
-			if (filterSport) {
-				const hasSport = e.selections.some((s) => s.sport === filterSport);
-				if (!hasSport) return false;
-			}
-
-			// Gender filter
+			if (q && !e.athlete.name.toLowerCase().includes(q) && !e.parentName.toLowerCase().includes(q))
+				return false;
+			if (filterSport && !e.selections.some((s) => s.sport === filterSport)) return false;
 			if (filterGender && e.athlete.gender !== filterGender) return false;
-
-			// School year filter
 			if (filterSchoolYear && e.athlete.schoolYear !== filterSchoolYear) return false;
-
-			// Sibling filter
 			if (filterSibling === "yes" && !e.hasSibling) return false;
 			if (filterSibling === "no" && e.hasSibling) return false;
-
-			// Coach child filter
 			if (filterCoachChild === "yes" && !e.isCoachChild) return false;
 			if (filterCoachChild === "no" && e.isCoachChild) return false;
-
 			return true;
 		});
 	}, [
@@ -236,12 +161,40 @@ export function AdminEnrollments() {
 
 	const sorted = useMemo(() => {
 		return [...filtered].sort((a, b) => {
-			const aVal = getSortValue(a, sortField);
-			const bVal = getSortValue(b, sortField);
-			const cmp = aVal.localeCompare(bVal, "pt", { numeric: true });
+			const cmp = getSortValue(a, sortField).localeCompare(getSortValue(b, sortField), "pt", {
+				numeric: true,
+			});
 			return sortDir === "asc" ? cmp : -cmp;
 		});
 	}, [filtered, sortField, sortDir]);
+
+	const exportData = useMemo(
+		() =>
+			filtered.map((e) => ({
+				athleteName: e.athlete.name,
+				birthDate: e.athlete.birthDate,
+				gender: e.athlete.gender === "M" ? "Masculino" : "Feminino",
+				schoolYear: formatSchoolYear(e.athlete.schoolYear),
+				phone: e.athlete.phone ?? "",
+				nif: e.athlete.nif ?? "",
+				cc: e.athlete.cc ?? "",
+				niss: e.athlete.niss ?? "",
+				healthNumber: e.athlete.healthNumber ?? "",
+				address: e.athlete.address ?? "",
+				zipCode: e.athlete.zipCode ?? "",
+				city: e.athlete.city ?? "",
+				height: e.athlete.height ? `${e.athlete.height}` : "",
+				weight: e.athlete.weight ? `${e.athlete.weight}` : "",
+				isCaldinhasStudent: e.athlete.isCaldinhasStudent ? "Sim" : "Não",
+				parentName: e.parentName,
+				parentEmail: e.parentEmail,
+				selections: e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", "),
+				hasSibling: e.hasSibling ? "Sim" : "Não",
+				isCoachChild: e.isCoachChild ? "Sim" : "Não",
+				createdAt: new Date(e.createdAt).toLocaleDateString("pt-PT"),
+			})),
+		[filtered],
+	);
 
 	const hasActiveFilters = !!(
 		search ||
@@ -252,95 +205,6 @@ export function AdminEnrollments() {
 		filterCoachChild
 	);
 
-	const columns = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => visibleCols.has(c.key))];
-
-	const { visibleCount, pageSize, onPageSizeChange, loadMore } = useTablePagination(sorted.length);
-
-	// Export columns and data
-	const exportColumns: ExportColumn[] = [
-		{ key: "athleteName", label: "Atleta" },
-		{ key: "birthDate", label: "Nascimento" },
-		{ key: "gender", label: "Género" },
-		{ key: "schoolYear", label: "Ano escolar" },
-		{ key: "phone", label: "Contacto" },
-		{ key: "nif", label: "NIF" },
-		{ key: "cc", label: "CC" },
-		{ key: "niss", label: "NISS" },
-		{ key: "healthNumber", label: "Utente" },
-		{ key: "address", label: "Morada" },
-		{ key: "zipCode", label: "Código Postal" },
-		{ key: "city", label: "Localidade" },
-		{ key: "height", label: "Altura" },
-		{ key: "weight", label: "Peso" },
-		{ key: "isCaldinhasStudent", label: "Aluno CC" },
-		{ key: "parentName", label: "EE" },
-		{ key: "parentEmail", label: "Email EE" },
-		{ key: "selections", label: "Atividades" },
-		{ key: "hasSibling", label: "Irmão Inscrito" },
-		{ key: "isCoachChild", label: "Filho treinador" },
-		{ key: "createdAt", label: "Data inscrição" },
-	];
-
-	const exportData = useMemo(() => {
-		return filtered.map((e) => ({
-			athleteName: e.athlete.name,
-			birthDate: e.athlete.birthDate,
-			gender: e.athlete.gender === "M" ? "Masculino" : "Feminino",
-			schoolYear: formatSchoolYear(e.athlete.schoolYear),
-			phone: e.athlete.phone ?? "",
-			nif: e.athlete.nif ?? "",
-			cc: e.athlete.cc ?? "",
-			niss: e.athlete.niss ?? "",
-			healthNumber: e.athlete.healthNumber ?? "",
-			address: e.athlete.address ?? "",
-			zipCode: e.athlete.zipCode ?? "",
-			city: e.athlete.city ?? "",
-			height: e.athlete.height ? `${e.athlete.height}` : "",
-			weight: e.athlete.weight ? `${e.athlete.weight}` : "",
-			isCaldinhasStudent: e.athlete.isCaldinhasStudent ? "Sim" : "Não",
-			parentName: e.parentName,
-			parentEmail: e.parentEmail,
-			selections: e.selections.map((s) => s.assignedActivityCode ?? s.sport).join(", "),
-			hasSibling: e.hasSibling ? "Sim" : "Não",
-			isCoachChild: e.isCoachChild ? "Sim" : "Não",
-			createdAt: new Date(e.createdAt).toLocaleDateString("pt-PT"),
-		}));
-	}, [filtered]);
-
-	const defaultExportCols = [...PINNED_COLUMNS, ...ALL_COLUMNS.filter((c) => c.defaultVisible)].map(
-		(c) => c.key,
-	);
-
-	function toggleSelect(id: string) {
-		setSelectedIds((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-			return next;
-		});
-	}
-
-	function toggleSelectAll() {
-		const pageIds = sorted.slice(0, visibleCount).map((e) => e.id);
-		const allSelected = pageIds.every((id) => selectedIds.has(id));
-		if (allSelected) setSelectedIds(new Set());
-		else setSelectedIds(new Set(pageIds));
-	}
-
-	function handleBulkDelete() {
-		setEnrollments((prev) => prev.filter((e) => !selectedIds.has(e.id)));
-		setSelectedIds(new Set());
-		setShowBulkDelete(false);
-	}
-
-	function handlePrint() {
-		const visibleExportCols = exportColumns.filter(
-			(c) => visibleCols.has(c.key as SortField) || c.key === "athleteName",
-		);
-		printTable(`Inscrições - ${selectedSeason}`, visibleExportCols, exportData);
-	}
-
-	// Show form if creating or editing
 	if (showCreateForm || editingEnrollment) {
 		return (
 			<EnrollmentForm
@@ -366,15 +230,13 @@ export function AdminEnrollments() {
 					<h1 className="font-heading text-2xl font-semibold text-gray-800">Inscrições</h1>
 					<p className="mt-1 text-sm text-text-light">Gestão de inscrições por época</p>
 				</div>
-				<div className="flex items-center gap-2">
-					<button
-						type="button"
-						onClick={() => setShowCreateForm(true)}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-					>
-						+ Criar inscrição
-					</button>
-				</div>
+				<button
+					type="button"
+					onClick={() => setShowCreateForm(true)}
+					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+				>
+					+ Criar inscrição
+				</button>
 			</div>
 
 			<SeasonSelector
@@ -523,213 +385,29 @@ export function AdminEnrollments() {
 						)}
 					</div>
 
-					{/* Results count */}
 					{hasActiveFilters && (
 						<p className="mb-2 text-xs text-text-light">
 							{filtered.length} de {enrollments.length} inscrições
 						</p>
 					)}
 
-					{/* Toolbar: column filter + export/print */}
-					<div className="relative mb-3 flex items-center gap-2">
-						<button
-							type="button"
-							onClick={() => setShowColFilter(!showColFilter)}
-							className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white"
-						>
-							<span>⚙️</span>
-						</button>
-						<div className="ml-auto flex items-center gap-2">
-							<button
-								type="button"
-								onClick={() => {
-									setShowColFilter(false);
-									handlePrint();
-								}}
-								className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
-							>
-								Imprimir
-							</button>
-							<button
-								type="button"
-								onClick={() => {
-									setShowColFilter(false);
-									setShowExport(true);
-								}}
-								className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
-							>
-								Exportar
-							</button>
-						</div>
-						{showColFilter && (
-							<>
-								<button
-									type="button"
-									className="fixed inset-0 z-0 cursor-default"
-									onClick={() => setShowColFilter(false)}
-									aria-label="Fechar menu"
-									tabIndex={-1}
-								/>
-								<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
-									<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-										{ALL_COLUMNS.map((col) => (
-											<button
-												key={col.key}
-												type="button"
-												onClick={() => toggleColumn(col.key)}
-												className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
-													visibleCols.has(col.key)
-														? "bg-primary/10 font-medium text-primary"
-														: "text-text-light hover:bg-bg-light"
-												}`}
-											>
-												<span className="w-3.5 text-center">
-													{visibleCols.has(col.key) ? "✓" : ""}
-												</span>
-												{col.label}
-											</button>
-										))}
-									</div>
-								</div>
-							</>
-						)}
-					</div>
-
-					{filtered.length === 0 ? (
-						<p className="mt-4 text-sm text-text-light">
-							Nenhum resultado com os filtros aplicados.
-						</p>
-					) : (
-						<>
-							{selectedIds.size > 0 && (
-								<div className="mb-2 flex items-center gap-2">
-									<span className="text-xs text-text-light">{selectedIds.size} selecionado(s)</span>
-									<button
-										type="button"
-										onClick={() => setShowBulkDelete(true)}
-										className="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
-									>
-										🗑 Eliminar selecionados
-									</button>
-								</div>
-							)}
-							<div className="overflow-x-auto rounded-xl border border-border bg-white">
-								<table className="w-full table-fixed text-left text-sm">
-									<thead className="border-b border-border bg-bg-light">
-										<tr>
-											<th className="w-10 px-3 py-3">
-												<input
-													type="checkbox"
-													checked={
-														sorted.slice(0, visibleCount).length > 0 &&
-														sorted.slice(0, visibleCount).every((e) => selectedIds.has(e.id))
-													}
-													onChange={toggleSelectAll}
-													className="cursor-pointer"
-												/>
-											</th>
-											{columns.map((col) => (
-												<th
-													key={col.key}
-													style={
-														colWidths[col.key]
-															? { width: colWidths[col.key], minWidth: colWidths[col.key] }
-															: undefined
-													}
-													className="relative select-none px-4 py-3 font-medium text-text-light"
-												>
-													<button
-														type="button"
-														className="cursor-pointer hover:text-gray-800"
-														onClick={() => handleSort(col.key)}
-													>
-														{col.label}
-														{sortField === col.key && (
-															<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-														)}
-													</button>
-													{/* biome-ignore lint/a11y/noStaticElementInteractions: column resize handle */}
-													<span
-														className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-														onMouseDown={(e) =>
-															onResizeStart(
-																e,
-																col.key,
-																e.currentTarget.closest("th") as HTMLElement,
-															)
-														}
-													/>
-												</th>
-											))}
-											<th className="w-10" />
-										</tr>
-									</thead>
-									<tbody className="divide-y divide-border">
-										{sorted.slice(0, visibleCount).map((e) => (
-											<tr
-												key={e.id}
-												className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(e.id) ? "bg-red-50" : ""}`}
-												onClick={() => setEditingEnrollment(e)}
-												onKeyDown={(ev) => ev.key === "Enter" && setEditingEnrollment(e)}
-												onMouseEnter={() => setHoveredId(e.id)}
-												onMouseLeave={() => setHoveredId(null)}
-												tabIndex={0}
-											>
-												{/* biome-ignore lint/a11y/useKeyWithClickEvents: stopPropagation only */}
-												<td className="px-3 py-3" onClick={(ev) => ev.stopPropagation()}>
-													<input
-														type="checkbox"
-														checked={selectedIds.has(e.id)}
-														onChange={() => toggleSelect(e.id)}
-														className="cursor-pointer"
-													/>
-												</td>
-												{columns.map((col) => (
-													<td key={col.key} className="px-4 py-3">
-														{renderCell(e, col.key)}
-													</td>
-												))}
-												<td className="w-10 px-2 py-3 text-center">
-													{hoveredId === e.id && (
-														<button
-															type="button"
-															onClick={(ev) => {
-																ev.stopPropagation();
-																setSelectedIds(new Set([e.id]));
-																setShowBulkDelete(true);
-															}}
-															className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
-															title="Eliminar"
-														>
-															🗑
-														</button>
-													)}
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
-						</>
-					)}
-					<TablePaginationFooter
-						visibleCount={visibleCount}
-						total={sorted.length}
-						pageSize={pageSize}
-						onLoadMore={loadMore}
-						onPageSizeChange={onPageSizeChange}
+					<DataTable
+						columns={COLUMNS}
+						rows={sorted}
+						renderCell={renderCell}
+						sortField={sortField}
+						sortDir={sortDir}
+						onSort={handleSort}
+						onRowClick={setEditingEnrollment}
+						exportTitle={`Inscrições - ${selectedSeason}`}
+						exportColumns={EXPORT_COLUMNS}
+						exportData={exportData}
+						entityLabel="inscrições"
+						onBulkDelete={(ids) => setEnrollments((prev) => prev.filter((e) => !ids.has(e.id)))}
 					/>
 				</div>
 			)}
 
-			{showBulkDelete && (
-				<BulkDeleteDialog
-					count={selectedIds.size}
-					entityLabel="inscrições"
-					onConfirm={handleBulkDelete}
-					onCancel={() => setShowBulkDelete(false)}
-				/>
-			)}
 			{showCreateSeason && (
 				<CreateSeasonDialog
 					seasons={seasons}
@@ -739,17 +417,6 @@ export function AdminEnrollments() {
 						refreshSeasons();
 					}}
 					onClose={() => setShowCreateSeason(false)}
-				/>
-			)}
-
-			{showExport && (
-				<ExportDialog
-					title={`Inscrições - ${selectedSeason}`}
-					columns={exportColumns}
-					defaultSelected={defaultExportCols}
-					pinnedColumns={["athleteName"]}
-					data={exportData}
-					onClose={() => setShowExport(false)}
 				/>
 			)}
 		</div>
