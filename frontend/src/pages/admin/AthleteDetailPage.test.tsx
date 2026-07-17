@@ -241,6 +241,6 @@ describe("AthleteDetailPage", () => {
 		});
 
 		await user.click(screen.getByText("← Voltar aos atletas"));
-		expect(mockNavigate).toHaveBeenCalledWith("/admin/athletes");
+		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas");
 	});
 });

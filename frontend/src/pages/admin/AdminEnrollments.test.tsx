@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { AdminEnrollments } from "./AdminEnrollments";
 
@@ -89,7 +90,11 @@ vi.mock("../../api/admin", () => ({
 
 describe("AdminEnrollments", () => {
 	it("should render enrollment list", async () => {
-		render(<AdminEnrollments />);
+		render(
+			<MemoryRouter>
+				<AdminEnrollments />
+			</MemoryRouter>,
+		);
 
 		await waitFor(() => {
 			expect(screen.getByText("João Silva")).toBeInTheDocument();
@@ -98,7 +103,11 @@ describe("AdminEnrollments", () => {
 	});
 
 	it("should display sport names as badges", async () => {
-		render(<AdminEnrollments />);
+		render(
+			<MemoryRouter>
+				<AdminEnrollments />
+			</MemoryRouter>,
+		);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
@@ -108,7 +117,11 @@ describe("AdminEnrollments", () => {
 	});
 
 	it("should display parent information", async () => {
-		render(<AdminEnrollments />);
+		render(
+			<MemoryRouter>
+				<AdminEnrollments />
+			</MemoryRouter>,
+		);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("maria@example.com").length).toBeGreaterThan(0);

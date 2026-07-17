@@ -138,7 +138,7 @@ export function AdminAthletes() {
 			<CreateAthleteForm
 				onSave={(id) => {
 					setShowCreateForm(false);
-					navigate(`/admin/athletes/${id}`);
+					navigate(`/admin/atletas/${id}`);
 				}}
 				onCancel={() => setShowCreateForm(false)}
 			/>
@@ -293,7 +293,7 @@ export function AdminAthletes() {
 						sortField={sortField}
 						sortDir={sortDir}
 						onSort={handleSort}
-						onRowClick={(a) => navigate(`/admin/athletes/${a.id}`)}
+						onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
 						exportTitle="Atletas"
 						exportColumns={EXPORT_COLUMNS}
 						exportData={exportData}

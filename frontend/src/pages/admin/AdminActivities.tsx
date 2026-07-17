@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
 	type AdminActivity,
 	activateSeason,
@@ -12,6 +13,8 @@ import { SeasonSelector } from "./components/SeasonSelector";
 import { SortableTable } from "./components/SortableTable";
 
 export function AdminActivities() {
+	const { id } = useParams<{ id: string }>();
+	const navigate = useNavigate();
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [selectedSeason, setSelectedSeason] = useState<string>("");
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
@@ -32,9 +35,16 @@ export function AdminActivities() {
 		if (!selectedSeason) return;
 		setLoading(true);
 		fetchAdminActivities(selectedSeason)
-			.then(setActivities)
+			.then((data) => {
+				setActivities(data);
+				// If URL has an ID, open that activity for editing
+				if (id) {
+					const match = data.find((a) => a.id === id);
+					if (match) setEditingActivity(match);
+				}
+			})
 			.finally(() => setLoading(false));
-	}, [selectedSeason]);
+	}, [selectedSeason, id]);
 
 	function refreshActivities() {
 		if (!selectedSeason) return;
@@ -59,14 +69,17 @@ export function AdminActivities() {
 					setShowCreateForm(false);
 					setEditingActivity(null);
 					refreshActivities();
+					navigate("/admin/atividades");
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
 					setEditingActivity(null);
+					navigate("/admin/atividades");
 				}}
 				onDelete={() => {
 					setEditingActivity(null);
 					refreshActivities();
+					navigate("/admin/atividades");
 				}}
 			/>
 		);
@@ -105,7 +118,7 @@ export function AdminActivities() {
 					<SortableTable
 						activities={activities}
 						season={selectedSeason}
-						onEdit={(a) => setEditingActivity(a)}
+						onEdit={(a) => navigate(`/admin/atividades/${a.id}`)}
 					/>
 				</div>
 			)}

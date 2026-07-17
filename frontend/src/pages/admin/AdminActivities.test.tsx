@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { AdminActivities } from "./AdminActivities";
 
@@ -31,7 +32,11 @@ vi.mock("../../api/admin", () => ({
 
 describe("AdminActivities", () => {
 	it("should render activities table with codes", async () => {
-		render(<AdminActivities />);
+		render(
+			<MemoryRouter>
+				<AdminActivities />
+			</MemoryRouter>,
+		);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
@@ -39,7 +44,11 @@ describe("AdminActivities", () => {
 	});
 
 	it("should display sport and level", async () => {
-		render(<AdminActivities />);
+		render(
+			<MemoryRouter>
+				<AdminActivities />
+			</MemoryRouter>,
+		);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
@@ -48,7 +57,11 @@ describe("AdminActivities", () => {
 	});
 
 	it("should show season selector", async () => {
-		render(<AdminActivities />);
+		render(
+			<MemoryRouter>
+				<AdminActivities />
+			</MemoryRouter>,
+		);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Época:").length).toBeGreaterThan(0);
@@ -56,7 +69,11 @@ describe("AdminActivities", () => {
 	});
 
 	it("should show create activity button", async () => {
-		render(<AdminActivities />);
+		render(
+			<MemoryRouter>
+				<AdminActivities />
+			</MemoryRouter>,
+		);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("+ Criar atividade").length).toBeGreaterThan(0);

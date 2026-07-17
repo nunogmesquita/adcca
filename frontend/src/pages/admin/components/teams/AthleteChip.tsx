@@ -57,7 +57,7 @@ export function AthleteChip({ athlete, teamId, onRemove, onUpdateJersey }: Athle
 
 			{/* Name */}
 			<Link
-				to={`/admin/athletes/${athlete.id}`}
+				to={`/admin/atletas/${athlete.id}`}
 				className="flex-1 truncate text-xs font-medium text-gray-800 hover:text-primary hover:underline"
 			>
 				{athlete.name}

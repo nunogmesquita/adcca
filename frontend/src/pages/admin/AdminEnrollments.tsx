@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
 	activateSeason,
 	type EnrollmentSubmissionAdmin,
@@ -64,6 +65,8 @@ const COLUMNS: ColumnDef<SortField>[] = [
 const EXPORT_COLUMNS: ExportColumn[] = COLUMNS.map((c) => ({ key: c.key, label: c.label }));
 
 export function AdminEnrollments() {
+	const { id } = useParams<{ id: string }>();
+	const navigate = useNavigate();
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [selectedSeason, setSelectedSeason] = useState<string>("");
 	const [enrollments, setEnrollments] = useState<EnrollmentSubmissionAdmin[]>([]);
@@ -96,10 +99,17 @@ export function AdminEnrollments() {
 		if (!selectedSeason) return;
 		setLoading(true);
 		fetchAdminEnrollments(selectedSeason)
-			.then(setEnrollments)
+			.then((data) => {
+				setEnrollments(data);
+				// If URL has an ID, open that enrollment for editing
+				if (id) {
+					const match = data.find((e) => e.id === id);
+					if (match) setEditingEnrollment(match);
+				}
+			})
 			.catch(() => setEnrollments([]))
 			.finally(() => setLoading(false));
-	}, [selectedSeason]);
+	}, [selectedSeason, id]);
 
 	function refreshEnrollments() {
 		if (!selectedSeason) return;
@@ -214,10 +224,12 @@ export function AdminEnrollments() {
 					setShowCreateForm(false);
 					setEditingEnrollment(null);
 					refreshEnrollments();
+					navigate("/admin/inscricoes");
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
 					setEditingEnrollment(null);
+					navigate("/admin/inscricoes");
 				}}
 			/>
 		);
@@ -398,7 +410,7 @@ export function AdminEnrollments() {
 						sortField={sortField}
 						sortDir={sortDir}
 						onSort={handleSort}
-						onRowClick={setEditingEnrollment}
+						onRowClick={(e) => navigate(`/admin/inscricoes/${e.id}`)}
 						exportTitle={`Inscrições - ${selectedSeason}`}
 						exportColumns={EXPORT_COLUMNS}
 						exportData={exportData}

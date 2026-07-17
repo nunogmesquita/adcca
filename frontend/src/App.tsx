@@ -64,12 +64,14 @@ export function App() {
 				}
 			>
 				<Route index element={<AdminDashboard />} />
-				<Route path="athletes" element={<AdminAthletes />} />
-				<Route path="athletes/:id" element={<AthleteDetailPage />} />
+				<Route path="atletas" element={<AdminAthletes />} />
+				<Route path="atletas/:id" element={<AthleteDetailPage />} />
 				<Route path="equipa-tecnica" element={<AdminCoaches />} />
 				<Route path="equipa-tecnica/:id" element={<CoachDetailPage />} />
 				<Route path="inscricoes" element={<AdminEnrollments />} />
+				<Route path="inscricoes/:id" element={<AdminEnrollments />} />
 				<Route path="atividades" element={<AdminActivities />} />
+				<Route path="atividades/:id" element={<AdminActivities />} />
 				<Route path="equipas" element={<AdminTeams />} />
 				<Route path="aniversarios" element={<AdminBirthdays />} />
 				<Route path="perfil" element={<ProfilePage />} />

@@ -197,7 +197,7 @@ export function AthleteDetailPage() {
 		setDeleting(true);
 		try {
 			await deleteAthlete(id);
-			navigate("/admin/athletes");
+			navigate("/admin/atletas");
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
 			setDeleting(false);
@@ -214,7 +214,7 @@ export function AthleteDetailPage() {
 			<div>
 				<button
 					type="button"
-					onClick={() => navigate("/admin/athletes")}
+					onClick={() => navigate("/admin/atletas")}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
 					← Voltar aos atletas
@@ -232,7 +232,7 @@ export function AthleteDetailPage() {
 			<div className="flex items-center justify-between mb-6">
 				<button
 					type="button"
-					onClick={() => navigate("/admin/athletes")}
+					onClick={() => navigate("/admin/atletas")}
 					className="text-sm text-primary hover:underline cursor-pointer"
 				>
 					← Voltar aos atletas
@@ -519,7 +519,7 @@ export function AthleteDetailPage() {
 							<button
 								key={sibling.id}
 								type="button"
-								onClick={() => navigate(`/admin/athletes/${sibling.id}`)}
+								onClick={() => navigate(`/admin/atletas/${sibling.id}`)}
 								className="flex items-center gap-3 rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-primary/5 transition cursor-pointer"
 							>
 								<div className="h-10 w-10 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">

@@ -153,7 +153,7 @@ describe("AdminAthletes", () => {
 		});
 
 		await user.click(screen.getByText("Tomás Ferreira"));
-		expect(mockNavigate).toHaveBeenCalledWith("/admin/athletes/ath-1");
+		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas/ath-1");
 	});
 
 	it("should show create form when Novo atleta is clicked", async () => {
