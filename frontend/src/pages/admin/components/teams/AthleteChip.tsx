@@ -14,7 +14,15 @@ interface AthleteChipProps {
 	level?: string;
 }
 
-export function AthleteChip({ athlete, teamId, onRemove, onUpdateJersey, showModelo2, season, level }: AthleteChipProps) {
+export function AthleteChip({
+	athlete,
+	teamId,
+	onRemove,
+	onUpdateJersey,
+	showModelo2,
+	season,
+	level,
+}: AthleteChipProps) {
 	const [editingJersey, setEditingJersey] = useState(false);
 	const [jerseyInput, setJerseyInput] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -107,8 +115,19 @@ export function AthleteChip({ athlete, teamId, onRemove, onUpdateJersey, showMod
 					className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer disabled:opacity-50"
 					title="Descarregar Modelo 2"
 				>
-					<svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-						<path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+					<svg
+						className="h-3.5 w-3.5"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+						strokeWidth={2}
+						aria-hidden="true"
+					>
+						<path
+							strokeLinecap="round"
+							strokeLinejoin="round"
+							d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+						/>
 					</svg>
 				</button>
 			)}

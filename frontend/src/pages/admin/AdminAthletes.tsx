@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { type AthleteListItem, fetchAthletes } from "../../api/admin";
+import { type AthleteListItem, fetchAthleteById, fetchAthletes } from "../../api/admin";
+import { downloadModelo2Zip, fillModelo2, printModelo2 } from "../../utils/fillModelo2";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";
@@ -50,6 +51,8 @@ export function AdminAthletes() {
 	const [sortField, setSortField] = useState<SortField>("name");
 	const [sortDir, setSortDir] = useState<SortDir>("asc");
 
+	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
+
 	useEffect(() => {
 		setLoading(true);
 		fetchAthletes()
@@ -97,6 +100,12 @@ export function AdminAthletes() {
 			return true;
 		});
 	}, [athletes, search, filterGender, filterSchoolYear, filterCaldinhas, filterSport]);
+
+	// Futsal-eligible athletes from the current filtered view
+	const futsalAthletes = useMemo(
+		() => filtered.filter((a) => a.activeSports.includes("Futsal")),
+		[filtered],
+	);
 
 	const sorted = useMemo(() => {
 		return [...filtered].sort((a, b) => {
@@ -152,13 +161,24 @@ export function AdminAthletes() {
 					<h1 className="font-heading text-2xl font-semibold text-gray-800">Atletas</h1>
 					<p className="mt-1 text-sm text-text-light">Lista de todos os atletas registados</p>
 				</div>
-				<button
-					type="button"
-					onClick={() => setShowCreateForm(true)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-				>
-					+ Novo atleta
-				</button>
+				<div className="flex gap-2">
+					{futsalAthletes.length > 0 && (
+						<button
+							type="button"
+							onClick={() => setShowModelo2Dialog(true)}
+							className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+						>
+							Modelo 2 Futsal ({futsalAthletes.length})
+						</button>
+					)}
+					<button
+						type="button"
+						onClick={() => setShowCreateForm(true)}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+					>
+						+ Novo atleta
+					</button>
+				</div>
 			</div>
 
 			{loading ? (
@@ -302,6 +322,9 @@ export function AdminAthletes() {
 					/>
 				</div>
 			)}
+			{showModelo2Dialog && (
+				<BulkModelo2Dialog athletes={futsalAthletes} onClose={() => setShowModelo2Dialog(false)} />
+			)}
 		</div>
 	);
 }
@@ -381,4 +404,205 @@ function renderCell(a: AthleteListItem, field: SortField) {
 				<span className="text-text-light">—</span>
 			);
 	}
+}
+
+// --- Bulk Modelo 2 dialog ---
+
+const LEVEL_ORDER = [
+	"PETIZES",
+	"TRAQUINAS",
+	"BENJAMINS",
+	"INFANTIS",
+	"INICIADOS",
+	"JUVENIS",
+	"JUNIORES",
+];
+const LEVEL_DISPLAY: Record<string, string> = {
+	PETIZES: "Petizes",
+	TRAQUINAS: "Traquinas",
+	BENJAMINS: "Benjamins",
+	INFANTIS: "Infantis",
+	INICIADOS: "Iniciados",
+	JUVENIS: "Juvenis",
+	JUNIORES: "Juniores",
+};
+function formatLevel(key: string | null | undefined) {
+	return key ? (LEVEL_DISPLAY[key] ?? key) : "";
+}
+function byLevel(a: AthleteListItem, b: AthleteListItem) {
+	return (
+		LEVEL_ORDER.indexOf(a.futsalLevel ?? "") - LEVEL_ORDER.indexOf(b.futsalLevel ?? "") ||
+		a.name.localeCompare(b.name, "pt")
+	);
+}
+
+function BulkModelo2Dialog({
+	athletes,
+	onClose,
+}: {
+	athletes: AthleteListItem[];
+	onClose: () => void;
+}) {
+	const [selected, setSelected] = useState<Set<string>>(new Set(athletes.map((a) => a.id)));
+	const [loading, setLoading] = useState(false);
+	const [progress, setProgress] = useState(0);
+
+	const toggle = (id: string) =>
+		setSelected((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+
+	const toggleAll = () =>
+		setSelected(selected.size === athletes.length ? new Set() : new Set(athletes.map((a) => a.id)));
+
+	const buildEntries = async () => {
+		const chosen = athletes.filter((a) => selected.has(a.id));
+		const entries = [];
+		for (let i = 0; i < chosen.length; i++) {
+			const a = chosen[i];
+			if (!a) continue;
+			const full = await fetchAthleteById(a.id);
+			entries.push({
+				filename: `modelo2_${full.name.replace(/\s+/g, "_")}.pdf`,
+				data: {
+					athleteName: full.name,
+					birthDate: full.birthDate,
+					gender: full.gender,
+					nif: full.nif,
+					cc: full.cc,
+					niss: full.niss,
+					healthNumber: full.healthNumber,
+					address: full.address,
+					zipCode: full.zipCode,
+					city: full.city,
+					phone: full.phone,
+					parentName: full.parent.name,
+					parentPhone: full.parent.phone,
+					parentEmail: full.parent.email,
+					parentRelation: full.parent.relation,
+				},
+			});
+			setProgress(i + 1);
+		}
+		return entries;
+	};
+
+	const handleDownload = async () => {
+		if (selected.size === 0) return;
+		setLoading(true);
+		setProgress(0);
+		try {
+			const entries = await buildEntries();
+			if (entries.length === 1 && entries[0]) {
+				const bytes = await fillModelo2(entries[0].data);
+				const blob = new Blob([bytes.buffer as ArrayBuffer], { type: "application/pdf" });
+				const url = URL.createObjectURL(blob);
+				const anchor = document.createElement("a");
+				anchor.href = url;
+				anchor.download = entries[0].filename;
+				anchor.click();
+				URL.revokeObjectURL(url);
+			} else {
+				await downloadModelo2Zip(entries, "modelo2_futsal.zip");
+			}
+			onClose();
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const handlePrint = async () => {
+		if (selected.size === 0) return;
+		setLoading(true);
+		setProgress(0);
+		try {
+			const entries = await buildEntries();
+			for (const entry of entries) {
+				await printModelo2(entry.data);
+			}
+			onClose();
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	return (
+		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+			<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+				<h3 className="font-heading text-lg font-semibold text-gray-800">
+					Modelo 2 — Atletas Futsal
+				</h3>
+				<p className="mt-1 text-sm text-text-light">Selecione os atletas para gerar o Modelo 2.</p>
+
+				<div className="mt-4 max-h-64 overflow-y-auto space-y-1">
+					<label className="flex items-center gap-2 rounded px-2 py-1.5 text-xs font-semibold text-text-light hover:bg-bg-light cursor-pointer">
+						<input
+							type="checkbox"
+							checked={selected.size === athletes.length}
+							onChange={toggleAll}
+							className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+						/>
+						Selecionar todos ({athletes.length})
+					</label>
+					<div className="border-t border-border pt-1">
+						{[...athletes].sort(byLevel).map((a) => (
+							<label
+								key={a.id}
+								className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-800 hover:bg-bg-light cursor-pointer"
+							>
+								<input
+									type="checkbox"
+									checked={selected.has(a.id)}
+									onChange={() => toggle(a.id)}
+									className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+								/>
+								<span className="flex-1 truncate">{a.name}</span>
+								<span className="text-xs text-text-light shrink-0">
+									{formatLevel(a.futsalLevel)}
+								</span>
+							</label>
+						))}
+					</div>
+				</div>
+
+				{loading && (
+					<p className="mt-3 text-xs text-text-light">
+						A processar {progress} / {selected.size}...
+					</p>
+				)}
+
+				<div className="mt-5 flex items-center justify-between gap-3">
+					<button
+						type="button"
+						onClick={onClose}
+						disabled={loading}
+						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+					>
+						Cancelar
+					</button>
+					<div className="flex gap-2">
+						<button
+							type="button"
+							onClick={handlePrint}
+							disabled={loading || selected.size === 0}
+							className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+						>
+							Imprimir
+						</button>
+						<button
+							type="button"
+							onClick={handleDownload}
+							disabled={loading || selected.size === 0}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+						>
+							{selected.size > 1 ? "Descarregar ZIP" : "Descarregar PDF"}
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	);
 }

@@ -24,9 +24,7 @@ export function Modelo2Dialog({ athletes, teamName, season, level, onClose }: Mo
 		});
 
 	const toggleAll = () =>
-		setSelected(
-			selected.size === athletes.length ? new Set() : new Set(athletes.map((a) => a.id)),
-		);
+		setSelected(selected.size === athletes.length ? new Set() : new Set(athletes.map((a) => a.id)));
 
 	const buildEntries = async () => {
 		const chosen = athletes.filter((a) => selected.has(a.id));

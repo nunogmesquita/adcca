@@ -363,6 +363,7 @@ export interface AthleteListItem {
 	enrollmentCount: number;
 	activeSports: string[];
 	siblingCount: number;
+	futsalLevel: string | null;
 }
 
 export interface AthleteParent {

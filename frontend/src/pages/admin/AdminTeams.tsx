@@ -101,10 +101,7 @@ export function AdminTeams() {
 	}, [teams, activityFilter, coachFilter]);
 
 	// Current season from activities (all teams are in the active season)
-	const currentSeason = useMemo(
-		() => sportActivities[0]?.season,
-		[sportActivities],
-	);
+	const currentSeason = useMemo(() => sportActivities[0]?.season, [sportActivities]);
 
 	// Available athletes: athletes enrolled in activities of the selected sport
 	// that are NOT already in any displayed team

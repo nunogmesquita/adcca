@@ -8,8 +8,8 @@ import {
 	updateAthlete,
 } from "../../api/admin";
 import { fetchTeams, type Team } from "../../api/teams";
-import { formatSchoolYear } from "../../utils/schoolYear";
 import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
+import { formatSchoolYear } from "../../utils/schoolYear";
 
 const SCHOOL_YEAR_OPTIONS = [
 	{ value: "VERDINHOS", label: "Verdinhos" },
@@ -715,14 +715,20 @@ export function AthleteDetailPage() {
 						<div className="flex flex-col gap-2">
 							<button
 								type="button"
-								onClick={() => { setShowModelo2Picker(false); handleModelo2("print"); }}
+								onClick={() => {
+									setShowModelo2Picker(false);
+									handleModelo2("print");
+								}}
 								className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
 							>
 								Imprimir
 							</button>
 							<button
 								type="button"
-								onClick={() => { setShowModelo2Picker(false); handleModelo2("download"); }}
+								onClick={() => {
+									setShowModelo2Picker(false);
+									handleModelo2("download");
+								}}
 								className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 cursor-pointer"
 							>
 								Descarregar PDF

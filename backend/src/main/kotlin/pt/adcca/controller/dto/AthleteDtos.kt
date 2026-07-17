@@ -25,6 +25,7 @@ data class AthleteListResponse(
     val enrollmentCount: Int,
     val activeSports: List<String>,
     val siblingCount: Int,
+    val futsalLevel: String?,
 )
 
 // --- Athlete Detail Response (full info + parent + enrollment history) ---
