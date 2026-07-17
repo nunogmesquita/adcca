@@ -77,8 +77,7 @@ class AdminControllerIT : IntegrationTestBase() {
             groupKey = "MINIS",
             displayOrder = 1,
         ))
-        activityRepository.save(Activity(
-            code = "IT-ADM1",
+        val activity = activityRepository.save(Activity(
             sport = Sport.VOLEIBOL,
             level = level,
             season = "2026/2027",
@@ -90,8 +89,8 @@ class AdminControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/admin/activities")
             .andExpect {
                 status { isOk() }
-                jsonPath("$[?(@.code == 'IT-ADM1')]") { exists() }
-                jsonPath("$[?(@.code == 'IT-ADM1')].sport") { value("Voleibol") }
+                jsonPath("$[?(@.id == '${activity.id}')]") { exists() }
+                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("Voleibol") }
             }
     }
 
@@ -115,7 +114,6 @@ class AdminControllerIT : IntegrationTestBase() {
             displayOrder = 1,
         ))
         val activity = activityRepository.save(Activity(
-            code = "IT-ADM2",
             sport = Sport.XADREZ,
             level = level,
             season = "2026/2027",
@@ -127,8 +125,8 @@ class AdminControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/admin/activities/${activity.id}")
             .andExpect {
                 status { isOk() }
-                jsonPath("$.code") { value("IT-ADM2") }
                 jsonPath("$.sport") { value("Xadrez") }
+                jsonPath("$.id") { value(activity.id.toString()) }
             }
     }
 

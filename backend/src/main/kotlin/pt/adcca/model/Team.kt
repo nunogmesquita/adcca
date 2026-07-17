@@ -1,0 +1,41 @@
+package pt.adcca.model
+
+import jakarta.persistence.CascadeType
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.FetchType
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToMany
+import jakarta.persistence.Table
+import jakarta.persistence.UniqueConstraint
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
+
+@Entity
+@Table(
+    name = "teams",
+    uniqueConstraints = [UniqueConstraint(columnNames = ["activity_id", "name"])],
+)
+class Team(
+
+    @Column(nullable = false, length = 100)
+    var name: String,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "activity_id", nullable = false)
+    var activity: Activity,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "coach_id")
+    var coach: Coach? = null,
+
+    /** Team-specific schedule. If null, inherits the activity's schedule. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "schedule", columnDefinition = "jsonb")
+    var schedule: List<ScheduleSlot>? = null,
+
+    @OneToMany(mappedBy = "team", cascade = [CascadeType.ALL], orphanRemoval = true)
+    var teamAthletes: MutableList<TeamAthlete> = mutableListOf(),
+
+) : BaseEntity()

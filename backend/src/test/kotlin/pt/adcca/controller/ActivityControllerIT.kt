@@ -46,8 +46,7 @@ class ActivityControllerIT : IntegrationTestBase() {
             groupKey = "PETIZES",
             displayOrder = 1,
         ))
-        activityRepository.save(Activity(
-            code = "IT-FUT1",
+        val activity = activityRepository.save(Activity(
             sport = Sport.FUTSAL,
             level = level,
             season = "2026/2027",
@@ -59,9 +58,9 @@ class ActivityControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/activities/all")
             .andExpect {
                 status { isOk() }
-                jsonPath("$[?(@.code == 'IT-FUT1')]") { exists() }
-                jsonPath("$[?(@.code == 'IT-FUT1')].sport") { value("Futsal") }
-                jsonPath("$[?(@.code == 'IT-FUT1')].price") { value(27.0) }
+                jsonPath("$[?(@.id == '${activity.id}')]") { exists() }
+                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("Futsal") }
+                jsonPath("$[?(@.id == '${activity.id}')].price") { value(27.0) }
             }
     }
 
@@ -85,8 +84,7 @@ class ActivityControllerIT : IntegrationTestBase() {
             groupKey = "COMPETICAO",
             displayOrder = 2,
         ))
-        activityRepository.save(Activity(
-            code = "IT-XAD1",
+        val activity = activityRepository.save(Activity(
             sport = Sport.XADREZ,
             level = level,
             season = "2026/2027",
@@ -105,8 +103,8 @@ class ActivityControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/activities/all?season=2026/2027")
             .andExpect {
                 status { isOk() }
-                jsonPath("$[?(@.code == 'IT-XAD1')].schedule[0].weekday") { value("Terça-feira") }
-                jsonPath("$[?(@.code == 'IT-XAD1')].schedule[0].startTime") { value("17:15") }
+                jsonPath("$[?(@.id == '${activity.id}')].schedule[0].weekday") { value("Terça-feira") }
+                jsonPath("$[?(@.id == '${activity.id}')].schedule[0].startTime") { value("17:15") }
             }
     }
 }

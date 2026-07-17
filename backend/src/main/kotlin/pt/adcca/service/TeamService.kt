@@ -1,0 +1,252 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.ScheduleSlotRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.ScheduleSlot
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.enums.Sport
+import pt.adcca.model.enums.Weekday
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamRepository
+import java.util.UUID
+
+@Service
+class TeamService(
+    private val teamRepository: TeamRepository,
+    private val teamAthleteRepository: TeamAthleteRepository,
+    private val activityRepository: ActivityRepository,
+    private val athleteRepository: AthleteRepository,
+    private val coachRepository: CoachRepository,
+    private val seasonRepository: SeasonRepository,
+) {
+
+    fun getTeamsBySeasonAndSport(season: String?, sport: Sport): List<Team> {
+        val resolvedSeason = season ?: getActiveSeasonName()
+        return teamRepository.findBySeasonAndSport(
+            season = resolvedSeason,
+            sport = sport,
+        )
+    }
+
+    fun getTeamsByActivity(activityId: UUID): List<Team> {
+        return teamRepository.findByActivityIdWithDetails(activityId)
+    }
+
+    fun getTeamById(id: UUID): Team {
+        return teamRepository.findByIdWithDetails(id)
+            ?: throw NotFoundException("Equipa não encontrada: $id")
+    }
+
+    @Transactional
+    fun createTeam(
+        activityId: UUID,
+        name: String,
+        coachId: UUID?,
+        schedule: List<ScheduleSlotRequest>? = null,
+    ): Team {
+        val activity = activityRepository.findByIdWithLevel(activityId)
+            ?: throw NotFoundException("Atividade não encontrada: $activityId")
+
+        if (teamRepository.existsByActivityIdAndName(activityId = activityId, name = name)) {
+            throw BadRequestException("Já existe uma equipa com o nome '$name' nesta atividade")
+        }
+
+        val coach = coachId?.let {
+            coachRepository.findById(it)
+                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
+        }
+
+        val team = Team(
+            name = name,
+            activity = activity,
+            coach = coach,
+            schedule = schedule?.map { it.toScheduleSlot() },
+        )
+        return teamRepository.save(team)
+    }
+
+    @Transactional
+    fun updateTeam(
+        id: UUID,
+        name: String,
+        coachId: UUID?,
+        schedule: List<ScheduleSlotRequest>? = null,
+    ): Team {
+        val team = teamRepository.findByIdWithDetails(id)
+            ?: throw NotFoundException("Equipa não encontrada: $id")
+
+        // Check for duplicate name within the same activity (excluding current team)
+        if (name != team.name && teamRepository.existsByActivityIdAndName(
+                activityId = team.activity.id!!,
+                name = name,
+            )
+        ) {
+            throw BadRequestException("Já existe uma equipa com o nome '$name' nesta atividade")
+        }
+
+        val coach = coachId?.let {
+            coachRepository.findById(it)
+                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
+        }
+
+        team.name = name
+        team.coach = coach
+        team.schedule = schedule?.map { it.toScheduleSlot() }
+        return teamRepository.save(team)
+    }
+
+    @Transactional
+    fun deleteTeam(id: UUID) {
+        val team = teamRepository.findById(id)
+            .orElseThrow { NotFoundException("Equipa não encontrada: $id") }
+        teamRepository.delete(team)
+    }
+
+    @Transactional
+    fun addAthletes(teamId: UUID, athleteIds: List<UUID>, jerseyNumbers: Map<UUID, Int?>? = null): Team {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException("Equipa não encontrada: $teamId")
+
+        for (athleteId in athleteIds) {
+            if (teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = athleteId)) {
+                continue // Skip already assigned athletes
+            }
+
+            val athlete = athleteRepository.findById(athleteId)
+                .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+
+            val jerseyNumber = jerseyNumbers?.get(athleteId)
+
+            val teamAthlete = TeamAthlete(
+                id = TeamAthleteId(teamId = teamId, athleteId = athleteId),
+                team = team,
+                athlete = athlete,
+                jerseyNumber = jerseyNumber,
+            )
+            team.teamAthletes.add(teamAthlete)
+        }
+
+        return teamRepository.save(team)
+    }
+
+    @Transactional
+    fun removeAthlete(teamId: UUID, athleteId: UUID) {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException("Equipa não encontrada: $teamId")
+
+        val removed = team.teamAthletes.removeIf { it.id.athleteId == athleteId }
+        if (!removed) {
+            throw NotFoundException("Atleta $athleteId não pertence à equipa $teamId")
+        }
+
+        teamRepository.save(team)
+    }
+
+    @Transactional
+    fun updateAthleteJerseyNumber(teamId: UUID, athleteId: UUID, jerseyNumber: Int?): Team {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException("Equipa não encontrada: $teamId")
+
+        val teamAthlete = team.teamAthletes.find { it.id.athleteId == athleteId }
+            ?: throw NotFoundException("Atleta $athleteId não pertence à equipa $teamId")
+
+        teamAthlete.jerseyNumber = jerseyNumber
+        return teamRepository.save(team)
+    }
+
+    @Transactional
+    fun assignCoach(teamId: UUID, coachId: UUID?): Team {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException("Equipa não encontrada: $teamId")
+
+        val coach = coachId?.let {
+            coachRepository.findById(it)
+                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
+        }
+
+        team.coach = coach
+        return teamRepository.save(team)
+    }
+
+    /**
+     * Ensures a default team exists for an activity.
+     * Called when an athlete is assigned to an activity (enrollment assignment).
+     * The default team is named after the activity's level.
+     * Returns the default team (existing or newly created).
+     */
+    @Transactional
+    fun getOrCreateDefaultTeam(activityId: UUID): Team {
+        val activity = activityRepository.findByIdWithLevel(activityId)
+            ?: throw NotFoundException("Atividade não encontrada: $activityId")
+
+        val defaultName = activity.level.name
+
+        val existingTeams = teamRepository.findByActivityIdWithDetails(activityId)
+        val defaultTeam = existingTeams.find { it.name == defaultName }
+
+        if (defaultTeam != null) {
+            return defaultTeam
+        }
+
+        // Create default team with the activity's full schedule and coach
+        val team = Team(
+            name = defaultName,
+            activity = activity,
+            coach = activity.coach,
+            schedule = null, // null = inherits activity schedule
+        )
+        return teamRepository.save(team)
+    }
+
+    /**
+     * Assigns an athlete to the default team of an activity.
+     * Creates the default team if it doesn't exist.
+     */
+    @Transactional
+    fun assignAthleteToDefaultTeam(activityId: UUID, athleteId: UUID) {
+        val defaultTeam = getOrCreateDefaultTeam(activityId)
+
+        if (teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(
+                teamId = defaultTeam.id!!,
+                athleteId = athleteId,
+            )
+        ) {
+            return // Already in default team
+        }
+
+        val athlete = athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+
+        val teamAthlete = TeamAthlete(
+            id = TeamAthleteId(teamId = defaultTeam.id!!, athleteId = athleteId),
+            team = defaultTeam,
+            athlete = athlete,
+            jerseyNumber = null,
+        )
+        defaultTeam.teamAthletes.add(teamAthlete)
+        teamRepository.save(defaultTeam)
+    }
+
+    private fun getActiveSeasonName(): String {
+        val activeSeason = seasonRepository.findByIsActiveTrue()
+            .orElseThrow { NotFoundException("Nenhuma época ativa definida") }
+        return activeSeason.name
+    }
+
+    private fun ScheduleSlotRequest.toScheduleSlot(): ScheduleSlot {
+        return ScheduleSlot(
+            weekday = Weekday.valueOf(this.weekday),
+            startTime = this.startTime,
+            endTime = this.endTime,
+        )
+    }
+}

@@ -7,7 +7,6 @@ vi.mock("../../api/admin", () => ({
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
-			code: "FUT1",
 			sport: "Futsal",
 			sportKey: "FUTSAL",
 			level: "Petizes",
@@ -35,7 +34,7 @@ describe("AdminActivities", () => {
 		render(<AdminActivities />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("FUT1").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
 		});
 	});
 

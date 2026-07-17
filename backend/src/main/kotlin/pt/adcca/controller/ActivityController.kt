@@ -108,7 +108,6 @@ private fun deriveLevelDisplayName(group: List<Activity>): String {
 
 data class ActivityResponse(
     val id: String,
-    val code: String,
     val sport: String,
     val sportKey: String,
     val level: String,
@@ -141,7 +140,6 @@ data class SchoolYearResponse(
 
 private fun Activity.toResponse() = ActivityResponse(
     id = id.toString(),
-    code = code,
     sport = sport.displayName,
     sportKey = sport.name,
     level = level.name,

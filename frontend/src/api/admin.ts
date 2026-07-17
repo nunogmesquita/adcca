@@ -70,7 +70,6 @@ export interface EnrollmentSelectionAdmin {
 	sport: string;
 	sportKey: string;
 	levelGroup: string;
-	assignedActivityCode: string | null;
 }
 
 export interface AthleteAdmin {
@@ -116,7 +115,6 @@ export async function fetchAdminEnrollments(season?: string): Promise<Enrollment
 
 export interface AdminActivity {
 	id: string;
-	code: string;
 	sport: string;
 	sportKey: string;
 	level: string;
@@ -383,7 +381,6 @@ export interface AthleteEnrollmentSelection {
 	sport: string;
 	sportKey: string;
 	levelGroup: string;
-	assignedActivityCode: string | null;
 	status: string;
 }
 

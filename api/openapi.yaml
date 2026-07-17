@@ -526,6 +526,254 @@ paths:
                     examples:
                       - assigned
 
+  # ─── Admin Teams ───────────────────────────────────────────────────────
+
+  /api/v1/admin/teams:
+    get:
+      summary: List teams filtered by sport (and optionally season)
+      tags: [Admin - Teams]
+      parameters:
+        - name: sport
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/Sport"
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Season name. Defaults to active season.
+      responses:
+        "200":
+          description: Team list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamResponse"
+    post:
+      summary: Create a team
+      tags: [Admin - Teams]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTeamRequest"
+      responses:
+        "201":
+          description: Team created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
+  /api/v1/admin/teams/by-activity/{activityId}:
+    get:
+      summary: List teams for a specific activity
+      tags: [Admin - Teams]
+      parameters:
+        - name: activityId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Teams for the activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamResponse"
+
+  /api/v1/admin/teams/{id}:
+    get:
+      summary: Get team by ID
+      tags: [Admin - Teams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Team detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "404":
+          description: Team not found
+    put:
+      summary: Update a team
+      tags: [Admin - Teams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTeamRequest"
+      responses:
+        "200":
+          description: Team updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Team not found
+    delete:
+      summary: Delete a team
+      tags: [Admin - Teams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Team deleted
+        "404":
+          description: Team not found
+
+  /api/v1/admin/teams/{id}/athletes:
+    post:
+      summary: Add athletes to a team
+      tags: [Admin - Teams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddAthletesRequest"
+      responses:
+        "200":
+          description: Athletes added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "404":
+          description: Team or athlete not found
+
+  /api/v1/admin/teams/{id}/athletes/{athleteId}:
+    delete:
+      summary: Remove an athlete from a team
+      tags: [Admin - Teams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Athlete removed
+        "404":
+          description: Team or athlete not found
+
+  /api/v1/admin/teams/{id}/athletes/{athleteId}/jersey:
+    put:
+      summary: Update jersey number for an athlete in a team
+      tags: [Admin - Teams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateJerseyNumberRequest"
+      responses:
+        "200":
+          description: Jersey number updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "404":
+          description: Team or athlete not found
+
+  /api/v1/admin/teams/{id}/coach:
+    put:
+      summary: Assign or unassign a coach to a team
+      tags: [Admin - Teams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignCoachRequest"
+      responses:
+        "200":
+          description: Coach assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "404":
+          description: Team or coach not found
+
   # ─── Admin Athletes ──────────────────────────────────────────────────
 
   /api/v1/admin/athletes:
@@ -642,8 +890,6 @@ components:
         id:
           type: string
           format: uuid
-        code:
-          type: string
         sport:
           type: string
         sportKey:
@@ -921,8 +1167,6 @@ components:
           $ref: "#/components/schemas/Sport"
         levelGroup:
           type: string
-        assignedActivityCode:
-          type: [string, "null"]
 
     # ─── Requests ────────────────────────────────────────────────────────
 
@@ -1480,8 +1724,6 @@ components:
           $ref: "#/components/schemas/Sport"
         levelGroup:
           type: string
-        assignedActivityCode:
-          type: [string, "null"]
         status:
           type: string
           enum: [ACTIVE, CANCELLED, COMPLETED]
@@ -1576,6 +1818,112 @@ components:
         whatsAppConsent:
           type: boolean
           default: false
+
+    # ─── Team Schemas ────────────────────────────────────────────────────
+
+    TeamResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        activityId:
+          type: string
+          format: uuid
+        sport:
+          type: string
+        sportKey:
+          $ref: "#/components/schemas/Sport"
+        level:
+          type: string
+        coach:
+          $ref: "#/components/schemas/TeamCoachResponse"
+        athletes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamAthleteResponse"
+
+    TeamCoachResponse:
+      type: object
+      nullable: true
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    TeamAthleteResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        jerseyNumber:
+          type: [integer, "null"]
+
+    CreateTeamRequest:
+      type: object
+      required: [activityId, name]
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        coachId:
+          type: [string, "null"]
+          format: uuid
+
+    UpdateTeamRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        coachId:
+          type: [string, "null"]
+          format: uuid
+
+    AddAthletesRequest:
+      type: object
+      required: [athleteIds]
+      properties:
+        athleteIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+        jerseyNumbers:
+          type: [object, "null"]
+          description: "Map of athleteId to jerseyNumber (nullable)"
+          additionalProperties:
+            type: [integer, "null"]
+
+    UpdateJerseyNumberRequest:
+      type: object
+      properties:
+        jerseyNumber:
+          type: [integer, "null"]
+
+    AssignCoachRequest:
+      type: object
+      properties:
+        coachId:
+          type: [string, "null"]
+          format: uuid
 
     # ─── Error ───────────────────────────────────────────────────────────
 

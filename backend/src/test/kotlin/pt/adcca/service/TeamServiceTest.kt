@@ -1,0 +1,723 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.ScheduleSlotRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
+import pt.adcca.model.Level
+import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.Location
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.Sport
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamRepository
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
+
+class TeamServiceTest {
+
+    private val teamRepository: TeamRepository = mock()
+    private val teamAthleteRepository: TeamAthleteRepository = mock()
+    private val activityRepository: ActivityRepository = mock()
+    private val athleteRepository: AthleteRepository = mock()
+    private val coachRepository: CoachRepository = mock()
+    private val seasonRepository: SeasonRepository = mock()
+
+    private val service = TeamService(
+        teamRepository = teamRepository,
+        teamAthleteRepository = teamAthleteRepository,
+        activityRepository = activityRepository,
+        athleteRepository = athleteRepository,
+        coachRepository = coachRepository,
+        seasonRepository = seasonRepository,
+    )
+
+    // --- Helper functions ---
+
+    private fun createLevel(sport: Sport = Sport.FUTSAL, name: String = "Benjamins"): Level {
+        val level = Level(sport = sport, name = name, groupKey = name.uppercase(), displayOrder = 1)
+        level.id = UUID.randomUUID()
+        return level
+    }
+
+    private fun createActivity(
+        sport: Sport = Sport.FUTSAL,
+        level: Level = createLevel(sport),
+        season: String = "2026/2027",
+    ): Activity {
+        val activity = Activity(
+            sport = sport,
+            level = level,
+            season = season,
+            price = BigDecimal("27.00"),
+            location = Location.PAVILHAO,
+        )
+        activity.id = UUID.randomUUID()
+        return activity
+    }
+
+    private fun createCoach(name: String = "Ricardo Pinto"): Coach {
+        val coach = Coach(name = name)
+        coach.id = UUID.randomUUID()
+        return coach
+    }
+
+    private fun createParent(): Parent {
+        val parent = Parent(
+            name = "Ana Ferreira",
+            email = "ana@example.com",
+            phone = "912345678",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+        parent.id = UUID.randomUUID()
+        return parent
+    }
+
+    private fun createAthlete(name: String = "Tomás Ferreira"): Athlete {
+        val athlete = Athlete(
+            name = name,
+            birthDate = LocalDate.of(2017, 3, 12),
+            gender = Gender.M,
+            parent = createParent(),
+        )
+        athlete.id = UUID.randomUUID()
+        return athlete
+    }
+
+    private fun createTeam(
+        name: String = "Equipa A",
+        activity: Activity = createActivity(),
+        coach: Coach? = null,
+    ): Team {
+        val team = Team(name = name, activity = activity, coach = coach)
+        team.id = UUID.randomUUID()
+        return team
+    }
+
+    private fun createSeason(): Season {
+        val season = Season(name = "2026/2027", isActive = true)
+        season.id = UUID.randomUUID()
+        return season
+    }
+
+    // --- Tests ---
+
+    @Test
+    fun `Should return teams by season and sport`() {
+        // Given
+        val activity = createActivity()
+        val team1 = createTeam(name = "Equipa A", activity = activity)
+        val team2 = createTeam(name = "Equipa B", activity = activity)
+        whenever(teamRepository.findBySeasonAndSport("2026/2027", Sport.FUTSAL))
+            .thenReturn(listOf(team1, team2))
+
+        // When
+        val result = service.getTeamsBySeasonAndSport(season = "2026/2027", sport = Sport.FUTSAL)
+
+        // Then
+        assertEquals(2, result.size)
+        assertEquals("Equipa A", result[0].name)
+        assertEquals("Equipa B", result[1].name)
+    }
+
+    @Test
+    fun `Should resolve active season when season is null`() {
+        // Given
+        val season = createSeason()
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
+        whenever(teamRepository.findBySeasonAndSport("2026/2027", Sport.FUTSAL))
+            .thenReturn(emptyList())
+
+        // When
+        val result = service.getTeamsBySeasonAndSport(season = null, sport = Sport.FUTSAL)
+
+        // Then
+        assertEquals(0, result.size)
+        verify(seasonRepository).findByIsActiveTrue()
+    }
+
+    @Test
+    fun `Should throw NotFoundException when no active season`() {
+        // Given
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.getTeamsBySeasonAndSport(season = null, sport = Sport.FUTSAL)
+        }
+    }
+
+    @Test
+    fun `Should return teams by activity`() {
+        // Given
+        val activity = createActivity()
+        val team = createTeam(activity = activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!))
+            .thenReturn(listOf(team))
+
+        // When
+        val result = service.getTeamsByActivity(activity.id!!)
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("Equipa A", result[0].name)
+    }
+
+    @Test
+    fun `Should return team by ID`() {
+        // Given
+        val team = createTeam()
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+
+        // When
+        val result = service.getTeamById(team.id!!)
+
+        // Then
+        assertEquals("Equipa A", result.name)
+    }
+
+    @Test
+    fun `Should throw NotFoundException for unknown team ID`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        whenever(teamRepository.findByIdWithDetails(unknownId)).thenReturn(null)
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.getTeamById(unknownId)
+        }
+    }
+
+    @Test
+    fun `Should create team successfully`() {
+        // Given
+        val activity = createActivity()
+        val coach = createCoach()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.existsByActivityIdAndName(activity.id!!, "Equipa A")).thenReturn(false)
+        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
+        whenever(teamRepository.save(any<Team>())).thenAnswer { invocation ->
+            val savedTeam = invocation.arguments[0] as Team
+            savedTeam.id = UUID.randomUUID()
+            savedTeam
+        }
+
+        // When
+        val result = service.createTeam(
+            activityId = activity.id!!,
+            name = "Equipa A",
+            coachId = coach.id,
+        )
+
+        // Then
+        assertNotNull(result.id)
+        assertEquals("Equipa A", result.name)
+        assertEquals(coach, result.coach)
+        verify(teamRepository).save(any<Team>())
+    }
+
+    @Test
+    fun `Should create team without coach`() {
+        // Given
+        val activity = createActivity()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.existsByActivityIdAndName(activity.id!!, "Equipa B")).thenReturn(false)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { invocation ->
+            val savedTeam = invocation.arguments[0] as Team
+            savedTeam.id = UUID.randomUUID()
+            savedTeam
+        }
+
+        // When
+        val result = service.createTeam(
+            activityId = activity.id!!,
+            name = "Equipa B",
+            coachId = null,
+        )
+
+        // Then
+        assertNotNull(result.id)
+        assertNull(result.coach)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when activity not found on create`() {
+        // Given
+        val unknownActivityId = UUID.randomUUID()
+        whenever(activityRepository.findByIdWithLevel(unknownActivityId)).thenReturn(null)
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.createTeam(
+                activityId = unknownActivityId,
+                name = "Equipa A",
+                coachId = null,
+            )
+        }
+    }
+
+    @Test
+    fun `Should throw BadRequestException when team name already exists in activity`() {
+        // Given
+        val activity = createActivity()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.existsByActivityIdAndName(activity.id!!, "Equipa A")).thenReturn(true)
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            service.createTeam(
+                activityId = activity.id!!,
+                name = "Equipa A",
+                coachId = null,
+            )
+        }
+    }
+
+    @Test
+    fun `Should update team name and coach`() {
+        // Given
+        val activity = createActivity()
+        val team = createTeam(name = "Equipa A", activity = activity)
+        val newCoach = createCoach("Filipa Sousa")
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.existsByActivityIdAndName(activity.id!!, "Equipa X")).thenReturn(false)
+        whenever(coachRepository.findById(newCoach.id!!)).thenReturn(Optional.of(newCoach))
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.updateTeam(
+            id = team.id!!,
+            name = "Equipa X",
+            coachId = newCoach.id,
+        )
+
+        // Then
+        assertEquals("Equipa X", result.name)
+        assertEquals(newCoach, result.coach)
+    }
+
+    @Test
+    fun `Should allow update with same name`() {
+        // Given
+        val activity = createActivity()
+        val team = createTeam(name = "Equipa A", activity = activity)
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.updateTeam(
+            id = team.id!!,
+            name = "Equipa A",
+            coachId = null,
+        )
+
+        // Then
+        assertEquals("Equipa A", result.name)
+        assertNull(result.coach)
+    }
+
+    @Test
+    fun `Should throw BadRequestException when renaming to existing name`() {
+        // Given
+        val activity = createActivity()
+        val team = createTeam(name = "Equipa A", activity = activity)
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.existsByActivityIdAndName(activity.id!!, "Equipa B")).thenReturn(true)
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            service.updateTeam(
+                id = team.id!!,
+                name = "Equipa B",
+                coachId = null,
+            )
+        }
+    }
+
+    @Test
+    fun `Should delete team successfully`() {
+        // Given
+        val team = createTeam()
+        whenever(teamRepository.findById(team.id!!)).thenReturn(Optional.of(team))
+
+        // When
+        service.deleteTeam(team.id!!)
+
+        // Then
+        verify(teamRepository).delete(team)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when deleting non-existent team`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        whenever(teamRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.deleteTeam(unknownId)
+        }
+    }
+
+    @Test
+    fun `Should add athletes to team`() {
+        // Given
+        val team = createTeam()
+        val athlete1 = createAthlete("Tomás Ferreira")
+        val athlete2 = createAthlete("Francisco Costa")
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(team.id!!, athlete1.id!!)).thenReturn(false)
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(team.id!!, athlete2.id!!)).thenReturn(false)
+        whenever(athleteRepository.findById(athlete1.id!!)).thenReturn(Optional.of(athlete1))
+        whenever(athleteRepository.findById(athlete2.id!!)).thenReturn(Optional.of(athlete2))
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.addAthletes(
+            teamId = team.id!!,
+            athleteIds = listOf(athlete1.id!!, athlete2.id!!),
+            jerseyNumbers = mapOf(athlete1.id!! to 7, athlete2.id!! to 10),
+        )
+
+        // Then
+        assertEquals(2, result.teamAthletes.size)
+        assertEquals(7, result.teamAthletes[0].jerseyNumber)
+        assertEquals(10, result.teamAthletes[1].jerseyNumber)
+    }
+
+    @Test
+    fun `Should skip already assigned athletes when adding`() {
+        // Given
+        val team = createTeam()
+        val athlete = createAthlete()
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(team.id!!, athlete.id!!)).thenReturn(true)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.addAthletes(
+            teamId = team.id!!,
+            athleteIds = listOf(athlete.id!!),
+        )
+
+        // Then
+        assertEquals(0, result.teamAthletes.size)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when adding non-existent athlete`() {
+        // Given
+        val team = createTeam()
+        val unknownAthleteId = UUID.randomUUID()
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(team.id!!, unknownAthleteId)).thenReturn(false)
+        whenever(athleteRepository.findById(unknownAthleteId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.addAthletes(
+                teamId = team.id!!,
+                athleteIds = listOf(unknownAthleteId),
+            )
+        }
+    }
+
+    @Test
+    fun `Should remove athlete from team`() {
+        // Given
+        val team = createTeam()
+        val athlete = createAthlete()
+        val teamAthlete = TeamAthlete(
+            id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+            team = team,
+            athlete = athlete,
+            jerseyNumber = 7,
+        )
+        team.teamAthletes.add(teamAthlete)
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        service.removeAthlete(teamId = team.id!!, athleteId = athlete.id!!)
+
+        // Then
+        assertEquals(0, team.teamAthletes.size)
+        verify(teamRepository).save(team)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when removing athlete not in team`() {
+        // Given
+        val team = createTeam()
+        val unknownAthleteId = UUID.randomUUID()
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.removeAthlete(teamId = team.id!!, athleteId = unknownAthleteId)
+        }
+    }
+
+    @Test
+    fun `Should update jersey number`() {
+        // Given
+        val team = createTeam()
+        val athlete = createAthlete()
+        val teamAthlete = TeamAthlete(
+            id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+            team = team,
+            athlete = athlete,
+            jerseyNumber = 7,
+        )
+        team.teamAthletes.add(teamAthlete)
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.updateAthleteJerseyNumber(
+            teamId = team.id!!,
+            athleteId = athlete.id!!,
+            jerseyNumber = 99,
+        )
+
+        // Then
+        assertEquals(99, result.teamAthletes[0].jerseyNumber)
+    }
+
+    @Test
+    fun `Should clear jersey number when null`() {
+        // Given
+        val team = createTeam()
+        val athlete = createAthlete()
+        val teamAthlete = TeamAthlete(
+            id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+            team = team,
+            athlete = athlete,
+            jerseyNumber = 7,
+        )
+        team.teamAthletes.add(teamAthlete)
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.updateAthleteJerseyNumber(
+            teamId = team.id!!,
+            athleteId = athlete.id!!,
+            jerseyNumber = null,
+        )
+
+        // Then
+        assertNull(result.teamAthletes[0].jerseyNumber)
+    }
+
+    @Test
+    fun `Should assign coach to team`() {
+        // Given
+        val team = createTeam()
+        val coach = createCoach()
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.assignCoach(teamId = team.id!!, coachId = coach.id)
+
+        // Then
+        assertEquals(coach, result.coach)
+    }
+
+    @Test
+    fun `Should unassign coach from team`() {
+        // Given
+        val coach = createCoach()
+        val team = createTeam(coach = coach)
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.assignCoach(teamId = team.id!!, coachId = null)
+
+        // Then
+        assertNull(result.coach)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when assigning non-existent coach`() {
+        // Given
+        val team = createTeam()
+        val unknownCoachId = UUID.randomUUID()
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(coachRepository.findById(unknownCoachId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.assignCoach(teamId = team.id!!, coachId = unknownCoachId)
+        }
+    }
+
+    // --- Schedule tests ---
+
+    @Test
+    fun `Should create team with schedule`() {
+        // Given
+        val activity = createActivity()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.existsByActivityIdAndName(activity.id!!, "Infantis B")).thenReturn(false)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { invocation ->
+            val savedTeam = invocation.arguments[0] as Team
+            savedTeam.id = UUID.randomUUID()
+            savedTeam
+        }
+
+        val schedule = listOf(
+            ScheduleSlotRequest(weekday = "MONDAY", startTime = "19:15", endTime = "20:15"),
+            ScheduleSlotRequest(weekday = "WEDNESDAY", startTime = "17:15", endTime = "18:15"),
+        )
+
+        // When
+        val result = service.createTeam(
+            activityId = activity.id!!,
+            name = "Infantis B",
+            coachId = null,
+            schedule = schedule,
+        )
+
+        // Then
+        assertNotNull(result.schedule)
+        assertEquals(2, result.schedule!!.size)
+        assertEquals("MONDAY", result.schedule!![0].weekday.name)
+        assertEquals("19:15", result.schedule!![0].startTime)
+    }
+
+    @Test
+    fun `Should update team schedule`() {
+        // Given
+        val activity = createActivity()
+        val team = createTeam(name = "Infantis A", activity = activity)
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        val newSchedule = listOf(
+            ScheduleSlotRequest(weekday = "THURSDAY", startTime = "18:15", endTime = "19:15"),
+        )
+
+        // When
+        val result = service.updateTeam(
+            id = team.id!!,
+            name = "Infantis A",
+            coachId = null,
+            schedule = newSchedule,
+        )
+
+        // Then
+        assertNotNull(result.schedule)
+        assertEquals(1, result.schedule!!.size)
+        assertEquals("THURSDAY", result.schedule!![0].weekday.name)
+    }
+
+    // --- Auto-team creation tests ---
+
+    @Test
+    fun `Should create default team when none exists`() {
+        // Given
+        val level = createLevel(name = "Benjamins")
+        val activity = createActivity(level = level)
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(emptyList())
+        whenever(teamRepository.save(any<Team>())).thenAnswer { invocation ->
+            val saved = invocation.arguments[0] as Team
+            saved.id = UUID.randomUUID()
+            saved
+        }
+
+        // When
+        val result = service.getOrCreateDefaultTeam(activity.id!!)
+
+        // Then
+        assertEquals("Benjamins", result.name)
+        assertNull(result.schedule) // Inherits from activity
+        verify(teamRepository).save(any<Team>())
+    }
+
+    @Test
+    fun `Should return existing default team without creating new one`() {
+        // Given
+        val level = createLevel(name = "Benjamins")
+        val activity = createActivity(level = level)
+        val existingTeam = createTeam(name = "Benjamins", activity = activity)
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(existingTeam))
+
+        // When
+        val result = service.getOrCreateDefaultTeam(activity.id!!)
+
+        // Then
+        assertEquals(existingTeam.id, result.id)
+        assertEquals("Benjamins", result.name)
+    }
+
+    @Test
+    fun `Should assign athlete to default team`() {
+        // Given
+        val level = createLevel(name = "Traquinas")
+        val activity = createActivity(level = level)
+        val defaultTeam = createTeam(name = "Traquinas", activity = activity)
+        val athlete = createAthlete("Beatriz Ferreira")
+
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(defaultTeam))
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(defaultTeam.id!!, athlete.id!!)).thenReturn(false)
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        service.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
+
+        // Then
+        assertEquals(1, defaultTeam.teamAthletes.size)
+        assertEquals(athlete.id, defaultTeam.teamAthletes[0].athlete.id)
+        assertNull(defaultTeam.teamAthletes[0].jerseyNumber)
+    }
+
+    @Test
+    fun `Should skip if athlete already in default team`() {
+        // Given
+        val level = createLevel(name = "Traquinas")
+        val activity = createActivity(level = level)
+        val defaultTeam = createTeam(name = "Traquinas", activity = activity)
+        val athlete = createAthlete()
+
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(defaultTeam))
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(defaultTeam.id!!, athlete.id!!)).thenReturn(true)
+
+        // When
+        service.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
+
+        // Then
+        assertEquals(0, defaultTeam.teamAthletes.size) // Not added again
+    }
+}

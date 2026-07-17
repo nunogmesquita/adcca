@@ -49,7 +49,6 @@ function makeEnrollment(overrides: {
 				sport: overrides.sport,
 				sportKey: overrides.sportKey,
 				levelGroup: "PETIZES",
-				assignedActivityCode: null,
 			},
 		],
 		hasSibling: false,

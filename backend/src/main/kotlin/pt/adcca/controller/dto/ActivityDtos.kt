@@ -155,7 +155,6 @@ data class EnrollmentSelectionAdmin(
     val sport: String,
     val sportKey: String,
     val levelGroup: String,
-    val assignedActivityCode: String?,
 )
 
 // --- Admin Enrollment CRUD DTOs ---

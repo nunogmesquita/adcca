@@ -51,7 +51,6 @@ vi.mock("../../api/admin", () => ({
 						sport: "Xadrez",
 						sportKey: "XADREZ",
 						levelGroup: "COMPETICÃO",
-						assignedActivityCode: "XAD2",
 						status: "ACTIVE",
 					},
 					{
@@ -59,7 +58,6 @@ vi.mock("../../api/admin", () => ({
 						sport: "Voleibol",
 						sportKey: "VOLEIBOL",
 						levelGroup: "INICIADAS",
-						assignedActivityCode: null,
 						status: "CANCELLED",
 					},
 				],

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { setTokenProvider } from "../api/admin";
+import { setTeamsTokenProvider } from "../api/teams";
 import { useAuth } from "./AuthContext";
 
 /**
@@ -11,6 +12,7 @@ export function TokenProviderInit() {
 
 	useEffect(() => {
 		setTokenProvider(getToken);
+		setTeamsTokenProvider(getToken);
 	}, [getToken]);
 
 	return null;

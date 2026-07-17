@@ -135,7 +135,6 @@ class AthleteService(
                         sport = enrollment.sport.displayName,
                         sportKey = enrollment.sport.name,
                         levelGroup = enrollment.levelGroup,
-                        assignedActivityCode = enrollment.activity?.code,
                         status = enrollment.status.name,
                     )
                 },

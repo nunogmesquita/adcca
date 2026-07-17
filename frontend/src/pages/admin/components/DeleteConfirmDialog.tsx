@@ -47,7 +47,7 @@ export function DeleteConfirmDialog({
 						<p className="mt-3 text-sm text-text-light">
 							Tem a certeza que pretende eliminar a atividade{" "}
 							<strong>
-								{activity.code} - {activity.sport} {activity.level}
+								{activity.sport} — {activity.level}
 							</strong>
 							?
 						</p>

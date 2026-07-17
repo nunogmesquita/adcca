@@ -153,10 +153,9 @@ class AthleteServiceTest {
         return enrollment
     }
 
-    private fun createActivity(code: String = "FUT3", sport: Sport = Sport.FUTSAL): Activity {
+    private fun createActivity(sport: Sport = Sport.FUTSAL): Activity {
         val level = Level(sport = sport, name = "Benjamins", groupKey = "BENJAMINS", displayOrder = 3)
         val activity = Activity(
-            code = code,
             sport = sport,
             level = level,
             season = "2026/2027",
@@ -339,7 +338,7 @@ class AthleteServiceTest {
             parent = parent,
         )
 
-        val activity = createActivity(code = "XAD2", sport = Sport.XADREZ)
+        val activity = createActivity(sport = Sport.XADREZ)
         val submission = createSubmission(
             athlete = athlete,
             season = "2026/2027",
@@ -395,7 +394,6 @@ class AthleteServiceTest {
         assertEquals("Xadrez", entry.selections[0].sport)
         assertEquals("XADREZ", entry.selections[0].sportKey)
         assertEquals("COMPETICAO", entry.selections[0].levelGroup)
-        assertEquals("XAD2", entry.selections[0].assignedActivityCode)
         assertEquals("ACTIVE", entry.selections[0].status)
 
         // Documents placeholder

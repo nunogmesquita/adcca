@@ -42,6 +42,7 @@ class ActivityService(
     private val coachRepository: CoachRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
+    private val teamService: TeamService,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -77,14 +78,7 @@ class ActivityService(
         val level = levelRepository.findById(levelId)
             .orElseThrow { NotFoundException("Escalão não encontrado: $levelId") }
 
-        val code = generateActivityCode(
-            sport = sport,
-            program = program,
-            season = season,
-        )
-
         val activity = Activity(
-            code = code,
             sport = sport,
             level = level,
             season = season,
@@ -193,7 +187,6 @@ class ActivityService(
                         sport = enrollment.sport.displayName,
                         sportKey = enrollment.sport.name,
                         levelGroup = enrollment.levelGroup,
-                        assignedActivityCode = enrollment.activity?.code,
                     )
                 },
                 hasSibling = submission.hasSibling,
@@ -212,6 +205,12 @@ class ActivityService(
 
         enrollment.activity = activity
         enrollmentRepository.save(enrollment)
+
+        // Auto-assign athlete to default team
+        teamService.assignAthleteToDefaultTeam(
+            activityId = activityId,
+            athleteId = enrollment.athlete.id!!,
+        )
     }
 
     @Transactional
@@ -403,31 +402,12 @@ class ActivityService(
                     sport = enrollment.sport.displayName,
                     sportKey = enrollment.sport.name,
                     levelGroup = enrollment.levelGroup,
-                    assignedActivityCode = enrollment.activity?.code,
                 )
             },
             hasSibling = submission.hasSibling,
             isCoachChild = submission.isCoachChild,
             createdAt = submission.createdAt.toString(),
         )
-    }
-
-    fun generateActivityCode(sport: Sport, program: Program, season: String): String {
-        val prefix = if (program == Program.HOOPI) {
-            "H-${sport.codePrefix}"
-        } else {
-            sport.codePrefix
-        }
-
-        val existingCodes = activityRepository.findBySeason(season)
-            .map { it.code }
-            .filter { it.startsWith(prefix) }
-
-        val maxNumber = existingCodes.mapNotNull { code ->
-            code.removePrefix(prefix).toIntOrNull()
-        }.maxOrNull() ?: 0
-
-        return "$prefix${maxNumber + 1}"
     }
 }
 

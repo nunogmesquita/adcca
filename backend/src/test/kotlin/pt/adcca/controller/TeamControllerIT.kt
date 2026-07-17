@@ -1,0 +1,362 @@
+package pt.adcca.controller
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
+import pt.adcca.model.Level
+import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.Location
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.Sport
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.LevelRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamRepository
+import java.math.BigDecimal
+import java.time.LocalDate
+
+class TeamControllerIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var mockMvc: MockMvc
+
+    @Autowired
+    private lateinit var objectMapper: ObjectMapper
+
+    @Autowired
+    private lateinit var teamRepository: TeamRepository
+
+    @Autowired
+    private lateinit var teamAthleteRepository: TeamAthleteRepository
+
+    @Autowired
+    private lateinit var activityRepository: ActivityRepository
+
+    @Autowired
+    private lateinit var levelRepository: LevelRepository
+
+    @Autowired
+    private lateinit var coachRepository: CoachRepository
+
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
+
+    private lateinit var season: Season
+    private lateinit var level: Level
+    private lateinit var activity: Activity
+    private lateinit var coach: Coach
+
+    companion object {
+        private var testCounter = 0
+    }
+
+    @BeforeEach
+    fun setup() {
+        testCounter++
+        teamAthleteRepository.deleteAll()
+        teamRepository.deleteAll()
+
+        season = if (seasonRepository.findByName("2026/2027").isEmpty) {
+            seasonRepository.save(Season(name = "2026/2027", isActive = true))
+        } else {
+            seasonRepository.findByName("2026/2027").get()
+        }
+
+        level = levelRepository.save(
+            Level(
+                sport = Sport.FUTSAL,
+                name = "IT-Teams-$testCounter",
+                groupKey = "IT_TEAMS",
+                displayOrder = 99,
+            ),
+        )
+
+        activity = activityRepository.save(
+            Activity(
+                sport = Sport.FUTSAL,
+                level = level,
+                season = "2026/2027",
+                price = BigDecimal("27.00"),
+                location = Location.PAVILHAO,
+            ),
+        )
+
+        coach = coachRepository.save(Coach(name = "IT Coach Teams $testCounter"))
+    }
+
+    private fun createTestAthlete(name: String): Athlete {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Parent of $name",
+                email = "${name.lowercase().replace(" ", ".")}@test.com",
+                phone = "912000000",
+                relation = ParentRelation.MAE,
+                whatsAppConsent = false,
+            ),
+        )
+        return athleteRepository.save(
+            Athlete(
+                name = name,
+                birthDate = LocalDate.of(2016, 5, 10),
+                gender = Gender.M,
+                parent = parent,
+            ),
+        )
+    }
+
+    @Test
+    fun `Should create a team`() {
+        // Given
+        val request = mapOf(
+            "activityId" to activity.id.toString(),
+            "name" to "Equipa A",
+            "coachId" to coach.id.toString(),
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/teams") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.name") { value("Equipa A") }
+            jsonPath("$.sport") { value("Futsal") }
+            jsonPath("$.sportKey") { value("FUTSAL") }
+            jsonPath("$.coach.name") { value(coach.name) }
+            jsonPath("$.athletes") { isArray() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when creating team with duplicate name`() {
+        // Given
+        teamRepository.save(Team(name = "Equipa A", activity = activity))
+        val request = mapOf(
+            "activityId" to activity.id.toString(),
+            "name" to "Equipa A",
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/teams") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should list teams by sport and season`() {
+        // Given
+        teamRepository.save(Team(name = "Equipa A", activity = activity, coach = coach))
+        teamRepository.save(Team(name = "Equipa B", activity = activity))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/teams?sport=FUTSAL&season=2026/2027")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.activityId == '${activity.id}')]") { exists() }
+            }
+    }
+
+    @Test
+    fun `Should list teams by activity`() {
+        // Given
+        teamRepository.save(Team(name = "Equipa X", activity = activity))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/teams/by-activity/${activity.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(1) }
+                jsonPath("$[0].name") { value("Equipa X") }
+            }
+    }
+
+    @Test
+    fun `Should get team by ID`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Equipa Z", activity = activity, coach = coach))
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/teams/${team.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.name") { value("Equipa Z") }
+                jsonPath("$.coach.name") { value(coach.name) }
+            }
+    }
+
+    @Test
+    fun `Should return 404 for non-existent team`() {
+        // When / Then
+        mockMvc.get("/api/v1/admin/teams/00000000-0000-0000-0000-000000000099")
+            .andExpect {
+                status { isNotFound() }
+            }
+    }
+
+    @Test
+    fun `Should update a team`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Old Name", activity = activity))
+        val request = mapOf(
+            "name" to "New Name",
+            "coachId" to coach.id.toString(),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/teams/${team.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("New Name") }
+            jsonPath("$.coach.name") { value(coach.name) }
+        }
+    }
+
+    @Test
+    fun `Should delete a team`() {
+        // Given
+        val team = teamRepository.save(Team(name = "To Delete", activity = activity))
+
+        // When / Then
+        mockMvc.delete("/api/v1/admin/teams/${team.id}")
+            .andExpect {
+                status { isNoContent() }
+            }
+    }
+
+    @Test
+    fun `Should add athletes to team`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Athletes", activity = activity))
+        val athlete1 = createTestAthlete("Athlete One")
+        val athlete2 = createTestAthlete("Athlete Two")
+
+        val request = mapOf(
+            "athleteIds" to listOf(athlete1.id.toString(), athlete2.id.toString()),
+            "jerseyNumbers" to mapOf(
+                athlete1.id.toString() to 7,
+                athlete2.id.toString() to 10,
+            ),
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/teams/${team.id}/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.athletes.length()") { value(2) }
+            jsonPath("$.athletes[?(@.jerseyNumber == 7)]") { exists() }
+            jsonPath("$.athletes[?(@.jerseyNumber == 10)]") { exists() }
+        }
+    }
+
+    @Test
+    fun `Should remove athlete from team`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Remove", activity = activity))
+        val athlete = createTestAthlete("To Remove")
+        teamAthleteRepository.save(
+            TeamAthlete(
+                id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+                team = team,
+                athlete = athlete,
+                jerseyNumber = 5,
+            ),
+        )
+
+        // When / Then
+        mockMvc.delete("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}")
+            .andExpect {
+                status { isNoContent() }
+            }
+    }
+
+    @Test
+    fun `Should update jersey number`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Jersey", activity = activity))
+        val athlete = createTestAthlete("Jersey Player")
+        teamAthleteRepository.save(
+            TeamAthlete(
+                id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+                team = team,
+                athlete = athlete,
+                jerseyNumber = 5,
+            ),
+        )
+
+        val request = mapOf("jerseyNumber" to 99)
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}/jersey") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.athletes[0].jerseyNumber") { value(99) }
+        }
+    }
+
+    @Test
+    fun `Should assign coach to team`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Coach", activity = activity))
+        val request = mapOf("coachId" to coach.id.toString())
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/teams/${team.id}/coach") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.coach.name") { value(coach.name) }
+        }
+    }
+
+    @Test
+    fun `Should unassign coach from team`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Uncoach", activity = activity, coach = coach))
+        val request = mapOf("coachId" to null)
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/teams/${team.id}/coach") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.coach") { doesNotExist() }
+        }
+    }
+}

@@ -50,6 +50,7 @@ class ActivityServiceTest {
     private val coachRepository: CoachRepository = mock()
     private val parentRepository: ParentRepository = mock()
     private val athleteRepository: AthleteRepository = mock()
+    private val teamService: TeamService = mock()
 
     private val service = ActivityService(
         activityRepository = activityRepository,
@@ -60,12 +61,12 @@ class ActivityServiceTest {
         coachRepository = coachRepository,
         parentRepository = parentRepository,
         athleteRepository = athleteRepository,
+        teamService = teamService,
     )
 
     private fun createActivity(id: UUID, code: String, sport: Sport, levelName: String): Activity {
         val level = Level(sport = sport, name = levelName, groupKey = levelName.uppercase(), displayOrder = 1)
         val activity = Activity(
-            code = code,
             sport = sport,
             level = level,
             season = "2026/2027",
@@ -90,8 +91,6 @@ class ActivityServiceTest {
 
         // Then
         assertEquals(2, result.size)
-        assertEquals("FUT1", result[0].code)
-        assertEquals("VOL1", result[1].code)
     }
 
     @Test
@@ -117,7 +116,6 @@ class ActivityServiceTest {
         val result = service.getActivityById(id)
 
         // Then
-        assertEquals("FUT1", result.code)
         assertEquals(Sport.FUTSAL, result.sport)
     }
 
@@ -131,39 +129,6 @@ class ActivityServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.getActivityById(id)
         }
-    }
-
-    @Test
-    fun `Should generate activity code with next available number`() {
-        // Given
-        val existingActivity = createActivity(UUID.randomUUID(), "FUT1", Sport.FUTSAL, "Petizes")
-        whenever(activityRepository.findBySeason("2026/2027")).thenReturn(listOf(existingActivity))
-
-        // When
-        val code = service.generateActivityCode(
-            sport = Sport.FUTSAL,
-            program = Program.REGULAR,
-            season = "2026/2027",
-        )
-
-        // Then
-        assertEquals("FUT2", code)
-    }
-
-    @Test
-    fun `Should generate Hoopi activity code with H- prefix`() {
-        // Given
-        whenever(activityRepository.findBySeason("2026/2027")).thenReturn(emptyList())
-
-        // When
-        val code = service.generateActivityCode(
-            sport = Sport.PATINAGEM,
-            program = Program.HOOPI,
-            season = "2026/2027",
-        )
-
-        // Then
-        assertEquals("H-PAT1", code)
     }
 
     // --- Admin Enrollment CRUD Tests ---

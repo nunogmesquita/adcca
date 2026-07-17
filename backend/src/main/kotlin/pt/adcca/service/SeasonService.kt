@@ -51,11 +51,6 @@ class SeasonService(
             activitiesToCopy.forEach { source ->
                 activityRepository.save(
                     Activity(
-                        code = generateActivityCode(
-                            sport = source.sport,
-                            program = source.program,
-                            season = name,
-                        ),
                         sport = source.sport,
                         level = source.level,
                         season = name,
@@ -83,28 +78,5 @@ class SeasonService(
         seasonRepository.deactivateAll()
         season.isActive = true
         return seasonRepository.save(season)
-    }
-
-    private fun generateActivityCode(
-        sport: pt.adcca.model.enums.Sport,
-        program: pt.adcca.model.enums.Program,
-        season: String,
-    ): String {
-        val prefix = if (program == pt.adcca.model.enums.Program.HOOPI) {
-            "H-${sport.codePrefix}"
-        } else {
-            sport.codePrefix
-        }
-
-        // Find the next available number for this prefix in the target season
-        val existingCodes = activityRepository.findBySeason(season)
-            .map { it.code }
-            .filter { it.startsWith(prefix) }
-
-        val maxNumber = existingCodes.mapNotNull { code ->
-            code.removePrefix(prefix).toIntOrNull()
-        }.maxOrNull() ?: 0
-
-        return "$prefix${maxNumber + 1}"
     }
 }

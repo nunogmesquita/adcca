@@ -113,7 +113,6 @@ class SeasonServiceTest {
         val activityId = UUID.randomUUID()
         val level = Level(sport = Sport.FUTSAL, name = "Petizes", groupKey = "Petizes", displayOrder = 1)
         val activity = Activity(
-            code = "FUT1",
             sport = Sport.FUTSAL,
             level = level,
             season = "2026/2027",

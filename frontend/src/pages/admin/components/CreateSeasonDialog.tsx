@@ -128,7 +128,7 @@ export function CreateSeasonDialog({
 											className="h-3.5 w-3.5 accent-primary"
 										/>
 										<span className="text-xs">
-											<strong>{a.code}</strong> — {a.sport} {a.level}
+											<strong>{a.sport}</strong> — {a.level}
 										</span>
 									</label>
 								))}

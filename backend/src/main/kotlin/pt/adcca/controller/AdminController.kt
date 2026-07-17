@@ -350,7 +350,6 @@ class AdminController(
 
 private fun Activity.toAdminResponse() = ActivityResponse(
     id = id.toString(),
-    code = code,
     sport = sport.displayName,
     sportKey = sport.name,
     level = level.name,

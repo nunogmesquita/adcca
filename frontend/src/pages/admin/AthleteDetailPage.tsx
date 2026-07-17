@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
 	type AthleteDetail,
 	deleteAthlete,
@@ -7,6 +7,7 @@ import {
 	type UpdateAthleteRequest,
 	updateAthlete,
 } from "../../api/admin";
+import { fetchTeams, type Team } from "../../api/teams";
 import { formatSchoolYear } from "../../utils/schoolYear";
 
 const SCHOOL_YEAR_OPTIONS = [
@@ -77,6 +78,11 @@ export function AthleteDetailPage() {
 	// Form state
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
+	// Teams where athlete is a member
+	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>(
+		[],
+	);
+
 	useEffect(() => {
 		if (!id) return;
 		setLoading(true);
@@ -87,6 +93,35 @@ export function AthleteDetailPage() {
 			})
 			.catch(() => setError("Atleta não encontrado."))
 			.finally(() => setLoading(false));
+	}, [id]);
+
+	// Load teams for the athlete — fetch all sports and find which teams contain this athlete
+	useEffect(() => {
+		if (!id) return;
+		const sports = [
+			"FUTSAL",
+			"VOLEIBOL",
+			"XADREZ",
+			"DANCA_CRIATIVA",
+			"GINASTICA",
+			"ADAPT_MEIO_AQUATICO",
+			"PATINAGEM",
+			"TENIS",
+			"KARATE",
+		];
+		Promise.all(sports.map((sport) => fetchTeams(sport).catch(() => [] as Team[])))
+			.then((results) => {
+				const allTeams = results.flat();
+				const matched: { team: Team; jerseyNumber: number | null }[] = [];
+				for (const team of allTeams) {
+					const membership = team.athletes.find((a) => a.id === id);
+					if (membership) {
+						matched.push({ team, jerseyNumber: membership.jerseyNumber });
+					}
+				}
+				setAthleteTeams(matched);
+			})
+			.catch(() => setAthleteTeams([]));
 	}, [id]);
 
 	function hasValidationErrors(): boolean {
@@ -504,6 +539,38 @@ export function AthleteDetailPage() {
 				)}
 			</Section>
 
+			{/* Teams */}
+			<Section title="Equipas">
+				{athleteTeams.length === 0 ? (
+					<p className="text-sm text-text-light">Não pertence a nenhuma equipa.</p>
+				) : (
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+						{athleteTeams.map(({ team, jerseyNumber }) => (
+							<Link
+								key={team.id}
+								to="/admin/equipas"
+								className="flex items-center gap-3 rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-primary/5 transition"
+							>
+								{jerseyNumber != null && (
+									<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+										{jerseyNumber}
+									</span>
+								)}
+								<div className="min-w-0 flex-1">
+									<p className="text-sm font-medium text-gray-800 truncate">{team.name}</p>
+									<p className="text-xs text-text-light truncate">
+										{team.sport} · {team.level}
+									</p>
+								</div>
+								{team.coach && (
+									<span className="text-xs text-text-light shrink-0">{team.coach.name}</span>
+								)}
+							</Link>
+						))}
+					</div>
+				)}
+			</Section>
+
 			{/* Enrollment History */}
 			<Section title="Histórico de inscrições">
 				{athlete.enrollmentHistory.length === 0 ? (
@@ -531,9 +598,6 @@ export function AthleteDetailPage() {
 											}`}
 										>
 											{sel.sport} — {sel.levelGroup}
-											{sel.assignedActivityCode && (
-												<span className="text-[10px] opacity-70">({sel.assignedActivityCode})</span>
-											)}
 										</span>
 									))}
 								</div>

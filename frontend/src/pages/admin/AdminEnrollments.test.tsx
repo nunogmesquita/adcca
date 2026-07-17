@@ -37,14 +37,12 @@ vi.mock("../../api/admin", () => ({
 					sport: "Futsal",
 					sportKey: "FUTSAL",
 					levelGroup: "PETIZES",
-					assignedActivityCode: "FUT1",
 				},
 				{
 					enrollmentId: "enr-2",
 					sport: "Xadrez",
 					sportKey: "XADREZ",
 					levelGroup: "INICIADOS",
-					assignedActivityCode: "XAD1",
 				},
 			],
 			hasSibling: true,
@@ -80,7 +78,6 @@ vi.mock("../../api/admin", () => ({
 					sport: "Voleibol",
 					sportKey: "VOLEIBOL",
 					levelGroup: "MINIS",
-					assignedActivityCode: "VOL2",
 				},
 			],
 			hasSibling: false,
@@ -100,13 +97,13 @@ describe("AdminEnrollments", () => {
 		});
 	});
 
-	it("should display activity codes as badges", async () => {
+	it("should display sport names as badges", async () => {
 		render(<AdminEnrollments />);
 
 		await waitFor(() => {
-			expect(screen.getByText("FUT1")).toBeInTheDocument();
-			expect(screen.getByText("XAD1")).toBeInTheDocument();
-			expect(screen.getByText("VOL2")).toBeInTheDocument();
+			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("Xadrez").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("Voleibol").length).toBeGreaterThan(0);
 		});
 	});
 

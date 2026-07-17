@@ -352,9 +352,6 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 			{isEdit && activity && (
 				<div className="mb-8">
 					<h1 className="text-2xl font-semibold text-gray-800">
-						<span className="rounded bg-secondary/10 px-2 py-0.5 text-lg font-bold text-secondary mr-2">
-							{activity.code}
-						</span>
 						{activity.sport} — {activity.level}
 					</h1>
 					<p className="text-sm text-text-light mt-1">Época: {season}</p>

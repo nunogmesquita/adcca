@@ -3,20 +3,11 @@ import type { AdminActivity } from "../../../api/admin";
 import { type ColumnDef, DataTable } from "./DataTable";
 import type { ExportColumn } from "./ExportDialog";
 
-type SortField =
-	| "code"
-	| "sport"
-	| "level"
-	| "coach"
-	| "price"
-	| "programKey"
-	| "location"
-	| "schedule";
+type SortField = "sport" | "level" | "coach" | "price" | "programKey" | "location" | "schedule";
 type SortDir = "asc" | "desc";
 
 const COLUMNS: ColumnDef<SortField>[] = [
-	{ key: "code", label: "Código", toggleable: false },
-	{ key: "sport", label: "Modalidade" },
+	{ key: "sport", label: "Modalidade", toggleable: false },
 	{ key: "level", label: "Escalão" },
 	{ key: "schedule", label: "Horário" },
 	{ key: "coach", label: "Treinador" },
@@ -34,7 +25,7 @@ interface SortableTableProps {
 }
 
 export function SortableTable({ activities, season, onEdit }: SortableTableProps) {
-	const [sortField, setSortField] = useState<SortField>("code");
+	const [sortField, setSortField] = useState<SortField>("sport");
 	const [sortDir, setSortDir] = useState<SortDir>("asc");
 	const [search, setSearch] = useState("");
 	const [filterSport, setFilterSport] = useState("");
@@ -71,12 +62,7 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 	const filtered = useMemo(() => {
 		const q = search.toLowerCase().trim();
 		return activities.filter((a) => {
-			if (
-				q &&
-				!a.code.toLowerCase().includes(q) &&
-				!a.sport.toLowerCase().includes(q) &&
-				!a.level.toLowerCase().includes(q)
-			)
+			if (q && !a.sport.toLowerCase().includes(q) && !a.level.toLowerCase().includes(q))
 				return false;
 			if (filterSport && a.sport !== filterSport) return false;
 			if (filterCoach === "__none__" && a.coach !== null) return false;
@@ -99,7 +85,6 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 	const exportData = useMemo(
 		() =>
 			filtered.map((a) => ({
-				code: a.code,
 				sport: a.sport,
 				level: a.level,
 				schedule: a.schedule.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`).join(", "),
@@ -135,7 +120,7 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 						type="text"
 						value={search}
 						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Código, modalidade ou escalão..."
+						placeholder="Modalidade ou escalão..."
 						className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
 					/>
 				</div>
@@ -269,8 +254,6 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 
 function getSortValue(a: AdminActivity, field: SortField): string {
 	switch (field) {
-		case "code":
-			return a.code;
 		case "sport":
 			return a.sport;
 		case "level":
@@ -290,12 +273,6 @@ function getSortValue(a: AdminActivity, field: SortField): string {
 
 function renderCell(a: AdminActivity, field: SortField) {
 	switch (field) {
-		case "code":
-			return (
-				<span className="rounded bg-secondary/10 px-1.5 py-0.5 text-xs font-bold text-secondary">
-					{a.code}
-				</span>
-			);
 		case "sport":
 			return <span className="font-medium text-gray-800">{a.sport}</span>;
 		case "level":
