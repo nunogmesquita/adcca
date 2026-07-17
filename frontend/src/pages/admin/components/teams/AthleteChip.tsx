@@ -1,17 +1,52 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { fetchAthleteById } from "../../../../api/admin";
 import type { TeamAthlete } from "../../../../api/teams";
+import { downloadModelo2 } from "../../../../utils/fillModelo2";
 
 interface AthleteChipProps {
 	athlete: TeamAthlete;
 	teamId: string;
 	onRemove: (teamId: string, athleteId: string) => void;
 	onUpdateJersey: (teamId: string, athleteId: string, jersey: number | null) => void;
+	showModelo2?: boolean;
+	season?: string;
+	level?: string;
 }
 
-export function AthleteChip({ athlete, teamId, onRemove, onUpdateJersey }: AthleteChipProps) {
+export function AthleteChip({ athlete, teamId, onRemove, onUpdateJersey, showModelo2, season, level }: AthleteChipProps) {
 	const [editingJersey, setEditingJersey] = useState(false);
 	const [jerseyInput, setJerseyInput] = useState(athlete.jerseyNumber?.toString() ?? "");
+	const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+	const handleDownloadModelo2 = async () => {
+		setDownloadingPdf(true);
+		try {
+			const full = await fetchAthleteById(athlete.id);
+			await downloadModelo2({
+				athleteName: full.name,
+				birthDate: full.birthDate,
+				gender: full.gender,
+				nif: full.nif,
+				cc: full.cc,
+				niss: full.niss,
+				healthNumber: full.healthNumber,
+				address: full.address,
+				zipCode: full.zipCode,
+				city: full.city,
+				phone: full.phone,
+				parentName: full.parent.name,
+				parentPhone: full.parent.phone,
+				parentEmail: full.parent.email,
+				parentRelation: full.parent.relation,
+				jerseyNumber: athlete.jerseyNumber,
+				season,
+				level,
+			});
+		} finally {
+			setDownloadingPdf(false);
+		}
+	};
 
 	const handleJerseySave = () => {
 		const value = jerseyInput.trim() === "" ? null : Number.parseInt(jerseyInput, 10);
@@ -62,6 +97,21 @@ export function AthleteChip({ athlete, teamId, onRemove, onUpdateJersey }: Athle
 			>
 				{athlete.name}
 			</Link>
+
+			{/* Modelo 2 download */}
+			{showModelo2 && (
+				<button
+					type="button"
+					onClick={handleDownloadModelo2}
+					disabled={downloadingPdf}
+					className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer disabled:opacity-50"
+					title="Descarregar Modelo 2"
+				>
+					<svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+						<path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+					</svg>
+				</button>
+			)}
 
 			{/* Remove button */}
 			<button

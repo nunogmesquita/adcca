@@ -20,8 +20,10 @@
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "amazon-cognito-identity-js": "6.3.20",
+    "fflate": "^0.8.3",
     "jspdf": "4.2.1",
     "jspdf-autotable": "5.0.8",
+    "pdf-lib": "^1.17.1",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-router-dom": "7.18.1"

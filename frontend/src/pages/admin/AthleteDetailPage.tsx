@@ -9,6 +9,7 @@ import {
 } from "../../api/admin";
 import { fetchTeams, type Team } from "../../api/teams";
 import { formatSchoolYear } from "../../utils/schoolYear";
+import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
 
 const SCHOOL_YEAR_OPTIONS = [
 	{ value: "VERDINHOS", label: "Verdinhos" },
@@ -82,6 +83,8 @@ export function AthleteDetailPage() {
 	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>(
 		[],
 	);
+	const [pdfAction, setPdfAction] = useState<"download" | "print" | null>(null);
+	const [showModelo2Picker, setShowModelo2Picker] = useState(false);
 
 	useEffect(() => {
 		if (!id) return;
@@ -192,6 +195,45 @@ export function AthleteDetailPage() {
 		setError(null);
 	}
 
+	const hasFutsalEnrollment = athlete?.enrollmentHistory.some((e) =>
+		e.selections.some((s) => s.sportKey === "FUTSAL"),
+	);
+	const futsalTeam = athleteTeams.find((t) => t.team.sportKey === "FUTSAL");
+
+	const handleModelo2 = async (action: "download" | "print") => {
+		if (!athlete) return;
+		setPdfAction(action);
+		const futsalEnrollment = athlete.enrollmentHistory.find((e) =>
+			e.selections.some((s) => s.sportKey === "FUTSAL"),
+		);
+		const data = {
+			athleteName: athlete.name,
+			birthDate: athlete.birthDate,
+			gender: athlete.gender,
+			nif: athlete.nif,
+			cc: athlete.cc,
+			niss: athlete.niss,
+			healthNumber: athlete.healthNumber,
+			address: athlete.address,
+			zipCode: athlete.zipCode,
+			city: athlete.city,
+			phone: athlete.phone,
+			parentName: athlete.parent.name,
+			parentPhone: athlete.parent.phone,
+			parentEmail: athlete.parent.email,
+			parentRelation: athlete.parent.relation,
+			jerseyNumber: futsalTeam?.jerseyNumber,
+			season: futsalEnrollment?.season,
+			level: futsalTeam?.team.level,
+		};
+		try {
+			if (action === "print") await printModelo2(data);
+			else await downloadModelo2(data);
+		} finally {
+			setPdfAction(null);
+		}
+	};
+
 	async function handleDelete() {
 		if (!id) return;
 		setDeleting(true);
@@ -239,6 +281,16 @@ export function AthleteDetailPage() {
 				</button>
 				{!editing ? (
 					<div className="flex gap-2">
+						{hasFutsalEnrollment && (
+							<button
+								type="button"
+								disabled={pdfAction !== null}
+								onClick={() => setShowModelo2Picker(true)}
+								className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+							>
+								{pdfAction !== null ? "A processar..." : "Modelo 2"}
+							</button>
+						)}
 						<button
 							type="button"
 							onClick={() => setEditing(true)}
@@ -651,6 +703,36 @@ export function AthleteDetailPage() {
 								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
 							>
 								{deleting ? "A eliminar..." : "Eliminar"}
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+			{showModelo2Picker && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+					<div className="w-full max-w-xs rounded-xl bg-white p-6 shadow-lg">
+						<h3 className="font-heading text-base font-semibold text-gray-800 mb-4">Modelo 2</h3>
+						<div className="flex flex-col gap-2">
+							<button
+								type="button"
+								onClick={() => { setShowModelo2Picker(false); handleModelo2("print"); }}
+								className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+							>
+								Imprimir
+							</button>
+							<button
+								type="button"
+								onClick={() => { setShowModelo2Picker(false); handleModelo2("download"); }}
+								className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 cursor-pointer"
+							>
+								Descarregar PDF
+							</button>
+							<button
+								type="button"
+								onClick={() => setShowModelo2Picker(false)}
+								className="mt-1 text-sm text-text-light hover:text-text cursor-pointer"
+							>
+								Cancelar
 							</button>
 						</div>
 					</div>

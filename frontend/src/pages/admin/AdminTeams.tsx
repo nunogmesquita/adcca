@@ -100,6 +100,12 @@ export function AdminTeams() {
 		return result;
 	}, [teams, activityFilter, coachFilter]);
 
+	// Current season from activities (all teams are in the active season)
+	const currentSeason = useMemo(
+		() => sportActivities[0]?.season,
+		[sportActivities],
+	);
+
 	// Available athletes: athletes enrolled in activities of the selected sport
 	// that are NOT already in any displayed team
 	const assignedAthleteIds = useMemo(() => {
@@ -366,6 +372,7 @@ export function AdminTeams() {
 									<TeamCard
 										key={team.id}
 										team={team}
+										season={currentSeason}
 										onRemoveAthlete={handleRemoveAthlete}
 										onUpdateJersey={handleUpdateJersey}
 										onAddAthleteClick={setAddAthleteTeamId}
