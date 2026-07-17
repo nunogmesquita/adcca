@@ -99,7 +99,9 @@ fun Team.toResponse(): TeamResponse {
         level = this.activity.level.name,
         coach = this.coach?.let { TeamCoachResponse(id = it.id!!, name = it.name) },
         athletes = this.teamAthletes.map { it.toResponse() },
-        schedule = effectiveSchedule.map { it.toScheduleResponse() },
+        schedule = effectiveSchedule
+            .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))
+            .map { it.toScheduleResponse() },
     )
 }
 

@@ -355,7 +355,7 @@ private fun Activity.toAdminResponse() = ActivityResponse(
     level = level.name,
     levelGroupKey = level.groupKey,
     season = season,
-    schedule = schedule.map {
+    schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map {
         ScheduleSlotResponse(
             weekday = it.weekday.displayName,
             weekdayKey = it.weekday.name,
