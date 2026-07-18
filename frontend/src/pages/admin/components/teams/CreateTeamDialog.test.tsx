@@ -1,6 +1,7 @@
 import { render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { AdminActivity } from "../../../../api/admin";
 import { CreateTeamDialog } from "./CreateTeamDialog";
 
 const mockCoaches = [
@@ -61,7 +62,7 @@ const mockActivities = [
 		startDate: null,
 		note: null,
 	},
-] as any[];
+] as AdminActivity[];
 
 function renderDialog(overrides = {}) {
 	const props = {

@@ -372,7 +372,11 @@ describe("BulkModelo2Dialog", () => {
 
 	it("shows progress indicator while processing", async () => {
 		let resolveDetail!: (v: unknown) => void;
-		mockFetchAthleteById.mockReturnValue(new Promise((res) => { resolveDetail = res; }));
+		mockFetchAthleteById.mockReturnValue(
+			new Promise((res) => {
+				resolveDetail = res;
+			}),
+		);
 		const user = userEvent.setup();
 		await openDialog([PETIZ]);
 		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
@@ -392,7 +396,11 @@ describe("BulkModelo2Dialog", () => {
 
 	it("'Fechar' is disabled while loading", async () => {
 		let resolveDetail!: (v: unknown) => void;
-		mockFetchAthleteById.mockReturnValue(new Promise((res) => { resolveDetail = res; }));
+		mockFetchAthleteById.mockReturnValue(
+			new Promise((res) => {
+				resolveDetail = res;
+			}),
+		);
 		const user = userEvent.setup();
 		await openDialog([PETIZ]);
 		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
@@ -403,7 +411,12 @@ describe("BulkModelo2Dialog", () => {
 	// ── Button visibility ──────────────────────────────────────────────────
 
 	it("does not show 'Modelo 2 Futsal' button when no Futsal athletes exist", async () => {
-		const nonFutsal = makeListItem({ id: "x1", name: "Xadrez Atleta", futsalLevel: null, activeSports: ["Xadrez"] });
+		const nonFutsal = makeListItem({
+			id: "x1",
+			name: "Xadrez Atleta",
+			futsalLevel: null,
+			activeSports: ["Xadrez"],
+		});
 		mockFetchAthletes.mockResolvedValue([nonFutsal]);
 		render(<AdminAthletes />);
 		await waitFor(() => expect(screen.getByText("Xadrez Atleta")).toBeInTheDocument());
@@ -418,7 +431,12 @@ describe("BulkModelo2Dialog", () => {
 
 	it("count updates when sport filter hides some Futsal athletes", async () => {
 		const user = userEvent.setup();
-		const voleibol = makeListItem({ id: "v1", name: "Volei Atleta", futsalLevel: null, activeSports: ["Voleibol"] });
+		const voleibol = makeListItem({
+			id: "v1",
+			name: "Volei Atleta",
+			futsalLevel: null,
+			activeSports: ["Voleibol"],
+		});
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, voleibol]);
 		render(<AdminAthletes />);
 		await waitFor(() => expect(screen.getByText("Modelo 2 Futsal (2)")).toBeInTheDocument());
