@@ -156,16 +156,27 @@ export function AdminTeams() {
 		if (!over) return;
 
 		const athleteId = active.data.current?.athleteId as string | undefined;
-		const teamId =
+		const sourceTeamId = active.data.current?.sourceTeamId as string | undefined;
+		const targetTeamId =
 			(over.data.current?.teamId as string) ?? over.id?.toString().replace("team-", "");
 
-		if (!athleteId || !teamId) return;
+		if (!athleteId || !targetTeamId || sourceTeamId === targetTeamId) return;
 
 		try {
-			const updated = await addAthletesToTeam(teamId, { athleteIds: [athleteId] });
-			setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
+			if (sourceTeamId) {
+				await removeAthleteFromTeam(sourceTeamId, athleteId);
+				setTeams((prev) =>
+					prev.map((t) =>
+						t.id === sourceTeamId
+							? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) }
+							: t,
+					),
+				);
+			}
+			const updated = await addAthletesToTeam(targetTeamId, { athleteIds: [athleteId] });
+			setTeams((prev) => prev.map((t) => (t.id === targetTeamId ? updated : t)));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao adicionar atleta");
+			setError(err instanceof Error ? err.message : "Erro ao mover atleta");
 		}
 	};
 

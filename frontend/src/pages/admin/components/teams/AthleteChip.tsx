@@ -1,3 +1,4 @@
+import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchAthleteById } from "../../../../api/admin";
@@ -23,6 +24,13 @@ export function AthleteChip({
 	season,
 	level,
 }: AthleteChipProps) {
+	const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+		id: `athlete-${athlete.id}`,
+		data: { athleteId: athlete.id, athleteName: athlete.name, sourceTeamId: teamId },
+	});
+	const dragStyle = transform
+		? { transform: `translate(${transform.x}px, ${transform.y}px)` }
+		: undefined;
 	const [editingJersey, setEditingJersey] = useState(false);
 	const [jerseyInput, setJerseyInput] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -72,7 +80,31 @@ export function AthleteChip({
 	};
 
 	return (
-		<div className="group flex items-center gap-2 rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm transition hover:border-primary/30">
+		<div
+			ref={setNodeRef}
+			style={dragStyle}
+			className={`group flex items-center gap-2 rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm transition hover:border-primary/30 ${
+				isDragging ? "opacity-50 shadow-lg ring-2 ring-primary/30" : ""
+			}`}
+		>
+			{/* Drag handle */}
+			<button
+				type="button"
+				{...listeners}
+				{...attributes}
+				className="cursor-grab active:cursor-grabbing text-text-light hover:text-gray-500 shrink-0 border-0 bg-transparent p-0"
+				title="Arrastar"
+				aria-label="Arrastar atleta"
+			>
+				<svg className="h-3 w-3" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+					<circle cx="2" cy="2" r="1.5" />
+					<circle cx="8" cy="2" r="1.5" />
+					<circle cx="2" cy="8" r="1.5" />
+					<circle cx="8" cy="8" r="1.5" />
+					<circle cx="2" cy="14" r="1.5" />
+					<circle cx="8" cy="14" r="1.5" />
+				</svg>
+			</button>
 			{/* Jersey number */}
 			{editingJersey ? (
 				<input

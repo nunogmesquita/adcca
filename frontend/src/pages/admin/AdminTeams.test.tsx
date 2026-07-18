@@ -1,7 +1,26 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+let capturedOnDragEnd: ((event: unknown) => void) | null = null;
+
+vi.mock("@dnd-kit/core", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@dnd-kit/core")>();
+	return {
+		...actual,
+		DndContext: ({
+			children,
+			onDragEnd,
+		}: {
+			children: React.ReactNode;
+			onDragEnd: (e: unknown) => void;
+		}) => {
+			capturedOnDragEnd = onDragEnd;
+			return <>{children}</>;
+		},
+	};
+});
 
 vi.mock("../../api/admin", () => ({
 	fetchAdminActivities: vi.fn().mockResolvedValue([
@@ -139,24 +158,63 @@ vi.mock("../../api/teams", () => ({
 	}),
 	updateTeam: vi.fn(),
 	deleteTeam: vi.fn().mockResolvedValue(undefined),
-	addAthletesToTeam: vi.fn().mockResolvedValue({
-		id: "team-2",
-		name: "Equipa B",
-		activityId: "act-1",
-		sport: "Futsal",
-		sportKey: "FUTSAL",
-		level: "Benjamins",
-		coach: null,
-		athletes: [
-			{
-				id: "ath-3",
-				name: "Martim Silva",
-				birthDate: "2015-11-08",
-				gender: "M",
-				jerseyNumber: null,
-			},
-		],
-		schedule: [],
+	addAthletesToTeam: vi.fn().mockImplementation((teamId: string) => {
+		if (teamId === "team-1") {
+			return Promise.resolve({
+				id: "team-1",
+				name: "Equipa A",
+				activityId: "act-1",
+				sport: "Futsal",
+				sportKey: "FUTSAL",
+				level: "Benjamins",
+				coach: { id: "coach-1", name: "Ricardo Pinto" },
+				athletes: [
+					{
+						id: "ath-1",
+						name: "Tomás Ferreira",
+						birthDate: "2017-03-12",
+						gender: "M",
+						jerseyNumber: 7,
+					},
+					{
+						id: "ath-2",
+						name: "Francisco Costa",
+						birthDate: "2016-09-02",
+						gender: "M",
+						jerseyNumber: 10,
+					},
+					{
+						id: "ath-3",
+						name: "Martim Silva",
+						birthDate: "2015-11-08",
+						gender: "M",
+						jerseyNumber: null,
+					},
+				],
+				schedule: [
+					{ weekday: "Segunda-feira", weekdayKey: "MONDAY", startTime: "18:15", endTime: "19:15" },
+				],
+			});
+		}
+		return Promise.resolve({
+			id: "team-2",
+			name: "Equipa B",
+			activityId: "act-1",
+			sport: "Futsal",
+			sportKey: "FUTSAL",
+			level: "Benjamins",
+			coach: null,
+			athletes: [
+				{
+					id: "ath-3",
+					name: "Martim Silva",
+					birthDate: "2015-11-08",
+					gender: "M",
+					jerseyNumber: null,
+				},
+			],
+			schedule: [],
+		});
 	}),
 	removeAthleteFromTeam: vi.fn().mockResolvedValue(undefined),
 	updateJerseyNumber: vi.fn(),
@@ -175,6 +233,9 @@ function renderPage() {
 }
 
 describe("AdminTeams", () => {
+	beforeEach(() => {
+		capturedOnDragEnd = null;
+	});
 	it("should render page heading and filters", async () => {
 		renderPage();
 
@@ -283,5 +344,77 @@ describe("AdminTeams", () => {
 		await waitFor(() => {
 			expect(fetchTeams).toHaveBeenCalledWith("VOLEIBOL");
 		});
+	});
+
+	// ── Drag and drop ──────────────────────────────────────────────────────
+
+	it("drag handle is rendered for athletes already in a team", async () => {
+		renderPage();
+		await waitFor(() => expect(screen.getAllByText("Tomás Ferreira")[0]).toBeInTheDocument());
+		const handles = screen.getAllByLabelText("Arrastar atleta");
+		expect(handles.length).toBeGreaterThanOrEqual(2); // ath-1 and ath-2 in team-1
+	});
+
+	it("drag from pool to team calls addAthletesToTeam but not removeAthleteFromTeam", async () => {
+		const { addAthletesToTeam, removeAthleteFromTeam } = await import("../../api/teams");
+		vi.mocked(addAthletesToTeam).mockClear();
+		vi.mocked(removeAthleteFromTeam).mockClear();
+
+		renderPage();
+		await waitFor(() => expect(screen.getAllByText("Martim Silva")[0]).toBeInTheDocument());
+
+		capturedOnDragEnd?.({
+			active: {
+				id: "athlete-ath-3",
+				data: { current: { athleteId: "ath-3", sourceTeamId: undefined } },
+			},
+			over: { id: "team-team-2", data: { current: { teamId: "team-2" } } },
+		});
+
+		await waitFor(() =>
+			expect(addAthletesToTeam).toHaveBeenCalledWith("team-2", { athleteIds: ["ath-3"] }),
+		);
+		expect(removeAthleteFromTeam).not.toHaveBeenCalled();
+	});
+
+	it("drag from one team to another calls removeAthleteFromTeam on source and addAthletesToTeam on target", async () => {
+		const { addAthletesToTeam, removeAthleteFromTeam } = await import("../../api/teams");
+		vi.mocked(addAthletesToTeam).mockClear();
+		vi.mocked(removeAthleteFromTeam).mockClear();
+
+		renderPage();
+		await waitFor(() => expect(screen.getAllByText("Tomás Ferreira")[0]).toBeInTheDocument());
+
+		capturedOnDragEnd?.({
+			active: {
+				id: "athlete-ath-1",
+				data: { current: { athleteId: "ath-1", sourceTeamId: "team-1" } },
+			},
+			over: { id: "team-team-2", data: { current: { teamId: "team-2" } } },
+		});
+
+		await waitFor(() => expect(removeAthleteFromTeam).toHaveBeenCalledWith("team-1", "ath-1"));
+		expect(addAthletesToTeam).toHaveBeenCalledWith("team-2", { athleteIds: ["ath-1"] });
+	});
+
+	it("drag to the same team does nothing", async () => {
+		const { addAthletesToTeam, removeAthleteFromTeam } = await import("../../api/teams");
+		vi.mocked(addAthletesToTeam).mockClear();
+		vi.mocked(removeAthleteFromTeam).mockClear();
+
+		renderPage();
+		await waitFor(() => expect(screen.getAllByText("Tomás Ferreira")[0]).toBeInTheDocument());
+
+		capturedOnDragEnd?.({
+			active: {
+				id: "athlete-ath-1",
+				data: { current: { athleteId: "ath-1", sourceTeamId: "team-1" } },
+			},
+			over: { id: "team-team-1", data: { current: { teamId: "team-1" } } },
+		});
+
+		await new Promise((r) => setTimeout(r, 50));
+		expect(addAthletesToTeam).not.toHaveBeenCalled();
+		expect(removeAthleteFromTeam).not.toHaveBeenCalled();
 	});
 });
