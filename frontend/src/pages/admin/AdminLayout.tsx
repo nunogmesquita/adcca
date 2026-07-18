@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
@@ -36,13 +37,15 @@ export function AdminLayout() {
 
 					<nav className="space-y-1">
 						<SidebarLink to="/admin" end label="Dashboard" />
-						<SidebarLink to="/admin/atletas" label="Atletas" />
+						<SidebarSection label="Atletas" to="/admin/atletas">
+							<SidebarLink to="/admin/inscricoes" label="Inscrições" />
+							<SidebarLink to="/admin/equipas" label="Equipas" />
+							<SidebarLink to="/admin/aniversarios" label="Aniversários" />
+						</SidebarSection>
 						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
-						<SidebarLink to="/admin/inscricoes" label="Inscrições" />
-						<SidebarLink to="/admin/atividades" label="Atividades" />
-						<SidebarLink to="/admin/horarios" label="Horários" />
-						<SidebarLink to="/admin/equipas" label="Equipas" />
-						<SidebarLink to="/admin/aniversarios" label="Aniversários" />
+						<SidebarSection label="Atividades" to="/admin/atividades">
+							<SidebarLink to="/admin/horarios" label="Horários" />
+						</SidebarSection>
 					</nav>
 				</div>
 
@@ -72,16 +75,43 @@ export function AdminLayout() {
 	);
 }
 
-function SidebarLink({ to, label, end }: { to: string; label: string; end?: boolean }) {
+function SidebarLink({
+	to,
+	label,
+	end,
+	indent,
+}: {
+	to: string;
+	label: string;
+	end?: boolean;
+	indent?: boolean;
+}) {
 	return (
 		<NavLink
 			to={to}
 			end={end}
 			className={({ isActive }) =>
-				`block rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? "bg-primary/10 text-primary" : "text-text hover:bg-bg-light"}`
+				`block rounded-lg px-3 py-2 text-sm font-medium transition ${indent ? "pl-6" : ""} ${isActive ? "bg-primary/10 text-primary" : "text-text hover:bg-bg-light"}`
 			}
 		>
 			{label}
 		</NavLink>
+	);
+}
+
+function SidebarSection({
+	label,
+	to,
+	children,
+}: {
+	label: string;
+	to: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<div>
+			<SidebarLink to={to} label={label} />
+			<div className="ml-3 border-l border-border pl-2 space-y-1">{children}</div>
+		</div>
 	);
 }

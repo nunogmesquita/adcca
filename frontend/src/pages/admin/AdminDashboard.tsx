@@ -111,7 +111,7 @@ export function AdminDashboard() {
 					value={String(stats.totalEnrollments)}
 					to="/admin/inscricoes"
 				/>
-				<StatCard label="Atletas" value={String(stats.totalAthletes)} to="/admin/inscricoes" />
+				<StatCard label="Atletas" value={String(stats.totalAthletes)} to="/admin/atletas" />
 				<StatCard label="Atividades" value={String(stats.totalActivities)} to="/admin/atividades" />
 				<StatCard
 					label="Últimos 7 dias"
@@ -130,15 +130,11 @@ export function AdminDashboard() {
 					to="/admin/atividades"
 					variant={stats.activitiesWithoutCoach > 0 ? "warning" : "default"}
 				/>
-				<StatCard
-					label="Rapazes"
-					value={String(stats.genderBreakdown.male)}
-					to="/admin/inscricoes"
-				/>
+				<StatCard label="Rapazes" value={String(stats.genderBreakdown.male)} to="/admin/atletas" />
 				<StatCard
 					label="Raparigas"
 					value={String(stats.genderBreakdown.female)}
-					to="/admin/inscricoes"
+					to="/admin/atletas"
 				/>
 			</div>
 
