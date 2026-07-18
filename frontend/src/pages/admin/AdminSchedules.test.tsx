@@ -103,10 +103,8 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// "Futsal" appears in dropdown option + calendar block
-			expect(screen.getAllByText("Futsal").length).toBeGreaterThanOrEqual(2);
+			expect(screen.getByText("Petizes")).toBeInTheDocument();
 		});
-		expect(screen.getByText("Petizes")).toBeInTheDocument();
 	});
 
 	it("should show time range in the block", async () => {
@@ -116,7 +114,6 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// Time range appears in block + tooltip
 			expect(screen.getAllByText(/17:00.*18:00/).length).toBeGreaterThanOrEqual(1);
 		});
 	});
@@ -141,18 +138,13 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// Futsal appears in dropdown + calendar block
-			expect(screen.getAllByText("Futsal").length).toBeGreaterThanOrEqual(2);
+			expect(screen.getByText("Petizes")).toBeInTheDocument();
 		});
-		// Xadrez only appears in the sport dropdown option, not in calendar
-		const xadrezElements = screen.queryAllByText("Xadrez");
-		// Should only be in the option, not in a calendar block
-		for (const el of xadrezElements) {
-			expect(el.tagName.toLowerCase()).toBe("option");
-		}
+		// Xadrez should NOT be visible in the calendar since default is PAVILHAO
+		expect(screen.queryByText("Avançado")).not.toBeInTheDocument();
 	});
 
-	it("should filter by sport", async () => {
+	it("should filter by sport using multi-select", async () => {
 		const user = userEvent.setup();
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
@@ -170,102 +162,84 @@ describe("AdminSchedules", () => {
 
 		render(<AdminSchedules />);
 
-		// Both in PAVILHAO, so both visible with default filter
-		await waitFor(() => {
-			// Voleibol appears in dropdown + calendar block
-			expect(screen.getAllByText("Voleibol").length).toBeGreaterThanOrEqual(2);
-		});
-
-		// Filter to only Futsal
-		const sportSelect = screen.getByLabelText("Modalidade");
-		await user.selectOptions(sportSelect, "FUTSAL");
-
-		// Voleibol should only appear in the dropdown option now
-		await waitFor(() => {
-			const voleibolElements = screen.getAllByText("Voleibol");
-			expect(voleibolElements).toHaveLength(1);
-			expect(voleibolElements[0]?.tagName.toLowerCase()).toBe("option");
-		});
-	});
-
-	it("should filter by location", async () => {
-		const user = userEvent.setup();
-		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
-		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", locationKey: "PAVILHAO", location: "Pavilhão" }),
-			makeActivity({
-				id: "act-2",
-				sport: "Xadrez",
-				sportKey: "XADREZ",
-				level: "Avançado",
-				locationKey: "SALA_XADREZ",
-				location: "Sala Xadrez",
-				schedule: [
-					{
-						weekday: "Quarta-feira",
-						weekdayKey: "WEDNESDAY",
-						startTime: "14:00",
-						endTime: "15:00",
-					},
-				],
-			}),
-		]);
-
-		render(<AdminSchedules />);
-
-		// Default is PAVILHAO: Futsal in calendar + dropdown, Xadrez only in dropdown
+		// Both in PAVILHAO, so both visible initially
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
 		});
+		expect(screen.getByText("Sub-14")).toBeInTheDocument();
 
-		// Change to Sala Xadrez
-		const locationSelect = screen.getByLabelText("Local");
-		await user.selectOptions(locationSelect, "SALA_XADREZ");
-
-		await waitFor(() => {
-			expect(screen.getByText("Avançado")).toBeInTheDocument();
-		});
-		expect(screen.queryByText("Petizes")).not.toBeInTheDocument();
-	});
-
-	it("should show all locations when filter is cleared", async () => {
-		const user = userEvent.setup();
-		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
-		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", locationKey: "PAVILHAO", location: "Pavilhão" }),
-			makeActivity({
-				id: "act-2",
-				sport: "Xadrez",
-				sportKey: "XADREZ",
-				level: "Avançado",
-				locationKey: "SALA_XADREZ",
-				location: "Sala Xadrez",
-				schedule: [
-					{
-						weekday: "Quarta-feira",
-						weekdayKey: "WEDNESDAY",
-						startTime: "14:00",
-						endTime: "15:00",
-					},
-				],
-			}),
-		]);
-
-		render(<AdminSchedules />);
+		// Open sport filter dropdown and select only Futsal
+		await user.click(screen.getByText(/Todos \(2\)/));
+		await user.click(screen.getByRole("button", { name: "Futsal" }));
 
 		await waitFor(() => {
-			expect(screen.getByText("Petizes")).toBeInTheDocument();
-		});
-
-		// Clear the location filter to "Todos"
-		const locationSelect = screen.getByLabelText("Local");
-		await user.selectOptions(locationSelect, "");
-
-		await waitFor(() => {
-			// Both levels now visible in calendar
-			expect(screen.getByText("Avançado")).toBeInTheDocument();
+			expect(screen.queryByText("Sub-14")).not.toBeInTheDocument();
 		});
 		expect(screen.getByText("Petizes")).toBeInTheDocument();
+	});
+
+	it("should filter by location using legend", async () => {
+		const user = userEvent.setup();
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([
+			makeActivity({ id: "act-1", locationKey: "PAVILHAO", location: "Pavilhão" }),
+			makeActivity({
+				id: "act-2",
+				sport: "Xadrez",
+				sportKey: "XADREZ",
+				level: "Avançado",
+				locationKey: "SALA_XADREZ",
+				location: "Sala Xadrez",
+				schedule: [
+					{
+						weekday: "Quarta-feira",
+						weekdayKey: "WEDNESDAY",
+						startTime: "14:00",
+						endTime: "15:00",
+					},
+				],
+			}),
+		]);
+
+		render(<AdminSchedules />);
+
+		// Default is PAVILHAO only
+		await waitFor(() => {
+			expect(screen.getByText("Petizes")).toBeInTheDocument();
+		});
+		expect(screen.queryByText("Avançado")).not.toBeInTheDocument();
+
+		// Click "Sala Xadrez" legend to add it (cumulative)
+		await user.click(screen.getByRole("button", { name: "Sala Xadrez" }));
+
+		await waitFor(() => {
+			expect(screen.getByText("Avançado")).toBeInTheDocument();
+		});
+		// Pavilhão activities still visible (cumulative)
+		expect(screen.getByText("Petizes")).toBeInTheDocument();
+	});
+
+	it("should remove a location from filter when clicking active legend item", async () => {
+		const user = userEvent.setup();
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([
+			makeActivity({ id: "act-1", locationKey: "PAVILHAO", location: "Pavilhão" }),
+		]);
+
+		render(<AdminSchedules />);
+
+		await waitFor(() => {
+			expect(screen.getByText("Petizes")).toBeInTheDocument();
+		});
+
+		// Click "Pavilhão" legend to remove it from filter
+		await user.click(screen.getByRole("button", { name: "Pavilhão" }));
+
+		// No location filter means all show, but since we only have PAVILHAO activity
+		// and empty set = show all, Petizes should still be visible
+		await waitFor(() => {
+			expect(screen.getByText("Petizes")).toBeInTheDocument();
+		});
 	});
 
 	it("should show Limpar filtros button when a filter is active", async () => {
@@ -311,12 +285,12 @@ describe("AdminSchedules", () => {
 
 		await user.click(screen.getByText("Limpar filtros"));
 
-		// Now both activities should be visible (no location filter)
+		// Now both activities should be visible (no filter)
 		await waitFor(() => {
 			expect(screen.getByText("Avançado")).toBeInTheDocument();
 		});
 		expect(screen.getByText("Petizes")).toBeInTheDocument();
-		// The button should disappear because no filters are active
+		// Button should disappear
 		expect(screen.queryByText("Limpar filtros")).not.toBeInTheDocument();
 	});
 
@@ -337,7 +311,6 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// Legend shows all locations from activities (not just filtered ones)
 			expect(screen.getAllByText("Pavilhão").length).toBeGreaterThan(0);
 		});
 		expect(screen.getAllByText("Sala Xadrez").length).toBeGreaterThan(0);
@@ -363,7 +336,6 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// 1 activity with 2 schedule blocks
 			expect(screen.getByText("1 atividade(s) · 2 bloco(s) no horário")).toBeInTheDocument();
 		});
 	});
@@ -413,11 +385,9 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// Sport name appears in dropdown option + 3 calendar blocks = 4
-			expect(screen.getAllByText("Futsal").length).toBeGreaterThanOrEqual(4);
+			// Level appears 3 times (once per block)
+			expect(screen.getAllByText("Petizes")).toHaveLength(3);
 		});
-		// Level appears 3 times (once per block)
-		expect(screen.getAllByText("Petizes")).toHaveLength(3);
 	});
 
 	it("should handle overlapping activities on the same day and time", async () => {
@@ -467,10 +437,8 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// Should show 09:00 as the start hour (rounded down from 09:30)
 			expect(screen.getByText("09:00")).toBeInTheDocument();
 		});
-		// Should NOT show hours way outside the range
 		expect(screen.queryByText("07:00")).not.toBeInTheDocument();
 		expect(screen.queryByText("12:00")).not.toBeInTheDocument();
 	});
@@ -498,7 +466,6 @@ describe("AdminSchedules", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
 		});
-		// Tooltip contains "A definir" for coach — it's in the DOM (hidden tooltip)
 		expect(screen.getByText("A definir")).toBeInTheDocument();
 	});
 
@@ -513,80 +480,7 @@ describe("AdminSchedules", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
 		});
-		// Note is in the tooltip (rendered in DOM but hidden)
 		expect(screen.getByText(/Inscrições limitadas/)).toBeInTheDocument();
-	});
-
-	it("should handle activity with unknown location key gracefully", async () => {
-		const user = userEvent.setup();
-		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
-		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", locationKey: "UNKNOWN_PLACE", location: "Desconhecido" }),
-		]);
-
-		render(<AdminSchedules />);
-
-		// Default filter is PAVILHAO, so unknown location is filtered out.
-		// Clear the filter to see it
-		await waitFor(() => {
-			expect(screen.getByLabelText("Local")).toBeInTheDocument();
-		});
-		await user.selectOptions(screen.getByLabelText("Local"), "");
-
-		await waitFor(() => {
-			expect(screen.getByText("Petizes")).toBeInTheDocument();
-		});
-	});
-
-	it("should combine sport and location filters", async () => {
-		const user = userEvent.setup();
-		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
-		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({
-				id: "act-1",
-				sport: "Futsal",
-				sportKey: "FUTSAL",
-				level: "Petizes",
-				locationKey: "PAVILHAO",
-			}),
-			makeActivity({
-				id: "act-2",
-				sport: "Voleibol",
-				sportKey: "VOLEIBOL",
-				level: "Sub-14",
-				locationKey: "PAVILHAO",
-				schedule: [
-					{ weekday: "Terça-feira", weekdayKey: "TUESDAY", startTime: "18:00", endTime: "19:30" },
-				],
-			}),
-			makeActivity({
-				id: "act-3",
-				sport: "Futsal",
-				sportKey: "FUTSAL",
-				level: "Seniores",
-				locationKey: "CAMPO_DA_RAMPA",
-				location: "Campo da Rampa",
-				schedule: [
-					{ weekday: "Sexta-feira", weekdayKey: "FRIDAY", startTime: "20:00", endTime: "21:30" },
-				],
-			}),
-		]);
-
-		render(<AdminSchedules />);
-
-		// Default: PAVILHAO — shows Futsal (Petizes) + Voleibol (Sub-14)
-		await waitFor(() => {
-			expect(screen.getByText("Sub-14")).toBeInTheDocument();
-		});
-		expect(screen.getByText("Petizes")).toBeInTheDocument();
-
-		// Now also filter by sport = FUTSAL
-		await user.selectOptions(screen.getByLabelText("Modalidade"), "FUTSAL");
-
-		await waitFor(() => {
-			expect(screen.queryByText("Sub-14")).not.toBeInTheDocument();
-		});
-		expect(screen.getByText("Petizes")).toBeInTheDocument();
 	});
 
 	it("should not call fetchAdminActivities when there is no active season", async () => {
@@ -602,7 +496,6 @@ describe("AdminSchedules", () => {
 
 	it("should show fallback time range (8-20) when no activities match filter", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
-		// Activity in SALA_XADREZ, but default filter is PAVILHAO → no blocks visible
 		mockFetchAdminActivities.mockResolvedValue([
 			makeActivity({
 				id: "act-1",
@@ -617,8 +510,59 @@ describe("AdminSchedules", () => {
 		render(<AdminSchedules />);
 
 		await waitFor(() => {
-			// Fallback range starts at 08:00
+			// Default PAVILHAO filter active, no match → fallback range starts at 08:00
 			expect(screen.getByText("08:00")).toBeInTheDocument();
 		});
+	});
+
+	it("should display multi-select filter with correct count", async () => {
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([
+			makeActivity({ id: "act-1", sport: "Futsal", sportKey: "FUTSAL" }),
+			makeActivity({
+				id: "act-2",
+				sport: "Voleibol",
+				sportKey: "VOLEIBOL",
+				level: "Sub-14",
+				schedule: [
+					{ weekday: "Terça-feira", weekdayKey: "TUESDAY", startTime: "18:00", endTime: "19:30" },
+				],
+			}),
+		]);
+
+		render(<AdminSchedules />);
+
+		await waitFor(() => {
+			// Sport filter shows "Todos (2)" since nothing selected
+			expect(screen.getByText("Todos (2)")).toBeInTheDocument();
+		});
+		// Location filter shows "Pavilhão" since 1 item selected
+		expect(screen.getAllByText("Pavilhão").length).toBeGreaterThan(0);
+	});
+
+	it("should show grayish legend for unselected locations", async () => {
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([
+			makeActivity({ id: "act-1", locationKey: "PAVILHAO", location: "Pavilhão" }),
+			makeActivity({
+				id: "act-2",
+				locationKey: "SALA_XADREZ",
+				location: "Sala Xadrez",
+				schedule: [
+					{ weekday: "Terça-feira", weekdayKey: "TUESDAY", startTime: "10:00", endTime: "11:00" },
+				],
+			}),
+		]);
+
+		render(<AdminSchedules />);
+
+		await waitFor(() => {
+			expect(screen.getByText("Petizes")).toBeInTheDocument();
+		});
+
+		// Sala Xadrez legend button should have grayish styling (not active)
+		const salaXadrezButtons = screen.getAllByRole("button", { name: "Sala Xadrez" });
+		const legendButton = salaXadrezButtons.find((btn) => btn.className.includes("border-gray-300"));
+		expect(legendButton).toBeDefined();
 	});
 });

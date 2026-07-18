@@ -134,8 +134,8 @@ export function AdminSchedules() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [filterSport, setFilterSport] = useState("");
-	const [filterLocation, setFilterLocation] = useState("PAVILHAO");
+	const [filterSports, setFilterSports] = useState<Set<string>>(new Set());
+	const [filterLocations, setFilterLocations] = useState<Set<string>>(new Set(["PAVILHAO"]));
 
 	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
 
@@ -159,11 +159,11 @@ export function AdminSchedules() {
 
 	const filteredActivities = useMemo(() => {
 		return activities.filter((a) => {
-			const matchSport = !filterSport || a.sportKey === filterSport;
-			const matchLocation = !filterLocation || a.locationKey === filterLocation;
+			const matchSport = filterSports.size === 0 || filterSports.has(a.sportKey);
+			const matchLocation = filterLocations.size === 0 || filterLocations.has(a.locationKey);
 			return matchSport && matchLocation;
 		});
-	}, [activities, filterSport, filterLocation]);
+	}, [activities, filterSports, filterLocations]);
 
 	const scheduleBlocks: ScheduleBlock[] = useMemo(() => {
 		return filteredActivities.flatMap((activity) =>
@@ -252,53 +252,28 @@ export function AdminSchedules() {
 
 			{/* Filters */}
 			<div className="mt-5 flex flex-wrap items-end gap-4">
-				<div>
-					<label className="mb-1 block text-xs font-medium text-text-light" htmlFor="filter-sport">
-						Modalidade
-					</label>
-					<select
-						id="filter-sport"
-						value={filterSport}
-						onChange={(e) => setFilterSport(e.target.value)}
-						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-					>
-						<option value="">Todas</option>
-						{allSports.map((s) => (
-							<option key={s.key} value={s.key}>
-								{s.label}
-							</option>
-						))}
-					</select>
-				</div>
+				<MultiSelectFilter
+					id="filter-sport"
+					label="Modalidade"
+					options={allSports}
+					selected={filterSports}
+					onChange={setFilterSports}
+				/>
 
-				<div>
-					<label
-						className="mb-1 block text-xs font-medium text-text-light"
-						htmlFor="filter-location"
-					>
-						Local
-					</label>
-					<select
-						id="filter-location"
-						value={filterLocation}
-						onChange={(e) => setFilterLocation(e.target.value)}
-						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-					>
-						<option value="">Todos</option>
-						{allLocations.map((l) => (
-							<option key={l.key} value={l.key}>
-								{l.label}
-							</option>
-						))}
-					</select>
-				</div>
+				<MultiSelectFilter
+					id="filter-location"
+					label="Local"
+					options={allLocations}
+					selected={filterLocations}
+					onChange={setFilterLocations}
+				/>
 
-				{(filterSport || filterLocation) && (
+				{(filterSports.size > 0 || filterLocations.size > 0) && (
 					<button
 						type="button"
 						onClick={() => {
-							setFilterSport("");
-							setFilterLocation("");
+							setFilterSports(new Set());
+							setFilterLocations(new Set());
 						}}
 						className="rounded-md bg-text px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 cursor-pointer"
 					>
@@ -442,18 +417,31 @@ export function AdminSchedules() {
 				</div>
 			</div>
 
-			{/* Legend */}
+			{/* Legend (clickable as filter) */}
 			<div className="mt-5 flex flex-wrap gap-3">
 				{allLocations.map((loc) => {
 					const colors = LOCATION_COLORS[loc.key];
 					if (!colors) return null;
+					const isActive = filterLocations.size === 0 || filterLocations.has(loc.key);
 					return (
-						<div
+						<button
+							type="button"
 							key={loc.key}
-							className={`flex items-center gap-2 rounded-md border-l-4 ${colors.border} ${colors.bg} px-3 py-1.5`}
+							onClick={() => {
+								const next = new Set(filterLocations);
+								if (next.has(loc.key)) {
+									next.delete(loc.key);
+								} else {
+									next.add(loc.key);
+								}
+								setFilterLocations(next);
+							}}
+							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${isActive ? `${colors.border} ${colors.bg}` : "border-gray-300 bg-gray-100"}`}
 						>
-							<span className={`text-xs font-medium ${colors.text}`}>{loc.label}</span>
-						</div>
+							<span className={`text-xs font-medium ${isActive ? colors.text : "text-gray-400"}`}>
+								{loc.label}
+							</span>
+						</button>
 					);
 				})}
 			</div>
@@ -462,6 +450,84 @@ export function AdminSchedules() {
 			<p className="mt-4 text-xs text-text-light">
 				{filteredActivities.length} atividade(s) · {scheduleBlocks.length} bloco(s) no horário
 			</p>
+		</div>
+	);
+}
+
+function MultiSelectFilter({
+	id,
+	label,
+	options,
+	selected,
+	onChange,
+}: {
+	id: string;
+	label: string;
+	options: { key: string; label: string }[];
+	selected: Set<string>;
+	onChange: (next: Set<string>) => void;
+}) {
+	const [open, setOpen] = useState(false);
+
+	function toggle(key: string) {
+		const next = new Set(selected);
+		if (next.has(key)) {
+			next.delete(key);
+		} else {
+			next.add(key);
+		}
+		onChange(next);
+	}
+
+	const displayLabel =
+		selected.size === 0
+			? `Todos (${options.length})`
+			: selected.size === 1
+				? (options.find((o) => o.key === [...selected][0])?.label ?? "1 selecionado")
+				: `${selected.size} selecionados`;
+
+	return (
+		<div className="relative">
+			<span className="mb-1 block text-xs font-medium text-text-light">{label}</span>
+			<button
+				type="button"
+				id={id}
+				onClick={() => setOpen(!open)}
+				className="flex min-w-[160px] items-center justify-between gap-2 rounded border border-border bg-white px-2 py-1.5 text-sm text-gray-800 cursor-pointer"
+			>
+				<span className="truncate">{displayLabel}</span>
+				<span className="text-[10px] text-text-light">{open ? "▲" : "▼"}</span>
+			</button>
+			{open && (
+				<>
+					<button
+						type="button"
+						className="fixed inset-0 z-40 cursor-default"
+						onClick={() => setOpen(false)}
+						aria-label="Fechar"
+					/>
+					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-[180px] overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg">
+						{options.map((opt) => {
+							const isChecked = selected.has(opt.key);
+							return (
+								<button
+									type="button"
+									key={opt.key}
+									onClick={() => toggle(opt.key)}
+									className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-bg-light"
+								>
+									<span
+										className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isChecked ? "border-primary bg-primary text-white" : "border-border bg-white"}`}
+									>
+										{isChecked && "✓"}
+									</span>
+									<span className="truncate">{opt.label}</span>
+								</button>
+							);
+						})}
+					</div>
+				</>
+			)}
 		</div>
 	);
 }
