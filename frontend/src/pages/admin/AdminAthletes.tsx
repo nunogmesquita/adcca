@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type AthleteListItem, fetchAthleteById, fetchAthletes } from "../../api/admin";
-import { downloadModelo2Zip, fillModelo2, printModelo2 } from "../../utils/fillModelo2";
+import { downloadModelo2Zip, printModelo2Bulk } from "../../utils/fillModelo2";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";
@@ -445,7 +445,18 @@ function BulkModelo2Dialog({
 }) {
 	const [selected, setSelected] = useState<Set<string>>(new Set(athletes.map((a) => a.id)));
 	const [loading, setLoading] = useState(false);
-	const [progress, setProgress] = useState(0);
+	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+
+	const sorted = useMemo(() => [...athletes].sort(byLevel), [athletes]);
+	const byLevelGroup = useMemo(() => {
+		const map = new Map<string, AthleteListItem[]>();
+		for (const a of sorted) {
+			const key = a.futsalLevel ?? "";
+			if (!map.has(key)) map.set(key, []);
+			map.get(key)?.push(a);
+		}
+		return map;
+	}, [sorted]);
 
 	const toggle = (id: string) =>
 		setSelected((prev) => {
@@ -455,15 +466,22 @@ function BulkModelo2Dialog({
 			return next;
 		});
 
+	const toggleLevel = (ids: string[]) =>
+		setSelected((prev) => {
+			const next = new Set(prev);
+			const allChecked = ids.every((id) => next.has(id));
+			for (const id of ids) allChecked ? next.delete(id) : next.add(id);
+			return next;
+		});
+
 	const toggleAll = () =>
 		setSelected(selected.size === athletes.length ? new Set() : new Set(athletes.map((a) => a.id)));
 
-	const buildEntries = async () => {
-		const chosen = athletes.filter((a) => selected.has(a.id));
+	const fetchEntries = async (ids: string[], onProgress?: (n: number) => void) => {
+		const chosen = sorted.filter((a) => ids.includes(a.id));
 		const entries = [];
-		for (let i = 0; i < chosen.length; i++) {
-			const a = chosen[i];
-			if (!a) continue;
+		let i = 0;
+		for (const a of chosen) {
 			const full = await fetchAthleteById(a.id);
 			entries.push({
 				filename: `modelo2_${full.name.replace(/\s+/g, "_")}.pdf`,
@@ -483,62 +501,50 @@ function BulkModelo2Dialog({
 					parentPhone: full.parent.phone,
 					parentEmail: full.parent.email,
 					parentRelation: full.parent.relation,
+					level: formatLevel(a.futsalLevel),
 				},
 			});
-			setProgress(i + 1);
+			onProgress?.(++i);
 		}
 		return entries;
 	};
 
-	const handleDownload = async () => {
-		if (selected.size === 0) return;
+	const run = async (
+		ids: string[],
+		action: (entries: Awaited<ReturnType<typeof fetchEntries>>) => Promise<void>,
+	) => {
+		if (ids.length === 0) return;
 		setLoading(true);
-		setProgress(0);
+		setProgress({ done: 0, total: ids.length });
 		try {
-			const entries = await buildEntries();
-			if (entries.length === 1 && entries[0]) {
-				const bytes = await fillModelo2(entries[0].data);
-				const blob = new Blob([bytes.buffer as ArrayBuffer], { type: "application/pdf" });
-				const url = URL.createObjectURL(blob);
-				const anchor = document.createElement("a");
-				anchor.href = url;
-				anchor.download = entries[0].filename;
-				anchor.click();
-				URL.revokeObjectURL(url);
-			} else {
-				await downloadModelo2Zip(entries, "modelo2_futsal.zip");
-			}
+			const entries = await fetchEntries(ids, (done) => setProgress({ done, total: ids.length }));
+			await action(entries);
 			onClose();
 		} finally {
 			setLoading(false);
+			setProgress(null);
 		}
 	};
 
-	const handlePrint = async () => {
-		if (selected.size === 0) return;
-		setLoading(true);
-		setProgress(0);
-		try {
-			const entries = await buildEntries();
-			for (const entry of entries) {
-				await printModelo2(entry.data);
-			}
-			onClose();
-		} finally {
-			setLoading(false);
-		}
-	};
+	const handlePrint = (ids: string[]) =>
+		run(ids, (entries) => printModelo2Bulk(entries.map((e) => e.data)));
+
+	const handleDownload = (ids: string[], zipName: string) =>
+		run(ids, (entries) => downloadModelo2Zip(entries, zipName));
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-			<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+			<div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-lg">
 				<h3 className="font-heading text-lg font-semibold text-gray-800">
 					Modelo 2 — Atletas Futsal
 				</h3>
-				<p className="mt-1 text-sm text-text-light">Selecione os atletas para gerar o Modelo 2.</p>
+				<p className="mt-1 text-sm text-text-light">
+					Selecione os atletas e gere por escalão ou em conjunto.
+				</p>
 
-				<div className="mt-4 max-h-64 overflow-y-auto space-y-1">
-					<label className="flex items-center gap-2 rounded px-2 py-1.5 text-xs font-semibold text-text-light hover:bg-bg-light cursor-pointer">
+				{/* Global select-all + actions */}
+				<div className="mt-4 flex items-center justify-between">
+					<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
 						<input
 							type="checkbox"
 							checked={selected.size === athletes.length}
@@ -547,60 +553,109 @@ function BulkModelo2Dialog({
 						/>
 						Selecionar todos ({athletes.length})
 					</label>
-					<div className="border-t border-border pt-1">
-						{[...athletes].sort(byLevel).map((a) => (
-							<label
-								key={a.id}
-								className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-800 hover:bg-bg-light cursor-pointer"
-							>
-								<input
-									type="checkbox"
-									checked={selected.has(a.id)}
-									onChange={() => toggle(a.id)}
-									className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-								/>
-								<span className="flex-1 truncate">{a.name}</span>
-								<span className="text-xs text-text-light shrink-0">
-									{formatLevel(a.futsalLevel)}
-								</span>
-							</label>
-						))}
+					<div className="flex gap-1.5">
+						<button
+							type="button"
+							disabled={loading || selected.size === 0}
+							onClick={() => handlePrint([...selected])}
+							className="rounded border border-border px-2.5 py-1 text-xs font-semibold text-text hover:bg-bg-light disabled:opacity-40 cursor-pointer"
+						>
+							Imprimir seleção
+						</button>
+						<button
+							type="button"
+							disabled={loading || selected.size === 0}
+							onClick={() => handleDownload([...selected], "modelo2_futsal.zip")}
+							className="rounded border border-primary bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-40 cursor-pointer"
+						>
+							{selected.size > 1 ? "ZIP seleção" : "PDF seleção"}
+						</button>
 					</div>
 				</div>
 
-				{loading && (
+				{/* Per-level groups */}
+				<div className="mt-3 max-h-96 overflow-y-auto space-y-3 border-t border-border pt-3">
+					{[...byLevelGroup.entries()].map(([levelKey, group]) => {
+						const groupIds = group.map((a) => a.id);
+						const allChecked = groupIds.every((id) => selected.has(id));
+						const someChecked = groupIds.some((id) => selected.has(id));
+						return (
+							<div key={levelKey}>
+								{/* Level header */}
+								<div className="flex items-center justify-between mb-1">
+									<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
+										<input
+											type="checkbox"
+											checked={allChecked}
+											ref={(el) => {
+												if (el) el.indeterminate = someChecked && !allChecked;
+											}}
+											onChange={() => toggleLevel(groupIds)}
+											className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+										/>
+										{formatLevel(levelKey) || "Sem escalão"} ({group.length})
+									</label>
+									<div className="flex gap-1">
+										<button
+											type="button"
+											disabled={loading}
+											onClick={() => handlePrint(groupIds)}
+											className="rounded px-2 py-0.5 text-[11px] font-medium text-text-light border border-border hover:bg-bg-light disabled:opacity-40 cursor-pointer"
+										>
+											Imprimir
+										</button>
+										<button
+											type="button"
+											disabled={loading}
+											onClick={() =>
+												handleDownload(
+													groupIds,
+													`modelo2_${(formatLevel(levelKey) || "escalao").toLowerCase()}.zip`,
+												)
+											}
+											className="rounded px-2 py-0.5 text-[11px] font-medium text-primary border border-primary/40 hover:bg-primary/5 disabled:opacity-40 cursor-pointer"
+										>
+											ZIP
+										</button>
+									</div>
+								</div>
+								{/* Athletes in this level */}
+								<div className="space-y-0.5">
+									{group.map((a) => (
+										<label
+											key={a.id}
+											className="flex items-center gap-2 rounded px-2 py-1 text-sm text-gray-800 hover:bg-bg-light cursor-pointer"
+										>
+											<input
+												type="checkbox"
+												checked={selected.has(a.id)}
+												onChange={() => toggle(a.id)}
+												className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+											/>
+											<span className="flex-1 truncate">{a.name}</span>
+										</label>
+									))}
+								</div>
+							</div>
+						);
+					})}
+				</div>
+
+				{progress && (
 					<p className="mt-3 text-xs text-text-light">
-						A processar {progress} / {selected.size}...
+						A processar {progress.done} / {progress.total}...
 					</p>
 				)}
 
-				<div className="mt-5 flex items-center justify-between gap-3">
+				<div className="mt-4 flex justify-end">
 					<button
 						type="button"
 						onClick={onClose}
 						disabled={loading}
 						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
 					>
-						Cancelar
+						Fechar
 					</button>
-					<div className="flex gap-2">
-						<button
-							type="button"
-							onClick={handlePrint}
-							disabled={loading || selected.size === 0}
-							className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
-						>
-							Imprimir
-						</button>
-						<button
-							type="button"
-							onClick={handleDownload}
-							disabled={loading || selected.size === 0}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
-						>
-							{selected.size > 1 ? "Descarregar ZIP" : "Descarregar PDF"}
-						</button>
-					</div>
 				</div>
 			</div>
 		</div>

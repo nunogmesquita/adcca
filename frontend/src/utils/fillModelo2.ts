@@ -121,8 +121,19 @@ export async function downloadModelo2(data: Modelo2Data, filename?: string): Pro
 }
 
 export async function printModelo2(data: Modelo2Data): Promise<void> {
-	const pdfBytes = await fillModelo2(data);
-	const blob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: "application/pdf" });
+	await printModelo2Bulk([data]);
+}
+
+export async function printModelo2Bulk(dataList: Modelo2Data[]): Promise<void> {
+	const merged = await PDFDocument.create();
+	for (const data of dataList) {
+		const bytes = await fillModelo2(data);
+		const src = await PDFDocument.load(bytes);
+		const pages = await merged.copyPages(src, src.getPageIndices());
+		for (const page of pages) merged.addPage(page);
+	}
+	const mergedBytes = await merged.save();
+	const blob = new Blob([mergedBytes.buffer as ArrayBuffer], { type: "application/pdf" });
 	const url = URL.createObjectURL(blob);
 	const iframe = document.createElement("iframe");
 	iframe.style.display = "none";
@@ -133,7 +144,7 @@ export async function printModelo2(data: Modelo2Data): Promise<void> {
 		setTimeout(() => {
 			document.body.removeChild(iframe);
 			URL.revokeObjectURL(url);
-		}, 1000);
+		}, 2000);
 	};
 }
 

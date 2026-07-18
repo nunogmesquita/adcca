@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { fetchAthleteById } from "../../../../api/admin";
 import type { TeamAthlete } from "../../../../api/teams";
-import { downloadModelo2, downloadModelo2Zip, printModelo2 } from "../../../../utils/fillModelo2";
+import {
+	downloadModelo2,
+	downloadModelo2Zip,
+	printModelo2Bulk,
+} from "../../../../utils/fillModelo2";
 
 interface Modelo2DialogProps {
 	athletes: TeamAthlete[];
@@ -79,9 +83,7 @@ export function Modelo2Dialog({ athletes, teamName, season, level, onClose }: Mo
 		setLoading(true);
 		try {
 			const entries = await buildEntries();
-			for (const entry of entries) {
-				await printModelo2(entry.data);
-			}
+			await printModelo2Bulk(entries.map((e) => e.data));
 			onClose();
 		} finally {
 			setLoading(false);
