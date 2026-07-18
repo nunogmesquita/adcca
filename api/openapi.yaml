@@ -1847,7 +1847,6 @@ components:
 
     TeamCoachResponse:
       type: object
-      nullable: true
       properties:
         id:
           type: string
