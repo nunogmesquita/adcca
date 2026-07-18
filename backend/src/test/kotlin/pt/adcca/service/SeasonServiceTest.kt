@@ -14,7 +14,6 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Level
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Location
-import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
@@ -111,9 +110,9 @@ class SeasonServiceTest {
     fun `Should copy activities to new season`() {
         // Given
         val activityId = UUID.randomUUID()
-        val level = Level(sport = Sport.FUTSAL, name = "Petizes", groupKey = "Petizes", displayOrder = 1)
+        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "Petizes", displayOrder = 1)
         val activity = Activity(
-            sport = Sport.FUTSAL,
+            sport = "FUTSAL",
             level = level,
             season = "2026/2027",
             price = BigDecimal("27.00"),

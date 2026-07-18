@@ -13,7 +13,6 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Program
-import pt.adcca.model.enums.Sport
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -21,9 +20,8 @@ import java.time.LocalDate
 @Table(name = "activities")
 class Activity(
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    var sport: Sport,
+    @Column(nullable = false, length = 50)
+    var sport: String,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "level_id", nullable = false)

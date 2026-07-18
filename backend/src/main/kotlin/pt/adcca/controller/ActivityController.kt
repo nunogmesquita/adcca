@@ -54,12 +54,12 @@ class ActivityController(
 
 private fun groupActivities(activities: List<Activity>): List<ActivityGroupResponse> {
     return activities
-        .groupBy { "${it.sport.name}::${it.level.groupKey}" }
+        .groupBy { "${it.sport}::${it.level.groupKey}" }
         .map { (_, group) ->
             val first = group.first()
             ActivityGroupResponse(
-                sport = first.sport.displayName,
-                sportKey = first.sport.name,
+                sport = first.sport,
+                sportKey = first.sport,
                 levelGroup = first.level.groupKey,
                 levelDisplayName = deriveLevelDisplayName(group),
                 program = first.program.displayName,
@@ -140,8 +140,8 @@ data class SchoolYearResponse(
 
 private fun Activity.toResponse() = ActivityResponse(
     id = id.toString(),
-    sport = sport.displayName,
-    sportKey = sport.name,
+    sport = sport,
+    sportKey = sport,
     level = level.name,
     levelGroupKey = level.groupKey,
     season = season,

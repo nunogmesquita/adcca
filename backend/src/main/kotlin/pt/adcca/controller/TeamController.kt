@@ -19,7 +19,6 @@ import pt.adcca.controller.dto.TeamResponse
 import pt.adcca.controller.dto.UpdateJerseyNumberRequest
 import pt.adcca.controller.dto.UpdateTeamRequest
 import pt.adcca.controller.dto.toResponse
-import pt.adcca.model.enums.Sport
 import pt.adcca.service.TeamService
 import java.util.UUID
 
@@ -34,10 +33,9 @@ class TeamController(
         @RequestParam sport: String,
         @RequestParam(required = false) season: String?,
     ): List<TeamResponse> {
-        val sportEnum = Sport.valueOf(sport)
         return teamService.getTeamsBySeasonAndSport(
             season = season,
-            sport = sportEnum,
+            sport = sport,
         ).map { it.toResponse() }
     }
 

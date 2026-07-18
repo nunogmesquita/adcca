@@ -3,7 +3,6 @@ package pt.adcca.repository
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Team
-import pt.adcca.model.enums.Sport
 import java.util.UUID
 
 interface TeamRepository : JpaRepository<Team, UUID> {
@@ -19,7 +18,7 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         WHERE a.season = :season AND a.sport = :sport
         """,
     )
-    fun findBySeasonAndSport(season: String, sport: Sport): List<Team>
+    fun findBySeasonAndSport(season: String, sport: String): List<Team>
 
     @Query(
         """

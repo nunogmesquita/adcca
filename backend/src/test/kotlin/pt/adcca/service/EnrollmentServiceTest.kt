@@ -154,11 +154,11 @@ class EnrollmentServiceTest {
     }
 
     @Test
-    fun `Should throw BadRequestException for invalid sport`() {
-        // Given
+    fun `Should create enrollment with any sport string`() {
+        // Given - sport is now a free string, no enum validation
         mockActiveSeason()
         val request = createValidRequest(
-            selections = listOf(ActivitySelectionRequest(sport = "INVALID", levelGroup = "PETIZES")),
+            selections = listOf(ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES")),
         )
 
         whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
@@ -166,11 +166,15 @@ class EnrollmentServiceTest {
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
-
-        // When / Then
-        assertThrows(BadRequestException::class.java) {
-            service.createEnrollment(request)
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
         }
+
+        // When
+        val response = service.createEnrollment(request)
+
+        // Then
+        assertNotNull(response.submissionId)
     }
 
     @Test

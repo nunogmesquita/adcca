@@ -2,11 +2,8 @@ package pt.adcca.model
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
-import jakarta.persistence.EnumType
-import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
-import pt.adcca.model.enums.Sport
 
 @Entity
 @Table(
@@ -15,9 +12,8 @@ import pt.adcca.model.enums.Sport
 )
 class Level(
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    var sport: Sport,
+    @Column(nullable = false, length = 50)
+    var sport: String,
 
     @Column(nullable = false)
     var name: String,

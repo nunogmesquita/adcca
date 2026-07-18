@@ -8,7 +8,6 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import pt.adcca.model.enums.Sport
 
 @Entity
 @Table(name = "enrollments")
@@ -22,9 +21,8 @@ class Enrollment(
     @JoinColumn(name = "athlete_id", nullable = false)
     var athlete: Athlete,
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    var sport: Sport,
+    @Column(nullable = false, length = 50)
+    var sport: String,
 
     @Column(name = "level_group", nullable = false, length = 50)
     var levelGroup: String,

@@ -19,7 +19,6 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.Program
-import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -28,6 +27,7 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.SportRepository
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -43,6 +43,7 @@ class ActivityService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val teamService: TeamService,
+    private val sportRepository: SportRepository,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -63,7 +64,7 @@ class ActivityService(
     @Transactional
     fun createActivity(
         season: String,
-        sport: Sport,
+        sport: String,
         levelId: UUID,
         schedule: List<pt.adcca.model.ScheduleSlot>,
         coachId: UUID?,
@@ -184,8 +185,8 @@ class ActivityService(
                 selections = submission.enrollments.map { enrollment ->
                     EnrollmentSelectionAdmin(
                         enrollmentId = enrollment.id.toString(),
-                        sport = enrollment.sport.displayName,
-                        sportKey = enrollment.sport.name,
+                        sport = enrollment.sport,
+                        sportKey = enrollment.sport,
                         levelGroup = enrollment.levelGroup,
                     )
                 },
@@ -237,13 +238,13 @@ class ActivityService(
         )
 
         val enrollments = request.selections.map { sel ->
-            val sport = runCatching { Sport.valueOf(sel.sport) }.getOrElse {
+            if (!sportRepository.existsById(sel.sport)) {
                 throw pt.adcca.error.BadRequestException("Modalidade inválida: ${sel.sport}")
             }
             Enrollment(
                 submission = submission,
                 athlete = athlete,
-                sport = sport,
+                sport = sel.sport,
                 levelGroup = sel.levelGroup,
             )
         }
@@ -299,13 +300,10 @@ class ActivityService(
         // Replace enrollments
         submission.enrollments.clear()
         val newEnrollments = request.selections.map { sel ->
-            val sport = runCatching { Sport.valueOf(sel.sport) }.getOrElse {
-                throw pt.adcca.error.BadRequestException("Modalidade inválida: ${sel.sport}")
-            }
             Enrollment(
                 submission = submission,
                 athlete = athlete,
-                sport = sport,
+                sport = sel.sport,
                 levelGroup = sel.levelGroup,
             )
         }
@@ -399,8 +397,8 @@ class ActivityService(
             selections = submission.enrollments.map { enrollment ->
                 EnrollmentSelectionAdmin(
                     enrollmentId = enrollment.id.toString(),
-                    sport = enrollment.sport.displayName,
-                    sportKey = enrollment.sport.name,
+                    sport = enrollment.sport,
+                    sportKey = enrollment.sport,
                     levelGroup = enrollment.levelGroup,
                 )
             },

@@ -23,7 +23,6 @@ import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -90,7 +89,7 @@ class TeamControllerIT : IntegrationTestBase() {
 
         level = levelRepository.save(
             Level(
-                sport = Sport.FUTSAL,
+                sport = "FUTSAL",
                 name = "IT-Teams-$testCounter",
                 groupKey = "IT_TEAMS",
                 displayOrder = 99,
@@ -99,7 +98,7 @@ class TeamControllerIT : IntegrationTestBase() {
 
         activity = activityRepository.save(
             Activity(
-                sport = Sport.FUTSAL,
+                sport = "FUTSAL",
                 level = level,
                 season = "2026/2027",
                 price = BigDecimal("27.00"),
@@ -146,7 +145,7 @@ class TeamControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.name") { value("Equipa A") }
-            jsonPath("$.sport") { value("Futsal") }
+            jsonPath("$.sport") { value("FUTSAL") }
             jsonPath("$.sportKey") { value("FUTSAL") }
             jsonPath("$.coach.name") { value(coach.name) }
             jsonPath("$.athletes") { isArray() }

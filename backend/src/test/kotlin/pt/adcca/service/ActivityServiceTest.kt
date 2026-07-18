@@ -25,7 +25,6 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.Program
-import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -34,6 +33,7 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.SportRepository
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -51,6 +51,7 @@ class ActivityServiceTest {
     private val parentRepository: ParentRepository = mock()
     private val athleteRepository: AthleteRepository = mock()
     private val teamService: TeamService = mock()
+    private val sportRepository: SportRepository = mock()
 
     private val service = ActivityService(
         activityRepository = activityRepository,
@@ -62,9 +63,10 @@ class ActivityServiceTest {
         parentRepository = parentRepository,
         athleteRepository = athleteRepository,
         teamService = teamService,
+        sportRepository = sportRepository,
     )
 
-    private fun createActivity(id: UUID, code: String, sport: Sport, levelName: String): Activity {
+    private fun createActivity(id: UUID, code: String, sport: String, levelName: String): Activity {
         val level = Level(sport = sport, name = levelName, groupKey = levelName.uppercase(), displayOrder = 1)
         val activity = Activity(
             sport = sport,
@@ -81,8 +83,8 @@ class ActivityServiceTest {
     fun `Should return activities by season`() {
         // Given
         val activities = listOf(
-            createActivity(UUID.randomUUID(), "FUT1", Sport.FUTSAL, "Petizes"),
-            createActivity(UUID.randomUUID(), "VOL1", Sport.VOLEIBOL, "Minis A"),
+            createActivity(UUID.randomUUID(), "FUT1", "FUTSAL", "Petizes"),
+            createActivity(UUID.randomUUID(), "VOL1", "VOLEIBOL", "Minis A"),
         )
         whenever(activityRepository.findBySeason("2026/2027")).thenReturn(activities)
 
@@ -109,14 +111,14 @@ class ActivityServiceTest {
     fun `Should return activity by ID`() {
         // Given
         val id = UUID.randomUUID()
-        val activity = createActivity(id, "FUT1", Sport.FUTSAL, "Petizes")
+        val activity = createActivity(id, "FUT1", "FUTSAL", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
 
         // When
         val result = service.getActivityById(id)
 
         // Then
-        assertEquals(Sport.FUTSAL, result.sport)
+        assertEquals("FUTSAL", result.sport)
     }
 
     @Test
@@ -208,7 +210,7 @@ class ActivityServiceTest {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = Sport.FUTSAL,
+            sport = "FUTSAL",
             levelGroup = "PETIZES",
         )
         enrollment.id = UUID.randomUUID()
@@ -227,6 +229,7 @@ class ActivityServiceTest {
         val athlete = createAthlete(parent)
         val submission = createSubmission(athlete, parent)
 
+        whenever(sportRepository.existsById(any<String>())).thenReturn(true)
         whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
@@ -245,7 +248,7 @@ class ActivityServiceTest {
         assertEquals("ana@example.com", result.parentEmail)
         assertEquals("2026/2027", result.season)
         assertEquals(1, result.selections.size)
-        assertEquals("Futsal", result.selections[0].sport)
+        assertEquals("FUTSAL", result.selections[0].sport)
     }
 
     @Test
@@ -264,7 +267,7 @@ class ActivityServiceTest {
         val secondEnrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = Sport.XADREZ,
+            sport = "XADREZ",
             levelGroup = "INICIACAO",
         )
         secondEnrollment.id = UUID.randomUUID()
@@ -272,6 +275,7 @@ class ActivityServiceTest {
         secondEnrollment.updatedAt = Instant.now()
         submission.enrollments.add(secondEnrollment)
 
+        whenever(sportRepository.existsById(any<String>())).thenReturn(true)
         whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
@@ -295,6 +299,7 @@ class ActivityServiceTest {
         val athlete = createAthlete(existingParent)
         val submission = createSubmission(athlete, existingParent)
 
+        whenever(sportRepository.existsById(any<String>())).thenReturn(true)
         whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(existingParent))
         whenever(parentRepository.save(any<Parent>())).thenReturn(existingParent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
@@ -322,6 +327,7 @@ class ActivityServiceTest {
         val parent = createParent()
         val athlete = createAthlete(parent)
 
+        whenever(sportRepository.existsById("INVALID_SPORT")).thenReturn(false)
         whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)

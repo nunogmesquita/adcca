@@ -36,9 +36,9 @@ class AthleteService(
             val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
             val allEnrollments = submissions.flatMap { it.enrollments }
             val activeEnrollments = allEnrollments.filter { it.status.name == "ACTIVE" }
-            val activeSports = activeEnrollments.map { it.sport.displayName }.distinct()
+            val activeSports = activeEnrollments.map { it.sport }.distinct()
             val futsalLevel = activeEnrollments
-                .firstOrNull { it.sport.name == "FUTSAL" }
+                .firstOrNull { it.sport == "FUTSAL" }
                 ?.levelGroup
 
             val siblingCount = (athletesByParent[athlete.parent.id]?.size ?: 1) - 1
@@ -134,8 +134,8 @@ class AthleteService(
                 selections = submission.enrollments.map { enrollment ->
                     AthleteEnrollmentSelection(
                         enrollmentId = enrollment.id.toString(),
-                        sport = enrollment.sport.displayName,
-                        sportKey = enrollment.sport.name,
+                        sport = enrollment.sport,
+                        sportKey = enrollment.sport,
                         levelGroup = enrollment.levelGroup,
                         status = enrollment.status.name,
                     )

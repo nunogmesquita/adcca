@@ -13,7 +13,6 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.Sport
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
@@ -37,10 +36,7 @@ class EnrollmentService(
 
         // Validate selections
         val selections = request.selections.map { sel ->
-            val sport = runCatching { Sport.valueOf(sel.sport) }.getOrElse {
-                throw BadRequestException("Modalidade inválida: ${sel.sport}")
-            }
-            sport to sel.levelGroup
+            sel.sport to sel.levelGroup
         }
 
         // Find or create parent

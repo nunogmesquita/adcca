@@ -21,7 +21,6 @@ import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -72,13 +71,13 @@ class AdminControllerIT : IntegrationTestBase() {
     fun `Should return activities list for admin`() {
         // Given
         val level = levelRepository.save(Level(
-            sport = Sport.VOLEIBOL,
+            sport = "VOLEIBOL",
             name = "IT Admin Minis",
             groupKey = "MINIS",
             displayOrder = 1,
         ))
         val activity = activityRepository.save(Activity(
-            sport = Sport.VOLEIBOL,
+            sport = "VOLEIBOL",
             level = level,
             season = "2026/2027",
             price = BigDecimal("27.00"),
@@ -90,7 +89,7 @@ class AdminControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.id == '${activity.id}')]") { exists() }
-                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("Voleibol") }
+                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("VOLEIBOL") }
             }
     }
 
@@ -108,13 +107,13 @@ class AdminControllerIT : IntegrationTestBase() {
     fun `Should return single activity by ID`() {
         // Given
         val level = levelRepository.save(Level(
-            sport = Sport.XADREZ,
+            sport = "XADREZ",
             name = "IT Admin Xadrez",
             groupKey = "XADREZ",
             displayOrder = 1,
         ))
         val activity = activityRepository.save(Activity(
-            sport = Sport.XADREZ,
+            sport = "XADREZ",
             level = level,
             season = "2026/2027",
             price = BigDecimal("25.00"),
@@ -125,7 +124,7 @@ class AdminControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/admin/activities/${activity.id}")
             .andExpect {
                 status { isOk() }
-                jsonPath("$.sport") { value("Xadrez") }
+                jsonPath("$.sport") { value("XADREZ") }
                 jsonPath("$.id") { value(activity.id.toString()) }
             }
     }
@@ -178,7 +177,7 @@ class AdminControllerIT : IntegrationTestBase() {
             jsonPath("$.parentName") { value("IT Pai Teste") }
             jsonPath("$.season") { value("2026/2027") }
             jsonPath("$.selections.length()") { value(1) }
-            jsonPath("$.selections[0].sport") { value("Futsal") }
+            jsonPath("$.selections[0].sport") { value("FUTSAL") }
             jsonPath("$.selections[0].levelGroup") { value("PETIZES") }
         }
     }
@@ -346,7 +345,7 @@ class AdminControllerIT : IntegrationTestBase() {
             jsonPath("$.parentName") { value("IT Updated Parent Name") }
             jsonPath("$.hasSibling") { value(true) }
             jsonPath("$.selections.length()") { value(1) }
-            jsonPath("$.selections[0].sport") { value("Voleibol") }
+            jsonPath("$.selections[0].sport") { value("VOLEIBOL") }
         }
     }
 
@@ -552,7 +551,7 @@ class AdminControllerIT : IntegrationTestBase() {
         val enrollment = pt.adcca.model.Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = Sport.FUTSAL,
+            sport = "FUTSAL",
             levelGroup = "INFANTIS",
         )
         submission.enrollments.add(enrollment)
@@ -566,7 +565,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 jsonPath("$.enrollmentHistory[0].season") { value("2026/2027") }
                 jsonPath("$.enrollmentHistory[0].hasSibling") { value(true) }
                 jsonPath("$.enrollmentHistory[0].selections.length()") { value(1) }
-                jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("Futsal") }
+                jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("FUTSAL") }
                 jsonPath("$.enrollmentHistory[0].selections[0].sportKey") { value("FUTSAL") }
                 jsonPath("$.enrollmentHistory[0].selections[0].levelGroup") { value("INFANTIS") }
                 jsonPath("$.enrollmentHistory[0].selections[0].status") { value("ACTIVE") }

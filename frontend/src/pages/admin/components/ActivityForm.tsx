@@ -5,25 +5,16 @@ import {
 	createActivity,
 	createCoach,
 	createLevel,
+	createSport,
 	deleteActivity,
 	fetchCoaches,
 	fetchLevels,
+	fetchSports,
 	type Level,
+	type Sport,
 	updateActivity,
 } from "../../../api/admin";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
-
-const SPORTS = [
-	{ key: "FUTSAL", label: "Futsal" },
-	{ key: "VOLEIBOL", label: "Voleibol" },
-	{ key: "XADREZ", label: "Xadrez" },
-	{ key: "DANCA_CRIATIVA", label: "Dança Criativa" },
-	{ key: "GINASTICA", label: "Ginástica" },
-	{ key: "ADAPT_MEIO_AQUATICO", label: "Adapt. Meio Aquático" },
-	{ key: "PATINAGEM", label: "Patinagem" },
-	{ key: "TENIS", label: "Ténis" },
-	{ key: "KARATE", label: "Karaté" },
-];
 
 const LOCATIONS = [
 	{ key: "PAVILHAO", label: "Pavilhão" },
@@ -111,6 +102,7 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 	const [editing, setEditing] = useState(!isEdit);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
+	const [sports, setSports] = useState<Sport[]>([]);
 	const [levels, setLevels] = useState<Level[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [sport, setSport] = useState(activity?.sportKey || "");
@@ -136,13 +128,30 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 	const [error, setError] = useState<string | null>(null);
 
 	// Create inline states
+	const [showCreateSport, setShowCreateSport] = useState(false);
+	const [newSportLabel, setNewSportLabel] = useState("");
 	const [showCreateLevel, setShowCreateLevel] = useState(false);
 	const [newLevelName, setNewLevelName] = useState("");
-	const [newLevelGroupKey, setNewLevelGroupKey] = useState("");
 	const [showCreateCoach, setShowCreateCoach] = useState(false);
 	const [newCoachName, setNewCoachName] = useState("");
 
 	useEffect(() => {
+		fetchSports()
+			.then(setSports)
+			.catch(() => {
+				// Fallback to hardcoded list if endpoint not available
+				setSports([
+					{ key: "FUTSAL", label: "Futsal" },
+					{ key: "VOLEIBOL", label: "Voleibol" },
+					{ key: "XADREZ", label: "Xadrez" },
+					{ key: "DANCA_CRIATIVA", label: "Dança Criativa" },
+					{ key: "GINASTICA", label: "Ginástica" },
+					{ key: "ADAPT_MEIO_AQUATICO", label: "Adapt. Meio Aquático" },
+					{ key: "PATINAGEM", label: "Patinagem" },
+					{ key: "TENIS", label: "Ténis" },
+					{ key: "KARATE", label: "Karaté" },
+				]);
+			});
 		fetchLevels().then((data) => {
 			setLevels(data);
 			if (activity) {
@@ -165,7 +174,6 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 	}
 
 	function handleBirthYearsChange(value: string) {
-		// Only allow digits, commas, and spaces
 		const cleaned = value.replace(/[^\d, ]/g, "");
 		setBirthYears(cleaned);
 	}
@@ -225,19 +233,32 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 		onDelete?.();
 	}
 
+	async function handleCreateSport() {
+		if (!newSportLabel) return;
+		const key = newSportLabel
+			.toUpperCase()
+			.replace(/\s+/g, "_")
+			.replace(/[^A-Z0-9_]/g, "");
+		const created = await createSport(key, newSportLabel);
+		setSports([...sports, created]);
+		setSport(created.key);
+		setLevelId("");
+		setShowCreateSport(false);
+		setNewSportLabel("");
+	}
+
 	async function handleCreateLevel() {
 		if (!newLevelName || !sport) return;
 		const level = await createLevel({
 			sport,
 			name: newLevelName,
-			groupKey: newLevelGroupKey || newLevelName.toUpperCase().replace(/\s+/g, "_"),
+			groupKey: newLevelName.toUpperCase().replace(/\s+/g, "_"),
 			displayOrder: filteredLevels.length + 1,
 		});
 		setLevels([...levels, level]);
 		setLevelId(level.id);
 		setShowCreateLevel(false);
 		setNewLevelName("");
-		setNewLevelGroupKey("");
 	}
 
 	async function handleCreateCoach() {
@@ -435,24 +456,63 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="sport">
 							Modalidade *
 						</label>
-						<select
-							id="sport"
-							value={sport}
-							onChange={(e) => {
-								setSport(e.target.value);
-								setLevelId("");
-							}}
-							disabled={isEdit}
-							className={isEdit ? disabledFieldClass : editableFieldClass}
-							required
-						>
-							<option value="">Selecionar...</option>
-							{SPORTS.map((s) => (
-								<option key={s.key} value={s.key}>
-									{s.label}
-								</option>
-							))}
-						</select>
+						<div className="flex gap-2">
+							<select
+								id="sport"
+								value={sport}
+								onChange={(e) => {
+									setSport(e.target.value);
+									setLevelId("");
+								}}
+								disabled={isEdit}
+								className={isEdit ? disabledFieldClass : editableFieldClass}
+								required
+							>
+								<option value="">Selecionar...</option>
+								{sports.map((s) => (
+									<option key={s.key} value={s.key}>
+										{s.label}
+									</option>
+								))}
+							</select>
+							{!isEdit && (
+								<button
+									type="button"
+									onClick={() => setShowCreateSport(true)}
+									className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
+									title="Criar modalidade"
+								>
+									+
+								</button>
+							)}
+						</div>
+						{showCreateSport && (
+							<div className="mt-2 rounded border border-border bg-bg-light p-2 space-y-2">
+								<input
+									type="text"
+									value={newSportLabel}
+									onChange={(e) => setNewSportLabel(e.target.value)}
+									placeholder="Nome (ex: Basquetebol)"
+									className="form-input text-xs"
+								/>
+								<div className="flex gap-2">
+									<button
+										type="button"
+										onClick={handleCreateSport}
+										className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
+									>
+										Criar
+									</button>
+									<button
+										type="button"
+										onClick={() => setShowCreateSport(false)}
+										className="text-xs text-text-light cursor-pointer"
+									>
+										Cancelar
+									</button>
+								</div>
+							</div>
+						)}
 					</div>
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="level">
@@ -489,13 +549,6 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 									value={newLevelName}
 									onChange={(e) => setNewLevelName(e.target.value)}
 									placeholder="Nome (ex: Infantis D)"
-									className="form-input text-xs"
-								/>
-								<input
-									type="text"
-									value={newLevelGroupKey}
-									onChange={(e) => setNewLevelGroupKey(e.target.value)}
-									placeholder="Chave grupo (ex: INFANTIS)"
 									className="form-input text-xs"
 								/>
 								<div className="flex gap-2">
@@ -687,7 +740,7 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 					</div>
 				</div>
 
-				{/* Birth years (numbers + comma only) */}
+				{/* Birth years */}
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="birthYears">
 						Anos de nascimento (separados por vírgulas)

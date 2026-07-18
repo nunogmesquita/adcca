@@ -9,7 +9,6 @@ import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
-import pt.adcca.model.enums.Sport
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -29,7 +28,7 @@ class TeamService(
     private val seasonRepository: SeasonRepository,
 ) {
 
-    fun getTeamsBySeasonAndSport(season: String?, sport: Sport): List<Team> {
+    fun getTeamsBySeasonAndSport(season: String?, sport: String): List<Team> {
         val resolvedSeason = season ?: getActiveSeasonName()
         return teamRepository.findBySeasonAndSport(
             season = resolvedSeason,

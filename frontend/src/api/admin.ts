@@ -197,6 +197,26 @@ export interface Level {
 	displayOrder: number;
 }
 
+// --- Sports ---
+
+export interface Sport {
+	key: string;
+	label: string;
+}
+
+export async function fetchSports(): Promise<Sport[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/sports`);
+	return response.json();
+}
+
+export async function createSport(key: string, label: string): Promise<Sport> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/sports`, {
+		method: "POST",
+		body: JSON.stringify({ key, label }),
+	});
+	return response.json();
+}
+
 export async function fetchLevels(): Promise<Level[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/levels`);
 	return response.json();

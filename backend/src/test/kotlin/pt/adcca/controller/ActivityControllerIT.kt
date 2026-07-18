@@ -10,7 +10,6 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Level
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Location
-import pt.adcca.model.enums.Sport
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.SeasonRepository
@@ -41,13 +40,13 @@ class ActivityControllerIT : IntegrationTestBase() {
     fun `Should return activities for default season`() {
         // Given
         val level = levelRepository.save(Level(
-            sport = Sport.FUTSAL,
+            sport = "FUTSAL",
             name = "IT Petizes",
             groupKey = "PETIZES",
             displayOrder = 1,
         ))
         val activity = activityRepository.save(Activity(
-            sport = Sport.FUTSAL,
+            sport = "FUTSAL",
             level = level,
             season = "2026/2027",
             price = BigDecimal("27.00"),
@@ -59,7 +58,7 @@ class ActivityControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.id == '${activity.id}')]") { exists() }
-                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("Futsal") }
+                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("FUTSAL") }
                 jsonPath("$[?(@.id == '${activity.id}')].price") { value(27.0) }
             }
     }
@@ -79,13 +78,13 @@ class ActivityControllerIT : IntegrationTestBase() {
     fun `Should return activity details with schedule`() {
         // Given
         val level = levelRepository.save(Level(
-            sport = Sport.XADREZ,
+            sport = "XADREZ",
             name = "IT Competição",
             groupKey = "COMPETICAO",
             displayOrder = 2,
         ))
         val activity = activityRepository.save(Activity(
-            sport = Sport.XADREZ,
+            sport = "XADREZ",
             level = level,
             season = "2026/2027",
             price = BigDecimal("25.00"),
