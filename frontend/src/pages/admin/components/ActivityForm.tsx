@@ -127,6 +127,12 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 	);
 	const [startDate, setStartDate] = useState(activity?.startDate || "");
 	const [note, setNote] = useState(activity?.note || "");
+	const [insuranceFee, setInsuranceFee] = useState(
+		activity?.insuranceFee != null ? String(activity.insuranceFee) : "",
+	);
+	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState(
+		activity?.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
+	);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -215,6 +221,10 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 			setSelectedSchoolYears(new Set(activity.schoolYears.map((s) => s.key)));
 			setStartDate(activity.startDate || "");
 			setNote(activity.note || "");
+			setInsuranceFee(activity.insuranceFee != null ? String(activity.insuranceFee) : "");
+			setAnnualEnrollmentFee(
+				activity.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
+			);
 		}
 		setEditing(false);
 		setError(null);
@@ -296,6 +306,10 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 					schoolYears: [...selectedSchoolYears],
 					startDate: startDate || undefined,
 					note: note || undefined,
+					insuranceFee: insuranceFee ? Number.parseFloat(insuranceFee) : undefined,
+					annualEnrollmentFee: annualEnrollmentFee
+						? Number.parseFloat(annualEnrollmentFee)
+						: undefined,
 				});
 			} else {
 				await createActivity({
@@ -311,6 +325,10 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 					schoolYears: [...selectedSchoolYears],
 					startDate: startDate || undefined,
 					note: note || undefined,
+					insuranceFee: insuranceFee ? Number.parseFloat(insuranceFee) : undefined,
+					annualEnrollmentFee: annualEnrollmentFee
+						? Number.parseFloat(annualEnrollmentFee)
+						: undefined,
 				});
 			}
 			onSave();
@@ -413,6 +431,16 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 								}
 							/>
 							<ReadField label="Nota" value={activity.note ?? ""} />
+							<ReadField
+								label="Seguro"
+								value={activity.insuranceFee != null ? `${activity.insuranceFee} EUR` : ""}
+							/>
+							<ReadField
+								label="Inscrição Anual"
+								value={
+									activity.annualEnrollmentFee != null ? `${activity.annualEnrollmentFee} EUR` : ""
+								}
+							/>
 						</div>
 					</ReadSection>
 					<ReadSection title="Horário">
@@ -804,6 +832,43 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 							value={note}
 							onChange={(e) => setNote(e.target.value)}
 							placeholder="Nota adicional..."
+							className={editableFieldClass}
+						/>
+					</div>
+				</div>
+
+				{/* Insurance + Annual Enrollment Fee */}
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<div>
+						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="insuranceFee">
+							Seguro (EUR)
+						</label>
+						<input
+							id="insuranceFee"
+							type="number"
+							step="0.01"
+							min="0"
+							value={insuranceFee}
+							onChange={(e) => setInsuranceFee(e.target.value)}
+							placeholder="Ex: 25.00"
+							className={editableFieldClass}
+						/>
+					</div>
+					<div>
+						<label
+							className="mb-1 block text-sm font-medium text-gray-800"
+							htmlFor="annualEnrollmentFee"
+						>
+							Inscrição Anual (EUR)
+						</label>
+						<input
+							id="annualEnrollmentFee"
+							type="number"
+							step="0.01"
+							min="0"
+							value={annualEnrollmentFee}
+							onChange={(e) => setAnnualEnrollmentFee(e.target.value)}
+							placeholder="Ex: 40.00"
 							className={editableFieldClass}
 						/>
 					</div>

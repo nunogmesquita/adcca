@@ -154,6 +154,8 @@ export interface AdminActivity {
 	schoolYears: { key: string; displayName: string }[];
 	startDate: string | null;
 	note: string | null;
+	insuranceFee: number | null;
+	annualEnrollmentFee: number | null;
 }
 
 export async function fetchAdminActivities(season?: string): Promise<AdminActivity[]> {
@@ -177,6 +179,8 @@ export interface CreateActivityRequest {
 	schoolYears: string[];
 	startDate?: string;
 	note?: string;
+	insuranceFee?: number;
+	annualEnrollmentFee?: number;
 }
 
 export async function createActivity(request: CreateActivityRequest): Promise<AdminActivity> {
@@ -554,5 +558,93 @@ export async function createAthlete(request: UpdateAthleteRequest): Promise<Athl
 		method: "POST",
 		body: JSON.stringify(request),
 	});
+	return response.json();
+}
+
+// --- Parents (Encarregados de Educação) ---
+
+export interface ParentListItem {
+	id: string;
+	name: string;
+	email: string;
+	phone: string | null;
+	nif: string | null;
+	relation: string;
+	whatsAppConsent: boolean;
+	athleteCount: number;
+	athleteNames: string[];
+}
+
+export interface ParentDetail {
+	id: string;
+	name: string;
+	email: string;
+	phone: string | null;
+	nif: string | null;
+	cc: string | null;
+	relation: string;
+	whatsAppConsent: boolean;
+	athletes: ParentAthlete[];
+	createdAt: string;
+}
+
+export interface ParentAthlete {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	activeSports: string[];
+}
+
+export async function fetchParents(): Promise<ParentListItem[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents`);
+	return response.json();
+}
+
+export async function fetchParentById(id: string): Promise<ParentDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}`);
+	return response.json();
+}
+
+// --- Athlete Payments ---
+
+export interface AthletePaymentOverview {
+	athleteId: string;
+	athleteName: string;
+	enrollments: EnrollmentPayment[];
+}
+
+export interface EnrollmentPayment {
+	enrollmentId: string;
+	sport: string;
+	levelGroup: string;
+	activityId: string | null;
+	feeBreakdown: FeeBreakdown;
+	payments: MonthlyPayment[];
+}
+
+export interface FeeBreakdown {
+	basePrice: number;
+	discounts: DiscountLine[];
+	totalMonthlyFee: number;
+}
+
+export interface DiscountLine {
+	label: string;
+	percentage: number;
+	amount: number;
+}
+
+export interface MonthlyPayment {
+	paymentId: string | null;
+	referenceMonth: string;
+	amount: number;
+	status: string;
+	paidAt: string | null;
+}
+
+export async function fetchAthletePayments(athleteId: string): Promise<AthletePaymentOverview> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/payments`);
 	return response.json();
 }

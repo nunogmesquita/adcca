@@ -14,6 +14,7 @@ import {
 import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "../../api/teams";
 import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
 import { formatSchoolYear } from "../../utils/schoolYear";
+import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 
 const SCHOOL_YEAR_OPTIONS = [
 	{ value: "VERDINHOS", label: "Verdinhos" },
@@ -881,6 +882,12 @@ export function AthleteDetailPage() {
 					</button>
 				</div>
 			</Section>
+
+			{/* Payments */}
+			<Section title="Pagamentos">
+				<AthletePaymentsSection athleteId={id!} />
+			</Section>
+
 			{showDeleteDialog && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
 					<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
