@@ -865,6 +865,28 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ParentListResponse"
+    post:
+      summary: Create a parent
+      tags: [Admin - Parents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateParentRequest"
+      responses:
+        "201":
+          description: Parent created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParentDetailResponse"
+        "400":
+          description: Validation error or duplicate email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
 
   /api/v1/admin/parents/{id}:
     get:
@@ -884,6 +906,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ParentDetailResponse"
+        "404":
+          description: Parent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    put:
+      summary: Update a parent
+      tags: [Admin - Parents]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateParentRequest"
+      responses:
+        "200":
+          description: Parent updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParentDetailResponse"
+        "400":
+          description: Validation error or duplicate email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
         "404":
           description: Parent not found
           content:
@@ -1254,6 +1311,64 @@ components:
           type: string
 
     # ─── Requests ────────────────────────────────────────────────────────
+
+    CreateParentRequest:
+      type: object
+      required: [name, email, relation]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^9\\d{8}$"
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^[1-9]\\d{8}$"
+        cc:
+          type: [string, "null"]
+          maxLength: 13
+          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+          default: false
+
+    UpdateParentRequest:
+      type: object
+      required: [name, email, relation]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^9\\d{8}$"
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^[1-9]\\d{8}$"
+        cc:
+          type: [string, "null"]
+          maxLength: 13
+          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+          default: false
 
     CreateActivityRequest:
       type: object

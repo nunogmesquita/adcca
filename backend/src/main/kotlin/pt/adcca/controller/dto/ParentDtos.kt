@@ -1,5 +1,10 @@
 package pt.adcca.controller.dto
 
+import jakarta.validation.constraints.Email
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Size
+
 data class ParentListResponse(
     val id: String,
     val name: String,
@@ -32,4 +37,68 @@ data class ParentAthleteResponse(
     val gender: String,
     val schoolYear: String?,
     val activeSports: List<String>,
+)
+
+data class CreateParentRequest(
+    @field:NotBlank(message = "Nome é obrigatório")
+    @field:Size(max = 255)
+    val name: String,
+
+    @field:NotBlank(message = "Email é obrigatório")
+    @field:Email(message = "Email inválido")
+    @field:Size(max = 255)
+    val email: String,
+
+    @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^9\\d{8}$", message = "Contacto inválido")
+    val phone: String? = null,
+
+    @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = "NIF inválido")
+    val nif: String? = null,
+
+    @field:Size(max = 13)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
+    val cc: String? = null,
+
+    @field:NotBlank(message = "Grau de parentesco é obrigatório")
+    @field:Pattern(
+        regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
+        message = "Grau de parentesco inválido",
+    )
+    val relation: String,
+
+    val whatsAppConsent: Boolean = false,
+)
+
+data class UpdateParentRequest(
+    @field:NotBlank(message = "Nome é obrigatório")
+    @field:Size(max = 255)
+    val name: String,
+
+    @field:NotBlank(message = "Email é obrigatório")
+    @field:Email(message = "Email inválido")
+    @field:Size(max = 255)
+    val email: String,
+
+    @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^9\\d{8}$", message = "Contacto inválido")
+    val phone: String? = null,
+
+    @field:Size(max = 9)
+    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = "NIF inválido")
+    val nif: String? = null,
+
+    @field:Size(max = 13)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
+    val cc: String? = null,
+
+    @field:NotBlank(message = "Grau de parentesco é obrigatório")
+    @field:Pattern(
+        regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
+        message = "Grau de parentesco inválido",
+    )
+    val relation: String,
+
+    val whatsAppConsent: Boolean = false,
 )

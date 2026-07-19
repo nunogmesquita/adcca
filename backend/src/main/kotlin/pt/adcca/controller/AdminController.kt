@@ -20,6 +20,7 @@ import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.CreateLevelRequest
+import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.CreateSeasonRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
@@ -33,6 +34,7 @@ import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.controller.dto.UpdateSettingsRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.ScheduleSlot
@@ -379,6 +381,20 @@ class AdminController(
     @GetMapping("/parents/{id}")
     fun getParent(@PathVariable id: UUID): ParentDetailResponse {
         return parentService.getParentById(id)
+    }
+
+    @PostMapping("/parents")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createParent(@Valid @RequestBody request: CreateParentRequest): ParentDetailResponse {
+        return parentService.createParent(request)
+    }
+
+    @PutMapping("/parents/{id}")
+    fun updateParent(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateParentRequest,
+    ): ParentDetailResponse {
+        return parentService.updateParent(id, request)
     }
 
     // --- Athlete Payments ---

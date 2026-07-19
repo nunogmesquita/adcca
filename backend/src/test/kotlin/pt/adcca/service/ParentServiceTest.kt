@@ -3,8 +3,12 @@ package pt.adcca.service
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.CreateParentRequest
+import pt.adcca.controller.dto.UpdateParentRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
@@ -200,5 +204,154 @@ class ParentServiceTest {
         // Then
         assertEquals("Maria Silva", result.name)
         assertEquals(0, result.athletes.size)
+    }
+
+    @Test
+    fun `Should create parent successfully`() {
+        // Given
+        val request = CreateParentRequest(
+            name = "Ana Costa",
+            email = "ana@example.com",
+            phone = "912345678",
+            nif = "123456789",
+            cc = null,
+            relation = "MAE",
+            whatsAppConsent = true,
+        )
+
+        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Parent).also {
+                it.id = UUID.randomUUID()
+                it.createdAt = Instant.now()
+                it.updatedAt = Instant.now()
+            }
+        }
+        whenever(athleteRepository.findByParentId(any())).thenReturn(emptyList())
+
+        // When
+        val result = service.createParent(request)
+
+        // Then
+        assertEquals("Ana Costa", result.name)
+        assertEquals("ana@example.com", result.email)
+        assertEquals("912345678", result.phone)
+        assertEquals("123456789", result.nif)
+        assertEquals("MAE", result.relation)
+        assertEquals(true, result.whatsAppConsent)
+    }
+
+    @Test
+    fun `Should throw BadRequestException when creating parent with duplicate email`() {
+        // Given
+        val existingParent = createParent("Existing Parent", "ana@example.com")
+        val request = CreateParentRequest(
+            name = "Ana Costa",
+            email = "ana@example.com",
+            relation = "MAE",
+        )
+
+        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(existingParent))
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            service.createParent(request)
+        }
+    }
+
+    @Test
+    fun `Should update parent successfully`() {
+        // Given
+        val parent = createParent("Maria Silva", "maria@example.com")
+        val parentId = parent.id!!
+        val request = UpdateParentRequest(
+            name = "Maria Costa",
+            email = "maria.costa@example.com",
+            phone = "919876543",
+            nif = "987654321",
+            cc = null,
+            relation = "MAE",
+            whatsAppConsent = false,
+        )
+
+        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findByEmail("maria.costa@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
+            invocation.arguments[0] as Parent
+        }
+        whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
+
+        // When
+        val result = service.updateParent(parentId, request)
+
+        // Then
+        assertEquals("Maria Costa", result.name)
+        assertEquals("maria.costa@example.com", result.email)
+        assertEquals("919876543", result.phone)
+        assertEquals("987654321", result.nif)
+        assertEquals("MAE", result.relation)
+        assertEquals(false, result.whatsAppConsent)
+    }
+
+    @Test
+    fun `Should throw BadRequestException when updating parent email to existing one`() {
+        // Given
+        val parent = createParent("Maria Silva", "maria@example.com")
+        val otherParent = createParent("Ana Costa", "ana@example.com")
+        val parentId = parent.id!!
+        val request = UpdateParentRequest(
+            name = "Maria Silva",
+            email = "ana@example.com",
+            relation = "MAE",
+        )
+
+        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(otherParent))
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            service.updateParent(parentId, request)
+        }
+    }
+
+    @Test
+    fun `Should allow updating parent without changing email`() {
+        // Given
+        val parent = createParent("Maria Silva", "maria@example.com")
+        val parentId = parent.id!!
+        val request = UpdateParentRequest(
+            name = "Maria Silva Updated",
+            email = "maria@example.com",
+            relation = "MAE",
+        )
+
+        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
+
+        // When
+        val result = service.updateParent(parentId, request)
+
+        // Then
+        assertEquals("Maria Silva Updated", result.name)
+        assertEquals("maria@example.com", result.email)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when updating non-existent parent`() {
+        // Given
+        val unknownId = UUID.randomUUID()
+        val request = UpdateParentRequest(
+            name = "Test",
+            email = "test@example.com",
+            relation = "PAI",
+        )
+
+        whenever(parentRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.updateParent(unknownId, request)
+        }
     }
 }
