@@ -607,6 +607,37 @@ export async function fetchParentById(id: string): Promise<ParentDetail> {
 	return response.json();
 }
 
+export interface CreateParentRequest {
+	name: string;
+	email: string;
+	phone?: string;
+	nif?: string;
+	cc?: string;
+	relation: string;
+	whatsAppConsent: boolean;
+}
+
+export type UpdateParentRequest = CreateParentRequest;
+
+export async function createParent(request: CreateParentRequest): Promise<ParentDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function updateParent(
+	id: string,
+	request: UpdateParentRequest,
+): Promise<ParentDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
 // --- Athlete Payments ---
 
 export interface AthletePaymentOverview {
