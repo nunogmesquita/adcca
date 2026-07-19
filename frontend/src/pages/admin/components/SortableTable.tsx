@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import type { AdminActivity } from "../../../api/admin";
+import { SPORTS } from "../../../data/constants";
 import { type ColumnDef, DataTable } from "./DataTable";
 import type { ExportColumn } from "./ExportDialog";
+
+const sportLabel = (key: string) => SPORTS.find((s) => s.key === key)?.label ?? key;
 
 type SortField = "sport" | "level" | "coach" | "price" | "programKey" | "location" | "schedule";
 type SortDir = "asc" | "desc";
@@ -140,7 +143,7 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 						<option value="">Todas</option>
 						{availableSports.map((s) => (
 							<option key={s} value={s}>
-								{s}
+								{sportLabel(s)}
 							</option>
 						))}
 					</select>
@@ -274,7 +277,7 @@ function getSortValue(a: AdminActivity, field: SortField): string {
 function renderCell(a: AdminActivity, field: SortField) {
 	switch (field) {
 		case "sport":
-			return <span className="font-medium text-gray-800">{a.sport}</span>;
+			return <span className="font-medium text-gray-800">{sportLabel(a.sport)}</span>;
 		case "level":
 			return a.level;
 		case "coach":

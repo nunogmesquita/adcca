@@ -38,7 +38,7 @@ export const SPORTS = [
 	{ key: "XADREZ", label: "Xadrez" },
 	{ key: "DANCA_CRIATIVA", label: "Dança Criativa" },
 	{ key: "GINASTICA", label: "Ginástica" },
-	{ key: "ADAPT_MEIO_AQUATICO", label: "Adapt. Meio Aquático" },
+	{ key: "ADAPT_MEIO_AQUATICO", label: "Adaptação ao Meio Aquático" },
 	{ key: "PATINAGEM", label: "Patinagem" },
 	{ key: "TENIS", label: "Ténis" },
 	{ key: "KARATE", label: "Karaté" },

@@ -14,7 +14,10 @@ import {
 	type Sport,
 	updateActivity,
 } from "../../../api/admin";
+import { SPORTS } from "../../../data/constants";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+
+const sportLabel = (key: string) => SPORTS.find((s) => s.key === key)?.label ?? key;
 
 const LOCATIONS = [
 	{ key: "PAVILHAO", label: "Pavilhão" },
@@ -373,7 +376,7 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 			{isEdit && activity && (
 				<div className="mb-8">
 					<h1 className="text-2xl font-semibold text-gray-800">
-						{activity.sport} — {activity.level}
+						{sportLabel(activity.sportKey)} — {activity.level}
 					</h1>
 					<p className="text-sm text-text-light mt-1">Época: {season}</p>
 				</div>
@@ -397,7 +400,7 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 				<div className="space-y-8">
 					<ReadSection title="Atividade">
 						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-							<ReadField label="Modalidade" value={activity.sport} />
+							<ReadField label="Modalidade" value={sportLabel(activity.sportKey)} />
 							<ReadField label="Escalão" value={activity.level} />
 							<ReadField label="Preço" value={`${activity.price} EUR`} />
 							<ReadField label="Local" value={activity.location} />
