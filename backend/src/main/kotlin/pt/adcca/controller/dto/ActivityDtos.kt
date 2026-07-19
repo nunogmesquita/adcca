@@ -39,6 +39,12 @@ data class CreateActivityRequest(
 
     @field:Size(max = 500)
     val note: String? = null,
+
+    @field:Positive(message = "Valor do seguro deve ser positivo")
+    val insuranceFee: BigDecimal? = null,
+
+    @field:Positive(message = "Valor da inscrição anual deve ser positivo")
+    val annualEnrollmentFee: BigDecimal? = null,
 )
 
 data class UpdateActivityRequest(
@@ -66,6 +72,12 @@ data class UpdateActivityRequest(
 
     @field:Size(max = 500)
     val note: String? = null,
+
+    @field:Positive(message = "Valor do seguro deve ser positivo")
+    val insuranceFee: BigDecimal? = null,
+
+    @field:Positive(message = "Valor da inscrição anual deve ser positivo")
+    val annualEnrollmentFee: BigDecimal? = null,
 )
 
 data class ScheduleSlotRequest(

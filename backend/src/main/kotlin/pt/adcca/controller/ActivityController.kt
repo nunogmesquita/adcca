@@ -83,6 +83,8 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
                     )
                 },
                 note = group.mapNotNull { it.note }.firstOrNull(),
+                insuranceFee = first.insuranceFee?.toDouble(),
+                annualEnrollmentFee = first.annualEnrollmentFee?.toDouble(),
             )
         }
 }
@@ -124,6 +126,8 @@ data class ActivityResponse(
     val schoolYears: List<SchoolYearResponse>,
     val startDate: String?,
     val note: String?,
+    val insuranceFee: Double?,
+    val annualEnrollmentFee: Double?,
 )
 
 data class ScheduleSlotResponse(
@@ -158,6 +162,8 @@ private fun Activity.toResponse() = ActivityResponse(
     }.map { SchoolYearResponse(key = it.name, displayName = it.displayName) },
     startDate = startDate?.toString(),
     note = note,
+    insuranceFee = insuranceFee?.toDouble(),
+    annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
 )
 
 private fun ScheduleSlot.toResponse() = ScheduleSlotResponse(

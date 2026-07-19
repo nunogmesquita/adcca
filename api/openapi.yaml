@@ -930,6 +930,14 @@ components:
           format: date
         note:
           type: [string, "null"]
+        insuranceFee:
+          type: [number, "null"]
+          format: double
+          description: Insurance fee per athlete (optional)
+        annualEnrollmentFee:
+          type: [number, "null"]
+          format: double
+          description: Annual enrollment fee per athlete (optional)
 
     ScheduleSlotResponse:
       type: object
@@ -989,6 +997,14 @@ components:
             $ref: "#/components/schemas/ScheduleOptionResponse"
         note:
           type: [string, "null"]
+        insuranceFee:
+          type: [number, "null"]
+          format: double
+          description: Insurance fee per athlete (optional)
+        annualEnrollmentFee:
+          type: [number, "null"]
+          format: double
+          description: Annual enrollment fee per athlete (optional)
 
     SchoolYearPublicResponse:
       type: object
@@ -1210,6 +1226,16 @@ components:
         note:
           type: [string, "null"]
           maxLength: 500
+        insuranceFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+          description: Insurance fee per athlete (optional)
+        annualEnrollmentFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+          description: Annual enrollment fee per athlete (optional)
 
     UpdateActivityRequest:
       type: object
@@ -1247,6 +1273,16 @@ components:
         note:
           type: [string, "null"]
           maxLength: 500
+        insuranceFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+          description: Insurance fee per athlete (optional)
+        annualEnrollmentFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+          description: Annual enrollment fee per athlete (optional)
 
     ScheduleSlotRequest:
       type: object

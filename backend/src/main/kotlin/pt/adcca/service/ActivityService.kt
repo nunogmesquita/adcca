@@ -75,6 +75,8 @@ class ActivityService(
         schoolYears: List<String>,
         startDate: LocalDate?,
         note: String?,
+        insuranceFee: BigDecimal?,
+        annualEnrollmentFee: BigDecimal?,
     ): Activity {
         val level = levelRepository.findById(levelId)
             .orElseThrow { NotFoundException("Escalão não encontrado: $levelId") }
@@ -92,6 +94,8 @@ class ActivityService(
             schoolYears = schoolYears,
             startDate = startDate,
             note = note,
+            insuranceFee = insuranceFee,
+            annualEnrollmentFee = annualEnrollmentFee,
         )
         return activityRepository.save(activity)
     }
@@ -109,6 +113,8 @@ class ActivityService(
         schoolYears: List<String>,
         startDate: LocalDate?,
         note: String?,
+        insuranceFee: BigDecimal?,
+        annualEnrollmentFee: BigDecimal?,
     ): Activity {
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException("Atividade não encontrada: $id")
@@ -125,6 +131,8 @@ class ActivityService(
         activity.schoolYears = schoolYears
         activity.startDate = startDate
         activity.note = note
+        activity.insuranceFee = insuranceFee
+        activity.annualEnrollmentFee = annualEnrollmentFee
 
         return activityRepository.save(activity)
     }

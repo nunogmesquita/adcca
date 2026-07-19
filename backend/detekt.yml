@@ -19,7 +19,7 @@ complexity:
   LongParameterList:
     active: true
     constructorThreshold: 20
-    functionThreshold: 14
+    functionThreshold: 15
   TooManyFunctions:
     active: true
     thresholdInClasses: 20

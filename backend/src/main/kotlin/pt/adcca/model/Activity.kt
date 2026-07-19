@@ -71,6 +71,14 @@ class Activity(
     @Column
     var note: String? = null,
 
+    /** Insurance fee per athlete for this activity (optional) */
+    @Column(name = "insurance_fee", precision = 10, scale = 2)
+    var insuranceFee: BigDecimal? = null,
+
+    /** Annual enrollment fee per athlete for this activity (optional) */
+    @Column(name = "annual_enrollment_fee", precision = 10, scale = 2)
+    var annualEnrollmentFee: BigDecimal? = null,
+
     @OneToMany(mappedBy = "activity")
     var enrollments: MutableList<Enrollment> = mutableListOf(),
 

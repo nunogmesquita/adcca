@@ -63,6 +63,8 @@ class SeasonService(
                         schoolYears = source.schoolYears.toList(),
                         startDate = null,
                         note = source.note,
+                        insuranceFee = source.insuranceFee,
+                        annualEnrollmentFee = source.annualEnrollmentFee,
                     ),
                 )
             }

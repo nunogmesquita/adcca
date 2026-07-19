@@ -122,6 +122,117 @@ class ActivityServiceTest {
     }
 
     @Test
+    fun `Should create activity with insurance and annual enrollment fees`() {
+        // Given
+        val levelId = UUID.randomUUID()
+        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "PETIZES", displayOrder = 1)
+        level.id = levelId
+
+        whenever(levelRepository.findById(levelId)).thenReturn(Optional.of(level))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
+        }
+
+        // When
+        val result = service.createActivity(
+            season = "2026/2027",
+            sport = "FUTSAL",
+            levelId = levelId,
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("30.00"),
+            location = Location.PAVILHAO,
+            program = Program.REGULAR,
+            birthYears = listOf(2017, 2018),
+            schoolYears = listOf("ANO_4"),
+            startDate = null,
+            note = null,
+            insuranceFee = BigDecimal("25.00"),
+            annualEnrollmentFee = BigDecimal("40.00"),
+        )
+
+        // Then
+        assertEquals(BigDecimal("25.00"), result.insuranceFee)
+        assertEquals(BigDecimal("40.00"), result.annualEnrollmentFee)
+    }
+
+    @Test
+    fun `Should create activity without insurance and annual enrollment fees`() {
+        // Given
+        val levelId = UUID.randomUUID()
+        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "PETIZES", displayOrder = 1)
+        level.id = levelId
+
+        whenever(levelRepository.findById(levelId)).thenReturn(Optional.of(level))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
+        }
+
+        // When
+        val result = service.createActivity(
+            season = "2026/2027",
+            sport = "FUTSAL",
+            levelId = levelId,
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("30.00"),
+            location = Location.PAVILHAO,
+            program = Program.REGULAR,
+            birthYears = listOf(2017, 2018),
+            schoolYears = listOf("ANO_4"),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        // Then
+        assertEquals(null, result.insuranceFee)
+        assertEquals(null, result.annualEnrollmentFee)
+    }
+
+    @Test
+    fun `Should update activity with insurance and annual enrollment fees`() {
+        // Given
+        val id = UUID.randomUUID()
+        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "PETIZES", displayOrder = 1)
+        level.id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "FUTSAL",
+            level = level,
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = Location.PAVILHAO,
+        )
+        activity.id = id
+
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(levelRepository.findById(level.id!!)).thenReturn(Optional.of(level))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = service.updateActivity(
+            id = id,
+            levelId = level.id!!,
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("30.00"),
+            location = Location.PAVILHAO,
+            program = Program.REGULAR,
+            birthYears = listOf(2017),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = BigDecimal("15.50"),
+            annualEnrollmentFee = BigDecimal("35.00"),
+        )
+
+        // Then
+        assertEquals(BigDecimal("15.50"), result.insuranceFee)
+        assertEquals(BigDecimal("35.00"), result.annualEnrollmentFee)
+    }
+
+    @Test
     fun `Should throw NotFoundException for unknown activity ID`() {
         // Given
         val id = UUID.randomUUID()

@@ -17,6 +17,8 @@ data class ActivityGroupResponse(
     val schoolYears: List<SchoolYearPublicResponse>,
     val scheduleOptions: List<ScheduleOptionResponse>,
     val note: String?,
+    val insuranceFee: Double?,
+    val annualEnrollmentFee: Double?,
 )
 
 data class SchoolYearPublicResponse(

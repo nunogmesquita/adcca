@@ -163,6 +163,8 @@ class AdminController(
             schoolYears = request.schoolYears,
             startDate = request.startDate,
             note = request.note?.trim()?.ifBlank { null },
+            insuranceFee = request.insuranceFee,
+            annualEnrollmentFee = request.annualEnrollmentFee,
         )
         return activity.toAdminResponse()
     }
@@ -190,6 +192,8 @@ class AdminController(
             schoolYears = request.schoolYears,
             startDate = request.startDate,
             note = request.note?.trim()?.ifBlank { null },
+            insuranceFee = request.insuranceFee,
+            annualEnrollmentFee = request.annualEnrollmentFee,
         )
         return activity.toAdminResponse()
     }
@@ -454,6 +458,8 @@ private fun Activity.toAdminResponse() = ActivityResponse(
     }.map { SchoolYearResponse(key = it.name, displayName = it.displayName) },
     startDate = startDate?.toString(),
     note = note,
+    insuranceFee = insuranceFee?.toDouble(),
+    annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
 )
 
 private fun pt.adcca.model.Coach.toResponse() = CoachResponse(
