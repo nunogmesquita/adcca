@@ -25,16 +25,19 @@ import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.LevelResponse
 import pt.adcca.controller.dto.SeasonResponse
+import pt.adcca.controller.dto.SettingsResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.controller.dto.UpdateSettingsRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Weekday
+import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.SportRepository
@@ -56,7 +59,33 @@ class AdminController(
     private val levelRepository: LevelRepository,
     private val coachRepository: CoachRepository,
     private val sportRepository: SportRepository,
+    private val settingsRepository: AssociationSettingsRepository,
 ) {
+
+    // --- Settings ---
+
+    @GetMapping("/settings")
+    fun getSettings(): SettingsResponse {
+        val s = settingsRepository.findById(
+            1L,
+        ).orElseGet { settingsRepository.save(pt.adcca.model.AssociationSettings()) }
+        return s.toResponse()
+    }
+
+    @PutMapping("/settings")
+    fun updateSettings(@Valid @RequestBody request: UpdateSettingsRequest): SettingsResponse {
+        val s = settingsRepository.findById(
+            1L,
+        ).orElseGet { settingsRepository.save(pt.adcca.model.AssociationSettings()) }
+        s.siblingDiscount = request.siblingDiscount
+        s.multiActivityDiscount = request.multiActivityDiscount
+        s.coachChildDiscount = request.coachChildDiscount
+        s.siblingMultiActivityCumulative = request.siblingMultiActivityCumulative
+        s.siblingCoachChildCumulative = request.siblingCoachChildCumulative
+        s.multiActivityCoachChildCumulative = request.multiActivityCoachChildCumulative
+        s.paymentDayOfMonth = request.paymentDayOfMonth
+        return settingsRepository.save(s).toResponse()
+    }
 
     // --- Seasons ---
 
@@ -371,6 +400,16 @@ class AdminController(
         return mapOf("status" to "assigned")
     }
 }
+
+private fun pt.adcca.model.AssociationSettings.toResponse() = SettingsResponse(
+    siblingDiscount = siblingDiscount,
+    multiActivityDiscount = multiActivityDiscount,
+    coachChildDiscount = coachChildDiscount,
+    siblingMultiActivityCumulative = siblingMultiActivityCumulative,
+    siblingCoachChildCumulative = siblingCoachChildCumulative,
+    multiActivityCoachChildCumulative = multiActivityCoachChildCumulative,
+    paymentDayOfMonth = paymentDayOfMonth,
+)
 
 private fun Activity.toAdminResponse() = ActivityResponse(
     id = id.toString(),

@@ -52,6 +52,12 @@ export function AdminLayout() {
 				<div className={`border-t border-border p-4 ${collapsed ? "hidden" : ""}`}>
 					<p className="text-xs text-text-light truncate">{user?.email}</p>
 					<Link
+						to="/admin/configuracoes"
+						className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
+					>
+						Configurações
+					</Link>
+					<Link
 						to="/admin/perfil"
 						className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
 					>

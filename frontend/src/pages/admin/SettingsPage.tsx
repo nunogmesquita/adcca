@@ -1,0 +1,399 @@
+import { useEffect, useState } from "react";
+import {
+	type AssociationSettings,
+	type CreateSeasonRequest,
+	createSeason,
+	fetchAdminActivities,
+	fetchSeasons,
+	fetchSettings,
+	type Season,
+	updateSettings,
+} from "../../api/admin";
+
+const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
+	{ key: "siblingMultiActivityCumulative", label: "Irmãos + Múltiplas atividades" },
+	{ key: "siblingCoachChildCumulative", label: "Irmãos + Filho de treinador" },
+	{ key: "multiActivityCoachChildCumulative", label: "Múltiplas atividades + Filho de treinador" },
+];
+
+export function SettingsPage() {
+	const [form, setForm] = useState<AssociationSettings | null>(null);
+	const [settingsMsg, setSettingsMsg] = useState<{ ok: boolean; text: string } | null>(null);
+	const [settingsLoading, setSettingsLoading] = useState(false);
+	const [showCumulativeDialog, setShowCumulativeDialog] = useState(false);
+
+	const [seasons, setSeasons] = useState<Season[]>([]);
+	const [activities, setActivities] = useState<{ id: string; sport: string; level: string }[]>([]);
+	const [seasonName, setSeasonName] = useState(() => {
+		const y = new Date().getFullYear();
+		return `${y + 1}/${y + 2}`;
+	});
+	const [copyFrom, setCopyFrom] = useState("");
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const [seasonLoading, setSeasonLoading] = useState(false);
+	const [seasonMsg, setSeasonMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+	useEffect(() => {
+		fetchSettings().then((s) => setForm(s));
+		fetchSeasons().then(setSeasons);
+	}, []);
+
+	useEffect(() => {
+		if (!copyFrom) return;
+		fetchAdminActivities(copyFrom).then((acts) =>
+			setActivities(acts.map((a) => ({ id: a.id, sport: a.sport, level: a.level }))),
+		);
+	}, [copyFrom]);
+
+	function setField<K extends keyof AssociationSettings>(key: K, value: AssociationSettings[K]) {
+		setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
+	}
+
+	function anyPairActive(f: AssociationSettings) {
+		return PAIRS.some((p) => f[p.key]);
+	}
+
+	function handleCumulativeToggle() {
+		if (!form) return;
+		if (anyPairActive(form)) {
+			// turn all off
+			setForm({
+				...form,
+				siblingMultiActivityCumulative: false,
+				siblingCoachChildCumulative: false,
+				multiActivityCoachChildCumulative: false,
+			});
+		} else {
+			setShowCumulativeDialog(true);
+		}
+	}
+
+	async function handleSaveSettings(e: React.FormEvent) {
+		e.preventDefault();
+		if (!form) return;
+		setSettingsLoading(true);
+		setSettingsMsg(null);
+		try {
+			const saved = await updateSettings(form);
+			setForm(saved);
+			setSettingsMsg({ ok: true, text: "Configurações guardadas com sucesso." });
+		} catch (err) {
+			setSettingsMsg({ ok: false, text: err instanceof Error ? err.message : "Erro ao guardar." });
+		}
+		setSettingsLoading(false);
+	}
+
+	function toggleActivity(id: string) {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			next.has(id) ? next.delete(id) : next.add(id);
+			return next;
+		});
+	}
+
+	async function handleCreateSeason() {
+		setSeasonLoading(true);
+		setSeasonMsg(null);
+		try {
+			const req: CreateSeasonRequest = {
+				name: seasonName,
+				copyFromSeason: copyFrom || undefined,
+				activityIdsToCopy: copyFrom ? [...selectedIds] : undefined,
+			};
+			await createSeason(req);
+			const updated = await fetchSeasons();
+			setSeasons(updated);
+			setSeasonMsg({ ok: true, text: `Época "${seasonName}" criada com sucesso.` });
+			setCopyFrom("");
+			setSelectedIds(new Set());
+		} catch (err) {
+			setSeasonMsg({ ok: false, text: err instanceof Error ? err.message : "Erro ao criar época." });
+		}
+		setSeasonLoading(false);
+	}
+
+	if (!form) return <p className="text-sm text-text-light">A carregar...</p>;
+
+	return (
+		<div className="max-w-lg space-y-8">
+			<h1 className="font-heading text-xl font-semibold text-gray-800">Configurações</h1>
+
+			{/* Discounts */}
+			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+				<h2 className="mb-4 text-sm font-semibold text-gray-700">Descontos</h2>
+				<form onSubmit={handleSaveSettings} className="space-y-4">
+					<PercentField
+						id="sibling-discount"
+						label="Desconto irmãos (%)"
+						value={form.siblingDiscount}
+						onChange={(v) => setField("siblingDiscount", v)}
+					/>
+					<PercentField
+						id="multi-activity-discount"
+						label="Desconto múltiplas atividades (%)"
+						value={form.multiActivityDiscount}
+						onChange={(v) => setField("multiActivityDiscount", v)}
+					/>
+					<PercentField
+						id="coach-child-discount"
+						label="Desconto filho de treinador (%)"
+						value={form.coachChildDiscount}
+						onChange={(v) => setField("coachChildDiscount", v)}
+					/>
+
+					<div className="flex items-center justify-between">
+						<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
+							<input
+								id="cumulative-toggle"
+								type="checkbox"
+								checked={anyPairActive(form)}
+								onChange={handleCumulativeToggle}
+								className="h-4 w-4 accent-primary"
+							/>
+							<span className="text-sm text-gray-800">Descontos cumulativos</span>
+						</label>
+						{anyPairActive(form) && (
+							<button
+								type="button"
+								onClick={() => setShowCumulativeDialog(true)}
+								className="text-xs text-primary hover:underline"
+							>
+								Configurar
+							</button>
+						)}
+					</div>
+
+					<div>
+						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="payment-day">
+							Dia do mês para envio de pagamentos
+						</label>
+						<input
+							id="payment-day"
+							type="number"
+							min={1}
+							max={28}
+							value={form.paymentDayOfMonth}
+							onChange={(e) => setField("paymentDayOfMonth", Number(e.target.value))}
+							className="form-input w-24"
+						/>
+					</div>
+
+					{settingsMsg && <Feedback ok={settingsMsg.ok} text={settingsMsg.text} />}
+
+					<button
+						type="submit"
+						disabled={settingsLoading}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+					>
+						{settingsLoading ? "A guardar..." : "Guardar"}
+					</button>
+				</form>
+			</section>
+
+			{/* New season */}
+			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+				<h2 className="mb-4 text-sm font-semibold text-gray-700">Criar nova época</h2>
+				<div className="space-y-4">
+					<div>
+						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="season-name">
+							Nome da época
+						</label>
+						<input
+							id="season-name"
+							type="text"
+							value={seasonName}
+							onChange={(e) => setSeasonName(e.target.value)}
+							placeholder="2027/2028"
+							className="form-input"
+						/>
+					</div>
+
+					<div>
+						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="copy-from">
+							Copiar atividades de (opcional)
+						</label>
+						<select
+							id="copy-from"
+							value={copyFrom}
+							onChange={(e) => {
+								setCopyFrom(e.target.value);
+								setSelectedIds(new Set());
+							}}
+							className="form-input"
+						>
+							<option value="">Não copiar</option>
+							{seasons.map((s) => (
+								<option key={s.id} value={s.name}>
+									{s.name}
+								</option>
+							))}
+						</select>
+					</div>
+
+					{copyFrom && activities.length > 0 && (
+						<div>
+							<div className="mb-2 flex items-center justify-between">
+								<span className="text-sm font-medium text-gray-800">Atividades a copiar</span>
+								<div className="flex gap-2">
+									<button
+										type="button"
+										onClick={() => setSelectedIds(new Set(activities.map((a) => a.id)))}
+										className="text-xs text-primary hover:underline"
+									>
+										Todas
+									</button>
+									<button
+										type="button"
+										onClick={() => setSelectedIds(new Set())}
+										className="text-xs text-text-light hover:underline"
+									>
+										Nenhuma
+									</button>
+								</div>
+							</div>
+							<div className="max-h-48 overflow-y-auto rounded border border-border p-2">
+								{activities.map((a) => (
+									<label key={a.id} className="flex cursor-pointer items-center gap-2 py-1">
+										<input
+											type="checkbox"
+											checked={selectedIds.has(a.id)}
+											onChange={() => toggleActivity(a.id)}
+											className="h-3.5 w-3.5 accent-primary"
+										/>
+										<span className="text-xs">
+											<strong>{a.sport}</strong> — {a.level}
+										</span>
+									</label>
+								))}
+							</div>
+						</div>
+					)}
+
+					{seasonMsg && <Feedback ok={seasonMsg.ok} text={seasonMsg.text} />}
+
+					<button
+						type="button"
+						onClick={handleCreateSeason}
+						disabled={seasonLoading || !seasonName}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+					>
+						{seasonLoading ? "A criar..." : "Criar época"}
+					</button>
+				</div>
+			</section>
+
+			{showCumulativeDialog && (
+				<CumulativeDialog
+					form={form}
+					onConfirm={(updated) => {
+						setForm(updated);
+						setShowCumulativeDialog(false);
+					}}
+					onClose={() => {
+						// if no pair was selected, uncheck the toggle
+						if (!anyPairActive(form)) setShowCumulativeDialog(false);
+						setShowCumulativeDialog(false);
+					}}
+				/>
+			)}
+		</div>
+	);
+}
+
+function CumulativeDialog({
+	form,
+	onConfirm,
+	onClose,
+}: {
+	form: AssociationSettings;
+	onConfirm: (updated: AssociationSettings) => void;
+	onClose: () => void;
+}) {
+	const [local, setLocal] = useState({ ...form });
+
+	function toggle(key: keyof AssociationSettings) {
+		setLocal((prev) => ({ ...prev, [key]: !prev[key] }));
+	}
+
+	return (
+		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+			<div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
+				<h3 className="font-heading text-base font-semibold text-gray-800">
+					Descontos cumulativos
+				</h3>
+				<p className="mt-1 text-xs text-text-light">
+					Seleciona quais os descontos que se acumulam entre si.
+				</p>
+				<div className="mt-4 space-y-3">
+					{PAIRS.map((p) => (
+						<label key={p.key} className="flex cursor-pointer items-center gap-3">
+							<input
+								type="checkbox"
+								checked={!!local[p.key]}
+								onChange={() => toggle(p.key)}
+								className="h-4 w-4 accent-primary"
+							/>
+							<span className="text-sm text-gray-800">{p.label}</span>
+						</label>
+					))}
+				</div>
+				<div className="mt-5 flex justify-end gap-3">
+					<button
+						type="button"
+						onClick={onClose}
+						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
+					>
+						Cancelar
+					</button>
+					<button
+						type="button"
+						onClick={() => onConfirm(local)}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+					>
+						Confirmar
+					</button>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function PercentField({
+	id,
+	label,
+	value,
+	onChange,
+}: {
+	id: string;
+	label: string;
+	value: number;
+	onChange: (v: number) => void;
+}) {
+	return (
+		<div>
+			<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor={id}>
+				{label}
+			</label>
+			<input
+				id={id}
+				type="number"
+				min={0}
+				max={100}
+				step={0.01}
+				value={value}
+				onChange={(e) => onChange(Number(e.target.value))}
+				className="form-input w-32"
+			/>
+		</div>
+	);
+}
+
+function Feedback({ ok, text }: { ok: boolean; text: string }) {
+	return (
+		<div
+			className={`rounded-lg border p-3 text-xs ${ok ? "border-green-300 bg-green-50 text-green-700" : "border-red-300 bg-red-50 text-red-700"}`}
+		>
+			{text}
+		</div>
+	);
+}

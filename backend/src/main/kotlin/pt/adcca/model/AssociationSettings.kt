@@ -1,0 +1,36 @@
+package pt.adcca.model
+
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+import java.math.BigDecimal
+
+@Entity
+@Table(name = "association_settings")
+class AssociationSettings(
+
+    @Id
+    val id: Long = 1L,
+
+    @Column(name = "sibling_discount", nullable = false, precision = 5, scale = 2)
+    var siblingDiscount: BigDecimal = BigDecimal("10.00"),
+
+    @Column(name = "multi_activity_discount", nullable = false, precision = 5, scale = 2)
+    var multiActivityDiscount: BigDecimal = BigDecimal("10.00"),
+
+    @Column(name = "coach_child_discount", nullable = false, precision = 5, scale = 2)
+    var coachChildDiscount: BigDecimal = BigDecimal("10.00"),
+
+    @Column(name = "sibling_multi_activity_cumulative", nullable = false)
+    var siblingMultiActivityCumulative: Boolean = false,
+
+    @Column(name = "sibling_coach_child_cumulative", nullable = false)
+    var siblingCoachChildCumulative: Boolean = false,
+
+    @Column(name = "multi_activity_coach_child_cumulative", nullable = false)
+    var multiActivityCoachChildCumulative: Boolean = false,
+
+    @Column(name = "payment_day_of_month", nullable = false)
+    var paymentDayOfMonth: Int = 8,
+)

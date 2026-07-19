@@ -29,6 +29,31 @@ async function authFetch(url: string, options?: RequestInit): Promise<Response> 
 	return response;
 }
 
+// --- Settings ---
+
+export interface AssociationSettings {
+	siblingDiscount: number;
+	multiActivityDiscount: number;
+	coachChildDiscount: number;
+	siblingMultiActivityCumulative: boolean;
+	siblingCoachChildCumulative: boolean;
+	multiActivityCoachChildCumulative: boolean;
+	paymentDayOfMonth: number;
+}
+
+export async function fetchSettings(): Promise<AssociationSettings> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/settings`);
+	return response.json();
+}
+
+export async function updateSettings(request: AssociationSettings): Promise<AssociationSettings> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/settings`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
 // --- Seasons ---
 
 export interface Season {

@@ -14,6 +14,7 @@ import { AdminTeams } from "./pages/admin/AdminTeams";
 import { AthleteDetailPage } from "./pages/admin/AthleteDetailPage";
 import { CoachDetailPage } from "./pages/admin/CoachDetailPage";
 import { ProfilePage } from "./pages/admin/ProfilePage";
+import { SettingsPage } from "./pages/admin/SettingsPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { BirthdaysPage } from "./pages/BirthdaysPage";
@@ -76,6 +77,7 @@ export function App() {
 				<Route path="horarios" element={<AdminSchedules />} />
 				<Route path="equipas" element={<AdminTeams />} />
 				<Route path="aniversarios" element={<AdminBirthdays />} />
+				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
 		</Routes>
