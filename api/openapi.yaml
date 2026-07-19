@@ -850,6 +850,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
+  # ─── Admin Parents (Encarregados de Educação) ─────────────────────────
+
+  /api/v1/admin/parents:
+    get:
+      summary: List all parents
+      tags: [Admin - Parents]
+      responses:
+        "200":
+          description: Parents list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParentListResponse"
+
+  /api/v1/admin/parents/{id}:
+    get:
+      summary: Get parent detail by ID
+      tags: [Admin - Parents]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Parent detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParentDetailResponse"
+        "404":
+          description: Parent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
 components:
   schemas:
     # ─── Enums ───────────────────────────────────────────────────────────
@@ -1624,6 +1665,81 @@ components:
           type: string
 
     # ─── Athlete Schemas ─────────────────────────────────────────────────
+
+    ParentListResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+        athleteCount:
+          type: integer
+        athleteNames:
+          type: array
+          items:
+            type: string
+
+    ParentDetailResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+        athletes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ParentAthleteResponse"
+        createdAt:
+          type: string
+          format: date-time
+
+    ParentAthleteResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+        activeSports:
+          type: array
+          items:
+            type: string
 
     AthleteListResponse:
       type: object

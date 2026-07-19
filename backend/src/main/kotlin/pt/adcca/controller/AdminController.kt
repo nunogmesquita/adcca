@@ -24,6 +24,8 @@ import pt.adcca.controller.dto.DeleteActivityResponse
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.LevelResponse
+import pt.adcca.controller.dto.ParentDetailResponse
+import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.SeasonResponse
 import pt.adcca.controller.dto.SettingsResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
@@ -45,6 +47,7 @@ import pt.adcca.service.ActivityService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.CoachService
 import pt.adcca.service.DeleteActivityResult
+import pt.adcca.service.ParentService
 import pt.adcca.service.SeasonService
 import java.util.UUID
 
@@ -55,6 +58,7 @@ class AdminController(
     private val activityService: ActivityService,
     private val athleteService: AthleteService,
     private val coachService: CoachService,
+    private val parentService: ParentService,
     private val seasonService: SeasonService,
     private val levelRepository: LevelRepository,
     private val coachRepository: CoachRepository,
@@ -361,6 +365,18 @@ class AdminController(
         @PathVariable id: UUID,
         @PathVariable siblingId: UUID,
     ): AthleteDetailResponse = athleteService.unlinkSibling(id, siblingId)
+
+    // --- Parents (Encarregados de Educação) ---
+
+    @GetMapping("/parents")
+    fun listParents(): List<ParentListResponse> {
+        return parentService.getParents()
+    }
+
+    @GetMapping("/parents/{id}")
+    fun getParent(@PathVariable id: UUID): ParentDetailResponse {
+        return parentService.getParentById(id)
+    }
 
     // --- Enrollments ---
 
