@@ -569,6 +569,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 jsonPath("$.enrollmentHistory[0].selections[0].sportKey") { value("FUTSAL") }
                 jsonPath("$.enrollmentHistory[0].selections[0].levelGroup") { value("INFANTIS") }
                 jsonPath("$.enrollmentHistory[0].selections[0].status") { value("ACTIVE") }
+                jsonPath("$.enrollmentHistory[0].selections[0].activityId") { doesNotExist() }
             }
     }
 

@@ -60,6 +60,7 @@ export interface Team {
 	sport: string;
 	sportKey: string;
 	level: string;
+	levelGroupKey: string;
 	coach: TeamCoach | null;
 	athletes: TeamAthlete[];
 	schedule: TeamScheduleSlot[];

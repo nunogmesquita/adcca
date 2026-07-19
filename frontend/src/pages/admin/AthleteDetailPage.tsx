@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
 	type AthleteDetail,
 	type AthleteListItem,
@@ -11,7 +11,7 @@ import {
 	unlinkSibling,
 	updateAthlete,
 } from "../../api/admin";
-import { fetchTeams, type Team } from "../../api/teams";
+import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "../../api/teams";
 import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
 import { formatSchoolYear } from "../../utils/schoolYear";
 
@@ -87,6 +87,10 @@ export function AthleteDetailPage() {
 	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>(
 		[],
 	);
+	const [availableTeamsByActivity, setAvailableTeamsByActivity] = useState<Record<string, Team[]>>(
+		{},
+	);
+	const [assigningTeam, setAssigningTeam] = useState<string | null>(null);
 	const [pdfAction, setPdfAction] = useState<"download" | "print" | null>(null);
 	const [showModelo2Picker, setShowModelo2Picker] = useState(false);
 
@@ -114,34 +118,43 @@ export function AthleteDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	// Load teams for the athlete — fetch all sports and find which teams contain this athlete
+	// Load teams for the athlete and available teams per enrolled sport
 	useEffect(() => {
-		if (!id) return;
-		const sports = [
-			"FUTSAL",
-			"VOLEIBOL",
-			"XADREZ",
-			"DANCA_CRIATIVA",
-			"GINASTICA",
-			"ADAPT_MEIO_AQUATICO",
-			"PATINAGEM",
-			"TENIS",
-			"KARATE",
+		if (!id || !athlete) return;
+
+		// Collect unique sportKeys from active enrollments
+		const sportKeys = [
+			...new Set(
+				athlete.enrollmentHistory
+					.flatMap((e) => e.selections)
+					.filter((s) => s.status === "ACTIVE")
+					.map((s) => s.sportKey),
+			),
 		];
-		Promise.all(sports.map((sport) => fetchTeams(sport).catch(() => [] as Team[])))
+
+		Promise.all(sportKeys.map((sport) => fetchTeams(sport).catch(() => [] as Team[])))
 			.then((results) => {
-				const allTeams = results.flat();
+				const bySport: Record<string, Team[]> = {};
 				const matched: { team: Team; jerseyNumber: number | null }[] = [];
-				for (const team of allTeams) {
-					const membership = team.athletes.find((a) => a.id === id);
-					if (membership) {
-						matched.push({ team, jerseyNumber: membership.jerseyNumber });
+
+				for (let i = 0; i < sportKeys.length; i++) {
+					bySport[sportKeys[i]] = results[i];
+					for (const team of results[i]) {
+						const membership = team.athletes.find((a) => a.id === id);
+						if (membership && !matched.some((m) => m.team.id === team.id)) {
+							matched.push({ team, jerseyNumber: membership.jerseyNumber });
+						}
 					}
 				}
+
+				setAvailableTeamsByActivity(bySport);
 				setAthleteTeams(matched);
 			})
-			.catch(() => setAthleteTeams([]));
-	}, [id]);
+			.catch(() => {
+				setAthleteTeams([]);
+				setAvailableTeamsByActivity({});
+			});
+	}, [id, athlete]);
 
 	function hasValidationErrors(): boolean {
 		if (!form) return true;
@@ -303,6 +316,8 @@ export function AthleteDetailPage() {
 	}
 
 	if (!athlete || !form) return null;
+
+	const athleteId = id as string;
 
 	return (
 		<div className="max-w-4xl">
@@ -717,34 +732,95 @@ export function AthleteDetailPage() {
 
 			{/* Teams */}
 			<Section title="Equipas">
-				{athleteTeams.length === 0 ? (
-					<p className="text-sm text-text-light">Não pertence a nenhuma equipa.</p>
-				) : (
-					<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-						{athleteTeams.map(({ team, jerseyNumber }) => (
-							<Link
-								key={team.id}
-								to="/admin/equipas"
-								className="flex items-center gap-3 rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-primary/5 transition"
-							>
-								{jerseyNumber != null && (
-									<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-										{jerseyNumber}
-									</span>
-								)}
-								<div className="min-w-0 flex-1">
-									<p className="text-sm font-medium text-gray-800 truncate">{team.name}</p>
-									<p className="text-xs text-text-light truncate">
-										{team.sport} · {team.level}
-									</p>
-								</div>
-								{team.coach && (
-									<span className="text-xs text-text-light shrink-0">{team.coach.name}</span>
-								)}
-							</Link>
-						))}
-					</div>
-				)}
+				{(() => {
+					// Collect unique active enrollments by sportKey (deduplicated)
+					const seen = new Set<string>();
+					const activeSelections = athlete.enrollmentHistory
+						.flatMap((e) => e.selections)
+						.filter((s) => s.status === "ACTIVE" && !seen.has(s.sportKey) && seen.add(s.sportKey));
+
+					if (activeSelections.length === 0) {
+						return <p className="text-sm text-text-light">Sem inscrições ativas.</p>;
+					}
+
+					return (
+						<div className="space-y-4">
+							{activeSelections.map((sel) => {
+								const teams = (availableTeamsByActivity[sel.sportKey] ?? []).filter(
+									(t) => t.levelGroupKey === sel.levelGroup,
+								);
+								const currentMembership = athleteTeams.find((t) =>
+									teams.some((team) => team.id === t.team.id),
+								);
+								const currentTeamId = currentMembership?.team.id ?? "";
+
+								return (
+									<div key={sel.enrollmentId} className="flex items-center gap-3">
+										<div className="min-w-0 flex-1">
+											<p className="text-xs font-medium text-text-light mb-1">
+												{sel.sport} — {sel.levelGroup}
+											</p>
+											{teams.length === 0 ? (
+												<p className="text-sm text-text-light">
+													Sem equipas criadas para esta atividade.
+												</p>
+											) : (
+												<select
+													value={currentTeamId}
+													disabled={assigningTeam === sel.enrollmentId}
+													onChange={async (e) => {
+														const newTeamId = e.target.value;
+														setAssigningTeam(sel.enrollmentId);
+														try {
+															// Remove from current team if any
+															if (currentTeamId) {
+																await removeAthleteFromTeam(currentTeamId, athleteId);
+															}
+															// Add to new team if selected
+															if (newTeamId) {
+																const updated = await addAthletesToTeam(newTeamId, {
+																	athleteIds: [athleteId],
+																});
+																const membership = updated.athletes.find((a) => a.id === athleteId);
+																setAthleteTeams((prev) => [
+																	...prev.filter(
+																		(t) => !teams.some((team) => team.id === t.team.id),
+																	),
+																	{ team: updated, jerseyNumber: membership?.jerseyNumber ?? null },
+																]);
+															} else {
+																setAthleteTeams((prev) =>
+																	prev.filter((t) => !teams.some((team) => team.id === t.team.id)),
+																);
+															}
+														} catch (err) {
+															setError(
+																err instanceof Error ? err.message : "Erro ao atribuir equipa.",
+															);
+														} finally {
+															setAssigningTeam(null);
+														}
+													}}
+													className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm text-gray-800 focus:border-primary focus:outline-none disabled:opacity-50"
+												>
+													<option value="">— Sem equipa —</option>
+													{teams.map((team) => (
+														<option key={team.id} value={team.id}>
+															{team.name}
+														</option>
+													))}
+												</select>
+											)}
+										</div>
+										{assigningTeam === sel.enrollmentId && (
+											<span className="text-xs text-text-light shrink-0">A guardar...</span>
+										)}
+									</div>
+								);
+							})}
+						</div>
+					);
+				})()}
 			</Section>
 
 			{/* Enrollment History */}

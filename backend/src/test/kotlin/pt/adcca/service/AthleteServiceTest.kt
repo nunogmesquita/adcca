@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -395,6 +396,7 @@ class AthleteServiceTest {
         assertEquals("XADREZ", entry.selections[0].sportKey)
         assertEquals("COMPETICAO", entry.selections[0].levelGroup)
         assertEquals("ACTIVE", entry.selections[0].status)
+        assertNotNull(entry.selections[0].activityId) // activity was assigned
 
         // Documents placeholder
         assertEquals(0, result.documents.size)
@@ -687,8 +689,10 @@ class AthleteServiceTest {
         assertEquals(2, result.enrollmentHistory.size)
         assertEquals("2025/2026", result.enrollmentHistory[0].season)
         assertEquals("COMPLETED", result.enrollmentHistory[0].selections[0].status)
+        assertNull(result.enrollmentHistory[0].selections[0].activityId) // no activity assigned
         assertEquals("2026/2027", result.enrollmentHistory[1].season)
         assertEquals("ACTIVE", result.enrollmentHistory[1].selections[0].status)
+        assertNull(result.enrollmentHistory[1].selections[0].activityId) // no activity assigned
     }
 
     // --- updateAthlete ---

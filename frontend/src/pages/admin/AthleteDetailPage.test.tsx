@@ -12,73 +12,89 @@ vi.mock("react-router-dom", () => ({
 
 const mockUpdateAthlete = vi.fn();
 
-vi.mock("../../api/admin", () => ({
-	fetchAthleteById: vi.fn().mockResolvedValue({
-		id: "ath-1",
-		name: "Diogo Mendes",
-		birthDate: "2012-06-14",
-		gender: "M",
-		schoolYear: "ANO_9",
-		phone: "916333444",
-		nif: "999888773",
-		cc: "12345678ZZ30",
-		ccValidity: "2030-12-31",
-		niss: "99887766543",
-		healthNumber: "987654321",
-		address: "Av. da Liberdade, 100",
-		zipCode: "4700-001",
-		city: "Guimarães",
-		height: 172,
-		weight: 62,
-		isCaldinhasStudent: false,
-		parent: {
-			id: "par-1",
-			name: "Sofia Mendes",
-			email: "sofia@email.com",
-			phone: "956789012",
-			nif: "567890120",
-			cc: null,
-			relation: "TUTOR",
-			whatsAppConsent: false,
+const baseAthlete = {
+	id: "ath-1",
+	name: "Diogo Mendes",
+	birthDate: "2012-06-14",
+	gender: "M",
+	schoolYear: "ANO_9",
+	phone: "916333444",
+	nif: "999888773",
+	cc: "12345678ZZ30",
+	ccValidity: "2030-12-31",
+	niss: "99887766543",
+	healthNumber: "987654321",
+	address: "Av. da Liberdade, 100",
+	zipCode: "4700-001",
+	city: "Guimarães",
+	height: 172,
+	weight: 62,
+	isCaldinhasStudent: false,
+	parent: {
+		id: "par-1",
+		name: "Sofia Mendes",
+		email: "sofia@email.com",
+		phone: "956789012",
+		nif: "567890120",
+		cc: null,
+		relation: "TUTOR",
+		whatsAppConsent: false,
+	},
+	enrollmentHistory: [
+		{
+			submissionId: "sub-1",
+			season: "2026/2027",
+			selections: [
+				{
+					enrollmentId: "enr-1",
+					activityId: null,
+					sport: "Xadrez",
+					sportKey: "XADREZ",
+					levelGroup: "COMPETICAO",
+					status: "ACTIVE",
+				},
+				{
+					enrollmentId: "enr-2",
+					activityId: null,
+					sport: "Voleibol",
+					sportKey: "VOLEIBOL",
+					levelGroup: "INICIADAS",
+					status: "CANCELLED",
+				},
+			],
+			hasSibling: false,
+			isCoachChild: false,
+			createdAt: "2026-07-03T11:00:00Z",
 		},
-		enrollmentHistory: [
-			{
-				submissionId: "sub-1",
-				season: "2026/2027",
-				selections: [
-					{
-						enrollmentId: "enr-1",
-						sport: "Xadrez",
-						sportKey: "XADREZ",
-						levelGroup: "COMPETICÃO",
-						status: "ACTIVE",
-					},
-					{
-						enrollmentId: "enr-2",
-						sport: "Voleibol",
-						sportKey: "VOLEIBOL",
-						levelGroup: "INICIADAS",
-						status: "CANCELLED",
-					},
-				],
-				hasSibling: false,
-				isCoachChild: false,
-				createdAt: "2026-07-03T11:00:00Z",
-			},
-		],
-		siblings: [
-			{
-				id: "ath-sibling-1",
-				name: "Maria Mendes",
-				birthDate: "2015-02-10",
-				gender: "F",
-				schoolYear: "ANO_6",
-			},
-		],
-		documents: [],
-		createdAt: "2026-06-01T10:00:00Z",
-	}),
+	],
+	siblings: [
+		{
+			id: "ath-sibling-1",
+			name: "Maria Mendes",
+			birthDate: "2015-02-10",
+			gender: "F",
+			schoolYear: "ANO_6",
+		},
+	],
+	documents: [],
+	createdAt: "2026-06-01T10:00:00Z",
+};
+
+const mockFetchAthleteById = vi.fn().mockResolvedValue(baseAthlete);
+
+vi.mock("../../api/admin", () => ({
+	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	updateAthlete: (...args: unknown[]) => mockUpdateAthlete(...args),
+}));
+
+const mockFetchTeams = vi.fn().mockResolvedValue([]);
+const mockAddAthletesToTeam = vi.fn();
+const mockRemoveAthleteFromTeam = vi.fn();
+
+vi.mock("../../api/teams", () => ({
+	fetchTeams: (...args: unknown[]) => mockFetchTeams(...args),
+	addAthletesToTeam: (...args: unknown[]) => mockAddAthletesToTeam(...args),
+	removeAthleteFromTeam: (...args: unknown[]) => mockRemoveAthleteFromTeam(...args),
 }));
 
 describe("AthleteDetailPage", () => {
@@ -87,38 +103,16 @@ describe("AthleteDetailPage", () => {
 	beforeEach(() => {
 		mockNavigate.mockClear();
 		mockUpdateAthlete.mockClear();
+		mockFetchAthleteById.mockClear();
+		mockFetchTeams.mockClear();
+		mockAddAthletesToTeam.mockClear();
+		mockRemoveAthleteFromTeam.mockClear();
+		mockFetchAthleteById.mockResolvedValue(baseAthlete);
+		mockFetchTeams.mockResolvedValue([]);
 		mockUpdateAthlete.mockResolvedValue({
-			id: "ath-1",
-			name: "Diogo Mendes",
-			birthDate: "2012-06-14",
-			gender: "M",
-			schoolYear: "ANO_9",
-			phone: "916333444",
-			nif: "999888773",
-			cc: "12345678ZZ30",
-			ccValidity: "2030-12-31",
-			niss: "99887766543",
-			healthNumber: "987654321",
-			address: "Av. da Liberdade, 100",
-			zipCode: "4700-001",
-			city: "Guimarães",
-			height: 172,
-			weight: 62,
-			isCaldinhasStudent: false,
-			parent: {
-				id: "par-1",
-				name: "Sofia Mendes",
-				email: "sofia@email.com",
-				phone: "956789012",
-				nif: "567890120",
-				cc: null,
-				relation: "TUTOR",
-				whatsAppConsent: false,
-			},
+			...baseAthlete,
 			enrollmentHistory: [],
 			siblings: [],
-			documents: [],
-			createdAt: "2026-06-01T10:00:00Z",
 		});
 	});
 
@@ -242,5 +236,202 @@ describe("AthleteDetailPage", () => {
 
 		await user.click(screen.getByText("← Voltar aos atletas"));
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas");
+	});
+
+	describe("Equipas section", () => {
+		const futsalTeam = {
+			id: "team-1",
+			name: "Benjamins A",
+			activityId: "act-1",
+			sport: "Futsal",
+			sportKey: "FUTSAL",
+			level: "Benjamins",
+			levelGroupKey: "BENJAMINS",
+			coach: null,
+			athletes: [],
+			schedule: [],
+		};
+
+		const athleteWithFutsal = {
+			...baseAthlete,
+			enrollmentHistory: [
+				{
+					submissionId: "sub-1",
+					season: "2026/2027",
+					selections: [
+						{
+							enrollmentId: "enr-1",
+							activityId: null,
+							sport: "Futsal",
+							sportKey: "FUTSAL",
+							levelGroup: "BENJAMINS",
+							status: "ACTIVE",
+						},
+					],
+					hasSibling: false,
+					isCoachChild: false,
+					createdAt: "2026-07-03T11:00:00Z",
+				},
+			],
+		};
+
+		it("should show 'Sem inscrições ativas' when athlete has no active enrollments", async () => {
+			mockFetchAthleteById.mockResolvedValue({
+				...baseAthlete,
+				enrollmentHistory: [],
+			});
+			render(<AthleteDetailPage />);
+
+			await waitFor(() => {
+				expect(screen.getByText("Sem inscrições ativas.")).toBeInTheDocument();
+			});
+		});
+
+		it("should show team dropdown for active enrollment sport", async () => {
+			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
+			mockFetchTeams.mockResolvedValue([futsalTeam]);
+			render(<AthleteDetailPage />);
+
+			await waitFor(() => {
+				expect(screen.getByRole("combobox")).toBeInTheDocument();
+			});
+
+			expect(screen.getByText("Benjamins A")).toBeInTheDocument();
+			expect(mockFetchTeams).toHaveBeenCalledWith("FUTSAL");
+		});
+
+		it("should only show teams matching the enrolled level group", async () => {
+			const wrongLevelTeam = {
+				...futsalTeam,
+				id: "team-2",
+				name: "Traquinas A",
+				levelGroupKey: "TRAQUINAS",
+			};
+			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
+			mockFetchTeams.mockResolvedValue([futsalTeam, wrongLevelTeam]);
+			render(<AthleteDetailPage />);
+
+			await waitFor(() => {
+				expect(screen.getByText("Benjamins A")).toBeInTheDocument();
+			});
+
+			expect(screen.queryByText("Traquinas A")).not.toBeInTheDocument();
+		});
+
+		it("should not show dropdown for cancelled enrollments", async () => {
+			mockFetchAthleteById.mockResolvedValue({
+				...baseAthlete,
+				enrollmentHistory: [
+					{
+						submissionId: "sub-1",
+						season: "2026/2027",
+						selections: [
+							{
+								enrollmentId: "enr-1",
+								activityId: null,
+								sport: "Futsal",
+								sportKey: "FUTSAL",
+								levelGroup: "BENJAMINS",
+								status: "CANCELLED",
+							},
+						],
+						hasSibling: false,
+						isCoachChild: false,
+						createdAt: "2026-07-03T11:00:00Z",
+					},
+				],
+			});
+			mockFetchTeams.mockResolvedValue([futsalTeam]);
+			render(<AthleteDetailPage />);
+
+			await waitFor(() => {
+				expect(screen.getByText("Sem inscrições ativas.")).toBeInTheDocument();
+			});
+
+			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+		});
+
+		it("should show current team as selected in dropdown", async () => {
+			const teamWithAthlete = {
+				...futsalTeam,
+				athletes: [
+					{
+						id: "ath-1",
+						name: "Diogo Mendes",
+						birthDate: "2012-06-14",
+						gender: "M",
+						jerseyNumber: 7,
+					},
+				],
+			};
+			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
+			mockFetchTeams.mockResolvedValue([teamWithAthlete]);
+			render(<AthleteDetailPage />);
+
+			await waitFor(() => {
+				const select = screen.getByRole("combobox");
+				expect((select as HTMLSelectElement).value).toBe("team-1");
+			});
+		});
+
+		it("should call addAthletesToTeam when selecting a team", async () => {
+			const user = userEvent.setup();
+			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
+			mockFetchTeams.mockResolvedValue([futsalTeam]);
+			mockAddAthletesToTeam.mockResolvedValue({
+				...futsalTeam,
+				athletes: [
+					{
+						id: "ath-1",
+						name: "Diogo Mendes",
+						birthDate: "2012-06-14",
+						gender: "M",
+						jerseyNumber: null,
+					},
+				],
+			});
+			render(<AthleteDetailPage />);
+
+			await waitFor(() => {
+				expect(screen.getByRole("combobox")).toBeInTheDocument();
+			});
+
+			await user.selectOptions(screen.getByRole("combobox"), "team-1");
+
+			await waitFor(() => {
+				expect(mockAddAthletesToTeam).toHaveBeenCalledWith("team-1", { athleteIds: ["ath-1"] });
+			});
+		});
+
+		it("should call removeAthleteFromTeam when deselecting a team", async () => {
+			const user = userEvent.setup();
+			const teamWithAthlete = {
+				...futsalTeam,
+				athletes: [
+					{
+						id: "ath-1",
+						name: "Diogo Mendes",
+						birthDate: "2012-06-14",
+						gender: "M",
+						jerseyNumber: null,
+					},
+				],
+			};
+			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
+			mockFetchTeams.mockResolvedValue([teamWithAthlete]);
+			mockRemoveAthleteFromTeam.mockResolvedValue(undefined);
+			render(<AthleteDetailPage />);
+
+			await waitFor(() => {
+				const select = screen.getByRole("combobox");
+				expect((select as HTMLSelectElement).value).toBe("team-1");
+			});
+
+			await user.selectOptions(screen.getByRole("combobox"), "");
+
+			await waitFor(() => {
+				expect(mockRemoveAthleteFromTeam).toHaveBeenCalledWith("team-1", "ath-1");
+			});
+		});
 	});
 });

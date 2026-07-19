@@ -424,6 +424,7 @@ export interface AthleteParent {
 
 export interface AthleteEnrollmentSelection {
 	enrollmentId: string;
+	activityId: string | null;
 	sport: string;
 	sportKey: string;
 	levelGroup: string;
