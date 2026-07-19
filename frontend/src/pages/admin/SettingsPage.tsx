@@ -107,7 +107,10 @@ export function SettingsPage() {
 			setCopyFrom("");
 			setSelectedIds(new Set());
 		} catch (err) {
-			setSeasonMsg({ ok: false, text: err instanceof Error ? err.message : "Erro ao criar época." });
+			setSeasonMsg({
+				ok: false,
+				text: err instanceof Error ? err.message : "Erro ao criar época.",
+			});
 		}
 		setSeasonLoading(false);
 	}

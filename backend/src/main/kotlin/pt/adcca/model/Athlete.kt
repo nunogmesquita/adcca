@@ -6,6 +6,8 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
+import jakarta.persistence.JoinTable
+import jakarta.persistence.ManyToMany
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
@@ -71,5 +73,13 @@ class Athlete(
 
     @OneToMany(mappedBy = "athlete")
     var enrollments: MutableList<Enrollment> = mutableListOf(),
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "athlete_siblings",
+        joinColumns = [JoinColumn(name = "athlete_id")],
+        inverseJoinColumns = [JoinColumn(name = "sibling_id")],
+    )
+    var siblings: MutableSet<Athlete> = mutableSetOf(),
 
 ) : BaseEntity()

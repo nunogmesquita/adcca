@@ -532,6 +532,22 @@ export async function deleteAthlete(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`, { method: "DELETE" });
 }
 
+export async function linkSibling(athleteId: string, siblingId: string): Promise<AthleteDetail> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/siblings/${siblingId}`,
+		{ method: "PUT" },
+	);
+	return response.json();
+}
+
+export async function unlinkSibling(athleteId: string, siblingId: string): Promise<AthleteDetail> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/siblings/${siblingId}`,
+		{ method: "DELETE" },
+	);
+	return response.json();
+}
+
 export async function createAthlete(request: UpdateAthleteRequest): Promise<AthleteDetail> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes`, {
 		method: "POST",

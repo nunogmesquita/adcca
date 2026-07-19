@@ -342,6 +342,22 @@ class AdminController(
         )
     }
 
+    @DeleteMapping("/athletes/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteAthlete(@PathVariable id: UUID) = athleteService.deleteAthlete(id)
+
+    @PutMapping("/athletes/{id}/siblings/{siblingId}")
+    fun linkSibling(
+        @PathVariable id: UUID,
+        @PathVariable siblingId: UUID,
+    ): AthleteDetailResponse = athleteService.linkSibling(id, siblingId)
+
+    @DeleteMapping("/athletes/{id}/siblings/{siblingId}")
+    fun unlinkSibling(
+        @PathVariable id: UUID,
+        @PathVariable siblingId: UUID,
+    ): AthleteDetailResponse = athleteService.unlinkSibling(id, siblingId)
+
     // --- Enrollments ---
 
     @GetMapping("/enrollments")

@@ -69,7 +69,7 @@ class AthleteService(
         val athleteId = athlete.id!!
         val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
         val parent = athlete.parent
-        val siblings = findSiblings(parentId = parent.id!!, excludeAthleteId = athleteId)
+        val siblings = findSiblings(athlete)
 
         return AthleteDetailResponse(
             id = athlete.id.toString(),
@@ -97,18 +97,58 @@ class AthleteService(
         )
     }
 
-    private fun findSiblings(parentId: UUID, excludeAthleteId: UUID): List<AthleteSiblingResponse> {
-        return athleteRepository.findByParentId(parentId)
-            .filter { it.id != excludeAthleteId }
-            .map { sibling ->
-                AthleteSiblingResponse(
-                    id = sibling.id.toString(),
-                    name = sibling.name,
-                    birthDate = sibling.birthDate.toString(),
-                    gender = sibling.gender.name,
-                    schoolYear = sibling.schoolYear,
-                )
-            }
+    private fun findSiblings(athlete: pt.adcca.model.Athlete): List<AthleteSiblingResponse> {
+        val explicit = athlete.siblings.map { it.id!! }.toSet()
+        val implicit = athleteRepository.findByParentId(athlete.parent.id!!)
+            .filter { it.id != athlete.id!! }
+            .map { it.id!! }
+        val allSiblingIds = explicit + implicit
+        return athleteRepository.findAllById(allSiblingIds).map { sibling ->
+            AthleteSiblingResponse(
+                id = sibling.id.toString(),
+                name = sibling.name,
+                birthDate = sibling.birthDate.toString(),
+                gender = sibling.gender.name,
+                schoolYear = sibling.schoolYear,
+            )
+        }
+    }
+
+    @Transactional
+    fun deleteAthlete(id: UUID) {
+        if (!athleteRepository.existsById(id)) throw NotFoundException("Atleta não encontrado: $id")
+        athleteRepository.deleteById(id)
+    }
+
+    @Transactional
+    fun linkSibling(athleteId: UUID, siblingId: UUID): AthleteDetailResponse {
+        if (athleteId == siblingId) {
+            throw pt.adcca.error.BadRequestException(
+                "Um atleta não pode ser irmão de si próprio",
+            )
+        }
+        val athlete = athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+        val sibling = athleteRepository.findById(siblingId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $siblingId") }
+        athlete.siblings.add(sibling)
+        sibling.siblings.add(athlete)
+        athleteRepository.save(athlete)
+        athleteRepository.save(sibling)
+        return getAthleteById(athleteId)
+    }
+
+    @Transactional
+    fun unlinkSibling(athleteId: UUID, siblingId: UUID): AthleteDetailResponse {
+        val athlete = athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+        val sibling = athleteRepository.findById(siblingId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $siblingId") }
+        athlete.siblings.remove(sibling)
+        sibling.siblings.remove(athlete)
+        athleteRepository.save(athlete)
+        athleteRepository.save(sibling)
+        return getAthleteById(athleteId)
     }
 
     private fun mapParentResponse(parent: pt.adcca.model.Parent): AthleteParentResponse {

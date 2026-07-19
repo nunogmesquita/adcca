@@ -356,6 +356,7 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission))
 
         // When
@@ -424,6 +425,7 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
@@ -461,6 +463,7 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete, sibling))
+        whenever(athleteRepository.findAllById(setOf(siblingId))).thenReturn(listOf(sibling))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
@@ -498,6 +501,7 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete, sibling1, sibling2))
+        whenever(athleteRepository.findAllById(setOf(sibling1.id!!, sibling2.id!!))).thenReturn(listOf(sibling1, sibling2))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
@@ -510,8 +514,143 @@ class AthleteServiceTest {
         assertTrue(siblingNames.contains("Miguel Costa"))
     }
 
+    // --- linkSibling ---
+
     @Test
-    fun `Should return athlete with multiple seasons in enrollment history`() {
+    fun `Should link two athletes as siblings`() {
+        // Given
+        val parent1 = createParent(name = "Ana Ferreira", email = "ana@email.com")
+        val parent2 = createParent(name = "Rui Santos", email = "rui@email.com")
+        val athleteId = UUID.randomUUID()
+        val siblingId = UUID.randomUUID()
+
+        val athlete = createAthlete(id = athleteId, name = "Tomás Ferreira", parent = parent1)
+        val sibling = createAthlete(id = siblingId, name = "Beatriz Santos", parent = parent2)
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findById(siblingId)).thenReturn(Optional.of(sibling))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.findByParentId(parent1.id!!)).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllById(setOf(siblingId))).thenReturn(listOf(sibling))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.linkSibling(athleteId, siblingId)
+
+        // Then
+        assertTrue(athlete.siblings.contains(sibling))
+        assertTrue(sibling.siblings.contains(athlete))
+        verify(athleteRepository).save(athlete)
+        verify(athleteRepository).save(sibling)
+        assertEquals(1, result.siblings.size)
+        assertEquals("Beatriz Santos", result.siblings[0].name)
+    }
+
+    @Test
+    fun `Should throw BadRequestException when linking athlete to itself`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+
+        // When / Then
+        assertThrows(pt.adcca.error.BadRequestException::class.java) {
+            service.linkSibling(athleteId, athleteId)
+        }
+    }
+
+    @Test
+    fun `Should throw NotFoundException when linking with unknown athlete`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+        val unknownId = UUID.randomUUID()
+        val parent = createParent()
+        val athlete = createAthlete(id = athleteId, parent = parent)
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.linkSibling(athleteId, unknownId)
+        }
+    }
+
+    @Test
+    fun `Should deduplicate siblings from explicit link and shared parent`() {
+        // Given
+        val parent = createParent(name = "Ana Ferreira", email = "ana@email.com")
+        val athleteId = UUID.randomUUID()
+        val siblingId = UUID.randomUUID()
+
+        val athlete = createAthlete(id = athleteId, name = "Tomás Ferreira", parent = parent)
+        val sibling = createAthlete(id = siblingId, name = "Beatriz Ferreira", parent = parent)
+        // sibling is both in the explicit set AND shares the same parent
+        athlete.siblings.add(sibling)
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete, sibling))
+        whenever(athleteRepository.findAllById(setOf(siblingId))).thenReturn(listOf(sibling))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthleteById(athleteId)
+
+        // Then — sibling appears only once despite being in both sources
+        assertEquals(1, result.siblings.size)
+        assertEquals("Beatriz Ferreira", result.siblings[0].name)
+    }
+
+    // --- unlinkSibling ---
+
+    @Test
+    fun `Should unlink two athletes that were explicitly linked`() {
+        // Given
+        val parent1 = createParent(name = "Ana Ferreira", email = "ana@email.com")
+        val parent2 = createParent(name = "Rui Santos", email = "rui@email.com")
+        val athleteId = UUID.randomUUID()
+        val siblingId = UUID.randomUUID()
+
+        val athlete = createAthlete(id = athleteId, name = "Tomás Ferreira", parent = parent1)
+        val sibling = createAthlete(id = siblingId, name = "Beatriz Santos", parent = parent2)
+        athlete.siblings.add(sibling)
+        sibling.siblings.add(athlete)
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findById(siblingId)).thenReturn(Optional.of(sibling))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.findByParentId(parent1.id!!)).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+
+        // When
+        val result = service.unlinkSibling(athleteId, siblingId)
+
+        // Then
+        assertTrue(athlete.siblings.isEmpty())
+        assertTrue(sibling.siblings.isEmpty())
+        verify(athleteRepository).save(athlete)
+        verify(athleteRepository).save(sibling)
+        assertEquals(0, result.siblings.size)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when unlinking with unknown athlete`() {
+        // Given
+        val athleteId = UUID.randomUUID()
+        val unknownId = UUID.randomUUID()
+        val parent = createParent()
+        val athlete = createAthlete(id = athleteId, parent = parent)
+
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.findById(unknownId)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            service.unlinkSibling(athleteId, unknownId)
+        }
+    }
+
+    @Test
+    fun `Should return enrollment history ordered by season`() {
         // Given
         val athleteId = UUID.randomUUID()
         val parent = createParent()
@@ -538,6 +677,7 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission1, submission2))
 
         // When
@@ -596,6 +736,7 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
@@ -697,6 +838,7 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllById(emptySet<UUID>())).thenReturn(emptyList())
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
