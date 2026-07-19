@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AthleteDetailResponse
 import pt.adcca.controller.dto.AthleteListResponse
+import pt.adcca.controller.dto.AthletePaymentOverviewResponse
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
@@ -48,6 +49,7 @@ import pt.adcca.service.AthleteService
 import pt.adcca.service.CoachService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.ParentService
+import pt.adcca.service.PaymentService
 import pt.adcca.service.SeasonService
 import java.util.UUID
 
@@ -59,6 +61,7 @@ class AdminController(
     private val athleteService: AthleteService,
     private val coachService: CoachService,
     private val parentService: ParentService,
+    private val paymentService: PaymentService,
     private val seasonService: SeasonService,
     private val levelRepository: LevelRepository,
     private val coachRepository: CoachRepository,
@@ -376,6 +379,13 @@ class AdminController(
     @GetMapping("/parents/{id}")
     fun getParent(@PathVariable id: UUID): ParentDetailResponse {
         return parentService.getParentById(id)
+    }
+
+    // --- Athlete Payments ---
+
+    @GetMapping("/athletes/{id}/payments")
+    fun getAthletePayments(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        return paymentService.getAthletePayments(id)
     }
 
     // --- Enrollments ---

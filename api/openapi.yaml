@@ -891,6 +891,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
+  # ─── Admin Athlete Payments ──────────────────────────────────────────
+
+  /api/v1/admin/athletes/{id}/payments:
+    get:
+      summary: Get athlete payment overview with fee breakdown
+      description: Returns the computed monthly fee (with discount breakdown) and payment history for each active enrollment.
+      tags: [Admin - Payments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Athlete payment overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthletePaymentOverviewResponse"
+        "404":
+          description: Athlete not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
 components:
   schemas:
     # ─── Enums ───────────────────────────────────────────────────────────
@@ -1740,6 +1768,89 @@ components:
           type: array
           items:
             type: string
+
+    AthletePaymentOverviewResponse:
+      type: object
+      properties:
+        athleteId:
+          type: string
+          format: uuid
+        athleteName:
+          type: string
+        enrollments:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnrollmentPaymentResponse"
+
+    EnrollmentPaymentResponse:
+      type: object
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        sport:
+          type: string
+        levelGroup:
+          type: string
+        activityId:
+          type: [string, "null"]
+          format: uuid
+        feeBreakdown:
+          $ref: "#/components/schemas/FeeBreakdownResponse"
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyPaymentResponse"
+
+    FeeBreakdownResponse:
+      type: object
+      properties:
+        basePrice:
+          type: number
+          format: double
+        discounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscountLineResponse"
+        totalMonthlyFee:
+          type: number
+          format: double
+
+    DiscountLineResponse:
+      type: object
+      properties:
+        label:
+          type: string
+          description: Human-readable discount name (e.g. "Desconto Irmão")
+        percentage:
+          type: number
+          format: double
+          description: Discount percentage (e.g. 10.00 for 10%)
+        amount:
+          type: number
+          format: double
+          description: Computed discount amount in euros
+
+    MonthlyPaymentResponse:
+      type: object
+      properties:
+        paymentId:
+          type: [string, "null"]
+          format: uuid
+        referenceMonth:
+          type: string
+          description: "Month in YYYY-MM format"
+          examples:
+            - "2026-10"
+        amount:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: [PENDING, PAID, OVERDUE, CANCELLED]
+        paidAt:
+          type: [string, "null"]
+          format: date-time
 
     AthleteListResponse:
       type: object
