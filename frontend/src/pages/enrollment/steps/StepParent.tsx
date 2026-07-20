@@ -15,6 +15,8 @@ interface StepParentProps {
 	setNif: (v: string) => void;
 	cc: string;
 	setCc: (v: string) => void;
+	ccValidity: string;
+	setCcValidity: (v: string) => void;
 	relation: string;
 	setRelation: (v: string) => void;
 	whatsApp: boolean | null;
@@ -36,6 +38,8 @@ export function StepParent({
 	setNif,
 	cc,
 	setCc,
+	ccValidity,
+	setCcValidity,
 	relation,
 	setRelation,
 	whatsApp,
@@ -135,6 +139,16 @@ export function StepParent({
 						{cc && !ccValid && (
 							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidCc}</span>
 						)}
+					</Field>
+				</div>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field label={t.stepParent.ccValidity}>
+						<input
+							type="date"
+							value={ccValidity}
+							onChange={(e) => setCcValidity(e.target.value)}
+							className="form-input"
+						/>
 					</Field>
 				</div>
 				<div>

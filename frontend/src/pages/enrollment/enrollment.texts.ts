@@ -90,6 +90,7 @@ export const enrollmentTexts = {
 		phonePlaceholder: "912345678",
 		nif: "NIF",
 		cc: "N.º Cartão de Cidadão",
+		ccValidity: "Validade do CC",
 		whatsAppConsent:
 			"Autorizo a cedência deste contacto para a criação de grupos de WhatsApp, relativos às atividades em que o meu educando se encontra?",
 	},

@@ -112,6 +112,7 @@ class EnrollmentService(
             parent.phone = request.phone
             parent.nif = request.nif?.ifBlank { null }
             parent.cc = request.cc?.ifBlank { null }
+            parent.ccValidity = request.ccValidity
             parent.relation = ParentRelation.valueOf(request.relation)
             parent.whatsAppConsent = request.whatsAppConsent
             parentRepository.save(parent)
@@ -122,6 +123,7 @@ class EnrollmentService(
                 phone = request.phone,
                 nif = request.nif?.ifBlank { null },
                 cc = request.cc?.ifBlank { null },
+                ccValidity = request.ccValidity,
                 relation = ParentRelation.valueOf(request.relation),
                 whatsAppConsent = request.whatsAppConsent,
             )

@@ -72,6 +72,7 @@ data class AthleteParentResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
+    val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
 )
@@ -184,6 +185,8 @@ data class UpdateAthleteParentRequest(
     @field:Size(max = 13)
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
     val cc: String? = null,
+
+    val ccValidity: LocalDate? = null,
 
     @field:NotBlank(message = "Grau de parentesco é obrigatório")
     @field:Pattern(

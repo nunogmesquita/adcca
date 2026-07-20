@@ -187,4 +187,45 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             status { isBadRequest() }
         }
     }
+
+    @Test
+    fun `Should create enrollment with parent ccValidity`() {
+        // Given
+        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
+
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Pedro CC Validity",
+                birthDate = LocalDate.of(2016, 5, 20),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = true,
+            ),
+            parent = ParentRequest(
+                name = "Ana CC Validity",
+                email = "ana.ccvalidity.enr@example.com",
+                phone = "913456700",
+                cc = "12345678ZZ90",
+                ccValidity = LocalDate.of(2030, 12, 31),
+                relation = "MAE",
+                whatsAppConsent = true,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+            consentImage = true,
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.submissionId") { exists() }
+            jsonPath("$.athleteName") { value("Pedro CC Validity") }
+        }
+    }
 }

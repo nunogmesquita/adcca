@@ -91,6 +91,7 @@ class ParentService(
             phone = request.phone?.ifBlank { null },
             nif = request.nif?.ifBlank { null },
             cc = request.cc?.ifBlank { null },
+            ccValidity = request.ccValidity,
             relation = ParentRelation.valueOf(request.relation),
             whatsAppConsent = request.whatsAppConsent,
         )
@@ -118,6 +119,7 @@ class ParentService(
         parent.phone = request.phone?.ifBlank { null }
         parent.nif = request.nif?.ifBlank { null }
         parent.cc = request.cc?.ifBlank { null }
+        parent.ccValidity = request.ccValidity
         parent.relation = ParentRelation.valueOf(request.relation)
         parent.whatsAppConsent = request.whatsAppConsent
 
@@ -142,6 +144,7 @@ class ParentService(
             phone = parent.phone,
             nif = parent.nif,
             cc = parent.cc,
+            ccValidity = parent.ccValidity?.toString(),
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,
             athletes = athleteResponses,

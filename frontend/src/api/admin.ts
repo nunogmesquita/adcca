@@ -379,6 +379,7 @@ export interface CreateAdminEnrollmentRequest {
 		phone: string;
 		nif?: string;
 		cc?: string;
+		ccValidity?: string;
 		relation: string;
 		whatsAppConsent: boolean;
 	};
@@ -451,6 +452,7 @@ export interface AthleteParent {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
 }
@@ -611,6 +613,7 @@ export interface ParentDetail {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
+	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
 	athletes: ParentAthlete[];
@@ -656,6 +659,7 @@ export interface CreateParentRequest {
 	phone?: string;
 	nif?: string;
 	cc?: string;
+	ccValidity?: string;
 	relation: string;
 	whatsAppConsent: boolean;
 }

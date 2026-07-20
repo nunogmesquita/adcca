@@ -71,6 +71,7 @@ export function EnrollmentForm({
 	const [parentPhone, setParentPhone] = useState("");
 	const [parentNif, setParentNif] = useState("");
 	const [parentCc, setParentCc] = useState("");
+	const [parentCcValidity, setParentCcValidity] = useState("");
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 
@@ -199,6 +200,7 @@ export function EnrollmentForm({
 				phone: parentPhone,
 				nif: parentNif || undefined,
 				cc: parentCc || undefined,
+				ccValidity: parentCcValidity || undefined,
 				relation,
 				whatsAppConsent,
 			},
@@ -487,6 +489,13 @@ export function EnrollmentForm({
 							maxLength={13}
 							validate={validateCc}
 							errorMessage={msg.invalidCc}
+						/>
+						<Field
+							label="Validade do CC"
+							value={parentCcValidity}
+							editing={editing}
+							onChange={setParentCcValidity}
+							type="date"
 						/>
 						<CheckboxField
 							label="Consentimento WhatsApp"

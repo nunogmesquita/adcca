@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
 import pt.adcca.model.enums.ParentRelation
+import java.time.LocalDate
 
 @Entity
 @Table(name = "parents")
@@ -27,6 +28,9 @@ class Parent(
 
     @Column(length = 12)
     var cc: String? = null,
+
+    @Column(name = "cc_validity")
+    var ccValidity: LocalDate? = null,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

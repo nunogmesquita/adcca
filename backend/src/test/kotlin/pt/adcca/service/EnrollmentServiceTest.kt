@@ -244,4 +244,69 @@ class EnrollmentServiceTest {
         }
         verify(cognitoService, never()).createParentAccount(any(), any(), any())
     }
+
+    @Test
+    fun `Should persist parent ccValidity on new enrollment`() {
+        // Given
+        mockActiveSeason()
+        val parentWithCcValidity = validParentRequest.copy(
+            cc = "12345678ZZ90",
+            ccValidity = LocalDate.of(2030, 12, 31),
+        )
+        val request = createValidRequest().copy(parent = parentWithCcValidity)
+
+        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
+        }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        // When
+        service.createEnrollment(request)
+
+        // Then
+        val parentCaptor = argumentCaptor<Parent>()
+        verify(parentRepository).save(parentCaptor.capture())
+        assertEquals(LocalDate.of(2030, 12, 31), parentCaptor.firstValue.ccValidity)
+    }
+
+    @Test
+    fun `Should update existing parent ccValidity on enrollment`() {
+        // Given
+        mockActiveSeason()
+        val parentWithCcValidity = validParentRequest.copy(
+            cc = "12345678ZZ90",
+            ccValidity = LocalDate.of(2031, 6, 15),
+        )
+        val request = createValidRequest().copy(parent = parentWithCcValidity)
+
+        val existingParent = Parent(
+            name = "Maria Old",
+            email = "maria@example.com",
+            phone = "910000000",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+        existingParent.id = UUID.randomUUID()
+
+        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(existingParent))
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
+        }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        // When
+        service.createEnrollment(request)
+
+        // Then
+        val parentCaptor = argumentCaptor<Parent>()
+        verify(parentRepository).save(parentCaptor.capture())
+        assertEquals(LocalDate.of(2031, 6, 15), parentCaptor.firstValue.ccValidity)
+    }
 }

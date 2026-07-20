@@ -20,6 +20,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: CreateParentForm
 	const [phone, setPhone] = useState(initial?.phone ?? "");
 	const [nif, setNif] = useState(initial?.nif ?? "");
 	const [cc, setCc] = useState(initial?.cc ?? "");
+	const [ccValidity, setCcValidity] = useState(initial?.ccValidity ?? "");
 	const [relation, setRelation] = useState(initial?.relation ?? "");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(initial?.whatsAppConsent ?? false);
 	const [loading, setLoading] = useState(false);
@@ -36,6 +37,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: CreateParentForm
 			phone: phone || undefined,
 			nif: nif || undefined,
 			cc: cc || undefined,
+			ccValidity: ccValidity || undefined,
 			relation,
 			whatsAppConsent,
 		};
@@ -138,6 +140,24 @@ export function CreateParentForm({ initial, onSave, onCancel }: CreateParentForm
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
 							maxLength={13}
+							className="form-input"
+						/>
+					</div>
+				</div>
+
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+					<div>
+						<label
+							className="mb-1 block text-sm font-medium text-gray-800"
+							htmlFor="parent-cc-validity"
+						>
+							Validade do CC
+						</label>
+						<input
+							id="parent-cc-validity"
+							type="date"
+							value={ccValidity}
+							onChange={(e) => setCcValidity(e.target.value)}
 							className="form-input"
 						/>
 					</div>

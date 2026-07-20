@@ -72,6 +72,12 @@ export function ParentDetailPage() {
 					<DetailField label="Contacto" value={detail.phone ?? "—"} />
 					<DetailField label="NIF" value={detail.nif ?? "—"} />
 					<DetailField label="CC" value={detail.cc ?? "—"} />
+					<DetailField
+						label="Validade do CC"
+						value={
+							detail.ccValidity ? new Date(detail.ccValidity).toLocaleDateString("pt-PT") : "—"
+						}
+					/>
 					<DetailField label="Parentesco" value={relationLabel(detail.relation)} />
 					<DetailField
 						label="Consentimento WhatsApp"

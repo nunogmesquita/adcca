@@ -374,4 +374,80 @@ class ParentServiceTest {
             service.updateParent(unknownId, request)
         }
     }
+
+    @Test
+    fun `Should create parent with ccValidity`() {
+        // Given
+        val request = CreateParentRequest(
+            name = "Ana Costa",
+            email = "ana@example.com",
+            phone = "912345678",
+            nif = "123456789",
+            cc = "12345678ZZ90",
+            ccValidity = LocalDate.of(2030, 12, 31),
+            relation = "MAE",
+            whatsAppConsent = true,
+        )
+
+        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Parent).also {
+                it.id = UUID.randomUUID()
+                it.createdAt = Instant.now()
+                it.updatedAt = Instant.now()
+            }
+        }
+        whenever(athleteRepository.findByParentId(any())).thenReturn(emptyList())
+
+        // When
+        val result = service.createParent(request)
+
+        // Then
+        assertEquals("ana@example.com", result.email)
+        assertEquals("2030-12-31", result.ccValidity)
+    }
+
+    @Test
+    fun `Should update parent ccValidity`() {
+        // Given
+        val parent = createParent("Maria Silva", "maria@example.com")
+        val parentId = parent.id!!
+        val request = UpdateParentRequest(
+            name = "Maria Silva",
+            email = "maria@example.com",
+            cc = "12345678ZZ90",
+            ccValidity = LocalDate.of(2029, 6, 15),
+            relation = "MAE",
+            whatsAppConsent = true,
+        )
+
+        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
+
+        // When
+        val result = service.updateParent(parentId, request)
+
+        // Then
+        assertEquals("2029-06-15", result.ccValidity)
+    }
+
+    @Test
+    fun `Should return ccValidity in parent detail`() {
+        // Given
+        val parent = createParent("Maria Silva", "maria@example.com")
+        parent.cc = "12345678ZZ90"
+        parent.ccValidity = LocalDate.of(2028, 3, 1)
+        val parentId = parent.id!!
+
+        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
+
+        // When
+        val result = service.getParentById(parentId)
+
+        // Then
+        assertEquals("12345678ZZ90", result.cc)
+        assertEquals("2028-03-01", result.ccValidity)
+    }
 }

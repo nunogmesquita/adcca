@@ -62,6 +62,7 @@ export function EnrollmentPage() {
 	const [parentPhone, setParentPhone] = useState("");
 	const [parentNif, setParentNif] = useState("");
 	const [parentCc, setParentCc] = useState("");
+	const [parentCcValidity, setParentCcValidity] = useState("");
 	const [parentRelation, setParentRelation] = useState("");
 	const [parentWhatsApp, setParentWhatsApp] = useState<boolean | null>(null);
 
@@ -124,6 +125,7 @@ export function EnrollmentPage() {
 				phone: parentPhone,
 				nif: parentNif || undefined,
 				cc: parentCc || undefined,
+				ccValidity: parentCcValidity || undefined,
 				relation: RELATION_MAP[parentRelation] || "OUTRO",
 				whatsAppConsent: parentWhatsApp === true,
 			},
@@ -254,6 +256,8 @@ export function EnrollmentPage() {
 						setNif={setParentNif}
 						cc={parentCc}
 						setCc={setParentCc}
+						ccValidity={parentCcValidity}
+						setCcValidity={setParentCcValidity}
 						relation={parentRelation}
 						setRelation={setParentRelation}
 						whatsApp={parentWhatsApp}

@@ -126,6 +126,8 @@ data class ParentRequest(
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
     val cc: String? = null,
 
+    val ccValidity: LocalDate? = null,
+
     @field:NotBlank(message = "Grau de parentesco é obrigatório")
     @field:Pattern(regexp = "^(PAI|MAE|TUTOR|OUTRO)$", message = "Grau de parentesco inválido")
     val relation: String,

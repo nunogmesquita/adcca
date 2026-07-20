@@ -195,6 +195,7 @@ class AthleteService(
             phone = parent.phone,
             nif = parent.nif,
             cc = parent.cc,
+            ccValidity = parent.ccValidity?.toString(),
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,
         )
@@ -254,6 +255,7 @@ class AthleteService(
         parent.phone = request.parent.phone?.ifBlank { null }
         parent.nif = request.parent.nif?.ifBlank { null }
         parent.cc = request.parent.cc?.ifBlank { null }
+        parent.ccValidity = request.parent.ccValidity
         parent.relation = ParentRelation.valueOf(request.parent.relation)
         parent.whatsAppConsent = request.parent.whatsAppConsent
         parentRepository.save(parent)

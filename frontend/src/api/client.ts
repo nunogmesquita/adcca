@@ -84,6 +84,7 @@ export interface CreateEnrollmentRequest {
 		phone: string;
 		nif?: string;
 		cc?: string;
+		ccValidity?: string;
 		relation: string;
 		whatsAppConsent: boolean;
 	};

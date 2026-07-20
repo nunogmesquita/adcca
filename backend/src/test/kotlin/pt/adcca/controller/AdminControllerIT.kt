@@ -474,6 +474,8 @@ class AdminControllerIT : IntegrationTestBase() {
             email = "it-detail-${System.nanoTime()}@example.com",
             phone = "921000002",
             nif = "123456789",
+            cc = "12345678ZZ90",
+            ccValidity = LocalDate.of(2029, 8, 15),
             relation = ParentRelation.PAI,
             whatsAppConsent = false,
         ))
@@ -513,6 +515,8 @@ class AdminControllerIT : IntegrationTestBase() {
                 jsonPath("$.parent.name") { value("IT Detail Parent") }
                 jsonPath("$.parent.email") { exists() }
                 jsonPath("$.parent.nif") { value("123456789") }
+                jsonPath("$.parent.cc") { value("12345678ZZ90") }
+                jsonPath("$.parent.ccValidity") { value("2029-08-15") }
                 jsonPath("$.parent.relation") { value("PAI") }
                 jsonPath("$.enrollmentHistory") { isArray() }
                 jsonPath("$.documents") { isArray() }
