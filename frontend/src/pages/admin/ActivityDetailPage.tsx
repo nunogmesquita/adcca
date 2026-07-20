@@ -8,6 +8,9 @@ import {
 	fetchSeasons,
 } from "../../api/admin";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
+import { AdminDetailPage } from "./components/AdminDetailPage";
+import { DetailField } from "./components/DetailField";
+import { DetailSection } from "./components/DetailSection";
 
 export function ActivityDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -22,7 +25,6 @@ export function ActivityDetailPage() {
 		setLoading(true);
 		setError(null);
 
-		// Load activity details and enrolled athletes
 		async function load() {
 			const seasons = await fetchSeasons();
 			const activeSeason = seasons.find((s) => s.active);
@@ -40,9 +42,7 @@ export function ActivityDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	if (loading) {
-		return <p className="text-sm text-text-light">A carregar...</p>;
-	}
+	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
 
 	if (error || !activity) {
 		return (
@@ -59,53 +59,40 @@ export function ActivityDetailPage() {
 		);
 	}
 
+	const subtitle = [
+		`Época ${activity.season}`,
+		activity.schedule.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`).join(", "),
+		activity.coach,
+	]
+		.filter(Boolean)
+		.join(" · ");
+
 	return (
-		<div className="max-w-4xl">
-			{/* Back */}
-			<button
-				type="button"
-				onClick={() => navigate("/admin/atividades")}
-				className="mb-4 text-sm text-primary hover:underline cursor-pointer"
-			>
-				← Voltar às atividades
-			</button>
-
-			{/* Title: Sport — Level */}
-			<h1 className="text-2xl font-semibold text-gray-800 mb-1">
-				{activity.sport} — {activity.level}
-			</h1>
-			<p className="text-sm text-text-light mb-6">
-				Época {activity.season} ·{" "}
-				{activity.schedule.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`).join(", ")}
-				{activity.coach && ` · ${activity.coach}`}
-			</p>
-
-			{/* Activity Info */}
-			<div className="rounded-xl border border-border bg-white p-6 mb-6">
-				<h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">
-					Informações da atividade
-				</h2>
+		<AdminDetailPage
+			backLabel="Voltar às atividades"
+			onBack={() => navigate("/admin/atividades")}
+			title={`${activity.sport} — ${activity.level}`}
+			subtitle={subtitle}
+			onEdit={() => navigate(`/admin/atividades/${id}/editar`)}
+		>
+			<DetailSection title="Informações da atividade">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<InfoField label="Modalidade" value={activity.sport} />
-					<InfoField label="Escalão" value={activity.level} />
-					<InfoField label="Preço" value={`${activity.price} EUR/mês`} />
-					<InfoField label="Local" value={activity.location} />
-					<InfoField label="Programa" value={activity.programKey} />
-					<InfoField label="Treinador" value={activity.coach ?? "A definir"} />
+					<DetailField label="Modalidade" value={activity.sport} />
+					<DetailField label="Escalão" value={activity.level} />
+					<DetailField label="Preço" value={`${activity.price} EUR/mês`} />
+					<DetailField label="Local" value={activity.location} />
+					<DetailField label="Programa" value={activity.programKey} />
+					<DetailField label="Treinador" value={activity.coach ?? "A definir"} />
 					{activity.insuranceFee != null && (
-						<InfoField label="Seguro" value={`${activity.insuranceFee} EUR`} />
+						<DetailField label="Seguro" value={`${activity.insuranceFee} EUR`} />
 					)}
 					{activity.annualEnrollmentFee != null && (
-						<InfoField label="Inscrição anual" value={`${activity.annualEnrollmentFee} EUR`} />
+						<DetailField label="Inscrição anual" value={`${activity.annualEnrollmentFee} EUR`} />
 					)}
 				</div>
-			</div>
+			</DetailSection>
 
-			{/* Enrolled Athletes */}
-			<div className="rounded-xl border border-border bg-white p-6">
-				<h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">
-					Atletas inscritos ({athletes.length})
-				</h2>
+			<DetailSection title="Atletas inscritos" count={athletes.length}>
 				{athletes.length === 0 ? (
 					<p className="text-sm text-text-light">Nenhum atleta inscrito nesta atividade.</p>
 				) : (
@@ -140,27 +127,7 @@ export function ActivityDetailPage() {
 						</table>
 					</div>
 				)}
-			</div>
-
-			{/* Edit button */}
-			<div className="mt-6 flex justify-end">
-				<button
-					type="button"
-					onClick={() => navigate(`/admin/atividades/${id}/editar`)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-				>
-					Editar atividade
-				</button>
-			</div>
-		</div>
-	);
-}
-
-function InfoField({ label, value }: { label: string; value: string }) {
-	return (
-		<div>
-			<p className="text-xs text-text-light">{label}</p>
-			<p className="text-sm text-gray-800">{value}</p>
-		</div>
+			</DetailSection>
+		</AdminDetailPage>
 	);
 }

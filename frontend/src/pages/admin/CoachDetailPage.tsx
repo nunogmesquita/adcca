@@ -8,10 +8,11 @@ import {
 	type UpdateCoachRequest,
 	updateCoach,
 } from "../../api/admin";
-import { Field, Section } from "../../components/form";
+import { Field } from "../../components/form";
 import { validateCc, validateNif } from "../enrollment/enrollment.utils";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";
+import { DetailSection } from "./components/DetailSection";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
@@ -169,7 +170,7 @@ export function CoachDetailPage() {
 			error={error}
 		>
 			{/* Personal Info */}
-			<Section title="Dados pessoais">
+			<DetailSection title="Dados pessoais">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label="Nome"
@@ -224,10 +225,10 @@ export function CoachDetailPage() {
 						errorMessage="N.º CC inválido"
 					/>
 				</div>
-			</Section>
+			</DetailSection>
 
 			{/* Specialities */}
-			<Section title="Desportos">
+			<DetailSection title="Desportos">
 				{!editing ? (
 					(form.specialities ?? []).length === 0 ? (
 						<p className="text-sm text-text-light">Sem desportos registados.</p>
@@ -283,7 +284,7 @@ export function CoachDetailPage() {
 						</div>
 					</div>
 				)}
-			</Section>
+			</DetailSection>
 
 			{showDeleteDialog && (
 				<ConfirmDeleteDialog

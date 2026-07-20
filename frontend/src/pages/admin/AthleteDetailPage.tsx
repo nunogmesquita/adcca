@@ -12,13 +12,14 @@ import {
 	updateAthlete,
 } from "../../api/admin";
 import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "../../api/teams";
-import { CheckboxField, Field, Section, SelectField } from "../../components/form";
+import { CheckboxField, Field, SelectField } from "../../components/form";
 import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
 import { formatSchoolYear } from "../../utils/schoolYear";
 import { validateCc, validateNif } from "../enrollment/enrollment.utils";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";
+import { DetailSection } from "./components/DetailSection";
 
 const SCHOOL_YEAR_OPTIONS = [
 	{ value: "VERDINHOS", label: "Verdinhos" },
@@ -342,7 +343,7 @@ export function AthleteDetailPage() {
 			extraActions={modelo2Button}
 		>
 			{/* Personal Info */}
-			<Section title="Dados pessoais">
+			<DetailSection title="Dados pessoais">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label="Nome"
@@ -478,10 +479,10 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, isCaldinhasStudent: v })}
 					/>
 				</div>
-			</Section>
+			</DetailSection>
 
 			{/* Parent Info */}
-			<Section title="Encarregado de Educação">
+			<DetailSection title="Encarregado de Educação">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label="Nome"
@@ -549,10 +550,10 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, whatsAppConsent: v } })}
 					/>
 				</div>
-			</Section>
+			</DetailSection>
 
 			{/* Siblings */}
-			<Section title="Irmãos">
+			<DetailSection title="Irmãos">
 				<div className="space-y-3">
 					{(athlete.siblings ?? []).length === 0 ? (
 						<p className="text-sm text-text-light">Sem irmãos registados.</p>
@@ -667,10 +668,10 @@ export function AthleteDetailPage() {
 						</div>
 					)}
 				</div>
-			</Section>
+			</DetailSection>
 
 			{/* Teams */}
-			<Section title="Equipas">
+			<DetailSection title="Equipas">
 				{(() => {
 					const seen = new Set<string>();
 					const activeSelections = athlete.enrollmentHistory
@@ -757,10 +758,10 @@ export function AthleteDetailPage() {
 						</div>
 					);
 				})()}
-			</Section>
+			</DetailSection>
 
 			{/* Enrollment History */}
-			<Section title="Histórico de inscrições">
+			<DetailSection title="Histórico de inscrições">
 				{athlete.enrollmentHistory.length === 0 ? (
 					<p className="text-sm text-text-light">Sem inscrições registadas.</p>
 				) : (
@@ -799,10 +800,10 @@ export function AthleteDetailPage() {
 						))}
 					</div>
 				)}
-			</Section>
+			</DetailSection>
 
 			{/* Documents placeholder */}
-			<Section title="Documentos">
+			<DetailSection title="Documentos">
 				<div className="rounded-lg border-2 border-dashed border-border p-8 text-center">
 					<p className="text-sm text-text-light">Secção de documentos em desenvolvimento.</p>
 					<p className="text-xs text-text-light mt-1">
@@ -816,12 +817,12 @@ export function AthleteDetailPage() {
 						Carregar documento (em breve)
 					</button>
 				</div>
-			</Section>
+			</DetailSection>
 
 			{/* Payments */}
-			<Section title="Pagamentos">
+			<DetailSection title="Pagamentos">
 				<AthletePaymentsSection athleteId={athleteId} />
-			</Section>
+			</DetailSection>
 
 			{showDeleteDialog && (
 				<ConfirmDeleteDialog

@@ -4,17 +4,10 @@ import { fetchParentById, type ParentDetail } from "../../api/admin";
 import { RELATIONS } from "../../data/constants";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { CreateParentForm } from "./components/CreateParentForm";
+import { DetailField } from "./components/DetailField";
+import { DetailSection } from "./components/DetailSection";
 
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
-
-function DetailField({ label, value }: { label: string; value: string }) {
-	return (
-		<div>
-			<p className="text-xs text-text-light">{label}</p>
-			<p className="text-sm text-gray-800">{value}</p>
-		</div>
-	);
-}
 
 export function ParentDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -72,10 +65,7 @@ export function ParentDetailPage() {
 			onEdit={() => setEditing(true)}
 		>
 			{/* Personal Info */}
-			<div className="rounded-xl border border-border bg-white p-6 mb-6">
-				<h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">
-					Informações pessoais
-				</h2>
+			<DetailSection title="Informações pessoais">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<DetailField label="Nome" value={detail.name} />
 					<DetailField label="Email" value={detail.email} />
@@ -92,13 +82,10 @@ export function ParentDetailPage() {
 						value={new Date(detail.createdAt).toLocaleDateString("pt-PT")}
 					/>
 				</div>
-			</div>
+			</DetailSection>
 
 			{/* Athletes */}
-			<div className="rounded-xl border border-border bg-white p-6">
-				<h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">
-					Atletas ({detail.athletes.length})
-				</h2>
+			<DetailSection title="Atletas" count={detail.athletes.length}>
 				{detail.athletes.length === 0 ? (
 					<p className="text-sm text-text-light">Nenhum atleta associado.</p>
 				) : (
@@ -209,7 +196,7 @@ export function ParentDetailPage() {
 						))}
 					</div>
 				)}
-			</div>
+			</DetailSection>
 		</AdminDetailPage>
 	);
 }

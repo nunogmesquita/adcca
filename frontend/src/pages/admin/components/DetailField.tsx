@@ -1,0 +1,17 @@
+interface DetailFieldProps {
+	label: string;
+	value: string;
+}
+
+/**
+ * Shared read-only field for detail pages.
+ * Small label + value below.
+ */
+export function DetailField({ label, value }: DetailFieldProps) {
+	return (
+		<div>
+			<p className="text-xs text-text-light">{label}</p>
+			<p className="text-sm text-gray-800">{value}</p>
+		</div>
+	);
+}
