@@ -32,7 +32,7 @@ export function ParentDetailPage() {
 			<div>
 				<button
 					type="button"
-					onClick={() => navigate("/admin/encarregados")}
+					onClick={() => navigate("/admin/encarregados-educacao")}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
 					← Voltar à lista
@@ -58,7 +58,7 @@ export function ParentDetailPage() {
 	return (
 		<AdminDetailPage
 			backLabel="Voltar à lista"
-			onBack={() => navigate("/admin/encarregados")}
+			onBack={() => navigate("/admin/encarregados-educacao")}
 			title={detail.name}
 			subtitle={detail.email}
 			avatarInitial={detail.name.charAt(0)}

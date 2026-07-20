@@ -103,7 +103,7 @@ export function AdminParents() {
 			<CreateParentForm
 				onSave={(created) => {
 					setShowCreateForm(false);
-					navigate(`/admin/encarregados/${created.id}`);
+					navigate(`/admin/encarregados-educacao/${created.id}`);
 				}}
 				onCancel={() => setShowCreateForm(false)}
 			/>
@@ -136,7 +136,7 @@ export function AdminParents() {
 						sortField={sortField}
 						sortDir={sortDir}
 						onSort={handleSort}
-						onRowClick={(row) => navigate(`/admin/encarregados/${row.id}`)}
+						onRowClick={(row) => navigate(`/admin/encarregados-educacao/${row.id}`)}
 						exportTitle="Encarregados de Educação"
 						exportColumns={EXPORT_COLUMNS}
 						exportData={exportData}

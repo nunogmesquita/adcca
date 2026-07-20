@@ -104,7 +104,7 @@ export function ActivityDetailPage() {
 									<th className="pb-2 pr-4">Nascimento</th>
 									<th className="pb-2 pr-4">Género</th>
 									<th className="pb-2 pr-4">Ano escolar</th>
-									<th className="pb-2">Encarregado</th>
+									<th className="pb-2">Encarregado de Educação</th>
 								</tr>
 							</thead>
 							<tbody>

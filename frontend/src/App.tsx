@@ -71,8 +71,8 @@ export function App() {
 				<Route index element={<AdminDashboard />} />
 				<Route path="atletas" element={<AdminAthletes />} />
 				<Route path="atletas/:id" element={<AthleteDetailPage />} />
-				<Route path="encarregados" element={<AdminParents />} />
-				<Route path="encarregados/:id" element={<ParentDetailPage />} />
+				<Route path="encarregados-educacao" element={<AdminParents />} />
+				<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
 				<Route path="equipa-tecnica" element={<AdminCoaches />} />
 				<Route path="equipa-tecnica/:id" element={<CoachDetailPage />} />
 				<Route path="inscricoes" element={<AdminEnrollments />} />
