@@ -1,7 +1,9 @@
 import { useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
 import type { Team, TeamAthlete } from "../../../../api/teams";
+import { isEligibleForExameMedico } from "../../../../utils/fillExameMedico";
 import { AthleteChip } from "./AthleteChip";
+import { ExameMedicoDialog } from "./ExameMedicoDialog";
 import { Modelo2Dialog } from "./Modelo2Dialog";
 
 interface TeamCardProps {
@@ -29,6 +31,9 @@ export function TeamCard({
 	});
 	const isFutsal = team.sport === "FUTSAL";
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
+	const [showExameMedicoDialog, setShowExameMedicoDialog] = useState(false);
+
+	const eligibleForExameMedico = team.athletes.filter((a) => isEligibleForExameMedico(a.birthDate));
 
 	return (
 		<div
@@ -114,11 +119,22 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => setShowModelo2Dialog(true)}
-						className="flex items-center gap-1 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
+						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
 						title="Gerar Modelo 2 para atletas desta equipa"
 					>
 						<DownloadIcon />
 						Modelo 2
+					</button>
+				)}
+				{eligibleForExameMedico.length > 0 && (
+					<button
+						type="button"
+						onClick={() => setShowExameMedicoDialog(true)}
+						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
+						title="Gerar Exame Médico para atletas desta equipa"
+					>
+						<DownloadIcon />
+						Exame Médico
 					</button>
 				)}
 			</div>
@@ -135,6 +151,15 @@ export function TeamCard({
 					season={season}
 					level={team.level}
 					onClose={() => setShowModelo2Dialog(false)}
+				/>
+			)}
+			{showExameMedicoDialog && (
+				<ExameMedicoDialog
+					athletes={team.athletes}
+					teamName={team.name}
+					sport={team.sport}
+					level={team.level}
+					onClose={() => setShowExameMedicoDialog(false)}
 				/>
 			)}
 		</div>

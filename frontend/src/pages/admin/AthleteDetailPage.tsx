@@ -14,6 +14,11 @@ import {
 import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "../../api/teams";
 import { CheckboxField, Field, SelectField } from "../../components/form";
 import { sportLabel } from "../../data/constants";
+import {
+	downloadExameMedico,
+	isEligibleForExameMedico,
+	printExameMedico,
+} from "../../utils/fillExameMedico";
 import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
 import { formatSchoolYear } from "../../utils/schoolYear";
 import { validateCc, validateNif } from "../enrollment/enrollment.utils";
@@ -96,6 +101,7 @@ export function AthleteDetailPage() {
 	const [assigningTeam, setAssigningTeam] = useState<string | null>(null);
 	const [pdfAction, setPdfAction] = useState<"download" | "print" | null>(null);
 	const [showModelo2Picker, setShowModelo2Picker] = useState(false);
+	const [showExameMedicoPicker, setShowExameMedicoPicker] = useState(false);
 
 	const [showLinkSibling, setShowLinkSibling] = useState(false);
 	const [siblingSearch, setSiblingSearch] = useState("");
@@ -262,6 +268,27 @@ export function AthleteDetailPage() {
 		}
 	};
 
+	const handleExameMedico = async (action: "download" | "print") => {
+		if (!athlete) return;
+		setPdfAction(action);
+		const data = {
+			athleteName: athlete.name,
+			birthDate: athlete.birthDate,
+			cc: athlete.cc,
+			address: athlete.address,
+			zipCode: athlete.zipCode,
+			city: athlete.city,
+			phone: athlete.phone,
+			parentPhone: athlete.parent.phone,
+		};
+		try {
+			if (action === "print") await printExameMedico(data);
+			else await downloadExameMedico(data);
+		} finally {
+			setPdfAction(null);
+		}
+	};
+
 	async function handleDelete() {
 		if (!id) return;
 		setDeleting(true);
@@ -316,16 +343,37 @@ export function AthleteDetailPage() {
 
 	const athleteId = id as string;
 
+	const hasExameMedicoEligibility = athlete ? isEligibleForExameMedico(athlete.birthDate) : false;
+
 	const modelo2Button = hasFutsalEnrollment ? (
 		<button
 			type="button"
 			disabled={pdfAction !== null}
 			onClick={() => setShowModelo2Picker(true)}
-			className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+			className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
 		>
 			{pdfAction !== null ? "A processar..." : "Modelo 2"}
 		</button>
 	) : undefined;
+
+	const exameMedicoButton = hasExameMedicoEligibility ? (
+		<button
+			type="button"
+			disabled={pdfAction !== null}
+			onClick={() => setShowExameMedicoPicker(true)}
+			className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+		>
+			{pdfAction !== null ? "A processar..." : "Exame Médico"}
+		</button>
+	) : undefined;
+
+	const extraActionsNode =
+		modelo2Button || exameMedicoButton ? (
+			<>
+				{modelo2Button}
+				{exameMedicoButton}
+			</>
+		) : undefined;
 
 	return (
 		<AdminDetailPage
@@ -341,7 +389,7 @@ export function AthleteDetailPage() {
 			onDelete={() => setShowDeleteDialog(true)}
 			saving={saving}
 			error={error}
-			extraActions={modelo2Button}
+			extraActions={extraActionsNode}
 		>
 			{/* Personal Info */}
 			<DetailSection title="Dados pessoais">
@@ -904,6 +952,44 @@ export function AthleteDetailPage() {
 							<button
 								type="button"
 								onClick={() => setShowModelo2Picker(false)}
+								className="mt-1 text-sm text-text-light hover:text-text cursor-pointer"
+							>
+								Cancelar
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+			{showExameMedicoPicker && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+					<div className="w-full max-w-xs rounded-xl bg-white p-6 shadow-lg">
+						<h3 className="font-heading text-base font-semibold text-gray-800 mb-4">
+							Exame Médico
+						</h3>
+						<div className="flex flex-col gap-2">
+							<button
+								type="button"
+								onClick={() => {
+									setShowExameMedicoPicker(false);
+									handleExameMedico("print");
+								}}
+								className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+							>
+								Imprimir
+							</button>
+							<button
+								type="button"
+								onClick={() => {
+									setShowExameMedicoPicker(false);
+									handleExameMedico("download");
+								}}
+								className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 cursor-pointer"
+							>
+								Descarregar PDF
+							</button>
+							<button
+								type="button"
+								onClick={() => setShowExameMedicoPicker(false)}
 								className="mt-1 text-sm text-text-light hover:text-text cursor-pointer"
 							>
 								Cancelar

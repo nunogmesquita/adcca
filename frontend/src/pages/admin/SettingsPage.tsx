@@ -171,7 +171,10 @@ export function SettingsPage() {
 			setInviteMsg({ ok: true, text: `Convite enviado para ${inviteEmail.trim()}.` });
 			setInviteEmail("");
 		} catch (err) {
-			setInviteMsg({ ok: false, text: err instanceof Error ? err.message : "Erro ao enviar convite." });
+			setInviteMsg({
+				ok: false,
+				text: err instanceof Error ? err.message : "Erro ao enviar convite.",
+			});
 		}
 		setInviteLoading(false);
 	}
@@ -433,7 +436,11 @@ export function SettingsPage() {
 						</button>
 					</form>
 				</div>
-				{inviteMsg && <div className="mt-3"><Feedback ok={inviteMsg.ok} text={inviteMsg.text} /></div>}
+				{inviteMsg && (
+					<div className="mt-3">
+						<Feedback ok={inviteMsg.ok} text={inviteMsg.text} />
+					</div>
+				)}
 			</section>
 
 			{/* Cumulative discount dialog */}

@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { type AthleteListItem, fetchAthleteById, fetchAthletes } from "../../api/admin";
+import { type AthleteDetail, type AthleteListItem, fetchAthletes } from "../../api/admin";
+import type { ExameMedicoData } from "../../utils/fillExameMedico";
+import {
+	downloadExameMedicoZip,
+	isEligibleForExameMedico,
+	printExameMedicoBulk,
+} from "../../utils/fillExameMedico";
+import type { Modelo2Data } from "../../utils/fillModelo2";
 import { downloadModelo2Zip, printModelo2Bulk } from "../../utils/fillModelo2";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { AdminListPage } from "./components/AdminListPage";
+import { BulkPdfDialog, type BulkPdfEntry, type BulkPdfGroup } from "./components/BulkPdfDialog";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import type { ExportColumn } from "./components/ExportDialog";
@@ -55,6 +63,7 @@ export function AdminAthletes() {
 	const [sortField, setSortField] = useState<SortField>("name");
 	const [sortDir, setSortDir] = useState<SortDir>("asc");
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
+	const [showExameMedicoDialog, setShowExameMedicoDialog] = useState(false);
 
 	useEffect(() => {
 		setLoading(true);
@@ -105,7 +114,12 @@ export function AdminAthletes() {
 	}, [athletes, search, filterGender, filterSchoolYear, filterCaldinhas, filterSport]);
 
 	const futsalAthletes = useMemo(
-		() => filtered.filter((a) => a.activeSports.includes("Futsal")),
+		() => filtered.filter((a) => a.activeSports.includes("FUTSAL")),
+		[filtered],
+	);
+
+	const athletesForExameMedico = useMemo(
+		() => filtered.filter((a) => isEligibleForExameMedico(a.birthDate)),
 		[filtered],
 	);
 
@@ -153,6 +167,22 @@ export function AdminAthletes() {
 		setFilterSport("");
 	}
 
+	const modelo2Groups: BulkPdfGroup[] = useMemo(() => {
+		const sortedForGroups = [...futsalAthletes].sort(byLevel);
+		const map = new Map<string, string[]>();
+		for (const a of sortedForGroups) {
+			const key = a.futsalLevel ?? "";
+			if (!map.has(key)) map.set(key, []);
+			map.get(key)?.push(a.id);
+		}
+		return [...map.entries()].map(([key, ids]) => ({
+			key,
+			label: `${formatLevel(key) || "Sem escalão"} (${ids.length})`,
+			athleteIds: ids,
+			zipName: `modelo2_${(formatLevel(key) || "escalao").toLowerCase()}.zip`,
+		}));
+	}, [futsalAthletes]);
+
 	if (showCreateForm) {
 		return (
 			<CreateAthleteForm
@@ -170,10 +200,73 @@ export function AdminAthletes() {
 			<button
 				type="button"
 				onClick={() => setShowModelo2Dialog(true)}
-				className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+				className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
 			>
 				Modelo 2 Futsal ({futsalAthletes.length})
 			</button>
+		) : undefined;
+
+	// --- Modelo 2 entry builder + level groups ---
+	const buildModelo2Entry = (
+		listItem: AthleteListItem,
+		full: AthleteDetail,
+	): BulkPdfEntry<Modelo2Data> => ({
+		filename: `modelo2_${full.name.replace(/\s+/g, "_")}.pdf`,
+		data: {
+			athleteName: full.name,
+			birthDate: full.birthDate,
+			gender: full.gender,
+			nif: full.nif,
+			cc: full.cc,
+			niss: full.niss,
+			healthNumber: full.healthNumber,
+			address: full.address,
+			zipCode: full.zipCode,
+			city: full.city,
+			phone: full.phone,
+			parentName: full.parent.name,
+			parentPhone: full.parent.phone,
+			parentEmail: full.parent.email,
+			parentRelation: full.parent.relation,
+			level: formatLevel(listItem.futsalLevel),
+		},
+	});
+
+	// --- Exame Médico entry builder ---
+	const buildExameMedicoEntry = (
+		_listItem: AthleteListItem,
+		full: AthleteDetail,
+	): BulkPdfEntry<ExameMedicoData> => ({
+		filename: `exame_medico_${full.name.replace(/\s+/g, "_")}.pdf`,
+		data: {
+			athleteName: full.name,
+			birthDate: full.birthDate,
+			cc: full.cc,
+			address: full.address,
+			zipCode: full.zipCode,
+			city: full.city,
+			phone: full.phone,
+			parentPhone: full.parent.phone,
+		},
+	});
+
+	const exameMedicoAction =
+		athletesForExameMedico.length > 0 ? (
+			<button
+				type="button"
+				onClick={() => setShowExameMedicoDialog(true)}
+				className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+			>
+				Exame Médico ({athletesForExameMedico.length})
+			</button>
+		) : undefined;
+
+	const actionsNode =
+		modelo2Action || exameMedicoAction ? (
+			<>
+				{modelo2Action}
+				{exameMedicoAction}
+			</>
 		) : undefined;
 
 	return (
@@ -182,7 +275,7 @@ export function AdminAthletes() {
 			subtitle="Lista de todos os atletas registados"
 			createLabel="Novo atleta"
 			onCreate={() => setShowCreateForm(true)}
-			actions={modelo2Action}
+			actions={actionsNode}
 		>
 			{loading ? (
 				<p className="text-sm text-text-light">A carregar...</p>
@@ -260,7 +353,29 @@ export function AdminAthletes() {
 				</>
 			)}
 			{showModelo2Dialog && (
-				<BulkModelo2Dialog athletes={futsalAthletes} onClose={() => setShowModelo2Dialog(false)} />
+				<BulkPdfDialog<Modelo2Data>
+					title="Modelo 2 — Atletas Futsal"
+					subtitle="Selecione os atletas e gere por escalão ou em conjunto."
+					athletes={futsalAthletes}
+					onBuildEntry={buildModelo2Entry}
+					onPrint={(entries) => printModelo2Bulk(entries.map((e) => e.data))}
+					onDownload={(entries, zipName) => downloadModelo2Zip(entries, zipName)}
+					defaultZipName="modelo2_futsal.zip"
+					groups={modelo2Groups}
+					onClose={() => setShowModelo2Dialog(false)}
+				/>
+			)}
+			{showExameMedicoDialog && (
+				<BulkPdfDialog<ExameMedicoData>
+					title="Exame Médico — Atletas"
+					subtitle="Selecione os atletas (≥ 6 anos) e gere os Exames Médicos."
+					athletes={athletesForExameMedico}
+					onBuildEntry={buildExameMedicoEntry}
+					onPrint={(entries) => printExameMedicoBulk(entries.map((e) => e.data))}
+					onDownload={(entries, zipName) => downloadExameMedicoZip(entries, zipName)}
+					defaultZipName="exame_medico.zip"
+					onClose={() => setShowExameMedicoDialog(false)}
+				/>
 			)}
 		</AdminListPage>
 	);
@@ -353,7 +468,7 @@ function renderCell(a: AthleteListItem, field: SortField) {
 	}
 }
 
-// --- Bulk Modelo 2 dialog ---
+// --- Bulk Modelo 2 helpers ---
 
 const LEVEL_ORDER = [
 	"PETIZES",
@@ -380,227 +495,5 @@ function byLevel(a: AthleteListItem, b: AthleteListItem) {
 	return (
 		LEVEL_ORDER.indexOf(a.futsalLevel ?? "") - LEVEL_ORDER.indexOf(b.futsalLevel ?? "") ||
 		a.name.localeCompare(b.name, "pt")
-	);
-}
-
-function BulkModelo2Dialog({
-	athletes,
-	onClose,
-}: {
-	athletes: AthleteListItem[];
-	onClose: () => void;
-}) {
-	const [selected, setSelected] = useState<Set<string>>(new Set(athletes.map((a) => a.id)));
-	const [loading, setLoading] = useState(false);
-	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-
-	const sorted = useMemo(() => [...athletes].sort(byLevel), [athletes]);
-	const byLevelGroup = useMemo(() => {
-		const map = new Map<string, AthleteListItem[]>();
-		for (const a of sorted) {
-			const key = a.futsalLevel ?? "";
-			if (!map.has(key)) map.set(key, []);
-			map.get(key)?.push(a);
-		}
-		return map;
-	}, [sorted]);
-
-	const toggle = (id: string) =>
-		setSelected((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-			return next;
-		});
-
-	const toggleLevel = (ids: string[]) =>
-		setSelected((prev) => {
-			const next = new Set(prev);
-			const allChecked = ids.every((id) => next.has(id));
-			for (const id of ids) allChecked ? next.delete(id) : next.add(id);
-			return next;
-		});
-
-	const toggleAll = () =>
-		setSelected(selected.size === athletes.length ? new Set() : new Set(athletes.map((a) => a.id)));
-
-	const fetchEntries = async (ids: string[], onProgress?: (n: number) => void) => {
-		const chosen = sorted.filter((a) => ids.includes(a.id));
-		const entries = [];
-		let i = 0;
-		for (const a of chosen) {
-			const full = await fetchAthleteById(a.id);
-			entries.push({
-				filename: `modelo2_${full.name.replace(/\s+/g, "_")}.pdf`,
-				data: {
-					athleteName: full.name,
-					birthDate: full.birthDate,
-					gender: full.gender,
-					nif: full.nif,
-					cc: full.cc,
-					niss: full.niss,
-					healthNumber: full.healthNumber,
-					address: full.address,
-					zipCode: full.zipCode,
-					city: full.city,
-					phone: full.phone,
-					parentName: full.parent.name,
-					parentPhone: full.parent.phone,
-					parentEmail: full.parent.email,
-					parentRelation: full.parent.relation,
-					level: formatLevel(a.futsalLevel),
-				},
-			});
-			onProgress?.(++i);
-		}
-		return entries;
-	};
-
-	const run = async (
-		ids: string[],
-		action: (entries: Awaited<ReturnType<typeof fetchEntries>>) => Promise<void>,
-	) => {
-		if (ids.length === 0) return;
-		setLoading(true);
-		setProgress({ done: 0, total: ids.length });
-		try {
-			const entries = await fetchEntries(ids, (done) => setProgress({ done, total: ids.length }));
-			await action(entries);
-			onClose();
-		} finally {
-			setLoading(false);
-			setProgress(null);
-		}
-	};
-
-	const handlePrint = (ids: string[]) =>
-		run(ids, (entries) => printModelo2Bulk(entries.map((e) => e.data)));
-
-	const handleDownload = (ids: string[], zipName: string) =>
-		run(ids, (entries) => downloadModelo2Zip(entries, zipName));
-
-	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-			<div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-lg">
-				<h3 className="font-heading text-lg font-semibold text-gray-800">
-					Modelo 2 — Atletas Futsal
-				</h3>
-				<p className="mt-1 text-sm text-text-light">
-					Selecione os atletas e gere por escalão ou em conjunto.
-				</p>
-
-				<div className="mt-4 flex items-center justify-between">
-					<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
-						<input
-							type="checkbox"
-							checked={selected.size === athletes.length}
-							onChange={toggleAll}
-							className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-						/>
-						Selecionar todos ({athletes.length})
-					</label>
-					<div className="flex gap-1.5">
-						<button
-							type="button"
-							disabled={loading || selected.size === 0}
-							onClick={() => handlePrint([...selected])}
-							className="rounded border border-border px-2.5 py-1 text-xs font-semibold text-text hover:bg-bg-light disabled:opacity-40 cursor-pointer"
-						>
-							Imprimir seleção
-						</button>
-						<button
-							type="button"
-							disabled={loading || selected.size === 0}
-							onClick={() => handleDownload([...selected], "modelo2_futsal.zip")}
-							className="rounded border border-primary bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-40 cursor-pointer"
-						>
-							{selected.size > 1 ? "ZIP seleção" : "PDF seleção"}
-						</button>
-					</div>
-				</div>
-
-				<div className="mt-3 max-h-96 overflow-y-auto space-y-3 border-t border-border pt-3">
-					{[...byLevelGroup.entries()].map(([levelKey, group]) => {
-						const groupIds = group.map((a) => a.id);
-						const allChecked = groupIds.every((id) => selected.has(id));
-						const someChecked = groupIds.some((id) => selected.has(id));
-						return (
-							<div key={levelKey}>
-								<div className="flex items-center justify-between mb-1">
-									<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
-										<input
-											type="checkbox"
-											checked={allChecked}
-											ref={(el) => {
-												if (el) el.indeterminate = someChecked && !allChecked;
-											}}
-											onChange={() => toggleLevel(groupIds)}
-											className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-										/>
-										{formatLevel(levelKey) || "Sem escalão"} ({group.length})
-									</label>
-									<div className="flex gap-1">
-										<button
-											type="button"
-											disabled={loading}
-											onClick={() => handlePrint(groupIds)}
-											className="rounded px-2 py-0.5 text-[11px] font-medium text-text-light border border-border hover:bg-bg-light disabled:opacity-40 cursor-pointer"
-										>
-											Imprimir
-										</button>
-										<button
-											type="button"
-											disabled={loading}
-											onClick={() =>
-												handleDownload(
-													groupIds,
-													`modelo2_${(formatLevel(levelKey) || "escalao").toLowerCase()}.zip`,
-												)
-											}
-											className="rounded px-2 py-0.5 text-[11px] font-medium text-primary border border-primary/40 hover:bg-primary/5 disabled:opacity-40 cursor-pointer"
-										>
-											ZIP
-										</button>
-									</div>
-								</div>
-								<div className="space-y-0.5">
-									{group.map((a) => (
-										<label
-											key={a.id}
-											className="flex items-center gap-2 rounded px-2 py-1 text-sm text-gray-800 hover:bg-bg-light cursor-pointer"
-										>
-											<input
-												type="checkbox"
-												checked={selected.has(a.id)}
-												onChange={() => toggle(a.id)}
-												className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-											/>
-											<span className="flex-1 truncate">{a.name}</span>
-										</label>
-									))}
-								</div>
-							</div>
-						);
-					})}
-				</div>
-
-				{progress && (
-					<p className="mt-3 text-xs text-text-light">
-						A processar {progress.done} / {progress.total}...
-					</p>
-				)}
-
-				<div className="mt-4 flex justify-end">
-					<button
-						type="button"
-						onClick={onClose}
-						disabled={loading}
-						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
-					>
-						Fechar
-					</button>
-				</div>
-			</div>
-		</div>
 	);
 }

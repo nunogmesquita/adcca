@@ -9,6 +9,17 @@ vi.mock("react-router-dom", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
+vi.mock("../../utils/fillModelo2", () => ({
+	printModelo2Bulk: vi.fn().mockResolvedValue(undefined),
+	downloadModelo2Zip: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("../../utils/fillExameMedico", () => ({
+	printExameMedicoBulk: vi.fn().mockResolvedValue(undefined),
+	downloadExameMedicoZip: vi.fn().mockResolvedValue(undefined),
+	isEligibleForExameMedico: () => true,
+}));
+
 vi.mock("../../api/admin", () => ({
 	fetchAthletes: vi.fn().mockResolvedValue([
 		{
@@ -22,8 +33,10 @@ vi.mock("../../api/admin", () => ({
 			parentName: "Ana Ferreira",
 			parentEmail: "ana@email.com",
 			enrollmentCount: 2,
-			activeSports: ["Futsal", "Xadrez"],
+			activeSports: ["FUTSAL", "XADREZ"],
 			siblingCount: 1,
+			futsalLevel: null,
+			totalMonthlyFee: null,
 		},
 		{
 			id: "ath-2",
@@ -36,8 +49,10 @@ vi.mock("../../api/admin", () => ({
 			parentName: "Marta Costa",
 			parentEmail: "marta@email.com",
 			enrollmentCount: 1,
-			activeSports: ["Voleibol"],
+			activeSports: ["VOLEIBOL"],
 			siblingCount: 0,
+			futsalLevel: null,
+			totalMonthlyFee: null,
 		},
 		{
 			id: "ath-3",
@@ -52,6 +67,8 @@ vi.mock("../../api/admin", () => ({
 			enrollmentCount: 0,
 			activeSports: [],
 			siblingCount: 0,
+			futsalLevel: null,
+			totalMonthlyFee: null,
 		},
 	]),
 	createAthlete: vi.fn(),
@@ -82,9 +99,9 @@ describe("AdminAthletes", () => {
 		});
 
 		// Sports appear in filter dropdown AND as table badges
-		expect(screen.getAllByText("Futsal").length).toBeGreaterThanOrEqual(2);
-		expect(screen.getAllByText("Xadrez").length).toBeGreaterThanOrEqual(2);
-		expect(screen.getAllByText("Voleibol").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("FUTSAL").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("XADREZ").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("VOLEIBOL").length).toBeGreaterThanOrEqual(2);
 	});
 
 	it("should filter athletes by search text", async () => {

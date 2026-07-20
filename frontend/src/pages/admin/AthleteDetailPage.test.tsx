@@ -100,6 +100,24 @@ vi.mock("../../api/teams", () => ({
 	removeAthleteFromTeam: (...args: unknown[]) => mockRemoveAthleteFromTeam(...args),
 }));
 
+const mockDownloadModelo2 = vi.fn().mockResolvedValue(undefined);
+const mockPrintModelo2 = vi.fn().mockResolvedValue(undefined);
+vi.mock("../../utils/fillModelo2", () => ({
+	downloadModelo2: (...args: unknown[]) => mockDownloadModelo2(...args),
+	printModelo2: (...args: unknown[]) => mockPrintModelo2(...args),
+}));
+
+const mockDownloadExameMedico = vi.fn().mockResolvedValue(undefined);
+const mockPrintExameMedico = vi.fn().mockResolvedValue(undefined);
+vi.mock("../../utils/fillExameMedico", () => ({
+	downloadExameMedico: (...args: unknown[]) => mockDownloadExameMedico(...args),
+	printExameMedico: (...args: unknown[]) => mockPrintExameMedico(...args),
+	isEligibleForExameMedico: (birthDate: string) => {
+		const year = Number(birthDate.split("-")[0]);
+		return year <= 2020;
+	},
+}));
+
 describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());
 
@@ -110,6 +128,10 @@ describe("AthleteDetailPage", () => {
 		mockFetchTeams.mockClear();
 		mockAddAthletesToTeam.mockClear();
 		mockRemoveAthleteFromTeam.mockClear();
+		mockDownloadModelo2.mockClear();
+		mockPrintModelo2.mockClear();
+		mockDownloadExameMedico.mockClear();
+		mockPrintExameMedico.mockClear();
 		mockFetchAthletePayments.mockClear();
 		mockFetchAthleteById.mockResolvedValue(baseAthlete);
 		mockFetchTeams.mockResolvedValue([]);
@@ -438,6 +460,83 @@ describe("AthleteDetailPage", () => {
 			await waitFor(() => {
 				expect(mockRemoveAthleteFromTeam).toHaveBeenCalledWith("team-1", "ath-1");
 			});
+		});
+	});
+
+	// ── Exame Médico button ────────────────────────────────────────────────
+
+	describe("Exame Médico", () => {
+		// baseAthlete has birthDate "2012-06-14" → year 2012 ≤ 2020 → eligible
+
+		it("shows 'Exame Médico' button when athlete is ≥6 years old", async () => {
+			render(<AthleteDetailPage />);
+			await waitFor(() =>
+				expect(screen.getAllByText("Diogo Mendes").length).toBeGreaterThanOrEqual(1),
+			);
+			expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument();
+		});
+
+		it("does not show 'Exame Médico' button when athlete is under 6", async () => {
+			mockFetchAthleteById.mockResolvedValue({
+				...baseAthlete,
+				birthDate: "2022-05-01", // year 2022 > 2020 → not eligible in mock
+			});
+			render(<AthleteDetailPage />);
+			await waitFor(() =>
+				expect(screen.getAllByText("Diogo Mendes").length).toBeGreaterThanOrEqual(1),
+			);
+			expect(screen.queryByRole("button", { name: "Exame Médico" })).not.toBeInTheDocument();
+		});
+
+		it("opens exame médico picker dialog on button click", async () => {
+			const user = userEvent.setup();
+			render(<AthleteDetailPage />);
+			await waitFor(() =>
+				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
+			);
+			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			expect(screen.getByText("Imprimir")).toBeInTheDocument();
+			expect(screen.getByText("Descarregar PDF")).toBeInTheDocument();
+		});
+
+		it("calls printExameMedico when 'Imprimir' is clicked in the picker", async () => {
+			const user = userEvent.setup();
+			render(<AthleteDetailPage />);
+			await waitFor(() =>
+				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
+			);
+			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			await user.click(screen.getByText("Imprimir"));
+			await waitFor(() => expect(mockPrintExameMedico).toHaveBeenCalledTimes(1));
+			expect(mockPrintExameMedico).toHaveBeenCalledWith(
+				expect.objectContaining({ athleteName: "Diogo Mendes" }),
+			);
+		});
+
+		it("calls downloadExameMedico when 'Descarregar PDF' is clicked", async () => {
+			const user = userEvent.setup();
+			render(<AthleteDetailPage />);
+			await waitFor(() =>
+				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
+			);
+			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			await user.click(screen.getByText("Descarregar PDF"));
+			await waitFor(() => expect(mockDownloadExameMedico).toHaveBeenCalledTimes(1));
+			expect(mockDownloadExameMedico).toHaveBeenCalledWith(
+				expect.objectContaining({ athleteName: "Diogo Mendes" }),
+			);
+		});
+
+		it("closes picker when 'Cancelar' is clicked", async () => {
+			const user = userEvent.setup();
+			render(<AthleteDetailPage />);
+			await waitFor(() =>
+				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
+			);
+			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			expect(screen.getByText("Descarregar PDF")).toBeInTheDocument();
+			await user.click(screen.getByText("Cancelar"));
+			expect(screen.queryByText("Descarregar PDF")).not.toBeInTheDocument();
 		});
 	});
 });

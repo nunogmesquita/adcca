@@ -15,6 +15,12 @@ vi.mock("../../utils/fillModelo2", () => ({
 	downloadModelo2Zip: (...args: unknown[]) => mockDownloadModelo2Zip(...args),
 }));
 
+vi.mock("../../utils/fillExameMedico", () => ({
+	printExameMedicoBulk: vi.fn().mockResolvedValue(undefined),
+	downloadExameMedicoZip: vi.fn().mockResolvedValue(undefined),
+	isEligibleForExameMedico: () => true,
+}));
+
 const mockFetchAthleteById = vi.fn();
 const mockFetchAthletes = vi.fn();
 vi.mock("../../api/admin", () => ({
@@ -41,7 +47,9 @@ function makeListItem(overrides: {
 		parentEmail: "parent@email.com",
 		enrollmentCount: 1,
 		siblingCount: 0,
-		activeSports: ["Futsal"],
+		activeSports: ["FUTSAL"],
+		futsalLevel: null,
+		totalMonthlyFee: null,
 		...overrides,
 	};
 }
@@ -435,14 +443,14 @@ describe("BulkModelo2Dialog", () => {
 			id: "v1",
 			name: "Volei Atleta",
 			futsalLevel: null,
-			activeSports: ["Voleibol"],
+			activeSports: ["VOLEIBOL"],
 		});
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, voleibol]);
 		render(<AdminAthletes />);
 		await waitFor(() => expect(screen.getByText("Modelo 2 Futsal (2)")).toBeInTheDocument());
 		// Filter by Voleibol — no Futsal athletes in filtered view
 		const sportSelect = screen.getByRole("combobox", { name: "Modalidade" });
-		await user.selectOptions(sportSelect, "Voleibol");
+		await user.selectOptions(sportSelect, "VOLEIBOL");
 		await waitFor(() => expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument());
 	});
 });

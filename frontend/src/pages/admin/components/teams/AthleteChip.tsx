@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchAthleteById } from "../../../../api/admin";
 import type { TeamAthlete } from "../../../../api/teams";
+import { downloadExameMedico, isEligibleForExameMedico } from "../../../../utils/fillExameMedico";
 import { downloadModelo2 } from "../../../../utils/fillModelo2";
 
 interface AthleteChipProps {
@@ -34,6 +35,7 @@ export function AthleteChip({
 	const [editingJersey, setEditingJersey] = useState(false);
 	const [jerseyInput, setJerseyInput] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [downloadingPdf, setDownloadingPdf] = useState(false);
+	const [downloadingExameMedico, setDownloadingExameMedico] = useState(false);
 
 	const handleDownloadModelo2 = async () => {
 		setDownloadingPdf(true);
@@ -61,6 +63,26 @@ export function AthleteChip({
 			});
 		} finally {
 			setDownloadingPdf(false);
+		}
+	};
+
+	const handleDownloadExameMedicoClick = async () => {
+		setDownloadingExameMedico(true);
+		try {
+			const full = await fetchAthleteById(athlete.id);
+			await downloadExameMedico({
+				athleteName: full.name,
+				birthDate: full.birthDate,
+				cc: full.cc,
+				address: full.address,
+				zipCode: full.zipCode,
+				city: full.city,
+				phone: full.phone,
+				parentPhone: full.parent.phone,
+				level,
+			});
+		} finally {
+			setDownloadingExameMedico(false);
 		}
 	};
 
@@ -159,6 +181,32 @@ export function AthleteChip({
 							strokeLinecap="round"
 							strokeLinejoin="round"
 							d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+						/>
+					</svg>
+				</button>
+			)}
+
+			{/* Exame Médico download */}
+			{isEligibleForExameMedico(athlete.birthDate) && (
+				<button
+					type="button"
+					onClick={handleDownloadExameMedicoClick}
+					disabled={downloadingExameMedico}
+					className="invisible rounded p-0.5 text-text-light hover:text-green-600 group-hover:visible cursor-pointer disabled:opacity-50"
+					title="Descarregar Exame Médico"
+				>
+					<svg
+						className="h-3.5 w-3.5"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+						strokeWidth={2}
+						aria-hidden="true"
+					>
+						<path
+							strokeLinecap="round"
+							strokeLinejoin="round"
+							d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
 						/>
 					</svg>
 				</button>
