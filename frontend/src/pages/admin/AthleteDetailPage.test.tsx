@@ -82,9 +82,14 @@ const baseAthlete = {
 
 const mockFetchAthleteById = vi.fn().mockResolvedValue(baseAthlete);
 
+const mockFetchAthletePayments = vi
+	.fn()
+	.mockResolvedValue({ athleteId: "ath-1", athleteName: "Diogo Mendes", enrollments: [] });
+
 vi.mock("../../api/admin", () => ({
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	updateAthlete: (...args: unknown[]) => mockUpdateAthlete(...args),
+	fetchAthletePayments: (...args: unknown[]) => mockFetchAthletePayments(...args),
 }));
 
 const mockFetchTeams = vi.fn().mockResolvedValue([]);
@@ -107,8 +112,14 @@ describe("AthleteDetailPage", () => {
 		mockFetchTeams.mockClear();
 		mockAddAthletesToTeam.mockClear();
 		mockRemoveAthleteFromTeam.mockClear();
+		mockFetchAthletePayments.mockClear();
 		mockFetchAthleteById.mockResolvedValue(baseAthlete);
 		mockFetchTeams.mockResolvedValue([]);
+		mockFetchAthletePayments.mockResolvedValue({
+			athleteId: "ath-1",
+			athleteName: "Diogo Mendes",
+			enrollments: [],
+		});
 		mockUpdateAthlete.mockResolvedValue({
 			...baseAthlete,
 			enrollmentHistory: [],

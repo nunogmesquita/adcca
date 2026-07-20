@@ -1,8 +1,13 @@
 package pt.adcca.controller.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import jakarta.validation.Valid
+import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Past
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
@@ -172,94 +177,94 @@ data class EnrollmentSelectionAdmin(
 // --- Admin Enrollment CRUD DTOs ---
 
 data class CreateAdminEnrollmentRequest(
-    @field:jakarta.validation.Valid
-    @field:jakarta.validation.constraints.NotNull(message = "Dados do atleta são obrigatórios")
+    @field:Valid
+    @field:NotNull(message = "Dados do atleta são obrigatórios")
     val athlete: AdminAthleteRequest,
 
-    @field:jakarta.validation.Valid
-    @field:jakarta.validation.constraints.NotNull(message = "Dados do encarregado de educação são obrigatórios")
+    @field:Valid
+    @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
     val parent: AdminParentRequest,
 
-    @field:jakarta.validation.constraints.NotEmpty(message = "Deve selecionar pelo menos uma atividade")
-    @field:jakarta.validation.Valid
+    @field:NotEmpty(message = "Deve selecionar pelo menos uma atividade")
+    @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
 
-    @field:jakarta.validation.constraints.NotNull(message = "Informação sobre irmãos é obrigatória")
+    @field:NotNull(message = "Informação sobre irmãos é obrigatória")
     val hasSibling: Boolean,
 
-    @field:jakarta.validation.constraints.NotNull(message = "Informação sobre filho de treinador é obrigatória")
+    @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
     val isCoachChild: Boolean,
 
     val observations: String? = null,
 )
 
 data class UpdateAdminEnrollmentRequest(
-    @field:jakarta.validation.Valid
-    @field:jakarta.validation.constraints.NotNull(message = "Dados do atleta são obrigatórios")
+    @field:Valid
+    @field:NotNull(message = "Dados do atleta são obrigatórios")
     val athlete: AdminAthleteRequest,
 
-    @field:jakarta.validation.Valid
-    @field:jakarta.validation.constraints.NotNull(message = "Dados do encarregado de educação são obrigatórios")
+    @field:Valid
+    @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
     val parent: AdminParentRequest,
 
-    @field:jakarta.validation.constraints.NotEmpty(message = "Deve selecionar pelo menos uma atividade")
-    @field:jakarta.validation.Valid
+    @field:NotEmpty(message = "Deve selecionar pelo menos uma atividade")
+    @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
 
-    @field:jakarta.validation.constraints.NotNull(message = "Informação sobre irmãos é obrigatória")
+    @field:NotNull(message = "Informação sobre irmãos é obrigatória")
     val hasSibling: Boolean,
 
-    @field:jakarta.validation.constraints.NotNull(message = "Informação sobre filho de treinador é obrigatória")
+    @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
     val isCoachChild: Boolean,
 
     val observations: String? = null,
 )
 
 data class AdminAthleteRequest(
-    @field:jakarta.validation.constraints.NotBlank(message = "Nome do atleta é obrigatório")
-    @field:jakarta.validation.constraints.Size(max = 255)
+    @field:NotBlank(message = "Nome do atleta é obrigatório")
+    @field:Size(max = 255)
     val name: String,
 
-    @field:jakarta.validation.constraints.NotNull(message = "Data de nascimento é obrigatória")
-    @field:jakarta.validation.constraints.Past(message = "Data de nascimento deve ser no passado")
-    val birthDate: java.time.LocalDate,
+    @field:NotNull(message = "Data de nascimento é obrigatória")
+    @field:Past(message = "Data de nascimento deve ser no passado")
+    val birthDate: LocalDate,
 
-    @field:jakarta.validation.constraints.NotBlank(message = "Género é obrigatório")
-    @field:jakarta.validation.constraints.Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")
+    @field:NotBlank(message = "Género é obrigatório")
+    @field:Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")
     val gender: String,
 
-    @field:jakarta.validation.constraints.Size(max = 50)
+    @field:Size(max = 50)
     val schoolYear: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 9)
+    @field:Size(max = 9)
     val nif: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 12)
+    @field:Size(max = 12)
     val cc: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 11)
+    @field:Size(max = 11)
     val niss: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 9)
+    @field:Size(max = 9)
     val healthNumber: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 255)
+    @field:Size(max = 255)
     val address: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 10)
-    @field:jakarta.validation.constraints.Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = "Código postal inválido")
+    @field:Size(max = 10)
+    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = "Código postal inválido")
     val zipCode: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 100)
+    @field:Size(max = 100)
     val city: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 9)
+    @field:Size(max = 9)
     val phone: String? = null,
 
-    @field:jakarta.validation.constraints.Positive(message = "Altura deve ser positiva")
+    @field:Positive(message = "Altura deve ser positiva")
     val height: Int? = null,
 
-    @field:jakarta.validation.constraints.Positive(message = "Peso deve ser positivo")
+    @field:Positive(message = "Peso deve ser positivo")
     val weight: Int? = null,
 
     @JsonProperty("isCaldinhasStudent")
@@ -267,26 +272,26 @@ data class AdminAthleteRequest(
 )
 
 data class AdminParentRequest(
-    @field:jakarta.validation.constraints.NotBlank(message = "Nome do encarregado é obrigatório")
-    @field:jakarta.validation.constraints.Size(max = 255)
+    @field:NotBlank(message = "Nome do encarregado é obrigatório")
+    @field:Size(max = 255)
     val name: String,
 
-    @field:jakarta.validation.constraints.NotBlank(message = "Email é obrigatório")
-    @field:jakarta.validation.constraints.Email(message = "Email inválido")
-    @field:jakarta.validation.constraints.Size(max = 255)
+    @field:NotBlank(message = "Email é obrigatório")
+    @field:Email(message = "Email inválido")
+    @field:Size(max = 255)
     val email: String,
 
-    @field:jakarta.validation.constraints.NotBlank(message = "Contacto é obrigatório")
+    @field:NotBlank(message = "Contacto é obrigatório")
     val phone: String,
 
-    @field:jakarta.validation.constraints.Size(max = 9)
+    @field:Size(max = 9)
     val nif: String? = null,
 
-    @field:jakarta.validation.constraints.Size(max = 12)
+    @field:Size(max = 12)
     val cc: String? = null,
 
-    @field:jakarta.validation.constraints.NotBlank(message = "Grau de parentesco é obrigatório")
-    @field:jakarta.validation.constraints.Pattern(
+    @field:NotBlank(message = "Grau de parentesco é obrigatório")
+    @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
         message = "Grau de parentesco inválido",
     )
@@ -296,10 +301,10 @@ data class AdminParentRequest(
 )
 
 data class AdminEnrollmentSelectionRequest(
-    @field:jakarta.validation.constraints.NotBlank(message = "Modalidade é obrigatória")
+    @field:NotBlank(message = "Modalidade é obrigatória")
     val sport: String,
 
-    @field:jakarta.validation.constraints.NotBlank(message = "Escalão é obrigatório")
+    @field:NotBlank(message = "Escalão é obrigatório")
     val levelGroup: String,
 )
 

@@ -885,7 +885,7 @@ export function AthleteDetailPage() {
 
 			{/* Payments */}
 			<Section title="Pagamentos">
-				<AthletePaymentsSection athleteId={id!} />
+				<AthletePaymentsSection athleteId={athleteId} />
 			</Section>
 
 			{showDeleteDialog && (

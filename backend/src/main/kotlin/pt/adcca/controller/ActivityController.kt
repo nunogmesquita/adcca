@@ -92,7 +92,7 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
 /**
  * Derives a clean display name for the level group.
  * If all activities share the same level name prefix (e.g. "Infantis A/B/C"),
- * returns the common part ("Infantis"). Otherwise returns the first level name.
+ * returns the common part ("Infantis"). Otherwise, returns the first level name.
  */
 private fun deriveLevelDisplayName(group: List<Activity>): String {
     val names = group.map { it.level.name }.distinct()
