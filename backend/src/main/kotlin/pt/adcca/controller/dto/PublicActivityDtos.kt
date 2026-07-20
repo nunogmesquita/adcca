@@ -6,24 +6,17 @@ package pt.adcca.controller.dto
  */
 data class ActivityGroupResponse(
     val sport: String,
-    val sportKey: String,
     val levelGroup: String,
     val levelDisplayName: String,
     val program: String,
-    val programKey: String,
     val price: Double,
     val location: String,
     val birthYears: List<Int>,
-    val schoolYears: List<SchoolYearPublicResponse>,
+    val schoolYears: List<String>,
     val scheduleOptions: List<ScheduleOptionResponse>,
     val note: String?,
     val insuranceFee: Double?,
     val annualEnrollmentFee: Double?,
-)
-
-data class SchoolYearPublicResponse(
-    val key: String,
-    val displayName: String,
 )
 
 /**
@@ -35,7 +28,6 @@ data class ScheduleOptionResponse(
 
 data class ScheduleSlotPublicResponse(
     val weekday: String,
-    val weekdayKey: String,
     val startTime: String,
     val endTime: String,
 )

@@ -7,7 +7,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "../../api/admin";
-import { SPORTS } from "../../data/constants";
+import { locationLabel, programLabel, sportLabel, weekdayLabel } from "../../data/constants";
 import { ActivityForm } from "./components/ActivityForm";
 import { AdminListPage } from "./components/AdminListPage";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
@@ -16,14 +16,12 @@ import type { ExportColumn } from "./components/ExportDialog";
 import { FilterBar, FilterSelect } from "./components/FilterBar";
 import { SeasonSelector } from "./components/SeasonSelector";
 
-const sportLabel = (key: string) => SPORTS.find((s) => s.key === key)?.label ?? key;
-
 type SortField =
 	| "sport"
 	| "level"
 	| "coach"
 	| "price"
-	| "programKey"
+	| "program"
 	| "location"
 	| "schedule"
 	| "enrolledAthleteCount";
@@ -35,7 +33,7 @@ const COLUMNS: ColumnDef<SortField>[] = [
 	{ key: "schedule", label: "Horário" },
 	{ key: "coach", label: "Treinador" },
 	{ key: "price", label: "Preço" },
-	{ key: "programKey", label: "Programa" },
+	{ key: "program", label: "Programa" },
 	{ key: "location", label: "Local" },
 	{ key: "enrolledAthleteCount", label: "Atletas" },
 ];
@@ -115,7 +113,7 @@ export function AdminActivities() {
 		return [...s].filter((c) => c !== "").sort((a, b) => a.localeCompare(b, "pt"));
 	}, [activities]);
 	const availablePrograms = useMemo(
-		() => [...new Set(activities.map((a) => a.programKey))].sort(),
+		() => [...new Set(activities.map((a) => a.program))].sort(),
 		[activities],
 	);
 	const availableLocations = useMemo(
@@ -147,7 +145,7 @@ export function AdminActivities() {
 			if (filterSport && a.sport !== filterSport) return false;
 			if (filterCoach === "__none__" && a.coach !== null) return false;
 			if (filterCoach && filterCoach !== "__none__" && a.coach !== filterCoach) return false;
-			if (filterProgram && a.programKey !== filterProgram) return false;
+			if (filterProgram && a.program !== filterProgram) return false;
 			if (filterLocation && a.location !== filterLocation) return false;
 			return true;
 		});
@@ -165,13 +163,15 @@ export function AdminActivities() {
 	const exportData = useMemo(
 		() =>
 			filtered.map((a) => ({
-				sport: a.sport,
+				sport: sportLabel(a.sport),
 				level: a.level,
-				schedule: a.schedule.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`).join(", "),
+				schedule: a.schedule
+					.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+					.join(", "),
 				coach: a.coach ?? "A definir",
 				price: `${a.price} EUR`,
-				programKey: a.programKey,
-				location: a.location,
+				program: programLabel(a.program),
+				location: locationLabel(a.location),
 				enrolledAthleteCount: String(a.enrolledAthleteCount),
 			})),
 		[filtered],
@@ -254,14 +254,14 @@ export function AdminActivities() {
 							label="Programa"
 							value={filterProgram}
 							onChange={setFilterProgram}
-							options={availablePrograms.map((p) => ({ value: p, label: p }))}
+							options={availablePrograms.map((p) => ({ value: p, label: programLabel(p) }))}
 							placeholder="Todos"
 						/>
 						<FilterSelect
 							label="Local"
 							value={filterLocation}
 							onChange={setFilterLocation}
-							options={availableLocations.map((l) => ({ value: l, label: l }))}
+							options={availableLocations.map((l) => ({ value: l, label: locationLabel(l) }))}
 							placeholder="Todos"
 						/>
 					</FilterBar>
@@ -316,8 +316,8 @@ function getSortValue(a: AdminActivity, field: SortField): string {
 			return a.coach ?? "";
 		case "price":
 			return String(a.price);
-		case "programKey":
-			return a.programKey;
+		case "program":
+			return a.program;
 		case "location":
 			return a.location;
 		case "schedule":
@@ -337,23 +337,23 @@ function renderCell(a: AdminActivity, field: SortField) {
 			return <span className="text-text-light">{a.coach ?? "A definir"}</span>;
 		case "price":
 			return `${a.price} EUR`;
-		case "programKey":
+		case "program":
 			return (
 				<span
-					className={`rounded px-1.5 py-0.5 text-xs font-medium ${a.programKey === "HOOPI" ? "bg-secondary/10 text-secondary" : "bg-primary/10 text-primary"}`}
+					className={`rounded px-1.5 py-0.5 text-xs font-medium ${a.program === "HOOPI" ? "bg-secondary/10 text-secondary" : "bg-primary/10 text-primary"}`}
 				>
-					{a.programKey}
+					{programLabel(a.program)}
 				</span>
 			);
 		case "location":
-			return <span className="text-text-light">{a.location}</span>;
+			return <span className="text-text-light">{locationLabel(a.location)}</span>;
 		case "schedule":
 			return (
 				<div className="space-y-0.5">
 					{a.schedule.map((s) => (
-						<div key={`${s.weekdayKey}-${s.startTime}`} className="text-xs text-text-light">
-							<span className="font-medium text-gray-800">{s.weekday}</span> {s.startTime}-
-							{s.endTime}
+						<div key={`${s.weekday}-${s.startTime}`} className="text-xs text-text-light">
+							<span className="font-medium text-gray-800">{weekdayLabel(s.weekday)}</span>{" "}
+							{s.startTime}-{s.endTime}
 						</div>
 					))}
 				</div>

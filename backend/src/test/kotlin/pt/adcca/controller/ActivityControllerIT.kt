@@ -102,7 +102,7 @@ class ActivityControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/activities/all?season=2026/2027")
             .andExpect {
                 status { isOk() }
-                jsonPath("$[?(@.id == '${activity.id}')].schedule[0].weekday") { value("Terça-feira") }
+                jsonPath("$[?(@.id == '${activity.id}')].schedule[0].weekday") { value("TUESDAY") }
                 jsonPath("$[?(@.id == '${activity.id}')].schedule[0].startTime") { value("17:15") }
             }
     }

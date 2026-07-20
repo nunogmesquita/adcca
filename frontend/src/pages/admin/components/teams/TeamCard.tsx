@@ -27,7 +27,7 @@ export function TeamCard({
 		id: `team-${team.id}`,
 		data: { teamId: team.id },
 	});
-	const isFutsal = team.sportKey === "FUTSAL";
+	const isFutsal = team.sport === "FUTSAL";
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
 
 	return (
@@ -70,10 +70,10 @@ export function TeamCard({
 				<div className="mt-2 flex flex-wrap gap-1.5">
 					{team.schedule.map((slot) => (
 						<span
-							key={`${slot.weekdayKey}-${slot.startTime}`}
+							key={`${slot.weekday}-${slot.startTime}`}
 							className="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-text-light"
 						>
-							{formatWeekday(slot.weekdayKey)} {slot.startTime}–{slot.endTime}
+							{formatWeekday(slot.weekday)} {slot.startTime}–{slot.endTime}
 						</span>
 					))}
 				</div>

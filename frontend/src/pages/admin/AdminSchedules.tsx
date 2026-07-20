@@ -5,6 +5,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "../../api/admin";
+import { locationLabel, programLabel, schoolYearLabel, sportLabel } from "../../data/constants";
 
 const WEEKDAYS = [
 	{ key: "MONDAY", label: "Segunda" },
@@ -159,8 +160,8 @@ export function AdminSchedules() {
 
 	const filteredActivities = useMemo(() => {
 		return activities.filter((a) => {
-			const matchSport = filterSports.size === 0 || filterSports.has(a.sportKey);
-			const matchLocation = filterLocations.size === 0 || filterLocations.has(a.locationKey);
+			const matchSport = filterSports.size === 0 || filterSports.has(a.sport);
+			const matchLocation = filterLocations.size === 0 || filterLocations.has(a.location);
 			return matchSport && matchLocation;
 		});
 	}, [activities, filterSports, filterLocations]);
@@ -169,7 +170,7 @@ export function AdminSchedules() {
 		return filteredActivities.flatMap((activity) =>
 			activity.schedule.map((slot) => ({
 				activity,
-				weekday: slot.weekdayKey,
+				weekday: slot.weekday,
 				startTime: slot.startTime,
 				endTime: slot.endTime,
 			})),
@@ -195,15 +196,15 @@ export function AdminSchedules() {
 
 	const allSports = useMemo(
 		() =>
-			[...new Set(activities.map((a) => a.sportKey))]
+			[...new Set(activities.map((a) => a.sport))]
 				.sort()
-				.map((key) => ({ key, label: activities.find((a) => a.sportKey === key)?.sport ?? key })),
+				.map((key) => ({ key, label: sportLabel(key) })),
 		[activities],
 	);
 
 	const allLocations = useMemo(
 		() =>
-			[...new Set(activities.map((a) => a.locationKey))]
+			[...new Set(activities.map((a) => a.location))]
 				.sort()
 				.map((key) => ({ key, label: LOCATION_LABELS[key] ?? key })),
 		[activities],
@@ -333,7 +334,7 @@ export function AdminSchedules() {
 									const duration = timeToMinutes(block.endTime) - timeToMinutes(block.startTime);
 									const topPx = (startMin / 60) * 64;
 									const heightPx = (duration / 60) * 64;
-									const colors = LOCATION_COLORS[block.activity.locationKey] ?? {
+									const colors = LOCATION_COLORS[block.activity.location] ?? {
 										bg: "bg-gray-100",
 										border: "border-gray-400",
 										text: "text-gray-900",
@@ -356,7 +357,7 @@ export function AdminSchedules() {
 											<p
 												className={`text-[11px] font-semibold leading-tight ${colors.text} truncate`}
 											>
-												{block.activity.sport}
+												{sportLabel(block.activity.sport)}
 											</p>
 											<p className={`text-[10px] leading-tight ${colors.text} truncate`}>
 												{block.activity.level}
@@ -370,7 +371,7 @@ export function AdminSchedules() {
 											{/* Hover tooltip */}
 											<div className="pointer-events-none absolute left-full top-0 z-50 ml-2 hidden w-52 rounded-lg border border-border bg-white p-3 shadow-lg group-hover:block">
 												<p className="text-xs font-semibold text-gray-800">
-													{block.activity.sport} — {block.activity.level}
+													{sportLabel(block.activity.sport)} — {block.activity.level}
 												</p>
 												<div className="mt-2 space-y-1 text-[11px] text-text">
 													<p>
@@ -378,7 +379,8 @@ export function AdminSchedules() {
 														{block.endTime}
 													</p>
 													<p>
-														<span className="font-medium">Local:</span> {block.activity.location}
+														<span className="font-medium">Local:</span>{" "}
+														{locationLabel(block.activity.location)}
 													</p>
 													<p>
 														<span className="font-medium">Treinador:</span>{" "}
@@ -386,7 +388,7 @@ export function AdminSchedules() {
 													</p>
 													<p>
 														<span className="font-medium">Programa:</span>{" "}
-														{block.activity.programKey === "HOOPI" ? "Hoopi" : "Regular"}
+														{programLabel(block.activity.program)}
 													</p>
 													{block.activity.birthYears.length > 0 && (
 														<p>
@@ -397,7 +399,9 @@ export function AdminSchedules() {
 													{block.activity.schoolYears.length > 0 && (
 														<p>
 															<span className="font-medium">Escolaridade:</span>{" "}
-															{block.activity.schoolYears.map((sy) => sy.displayName).join(", ")}
+															{block.activity.schoolYears
+																.map((sy) => schoolYearLabel(sy))
+																.join(", ")}
 														</p>
 													)}
 													<p>

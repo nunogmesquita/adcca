@@ -48,7 +48,6 @@ export interface TeamAthlete {
 
 export interface TeamScheduleSlot {
 	weekday: string;
-	weekdayKey: string;
 	startTime: string;
 	endTime: string;
 }
@@ -58,7 +57,6 @@ export interface Team {
 	name: string;
 	activityId: string;
 	sport: string;
-	sportKey: string;
 	level: string;
 	levelGroupKey: string;
 	coach: TeamCoach | null;

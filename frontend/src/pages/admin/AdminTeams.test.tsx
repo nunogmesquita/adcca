@@ -26,20 +26,22 @@ vi.mock("../../api/admin", () => ({
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
-			sport: "Futsal",
-			sportKey: "FUTSAL",
+			sport: "FUTSAL",
 			level: "Benjamins",
+			levelGroupKey: "BENJAMINS",
 			season: "2026/2027",
 			schedule: [],
 			coach: "Ricardo Pinto",
 			price: 28,
-			location: "Pavilhão",
-			locationKey: "PAVILHAO",
-			programKey: "REGULAR",
+			location: "PAVILHAO",
+			program: "REGULAR",
 			birthYears: [2016, 2017],
 			schoolYears: [],
 			startDate: null,
 			note: null,
+			insuranceFee: null,
+			annualEnrollmentFee: null,
+			enrolledAthleteCount: 0,
 		},
 	]),
 	fetchCoaches: vi.fn().mockResolvedValue([
@@ -91,8 +93,7 @@ vi.mock("../../api/admin", () => ({
 			selections: [
 				{
 					enrollmentId: "e-1",
-					sport: "Futsal",
-					sportKey: "FUTSAL",
+					sport: "FUTSAL",
 					levelGroup: "BENJAMINS",
 				},
 			],
@@ -109,9 +110,9 @@ vi.mock("../../api/teams", () => ({
 			id: "team-1",
 			name: "Equipa A",
 			activityId: "act-1",
-			sport: "Futsal",
-			sportKey: "FUTSAL",
+			sport: "FUTSAL",
 			level: "Benjamins",
+			levelGroupKey: "BENJAMINS",
 			coach: { id: "coach-1", name: "Ricardo Pinto" },
 			athletes: [
 				{
@@ -129,16 +130,14 @@ vi.mock("../../api/teams", () => ({
 					jerseyNumber: 10,
 				},
 			],
-			schedule: [
-				{ weekday: "Segunda-feira", weekdayKey: "MONDAY", startTime: "18:15", endTime: "19:15" },
-			],
+			schedule: [{ weekday: "MONDAY", startTime: "18:15", endTime: "19:15" }],
 		},
 		{
 			id: "team-2",
 			name: "Equipa B",
 			activityId: "act-1",
-			sport: "Futsal",
-			sportKey: "FUTSAL",
+			sport: "FUTSAL",
+
 			level: "Benjamins",
 			coach: null,
 			athletes: [],
@@ -149,8 +148,8 @@ vi.mock("../../api/teams", () => ({
 		id: "team-new",
 		name: "Equipa C",
 		activityId: "act-1",
-		sport: "Futsal",
-		sportKey: "FUTSAL",
+		sport: "FUTSAL",
+
 		level: "Benjamins",
 		coach: null,
 		athletes: [],
@@ -164,8 +163,8 @@ vi.mock("../../api/teams", () => ({
 				id: "team-1",
 				name: "Equipa A",
 				activityId: "act-1",
-				sport: "Futsal",
-				sportKey: "FUTSAL",
+				sport: "FUTSAL",
+
 				level: "Benjamins",
 				coach: { id: "coach-1", name: "Ricardo Pinto" },
 				athletes: [
@@ -191,17 +190,15 @@ vi.mock("../../api/teams", () => ({
 						jerseyNumber: null,
 					},
 				],
-				schedule: [
-					{ weekday: "Segunda-feira", weekdayKey: "MONDAY", startTime: "18:15", endTime: "19:15" },
-				],
+				schedule: [{ weekday: "MONDAY", startTime: "18:15", endTime: "19:15" }],
 			});
 		}
 		return Promise.resolve({
 			id: "team-2",
 			name: "Equipa B",
 			activityId: "act-1",
-			sport: "Futsal",
-			sportKey: "FUTSAL",
+			sport: "FUTSAL",
+
 			level: "Benjamins",
 			coach: null,
 			athletes: [

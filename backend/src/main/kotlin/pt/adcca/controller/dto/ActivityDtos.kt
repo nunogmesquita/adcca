@@ -123,7 +123,6 @@ data class SeasonResponse(
 data class LevelResponse(
     val id: String,
     val sport: String,
-    val sportKey: String,
     val name: String,
     val groupKey: String,
     val displayOrder: Int,
@@ -170,7 +169,6 @@ data class AthleteAdminResponse(
 data class EnrollmentSelectionAdmin(
     val enrollmentId: String,
     val sport: String,
-    val sportKey: String,
     val levelGroup: String,
 )
 

@@ -93,7 +93,6 @@ export async function activateSeason(id: string): Promise<Season> {
 export interface EnrollmentSelectionAdmin {
 	enrollmentId: string;
 	sport: string;
-	sportKey: string;
 	levelGroup: string;
 }
 
@@ -141,17 +140,16 @@ export async function fetchAdminEnrollments(season?: string): Promise<Enrollment
 export interface AdminActivity {
 	id: string;
 	sport: string;
-	sportKey: string;
 	level: string;
+	levelGroupKey: string;
 	season: string;
-	schedule: { weekday: string; weekdayKey: string; startTime: string; endTime: string }[];
+	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coach: string | null;
 	price: number;
 	location: string;
-	locationKey: string;
-	programKey: string;
+	program: string;
 	birthYears: number[];
-	schoolYears: { key: string; displayName: string }[];
+	schoolYears: string[];
 	startDate: string | null;
 	note: string | null;
 	insuranceFee: number | null;
@@ -243,7 +241,6 @@ export async function fetchActivityAthletes(
 export interface Level {
 	id: string;
 	sport: string;
-	sportKey: string;
 	name: string;
 	groupKey: string;
 	displayOrder: number;
@@ -456,7 +453,6 @@ export interface AthleteEnrollmentSelection {
 	enrollmentId: string;
 	activityId: string | null;
 	sport: string;
-	sportKey: string;
 	levelGroup: string;
 	status: string;
 }

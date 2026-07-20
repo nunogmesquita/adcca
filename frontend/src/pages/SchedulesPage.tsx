@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ActivityResponse } from "../api/client";
+import { locationLabel, schoolYearLabel, sportLabel, weekdayLabel } from "../data/constants";
 import { useAllActivities } from "../hooks/useAllActivities";
 
 const SCHOOL_YEAR_ORDER = [
@@ -35,7 +36,7 @@ export function SchedulesPage() {
 		[activities],
 	);
 	const allSchoolYears = useMemo(() => {
-		const years = [...new Set(activities.flatMap((a) => a.schoolYears.map((sy) => sy.key)))];
+		const years = [...new Set(activities.flatMap((a) => a.schoolYears))];
 		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
 	}, [activities]);
 	const allSports = useMemo(
@@ -46,14 +47,14 @@ export function SchedulesPage() {
 	const filtered = useMemo(() => {
 		return activities.filter((a) => {
 			const matchBirth = !birthYear || a.birthYears.includes(Number(birthYear));
-			const matchSchool = !schoolYear || a.schoolYears.some((sy) => sy.key === schoolYear);
+			const matchSchool = !schoolYear || a.schoolYears.includes(schoolYear);
 			const matchSport = !sport || a.sport === sport;
 			return matchBirth && matchSchool && matchSport;
 		});
 	}, [activities, birthYear, schoolYear, sport]);
 
-	const regularActivities = filtered.filter((a) => a.programKey === "REGULAR");
-	const hoopiActivities = filtered.filter((a) => a.programKey === "HOOPI");
+	const regularActivities = filtered.filter((a) => a.program === "REGULAR");
+	const hoopiActivities = filtered.filter((a) => a.program === "HOOPI");
 	const hasFilters = birthYear || schoolYear || sport;
 
 	function resetFilters() {
@@ -91,20 +92,17 @@ export function SchedulesPage() {
 					</FilterSelect>
 					<FilterSelect label="Ano Escolar" value={schoolYear} onChange={setSchoolYear}>
 						<option value="">Todos</option>
-						{allSchoolYears.map((y) => {
-							const display = activities.flatMap((a) => a.schoolYears).find((sy) => sy.key === y);
-							return (
-								<option key={y} value={y}>
-									{display?.displayName ?? y}
-								</option>
-							);
-						})}
+						{allSchoolYears.map((y) => (
+							<option key={y} value={y}>
+								{schoolYearLabel(y)}
+							</option>
+						))}
 					</FilterSelect>
 					<FilterSelect label="Modalidade" value={sport} onChange={setSport}>
 						<option value="">Todas</option>
 						{allSports.map((s) => (
 							<option key={s} value={s}>
-								{s}
+								{sportLabel(s)}
 							</option>
 						))}
 					</FilterSelect>
@@ -227,7 +225,10 @@ function ActivityGrid({
 				if (showSubtitle) currentSport = activity.sport;
 				const subtitleColor =
 					variant === "hoopi" ? "text-secondary border-secondary" : "text-primary border-primary";
-				const prefix = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+				const prefix =
+					variant === "hoopi"
+						? `Projeto Hoopi - ${sportLabel(activity.sport)}`
+						: sportLabel(activity.sport);
 				return (
 					<>
 						{showSubtitle && (
@@ -255,10 +256,13 @@ function ActivityCard({
 }) {
 	const borderColor = variant === "hoopi" ? "border-l-secondary" : "border-l-primary";
 	const priceColor = variant === "hoopi" ? "bg-secondary" : "bg-primary";
-	const sportLabel = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+	const label =
+		variant === "hoopi"
+			? `Projeto Hoopi - ${sportLabel(activity.sport)}`
+			: sportLabel(activity.sport);
 
 	const scheduleDisplay = activity.schedule
-		.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`)
+		.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 		.join(" / ");
 
 	return (
@@ -266,14 +270,12 @@ function ActivityCard({
 			href="/inscricoes"
 			className={`flex flex-col rounded-xl border border-border ${borderColor} border-l-4 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md`}
 		>
-			<div className="text-[11px] font-bold uppercase tracking-wider text-secondary">
-				{sportLabel}
-			</div>
+			<div className="text-[11px] font-bold uppercase tracking-wider text-secondary">{label}</div>
 			<div className="mt-1 font-heading text-lg font-semibold text-gray-800">{activity.level}</div>
 			<div className="mt-3 flex-1 space-y-1 text-xs leading-relaxed">
 				<Row label="Horário" value={scheduleDisplay} />
 				<Row label="Treinador" value={activity.coach ?? "A definir"} />
-				<Row label="Local" value={activity.location} />
+				<Row label="Local" value={locationLabel(activity.location)} />
 				<Row label="Nascimento" value={formatBirthYears(activity.birthYears)} />
 				{activity.note && (
 					<div className="mt-2 flex gap-1.5 rounded-md border border-secondary bg-orange-50 p-2 text-[11px] text-amber-800">

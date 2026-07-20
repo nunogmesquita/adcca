@@ -78,7 +78,7 @@ export function EnrollmentForm({
 	const [selections, setSelections] = useState<SelectionEntry[]>(
 		enrollment?.selections.map((s) => ({
 			id: crypto.randomUUID(),
-			sport: s.sportKey,
+			sport: s.sport,
 			levelGroup: s.levelGroup,
 		})) ?? [{ id: crypto.randomUUID(), sport: "", levelGroup: "" }],
 	);
@@ -131,7 +131,7 @@ export function EnrollmentForm({
 		setSelections(
 			enrollment?.selections.map((s) => ({
 				id: crypto.randomUUID(),
-				sport: s.sportKey,
+				sport: s.sport,
 				levelGroup: s.levelGroup,
 			})) ?? [{ id: crypto.randomUUID(), sport: "", levelGroup: "" }],
 		);
@@ -165,7 +165,7 @@ export function EnrollmentForm({
 	}
 
 	function getLevelGroupsForSport(sport: string): string[] {
-		const sportLevels = levels.filter((l) => l.sportKey === sport);
+		const sportLevels = levels.filter((l) => l.sport === sport);
 		const groups = new Set(sportLevels.map((l) => l.groupKey));
 		return [...groups];
 	}

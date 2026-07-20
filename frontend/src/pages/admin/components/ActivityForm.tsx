@@ -14,77 +14,18 @@ import {
 	type Sport,
 	updateActivity,
 } from "../../../api/admin";
-import { SPORTS } from "../../../data/constants";
+import {
+	LOCATIONS,
+	locationLabel,
+	PROGRAMS,
+	programLabel,
+	SCHOOL_YEARS,
+	schoolYearLabel,
+	sportLabel,
+	WEEKDAYS,
+	weekdayLabel,
+} from "../../../data/constants";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
-
-const sportLabel = (key: string) => SPORTS.find((s) => s.key === key)?.label ?? key;
-
-const LOCATIONS = [
-	{ key: "PAVILHAO", label: "Pavilhão" },
-	{ key: "GINASIO_PEQUENO", label: "Ginásio Pequeno" },
-	{ key: "CAMPO_DA_RAMPA", label: "Campo da Rampa" },
-	{ key: "BOSQUE", label: "Bosque" },
-	{ key: "SALA_ADCCA", label: "Sala ADCCA" },
-	{ key: "SALA_XADREZ", label: "Sala Xadrez" },
-	{ key: "PISCINA_DAS_TERMAS", label: "Piscina das Termas" },
-];
-
-const PROGRAMS = [
-	{ key: "REGULAR", label: "Regular" },
-	{ key: "HOOPI", label: "Hoopi" },
-];
-
-const WEEKDAYS = [
-	{ key: "MONDAY", label: "Segunda-feira" },
-	{ key: "TUESDAY", label: "Terça-feira" },
-	{ key: "WEDNESDAY", label: "Quarta-feira" },
-	{ key: "THURSDAY", label: "Quinta-feira" },
-	{ key: "FRIDAY", label: "Sexta-feira" },
-];
-
-const SCHOOL_YEARS = [
-	"VERDINHOS",
-	"VERDES",
-	"LARANJAS",
-	"AMARELOS",
-	"AZUIS",
-	"VERMELHOS",
-	"ANO_1",
-	"ANO_2",
-	"ANO_3",
-	"ANO_4",
-	"ANO_5",
-	"ANO_6",
-	"ANO_7",
-	"ANO_8",
-	"ANO_9",
-	"ANO_10",
-	"ANO_11",
-	"ANO_12",
-	"ANO_FAC_1",
-];
-
-const SCHOOL_YEAR_LABELS: Record<string, string> = {
-	VERDINHOS: "Verdinhos",
-	VERDES: "Verdes",
-	LARANJAS: "Laranjas",
-	AMARELOS: "Amarelos",
-	AZUIS: "Azuis",
-	VERMELHOS: "Vermelhos",
-	ANO_1: "1.º Ano",
-	ANO_2: "2.º Ano",
-	ANO_3: "3.º Ano",
-	ANO_4: "4.º Ano",
-	ANO_5: "5.º Ano",
-	ANO_6: "6.º Ano",
-	ANO_7: "7.º Ano",
-	ANO_8: "8.º Ano",
-	ANO_9: "9.º Ano",
-	ANO_10: "10.º Ano",
-	ANO_11: "11.º Ano",
-	ANO_12: "12.º Ano",
-	ANO_FAC_1: "1.º Ano Faculdade",
-};
 
 interface ActivityFormProps {
 	season: string;
@@ -116,22 +57,22 @@ export function ActivityForm({
 	const [sports, setSports] = useState<Sport[]>([]);
 	const [levels, setLevels] = useState<Level[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
-	const [sport, setSport] = useState(activity?.sportKey || "");
+	const [sport, setSport] = useState(activity?.sport || "");
 	const [levelId, setLevelId] = useState("");
 	const [schedule, setSchedule] = useState<ScheduleEntry[]>(
 		activity?.schedule.map((s) => ({
-			weekday: s.weekdayKey,
+			weekday: s.weekday,
 			startTime: s.startTime,
 			endTime: s.endTime,
 		})) || [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
 	);
 	const [coachId, setCoachId] = useState("");
 	const [price, setPrice] = useState(String(activity?.price || ""));
-	const [location, setLocation] = useState(activity?.locationKey || "");
-	const [program, setProgram] = useState(activity?.programKey || "REGULAR");
+	const [location, setLocation] = useState(activity?.location || "");
+	const [program, setProgram] = useState(activity?.program || "REGULAR");
 	const [birthYears, setBirthYears] = useState(activity?.birthYears.join(", ") || "");
 	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(
-		new Set(activity?.schoolYears.map((s) => s.key) || []),
+		new Set(activity?.schoolYears || []),
 	);
 	const [startDate, setStartDate] = useState(activity?.startDate || "");
 	const [note, setNote] = useState(activity?.note || "");
@@ -172,16 +113,14 @@ export function ActivityForm({
 		fetchLevels().then((data) => {
 			setLevels(data);
 			if (activity) {
-				const match = data.find(
-					(l) => l.sportKey === activity.sportKey && l.name === activity.level,
-				);
+				const match = data.find((l) => l.sport === activity.sport && l.name === activity.level);
 				if (match) setLevelId(match.id);
 			}
 		});
 		fetchCoaches().then(setCoaches);
 	}, [activity]);
 
-	const filteredLevels = levels.filter((l) => l.sportKey === sport);
+	const filteredLevels = levels.filter((l) => l.sport === sport);
 
 	function toggleSchoolYear(key: string) {
 		const next = new Set(selectedSchoolYears);
@@ -218,19 +157,19 @@ export function ActivityForm({
 			return;
 		}
 		if (activity) {
-			setSport(activity.sportKey || "");
+			setSport(activity.sport || "");
 			setSchedule(
 				activity.schedule.map((s) => ({
-					weekday: s.weekdayKey,
+					weekday: s.weekday,
 					startTime: s.startTime,
 					endTime: s.endTime,
 				})),
 			);
 			setPrice(String(activity.price || ""));
-			setLocation(activity.locationKey || "");
-			setProgram(activity.programKey || "REGULAR");
+			setLocation(activity.location || "");
+			setProgram(activity.program || "REGULAR");
 			setBirthYears(activity.birthYears.join(", ") || "");
-			setSelectedSchoolYears(new Set(activity.schoolYears.map((s) => s.key)));
+			setSelectedSchoolYears(new Set(activity.schoolYears));
 			setStartDate(activity.startDate || "");
 			setNote(activity.note || "");
 			setInsuranceFee(activity.insuranceFee != null ? String(activity.insuranceFee) : "");
@@ -417,7 +356,7 @@ export function ActivityForm({
 			{isEdit && activity && (
 				<div className="mb-8">
 					<h1 className="text-2xl font-semibold text-gray-800">
-						{sportLabel(activity.sportKey)} — {activity.level}
+						{sportLabel(activity.sport)} — {activity.level}
 					</h1>
 					<p className="text-sm text-text-light mt-1">Época: {season}</p>
 				</div>
@@ -441,11 +380,11 @@ export function ActivityForm({
 				<div className="space-y-8">
 					<ReadSection title="Atividade">
 						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-							<ReadField label="Modalidade" value={sportLabel(activity.sportKey)} />
+							<ReadField label="Modalidade" value={sportLabel(activity.sport)} />
 							<ReadField label="Escalão" value={activity.level} />
 							<ReadField label="Preço" value={`${activity.price} EUR`} />
-							<ReadField label="Local" value={activity.location} />
-							<ReadField label="Programa" value={activity.programKey} />
+							<ReadField label="Local" value={locationLabel(activity.location)} />
+							<ReadField label="Programa" value={programLabel(activity.program)} />
 							<ReadField label="Treinador" value={activity.coach ?? "A definir"} />
 							<ReadField
 								label="Data de início"
@@ -469,8 +408,9 @@ export function ActivityForm({
 					<ReadSection title="Horário">
 						<div className="space-y-1">
 							{activity.schedule.map((s) => (
-								<p key={`${s.weekdayKey}-${s.startTime}`} className="text-sm text-gray-800">
-									<span className="font-medium">{s.weekday}</span> {s.startTime}–{s.endTime}
+								<p key={`${s.weekday}-${s.startTime}`} className="text-sm text-gray-800">
+									<span className="font-medium">{weekdayLabel(s.weekday)}</span> {s.startTime}–
+									{s.endTime}
 								</p>
 							))}
 						</div>
@@ -485,10 +425,10 @@ export function ActivityForm({
 							<div className="flex flex-wrap gap-2">
 								{activity.schoolYears.map((sy) => (
 									<span
-										key={sy.key}
+										key={sy}
 										className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary"
 									>
-										{SCHOOL_YEAR_LABELS[sy.key] ?? sy.key}
+										{schoolYearLabel(sy)}
 									</span>
 								))}
 							</div>
@@ -816,16 +756,16 @@ export function ActivityForm({
 					<div className="flex flex-wrap gap-2 rounded border border-border bg-white p-3">
 						{SCHOOL_YEARS.map((sy) => (
 							<button
-								key={sy}
+								key={sy.key}
 								type="button"
-								onClick={() => toggleSchoolYear(sy)}
+								onClick={() => toggleSchoolYear(sy.key)}
 								className={`cursor-pointer rounded px-2 py-1 text-xs font-medium transition ${
-									selectedSchoolYears.has(sy)
+									selectedSchoolYears.has(sy.key)
 										? "bg-primary text-white"
 										: "bg-bg-light text-text-light hover:bg-border"
 								}`}
 							>
-								{SCHOOL_YEAR_LABELS[sy] || sy}
+								{sy.label}
 							</button>
 						))}
 					</div>

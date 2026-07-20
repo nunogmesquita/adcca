@@ -44,14 +44,8 @@ const WEEKDAY_LABELS: Record<string, string> = {
 	SUNDAY: "Dom",
 };
 
-function slotKey(slot: {
-	weekday: string;
-	weekdayKey?: string;
-	startTime: string;
-	endTime: string;
-}): string {
-	const wd = slot.weekdayKey ?? slot.weekday;
-	return `${wd}-${slot.startTime}-${slot.endTime}`;
+function slotKey(slot: { weekday: string; startTime: string; endTime: string }): string {
+	return `${slot.weekday}-${slot.startTime}-${slot.endTime}`;
 }
 
 export function CreateTeamDialog({
@@ -69,7 +63,7 @@ export function CreateTeamDialog({
 	const [name, setName] = useState(initialName);
 	const [coachId, setCoachId] = useState(initialCoachId ?? "");
 	const [selectedSport, setSelectedSport] = useState(
-		() => activities.find((a) => a.id === initialActivityId)?.sportKey ?? "FUTSAL",
+		() => activities.find((a) => a.id === initialActivityId)?.sport ?? "FUTSAL",
 	);
 	const [activityId, setActivityId] = useState(initialActivityId);
 
@@ -82,7 +76,7 @@ export function CreateTeamDialog({
 	});
 
 	const sportActivities = useMemo(
-		() => activities.filter((a) => a.sportKey === selectedSport),
+		() => activities.filter((a) => a.sport === selectedSport),
 		[activities, selectedSport],
 	);
 
@@ -94,12 +88,7 @@ export function CreateTeamDialog({
 
 	const activitySchedule = selectedActivity?.schedule ?? [];
 
-	const toggleSlot = (slot: {
-		weekday: string;
-		weekdayKey: string;
-		startTime: string;
-		endTime: string;
-	}) => {
+	const toggleSlot = (slot: { weekday: string; startTime: string; endTime: string }) => {
 		const key = slotKey(slot);
 		setSelectedSlots((prev) => {
 			const next = new Set(prev);
@@ -120,7 +109,7 @@ export function CreateTeamDialog({
 		if (selectedSlots.size > 0 && selectedSlots.size < activitySchedule.length) {
 			schedule = activitySchedule
 				.filter((s) => selectedSlots.has(slotKey(s)))
-				.map((s) => ({ weekday: s.weekdayKey, startTime: s.startTime, endTime: s.endTime }));
+				.map((s) => ({ weekday: s.weekday, startTime: s.startTime, endTime: s.endTime }));
 		} else if (selectedSlots.size === activitySchedule.length) {
 			// All selected = inherit from activity (null)
 			schedule = undefined;
@@ -261,7 +250,7 @@ export function CreateTeamDialog({
 												className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
 											/>
 											<span className="text-sm font-medium text-gray-800">
-												{WEEKDAY_LABELS[slot.weekdayKey] ?? slot.weekday}
+												{WEEKDAY_LABELS[slot.weekday] ?? slot.weekday}
 											</span>
 											<span className="text-sm text-text-light">
 												{slot.startTime} – {slot.endTime}

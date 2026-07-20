@@ -7,6 +7,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "../../api/admin";
+import { sportLabel } from "../../data/constants";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { AdminListPage } from "./components/AdminListPage";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
@@ -199,7 +200,7 @@ export function AdminEnrollments() {
 				isCaldinhasStudent: e.athlete.isCaldinhasStudent ? "Sim" : "Não",
 				parentName: e.parentName,
 				parentEmail: e.parentEmail,
-				selections: e.selections.map((s) => s.sport).join(", "),
+				selections: e.selections.map((s) => sportLabel(s.sport)).join(", "),
 				hasSibling: e.hasSibling ? "Sim" : "Não",
 				isCoachChild: e.isCoachChild ? "Sim" : "Não",
 				createdAt: formatDate(e.createdAt),
@@ -277,7 +278,7 @@ export function AdminEnrollments() {
 							label="Modalidade"
 							value={filterSport}
 							onChange={setFilterSport}
-							options={availableSports.map((s) => ({ value: s, label: s }))}
+							options={availableSports.map((s) => ({ value: s, label: sportLabel(s) }))}
 							placeholder="Todas"
 						/>
 						<FilterSelect
@@ -399,7 +400,7 @@ function getSortValue(e: EnrollmentSubmissionAdmin, field: SortField): string {
 		case "parentEmail":
 			return e.parentEmail;
 		case "selections":
-			return e.selections.map((s) => s.sport).join(", ");
+			return e.selections.map((s) => sportLabel(s.sport)).join(", ");
 		case "hasSibling":
 			return e.hasSibling ? "1" : "0";
 		case "isCoachChild":
@@ -469,9 +470,9 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 							key={s.enrollmentId}
 							className="group relative cursor-default rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
 						>
-							{s.sport}
+							{sportLabel(s.sport)}
 							<span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs font-normal text-white opacity-0 transition-opacity group-hover:opacity-100">
-								{s.sport} · {s.levelGroup}
+								{sportLabel(s.sport)} · {s.levelGroup}
 							</span>
 						</span>
 					))}

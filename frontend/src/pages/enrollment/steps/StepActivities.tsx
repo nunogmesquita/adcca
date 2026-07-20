@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { ActivityGroupResponse } from "../../../api/client";
+import { locationLabel, sportLabel, weekdayLabel } from "../../../data/constants";
 import { NavButtons } from "../components/NavButtons";
 import { enrollmentTexts as t } from "../enrollment.texts";
 
@@ -31,19 +32,19 @@ export function StepActivities({
 	const available = useMemo(() => {
 		return activities.filter((a) => {
 			const matchBirth = birthYear ? a.birthYears.includes(birthYear) : false;
-			const matchSchool = a.schoolYears.some((sy) => sy.key === schoolYear);
+			const matchSchool = a.schoolYears.includes(schoolYear);
 			return matchBirth || matchSchool;
 		});
 	}, [activities, birthYear, schoolYear]);
 
 	function isSelected(activity: ActivityGroupResponse): boolean {
 		return selections.some(
-			(s) => s.sport === activity.sportKey && s.levelGroup === activity.levelGroup,
+			(s) => s.sport === activity.sport && s.levelGroup === activity.levelGroup,
 		);
 	}
 
 	function toggleActivity(activity: ActivityGroupResponse) {
-		const key = { sport: activity.sportKey, levelGroup: activity.levelGroup };
+		const key = { sport: activity.sport, levelGroup: activity.levelGroup };
 		if (isSelected(activity)) {
 			setSelections(
 				selections.filter((s) => !(s.sport === key.sport && s.levelGroup === key.levelGroup)),
@@ -73,7 +74,7 @@ export function StepActivities({
 					const selected = isSelected(activity);
 					return (
 						<button
-							key={`${activity.sportKey}-${activity.levelGroup}`}
+							key={`${activity.sport}-${activity.levelGroup}`}
 							type="button"
 							onClick={() => toggleActivity(activity)}
 							className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${selected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
@@ -81,9 +82,9 @@ export function StepActivities({
 							<div className="flex items-center justify-between">
 								<div>
 									<div className="font-heading text-base font-semibold text-gray-800">
-										{activity.programKey === "HOOPI"
-											? `Projeto Hoopi - ${activity.sport}`
-											: activity.sport}
+										{activity.program === "HOOPI"
+											? `Projeto Hoopi - ${sportLabel(activity.sport)}`
+											: sportLabel(activity.sport)}
 									</div>
 									<div className="mt-0.5 text-xs font-medium text-secondary">
 										{activity.levelDisplayName}
@@ -91,17 +92,17 @@ export function StepActivities({
 									<div className="mt-2 space-y-1">
 										{activity.scheduleOptions.map((option) => (
 											<div
-												key={`${activity.sportKey}-${activity.levelGroup}-opt-${option.slots.map((s) => s.weekdayKey).join("-")}`}
+												key={`${activity.sport}-${activity.levelGroup}-opt-${option.slots.map((s) => s.weekday).join("-")}`}
 												className="text-xs text-text-light"
 											>
 												{option.slots
-													.map((s) => `${s.weekday} ${s.startTime}-${s.endTime}`)
+													.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 													.join(" | ")}
 											</div>
 										))}
 									</div>
 									<div className="mt-1 text-xs text-text-light">
-										{activity.location} · {activity.price} EUR/mês
+										{locationLabel(activity.location)} · {activity.price} EUR/mês
 									</div>
 								</div>
 								<div

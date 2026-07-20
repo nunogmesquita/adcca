@@ -194,7 +194,6 @@ class ActivityService(
                     EnrollmentSelectionAdmin(
                         enrollmentId = enrollment.id.toString(),
                         sport = enrollment.sport,
-                        sportKey = enrollment.sport,
                         levelGroup = enrollment.levelGroup,
                     )
                 },
@@ -418,7 +417,6 @@ class ActivityService(
                 EnrollmentSelectionAdmin(
                     enrollmentId = enrollment.id.toString(),
                     sport = enrollment.sport,
-                    sportKey = enrollment.sport,
                     levelGroup = enrollment.levelGroup,
                 )
             },

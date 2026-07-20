@@ -18,7 +18,6 @@ function makeEnrollment(overrides: {
 	name: string;
 	birthDate: string;
 	sport: string;
-	sportKey: string;
 }) {
 	return {
 		id: overrides.id,
@@ -47,7 +46,6 @@ function makeEnrollment(overrides: {
 			{
 				enrollmentId: `enr-${overrides.id}`,
 				sport: overrides.sport,
-				sportKey: overrides.sportKey,
 				levelGroup: "PETIZES",
 			},
 		],
@@ -63,32 +61,28 @@ const defaultEnrollments = [
 		athleteId: "ath-1",
 		name: "João Hoje",
 		birthDate: birthdayInDays(0),
-		sport: "Futsal",
-		sportKey: "FUTSAL",
+		sport: "FUTSAL",
 	}),
 	makeEnrollment({
 		id: "sub-2",
 		athleteId: "ath-2",
 		name: "Maria Amanhã",
 		birthDate: birthdayInDays(1),
-		sport: "Voleibol",
-		sportKey: "VOLEIBOL",
+		sport: "VOLEIBOL",
 	}),
 	makeEnrollment({
 		id: "sub-3",
 		athleteId: "ath-3",
 		name: "Pedro Semana",
 		birthDate: birthdayInDays(5),
-		sport: "Xadrez",
-		sportKey: "XADREZ",
+		sport: "XADREZ",
 	}),
 	makeEnrollment({
 		id: "sub-4",
 		athleteId: "ath-4",
 		name: "Ana Longe",
 		birthDate: birthdayInDays(60),
-		sport: "Dança",
-		sportKey: "DANCA",
+		sport: "DANCA",
 	}),
 ];
 
@@ -285,16 +279,14 @@ describe("AdminBirthdays", () => {
 				athleteId: "ath-dup",
 				name: "Duplicado",
 				birthDate: birthdayInDays(3),
-				sport: "Futsal",
-				sportKey: "FUTSAL",
+				sport: "FUTSAL",
 			}),
 			makeEnrollment({
 				id: "sub-b",
 				athleteId: "ath-dup",
 				name: "Duplicado",
 				birthDate: birthdayInDays(3),
-				sport: "Voleibol",
-				sportKey: "VOLEIBOL",
+				sport: "VOLEIBOL",
 			}),
 		]);
 

@@ -300,7 +300,6 @@ class AdminController(
             LevelResponse(
                 id = it.id.toString(),
                 sport = it.sport,
-                sportKey = it.sport,
                 name = it.name,
                 groupKey = it.groupKey,
                 displayOrder = it.displayOrder,
@@ -322,7 +321,6 @@ class AdminController(
         return LevelResponse(
             id = level.id.toString(),
             sport = level.sport,
-            sportKey = level.sport,
             name = level.name,
             groupKey = level.groupKey,
             displayOrder = level.displayOrder,
@@ -551,28 +549,24 @@ private fun pt.adcca.model.AssociationSettings.toResponse() = SettingsResponse(
 private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0) = ActivityResponse(
     id = id.toString(),
     sport = sport,
-    sportKey = sport,
     level = level.name,
     levelGroupKey = level.groupKey,
     season = season,
     schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map {
         ScheduleSlotResponse(
-            weekday = it.weekday.displayName,
-            weekdayKey = it.weekday.name,
+            weekday = it.weekday.name,
             startTime = it.startTime,
             endTime = it.endTime,
         )
     },
     coach = coach?.name,
     price = price.toDouble(),
-    location = location.displayName,
-    locationKey = location.name,
-    program = program.displayName,
-    programKey = program.name,
+    location = location.name,
+    program = program.name,
     birthYears = birthYears,
     schoolYears = schoolYears.mapNotNull { yearStr ->
         runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
-    }.map { SchoolYearResponse(key = it.name, displayName = it.displayName) },
+    }.map { it.name },
     startDate = startDate?.toString(),
     note = note,
     insuranceFee = insuranceFee?.toDouble(),

@@ -89,7 +89,6 @@ data class AthleteEnrollmentSelection(
     val enrollmentId: String,
     val activityId: String?,
     val sport: String,
-    val sportKey: String,
     val levelGroup: String,
     val status: String,
 )

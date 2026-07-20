@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ActivityGroupResponse
 import pt.adcca.controller.dto.ScheduleOptionResponse
 import pt.adcca.controller.dto.ScheduleSlotPublicResponse
-import pt.adcca.controller.dto.SchoolYearPublicResponse
 import pt.adcca.model.Activity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.SchoolYear
@@ -59,23 +58,20 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
             val first = group.first()
             ActivityGroupResponse(
                 sport = first.sport,
-                sportKey = first.sport,
                 levelGroup = first.level.groupKey,
                 levelDisplayName = deriveLevelDisplayName(group),
-                program = first.program.displayName,
-                programKey = first.program.name,
+                program = first.program.name,
                 price = first.price.toDouble(),
-                location = first.location.displayName,
+                location = first.location.name,
                 birthYears = group.flatMap { it.birthYears }.distinct().sorted(),
                 schoolYears = group.flatMap { it.schoolYears }.distinct().mapNotNull { yearStr ->
                     runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
-                }.map { SchoolYearPublicResponse(key = it.name, displayName = it.displayName) },
+                }.map { it.name },
                 scheduleOptions = group.map { activity ->
                     ScheduleOptionResponse(
                         slots = activity.schedule.map { slot ->
                             ScheduleSlotPublicResponse(
-                                weekday = slot.weekday.displayName,
-                                weekdayKey = slot.weekday.name,
+                                weekday = slot.weekday.name,
                                 startTime = slot.startTime,
                                 endTime = slot.endTime,
                             )
@@ -111,7 +107,6 @@ private fun deriveLevelDisplayName(group: List<Activity>): String {
 data class ActivityResponse(
     val id: String,
     val sport: String,
-    val sportKey: String,
     val level: String,
     val levelGroupKey: String,
     val season: String,
@@ -119,11 +114,9 @@ data class ActivityResponse(
     val coach: String?,
     val price: Double,
     val location: String,
-    val locationKey: String,
     val program: String,
-    val programKey: String,
     val birthYears: List<Int>,
-    val schoolYears: List<SchoolYearResponse>,
+    val schoolYears: List<String>,
     val startDate: String?,
     val note: String?,
     val insuranceFee: Double?,
@@ -133,34 +126,25 @@ data class ActivityResponse(
 
 data class ScheduleSlotResponse(
     val weekday: String,
-    val weekdayKey: String,
     val startTime: String,
     val endTime: String,
-)
-
-data class SchoolYearResponse(
-    val key: String,
-    val displayName: String,
 )
 
 private fun Activity.toResponse() = ActivityResponse(
     id = id.toString(),
     sport = sport,
-    sportKey = sport,
     level = level.name,
     levelGroupKey = level.groupKey,
     season = season,
     schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map { it.toResponse() },
     coach = coach?.name,
     price = price.toDouble(),
-    location = location.displayName,
-    locationKey = location.name,
-    program = program.displayName,
-    programKey = program.name,
+    location = location.name,
+    program = program.name,
     birthYears = birthYears,
     schoolYears = schoolYears.mapNotNull { yearStr ->
         runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
-    }.map { SchoolYearResponse(key = it.name, displayName = it.displayName) },
+    }.map { it.name },
     startDate = startDate?.toString(),
     note = note,
     insuranceFee = insuranceFee?.toDouble(),
@@ -168,8 +152,7 @@ private fun Activity.toResponse() = ActivityResponse(
 )
 
 private fun ScheduleSlot.toResponse() = ScheduleSlotResponse(
-    weekday = weekday.displayName,
-    weekdayKey = weekday.name,
+    weekday = weekday.name,
     startTime = startTime,
     endTime = endTime,
 )

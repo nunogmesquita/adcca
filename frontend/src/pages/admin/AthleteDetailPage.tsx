@@ -13,6 +13,7 @@ import {
 } from "../../api/admin";
 import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "../../api/teams";
 import { CheckboxField, Field, SelectField } from "../../components/form";
+import { sportLabel } from "../../data/constants";
 import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
 import { formatSchoolYear } from "../../utils/schoolYear";
 import { validateCc, validateNif } from "../enrollment/enrollment.utils";
@@ -126,7 +127,7 @@ export function AthleteDetailPage() {
 				athlete.enrollmentHistory
 					.flatMap((e) => e.selections)
 					.filter((s) => s.status === "ACTIVE")
-					.map((s) => s.sportKey),
+					.map((s) => s.sport),
 			),
 		];
 
@@ -223,15 +224,15 @@ export function AthleteDetailPage() {
 	}
 
 	const hasFutsalEnrollment = athlete?.enrollmentHistory.some((e) =>
-		e.selections.some((s) => s.sportKey === "FUTSAL"),
+		e.selections.some((s) => s.sport === "FUTSAL"),
 	);
-	const futsalTeam = athleteTeams.find((t) => t.team.sportKey === "FUTSAL");
+	const futsalTeam = athleteTeams.find((t) => t.team.sport === "FUTSAL");
 
 	const handleModelo2 = async (action: "download" | "print") => {
 		if (!athlete) return;
 		setPdfAction(action);
 		const futsalEnrollment = athlete.enrollmentHistory.find((e) =>
-			e.selections.some((s) => s.sportKey === "FUTSAL"),
+			e.selections.some((s) => s.sport === "FUTSAL"),
 		);
 		const data = {
 			athleteName: athlete.name,
@@ -676,7 +677,7 @@ export function AthleteDetailPage() {
 					const seen = new Set<string>();
 					const activeSelections = athlete.enrollmentHistory
 						.flatMap((e) => e.selections)
-						.filter((s) => s.status === "ACTIVE" && !seen.has(s.sportKey) && seen.add(s.sportKey));
+						.filter((s) => s.status === "ACTIVE" && !seen.has(s.sport) && seen.add(s.sport));
 
 					if (activeSelections.length === 0) {
 						return <p className="text-sm text-text-light">Sem inscrições ativas.</p>;
@@ -685,7 +686,7 @@ export function AthleteDetailPage() {
 					return (
 						<div className="space-y-4">
 							{activeSelections.map((sel) => {
-								const teams = (availableTeamsByActivity[sel.sportKey] ?? []).filter(
+								const teams = (availableTeamsByActivity[sel.sport] ?? []).filter(
 									(t) => t.levelGroupKey === sel.levelGroup,
 								);
 								const currentMembership = athleteTeams.find((t) =>
@@ -697,7 +698,7 @@ export function AthleteDetailPage() {
 									<div key={sel.enrollmentId} className="flex items-center gap-3">
 										<div className="min-w-0 flex-1">
 											<p className="text-xs font-medium text-text-light mb-1">
-												{sel.sport} — {sel.levelGroup}
+												{sportLabel(sel.sport)} — {sel.levelGroup}
 											</p>
 											{teams.length === 0 ? (
 												<p className="text-sm text-text-light">
@@ -786,7 +787,7 @@ export function AthleteDetailPage() {
 														: "bg-gray-100 text-gray-600"
 											}`}
 										>
-											{sel.sport} — {sel.levelGroup}
+											{sportLabel(sel.sport)} — {sel.levelGroup}
 										</span>
 									))}
 								</div>

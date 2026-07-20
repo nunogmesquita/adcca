@@ -12,7 +12,6 @@ import java.util.UUID
 
 data class TeamScheduleSlotResponse(
     val weekday: String,
-    val weekdayKey: String,
     val startTime: String,
     val endTime: String,
 )
@@ -22,7 +21,6 @@ data class TeamResponse(
     val name: String,
     val activityId: UUID,
     val sport: String,
-    val sportKey: String,
     val level: String,
     val levelGroupKey: String,
     val coach: TeamCoachResponse?,
@@ -96,7 +94,6 @@ fun Team.toResponse(): TeamResponse {
         name = this.name,
         activityId = this.activity.id!!,
         sport = this.activity.sport,
-        sportKey = this.activity.sport,
         level = this.activity.level.name,
         levelGroupKey = this.activity.level.groupKey,
         coach = this.coach?.let { TeamCoachResponse(id = it.id!!, name = it.name) },
@@ -109,8 +106,7 @@ fun Team.toResponse(): TeamResponse {
 
 fun ScheduleSlot.toScheduleResponse(): TeamScheduleSlotResponse {
     return TeamScheduleSlotResponse(
-        weekday = this.weekday.displayName,
-        weekdayKey = this.weekday.name,
+        weekday = this.weekday.name,
         startTime = this.startTime,
         endTime = this.endTime,
     )

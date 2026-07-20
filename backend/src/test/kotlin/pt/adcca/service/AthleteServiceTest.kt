@@ -399,7 +399,6 @@ class AthleteServiceTest {
         assertEquals("2026/2027", entry.season)
         assertEquals(1, entry.selections.size)
         assertEquals("XADREZ", entry.selections[0].sport)
-        assertEquals("XADREZ", entry.selections[0].sportKey)
         assertEquals("COMPETICAO", entry.selections[0].levelGroup)
         assertEquals("ACTIVE", entry.selections[0].status)
         assertNotNull(entry.selections[0].activityId) // activity was assigned

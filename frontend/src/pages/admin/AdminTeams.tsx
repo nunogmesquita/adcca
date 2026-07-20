@@ -84,7 +84,7 @@ export function AdminTeams() {
 
 	// Filtered activities for current sport
 	const sportActivities = useMemo(
-		() => activities.filter((a) => a.sportKey === sport),
+		() => activities.filter((a) => a.sport === sport),
 		[activities, sport],
 	);
 
@@ -129,7 +129,7 @@ export function AdminTeams() {
 			fetchAdminEnrollments().then((enrollments) => {
 				const athleteMap = new Map<string, AvailableAthlete>();
 				for (const enrollment of enrollments) {
-					const hasSport = enrollment.selections.some((s) => s.sportKey === sport);
+					const hasSport = enrollment.selections.some((s) => s.sport === sport);
 					if (hasSport) {
 						athleteMap.set(enrollment.athlete.id, {
 							id: enrollment.athlete.id,
@@ -432,7 +432,7 @@ export function AdminTeams() {
 					initialCoachId={editingTeam.coach?.id}
 					initialActivityId={editingTeam.activityId}
 					initialSchedule={editingTeam.schedule.map((s) => ({
-						weekday: s.weekdayKey,
+						weekday: s.weekday,
 						startTime: s.startTime,
 						endTime: s.endTime,
 					}))}

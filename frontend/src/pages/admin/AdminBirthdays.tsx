@@ -5,6 +5,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "../../api/admin";
+import { sportLabel } from "../../data/constants";
 import { SeasonSelector } from "./components/SeasonSelector";
 
 interface AthleteBirthday {
@@ -386,7 +387,7 @@ export function AdminBirthdays() {
 													<span className="font-medium text-gray-800">{a.name}</span>
 													<span className="text-text-light">{getAge(a.birthDate)} anos</span>
 													<span className="ml-auto text-xs text-text-light">
-														{a.sports.join(", ")}
+														{a.sports.map((s) => sportLabel(s)).join(", ")}
 													</span>
 												</div>
 											)),
@@ -437,7 +438,7 @@ export function AdminBirthdays() {
 											<span>·</span>
 											<span>{getAge(a.birthDate)} anos</span>
 											<span>·</span>
-											<span>{a.sports.join(", ")}</span>
+											<span>{a.sports.map((s) => sportLabel(s)).join(", ")}</span>
 										</div>
 									</div>
 								))}

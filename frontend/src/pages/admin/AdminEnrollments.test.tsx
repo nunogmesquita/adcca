@@ -35,14 +35,14 @@ vi.mock("../../api/admin", () => ({
 			selections: [
 				{
 					enrollmentId: "enr-1",
-					sport: "Futsal",
-					sportKey: "FUTSAL",
+					sport: "FUTSAL",
+
 					levelGroup: "PETIZES",
 				},
 				{
 					enrollmentId: "enr-2",
-					sport: "Xadrez",
-					sportKey: "XADREZ",
+					sport: "XADREZ",
+
 					levelGroup: "INICIADOS",
 				},
 			],
@@ -76,8 +76,8 @@ vi.mock("../../api/admin", () => ({
 			selections: [
 				{
 					enrollmentId: "enr-3",
-					sport: "Voleibol",
-					sportKey: "VOLEIBOL",
+					sport: "VOLEIBOL",
+
 					levelGroup: "MINIS",
 				},
 			],

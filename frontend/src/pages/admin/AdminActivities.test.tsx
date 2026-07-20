@@ -8,16 +8,16 @@ vi.mock("../../api/admin", () => ({
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
-			sport: "Futsal",
-			sportKey: "FUTSAL",
+			sport: "FUTSAL",
+
 			level: "Petizes",
 			season: "2026/2027",
 			schedule: [],
 			coach: "Prof. João",
 			price: 27,
-			location: "Pavilhão",
-			locationKey: "PAVILHAO",
-			programKey: "REGULAR",
+			location: "PAVILHAO",
+
+			program: "REGULAR",
 			birthYears: [],
 			schoolYears: [],
 			startDate: null,

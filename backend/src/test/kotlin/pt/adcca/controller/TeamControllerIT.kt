@@ -146,7 +146,6 @@ class TeamControllerIT : IntegrationTestBase() {
             status { isCreated() }
             jsonPath("$.name") { value("Equipa A") }
             jsonPath("$.sport") { value("FUTSAL") }
-            jsonPath("$.sportKey") { value("FUTSAL") }
             jsonPath("$.levelGroupKey") { value("IT_TEAMS") }
             jsonPath("$.coach.name") { value(coach.name) }
             jsonPath("$.athletes") { isArray() }
