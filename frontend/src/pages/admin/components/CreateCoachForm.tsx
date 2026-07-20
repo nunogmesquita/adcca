@@ -119,7 +119,7 @@ export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
 				</div>
 
 				<div>
-					<p className="text-xs font-medium text-text-light mb-2">Especialidades</p>
+					<p className="text-xs font-medium text-text-light mb-2">Modalidades</p>
 					<div className="flex flex-wrap gap-2">
 						{SPECIALITIES.map((s) => (
 							<button

@@ -125,7 +125,7 @@ export function AdminCoaches() {
 						}}
 					>
 						<FilterSelect
-							label="Especialidade"
+							label="Modalidade"
 							value={filterSpeciality}
 							onChange={setFilterSpeciality}
 							options={availableSpecialities.map((s) => ({ value: s, label: s }))}

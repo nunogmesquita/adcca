@@ -272,8 +272,8 @@ export function CoachDetailPage() {
 							>
 								<option value="">
 									{availableToAdd.length === 0
-										? "Sem mais especialidades"
-										: "Adicionar especialidade..."}
+										? "Sem mais modalidades"
+										: "Adicionar modalidades..."}
 								</option>
 								{availableToAdd.map((s) => (
 									<option key={s} value={s}>
