@@ -39,14 +39,14 @@ export function AdminLayout() {
 						<SidebarLink to="/admin" end label="Dashboard" />
 						<SidebarSection label="Atletas" to="/admin/atletas">
 							<SidebarLink to="/admin/encarregados-educacao" label="EE" />
-							<SidebarLink to="/admin/inscricoes" label="Inscrições" />
 							<SidebarLink to="/admin/equipas" label="Equipas" />
 							<SidebarLink to="/admin/aniversarios" label="Aniversários" />
 						</SidebarSection>
-						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
 						<SidebarSection label="Atividades" to="/admin/atividades">
+							<SidebarLink to="/admin/inscricoes" label="Inscrições" />
 							<SidebarLink to="/admin/horarios" label="Horários" />
 						</SidebarSection>
+						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
 					</nav>
 				</div>
 
