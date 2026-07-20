@@ -194,10 +194,6 @@ export function AdminBirthdays() {
 		setCalendarDate(new Date());
 	}
 
-	const handleActivate = (_seasonId: string) => {
-		// Not implementing activate here for simplicity (available on other pages)
-	};
-
 	if (loading && !enrollments.length) {
 		return (
 			<div>
@@ -217,13 +213,7 @@ export function AdminBirthdays() {
 				Aniversários dos atletas inscritos na época selecionada
 			</p>
 
-			<SeasonSelector
-				seasons={seasons}
-				selected={selectedSeason}
-				onSelect={setSelectedSeason}
-				onActivate={handleActivate}
-				onCreateSeason={() => {}}
-			/>
+			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 
 			{/* Today's birthdays banner */}
 			{todayBirthdays.length > 0 && (

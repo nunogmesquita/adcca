@@ -81,4 +81,21 @@ class SeasonService(
         season.isActive = true
         return seasonRepository.save(season)
     }
+
+    @Transactional
+    fun deleteSeason(id: UUID) {
+        val season = seasonRepository.findById(id)
+            .orElseThrow { NotFoundException("Época não encontrada") }
+        if (season.isActive) {
+            throw BadRequestException("Não é possível eliminar a época ativa")
+        }
+        val activities = activityRepository.findBySeason(season.name)
+        if (activities.isNotEmpty()) {
+            throw BadRequestException(
+                "Não é possível eliminar a época '${season.name}' " +
+                    "porque tem ${activities.size} atividade(s) associada(s)",
+            )
+        }
+        seasonRepository.delete(season)
+    }
 }

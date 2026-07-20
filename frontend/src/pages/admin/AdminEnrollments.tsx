@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-	activateSeason,
 	type EnrollmentSubmissionAdmin,
 	fetchAdminEnrollments,
 	fetchSeasons,
@@ -10,7 +9,6 @@ import {
 import { sportLabel } from "../../data/constants";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { AdminListPage } from "./components/AdminListPage";
-import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import { EnrollmentForm } from "./components/EnrollmentForm";
 import type { ExportColumn } from "./components/ExportDialog";
@@ -79,7 +77,6 @@ export function AdminEnrollments() {
 		null,
 	);
 	const [showCreateForm, setShowCreateForm] = useState(false);
-	const [showCreateSeason, setShowCreateSeason] = useState(false);
 
 	const [search, setSearch] = useState("");
 	const [filterSport, setFilterSport] = useState("");
@@ -116,15 +113,6 @@ export function AdminEnrollments() {
 	function refreshEnrollments() {
 		if (!selectedSeason) return;
 		fetchAdminEnrollments(selectedSeason).then(setEnrollments);
-	}
-
-	function refreshSeasons() {
-		fetchSeasons().then(setSeasons);
-	}
-
-	async function handleActivate(seasonId: string) {
-		await activateSeason(seasonId);
-		refreshSeasons();
 	}
 
 	function handleSort(field: SortField) {
@@ -253,13 +241,7 @@ export function AdminEnrollments() {
 			createLabel="Criar inscrição"
 			onCreate={() => setShowCreateForm(true)}
 		>
-			<SeasonSelector
-				seasons={seasons}
-				selected={selectedSeason}
-				onSelect={setSelectedSeason}
-				onActivate={handleActivate}
-				onCreateSeason={() => setShowCreateSeason(true)}
-			/>
+			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 
 			{loading ? (
 				<p className="mt-6 text-sm text-text-light">A carregar...</p>
@@ -344,18 +326,6 @@ export function AdminEnrollments() {
 						onBulkDelete={(ids) => setEnrollments((prev) => prev.filter((e) => !ids.has(e.id)))}
 					/>
 				</div>
-			)}
-
-			{showCreateSeason && (
-				<CreateSeasonDialog
-					seasons={seasons}
-					activities={[]}
-					onCreated={() => {
-						setShowCreateSeason(false);
-						refreshSeasons();
-					}}
-					onClose={() => setShowCreateSeason(false)}
-				/>
 			)}
 		</AdminListPage>
 	);

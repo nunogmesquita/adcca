@@ -88,6 +88,12 @@ export async function activateSeason(id: string): Promise<Season> {
 	return response.json();
 }
 
+export async function deleteSeason(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/seasons/${id}`, {
+		method: "DELETE",
+	});
+}
+
 // --- Enrollments ---
 
 export interface EnrollmentSelectionAdmin {

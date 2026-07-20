@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import {
 	type AssociationSettings,
+	activateSeason,
 	type CreateSeasonRequest,
 	createSeason,
+	deleteSeason,
 	fetchAdminActivities,
 	fetchSeasons,
 	fetchSettings,
@@ -33,6 +35,11 @@ export function SettingsPage() {
 	const [seasonLoading, setSeasonLoading] = useState(false);
 	const [seasonMsg, setSeasonMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+	// Confirmation dialogs
+	const [confirmCreate, setConfirmCreate] = useState(false);
+	const [confirmDelete, setConfirmDelete] = useState<Season | null>(null);
+	const [deleteLoading, setDeleteLoading] = useState(false);
+
 	useEffect(() => {
 		fetchSettings().then((s) => setForm(s));
 		fetchSeasons().then(setSeasons);
@@ -56,7 +63,6 @@ export function SettingsPage() {
 	function handleCumulativeToggle() {
 		if (!form) return;
 		if (anyPairActive(form)) {
-			// turn all off
 			setForm({
 				...form,
 				siblingMultiActivityCumulative: false,
@@ -91,7 +97,8 @@ export function SettingsPage() {
 		});
 	}
 
-	async function handleCreateSeason() {
+	async function handleCreateSeasonConfirmed() {
+		setConfirmCreate(false);
 		setSeasonLoading(true);
 		setSeasonMsg(null);
 		try {
@@ -115,176 +122,268 @@ export function SettingsPage() {
 		setSeasonLoading(false);
 	}
 
+	async function handleDeleteSeasonConfirmed() {
+		if (!confirmDelete) return;
+		setDeleteLoading(true);
+		setSeasonMsg(null);
+		try {
+			await deleteSeason(confirmDelete.id);
+			const updated = await fetchSeasons();
+			setSeasons(updated);
+			setSeasonMsg({ ok: true, text: `Época "${confirmDelete.name}" eliminada com sucesso.` });
+		} catch (err) {
+			setSeasonMsg({
+				ok: false,
+				text: err instanceof Error ? err.message : "Erro ao eliminar época.",
+			});
+		}
+		setDeleteLoading(false);
+		setConfirmDelete(null);
+	}
+
+	async function handleActivateSeason(season: Season) {
+		setSeasonMsg(null);
+		try {
+			await activateSeason(season.id);
+			const updated = await fetchSeasons();
+			setSeasons(updated);
+			setSeasonMsg({ ok: true, text: `Época "${season.name}" definida como ativa.` });
+		} catch (err) {
+			setSeasonMsg({
+				ok: false,
+				text: err instanceof Error ? err.message : "Erro ao ativar época.",
+			});
+		}
+	}
+
 	if (!form) return <p className="text-sm text-text-light">A carregar...</p>;
 
+	const activeSeason = seasons.find((s) => s.active);
+
 	return (
-		<div className="max-w-lg space-y-8">
+		<div className="space-y-6">
 			<h1 className="font-heading text-xl font-semibold text-gray-800">Configurações</h1>
 
-			{/* Discounts */}
-			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-				<h2 className="mb-4 text-sm font-semibold text-gray-700">Descontos</h2>
-				<form onSubmit={handleSaveSettings} className="space-y-4">
-					<PercentField
-						id="sibling-discount"
-						label="Desconto irmãos (%)"
-						value={form.siblingDiscount}
-						onChange={(v) => setField("siblingDiscount", v)}
-					/>
-					<PercentField
-						id="multi-activity-discount"
-						label="Desconto múltiplas atividades (%)"
-						value={form.multiActivityDiscount}
-						onChange={(v) => setField("multiActivityDiscount", v)}
-					/>
-					<PercentField
-						id="coach-child-discount"
-						label="Desconto filho de treinador (%)"
-						value={form.coachChildDiscount}
-						onChange={(v) => setField("coachChildDiscount", v)}
-					/>
+			{/* Active season indicator */}
+			{activeSeason && (
+				<div className="rounded-lg border border-border bg-white px-4 py-3 text-sm text-text-light">
+					Época ativa: <strong className="text-gray-800">{activeSeason.name}</strong>
+				</div>
+			)}
 
-					<div className="flex items-center justify-between">
-						<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
-							<input
-								id="cumulative-toggle"
-								type="checkbox"
-								checked={anyPairActive(form)}
-								onChange={handleCumulativeToggle}
-								className="h-4 w-4 accent-primary"
-							/>
-							<span className="text-sm text-gray-800">Descontos cumulativos</span>
-						</label>
-						{anyPairActive(form) && (
-							<button
-								type="button"
-								onClick={() => setShowCumulativeDialog(true)}
-								className="text-xs text-primary hover:underline"
-							>
-								Configurar
-							</button>
-						)}
-					</div>
-
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="payment-day">
-							Dia do mês para envio de pagamentos
-						</label>
-						<input
-							id="payment-day"
-							type="number"
-							min={1}
-							max={28}
-							value={form.paymentDayOfMonth}
-							onChange={(e) => setField("paymentDayOfMonth", Number(e.target.value))}
-							className="form-input w-24"
+			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+				{/* Discounts */}
+				<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+					<h2 className="mb-4 text-sm font-semibold text-gray-700">Descontos</h2>
+					<form onSubmit={handleSaveSettings} className="space-y-4">
+						<PercentField
+							id="sibling-discount"
+							label="Desconto irmãos (%)"
+							value={form.siblingDiscount}
+							onChange={(v) => setField("siblingDiscount", v)}
 						/>
-					</div>
-
-					{settingsMsg && <Feedback ok={settingsMsg.ok} text={settingsMsg.text} />}
-
-					<button
-						type="submit"
-						disabled={settingsLoading}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{settingsLoading ? "A guardar..." : "Guardar"}
-					</button>
-				</form>
-			</section>
-
-			{/* New season */}
-			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-				<h2 className="mb-4 text-sm font-semibold text-gray-700">Criar nova época</h2>
-				<div className="space-y-4">
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="season-name">
-							Nome da época
-						</label>
-						<input
-							id="season-name"
-							type="text"
-							value={seasonName}
-							onChange={(e) => setSeasonName(e.target.value)}
-							placeholder="2027/2028"
-							className="form-input"
+						<PercentField
+							id="multi-activity-discount"
+							label="Desconto múltiplas atividades (%)"
+							value={form.multiActivityDiscount}
+							onChange={(v) => setField("multiActivityDiscount", v)}
 						/>
-					</div>
+						<PercentField
+							id="coach-child-discount"
+							label="Desconto filho de treinador (%)"
+							value={form.coachChildDiscount}
+							onChange={(v) => setField("coachChildDiscount", v)}
+						/>
 
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="copy-from">
-							Copiar atividades de (opcional)
-						</label>
-						<select
-							id="copy-from"
-							value={copyFrom}
-							onChange={(e) => {
-								setCopyFrom(e.target.value);
-								setSelectedIds(new Set());
-							}}
-							className="form-input"
-						>
-							<option value="">Não copiar</option>
-							{seasons.map((s) => (
-								<option key={s.id} value={s.name}>
-									{s.name}
-								</option>
-							))}
-						</select>
-					</div>
-
-					{copyFrom && activities.length > 0 && (
-						<div>
-							<div className="mb-2 flex items-center justify-between">
-								<span className="text-sm font-medium text-gray-800">Atividades a copiar</span>
-								<div className="flex gap-2">
-									<button
-										type="button"
-										onClick={() => setSelectedIds(new Set(activities.map((a) => a.id)))}
-										className="text-xs text-primary hover:underline"
-									>
-										Todas
-									</button>
-									<button
-										type="button"
-										onClick={() => setSelectedIds(new Set())}
-										className="text-xs text-text-light hover:underline"
-									>
-										Nenhuma
-									</button>
-								</div>
-							</div>
-							<div className="max-h-48 overflow-y-auto rounded border border-border p-2">
-								{activities.map((a) => (
-									<label key={a.id} className="flex cursor-pointer items-center gap-2 py-1">
-										<input
-											type="checkbox"
-											checked={selectedIds.has(a.id)}
-											onChange={() => toggleActivity(a.id)}
-											className="h-3.5 w-3.5 accent-primary"
-										/>
-										<span className="text-xs">
-											<strong>{a.sport}</strong> — {a.level}
-										</span>
-									</label>
-								))}
-							</div>
+						<div className="flex items-center justify-between">
+							<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
+								<input
+									id="cumulative-toggle"
+									type="checkbox"
+									checked={anyPairActive(form)}
+									onChange={handleCumulativeToggle}
+									className="h-4 w-4 accent-primary"
+								/>
+								<span className="text-sm text-gray-800">Descontos cumulativos</span>
+							</label>
+							{anyPairActive(form) && (
+								<button
+									type="button"
+									onClick={() => setShowCumulativeDialog(true)}
+									className="text-xs text-primary hover:underline"
+								>
+									Configurar
+								</button>
+							)}
 						</div>
-					)}
+
+						<div>
+							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="payment-day">
+								Dia do mês para envio de pagamentos
+							</label>
+							<input
+								id="payment-day"
+								type="number"
+								min={1}
+								max={28}
+								value={form.paymentDayOfMonth}
+								onChange={(e) => setField("paymentDayOfMonth", Number(e.target.value))}
+								className="form-input w-24"
+							/>
+						</div>
+
+						{settingsMsg && <Feedback ok={settingsMsg.ok} text={settingsMsg.text} />}
+
+						<button
+							type="submit"
+							disabled={settingsLoading}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+						>
+							{settingsLoading ? "A guardar..." : "Guardar"}
+						</button>
+					</form>
+				</section>
+
+				{/* Seasons management */}
+				<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+					<h2 className="mb-4 text-sm font-semibold text-gray-700">Épocas</h2>
 
 					{seasonMsg && <Feedback ok={seasonMsg.ok} text={seasonMsg.text} />}
 
-					<button
-						type="button"
-						onClick={handleCreateSeason}
-						disabled={seasonLoading || !seasonName}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{seasonLoading ? "A criar..." : "Criar época"}
-					</button>
-				</div>
-			</section>
+					{/* Season list */}
+					{seasons.length > 0 && (
+						<div className="mb-6 space-y-2">
+							{seasons.map((s) => (
+								<div
+									key={s.id}
+									className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
+								>
+									<div className="flex items-center gap-2">
+										<span className="text-sm font-medium text-gray-800">{s.name}</span>
+										{s.active && (
+											<span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">
+												Ativa
+											</span>
+										)}
+									</div>
+									<div className="flex items-center gap-2">
+										{!s.active && (
+											<>
+												<button
+													type="button"
+													onClick={() => handleActivateSeason(s)}
+													className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer"
+												>
+													Definir como ativa
+												</button>
+												<button
+													type="button"
+													onClick={() => setConfirmDelete(s)}
+													className="rounded bg-red-50 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
+												>
+													Eliminar
+												</button>
+											</>
+										)}
+									</div>
+								</div>
+							))}
+						</div>
+					)}
 
+					{/* Create new season */}
+					<h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-light">
+						Criar nova época
+					</h3>
+					<div className="space-y-4">
+						<div>
+							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="season-name">
+								Nome da época
+							</label>
+							<input
+								id="season-name"
+								type="text"
+								value={seasonName}
+								onChange={(e) => setSeasonName(e.target.value)}
+								placeholder="2027/2028"
+								className="form-input"
+							/>
+						</div>
+
+						<div>
+							<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="copy-from">
+								Copiar atividades de (opcional)
+							</label>
+							<select
+								id="copy-from"
+								value={copyFrom}
+								onChange={(e) => {
+									setCopyFrom(e.target.value);
+									setSelectedIds(new Set());
+								}}
+								className="form-input"
+							>
+								<option value="">Não copiar</option>
+								{seasons.map((s) => (
+									<option key={s.id} value={s.name}>
+										{s.name}
+									</option>
+								))}
+							</select>
+						</div>
+
+						{copyFrom && activities.length > 0 && (
+							<div>
+								<div className="mb-2 flex items-center justify-between">
+									<span className="text-sm font-medium text-gray-800">Atividades a copiar</span>
+									<div className="flex gap-2">
+										<button
+											type="button"
+											onClick={() => setSelectedIds(new Set(activities.map((a) => a.id)))}
+											className="text-xs text-primary hover:underline"
+										>
+											Todas
+										</button>
+										<button
+											type="button"
+											onClick={() => setSelectedIds(new Set())}
+											className="text-xs text-text-light hover:underline"
+										>
+											Nenhuma
+										</button>
+									</div>
+								</div>
+								<div className="max-h-48 overflow-y-auto rounded border border-border p-2">
+									{activities.map((a) => (
+										<label key={a.id} className="flex cursor-pointer items-center gap-2 py-1">
+											<input
+												type="checkbox"
+												checked={selectedIds.has(a.id)}
+												onChange={() => toggleActivity(a.id)}
+												className="h-3.5 w-3.5 accent-primary"
+											/>
+											<span className="text-xs">
+												<strong>{a.sport}</strong> — {a.level}
+											</span>
+										</label>
+									))}
+								</div>
+							</div>
+						)}
+
+						<button
+							type="button"
+							onClick={() => setConfirmCreate(true)}
+							disabled={seasonLoading || !seasonName}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+						>
+							{seasonLoading ? "A criar..." : "Criar época"}
+						</button>
+					</div>
+				</section>
+			</div>
+
+			{/* Cumulative discount dialog */}
 			{showCumulativeDialog && (
 				<CumulativeDialog
 					form={form}
@@ -293,12 +392,83 @@ export function SettingsPage() {
 						setShowCumulativeDialog(false);
 					}}
 					onClose={() => {
-						// if no pair was selected, uncheck the toggle
 						if (!anyPairActive(form)) setShowCumulativeDialog(false);
 						setShowCumulativeDialog(false);
 					}}
 				/>
 			)}
+
+			{/* Confirm create season dialog */}
+			{confirmCreate && (
+				<ConfirmDialog
+					title="Criar época"
+					message={`Tem a certeza que pretende criar a época "${seasonName}"?`}
+					confirmLabel="Criar"
+					loading={seasonLoading}
+					onConfirm={handleCreateSeasonConfirmed}
+					onCancel={() => setConfirmCreate(false)}
+				/>
+			)}
+
+			{/* Confirm delete season dialog */}
+			{confirmDelete && (
+				<ConfirmDialog
+					title="Eliminar época"
+					message={`Tem a certeza que pretende eliminar a época "${confirmDelete.name}"? Esta ação não pode ser revertida.`}
+					confirmLabel="Eliminar"
+					variant="danger"
+					loading={deleteLoading}
+					onConfirm={handleDeleteSeasonConfirmed}
+					onCancel={() => setConfirmDelete(null)}
+				/>
+			)}
+		</div>
+	);
+}
+
+// --- Dialogs ---
+
+function ConfirmDialog({
+	title,
+	message,
+	confirmLabel,
+	variant = "primary",
+	loading = false,
+	onConfirm,
+	onCancel,
+}: {
+	title: string;
+	message: string;
+	confirmLabel: string;
+	variant?: "primary" | "danger";
+	loading?: boolean;
+	onConfirm: () => void;
+	onCancel: () => void;
+}) {
+	const btnClass =
+		variant === "danger"
+			? "rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+			: "rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer";
+
+	return (
+		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+			<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+				<h3 className="font-heading text-lg font-semibold text-gray-800">{title}</h3>
+				<p className="mt-3 text-sm text-text-light">{message}</p>
+				<div className="mt-5 flex justify-end gap-3">
+					<button
+						type="button"
+						onClick={onCancel}
+						disabled={loading}
+						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
+					>
+						Cancelar
+					</button>
+					<button type="button" onClick={onConfirm} disabled={loading} className={btnClass}>
+						{loading ? "A processar..." : confirmLabel}
+					</button>
+				</div>
+			</div>
 		</div>
 	);
 }
@@ -360,6 +530,8 @@ function CumulativeDialog({
 		</div>
 	);
 }
+
+// --- Helpers ---
 
 function PercentField({
 	id,

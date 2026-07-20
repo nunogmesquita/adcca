@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
 	type AdminActivity,
-	activateSeason,
 	fetchAdminActivities,
 	fetchSeasons,
 	type Season,
@@ -10,7 +9,6 @@ import {
 import { locationLabel, programLabel, sportLabel, weekdayLabel } from "../../data/constants";
 import { ActivityForm } from "./components/ActivityForm";
 import { AdminListPage } from "./components/AdminListPage";
-import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import type { ExportColumn } from "./components/ExportDialog";
 import { FilterBar, FilterSelect } from "./components/FilterBar";
@@ -49,7 +47,6 @@ export function AdminActivities() {
 	const [loading, setLoading] = useState(true);
 	const [editingActivity, setEditingActivity] = useState<AdminActivity | null>(null);
 	const [showCreateForm, setShowCreateForm] = useState(false);
-	const [showCreateSeason, setShowCreateSeason] = useState(false);
 
 	const [search, setSearch] = useState("");
 	const [filterSport, setFilterSport] = useState("");
@@ -84,15 +81,6 @@ export function AdminActivities() {
 	function refreshActivities() {
 		if (!selectedSeason) return;
 		fetchAdminActivities(selectedSeason).then(setActivities);
-	}
-
-	function refreshSeasons() {
-		fetchSeasons().then(setSeasons);
-	}
-
-	async function handleActivate(seasonId: string) {
-		await activateSeason(seasonId);
-		refreshSeasons();
 	}
 
 	function handleSort(field: SortField) {
@@ -212,13 +200,7 @@ export function AdminActivities() {
 			createLabel="Criar atividade"
 			onCreate={() => setShowCreateForm(true)}
 		>
-			<SeasonSelector
-				seasons={seasons}
-				selected={selectedSeason}
-				onSelect={setSelectedSeason}
-				onActivate={handleActivate}
-				onCreateSeason={() => setShowCreateSeason(true)}
-			/>
+			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 
 			{loading ? (
 				<p className="mt-6 text-sm text-text-light">A carregar...</p>
@@ -287,18 +269,6 @@ export function AdminActivities() {
 						onBulkDelete={() => {}}
 					/>
 				</div>
-			)}
-
-			{showCreateSeason && (
-				<CreateSeasonDialog
-					seasons={seasons}
-					activities={activities}
-					onCreated={() => {
-						setShowCreateSeason(false);
-						refreshSeasons();
-					}}
-					onClose={() => setShowCreateSeason(false)}
-				/>
 			)}
 		</AdminListPage>
 	);

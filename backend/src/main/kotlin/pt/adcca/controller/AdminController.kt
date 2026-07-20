@@ -138,6 +138,12 @@ class AdminController(
         )
     }
 
+    @DeleteMapping("/seasons/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteSeason(@PathVariable id: UUID) {
+        seasonService.deleteSeason(id)
+    }
+
     // --- Activities ---
 
     @GetMapping("/activities")

@@ -62,7 +62,9 @@ export function ActivityDetailPage() {
 
 	const subtitle = [
 		`Época ${activity.season}`,
-		activity.schedule.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`).join(", "),
+		activity.schedule
+			.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+			.join(", "),
 		activity.coach,
 	]
 		.filter(Boolean)
