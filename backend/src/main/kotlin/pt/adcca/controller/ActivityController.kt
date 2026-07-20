@@ -128,6 +128,7 @@ data class ActivityResponse(
     val note: String?,
     val insuranceFee: Double?,
     val annualEnrollmentFee: Double?,
+    val enrolledAthleteCount: Int = 0,
 )
 
 data class ScheduleSlotResponse(

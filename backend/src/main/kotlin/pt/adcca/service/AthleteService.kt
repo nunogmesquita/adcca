@@ -10,9 +10,13 @@ import pt.adcca.controller.dto.AthleteParentResponse
 import pt.adcca.controller.dto.AthleteSiblingResponse
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.AssociationSettings
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import java.util.UUID
@@ -20,8 +24,11 @@ import java.util.UUID
 @Service
 class AthleteService(
     private val athleteRepository: AthleteRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val parentRepository: ParentRepository,
+    private val paymentService: PaymentService,
+    private val settingsRepository: AssociationSettingsRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -30,6 +37,9 @@ class AthleteService(
 
         // Pre-compute sibling counts: group by parent_id
         val athletesByParent = allAthletes.groupBy { it.parent.id }
+
+        val settings = settingsRepository.findById(1L)
+            .orElseGet { AssociationSettings() }
 
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
@@ -42,6 +52,31 @@ class AthleteService(
                 ?.levelGroup
 
             val siblingCount = (athletesByParent[athlete.parent.id]?.size ?: 1) - 1
+
+            // Compute total monthly fee across active enrollments
+            val enrollmentsFromRepo = enrollmentRepository.findByAthleteId(athleteId)
+                .filter { it.status == EnrollmentStatus.ACTIVE }
+            val activeEnrollmentCount = enrollmentsFromRepo.size
+            val hasSibling = enrollmentsFromRepo.any { it.submission.hasSibling } ||
+                athlete.siblings.isNotEmpty() ||
+                athletesByParent[athlete.parent.id]?.let { it.size > 1 } == true
+            val isCoachChild = enrollmentsFromRepo.any { it.submission.isCoachChild }
+
+            val totalMonthlyFee = if (athlete.feeOverrideAmount != null) {
+                athlete.feeOverrideAmount!!.toDouble()
+            } else if (enrollmentsFromRepo.isEmpty()) {
+                null
+            } else {
+                enrollmentsFromRepo.sumOf { enrollment ->
+                    paymentService.computeFeeBreakdown(
+                        enrollment = enrollment,
+                        settings = settings,
+                        hasSibling = hasSibling,
+                        isCoachChild = isCoachChild,
+                        activeEnrollmentCount = activeEnrollmentCount,
+                    ).totalMonthlyFee
+                }.toDouble()
+            }
 
             AthleteListResponse(
                 id = athlete.id.toString(),
@@ -57,6 +92,7 @@ class AthleteService(
                 activeSports = activeSports,
                 siblingCount = siblingCount,
                 futsalLevel = futsalLevel,
+                totalMonthlyFee = totalMonthlyFee,
             )
         }
     }

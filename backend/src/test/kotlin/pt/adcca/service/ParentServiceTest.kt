@@ -28,12 +28,18 @@ class ParentServiceTest {
 
     private val parentRepository: ParentRepository = mock()
     private val athleteRepository: AthleteRepository = mock()
+    private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository = mock()
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
+    private val paymentService: PaymentService = mock()
+    private val settingsRepository: pt.adcca.repository.AssociationSettingsRepository = mock()
 
     private val service = ParentService(
         parentRepository = parentRepository,
         athleteRepository = athleteRepository,
+        enrollmentRepository = enrollmentRepository,
         enrollmentSubmissionRepository = enrollmentSubmissionRepository,
+        paymentService = paymentService,
+        settingsRepository = settingsRepository,
     )
 
     private fun createParent(name: String, email: String): Parent {
@@ -168,6 +174,19 @@ class ParentServiceTest {
         whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(pt.adcca.model.AssociationSettings()))
+        whenever(paymentService.computeFeeBreakdown(
+            enrollment = any(),
+            settings = any(),
+            hasSibling = any(),
+            isCoachChild = any(),
+            activeEnrollmentCount = any(),
+        )).thenReturn(pt.adcca.controller.dto.FeeBreakdownResponse(
+            basePrice = java.math.BigDecimal("30.00"),
+            discounts = emptyList(),
+            totalMonthlyFee = java.math.BigDecimal("30.00"),
+        ))
 
         // When
         val result = service.getParentById(parentId)
@@ -197,6 +216,7 @@ class ParentServiceTest {
 
         whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(pt.adcca.model.AssociationSettings()))
 
         // When
         val result = service.getParentById(parentId)

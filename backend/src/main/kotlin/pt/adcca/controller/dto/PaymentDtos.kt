@@ -6,6 +6,13 @@ data class AthletePaymentOverviewResponse(
     val athleteId: String,
     val athleteName: String,
     val enrollments: List<EnrollmentPaymentResponse>,
+    val athleteFeeOverride: FeeOverrideInfo? = null,
+    val totalMonthlyFee: BigDecimal,
+)
+
+data class FeeOverrideInfo(
+    val amount: BigDecimal,
+    val note: String?,
 )
 
 data class EnrollmentPaymentResponse(
@@ -21,6 +28,8 @@ data class FeeBreakdownResponse(
     val basePrice: BigDecimal,
     val discounts: List<DiscountLineResponse>,
     val totalMonthlyFee: BigDecimal,
+    val isOverridden: Boolean = false,
+    val overrideNote: String? = null,
 )
 
 data class DiscountLineResponse(
@@ -35,4 +44,11 @@ data class MonthlyPaymentResponse(
     val amount: BigDecimal,
     val status: String,
     val paidAt: String?,
+)
+
+// --- Fee Override Request DTOs ---
+
+data class SetFeeOverrideRequest(
+    val amount: BigDecimal,
+    val note: String? = null,
 )

@@ -15,6 +15,7 @@ data class ParentListResponse(
     val whatsAppConsent: Boolean,
     val athleteCount: Int,
     val athleteNames: List<String>,
+    val totalMonthlyFee: Double?,
 )
 
 data class ParentDetailResponse(
@@ -37,6 +38,20 @@ data class ParentAthleteResponse(
     val gender: String,
     val schoolYear: String?,
     val activeSports: List<String>,
+    val totalMonthlyFee: Double?,
+    val hasAthleteOverride: Boolean = false,
+    val enrollmentFees: List<ParentAthleteEnrollmentFeeResponse> = emptyList(),
+)
+
+data class ParentAthleteEnrollmentFeeResponse(
+    val enrollmentId: String,
+    val sport: String,
+    val levelGroup: String,
+    val basePrice: Double,
+    val discounts: List<DiscountLineResponse>,
+    val monthlyFee: Double,
+    val isOverridden: Boolean,
+    val overrideNote: String?,
 )
 
 data class CreateParentRequest(

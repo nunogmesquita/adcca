@@ -249,11 +249,17 @@ class ActivityService(
             if (!sportRepository.existsById(sel.sport)) {
                 throw pt.adcca.error.BadRequestException("Modalidade inválida: ${sel.sport}")
             }
+            val matchingActivity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
+                season = season,
+                sport = sel.sport,
+                levelGroupKey = sel.levelGroup,
+            ).firstOrNull()
             Enrollment(
                 submission = submission,
                 athlete = athlete,
                 sport = sel.sport,
                 levelGroup = sel.levelGroup,
+                activity = matchingActivity,
             )
         }
         submission.enrollments.addAll(enrollments)
@@ -308,11 +314,17 @@ class ActivityService(
         // Replace enrollments
         submission.enrollments.clear()
         val newEnrollments = request.selections.map { sel ->
+            val matchingActivity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
+                season = submission.season,
+                sport = sel.sport,
+                levelGroupKey = sel.levelGroup,
+            ).firstOrNull()
             Enrollment(
                 submission = submission,
                 athlete = athlete,
                 sport = sel.sport,
                 levelGroup = sel.levelGroup,
+                activity = matchingActivity,
             )
         }
         submission.enrollments.addAll(newEnrollments)

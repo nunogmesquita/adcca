@@ -43,4 +43,13 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         """,
     )
     fun findBySeasonAndProgram(season: String, program: Program): List<Activity>
+
+    @Query(
+        """
+        SELECT a FROM Activity a
+        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        WHERE a.season = :season AND a.sport = :sport AND a.level.groupKey = :levelGroupKey
+        """,
+    )
+    fun findBySeasonAndSportAndLevelGroupKey(season: String, sport: String, levelGroupKey: String): List<Activity>
 }

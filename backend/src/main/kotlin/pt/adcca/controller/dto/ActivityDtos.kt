@@ -312,3 +312,16 @@ data class DeleteEnrollmentResponse(
     val deleted: Boolean,
     val message: String,
 )
+
+// --- Activity Enrolled Athletes ---
+
+data class ActivityEnrolledAthleteResponse(
+    val athleteId: String,
+    val athleteName: String,
+    val birthDate: String,
+    val gender: String,
+    val schoolYear: String?,
+    val parentName: String,
+    val enrollmentId: String,
+    val enrollmentStatus: String,
+)

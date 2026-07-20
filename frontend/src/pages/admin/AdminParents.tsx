@@ -10,13 +10,19 @@ import {
 	updateParent,
 } from "../../api/admin";
 import { RELATIONS } from "../../data/constants";
-import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import type { ExportColumn } from "./components/ExportDialog";
 
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
-type SortField = "name" | "email" | "phone" | "relation" | "athleteCount" | "athleteNames";
+type SortField =
+	| "name"
+	| "email"
+	| "phone"
+	| "relation"
+	| "athleteCount"
+	| "athleteNames"
+	| "totalMonthlyFee";
 type SortDir = "asc" | "desc";
 
 const COLUMNS: ColumnDef<SortField>[] = [
@@ -26,6 +32,7 @@ const COLUMNS: ColumnDef<SortField>[] = [
 	{ key: "relation", label: "Parentesco" },
 	{ key: "athleteCount", label: "Atletas" },
 	{ key: "athleteNames", label: "Nomes dos atletas" },
+	{ key: "totalMonthlyFee", label: "Mensalidade" },
 ];
 
 const EXPORT_COLUMNS: ExportColumn[] = COLUMNS.map((c) => ({ key: c.key, label: c.label }));
@@ -112,6 +119,7 @@ export function AdminParents() {
 				relation: relationLabel(p.relation),
 				athleteCount: String(p.athleteCount),
 				athleteNames: p.athleteNames.join(", "),
+				totalMonthlyFee: p.totalMonthlyFee != null ? `${p.totalMonthlyFee.toFixed(2)} EUR` : "",
 			})),
 		[filtered],
 	);
@@ -423,6 +431,7 @@ interface ParentDetailViewProps {
 
 function ParentDetailView({ detail, onBack, onUpdated, onNavigateAthlete }: ParentDetailViewProps) {
 	const [editing, setEditing] = useState(false);
+	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
 
 	if (editing) {
 		return (
@@ -489,33 +498,118 @@ function ParentDetailView({ detail, onBack, onUpdated, onNavigateAthlete }: Pare
 					{detail.athletes.length === 0 ? (
 						<p className="text-sm text-text-light">Nenhum atleta associado.</p>
 					) : (
-						<div className="overflow-x-auto">
-							<table className="w-full text-sm">
-								<thead>
-									<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
-										<th className="pb-2 pr-4">Nome</th>
-										<th className="pb-2 pr-4">Nascimento</th>
-										<th className="pb-2 pr-4">Género</th>
-										<th className="pb-2 pr-4">Ano escolar</th>
-										<th className="pb-2">Modalidades</th>
-									</tr>
-								</thead>
-								<tbody>
-									{detail.athletes.map((a) => (
-										<tr
-											key={a.id}
-											className="border-b border-border/50 hover:bg-bg-light cursor-pointer"
+						<div className="space-y-2">
+							{detail.athletes.map((a) => (
+								<div
+									key={a.id}
+									className="rounded-lg border border-border bg-white overflow-hidden"
+								>
+									{/* Athlete row */}
+									<div className="flex items-center justify-between px-4 py-3 hover:bg-bg-light">
+										<button
+											type="button"
 											onClick={() => onNavigateAthlete(a.id)}
+											className="text-sm font-medium text-primary hover:underline cursor-pointer text-left"
 										>
-											<td className="py-2 pr-4 font-medium text-gray-800">{a.name}</td>
-											<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
-											<td className="py-2 pr-4">{a.gender === "M" ? "Masculino" : "Feminino"}</td>
-											<td className="py-2 pr-4">{formatSchoolYear(a.schoolYear)}</td>
-											<td className="py-2">{a.activeSports.join(", ") || "—"}</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
+											{a.name}
+										</button>
+										<div className="flex items-center gap-3">
+											<span className="text-xs text-text-light">
+												{a.activeSports.join(", ") || "—"}
+											</span>
+											<span className="text-sm font-semibold text-gray-800">
+												{a.totalMonthlyFee != null
+													? `${a.totalMonthlyFee.toFixed(2)} EUR/mês`
+													: "—"}
+											</span>
+											{a.hasAthleteOverride && (
+												<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-700">
+													Fixado
+												</span>
+											)}
+											<button
+												type="button"
+												onClick={() => setExpandedAthlete(expandedAthlete === a.id ? null : a.id)}
+												className="text-xs text-text-light cursor-pointer px-1"
+											>
+												{expandedAthlete === a.id ? "▲" : "▼"}
+											</button>
+										</div>
+									</div>
+
+									{/* Expanded fee breakdown */}
+									{expandedAthlete === a.id && (
+										<div className="border-t border-border px-4 py-3 bg-bg-light/50">
+											{a.enrollmentFees.length === 0 ? (
+												<p className="text-xs text-text-light">Sem inscrições ativas.</p>
+											) : (
+												<div className="space-y-3">
+													{a.enrollmentFees.map((ef) => (
+														<div
+															key={ef.enrollmentId}
+															className="rounded border border-border/50 bg-white p-3"
+														>
+															<div className="flex items-center justify-between mb-1">
+																<span className="text-xs font-semibold text-gray-700">
+																	{ef.sport} — {ef.levelGroup}
+																</span>
+																<div className="flex items-center gap-2">
+																	<span className="text-xs font-semibold text-gray-800">
+																		{ef.monthlyFee.toFixed(2)} EUR
+																	</span>
+																	{ef.isOverridden && (
+																		<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs text-purple-700">
+																			Fixado
+																		</span>
+																	)}
+																</div>
+															</div>
+															{ef.isOverridden ? (
+																<p className="text-xs text-purple-600">
+																	Valor fixado pelo administrador
+																	{ef.overrideNote && (
+																		<span className="text-text-light italic">
+																			{" "}
+																			— {ef.overrideNote}
+																		</span>
+																	)}
+																</p>
+															) : (
+																<div className="space-y-0.5">
+																	<div className="flex justify-between text-xs">
+																		<span className="text-text-light">Base</span>
+																		<span>{ef.basePrice.toFixed(2)} EUR</span>
+																	</div>
+																	{ef.discounts.map((d) => (
+																		<div
+																			key={d.label}
+																			className="flex justify-between text-xs text-green-700"
+																		>
+																			<span>
+																				{d.label} ({d.percentage}%)
+																			</span>
+																			<span>-{d.amount.toFixed(2)} EUR</span>
+																		</div>
+																	))}
+																</div>
+															)}
+														</div>
+													))}
+													{/* Total for this athlete */}
+													<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-2">
+														<span className="text-gray-700">Total {a.name}</span>
+														<span className="text-gray-800">
+															{a.totalMonthlyFee != null
+																? `${a.totalMonthlyFee.toFixed(2)} EUR/mês`
+																: "—"}
+														</span>
+													</div>
+												</div>
+											)}
+										</div>
+									)}
+								</div>
+							))}
 						</div>
 					)}
 				</div>
@@ -540,6 +634,12 @@ function renderCell(row: ParentListItem, key: SortField): React.ReactNode {
 			return row.athleteCount;
 		case "athleteNames":
 			return row.athleteNames.join(", ") || "—";
+		case "totalMonthlyFee":
+			return row.totalMonthlyFee != null ? (
+				<span className="font-medium text-gray-800">{row.totalMonthlyFee.toFixed(2)} EUR</span>
+			) : (
+				<span className="text-text-light">—</span>
+			);
 		default:
 			return "";
 	}
@@ -559,6 +659,8 @@ function getSortValue(item: ParentListItem, field: SortField): string {
 			return String(item.athleteCount).padStart(3, "0");
 		case "athleteNames":
 			return item.athleteNames.join(", ");
+		case "totalMonthlyFee":
+			return String(item.totalMonthlyFee ?? 0).padStart(10, "0");
 		default:
 			return "";
 	}

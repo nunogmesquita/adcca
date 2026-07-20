@@ -28,6 +28,7 @@ import pt.adcca.repository.SeasonRepository
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import pt.adcca.repository.ActivityRepository
 
 class EnrollmentServiceTest {
 
@@ -36,6 +37,7 @@ class EnrollmentServiceTest {
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
     private val cognitoService: CognitoService = mock()
     private val seasonRepository: SeasonRepository = mock()
+    private val activityRepository: ActivityRepository = mock()
 
     private val service = EnrollmentService(
         parentRepository = parentRepository,
@@ -43,6 +45,7 @@ class EnrollmentServiceTest {
         enrollmentSubmissionRepository = enrollmentSubmissionRepository,
         cognitoService = cognitoService,
         seasonRepository = seasonRepository,
+        activityRepository = activityRepository,
     )
 
     private val validAthleteRequest = AthleteRequest(

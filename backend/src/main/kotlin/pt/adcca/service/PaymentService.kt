@@ -6,12 +6,14 @@ import pt.adcca.controller.dto.AthletePaymentOverviewResponse
 import pt.adcca.controller.dto.DiscountLineResponse
 import pt.adcca.controller.dto.EnrollmentPaymentResponse
 import pt.adcca.controller.dto.FeeBreakdownResponse
+import pt.adcca.controller.dto.FeeOverrideInfo
 import pt.adcca.controller.dto.MonthlyPaymentResponse
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Payment
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -26,6 +28,8 @@ class PaymentService(
     private val enrollmentRepository: EnrollmentRepository,
     private val paymentRepository: PaymentRepository,
     private val settingsRepository: AssociationSettingsRepository,
+    private val activityRepository: ActivityRepository,
+    private val seasonService: SeasonService,
 ) {
 
     @Transactional(readOnly = true)
@@ -40,7 +44,9 @@ class PaymentService(
             .orElseGet { AssociationSettings() }
 
         val activeEnrollmentCount = enrollments.size
-        val hasSibling = enrollments.any { it.submission.hasSibling }
+        val hasSibling = enrollments.any { it.submission.hasSibling } ||
+            athlete.siblings.isNotEmpty() ||
+            athleteRepository.findByParentId(athlete.parent.id!!).size > 1
         val isCoachChild = enrollments.any { it.submission.isCoachChild }
 
         val enrollmentPayments = enrollments.map { enrollment ->
@@ -65,10 +71,27 @@ class PaymentService(
             )
         }
 
+        val athleteFeeOverride = if (athlete.feeOverrideAmount != null) {
+            FeeOverrideInfo(
+                amount = athlete.feeOverrideAmount!!,
+                note = athlete.feeOverrideNote,
+            )
+        } else {
+            null
+        }
+
+        val totalMonthlyFee = if (athlete.feeOverrideAmount != null) {
+            athlete.feeOverrideAmount!!
+        } else {
+            enrollmentPayments.sumOf { it.feeBreakdown.totalMonthlyFee }
+        }
+
         return AthletePaymentOverviewResponse(
             athleteId = athlete.id.toString(),
             athleteName = athlete.name,
             enrollments = enrollmentPayments,
+            athleteFeeOverride = athleteFeeOverride,
+            totalMonthlyFee = totalMonthlyFee,
         )
     }
 
@@ -79,7 +102,18 @@ class PaymentService(
         isCoachChild: Boolean,
         activeEnrollmentCount: Int,
     ): FeeBreakdownResponse {
-        val activity = enrollment.activity
+        // Check enrollment-level override first
+        if (enrollment.feeOverrideAmount != null) {
+            return FeeBreakdownResponse(
+                basePrice = enrollment.feeOverrideAmount!!,
+                discounts = emptyList(),
+                totalMonthlyFee = enrollment.feeOverrideAmount!!,
+                isOverridden = true,
+                overrideNote = enrollment.feeOverrideNote,
+            )
+        }
+
+        val activity = enrollment.activity ?: resolveActivityForEnrollment(enrollment)
         val basePrice = activity?.price ?: BigDecimal.ZERO
 
         val discounts = mutableListOf<DiscountLineResponse>()
@@ -173,5 +207,63 @@ class PaymentService(
             status = status.name,
             paidAt = paidAt?.toString(),
         )
+    }
+
+    /**
+     * When an enrollment has no assigned activity, tries to find the matching activity
+     * by sport + levelGroup + active season. Since there's only one activity per
+     * sport+level per season, this resolves the price for unassigned enrollments.
+     */
+    private fun resolveActivityForEnrollment(enrollment: Enrollment): pt.adcca.model.Activity? {
+        val activeSeason = try {
+            seasonService.getActiveSeason().name
+        } catch (_: Exception) {
+            return null
+        }
+        return activityRepository.findBySeasonAndSportAndLevelGroupKey(
+            season = activeSeason,
+            sport = enrollment.sport,
+            levelGroupKey = enrollment.levelGroup,
+        ).firstOrNull()
+    }
+
+    // --- Fee Override Operations ---
+
+    @Transactional
+    fun setAthleteFeeOverride(athleteId: UUID, amount: BigDecimal, note: String?) {
+        val athlete = athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+        athlete.feeOverrideAmount = amount
+        athlete.feeOverrideNote = note?.trim()?.ifBlank { null }
+        athleteRepository.save(athlete)
+    }
+
+    @Transactional
+    fun clearAthleteFeeOverride(athleteId: UUID) {
+        val athlete = athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+        athlete.feeOverrideAmount = null
+        athlete.feeOverrideNote = null
+        athleteRepository.save(athlete)
+    }
+
+    @Transactional
+    fun setEnrollmentFeeOverride(enrollmentId: UUID, amount: BigDecimal, note: String?): UUID {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
+        enrollment.feeOverrideAmount = amount
+        enrollment.feeOverrideNote = note?.trim()?.ifBlank { null }
+        enrollmentRepository.save(enrollment)
+        return enrollment.athlete.id!!
+    }
+
+    @Transactional
+    fun clearEnrollmentFeeOverride(enrollmentId: UUID): UUID {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
+        enrollment.feeOverrideAmount = null
+        enrollment.feeOverrideNote = null
+        enrollmentRepository.save(enrollment)
+        return enrollment.athlete.id!!
     }
 }

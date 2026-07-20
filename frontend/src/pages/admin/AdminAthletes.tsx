@@ -18,7 +18,8 @@ type SortField =
 	| "parentEmail"
 	| "enrollmentCount"
 	| "activeSports"
-	| "siblingCount";
+	| "siblingCount"
+	| "totalMonthlyFee";
 type SortDir = "asc" | "desc";
 
 const COLUMNS: ColumnDef<SortField>[] = [
@@ -33,6 +34,7 @@ const COLUMNS: ColumnDef<SortField>[] = [
 	{ key: "activeSports", label: "Modalidades" },
 	{ key: "enrollmentCount", label: "Inscrições" },
 	{ key: "siblingCount", label: "Irmãos" },
+	{ key: "totalMonthlyFee", label: "Mensalidade" },
 ];
 
 const EXPORT_COLUMNS: ExportColumn[] = COLUMNS.map((c) => ({ key: c.key, label: c.label }));
@@ -130,6 +132,7 @@ export function AdminAthletes() {
 				activeSports: a.activeSports.join(", "),
 				enrollmentCount: String(a.enrollmentCount),
 				siblingCount: String(a.siblingCount),
+				totalMonthlyFee: a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR` : "",
 			})),
 		[filtered],
 	);
@@ -353,6 +356,8 @@ function getSortValue(a: AthleteListItem, field: SortField): string {
 			return a.activeSports.join(", ");
 		case "siblingCount":
 			return String(a.siblingCount).padStart(5, "0");
+		case "totalMonthlyFee":
+			return String(a.totalMonthlyFee ?? 0).padStart(10, "0");
 	}
 }
 
@@ -400,6 +405,12 @@ function renderCell(a: AthleteListItem, field: SortField) {
 				<span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
 					{a.siblingCount}
 				</span>
+			) : (
+				<span className="text-text-light">—</span>
+			);
+		case "totalMonthlyFee":
+			return a.totalMonthlyFee != null ? (
+				<span className="font-medium text-gray-800">{a.totalMonthlyFee.toFixed(2)} EUR</span>
 			) : (
 				<span className="text-text-light">—</span>
 			);

@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/Layout";
 import { AboutPage } from "./pages/AboutPage";
+import { ActivityDetailPage } from "./pages/admin/ActivityDetailPage";
 import { AdminActivities } from "./pages/admin/AdminActivities";
 import { AdminAthletes } from "./pages/admin/AdminAthletes";
 import { AdminBirthdays } from "./pages/admin/AdminBirthdays";
@@ -76,7 +77,8 @@ export function App() {
 				<Route path="inscricoes" element={<AdminEnrollments />} />
 				<Route path="inscricoes/:id" element={<AdminEnrollments />} />
 				<Route path="atividades" element={<AdminActivities />} />
-				<Route path="atividades/:id" element={<AdminActivities />} />
+				<Route path="atividades/:id" element={<ActivityDetailPage />} />
+				<Route path="atividades/:id/editar" element={<AdminActivities />} />
 				<Route path="horarios" element={<AdminSchedules />} />
 				<Route path="equipas" element={<AdminTeams />} />
 				<Route path="aniversarios" element={<AdminBirthdays />} />

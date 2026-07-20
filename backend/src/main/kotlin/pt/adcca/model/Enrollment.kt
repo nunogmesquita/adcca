@@ -36,6 +36,12 @@ class Enrollment(
     @Column(nullable = false)
     var status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
 
+    @Column(name = "fee_override_amount", precision = 10, scale = 2)
+    var feeOverrideAmount: java.math.BigDecimal? = null,
+
+    @Column(name = "fee_override_note", length = 500)
+    var feeOverrideNote: String? = null,
+
 ) : BaseEntity()
 
 enum class EnrollmentStatus {

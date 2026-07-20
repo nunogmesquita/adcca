@@ -156,6 +156,7 @@ export interface AdminActivity {
 	note: string | null;
 	insuranceFee: number | null;
 	annualEnrollmentFee: number | null;
+	enrolledAthleteCount: number;
 }
 
 export async function fetchAdminActivities(season?: string): Promise<AdminActivity[]> {
@@ -212,6 +213,28 @@ export async function deleteActivity(id: string, force = false): Promise<DeleteA
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}?force=${force}`, {
 		method: "DELETE",
 	});
+	return response.json();
+}
+
+// --- Activity Enrolled Athletes ---
+
+export interface ActivityEnrolledAthlete {
+	athleteId: string;
+	athleteName: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	parentName: string;
+	enrollmentId: string;
+	enrollmentStatus: string;
+}
+
+export async function fetchActivityAthletes(
+	activityId: string,
+): Promise<ActivityEnrolledAthlete[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/activities/${activityId}/athletes`,
+	);
 	return response.json();
 }
 
@@ -413,6 +436,7 @@ export interface AthleteListItem {
 	activeSports: string[];
 	siblingCount: number;
 	futsalLevel: string | null;
+	totalMonthlyFee: number | null;
 }
 
 export interface AthleteParent {
@@ -573,6 +597,7 @@ export interface ParentListItem {
 	whatsAppConsent: boolean;
 	athleteCount: number;
 	athleteNames: string[];
+	totalMonthlyFee: number | null;
 }
 
 export interface ParentDetail {
@@ -595,6 +620,20 @@ export interface ParentAthlete {
 	gender: string;
 	schoolYear: string | null;
 	activeSports: string[];
+	totalMonthlyFee: number | null;
+	hasAthleteOverride: boolean;
+	enrollmentFees: ParentAthleteEnrollmentFee[];
+}
+
+export interface ParentAthleteEnrollmentFee {
+	enrollmentId: string;
+	sport: string;
+	levelGroup: string;
+	basePrice: number;
+	discounts: DiscountLine[];
+	monthlyFee: number;
+	isOverridden: boolean;
+	overrideNote: string | null;
 }
 
 export async function fetchParents(): Promise<ParentListItem[]> {
@@ -640,10 +679,17 @@ export async function updateParent(
 
 // --- Athlete Payments ---
 
+export interface FeeOverrideInfo {
+	amount: number;
+	note: string | null;
+}
+
 export interface AthletePaymentOverview {
 	athleteId: string;
 	athleteName: string;
 	enrollments: EnrollmentPayment[];
+	athleteFeeOverride: FeeOverrideInfo | null;
+	totalMonthlyFee: number;
 }
 
 export interface EnrollmentPayment {
@@ -659,6 +705,8 @@ export interface FeeBreakdown {
 	basePrice: number;
 	discounts: DiscountLine[];
 	totalMonthlyFee: number;
+	isOverridden: boolean;
+	overrideNote: string | null;
 }
 
 export interface DiscountLine {
@@ -677,5 +725,55 @@ export interface MonthlyPayment {
 
 export async function fetchAthletePayments(athleteId: string): Promise<AthletePaymentOverview> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/payments`);
+	return response.json();
+}
+
+// --- Fee Override API ---
+
+export async function setAthleteFeeOverride(
+	athleteId: string,
+	amount: number,
+	note?: string,
+): Promise<AthletePaymentOverview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/fee-override`,
+		{
+			method: "PUT",
+			body: JSON.stringify({ amount, note }),
+		},
+	);
+	return response.json();
+}
+
+export async function clearAthleteFeeOverride(athleteId: string): Promise<AthletePaymentOverview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/fee-override`,
+		{ method: "DELETE" },
+	);
+	return response.json();
+}
+
+export async function setEnrollmentFeeOverride(
+	enrollmentId: string,
+	amount: number,
+	note?: string,
+): Promise<AthletePaymentOverview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/enrollments/${enrollmentId}/fee-override`,
+		{
+			method: "PUT",
+			body: JSON.stringify({ amount, note }),
+		},
+	);
+	return response.json();
+}
+
+export async function clearEnrollmentFeeOverride(
+	enrollmentId: string,
+): Promise<AthletePaymentOverview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/enrollments/${enrollmentId}/fee-override`,
+		{ method: "DELETE" },
+	);
 	return response.json();
 }

@@ -13,6 +13,7 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
@@ -25,6 +26,7 @@ class EnrollmentService(
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val cognitoService: CognitoService,
     private val seasonRepository: SeasonRepository,
+    private val activityRepository: ActivityRepository,
 ) {
 
     @Transactional
@@ -67,11 +69,17 @@ class EnrollmentService(
 
         // Create individual enrollments (one per sport+levelGroup selection)
         val enrollments = selections.map { (sport, levelGroup) ->
+            val matchingActivity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
+                season = activeSeason.name,
+                sport = sport,
+                levelGroupKey = levelGroup,
+            ).firstOrNull()
             Enrollment(
                 submission = submission,
                 athlete = athlete,
                 sport = sport,
                 levelGroup = levelGroup,
+                activity = matchingActivity,
             )
         }
         submission.enrollments.addAll(enrollments)

@@ -16,6 +16,7 @@ import java.time.LocalDate
 
 @Entity
 @Table(name = "athletes")
+@Suppress("LongParameterList")
 class Athlete(
 
     @Column(nullable = false)
@@ -81,5 +82,11 @@ class Athlete(
         inverseJoinColumns = [JoinColumn(name = "sibling_id")],
     )
     var siblings: MutableSet<Athlete> = mutableSetOf(),
+
+    @Column(name = "fee_override_amount", precision = 10, scale = 2)
+    var feeOverrideAmount: java.math.BigDecimal? = null,
+
+    @Column(name = "fee_override_note", length = 500)
+    var feeOverrideNote: String? = null,
 
 ) : BaseEntity()

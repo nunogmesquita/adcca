@@ -139,8 +139,11 @@ export function AthleteDetailPage() {
 				const matched: { team: Team; jerseyNumber: number | null }[] = [];
 
 				for (let i = 0; i < sportKeys.length; i++) {
-					bySport[sportKeys[i]] = results[i];
-					for (const team of results[i]) {
+					const key = sportKeys[i];
+					const teamList = results[i];
+					if (!key || !teamList) continue;
+					bySport[key] = teamList;
+					for (const team of teamList) {
 						const membership = team.athletes.find((a) => a.id === id);
 						if (membership && !matched.some((m) => m.team.id === team.id)) {
 							matched.push({ team, jerseyNumber: membership.jerseyNumber });

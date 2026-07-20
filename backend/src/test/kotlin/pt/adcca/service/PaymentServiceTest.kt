@@ -30,6 +30,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Optional
 import java.util.UUID
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.service.SeasonService
 
 class PaymentServiceTest {
 
@@ -37,12 +39,16 @@ class PaymentServiceTest {
     private val enrollmentRepository: EnrollmentRepository = mock()
     private val paymentRepository: PaymentRepository = mock()
     private val settingsRepository: AssociationSettingsRepository = mock()
+    private val activityRepository: ActivityRepository = mock()
+    private val seasonService: SeasonService = mock()
 
     private val service = PaymentService(
         athleteRepository = athleteRepository,
         enrollmentRepository = enrollmentRepository,
         paymentRepository = paymentRepository,
         settingsRepository = settingsRepository,
+        activityRepository = activityRepository,
+        seasonService = seasonService,
     )
 
     private fun createSettings(
@@ -461,6 +467,14 @@ class PaymentServiceTest {
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+        whenever(seasonService.getActiveSeason()).thenReturn(
+            pt.adcca.model.Season(name = "2026/2027", isActive = true),
+        )
+        whenever(activityRepository.findBySeasonAndSportAndLevelGroupKey(
+            season = "2026/2027",
+            sport = "FUTSAL",
+            levelGroupKey = "PETIZES",
+        )).thenReturn(emptyList())
 
         // When
         val result = service.getAthletePayments(athlete.id!!)
@@ -470,5 +484,193 @@ class PaymentServiceTest {
         assertEquals(BigDecimal.ZERO, breakdown.basePrice)
         assertEquals(BigDecimal.ZERO, breakdown.totalMonthlyFee)
         assertEquals(null, result.enrollments[0].activityId)
+    }
+
+    @Test
+    fun `Should resolve activity for unassigned enrollment`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val enrollment = createEnrollment(
+            athlete = athlete,
+            parent = parent,
+            activity = null,
+        )
+        val matchingActivity = createActivity(BigDecimal("25.00"))
+        val settings = createSettings()
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+        whenever(seasonService.getActiveSeason()).thenReturn(
+            pt.adcca.model.Season(name = "2026/2027", isActive = true),
+        )
+        whenever(activityRepository.findBySeasonAndSportAndLevelGroupKey(
+            season = "2026/2027",
+            sport = "FUTSAL",
+            levelGroupKey = "PETIZES",
+        )).thenReturn(listOf(matchingActivity))
+
+        // When
+        val result = service.getAthletePayments(athlete.id!!)
+
+        // Then
+        val breakdown = result.enrollments[0].feeBreakdown
+        assertEquals(BigDecimal("25.00"), breakdown.basePrice)
+        assertEquals(BigDecimal("25.00"), breakdown.totalMonthlyFee)
+    }
+
+    @Test
+    fun `Should return overridden fee when enrollment has fee override`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity(BigDecimal("30.00"))
+        val enrollment = createEnrollment(
+            athlete = athlete,
+            parent = parent,
+            activity = activity,
+        )
+        enrollment.feeOverrideAmount = BigDecimal("15.00")
+        enrollment.feeOverrideNote = "Desconto especial"
+        val settings = createSettings()
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthletePayments(athlete.id!!)
+
+        // Then
+        val breakdown = result.enrollments[0].feeBreakdown
+        assertTrue(breakdown.isOverridden)
+        assertEquals(BigDecimal("15.00"), breakdown.totalMonthlyFee)
+        assertEquals("Desconto especial", breakdown.overrideNote)
+    }
+
+    @Test
+    fun `Should use athlete fee override as total monthly fee`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        athlete.feeOverrideAmount = BigDecimal("20.00")
+        athlete.feeOverrideNote = "Acordo familiar"
+        val activity = createActivity(BigDecimal("30.00"))
+        val enrollment = createEnrollment(
+            athlete = athlete,
+            parent = parent,
+            activity = activity,
+        )
+        val settings = createSettings()
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+
+        // When
+        val result = service.getAthletePayments(athlete.id!!)
+
+        // Then
+        assertEquals(BigDecimal("20.00"), result.totalMonthlyFee)
+        assertEquals(BigDecimal("20.00"), result.athleteFeeOverride?.amount)
+        assertEquals("Acordo familiar", result.athleteFeeOverride?.note)
+    }
+
+    @Test
+    fun `Should set athlete fee override`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(athlete)).thenReturn(athlete)
+
+        // When
+        service.setAthleteFeeOverride(
+            athleteId = athlete.id!!,
+            amount = BigDecimal("25.00"),
+            note = "Desconto especial",
+        )
+
+        // Then
+        assertEquals(BigDecimal("25.00"), athlete.feeOverrideAmount)
+        assertEquals("Desconto especial", athlete.feeOverrideNote)
+    }
+
+    @Test
+    fun `Should clear athlete fee override`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        athlete.feeOverrideAmount = BigDecimal("25.00")
+        athlete.feeOverrideNote = "Old note"
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(athlete)).thenReturn(athlete)
+
+        // When
+        service.clearAthleteFeeOverride(athleteId = athlete.id!!)
+
+        // Then
+        assertEquals(null, athlete.feeOverrideAmount)
+        assertEquals(null, athlete.feeOverrideNote)
+    }
+
+    @Test
+    fun `Should set enrollment fee override`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity(BigDecimal("30.00"))
+        val enrollment = createEnrollment(
+            athlete = athlete,
+            parent = parent,
+            activity = activity,
+        )
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
+
+        // When
+        val athleteId = service.setEnrollmentFeeOverride(
+            enrollmentId = enrollment.id!!,
+            amount = BigDecimal("10.00"),
+            note = "Promocional",
+        )
+
+        // Then
+        assertEquals(athlete.id, athleteId)
+        assertEquals(BigDecimal("10.00"), enrollment.feeOverrideAmount)
+        assertEquals("Promocional", enrollment.feeOverrideNote)
+    }
+
+    @Test
+    fun `Should clear enrollment fee override`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity(BigDecimal("30.00"))
+        val enrollment = createEnrollment(
+            athlete = athlete,
+            parent = parent,
+            activity = activity,
+        )
+        enrollment.feeOverrideAmount = BigDecimal("10.00")
+        enrollment.feeOverrideNote = "Old"
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
+
+        // When
+        val athleteId = service.clearEnrollmentFeeOverride(enrollmentId = enrollment.id!!)
+
+        // Then
+        assertEquals(athlete.id, athleteId)
+        assertEquals(null, enrollment.feeOverrideAmount)
+        assertEquals(null, enrollment.feeOverrideNote)
     }
 }

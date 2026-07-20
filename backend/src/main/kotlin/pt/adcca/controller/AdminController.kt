@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -44,6 +45,7 @@ import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.service.ActivityService
@@ -69,6 +71,7 @@ class AdminController(
     private val coachRepository: CoachRepository,
     private val sportRepository: SportRepository,
     private val settingsRepository: AssociationSettingsRepository,
+    private val enrollmentRepository: EnrollmentRepository,
 ) {
 
     // --- Settings ---
@@ -142,12 +145,20 @@ class AdminController(
         @RequestParam(required = false) season: String?,
     ): List<ActivityResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
-        return activityService.getActivitiesBySeason(targetSeason).map { it.toAdminResponse() }
+        val activities = activityService.getActivitiesBySeason(targetSeason)
+        val enrollmentCounts = activities.associate { activity ->
+            activity.id!! to enrollmentRepository.findByActivityId(activity.id!!)
+                .count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+        }
+        return activities.map { it.toAdminResponse(enrolledAthleteCount = enrollmentCounts[it.id] ?: 0) }
     }
 
     @GetMapping("/activities/{id}")
     fun getActivity(@PathVariable id: UUID): ActivityResponse {
-        return activityService.getActivityById(id).toAdminResponse()
+        val activity = activityService.getActivityById(id)
+        val count = enrollmentRepository.findByActivityId(id)
+            .count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+        return activity.toAdminResponse(enrolledAthleteCount = count)
     }
 
     @PostMapping("/activities")
@@ -175,7 +186,7 @@ class AdminController(
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
         )
-        return activity.toAdminResponse()
+        return activity.toAdminResponse(enrolledAthleteCount = 0)
     }
 
     @PutMapping("/activities/{id}")
@@ -204,7 +215,9 @@ class AdminController(
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
         )
-        return activity.toAdminResponse()
+        val count = enrollmentRepository.findByActivityId(id)
+            .count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+        return activity.toAdminResponse(enrolledAthleteCount = count)
     }
 
     @DeleteMapping("/activities/{id}")
@@ -231,6 +244,27 @@ class AdminController(
                 deleted = false,
                 enrollmentCount = result.count,
                 message = "Esta atividade tem ${result.count} inscrição(ões). Pretende eliminar mesmo assim?",
+            )
+        }
+    }
+
+    @GetMapping("/activities/{id}/athletes")
+    @Transactional(readOnly = true)
+    fun getActivityAthletes(@PathVariable id: UUID): List<pt.adcca.controller.dto.ActivityEnrolledAthleteResponse> {
+        val enrollments = enrollmentRepository.findByActivityId(id)
+            .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+
+        return enrollments.map { enrollment ->
+            val athlete = enrollment.athlete
+            pt.adcca.controller.dto.ActivityEnrolledAthleteResponse(
+                athleteId = athlete.id.toString(),
+                athleteName = athlete.name,
+                birthDate = athlete.birthDate.toString(),
+                gender = athlete.gender.name,
+                schoolYear = athlete.schoolYear,
+                parentName = athlete.parent.name,
+                enrollmentId = enrollment.id.toString(),
+                enrollmentStatus = enrollment.status.name,
             )
         }
     }
@@ -404,6 +438,46 @@ class AdminController(
         return paymentService.getAthletePayments(id)
     }
 
+    // --- Fee Overrides ---
+
+    @PutMapping("/athletes/{id}/fee-override")
+    fun setAthleteFeeOverride(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: pt.adcca.controller.dto.SetFeeOverrideRequest,
+    ): AthletePaymentOverviewResponse {
+        paymentService.setAthleteFeeOverride(
+            athleteId = id,
+            amount = request.amount,
+            note = request.note,
+        )
+        return paymentService.getAthletePayments(id)
+    }
+
+    @DeleteMapping("/athletes/{id}/fee-override")
+    fun clearAthleteFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        paymentService.clearAthleteFeeOverride(athleteId = id)
+        return paymentService.getAthletePayments(id)
+    }
+
+    @PutMapping("/enrollments/{id}/fee-override")
+    fun setEnrollmentFeeOverride(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: pt.adcca.controller.dto.SetFeeOverrideRequest,
+    ): AthletePaymentOverviewResponse {
+        val athleteId = paymentService.setEnrollmentFeeOverride(
+            enrollmentId = id,
+            amount = request.amount,
+            note = request.note,
+        )
+        return paymentService.getAthletePayments(athleteId)
+    }
+
+    @DeleteMapping("/enrollments/{id}/fee-override")
+    fun clearEnrollmentFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        val athleteId = paymentService.clearEnrollmentFeeOverride(enrollmentId = id)
+        return paymentService.getAthletePayments(athleteId)
+    }
+
     // --- Enrollments ---
 
     @GetMapping("/enrollments")
@@ -473,7 +547,7 @@ private fun pt.adcca.model.AssociationSettings.toResponse() = SettingsResponse(
     paymentDayOfMonth = paymentDayOfMonth,
 )
 
-private fun Activity.toAdminResponse() = ActivityResponse(
+private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0) = ActivityResponse(
     id = id.toString(),
     sport = sport,
     sportKey = sport,
@@ -502,6 +576,7 @@ private fun Activity.toAdminResponse() = ActivityResponse(
     note = note,
     insuranceFee = insuranceFee?.toDouble(),
     annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
+    enrolledAthleteCount = enrolledAthleteCount,
 )
 
 private fun pt.adcca.model.Coach.toResponse() = CoachResponse(

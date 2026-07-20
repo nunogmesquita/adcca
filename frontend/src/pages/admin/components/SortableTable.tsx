@@ -6,7 +6,15 @@ import type { ExportColumn } from "./ExportDialog";
 
 const sportLabel = (key: string) => SPORTS.find((s) => s.key === key)?.label ?? key;
 
-type SortField = "sport" | "level" | "coach" | "price" | "programKey" | "location" | "schedule";
+type SortField =
+	| "sport"
+	| "level"
+	| "coach"
+	| "price"
+	| "programKey"
+	| "location"
+	| "schedule"
+	| "enrolledAthleteCount";
 type SortDir = "asc" | "desc";
 
 const COLUMNS: ColumnDef<SortField>[] = [
@@ -17,6 +25,7 @@ const COLUMNS: ColumnDef<SortField>[] = [
 	{ key: "price", label: "Preço" },
 	{ key: "programKey", label: "Programa" },
 	{ key: "location", label: "Local" },
+	{ key: "enrolledAthleteCount", label: "Atletas" },
 ];
 
 const EXPORT_COLUMNS: ExportColumn[] = COLUMNS.map((c) => ({ key: c.key, label: c.label }));
@@ -95,6 +104,7 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 				price: `${a.price} EUR`,
 				programKey: a.programKey,
 				location: a.location,
+				enrolledAthleteCount: String(a.enrolledAthleteCount),
 			})),
 		[filtered],
 	);
@@ -271,6 +281,8 @@ function getSortValue(a: AdminActivity, field: SortField): string {
 			return a.location;
 		case "schedule":
 			return a.schedule.map((s) => `${s.weekday} ${s.startTime}`).join(", ");
+		case "enrolledAthleteCount":
+			return String(a.enrolledAthleteCount).padStart(5, "0");
 	}
 }
 
@@ -304,6 +316,14 @@ function renderCell(a: AdminActivity, field: SortField) {
 						</div>
 					))}
 				</div>
+			);
+		case "enrolledAthleteCount":
+			return a.enrolledAthleteCount > 0 ? (
+				<span className="inline-block rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+					{a.enrolledAthleteCount}
+				</span>
+			) : (
+				<span className="text-text-light">0</span>
 			);
 	}
 }

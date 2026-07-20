@@ -67,14 +67,16 @@ export function AdminActivities() {
 				activity={editingActivity}
 				onSave={() => {
 					setShowCreateForm(false);
+					const editId = editingActivity?.id;
 					setEditingActivity(null);
 					refreshActivities();
-					navigate("/admin/atividades");
+					navigate(editId ? `/admin/atividades/${editId}` : "/admin/atividades");
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
+					const editId = editingActivity?.id;
 					setEditingActivity(null);
-					navigate("/admin/atividades");
+					navigate(editId ? `/admin/atividades/${editId}` : "/admin/atividades");
 				}}
 				onDelete={() => {
 					setEditingActivity(null);
