@@ -48,13 +48,23 @@ export function AdminDetailPage({
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
 			<div className="flex items-center justify-between mb-6">
-				<button
-					type="button"
-					onClick={onBack}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					← {backLabel}
-				</button>
+				{!editing ? (
+					<button
+						type="button"
+						onClick={onBack}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← {backLabel}
+					</button>
+				) : (
+					<button
+						type="button"
+						onClick={onCancelEdit}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← Cancelar edição
+					</button>
+				)}
 				{!editing ? (
 					<div className="flex gap-2">
 						{extraActions}
@@ -79,15 +89,6 @@ export function AdminDetailPage({
 					</div>
 				) : (
 					<div className="flex gap-2">
-						{onCancelEdit && (
-							<button
-								type="button"
-								onClick={onCancelEdit}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
-							>
-								Cancelar
-							</button>
-						)}
 						{onSave && (
 							<button
 								type="button"

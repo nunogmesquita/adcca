@@ -196,7 +196,7 @@ describe("AthleteDetailPage", () => {
 		await user.click(screen.getByText("Editar"));
 
 		expect(screen.getAllByText("Guardar").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Cancelar").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText(/Cancelar edição/).length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should cancel edit mode", async () => {
@@ -208,7 +208,7 @@ describe("AthleteDetailPage", () => {
 		});
 
 		await user.click(screen.getByText("Editar"));
-		await user.click(screen.getByText("Cancelar"));
+		await user.click(screen.getByText(/Cancelar edição/));
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);

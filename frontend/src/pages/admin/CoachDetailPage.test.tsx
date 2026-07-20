@@ -115,7 +115,7 @@ describe("CoachDetailPage", () => {
 		await user.click(screen.getAllByText("Editar")[0] as HTMLElement);
 
 		expect(screen.getAllByText("Guardar").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Cancelar").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText(/Cancelar edição/).length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should cancel edit mode", async () => {
@@ -127,7 +127,7 @@ describe("CoachDetailPage", () => {
 		});
 
 		await user.click(screen.getAllByText("Editar")[0] as HTMLElement);
-		await user.click(screen.getAllByText("Cancelar")[0] as HTMLElement);
+		await user.click(screen.getByText(/Cancelar edição/));
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);

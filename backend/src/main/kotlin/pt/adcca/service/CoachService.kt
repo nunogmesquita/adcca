@@ -29,6 +29,7 @@ class CoachService(private val coachRepository: CoachRepository) {
         coach.email = request.email?.ifBlank { null }
         coach.nif = request.nif?.ifBlank { null }
         coach.cc = request.cc?.ifBlank { null }
+        coach.monthlyPayment = request.monthlyPayment
         return coachRepository.save(coach).toResponse()
     }
 
@@ -48,4 +49,5 @@ private fun pt.adcca.model.Coach.toResponse() = CoachResponse(
     email = email,
     nif = nif,
     cc = cc,
+    monthlyPayment = monthlyPayment,
 )

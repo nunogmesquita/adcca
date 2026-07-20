@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
+import java.math.BigDecimal
 import java.time.LocalDate
 
 data class CreateCoachRequest(
@@ -22,6 +23,8 @@ data class CreateCoachRequest(
 
     @field:Size(max = 12)
     val cc: String? = null,
+
+    val monthlyPayment: BigDecimal? = null,
 )
 
 data class UpdateCoachRequest(
@@ -42,6 +45,8 @@ data class UpdateCoachRequest(
 
     @field:Size(max = 12)
     val cc: String? = null,
+
+    val monthlyPayment: BigDecimal? = null,
 )
 
 data class CoachResponse(
@@ -53,4 +58,5 @@ data class CoachResponse(
     val email: String?,
     val nif: String?,
     val cc: String?,
+    val monthlyPayment: BigDecimal?,
 )

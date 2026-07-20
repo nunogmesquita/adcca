@@ -30,13 +30,20 @@ interface SelectionEntry {
 interface EnrollmentFormProps {
 	season: string;
 	enrollment: EnrollmentSubmissionAdmin | null;
+	startEditing?: boolean;
 	onSave: () => void;
 	onCancel: () => void;
 }
 
-export function EnrollmentForm({ season, enrollment, onSave, onCancel }: EnrollmentFormProps) {
+export function EnrollmentForm({
+	season,
+	enrollment,
+	startEditing,
+	onSave,
+	onCancel,
+}: EnrollmentFormProps) {
 	const isEdit = !!enrollment;
-	const [editing, setEditing] = useState(!isEdit);
+	const [editing, setEditing] = useState(!isEdit || !!startEditing);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
 	// Athlete fields
@@ -219,13 +226,31 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
 			<div className="flex items-center justify-between mb-6">
-				<button
-					type="button"
-					onClick={onCancel}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					← Voltar às inscrições
-				</button>
+				{isEdit && !editing ? (
+					<button
+						type="button"
+						onClick={onCancel}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← Voltar às inscrições
+					</button>
+				) : isEdit && editing ? (
+					<button
+						type="button"
+						onClick={handleCancelEdit}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← Cancelar edição
+					</button>
+				) : (
+					<button
+						type="button"
+						onClick={onCancel}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← Voltar às inscrições
+					</button>
+				)}
 				{isEdit && !editing ? (
 					<div className="flex gap-2">
 						<button
@@ -245,13 +270,6 @@ export function EnrollmentForm({ season, enrollment, onSave, onCancel }: Enrollm
 					</div>
 				) : isEdit && editing ? (
 					<div className="flex gap-2">
-						<button
-							type="button"
-							onClick={handleCancelEdit}
-							className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
-						>
-							Cancelar
-						</button>
 						<button
 							type="submit"
 							form="enrollment-form"

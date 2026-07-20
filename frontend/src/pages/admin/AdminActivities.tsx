@@ -182,6 +182,7 @@ export function AdminActivities() {
 			<ActivityForm
 				season={selectedSeason}
 				activity={editingActivity}
+				startEditing={!!editingActivity}
 				onSave={() => {
 					setShowCreateForm(false);
 					const editId = editingActivity?.id;

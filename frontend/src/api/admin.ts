@@ -298,6 +298,7 @@ export interface Coach {
 	email: string | null;
 	nif: string | null;
 	cc: string | null;
+	monthlyPayment: number | null;
 }
 
 export type CoachDetail = Coach;
@@ -310,6 +311,7 @@ export interface UpdateCoachRequest {
 	email?: string | null;
 	nif?: string | null;
 	cc?: string | null;
+	monthlyPayment?: number | null;
 }
 
 export async function fetchCoaches(): Promise<Coach[]> {

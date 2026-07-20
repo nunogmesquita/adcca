@@ -33,4 +33,7 @@ class Coach(
     @Column(length = 12)
     var cc: String? = null,
 
+    @Column(name = "monthly_payment")
+    var monthlyPayment: java.math.BigDecimal? = null,
+
 ) : BaseEntity()

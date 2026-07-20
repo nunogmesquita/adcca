@@ -89,6 +89,7 @@ const SCHOOL_YEAR_LABELS: Record<string, string> = {
 interface ActivityFormProps {
 	season: string;
 	activity: AdminActivity | null;
+	startEditing?: boolean;
 	onSave: () => void;
 	onCancel: () => void;
 	onDelete?: () => void;
@@ -100,9 +101,16 @@ interface ScheduleEntry {
 	endTime: string;
 }
 
-export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: ActivityFormProps) {
+export function ActivityForm({
+	season,
+	activity,
+	startEditing,
+	onSave,
+	onCancel,
+	onDelete,
+}: ActivityFormProps) {
 	const isEdit = !!activity;
-	const [editing, setEditing] = useState(!isEdit);
+	const [editing, setEditing] = useState(!isEdit || !!startEditing);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
 	const [sports, setSports] = useState<Sport[]>([]);
@@ -205,6 +213,10 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 	}
 
 	function handleCancelEdit() {
+		if (startEditing) {
+			onCancel();
+			return;
+		}
 		if (activity) {
 			setSport(activity.sportKey || "");
 			setSchedule(
@@ -346,13 +358,31 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
 			<div className="flex items-center justify-between mb-6">
-				<button
-					type="button"
-					onClick={onCancel}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					← Voltar às atividades
-				</button>
+				{isEdit && !editing ? (
+					<button
+						type="button"
+						onClick={onCancel}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← Voltar às atividades
+					</button>
+				) : isEdit && editing ? (
+					<button
+						type="button"
+						onClick={handleCancelEdit}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← Cancelar edição
+					</button>
+				) : (
+					<button
+						type="button"
+						onClick={onCancel}
+						className="text-sm text-primary hover:underline cursor-pointer"
+					>
+						← Voltar às atividades
+					</button>
+				)}
 				{isEdit && !editing ? (
 					<div className="flex gap-2">
 						<button
@@ -372,13 +402,6 @@ export function ActivityForm({ season, activity, onSave, onCancel, onDelete }: A
 					</div>
 				) : isEdit && editing ? (
 					<div className="flex gap-2">
-						<button
-							type="button"
-							onClick={handleCancelEdit}
-							className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
-						>
-							Cancelar
-						</button>
 						<button
 							type="submit"
 							form="activity-form"

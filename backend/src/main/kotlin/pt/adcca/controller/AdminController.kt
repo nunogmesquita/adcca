@@ -351,6 +351,7 @@ class AdminController(
                 email = request.email?.ifBlank { null },
                 nif = request.nif?.ifBlank { null },
                 cc = request.cc?.ifBlank { null },
+                monthlyPayment = request.monthlyPayment,
             ),
         )
         return coach.toResponse()
@@ -588,4 +589,5 @@ private fun pt.adcca.model.Coach.toResponse() = CoachResponse(
     email = email,
     nif = nif,
     cc = cc,
+    monthlyPayment = monthlyPayment,
 )
