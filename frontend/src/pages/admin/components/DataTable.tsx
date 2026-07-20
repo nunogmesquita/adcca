@@ -288,7 +288,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 											/>
 										</td>
 										{visibleColumns.map((col) => (
-											<td key={col.key} className="px-4 py-3">
+											<td key={col.key} className="truncate px-4 py-3">
 												{renderCell(row, col.key)}
 											</td>
 										))}
