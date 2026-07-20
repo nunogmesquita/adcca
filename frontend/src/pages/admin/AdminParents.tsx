@@ -40,7 +40,6 @@ export function AdminParents() {
 	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	const [search, setSearch] = useState("");
-	const [filterRelation, setFilterRelation] = useState("");
 	const [sortField, setSortField] = useState<SortField>("name");
 	const [sortDir, setSortDir] = useState<SortDir>("asc");
 
@@ -80,11 +79,6 @@ export function AdminParents() {
 		}
 	}
 
-	const availableRelations = useMemo(
-		() => [...new Set(parents.map((p) => p.relation))].sort(),
-		[parents],
-	);
-
 	const filtered = useMemo(() => {
 		return parents.filter((p) => {
 			if (search) {
@@ -96,10 +90,9 @@ export function AdminParents() {
 				)
 					return false;
 			}
-			if (filterRelation && p.relation !== filterRelation) return false;
 			return true;
 		});
-	}, [parents, search, filterRelation]);
+	}, [parents, search]);
 
 	const sorted = useMemo(() => {
 		return [...filtered].sort((a, b) => {
@@ -123,7 +116,7 @@ export function AdminParents() {
 		[filtered],
 	);
 
-	const hasActiveFilters = !!(search || filterRelation);
+	const hasActiveFilters = !!search;
 
 	// Create form view
 	if (showCreateForm) {
@@ -173,7 +166,7 @@ export function AdminParents() {
 					onClick={() => setShowCreateForm(true)}
 					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
 				>
-					+ Novo encarregado
+					+ Novo Encarregado de Educação
 				</button>
 			</div>
 
@@ -192,25 +185,10 @@ export function AdminParents() {
 								className="form-input w-full"
 							/>
 						</div>
-						<select
-							value={filterRelation}
-							onChange={(e) => setFilterRelation(e.target.value)}
-							className="form-input w-auto"
-						>
-							<option value="">Parentesco</option>
-							{availableRelations.map((r) => (
-								<option key={r} value={r}>
-									{relationLabel(r)}
-								</option>
-							))}
-						</select>
 						{hasActiveFilters && (
 							<button
 								type="button"
-								onClick={() => {
-									setSearch("");
-									setFilterRelation("");
-								}}
+								onClick={() => setSearch("")}
 								className="text-xs text-primary hover:underline cursor-pointer"
 							>
 								Limpar filtros
