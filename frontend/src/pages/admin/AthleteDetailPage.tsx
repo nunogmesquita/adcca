@@ -12,9 +12,13 @@ import {
 	updateAthlete,
 } from "../../api/admin";
 import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "../../api/teams";
+import { CheckboxField, Field, Section, SelectField } from "../../components/form";
 import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
 import { formatSchoolYear } from "../../utils/schoolYear";
+import { validateCc, validateNif } from "../enrollment/enrollment.utils";
+import { AdminDetailPage } from "./components/AdminDetailPage";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
+import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";
 
 const SCHOOL_YEAR_OPTIONS = [
 	{ value: "VERDINHOS", label: "Verdinhos" },
@@ -37,8 +41,6 @@ const SCHOOL_YEAR_OPTIONS = [
 	{ value: "ANO_12", label: "12.º Ano" },
 	{ value: "ANO_FAC_1", label: "1.º Ano Faculdade" },
 ];
-
-import { validateCc, validateNif } from "../enrollment/enrollment.utils";
 
 function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 	return {
@@ -81,10 +83,8 @@ export function AthleteDetailPage() {
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// Form state
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
-	// Teams where athlete is a member
 	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>(
 		[],
 	);
@@ -95,7 +95,6 @@ export function AthleteDetailPage() {
 	const [pdfAction, setPdfAction] = useState<"download" | "print" | null>(null);
 	const [showModelo2Picker, setShowModelo2Picker] = useState(false);
 
-	// Sibling linking
 	const [showLinkSibling, setShowLinkSibling] = useState(false);
 	const [siblingSearch, setSiblingSearch] = useState("");
 	const [allAthletes, setAllAthletes] = useState<AthleteListItem[]>([]);
@@ -119,11 +118,8 @@ export function AthleteDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	// Load teams for the athlete and available teams per enrolled sport
 	useEffect(() => {
 		if (!id || !athlete) return;
-
-		// Collect unique sportKeys from active enrollments
 		const sportKeys = [
 			...new Set(
 				athlete.enrollmentHistory
@@ -187,7 +183,6 @@ export function AthleteDetailPage() {
 		setSaving(true);
 		setError(null);
 		try {
-			// Clean up empty strings to null for optional fields before sending
 			const cleanedForm: UpdateAthleteRequest = {
 				...form,
 				schoolYear: form.schoolYear || null,
@@ -221,9 +216,7 @@ export function AthleteDetailPage() {
 	}
 
 	function handleCancel() {
-		if (athlete) {
-			setForm(buildFormFromAthlete(athlete));
-		}
+		if (athlete) setForm(buildFormFromAthlete(athlete));
 		setEditing(false);
 		setError(null);
 	}
@@ -300,9 +293,7 @@ export function AthleteDetailPage() {
 		}
 	}
 
-	if (loading) {
-		return <p className="text-sm text-text-light">A carregar...</p>;
-	}
+	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
 
 	if (error && !athlete) {
 		return (
@@ -323,89 +314,33 @@ export function AthleteDetailPage() {
 
 	const athleteId = id as string;
 
+	const modelo2Button = hasFutsalEnrollment ? (
+		<button
+			type="button"
+			disabled={pdfAction !== null}
+			onClick={() => setShowModelo2Picker(true)}
+			className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+		>
+			{pdfAction !== null ? "A processar..." : "Modelo 2"}
+		</button>
+	) : undefined;
+
 	return (
-		<div className="max-w-4xl">
-			{/* Back + Actions */}
-			<div className="flex items-center justify-between mb-6">
-				<button
-					type="button"
-					onClick={() => navigate("/admin/atletas")}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					← Voltar aos atletas
-				</button>
-				{!editing ? (
-					<div className="flex gap-2">
-						{hasFutsalEnrollment && (
-							<button
-								type="button"
-								disabled={pdfAction !== null}
-								onClick={() => setShowModelo2Picker(true)}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
-							>
-								{pdfAction !== null ? "A processar..." : "Modelo 2"}
-							</button>
-						)}
-						<button
-							type="button"
-							onClick={() => setEditing(true)}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-						>
-							Editar
-						</button>
-						<button
-							type="button"
-							onClick={() => setShowDeleteDialog(true)}
-							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-						>
-							Eliminar
-						</button>
-					</div>
-				) : (
-					<div className="flex gap-2">
-						<button
-							type="button"
-							onClick={handleCancel}
-							className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
-						>
-							Cancelar
-						</button>
-						<button
-							type="button"
-							onClick={handleSave}
-							disabled={saving}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-						>
-							{saving ? "A guardar..." : "Guardar"}
-						</button>
-					</div>
-				)}
-			</div>
-
-			{error && <p className="mb-4 text-sm text-red-600">{error}</p>}
-
-			{/* Header with photo placeholder */}
-			<div className="flex items-start gap-6 mb-8">
-				<div className="h-24 w-24 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 text-xs text-center">
-					<span>
-						Foto
-						<br />
-						(em breve)
-					</span>
-				</div>
-				<div>
-					<h1 className="text-2xl font-semibold text-gray-800">{athlete.name}</h1>
-					<p className="text-sm text-text-light mt-1">
-						{athlete.gender === "M" ? "Masculino" : "Feminino"} ·{" "}
-						{new Date(athlete.birthDate).toLocaleDateString("pt-PT")} ·{" "}
-						{formatSchoolYear(athlete.schoolYear) || "Sem ano escolar"}
-					</p>
-					<p className="text-xs text-text-light mt-1">
-						Registado em {new Date(athlete.createdAt).toLocaleDateString("pt-PT")}
-					</p>
-				</div>
-			</div>
-
+		<AdminDetailPage
+			backLabel="Voltar aos atletas"
+			onBack={() => navigate("/admin/atletas")}
+			title={athlete.name}
+			subtitle={`${athlete.gender === "M" ? "Masculino" : "Feminino"} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || "Sem ano escolar"}`}
+			avatarInitial={athlete.name.charAt(0)}
+			editing={editing}
+			onEdit={() => setEditing(true)}
+			onCancelEdit={handleCancel}
+			onSave={handleSave}
+			onDelete={() => setShowDeleteDialog(true)}
+			saving={saving}
+			error={error}
+			extraActions={modelo2Button}
+		>
 			{/* Personal Info */}
 			<Section title="Dados pessoais">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -737,7 +672,6 @@ export function AthleteDetailPage() {
 			{/* Teams */}
 			<Section title="Equipas">
 				{(() => {
-					// Collect unique active enrollments by sportKey (deduplicated)
 					const seen = new Set<string>();
 					const activeSelections = athlete.enrollmentHistory
 						.flatMap((e) => e.selections)
@@ -776,11 +710,9 @@ export function AthleteDetailPage() {
 														const newTeamId = e.target.value;
 														setAssigningTeam(sel.enrollmentId);
 														try {
-															// Remove from current team if any
 															if (currentTeamId) {
 																await removeAthleteFromTeam(currentTeamId, athleteId);
 															}
-															// Add to new team if selected
 															if (newTeamId) {
 																const updated = await addAthletesToTeam(newTeamId, {
 																	athleteIds: [athleteId],
@@ -892,31 +824,13 @@ export function AthleteDetailPage() {
 			</Section>
 
 			{showDeleteDialog && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-					<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
-						<h3 className="font-heading text-lg font-semibold text-gray-800">Eliminar atleta</h3>
-						<p className="mt-3 text-sm text-text-light">
-							Tem a certeza que pretende eliminar o atleta <strong>{athlete.name}</strong>?
-						</p>
-						<div className="mt-5 flex justify-end gap-3">
-							<button
-								type="button"
-								onClick={() => setShowDeleteDialog(false)}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-							>
-								Cancelar
-							</button>
-							<button
-								type="button"
-								onClick={handleDelete}
-								disabled={deleting}
-								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
-							>
-								{deleting ? "A eliminar..." : "Eliminar"}
-							</button>
-						</div>
-					</div>
-				</div>
+				<ConfirmDeleteDialog
+					title="Eliminar atleta"
+					message={`Tem a certeza que pretende eliminar o atleta ${athlete.name}?`}
+					deleting={deleting}
+					onConfirm={handleDelete}
+					onCancel={() => setShowDeleteDialog(false)}
+				/>
 			)}
 			{siblingConfirm && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -996,166 +910,6 @@ export function AthleteDetailPage() {
 					</div>
 				</div>
 			)}
-		</div>
-	);
-}
-
-// --- Reusable form components ---
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-	return (
-		<div className="mb-8">
-			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">
-				{title}
-			</h2>
-			{children}
-		</div>
-	);
-}
-
-function Field({
-	label,
-	value,
-	type = "text",
-	required,
-	editing,
-	onChange,
-	maxLength,
-	digitsOnly,
-	validate,
-	errorMessage,
-}: {
-	label: string;
-	value: string;
-	type?: string;
-	required?: boolean;
-	editing: boolean;
-	onChange: (value: string) => void;
-	maxLength?: number;
-	digitsOnly?: boolean;
-	validate?: (v: string) => boolean;
-	errorMessage?: string;
-}) {
-	if (!editing) {
-		return (
-			<div>
-				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">
-					{type === "date" && value ? new Date(value).toLocaleDateString("pt-PT") : value || "—"}
-				</p>
-			</div>
-		);
-	}
-
-	const showError = value && validate && !validate(value);
-
-	return (
-		<div>
-			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				{required && <span className="text-primary ml-0.5">*</span>}
-				<input
-					type={type}
-					value={value}
-					onChange={(e) =>
-						onChange(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value)
-					}
-					inputMode={digitsOnly ? "numeric" : undefined}
-					maxLength={maxLength}
-					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
-				/>
-			</label>
-			{showError && errorMessage && (
-				<span className="mt-1 block text-xs text-red-500">{errorMessage}</span>
-			)}
-		</div>
-	);
-}
-
-function SelectField({
-	label,
-	value,
-	options,
-	nullable,
-	nullLabel,
-	displayValue,
-	required,
-	editing,
-	onChange,
-}: {
-	label: string;
-	value: string;
-	options: { value: string; label: string }[];
-	nullable?: boolean;
-	nullLabel?: string;
-	displayValue?: string;
-	required?: boolean;
-	editing: boolean;
-	onChange: (value: string) => void;
-}) {
-	if (!editing) {
-		const display = displayValue ?? options.find((o) => o.value === value)?.label ?? value;
-		return (
-			<div>
-				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">{display || "—"}</p>
-			</div>
-		);
-	}
-
-	return (
-		<div>
-			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				{required && <span className="text-primary ml-0.5">*</span>}
-				<select
-					value={value}
-					onChange={(e) => onChange(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
-				>
-					{nullable && <option value="">{nullLabel ?? "—"}</option>}
-					{options.map((o) => (
-						<option key={o.value} value={o.value}>
-							{o.label}
-						</option>
-					))}
-				</select>
-			</label>
-		</div>
-	);
-}
-
-function CheckboxField({
-	label,
-	checked,
-	editing,
-	onChange,
-}: {
-	label: string;
-	checked: boolean;
-	editing: boolean;
-	onChange: (value: boolean) => void;
-}) {
-	if (!editing) {
-		return (
-			<div>
-				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">{checked ? "Sim" : "Não"}</p>
-			</div>
-		);
-	}
-
-	return (
-		<div className="flex items-center gap-2 pt-5">
-			<label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
-				<input
-					type="checkbox"
-					checked={checked}
-					onChange={(e) => onChange(e.target.checked)}
-					className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-				/>
-				{label}
-			</label>
-		</div>
+		</AdminDetailPage>
 	);
 }

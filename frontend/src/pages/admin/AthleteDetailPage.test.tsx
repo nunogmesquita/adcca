@@ -169,11 +169,11 @@ describe("AthleteDetailPage", () => {
 		});
 	});
 
-	it("should show photo placeholder", async () => {
+	it("should show avatar with initial", async () => {
 		render(<AthleteDetailPage />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText(/Foto/).length).toBeGreaterThanOrEqual(1);
+			expect(screen.getAllByText("D").length).toBeGreaterThanOrEqual(1);
 		});
 	});
 

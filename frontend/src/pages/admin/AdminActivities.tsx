@@ -8,6 +8,7 @@ import {
 	type Season,
 } from "../../api/admin";
 import { ActivityForm } from "./components/ActivityForm";
+import { AdminListPage } from "./components/AdminListPage";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { SeasonSelector } from "./components/SeasonSelector";
 import { SortableTable } from "./components/SortableTable";
@@ -37,7 +38,6 @@ export function AdminActivities() {
 		fetchAdminActivities(selectedSeason)
 			.then((data) => {
 				setActivities(data);
-				// If URL has an ID, open that activity for editing
 				if (id) {
 					const match = data.find((a) => a.id === id);
 					if (match) setEditingActivity(match);
@@ -88,21 +88,12 @@ export function AdminActivities() {
 	}
 
 	return (
-		<div>
-			<div className="flex items-center justify-between">
-				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Atividades</h1>
-					<p className="mt-1 text-sm text-text-light">Gestão de atividades por época</p>
-				</div>
-				<button
-					type="button"
-					onClick={() => setShowCreateForm(true)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-				>
-					+ Criar atividade
-				</button>
-			</div>
-
+		<AdminListPage
+			title="Atividades"
+			subtitle="Gestão de atividades por época"
+			createLabel="Criar atividade"
+			onCreate={() => setShowCreateForm(true)}
+		>
 			<SeasonSelector
 				seasons={seasons}
 				selected={selectedSeason}
@@ -136,6 +127,6 @@ export function AdminActivities() {
 					onClose={() => setShowCreateSeason(false)}
 				/>
 			)}
-		</div>
+		</AdminListPage>
 	);
 }

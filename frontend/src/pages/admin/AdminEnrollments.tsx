@@ -8,10 +8,12 @@ import {
 	type Season,
 } from "../../api/admin";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
+import { AdminListPage } from "./components/AdminListPage";
 import { CreateSeasonDialog } from "./components/CreateSeasonDialog";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import { EnrollmentForm } from "./components/EnrollmentForm";
 import type { ExportColumn } from "./components/ExportDialog";
+import { FilterBar, FilterSelect } from "./components/FilterBar";
 import { SeasonSelector } from "./components/SeasonSelector";
 
 type SortField =
@@ -101,7 +103,6 @@ export function AdminEnrollments() {
 		fetchAdminEnrollments(selectedSeason)
 			.then((data) => {
 				setEnrollments(data);
-				// If URL has an ID, open that enrollment for editing
 				if (id) {
 					const match = data.find((e) => e.id === id);
 					if (match) setEditingEnrollment(match);
@@ -215,6 +216,15 @@ export function AdminEnrollments() {
 		filterCoachChild
 	);
 
+	function clearFilters() {
+		setSearch("");
+		setFilterSport("");
+		setFilterGender("");
+		setFilterSchoolYear("");
+		setFilterSibling("");
+		setFilterCoachChild("");
+	}
+
 	if (showCreateForm || editingEnrollment) {
 		return (
 			<EnrollmentForm
@@ -236,21 +246,12 @@ export function AdminEnrollments() {
 	}
 
 	return (
-		<div>
-			<div className="flex items-center justify-between">
-				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Inscrições</h1>
-					<p className="mt-1 text-sm text-text-light">Gestão de inscrições por época</p>
-				</div>
-				<button
-					type="button"
-					onClick={() => setShowCreateForm(true)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-				>
-					+ Criar inscrição
-				</button>
-			</div>
-
+		<AdminListPage
+			title="Inscrições"
+			subtitle="Gestão de inscrições por época"
+			createLabel="Criar inscrição"
+			onCreate={() => setShowCreateForm(true)}
+		>
 			<SeasonSelector
 				seasons={seasons}
 				selected={selectedSeason}
@@ -265,137 +266,61 @@ export function AdminEnrollments() {
 				<p className="mt-6 text-sm text-text-light">Nenhuma inscrição nesta época.</p>
 			) : (
 				<div className="mt-6">
-					{/* Search & Filters */}
-					<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
-						<div className="flex-1 min-w-[200px]">
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="enrollment-search"
-							>
-								Pesquisar
-							</label>
-							<input
-								id="enrollment-search"
-								type="text"
-								value={search}
-								onChange={(e) => setSearch(e.target.value)}
-								placeholder="Nome do atleta ou EE..."
-								className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-sport"
-							>
-								Modalidade
-							</label>
-							<select
-								id="filter-sport"
-								value={filterSport}
-								onChange={(e) => setFilterSport(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todas</option>
-								{availableSports.map((s) => (
-									<option key={s} value={s}>
-										{s}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-gender"
-							>
-								Género
-							</label>
-							<select
-								id="filter-gender"
-								value={filterGender}
-								onChange={(e) => setFilterGender(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todos</option>
-								<option value="M">Masculino</option>
-								<option value="F">Feminino</option>
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-school-year"
-							>
-								Ano escolar
-							</label>
-							<select
-								id="filter-school-year"
-								value={filterSchoolYear}
-								onChange={(e) => setFilterSchoolYear(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todos</option>
-								{availableSchoolYears.map((sy) => (
-									<option key={sy} value={sy}>
-										{formatSchoolYear(sy)}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-sibling"
-							>
-								Irmão
-							</label>
-							<select
-								id="filter-sibling"
-								value={filterSibling}
-								onChange={(e) => setFilterSibling(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todos</option>
-								<option value="yes">Sim</option>
-								<option value="no">Não</option>
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-coach-child"
-							>
-								Filho trein.
-							</label>
-							<select
-								id="filter-coach-child"
-								value={filterCoachChild}
-								onChange={(e) => setFilterCoachChild(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todos</option>
-								<option value="yes">Sim</option>
-								<option value="no">Não</option>
-							</select>
-						</div>
-						{hasActiveFilters && (
-							<button
-								type="button"
-								onClick={() => {
-									setSearch("");
-									setFilterSport("");
-									setFilterGender("");
-									setFilterSchoolYear("");
-									setFilterSibling("");
-									setFilterCoachChild("");
-								}}
-								className="rounded border border-border px-2 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
-							>
-								Limpar
-							</button>
-						)}
-					</div>
+					<FilterBar
+						search={search}
+						onSearchChange={setSearch}
+						searchPlaceholder="Nome do atleta ou EE..."
+						hasActiveFilters={hasActiveFilters}
+						onClearFilters={clearFilters}
+					>
+						<FilterSelect
+							label="Modalidade"
+							value={filterSport}
+							onChange={setFilterSport}
+							options={availableSports.map((s) => ({ value: s, label: s }))}
+							placeholder="Todas"
+						/>
+						<FilterSelect
+							label="Género"
+							value={filterGender}
+							onChange={setFilterGender}
+							options={[
+								{ value: "M", label: "Masculino" },
+								{ value: "F", label: "Feminino" },
+							]}
+							placeholder="Todos"
+						/>
+						<FilterSelect
+							label="Ano escolar"
+							value={filterSchoolYear}
+							onChange={setFilterSchoolYear}
+							options={availableSchoolYears.map((sy) => ({
+								value: sy,
+								label: formatSchoolYear(sy),
+							}))}
+							placeholder="Todos"
+						/>
+						<FilterSelect
+							label="Irmão"
+							value={filterSibling}
+							onChange={setFilterSibling}
+							options={[
+								{ value: "yes", label: "Sim" },
+								{ value: "no", label: "Não" },
+							]}
+							placeholder="Todos"
+						/>
+						<FilterSelect
+							label="Filho trein."
+							value={filterCoachChild}
+							onChange={setFilterCoachChild}
+							options={[
+								{ value: "yes", label: "Sim" },
+								{ value: "no", label: "Não" },
+							]}
+							placeholder="Todos"
+						/>
+					</FilterBar>
 
 					{hasActiveFilters && (
 						<p className="mb-2 text-xs text-text-light">
@@ -431,9 +356,11 @@ export function AdminEnrollments() {
 					onClose={() => setShowCreateSeason(false)}
 				/>
 			)}
-		</div>
+		</AdminListPage>
 	);
 }
+
+// --- Helpers ---
 
 function getSortValue(e: EnrollmentSubmissionAdmin, field: SortField): string {
 	switch (field) {

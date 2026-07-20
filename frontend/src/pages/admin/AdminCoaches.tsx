@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type Coach, fetchCoaches } from "../../api/admin";
 import { formatDate } from "../../utils/schoolYear";
+import { AdminListPage } from "./components/AdminListPage";
 import { CreateCoachForm } from "./components/CreateCoachForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import type { ExportColumn } from "./components/ExportDialog";
+import { FilterBar, FilterSelect } from "./components/FilterBar";
 
 type SortField = "name" | "birthDate" | "phone" | "email" | "specialities";
 type SortDir = "asc" | "desc";
@@ -100,79 +102,37 @@ export function AdminCoaches() {
 	}
 
 	return (
-		<div>
-			<div className="flex items-center justify-between">
-				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Equipa Técnica</h1>
-					<p className="mt-1 text-sm text-text-light">Lista de todos os treinadores registados</p>
-				</div>
-				<button
-					type="button"
-					onClick={() => setShowCreateForm(true)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-				>
-					+ Novo treinador
-				</button>
-			</div>
-
+		<AdminListPage
+			title="Equipa Técnica"
+			subtitle="Lista de todos os treinadores registados"
+			createLabel="Novo treinador"
+			onCreate={() => setShowCreateForm(true)}
+		>
 			{loading ? (
-				<p className="mt-6 text-sm text-text-light">A carregar...</p>
+				<p className="text-sm text-text-light">A carregar...</p>
 			) : coaches.length === 0 ? (
-				<p className="mt-6 text-sm text-text-light">Nenhum treinador registado.</p>
+				<p className="text-sm text-text-light">Nenhum treinador registado.</p>
 			) : (
-				<div className="mt-6">
-					{/* Search & Filters */}
-					<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
-						<div className="flex-1 min-w-[200px]">
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="coach-search"
-							>
-								Pesquisar
-							</label>
-							<input
-								id="coach-search"
-								type="text"
-								value={search}
-								onChange={(e) => setSearch(e.target.value)}
-								placeholder="Nome ou email..."
-								className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-speciality"
-							>
-								Especialidade
-							</label>
-							<select
-								id="filter-speciality"
-								value={filterSpeciality}
-								onChange={(e) => setFilterSpeciality(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todas</option>
-								{availableSpecialities.map((s) => (
-									<option key={s} value={s}>
-										{s}
-									</option>
-								))}
-							</select>
-						</div>
-						{hasActiveFilters && (
-							<button
-								type="button"
-								onClick={() => {
-									setSearch("");
-									setFilterSpeciality("");
-								}}
-								className="rounded border border-border px-2 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
-							>
-								Limpar
-							</button>
-						)}
-					</div>
+				<>
+					<FilterBar
+						search={search}
+						onSearchChange={setSearch}
+						searchPlaceholder="Nome ou email..."
+						hasActiveFilters={hasActiveFilters}
+						onClearFilters={() => {
+							setSearch("");
+							setFilterSpeciality("");
+						}}
+					>
+						<FilterSelect
+							label="Especialidade"
+							value={filterSpeciality}
+							onChange={setFilterSpeciality}
+							options={availableSpecialities.map((s) => ({ value: s, label: s }))}
+							placeholder="Todas"
+							id="filter-speciality"
+						/>
+					</FilterBar>
 
 					{hasActiveFilters && (
 						<p className="mb-2 text-xs text-text-light">
@@ -194,9 +154,9 @@ export function AdminCoaches() {
 						entityLabel="treinadores"
 						onBulkDelete={(ids) => setCoaches((prev) => prev.filter((c) => !ids.has(c.id)))}
 					/>
-				</div>
+				</>
 			)}
-		</div>
+		</AdminListPage>
 	);
 }
 

@@ -6,6 +6,12 @@ interface SelectFieldProps {
 	editing?: boolean;
 	onChange: (value: string) => void;
 	placeholder?: string;
+	/** Allow selecting an empty/null value */
+	nullable?: boolean;
+	/** Label for the null/empty option */
+	nullLabel?: string;
+	/** Override display value in read-only mode */
+	displayValue?: string;
 }
 
 export function SelectField({
@@ -16,13 +22,16 @@ export function SelectField({
 	editing = true,
 	onChange,
 	placeholder,
+	nullable,
+	nullLabel,
+	displayValue,
 }: SelectFieldProps) {
 	if (!editing) {
-		const displayLabel = options.find((o) => o.value === value)?.label ?? value;
+		const display = displayValue ?? options.find((o) => o.value === value)?.label ?? value;
 		return (
 			<div>
 				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">{displayLabel || "\u2014"}</p>
+				<p className="text-sm text-gray-800">{display || "\u2014"}</p>
 			</div>
 		);
 	}
@@ -38,7 +47,9 @@ export function SelectField({
 					required={required}
 					className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
 				>
-					{placeholder && <option value="">{placeholder}</option>}
+					{(nullable || placeholder) && (
+						<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>
+					)}
 					{options.map((o) => (
 						<option key={o.value} value={o.value}>
 							{o.label}

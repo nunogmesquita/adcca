@@ -3,9 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { type AthleteListItem, fetchAthleteById, fetchAthletes } from "../../api/admin";
 import { downloadModelo2Zip, printModelo2Bulk } from "../../utils/fillModelo2";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
+import { AdminListPage } from "./components/AdminListPage";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";
 import type { ExportColumn } from "./components/ExportDialog";
+import { FilterBar, FilterSelect } from "./components/FilterBar";
 
 type SortField =
 	| "name"
@@ -52,7 +54,6 @@ export function AdminAthletes() {
 	const [filterSport, setFilterSport] = useState("");
 	const [sortField, setSortField] = useState<SortField>("name");
 	const [sortDir, setSortDir] = useState<SortDir>("asc");
-
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
 
 	useEffect(() => {
@@ -103,7 +104,6 @@ export function AdminAthletes() {
 		});
 	}, [athletes, search, filterGender, filterSchoolYear, filterCaldinhas, filterSport]);
 
-	// Futsal-eligible athletes from the current filtered view
 	const futsalAthletes = useMemo(
 		() => filtered.filter((a) => a.activeSports.includes("Futsal")),
 		[filtered],
@@ -145,6 +145,14 @@ export function AdminAthletes() {
 		filterSport
 	);
 
+	function clearFilters() {
+		setSearch("");
+		setFilterGender("");
+		setFilterSchoolYear("");
+		setFilterCaldinhas("");
+		setFilterSport("");
+	}
+
 	if (showCreateForm) {
 		return (
 			<CreateAthleteForm
@@ -157,151 +165,77 @@ export function AdminAthletes() {
 		);
 	}
 
-	return (
-		<div>
-			<div className="flex items-center justify-between">
-				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Atletas</h1>
-					<p className="mt-1 text-sm text-text-light">Lista de todos os atletas registados</p>
-				</div>
-				<div className="flex gap-2">
-					{futsalAthletes.length > 0 && (
-						<button
-							type="button"
-							onClick={() => setShowModelo2Dialog(true)}
-							className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
-						>
-							Modelo 2 Futsal ({futsalAthletes.length})
-						</button>
-					)}
-					<button
-						type="button"
-						onClick={() => setShowCreateForm(true)}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-					>
-						+ Novo atleta
-					</button>
-				</div>
-			</div>
+	const modelo2Action =
+		futsalAthletes.length > 0 ? (
+			<button
+				type="button"
+				onClick={() => setShowModelo2Dialog(true)}
+				className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+			>
+				Modelo 2 Futsal ({futsalAthletes.length})
+			</button>
+		) : undefined;
 
+	return (
+		<AdminListPage
+			title="Atletas"
+			subtitle="Lista de todos os atletas registados"
+			createLabel="Novo atleta"
+			onCreate={() => setShowCreateForm(true)}
+			actions={modelo2Action}
+		>
 			{loading ? (
-				<p className="mt-6 text-sm text-text-light">A carregar...</p>
+				<p className="text-sm text-text-light">A carregar...</p>
 			) : athletes.length === 0 ? (
-				<p className="mt-6 text-sm text-text-light">Nenhum atleta registado.</p>
+				<p className="text-sm text-text-light">Nenhum atleta registado.</p>
 			) : (
-				<div className="mt-6">
-					{/* Search & Filters */}
-					<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
-						<div className="flex-1 min-w-[200px]">
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="athlete-search"
-							>
-								Pesquisar
-							</label>
-							<input
-								id="athlete-search"
-								type="text"
-								value={search}
-								onChange={(e) => setSearch(e.target.value)}
-								placeholder="Nome do atleta ou EE..."
-								className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-sport"
-							>
-								Modalidade
-							</label>
-							<select
-								id="filter-sport"
-								value={filterSport}
-								onChange={(e) => setFilterSport(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todas</option>
-								{availableSports.map((s) => (
-									<option key={s} value={s}>
-										{s}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-gender"
-							>
-								Género
-							</label>
-							<select
-								id="filter-gender"
-								value={filterGender}
-								onChange={(e) => setFilterGender(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todos</option>
-								<option value="M">Masculino</option>
-								<option value="F">Feminino</option>
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-school-year"
-							>
-								Ano escolar
-							</label>
-							<select
-								id="filter-school-year"
-								value={filterSchoolYear}
-								onChange={(e) => setFilterSchoolYear(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todos</option>
-								{availableSchoolYears.map((sy) => (
-									<option key={sy} value={sy}>
-										{formatSchoolYear(sy)}
-									</option>
-								))}
-							</select>
-						</div>
-						<div>
-							<label
-								className="mb-1 block text-xs font-medium text-text-light"
-								htmlFor="filter-caldinhas"
-							>
-								Aluno CC
-							</label>
-							<select
-								id="filter-caldinhas"
-								value={filterCaldinhas}
-								onChange={(e) => setFilterCaldinhas(e.target.value)}
-								className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-							>
-								<option value="">Todos</option>
-								<option value="yes">Sim</option>
-								<option value="no">Não</option>
-							</select>
-						</div>
-						{hasActiveFilters && (
-							<button
-								type="button"
-								onClick={() => {
-									setSearch("");
-									setFilterGender("");
-									setFilterSchoolYear("");
-									setFilterCaldinhas("");
-									setFilterSport("");
-								}}
-								className="rounded border border-border px-2 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
-							>
-								Limpar
-							</button>
-						)}
-					</div>
+				<>
+					<FilterBar
+						search={search}
+						onSearchChange={setSearch}
+						searchPlaceholder="Nome do atleta ou EE..."
+						hasActiveFilters={hasActiveFilters}
+						onClearFilters={clearFilters}
+					>
+						<FilterSelect
+							label="Modalidade"
+							value={filterSport}
+							onChange={setFilterSport}
+							options={availableSports.map((s) => ({ value: s, label: s }))}
+							placeholder="Todas"
+						/>
+						<FilterSelect
+							label="Género"
+							value={filterGender}
+							onChange={setFilterGender}
+							options={[
+								{ value: "M", label: "Masculino" },
+								{ value: "F", label: "Feminino" },
+							]}
+							placeholder="Todos"
+							id="filter-gender"
+						/>
+						<FilterSelect
+							label="Ano escolar"
+							value={filterSchoolYear}
+							onChange={setFilterSchoolYear}
+							options={availableSchoolYears.map((sy) => ({
+								value: sy,
+								label: formatSchoolYear(sy),
+							}))}
+							placeholder="Todos"
+						/>
+						<FilterSelect
+							label="Aluno CC"
+							value={filterCaldinhas}
+							onChange={setFilterCaldinhas}
+							options={[
+								{ value: "yes", label: "Sim" },
+								{ value: "no", label: "Não" },
+							]}
+							placeholder="Todos"
+						/>
+					</FilterBar>
 
 					{hasActiveFilters && (
 						<p className="mb-2 text-xs text-text-light">
@@ -323,14 +257,16 @@ export function AdminAthletes() {
 						entityLabel="atletas"
 						onBulkDelete={(ids) => setAthletes((prev) => prev.filter((a) => !ids.has(a.id)))}
 					/>
-				</div>
+				</>
 			)}
 			{showModelo2Dialog && (
 				<BulkModelo2Dialog athletes={futsalAthletes} onClose={() => setShowModelo2Dialog(false)} />
 			)}
-		</div>
+		</AdminListPage>
 	);
 }
+
+// --- Helpers ---
 
 function getSortValue(a: AthleteListItem, field: SortField): string {
 	switch (field) {
@@ -553,7 +489,6 @@ function BulkModelo2Dialog({
 					Selecione os atletas e gere por escalão ou em conjunto.
 				</p>
 
-				{/* Global select-all + actions */}
 				<div className="mt-4 flex items-center justify-between">
 					<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
 						<input
@@ -584,7 +519,6 @@ function BulkModelo2Dialog({
 					</div>
 				</div>
 
-				{/* Per-level groups */}
 				<div className="mt-3 max-h-96 overflow-y-auto space-y-3 border-t border-border pt-3">
 					{[...byLevelGroup.entries()].map(([levelKey, group]) => {
 						const groupIds = group.map((a) => a.id);
@@ -592,7 +526,6 @@ function BulkModelo2Dialog({
 						const someChecked = groupIds.some((id) => selected.has(id));
 						return (
 							<div key={levelKey}>
-								{/* Level header */}
 								<div className="flex items-center justify-between mb-1">
 									<label className="flex items-center gap-2 text-xs font-semibold text-text-light cursor-pointer">
 										<input
@@ -630,7 +563,6 @@ function BulkModelo2Dialog({
 										</button>
 									</div>
 								</div>
-								{/* Athletes in this level */}
 								<div className="space-y-0.5">
 									{group.map((a) => (
 										<label

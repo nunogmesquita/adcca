@@ -3,6 +3,7 @@ import type { AdminActivity } from "../../../api/admin";
 import { SPORTS } from "../../../data/constants";
 import { type ColumnDef, DataTable } from "./DataTable";
 import type { ExportColumn } from "./ExportDialog";
+import { FilterBar, FilterSelect } from "./FilterBar";
 
 const sportLabel = (key: string) => SPORTS.find((s) => s.key === key)?.label ?? key;
 
@@ -60,7 +61,7 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 	const availableCoaches = useMemo(() => {
 		const s = new Set<string>();
 		for (const a of activities) s.add(a.coach ?? "");
-		return [...s].sort((a, b) => a.localeCompare(b, "pt"));
+		return [...s].filter((c) => c !== "").sort((a, b) => a.localeCompare(b, "pt"));
 	}, [activities]);
 	const availablePrograms = useMemo(
 		() => [...new Set(activities.map((a) => a.programKey))].sort(),
@@ -70,6 +71,22 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 		() => [...new Set(activities.map((a) => a.location))].sort((a, b) => a.localeCompare(b, "pt")),
 		[activities],
 	);
+
+	const hasActiveFilters = !!(
+		search ||
+		filterSport ||
+		filterCoach ||
+		filterProgram ||
+		filterLocation
+	);
+
+	function clearFilters() {
+		setSearch("");
+		setFilterSport("");
+		setFilterCoach("");
+		setFilterProgram("");
+		setFilterLocation("");
+	}
 
 	const filtered = useMemo(() => {
 		const q = search.toLowerCase().trim();
@@ -109,137 +126,47 @@ export function SortableTable({ activities, season, onEdit }: SortableTableProps
 		[filtered],
 	);
 
-	const hasActiveFilters = !!(
-		search ||
-		filterSport ||
-		filterCoach ||
-		filterProgram ||
-		filterLocation
-	);
-
 	return (
 		<div>
-			{/* Search & Filters */}
-			<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
-				<div className="flex-1 min-w-[180px]">
-					<label
-						className="mb-1 block text-xs font-medium text-text-light"
-						htmlFor="activity-search"
-					>
-						Pesquisar
-					</label>
-					<input
-						id="activity-search"
-						type="text"
-						value={search}
-						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Modalidade ou escalão..."
-						className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-					/>
-				</div>
-				<div>
-					<label
-						className="mb-1 block text-xs font-medium text-text-light"
-						htmlFor="filter-act-sport"
-					>
-						Modalidade
-					</label>
-					<select
-						id="filter-act-sport"
-						value={filterSport}
-						onChange={(e) => setFilterSport(e.target.value)}
-						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-					>
-						<option value="">Todas</option>
-						{availableSports.map((s) => (
-							<option key={s} value={s}>
-								{sportLabel(s)}
-							</option>
-						))}
-					</select>
-				</div>
-				<div>
-					<label
-						className="mb-1 block text-xs font-medium text-text-light"
-						htmlFor="filter-act-coach"
-					>
-						Treinador
-					</label>
-					<select
-						id="filter-act-coach"
-						value={filterCoach}
-						onChange={(e) => setFilterCoach(e.target.value)}
-						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-					>
-						<option value="">Todos</option>
-						<option value="__none__">Sem treinador</option>
-						{availableCoaches
-							.filter((c) => c !== "")
-							.map((c) => (
-								<option key={c} value={c}>
-									{c}
-								</option>
-							))}
-					</select>
-				</div>
-				<div>
-					<label
-						className="mb-1 block text-xs font-medium text-text-light"
-						htmlFor="filter-act-program"
-					>
-						Programa
-					</label>
-					<select
-						id="filter-act-program"
-						value={filterProgram}
-						onChange={(e) => setFilterProgram(e.target.value)}
-						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-					>
-						<option value="">Todos</option>
-						{availablePrograms.map((p) => (
-							<option key={p} value={p}>
-								{p}
-							</option>
-						))}
-					</select>
-				</div>
-				<div>
-					<label
-						className="mb-1 block text-xs font-medium text-text-light"
-						htmlFor="filter-act-location"
-					>
-						Local
-					</label>
-					<select
-						id="filter-act-location"
-						value={filterLocation}
-						onChange={(e) => setFilterLocation(e.target.value)}
-						className="rounded border border-border bg-white px-2 py-1.5 text-sm"
-					>
-						<option value="">Todos</option>
-						{availableLocations.map((l) => (
-							<option key={l} value={l}>
-								{l}
-							</option>
-						))}
-					</select>
-				</div>
-				{hasActiveFilters && (
-					<button
-						type="button"
-						onClick={() => {
-							setSearch("");
-							setFilterSport("");
-							setFilterCoach("");
-							setFilterProgram("");
-							setFilterLocation("");
-						}}
-						className="rounded border border-border px-2 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
-					>
-						Limpar
-					</button>
-				)}
-			</div>
+			<FilterBar
+				search={search}
+				onSearchChange={setSearch}
+				searchPlaceholder="Modalidade ou escalão..."
+				hasActiveFilters={hasActiveFilters}
+				onClearFilters={clearFilters}
+			>
+				<FilterSelect
+					label="Modalidade"
+					value={filterSport}
+					onChange={setFilterSport}
+					options={availableSports.map((s) => ({ value: s, label: sportLabel(s) }))}
+					placeholder="Todas"
+				/>
+				<FilterSelect
+					label="Treinador"
+					value={filterCoach}
+					onChange={setFilterCoach}
+					options={[
+						{ value: "__none__", label: "Sem treinador" },
+						...availableCoaches.map((c) => ({ value: c, label: c })),
+					]}
+					placeholder="Todos"
+				/>
+				<FilterSelect
+					label="Programa"
+					value={filterProgram}
+					onChange={setFilterProgram}
+					options={availablePrograms.map((p) => ({ value: p, label: p }))}
+					placeholder="Todos"
+				/>
+				<FilterSelect
+					label="Local"
+					value={filterLocation}
+					onChange={setFilterLocation}
+					options={availableLocations.map((l) => ({ value: l, label: l }))}
+					placeholder="Todos"
+				/>
+			</FilterBar>
 
 			{hasActiveFilters && (
 				<p className="mb-2 text-xs text-text-light">

@@ -1,0 +1,97 @@
+import type { ReactNode } from "react";
+
+interface FilterBarProps {
+	/** Search input value */
+	search: string;
+	onSearchChange: (value: string) => void;
+	/** Placeholder for the search input */
+	searchPlaceholder?: string;
+	/** Whether any filter is active (shows "clear" button) */
+	hasActiveFilters: boolean;
+	/** Callback to clear all filters */
+	onClearFilters: () => void;
+	/** Slot for custom filter controls (selects, checkboxes, etc.) */
+	children?: ReactNode;
+}
+
+/**
+ * Shared filter bar for admin list pages.
+ * Provides a consistent search input + slot for custom filters + clear button.
+ */
+export function FilterBar({
+	search,
+	onSearchChange,
+	searchPlaceholder = "Pesquisar...",
+	hasActiveFilters,
+	onClearFilters,
+	children,
+}: FilterBarProps) {
+	return (
+		<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
+			<div className="flex-1 min-w-[200px]">
+				<label className="mb-1 block text-xs font-medium text-text-light" htmlFor="filter-search">
+					Pesquisa
+				</label>
+				<input
+					id="filter-search"
+					type="text"
+					value={search}
+					onChange={(e) => onSearchChange(e.target.value)}
+					placeholder={searchPlaceholder}
+					className="w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+				/>
+			</div>
+			{children}
+			{hasActiveFilters && (
+				<button
+					type="button"
+					onClick={onClearFilters}
+					className="text-xs text-primary hover:underline cursor-pointer whitespace-nowrap"
+				>
+					Limpar filtros
+				</button>
+			)}
+		</div>
+	);
+}
+
+/** Helper: a standard select filter control to use inside FilterBar */
+interface FilterSelectProps {
+	label: string;
+	value: string;
+	onChange: (value: string) => void;
+	options: { value: string; label: string }[];
+	placeholder?: string;
+	/** Optional id for the select element (useful for testing) */
+	id?: string;
+}
+
+export function FilterSelect({
+	label,
+	value,
+	onChange,
+	options,
+	placeholder = "Todos",
+	id,
+}: FilterSelectProps) {
+	return (
+		<div className="min-w-[140px]">
+			<label className="mb-1 block text-xs font-medium text-text-light">
+				{label}
+				<select
+					id={id}
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+					className="mt-1 w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:border-primary focus:outline-none"
+				>
+					<option value="">{placeholder}</option>
+					{options.map((opt) => (
+						<option key={opt.value} value={opt.value}>
+							{opt.label}
+						</option>
+					))}
+				</select>
+			</label>
+		</div>
+	);
+}

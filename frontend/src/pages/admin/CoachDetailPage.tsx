@@ -8,7 +8,10 @@ import {
 	type UpdateCoachRequest,
 	updateCoach,
 } from "../../api/admin";
+import { Field, Section } from "../../components/form";
 import { validateCc, validateNif } from "../enrollment/enrollment.utils";
+import { AdminDetailPage } from "./components/AdminDetailPage";
+import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
@@ -151,78 +154,20 @@ export function CoachDetailPage() {
 	if (!coach || !form) return null;
 
 	return (
-		<div className="max-w-4xl">
-			{/* Back + Actions */}
-			<div className="flex items-center justify-between mb-6">
-				<button
-					type="button"
-					onClick={() => navigate("/admin/equipa-tecnica")}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					← Voltar à equipa técnica
-				</button>
-				{!editing ? (
-					<div className="flex gap-2">
-						<button
-							type="button"
-							onClick={() => setEditing(true)}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-						>
-							Editar
-						</button>
-						<button
-							type="button"
-							onClick={() => setShowDeleteDialog(true)}
-							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-						>
-							Eliminar
-						</button>
-					</div>
-				) : (
-					<div className="flex gap-2">
-						<button
-							type="button"
-							onClick={handleCancel}
-							className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:text-text cursor-pointer"
-						>
-							Cancelar
-						</button>
-						<button
-							type="button"
-							onClick={handleSave}
-							disabled={saving}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-						>
-							{saving ? "A guardar..." : "Guardar"}
-						</button>
-					</div>
-				)}
-			</div>
-
-			{error && <p className="mb-4 text-sm text-red-600">{error}</p>}
-
-			{/* Header */}
-			<div className="flex items-start gap-6 mb-8">
-				<div className="h-24 w-24 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-2xl font-semibold text-gray-500">
-					{coach.name.charAt(0)}
-				</div>
-				<div>
-					<h1 className="text-2xl font-semibold text-gray-800">{coach.name}</h1>
-					{coach.specialities.length > 0 && (
-						<div className="mt-2 flex flex-wrap gap-1">
-							{coach.specialities.map((s) => (
-								<span
-									key={s}
-									className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-								>
-									{s}
-								</span>
-							))}
-						</div>
-					)}
-				</div>
-			</div>
-
+		<AdminDetailPage
+			backLabel="Voltar à equipa técnica"
+			onBack={() => navigate("/admin/equipa-tecnica")}
+			title={coach.name}
+			avatarInitial={coach.name.charAt(0)}
+			subtitle={coach.specialities.length > 0 ? coach.specialities.join(", ") : undefined}
+			editing={editing}
+			onEdit={() => setEditing(true)}
+			onCancelEdit={handleCancel}
+			onSave={handleSave}
+			onDelete={() => setShowDeleteDialog(true)}
+			saving={saving}
+			error={error}
+		>
 			{/* Personal Info */}
 			<Section title="Dados pessoais">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -339,103 +284,16 @@ export function CoachDetailPage() {
 					</div>
 				)}
 			</Section>
+
 			{showDeleteDialog && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-					<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
-						<h3 className="font-heading text-lg font-semibold text-gray-800">Eliminar treinador</h3>
-						<p className="mt-3 text-sm text-text-light">
-							Tem a certeza que pretende eliminar o treinador <strong>{coach.name}</strong>?
-						</p>
-						<div className="mt-5 flex justify-end gap-3">
-							<button
-								type="button"
-								onClick={() => setShowDeleteDialog(false)}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-							>
-								Cancelar
-							</button>
-							<button
-								type="button"
-								onClick={handleDelete}
-								disabled={deleting}
-								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
-							>
-								{deleting ? "A eliminar..." : "Eliminar"}
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
-		</div>
-	);
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-	return (
-		<div className="mb-8">
-			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">
-				{title}
-			</h2>
-			{children}
-		</div>
-	);
-}
-
-function Field({
-	label,
-	value,
-	type = "text",
-	required,
-	digitsOnly,
-	editing,
-	onChange,
-	maxLength,
-	validate,
-	errorMessage,
-}: {
-	label: string;
-	value: string;
-	type?: string;
-	required?: boolean;
-	digitsOnly?: boolean;
-	editing: boolean;
-	onChange: (value: string) => void;
-	maxLength?: number;
-	validate?: (v: string) => boolean;
-	errorMessage?: string;
-}) {
-	if (!editing) {
-		return (
-			<div>
-				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">
-					{type === "date" && value ? new Date(value).toLocaleDateString("pt-PT") : value || "—"}
-				</p>
-			</div>
-		);
-	}
-
-	const showError = value && validate && !validate(value);
-
-	return (
-		<div>
-			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				{required && <span className="text-primary ml-0.5">*</span>}
-				<input
-					type={type}
-					value={value}
-					onChange={(e) =>
-						onChange(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value)
-					}
-					inputMode={digitsOnly ? "numeric" : undefined}
-					maxLength={maxLength}
-					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
+				<ConfirmDeleteDialog
+					title="Eliminar treinador"
+					message={`Tem a certeza que pretende eliminar o treinador ${coach.name}?`}
+					deleting={deleting}
+					onConfirm={handleDelete}
+					onCancel={() => setShowDeleteDialog(false)}
 				/>
-			</label>
-			{showError && errorMessage && (
-				<span className="mt-1 block text-xs text-red-500">{errorMessage}</span>
 			)}
-		</div>
+		</AdminDetailPage>
 	);
 }
