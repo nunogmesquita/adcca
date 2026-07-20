@@ -210,7 +210,7 @@ export function SettingsPage() {
 								<button
 									type="button"
 									onClick={() => setShowCumulativeDialog(true)}
-									className="text-xs text-primary hover:underline"
+									className="text-xs text-primary hover:underline cursor-pointer"
 								>
 									Configurar
 								</button>

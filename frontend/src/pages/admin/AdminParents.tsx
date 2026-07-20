@@ -164,7 +164,15 @@ function renderCell(row: ParentListItem, key: SortField): React.ReactNode {
 		case "athleteCount":
 			return row.athleteCount;
 		case "athleteNames":
-			return row.athleteNames.join(", ") || "—";
+			return row.athleteNames.length > 0 ? (
+				<div className="flex flex-col min-w-0">
+					{row.athleteNames.map((name) => (
+						<span key={name} className="truncate">{name}</span>
+					))}
+				</div>
+			) : (
+				"—"
+			);
 		case "totalMonthlyFee":
 			return row.totalMonthlyFee != null ? (
 				<span className="font-medium text-gray-800">{row.totalMonthlyFee.toFixed(2)} EUR</span>
