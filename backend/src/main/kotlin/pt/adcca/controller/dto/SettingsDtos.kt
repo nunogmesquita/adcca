@@ -1,7 +1,9 @@
 package pt.adcca.controller.dto
 
+import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
 
@@ -47,4 +49,10 @@ data class UpdateSettingsRequest(
     @field:Min(1)
     @field:Max(MAX_PAYMENT_DAY)
     val paymentDayOfMonth: Int,
+)
+
+data class InviteAdminRequest(
+    @field:NotBlank
+    @field:Email
+    val email: String,
 )

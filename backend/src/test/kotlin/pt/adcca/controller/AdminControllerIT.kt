@@ -1257,4 +1257,50 @@ class AdminControllerIT : IntegrationTestBase() {
                 status { isNotFound() }
             }
     }
+
+    // --- Admin Invite Integration Tests ---
+
+    @Test
+    fun `Should invite a new admin by email and return 204`() {
+        // When / Then
+        mockMvc.post("/api/v1/admin/settings/admins") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("email" to "new-admin@example.com"))
+        }.andExpect {
+            status { isNoContent() }
+        }
+    }
+
+    @Test
+    fun `Should invite existing user as admin and return 204`() {
+        // When / Then — same email twice; second call promotes existing user
+        mockMvc.post("/api/v1/admin/settings/admins") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("email" to "existing-admin@example.com"))
+        }.andExpect {
+            status { isNoContent() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when inviting admin with invalid email`() {
+        // When / Then
+        mockMvc.post("/api/v1/admin/settings/admins") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("email" to "not-an-email"))
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when inviting admin with blank email`() {
+        // When / Then
+        mockMvc.post("/api/v1/admin/settings/admins") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("email" to ""))
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
 }

@@ -8,6 +8,7 @@ import {
 	fetchAdminActivities,
 	fetchSeasons,
 	fetchSettings,
+	inviteAdmin,
 	type Season,
 	updateSettings,
 } from "../../api/admin";
@@ -39,6 +40,11 @@ export function SettingsPage() {
 	const [confirmCreate, setConfirmCreate] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState<Season | null>(null);
 	const [deleteLoading, setDeleteLoading] = useState(false);
+
+	// Invite admin
+	const [inviteEmail, setInviteEmail] = useState("");
+	const [inviteLoading, setInviteLoading] = useState(false);
+	const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
 	useEffect(() => {
 		fetchSettings().then((s) => setForm(s));
@@ -154,6 +160,20 @@ export function SettingsPage() {
 				text: err instanceof Error ? err.message : "Erro ao ativar época.",
 			});
 		}
+	}
+
+	async function handleInviteAdmin(e: React.FormEvent) {
+		e.preventDefault();
+		setInviteLoading(true);
+		setInviteMsg(null);
+		try {
+			await inviteAdmin(inviteEmail.trim());
+			setInviteMsg({ ok: true, text: `Convite enviado para ${inviteEmail.trim()}.` });
+			setInviteEmail("");
+		} catch (err) {
+			setInviteMsg({ ok: false, text: err instanceof Error ? err.message : "Erro ao enviar convite." });
+		}
+		setInviteLoading(false);
 	}
 
 	if (!form) return <p className="text-sm text-text-light">A carregar...</p>;
@@ -382,6 +402,39 @@ export function SettingsPage() {
 					</div>
 				</section>
 			</div>
+
+			{/* Invite admin */}
+			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+				<h2 className="mb-1 text-sm font-semibold text-gray-700">Administradores</h2>
+				<p className="mb-4 text-xs text-text-light">
+					Introduza o e-mail da pessoa a convidar. Se ainda não tiver conta, receberá um e-mail com
+					as credenciais de acesso temporárias.
+				</p>
+				<div>
+					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="invite-email">
+						E-mail
+					</label>
+					<form onSubmit={handleInviteAdmin} className="flex flex-col gap-3 sm:flex-row">
+						<input
+							id="invite-email"
+							type="email"
+							required
+							value={inviteEmail}
+							onChange={(e) => setInviteEmail(e.target.value)}
+							placeholder="nome@exemplo.com"
+							className="form-input flex-1"
+						/>
+						<button
+							type="submit"
+							disabled={inviteLoading || !inviteEmail.trim()}
+							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+						>
+							{inviteLoading ? "A enviar..." : "Convidar administrador"}
+						</button>
+					</form>
+				</div>
+				{inviteMsg && <div className="mt-3"><Feedback ok={inviteMsg.ok} text={inviteMsg.text} /></div>}
+			</section>
 
 			{/* Cumulative discount dialog */}
 			{showCumulativeDialog && (

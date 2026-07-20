@@ -94,6 +94,15 @@ export async function deleteSeason(id: string): Promise<void> {
 	});
 }
 
+// --- Admins ---
+
+export async function inviteAdmin(email: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/settings/admins`, {
+		method: "POST",
+		body: JSON.stringify({ email }),
+	});
+}
+
 // --- Enrollments ---
 
 export interface EnrollmentSelectionAdmin {

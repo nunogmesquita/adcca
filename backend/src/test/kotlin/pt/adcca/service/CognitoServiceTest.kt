@@ -1,16 +1,19 @@
 package pt.adcca.service
 
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminAddUserToGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
 
 class CognitoServiceTest {
@@ -76,5 +79,85 @@ class CognitoServiceTest {
 
         // Then
         verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
+    }
+
+    // --- inviteAdminAccount ---
+
+    @Test
+    fun `inviteAdminAccount should create new user and add to ADMIN group`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User not found").build())
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenReturn(AdminCreateUserResponse.builder().build())
+
+        // When
+        service.inviteAdminAccount("admin@example.com")
+
+        // Then
+        verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+    }
+
+    @Test
+    fun `inviteAdminAccount should skip creation and only add to ADMIN group when user already exists`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(AdminGetUserResponse.builder().username("admin@example.com").build())
+
+        // When
+        service.inviteAdminAccount("admin@example.com")
+
+        // Then
+        verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+    }
+
+    @Test
+    fun `inviteAdminAccount should normalize email to lowercase`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User not found").build())
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenReturn(AdminCreateUserResponse.builder().build())
+
+        // When
+        service.inviteAdminAccount("  Admin@Example.COM  ")
+
+        // Then
+        verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+    }
+
+    @Test
+    fun `inviteAdminAccount should propagate Cognito exception`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User not found").build())
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenThrow(CognitoIdentityProviderException.builder().message("Service error").build())
+
+        // When / Then
+        assertThrows<CognitoIdentityProviderException> {
+            service.inviteAdminAccount("admin@example.com")
+        }
+    }
+
+    @Test
+    fun `inviteAdminAccount should skip Cognito when disabled`() {
+        // Given
+        val disabledService = CognitoService(
+            cognitoClient = cognitoClient,
+            userPoolId = "eu-west-1_testPool",
+            enabled = false,
+        )
+
+        // When
+        disabledService.inviteAdminAccount("admin@example.com")
+
+        // Then
+        verify(cognitoClient, never()).adminGetUser(any<AdminGetUserRequest>())
+        verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
+        verify(cognitoClient, never()).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
     }
 }

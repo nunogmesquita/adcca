@@ -26,6 +26,7 @@ import pt.adcca.controller.dto.CreateSeasonRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
+import pt.adcca.controller.dto.InviteAdminRequest
 import pt.adcca.controller.dto.LevelResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
@@ -51,6 +52,7 @@ import pt.adcca.repository.SportRepository
 import pt.adcca.service.ActivityService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.CoachService
+import pt.adcca.service.CognitoService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.ParentService
 import pt.adcca.service.PaymentService
@@ -64,6 +66,7 @@ class AdminController(
     private val activityService: ActivityService,
     private val athleteService: AthleteService,
     private val coachService: CoachService,
+    private val cognitoService: CognitoService,
     private val parentService: ParentService,
     private val paymentService: PaymentService,
     private val seasonService: SeasonService,
@@ -97,6 +100,12 @@ class AdminController(
         s.multiActivityCoachChildCumulative = request.multiActivityCoachChildCumulative
         s.paymentDayOfMonth = request.paymentDayOfMonth
         return settingsRepository.save(s).toResponse()
+    }
+
+    @PostMapping("/settings/admins")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun inviteAdmin(@Valid @RequestBody request: InviteAdminRequest) {
+        cognitoService.inviteAdminAccount(request.email)
     }
 
     // --- Seasons ---

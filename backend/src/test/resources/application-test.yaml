@@ -24,6 +24,7 @@ management:
       enabled: false
 
 cognito:
+  enabled: false
   user-pool-id: test-pool-id
   region: eu-west-1
 

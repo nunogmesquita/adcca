@@ -68,6 +68,52 @@ class CognitoService(
         }
     }
 
+    /**
+     * Creates an admin account in Cognito (or promotes existing user) and assigns them to the ADMIN group.
+     * The user will receive an email with a temporary password if they are new.
+     * If the user already exists (e.g. a parent), they are simply added to the ADMIN group.
+     */
+    fun inviteAdminAccount(email: String) {
+        if (!enabled) {
+            log.debug("Cognito disabled, skipping admin invite for: {}", email)
+            return
+        }
+
+        val normalizedEmail = email.trim().lowercase()
+
+        try {
+            if (userExists(normalizedEmail)) {
+                log.info("Cognito user already exists for email: {}, adding to ADMIN group", normalizedEmail)
+            } else {
+                cognitoClient.adminCreateUser(
+                    AdminCreateUserRequest.builder()
+                        .userPoolId(userPoolId)
+                        .username(normalizedEmail)
+                        .userAttributes(
+                            AttributeType.builder().name("email").value(normalizedEmail).build(),
+                            AttributeType.builder().name("email_verified").value("true").build(),
+                        )
+                        .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
+                        .build(),
+                )
+                log.info("Created Cognito account for admin invite: {}", normalizedEmail)
+            }
+
+            cognitoClient.adminAddUserToGroup(
+                AdminAddUserToGroupRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(normalizedEmail)
+                    .groupName("ADMIN")
+                    .build(),
+            )
+
+            log.info("Added {} to ADMIN group in Cognito", normalizedEmail)
+        } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
+            log.error("Failed to invite admin {}: {}", normalizedEmail, e.message, e)
+            throw e
+        }
+    }
+
     private fun userExists(email: String): Boolean {
         return try {
             cognitoClient.adminGetUser(
