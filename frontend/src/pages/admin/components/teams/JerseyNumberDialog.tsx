@@ -25,9 +25,7 @@ export function JerseyNumberDialog({
 	}, []);
 
 	function getDuplicateOwner(num: number): string | null {
-		const other = teammates.find(
-			(t) => t.id !== athlete.id && t.jerseyNumber === num,
-		);
+		const other = teammates.find((t) => t.id !== athlete.id && t.jerseyNumber === num);
 		return other?.name ?? null;
 	}
 
@@ -58,9 +56,7 @@ export function JerseyNumberDialog({
 		return (
 			<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
 				<div className="w-full max-w-sm rounded-xl border border-border bg-white p-5 shadow-lg">
-					<h3 className="text-sm font-semibold text-gray-800 mb-2">
-						Número já atribuído
-					</h3>
+					<h3 className="text-sm font-semibold text-gray-800 mb-2">Número já atribuído</h3>
 					<p className="text-sm text-gray-600 mb-4">
 						O número <span className="font-bold">{value}</span> já está atribuído a{" "}
 						<span className="font-bold">{duplicateOwner}</span>. Deseja continuar?
@@ -89,9 +85,7 @@ export function JerseyNumberDialog({
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
 			<div className="w-full max-w-xs rounded-xl border border-border bg-white p-5 shadow-lg">
-				<h3 className="text-sm font-semibold text-gray-800 mb-3">
-					Número — {athlete.name}
-				</h3>
+				<h3 className="text-sm font-semibold text-gray-800 mb-3">Número — {athlete.name}</h3>
 				<input
 					ref={inputRef}
 					type="number"

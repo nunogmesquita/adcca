@@ -90,9 +90,9 @@ export function StepActivities({
 										{activity.levelDisplayName}
 									</div>
 									<div className="mt-2 space-y-1">
-										{activity.scheduleOptions.map((option, i) => (
+										{activity.scheduleOptions.map((option) => (
 											<div
-												key={`${activity.sport}-${activity.levelGroup}-opt-${i}`}
+												key={`${activity.sport}-${activity.levelGroup}-${option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",")}`}
 												className="text-xs text-text-light"
 											>
 												{option.slots
