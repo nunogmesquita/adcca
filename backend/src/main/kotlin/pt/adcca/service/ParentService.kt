@@ -98,6 +98,8 @@ class ParentService(
                 email = parent.email,
                 phone = parent.phone,
                 nif = parent.nif,
+                cc = parent.cc,
+                ccValidity = parent.ccValidity?.toString(),
                 relation = parent.relation.name,
                 whatsAppConsent = parent.whatsAppConsent,
                 athleteCount = parentAthletes.size,

@@ -11,6 +11,8 @@ data class ParentListResponse(
     val email: String,
     val phone: String?,
     val nif: String?,
+    val cc: String?,
+    val ccValidity: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
     val athleteCount: Int,
