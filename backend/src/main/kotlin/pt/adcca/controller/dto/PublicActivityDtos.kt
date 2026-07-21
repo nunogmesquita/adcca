@@ -2,12 +2,11 @@ package pt.adcca.controller.dto
 
 /**
  * Condensed activity group shown to parents in the enrollment form.
- * Groups activities by sport + levelGroup.
+ * Groups activities by sport + level.
  */
 data class ActivityGroupResponse(
     val sport: String,
-    val levelGroup: String,
-    val levelDisplayName: String,
+    val level: String,
     val program: String,
     val price: Double,
     val location: String,

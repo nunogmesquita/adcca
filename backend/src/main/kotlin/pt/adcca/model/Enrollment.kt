@@ -24,8 +24,8 @@ class Enrollment(
     @Column(nullable = false, length = 50)
     var sport: String,
 
-    @Column(name = "level_group", nullable = false, length = 50)
-    var levelGroup: String,
+    @Column(nullable = false, length = 50)
+    var level: String,
 
     /** Assigned by admin later — null means not yet assigned to a specific team */
     @ManyToOne(fetch = FetchType.LAZY)

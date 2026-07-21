@@ -187,7 +187,7 @@ class TeamService(
         val activity = activityRepository.findByIdWithLevel(activityId)
             ?: throw NotFoundException("Atividade não encontrada: $activityId")
 
-        val defaultName = activity.level.name
+        val defaultName = activity.level.lowercase().replaceFirstChar { it.uppercase() }
 
         val existingTeams = teamRepository.findByActivityIdWithDetails(activityId)
         val defaultTeam = existingTeams.find { it.name == defaultName }

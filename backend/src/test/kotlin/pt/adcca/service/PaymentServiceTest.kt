@@ -12,7 +12,6 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Level
 import pt.adcca.model.Parent
 import pt.adcca.model.Payment
 import pt.adcca.model.PaymentStatus
@@ -106,8 +105,7 @@ class PaymentServiceTest {
     }
 
     private fun createActivity(price: BigDecimal): Activity {
-        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "PETIZES", displayOrder = 1)
-        level.id = UUID.randomUUID()
+        val level = "PETIZES"
         val activity = Activity(
             sport = "FUTSAL",
             level = level,
@@ -144,7 +142,7 @@ class PaymentServiceTest {
             submission = submission,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "PETIZES",
+            level = "PETIZES",
             activity = activity,
             status = status,
         )
@@ -477,10 +475,10 @@ class PaymentServiceTest {
         whenever(seasonService.getActiveSeason()).thenReturn(
             pt.adcca.model.Season(name = "2026/2027", isActive = true),
         )
-        whenever(activityRepository.findBySeasonAndSportAndLevelGroupKey(
+        whenever(activityRepository.findBySeasonAndSportAndLevel(
             season = "2026/2027",
             sport = "FUTSAL",
-            levelGroupKey = "PETIZES",
+            level = "PETIZES",
         )).thenReturn(emptyList())
 
         // When
@@ -513,10 +511,10 @@ class PaymentServiceTest {
         whenever(seasonService.getActiveSeason()).thenReturn(
             pt.adcca.model.Season(name = "2026/2027", isActive = true),
         )
-        whenever(activityRepository.findBySeasonAndSportAndLevelGroupKey(
+        whenever(activityRepository.findBySeasonAndSportAndLevel(
             season = "2026/2027",
             sport = "FUTSAL",
-            levelGroupKey = "PETIZES",
+            level = "PETIZES",
         )).thenReturn(listOf(matchingActivity))
 
         // When

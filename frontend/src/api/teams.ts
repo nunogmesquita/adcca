@@ -29,7 +29,6 @@ export interface Team {
 	activityId: string;
 	sport: string;
 	level: string;
-	levelGroupKey: string;
 	coach: TeamCoach | null;
 	athletes: TeamAthlete[];
 	schedule: TeamScheduleSlot[];

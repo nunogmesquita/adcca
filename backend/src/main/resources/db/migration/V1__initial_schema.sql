@@ -7,9 +7,10 @@ CREATE TABLE parents (
     nif VARCHAR(9),
     cc VARCHAR(12),
     relation VARCHAR(20) NOT NULL,
-    whats_app_consent BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    whatsapp_consent BOOLEAN NOT NULL DEFAULT FALSE,
+    cc_validity DATE,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
 );
 
 -- Athletes
@@ -32,20 +33,10 @@ CREATE TABLE athletes (
     weight INTEGER,
     is_caldinhas_student BOOLEAN NOT NULL DEFAULT FALSE,
     parent_id UUID NOT NULL REFERENCES parents(id),
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
-);
-
--- Levels (escalões per sport)
-CREATE TABLE levels (
-    id UUID PRIMARY KEY,
-    sport VARCHAR(50) NOT NULL,
-    name VARCHAR(100) NOT NULL,
-    group_key VARCHAR(50) NOT NULL,
-    display_order INTEGER NOT NULL DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    UNIQUE (sport, name)
+    fee_override_amount NUMERIC(10, 2),
+    fee_override_note VARCHAR(500),
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
 );
 
 -- Coaches
@@ -58,16 +49,16 @@ CREATE TABLE coaches (
     email VARCHAR(255),
     nif VARCHAR(9),
     cc VARCHAR(12),
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    monthly_payment NUMERIC(10, 2),
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
 );
 
 -- Activities
 CREATE TABLE activities (
     id UUID PRIMARY KEY,
-    code VARCHAR(10) NOT NULL UNIQUE,
     sport VARCHAR(50) NOT NULL,
-    level_id UUID NOT NULL REFERENCES levels(id),
+    level VARCHAR(50) NOT NULL,
     season VARCHAR(20) NOT NULL,
     schedule JSONB NOT NULL DEFAULT '[]',
     coach_id UUID REFERENCES coaches(id),
@@ -78,8 +69,10 @@ CREATE TABLE activities (
     school_years VARCHAR[] NOT NULL DEFAULT '{}',
     start_date DATE,
     note TEXT,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    insurance_fee DECIMAL(10,2),
+    annual_enrollment_fee DECIMAL(10,2),
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
 );
 
 -- Enrollment Submissions (groups enrollments from a single form)
@@ -94,21 +87,23 @@ CREATE TABLE enrollment_submissions (
     consent_data BOOLEAN NOT NULL,
     consent_image BOOLEAN,
     observations TEXT,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
 );
 
--- Enrollments (one per sport+levelGroup per athlete)
+-- Enrollments (one per sport+level per athlete)
 CREATE TABLE enrollments (
     id UUID PRIMARY KEY,
     submission_id UUID NOT NULL REFERENCES enrollment_submissions(id),
     athlete_id UUID NOT NULL REFERENCES athletes(id),
     sport VARCHAR(50) NOT NULL,
-    level_group VARCHAR(50) NOT NULL,
+    level VARCHAR(50) NOT NULL,
     activity_id UUID REFERENCES activities(id),
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    fee_override_amount NUMERIC(10, 2),
+    fee_override_note VARCHAR(500),
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
 );
 
 -- Payments
@@ -119,9 +114,9 @@ CREATE TABLE payments (
     amount DECIMAL(10,2) NOT NULL,
     mb_reference VARCHAR(50),
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-    paid_at TIMESTAMP WITH TIME ZONE,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    paid_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
 );
 
 -- Seasons
@@ -129,18 +124,72 @@ CREATE TABLE seasons (
     id UUID PRIMARY KEY,
     name VARCHAR(20) NOT NULL UNIQUE,
     is_active BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE sports (
+    sport VARCHAR(50) PRIMARY KEY
+);
+
+INSERT INTO sports (sport) VALUES
+    ('FUTSAL'),
+    ('VOLEIBOL'),
+    ('XADREZ'),
+    ('DANCA_CRIATIVA'),
+    ('GINASTICA'),
+    ('ADAPTACAO_MEIO_AQUATICO'),
+    ('PATINAGEM'),
+    ('TENIS'),
+    ('KARATE');
+
+-- Teams: subdivision of an activity to group athletes
+CREATE TABLE teams (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    schedule JSONB DEFAULT NULL,
+    activity_id UUID NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+    coach_id UUID REFERENCES coaches(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (activity_id, name)
+);
+
+CREATE TABLE association_settings (
+    id              BIGINT PRIMARY KEY DEFAULT 1,
+    sibling_discount        NUMERIC(5,2) NOT NULL DEFAULT 10.00,
+    multi_activity_discount NUMERIC(5,2) NOT NULL DEFAULT 10.00,
+    coach_child_discount    NUMERIC(5,2) NOT NULL DEFAULT 10.00,
+    payment_day_of_month    INTEGER      NOT NULL DEFAULT 8,
+    sibling_multi_activity_cumulative  BOOLEAN NOT NULL DEFAULT FALSE,
+    sibling_coach_child_cumulative      BOOLEAN NOT NULL DEFAULT FALSE,
+    multi_activity_coach_child_cumulative BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT single_row CHECK (id = 1)
+);
+
+INSERT INTO association_settings (id) VALUES (1);
+
+CREATE TABLE athlete_siblings (
+    athlete_id UUID NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    sibling_id UUID NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    PRIMARY KEY (athlete_id, sibling_id),
+    CHECK (athlete_id <> sibling_id)
+);
+
+-- Join table: team ↔ athlete (many-to-many) with optional jersey number
+CREATE TABLE team_athletes (
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    athlete_id UUID NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    jersey_number INTEGER,
+    PRIMARY KEY (team_id, athlete_id)
 );
 
 -- Indexes
 CREATE INDEX idx_athletes_parent_id ON athletes(parent_id);
-CREATE INDEX idx_levels_sport ON levels(sport);
 CREATE INDEX idx_activities_season ON activities(season);
 CREATE INDEX idx_activities_sport ON activities(sport);
 CREATE INDEX idx_activities_program ON activities(program);
-CREATE INDEX idx_activities_level_id ON activities(level_id);
-CREATE INDEX idx_activities_code ON activities(code);
+CREATE INDEX idx_activities_level ON activities(level);
 CREATE INDEX idx_enrollment_submissions_athlete_id ON enrollment_submissions(athlete_id);
 CREATE INDEX idx_enrollment_submissions_parent_id ON enrollment_submissions(parent_id);
 CREATE INDEX idx_enrollment_submissions_season ON enrollment_submissions(season);
@@ -149,3 +198,8 @@ CREATE INDEX idx_enrollments_athlete_id ON enrollments(athlete_id);
 CREATE INDEX idx_enrollments_activity_id ON enrollments(activity_id);
 CREATE INDEX idx_payments_enrollment_id ON payments(enrollment_id);
 CREATE INDEX idx_payments_status ON payments(status);
+CREATE INDEX idx_teams_activity_id ON teams(activity_id);
+CREATE INDEX idx_teams_coach_id ON teams(coach_id);
+CREATE INDEX idx_team_athletes_athlete_id ON team_athletes(athlete_id);
+CREATE INDEX idx_athlete_siblings_athlete_id ON athlete_siblings(athlete_id);
+CREATE INDEX idx_athlete_siblings_sibling_id ON athlete_siblings(sibling_id);

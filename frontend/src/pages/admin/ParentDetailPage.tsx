@@ -142,7 +142,7 @@ export function ParentDetailPage() {
 													>
 														<div className="flex items-center justify-between mb-1">
 															<span className="text-xs font-semibold text-gray-700">
-																{ef.sport} — {ef.levelGroup}
+																{ef.sport} — {ef.level}
 															</span>
 															<div className="flex items-center gap-2">
 																<span className="text-xs font-semibold text-gray-800">

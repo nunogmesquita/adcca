@@ -105,7 +105,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 				phone: phone || null,
 				height: height ? Number(height) : null,
 				weight: weight ? Number(weight) : null,
-				isCaldinhasStudent,
+				isCaldinhasStudent: isCaldinhasStudent ?? false,
 				parent: {
 					name: parentName,
 					email: parentEmail,
@@ -233,7 +233,7 @@ export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) 
 						<Field label="Peso (kg)" value={weight} type="number" onChange={setWeight} />
 						<CheckboxField
 							label="Aluno das Caldinhas"
-							checked={isCaldinhasStudent}
+							checked={isCaldinhasStudent ?? false}
 							onChange={setIsCaldinhasStudent}
 						/>
 					</div>

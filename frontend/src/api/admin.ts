@@ -81,7 +81,7 @@ export async function inviteAdmin(email: string): Promise<void> {
 export interface EnrollmentSelectionAdmin {
 	enrollmentId: string;
 	sport: string;
-	levelGroup: string;
+	level: string;
 }
 
 export interface AthleteAdmin {
@@ -129,7 +129,6 @@ export interface AdminActivity {
 	id: string;
 	sport: string;
 	level: string;
-	levelGroupKey: string;
 	season: string;
 	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coach: string | null;
@@ -156,7 +155,7 @@ export async function fetchAdminActivities(season?: string): Promise<AdminActivi
 export interface CreateActivityRequest {
 	season: string;
 	sport: string;
-	levelId: string;
+	level: string;
 	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coachId?: string;
 	price: number;
@@ -224,16 +223,6 @@ export async function fetchActivityAthletes(
 	return response.json();
 }
 
-// --- Levels ---
-
-export interface Level {
-	id: string;
-	sport: string;
-	name: string;
-	groupKey: string;
-	displayOrder: number;
-}
-
 // --- Sports ---
 
 export interface Sport {
@@ -243,33 +232,17 @@ export interface Sport {
 
 export async function fetchSports(): Promise<Sport[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/sports`);
-	return response.json();
+	const data: { sport: string }[] = await response.json();
+	return data.map((d) => ({ key: d.sport, label: d.sport }));
 }
 
 export async function createSport(key: string, label: string): Promise<Sport> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/sports`, {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/sports`, {
 		method: "POST",
-		body: JSON.stringify({ key, label }),
+		headers: { "Content-Type": "text/plain" },
+		body: key,
 	});
-	return response.json();
-}
-
-export async function fetchLevels(): Promise<Level[]> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/levels`);
-	return response.json();
-}
-
-export async function createLevel(request: {
-	sport: string;
-	name: string;
-	groupKey: string;
-	displayOrder: number;
-}): Promise<Level> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/levels`, {
-		method: "POST",
-		body: JSON.stringify(request),
-	});
-	return response.json();
+	return { key, label };
 }
 
 // --- Coaches ---
@@ -365,7 +338,7 @@ export interface CreateAdminEnrollmentRequest {
 		relation: string;
 		whatsAppConsent: boolean;
 	};
-	selections: { sport: string; levelGroup: string }[];
+	selections: { sport: string; level: string }[];
 	hasSibling: boolean;
 	isCoachChild: boolean;
 	observations?: string;
@@ -443,7 +416,7 @@ export interface AthleteEnrollmentSelection {
 	enrollmentId: string;
 	activityId: string | null;
 	sport: string;
-	levelGroup: string;
+	level: string;
 	status: string;
 }
 
@@ -617,7 +590,7 @@ export interface ParentAthlete {
 export interface ParentAthleteEnrollmentFee {
 	enrollmentId: string;
 	sport: string;
-	levelGroup: string;
+	level: string;
 	basePrice: number;
 	discounts: DiscountLine[];
 	monthlyFee: number;
@@ -685,7 +658,7 @@ export interface AthletePaymentOverview {
 export interface EnrollmentPayment {
 	enrollmentId: string;
 	sport: string;
-	levelGroup: string;
+	level: string;
 	activityId: string | null;
 	feeBreakdown: FeeBreakdown;
 	payments: MonthlyPayment[];

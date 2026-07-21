@@ -61,8 +61,8 @@ export function EnrollmentPage() {
 		setPhone: setAthletePhone,
 	} = useAthleteForm();
 
-	// Selected activities (sport + levelGroup pairs)
-	const [selections, setSelections] = useState<{ sport: string; levelGroup: string }[]>([]);
+	// Selected activities (sport + level pairs)
+	const [selections, setSelections] = useState<{ sport: string; level: string }[]>([]);
 
 	const athleteShortName = (() => {
 		const parts = athleteName.trim().split(/\s+/);

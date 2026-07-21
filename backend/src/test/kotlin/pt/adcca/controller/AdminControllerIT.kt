@@ -15,7 +15,6 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Level
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
@@ -25,7 +24,6 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
@@ -41,9 +39,6 @@ class AdminControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var activityRepository: ActivityRepository
-
-    @Autowired
-    private lateinit var levelRepository: LevelRepository
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
@@ -70,15 +65,9 @@ class AdminControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return activities list for admin`() {
         // Given
-        val level = levelRepository.save(Level(
-            sport = "VOLEIBOL",
-            name = "IT Admin Minis",
-            groupKey = "MINIS",
-            displayOrder = 1,
-        ))
         val activity = activityRepository.save(Activity(
             sport = "VOLEIBOL",
-            level = level,
+            level = "IT Admin Minis",
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = Location.PAVILHAO,
@@ -106,15 +95,9 @@ class AdminControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return single activity by ID`() {
         // Given
-        val level = levelRepository.save(Level(
-            sport = "XADREZ",
-            name = "IT Admin Xadrez",
-            groupKey = "XADREZ",
-            displayOrder = 1,
-        ))
         val activity = activityRepository.save(Activity(
             sport = "XADREZ",
-            level = level,
+            level = "IT Admin Xadrez",
             season = "2026/2027",
             price = BigDecimal("25.00"),
             location = Location.SALA_XADREZ,
@@ -159,7 +142,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "levelGroup" to "PETIZES"),
+                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
             ),
             "hasSibling" to false,
             "isCoachChild" to false,
@@ -178,7 +161,7 @@ class AdminControllerIT : IntegrationTestBase() {
             jsonPath("$.season") { value("2026/2027") }
             jsonPath("$.selections.length()") { value(1) }
             jsonPath("$.selections[0].sport") { value("FUTSAL") }
-            jsonPath("$.selections[0].levelGroup") { value("PETIZES") }
+            jsonPath("$.selections[0].level") { value("PETIZES") }
         }
     }
 
@@ -201,8 +184,8 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to true,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "levelGroup" to "PETIZES"),
-                mapOf("sport" to "XADREZ", "levelGroup" to "INICIACAO"),
+                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
+                mapOf("sport" to "XADREZ", "level" to "INICIACAO"),
             ),
             "hasSibling" to true,
             "isCoachChild" to false,
@@ -238,7 +221,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to listOf(
-                mapOf("sport" to "INVALID_SPORT", "levelGroup" to "TEST"),
+                mapOf("sport" to "INVALID_SPORT", "level" to "TEST"),
             ),
             "hasSibling" to false,
             "isCoachChild" to false,
@@ -329,7 +312,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to true,
             ),
             "selections" to listOf(
-                mapOf("sport" to "VOLEIBOL", "levelGroup" to "MINIS"),
+                mapOf("sport" to "VOLEIBOL", "level" to "MINIS"),
             ),
             "hasSibling" to true,
             "isCoachChild" to true,
@@ -367,7 +350,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "levelGroup" to "PETIZES"),
+                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
             ),
             "hasSibling" to false,
             "isCoachChild" to false,
@@ -556,7 +539,7 @@ class AdminControllerIT : IntegrationTestBase() {
             submission = submission,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "INFANTIS",
+            level = "INFANTIS",
         )
         submission.enrollments.add(enrollment)
         enrollmentSubmissionRepository.save(submission)
@@ -570,7 +553,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 jsonPath("$.enrollmentHistory[0].hasSibling") { value(true) }
                 jsonPath("$.enrollmentHistory[0].selections.length()") { value(1) }
                 jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("FUTSAL") }
-                jsonPath("$.enrollmentHistory[0].selections[0].levelGroup") { value("INFANTIS") }
+                jsonPath("$.enrollmentHistory[0].selections[0].level") { value("INFANTIS") }
                 jsonPath("$.enrollmentHistory[0].selections[0].status") { value("ACTIVE") }
                 jsonPath("$.enrollmentHistory[0].selections[0].activityId") { doesNotExist() }
             }
@@ -1053,7 +1036,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "levelGroup" to "PETIZES"),
+                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
             ),
             "hasSibling" to false,
             "isCoachChild" to false,

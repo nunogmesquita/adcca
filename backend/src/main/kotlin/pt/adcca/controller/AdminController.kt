@@ -20,14 +20,12 @@ import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.CreateCoachRequest
-import pt.adcca.controller.dto.CreateLevelRequest
 import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.CreateSeasonRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.InviteAdminRequest
-import pt.adcca.controller.dto.LevelResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.SeasonResponse
@@ -39,7 +37,9 @@ import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.controller.dto.UpdateSettingsRequest
 import pt.adcca.model.Activity
+import pt.adcca.model.Coach
 import pt.adcca.model.ScheduleSlot
+import pt.adcca.model.SportEntity
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.SchoolYear
@@ -47,7 +47,6 @@ import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.service.ActivityService
 import pt.adcca.service.AthleteService
@@ -70,7 +69,6 @@ class AdminController(
     private val parentService: ParentService,
     private val paymentService: PaymentService,
     private val seasonService: SeasonService,
-    private val levelRepository: LevelRepository,
     private val coachRepository: CoachRepository,
     private val sportRepository: SportRepository,
     private val settingsRepository: AssociationSettingsRepository,
@@ -182,7 +180,7 @@ class AdminController(
         val activity = activityService.createActivity(
             season = request.season,
             sport = request.sport,
-            levelId = UUID.fromString(request.levelId),
+            level = request.level,
             schedule = request.schedule.map {
                 ScheduleSlot(
                     weekday = Weekday.valueOf(it.weekday),
@@ -211,7 +209,7 @@ class AdminController(
     ): ActivityResponse {
         val activity = activityService.updateActivity(
             id = id,
-            levelId = UUID.fromString(request.levelId),
+            level = request.level,
             schedule = request.schedule.map {
                 ScheduleSlot(
                     weekday = Weekday.valueOf(it.weekday),
@@ -287,58 +285,15 @@ class AdminController(
     // --- Sports ---
 
     @GetMapping("/sports")
-    fun listSports(): List<Map<String, String>> {
+    fun listSports(): List<SportEntity?> {
         return sportRepository.findAll()
-            .sortedBy { it.displayOrder }
-            .map { mapOf("key" to it.key, "label" to it.label) }
     }
 
     @PostMapping("/sports")
     @ResponseStatus(HttpStatus.CREATED)
-    fun createSport(@RequestBody body: Map<String, String>): Map<String, String> {
-        val key = body["key"]?.trim()?.uppercase()
-            ?: throw pt.adcca.error.BadRequestException("key é obrigatório")
-        val label = body["label"]?.trim()
-            ?: throw pt.adcca.error.BadRequestException("label é obrigatório")
-        val maxOrder = sportRepository.findAll().maxOfOrNull { it.displayOrder } ?: 0
-        val sport = sportRepository.save(
-            pt.adcca.model.SportEntity(key = key, label = label, displayOrder = maxOrder + 1),
-        )
-        return mapOf("key" to sport.key, "label" to sport.label)
-    }
-
-    // --- Levels ---
-
-    @GetMapping("/levels")
-    fun listLevels(): List<LevelResponse> {
-        return levelRepository.findAll().map {
-            LevelResponse(
-                id = it.id.toString(),
-                sport = it.sport,
-                name = it.name,
-                groupKey = it.groupKey,
-                displayOrder = it.displayOrder,
-            )
-        }
-    }
-
-    @PostMapping("/levels")
-    @ResponseStatus(HttpStatus.CREATED)
-    fun createLevel(@Valid @RequestBody request: CreateLevelRequest): LevelResponse {
-        val level = levelRepository.save(
-            pt.adcca.model.Level(
-                sport = request.sport.trim().uppercase(),
-                name = request.name.trim(),
-                groupKey = request.groupKey.trim().uppercase(),
-                displayOrder = request.displayOrder,
-            ),
-        )
-        return LevelResponse(
-            id = level.id.toString(),
-            sport = level.sport,
-            name = level.name,
-            groupKey = level.groupKey,
-            displayOrder = level.displayOrder,
+    fun createSport(@RequestBody body: String) {
+        sportRepository.save(
+            SportEntity(sport = body),
         )
     }
 
@@ -356,7 +311,7 @@ class AdminController(
     @ResponseStatus(HttpStatus.CREATED)
     fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse {
         val coach = coachRepository.save(
-            pt.adcca.model.Coach(
+            Coach(
                 name = request.name.trim(),
                 birthDate = request.birthDate,
                 specialities = request.specialities ?: emptyList(),
@@ -564,8 +519,7 @@ private fun pt.adcca.model.AssociationSettings.toResponse() = SettingsResponse(
 private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0) = ActivityResponse(
     id = id.toString(),
     sport = sport,
-    level = level.name,
-    levelGroupKey = level.groupKey,
+    level = level,
     season = season,
     schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map {
         ScheduleSlotResponse(

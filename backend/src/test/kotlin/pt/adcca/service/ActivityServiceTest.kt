@@ -19,7 +19,6 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Level
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
@@ -30,7 +29,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
@@ -60,9 +58,6 @@ class ActivityServiceTest {
     private lateinit var enrollmentRepository: EnrollmentRepository
 
     @Mock
-    private lateinit var levelRepository: LevelRepository
-
-    @Mock
     private lateinit var seasonRepository: SeasonRepository
 
     @Mock
@@ -84,7 +79,7 @@ class ActivityServiceTest {
     private lateinit var parentService: ParentService
 
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
-        val level = Level(sport = sport, name = levelName, groupKey = levelName.uppercase(), displayOrder = 1)
+        val level = levelName
         val activity = Activity(
             sport = sport,
             level = level,
@@ -141,11 +136,8 @@ class ActivityServiceTest {
     @Test
     fun `Should create activity with insurance and annual enrollment fees`() {
         // Given
-        val levelId = UUID.randomUUID()
-        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "PETIZES", displayOrder = 1)
-        level.id = levelId
+        val level = "PETIZES"
 
-        whenever(levelRepository.findById(levelId)).thenReturn(Optional.of(level))
         whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
             (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
         }
@@ -154,7 +146,7 @@ class ActivityServiceTest {
         val result = activityService.createActivity(
             season = "2026/2027",
             sport = "FUTSAL",
-            levelId = levelId,
+            level = level,
             schedule = emptyList(),
             coachId = null,
             price = BigDecimal("30.00"),
@@ -176,11 +168,8 @@ class ActivityServiceTest {
     @Test
     fun `Should create activity without insurance and annual enrollment fees`() {
         // Given
-        val levelId = UUID.randomUUID()
-        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "PETIZES", displayOrder = 1)
-        level.id = levelId
+        val level = "PETIZES"
 
-        whenever(levelRepository.findById(levelId)).thenReturn(Optional.of(level))
         whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
             (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
         }
@@ -189,7 +178,7 @@ class ActivityServiceTest {
         val result = activityService.createActivity(
             season = "2026/2027",
             sport = "FUTSAL",
-            levelId = levelId,
+            level = level,
             schedule = emptyList(),
             coachId = null,
             price = BigDecimal("30.00"),
@@ -212,8 +201,7 @@ class ActivityServiceTest {
     fun `Should update activity with insurance and annual enrollment fees`() {
         // Given
         val id = UUID.randomUUID()
-        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "PETIZES", displayOrder = 1)
-        level.id = UUID.randomUUID()
+        val level = "PETIZES"
         val activity = Activity(
             sport = "FUTSAL",
             level = level,
@@ -224,13 +212,12 @@ class ActivityServiceTest {
         activity.id = id
 
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
-        whenever(levelRepository.findById(level.id!!)).thenReturn(Optional.of(level))
         whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
 
         // When
         val result = activityService.updateActivity(
             id = id,
-            levelId = level.id!!,
+            level = level,
             schedule = emptyList(),
             coachId = null,
             price = BigDecimal("30.00"),
@@ -281,7 +268,7 @@ class ActivityServiceTest {
 
     private fun createAdminEnrollmentRequest(
         selections: List<AdminEnrollmentSelectionRequest> = listOf(
-            AdminEnrollmentSelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES"),
+            AdminEnrollmentSelectionRequest(sport = "FUTSAL", level = "PETIZES"),
         ),
     ) = CreateAdminEnrollmentRequest(
         athlete = validAdminAthleteRequest,
@@ -339,7 +326,7 @@ class ActivityServiceTest {
             submission = submission,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "PETIZES",
+            level = "PETIZES",
         )
         enrollment.id = UUID.randomUUID()
         enrollment.createdAt = Instant.now()
@@ -383,8 +370,8 @@ class ActivityServiceTest {
         // Given
         val request = createAdminEnrollmentRequest(
             selections = listOf(
-                AdminEnrollmentSelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES"),
-                AdminEnrollmentSelectionRequest(sport = "XADREZ", levelGroup = "INICIACAO"),
+                AdminEnrollmentSelectionRequest(sport = "FUTSAL", level = "PETIZES"),
+                AdminEnrollmentSelectionRequest(sport = "XADREZ", level = "INICIACAO"),
             ),
         )
         val parent = createParent()
@@ -395,7 +382,7 @@ class ActivityServiceTest {
             submission = submission,
             athlete = athlete,
             sport = "XADREZ",
-            levelGroup = "INICIACAO",
+            level = "INICIACAO",
         )
         secondEnrollment.id = UUID.randomUUID()
         secondEnrollment.createdAt = Instant.now()
@@ -446,7 +433,7 @@ class ActivityServiceTest {
         // Given
         val request = createAdminEnrollmentRequest(
             selections = listOf(
-                AdminEnrollmentSelectionRequest(sport = "INVALID_SPORT", levelGroup = "PETIZES"),
+                AdminEnrollmentSelectionRequest(sport = "INVALID_SPORT", level = "PETIZES"),
             ),
         )
         val parent = createParent()
@@ -477,7 +464,7 @@ class ActivityServiceTest {
             athlete = validAdminAthleteRequest.copy(name = "Tomás Updated"),
             parent = validAdminParentRequest.copy(name = "Ana Updated"),
             selections = listOf(
-                AdminEnrollmentSelectionRequest(sport = "VOLEIBOL", levelGroup = "MINIS"),
+                AdminEnrollmentSelectionRequest(sport = "VOLEIBOL", level = "MINIS"),
             ),
             hasSibling = true,
             isCoachChild = false,
@@ -509,7 +496,7 @@ class ActivityServiceTest {
             athlete = validAdminAthleteRequest,
             parent = validAdminParentRequest,
             selections = listOf(
-                AdminEnrollmentSelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES"),
+                AdminEnrollmentSelectionRequest(sport = "FUTSAL", level = "PETIZES"),
             ),
             hasSibling = false,
             isCoachChild = false,

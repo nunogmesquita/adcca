@@ -141,7 +141,7 @@ data class ActivitySelectionRequest(
     val sport: String,
 
     @field:NotBlank(message = "Escalão é obrigatório")
-    val levelGroup: String,
+    val level: String,
 )
 
 data class EnrollmentSubmissionResponse(

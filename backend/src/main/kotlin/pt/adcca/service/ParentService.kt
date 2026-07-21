@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CreateParentRequest
+import pt.adcca.controller.dto.ParentAthleteEnrollmentFeeResponse
 import pt.adcca.controller.dto.ParentAthleteResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
@@ -218,10 +219,10 @@ class ParentService(
                 isCoachChild = isCoachChild,
                 activeEnrollmentCount = activeEnrollmentCount,
             )
-            pt.adcca.controller.dto.ParentAthleteEnrollmentFeeResponse(
+            ParentAthleteEnrollmentFeeResponse(
                 enrollmentId = enrollment.id.toString(),
                 sport = enrollment.sport,
-                levelGroup = enrollment.levelGroup,
+                level = enrollment.level,
                 basePrice = breakdown.basePrice.toDouble(),
                 discounts = breakdown.discounts,
                 monthlyFee = breakdown.totalMonthlyFee.toDouble(),

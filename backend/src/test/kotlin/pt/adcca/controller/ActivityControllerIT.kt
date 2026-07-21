@@ -7,11 +7,9 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
-import pt.adcca.model.Level
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Location
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
 
@@ -33,21 +31,11 @@ class ActivityControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var activityRepository: ActivityRepository
 
-    @Autowired
-    private lateinit var levelRepository: LevelRepository
-
     @Test
     fun `Should return activities for default season`() {
-        // Given
-        val level = levelRepository.save(Level(
-            sport = "FUTSAL",
-            name = "IT Petizes",
-            groupKey = "PETIZES",
-            displayOrder = 1,
-        ))
         val activity = activityRepository.save(Activity(
             sport = "FUTSAL",
-            level = level,
+            level = "IT Petizes",
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = Location.PAVILHAO,
@@ -77,15 +65,9 @@ class ActivityControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return activity details with schedule`() {
         // Given
-        val level = levelRepository.save(Level(
-            sport = "XADREZ",
-            name = "IT Competição",
-            groupKey = "COMPETICAO",
-            displayOrder = 2,
-        ))
         val activity = activityRepository.save(Activity(
             sport = "XADREZ",
-            level = level,
+            level = "IT Competição",
             season = "2026/2027",
             price = BigDecimal("25.00"),
             location = Location.SALA_ADCCA,

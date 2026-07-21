@@ -4,13 +4,10 @@ import {
 	type Coach,
 	createActivity,
 	createCoach,
-	createLevel,
 	createSport,
 	deleteActivity,
 	fetchCoaches,
-	fetchLevels,
 	fetchSports,
-	type Level,
 	type Sport,
 	updateActivity,
 } from "@/api/admin.ts";
@@ -55,10 +52,9 @@ export function ActivityForm({
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
 	const [sports, setSports] = useState<Sport[]>([]);
-	const [levels, setLevels] = useState<Level[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [sport, setSport] = useState(activity?.sport || "");
-	const [levelId, setLevelId] = useState("");
+	const [level, setlevel] = useState(activity?.level || "");
 	const [schedule, setSchedule] = useState<ScheduleEntry[]>(
 		activity?.schedule.map((s) => ({
 			weekday: s.weekday,
@@ -88,39 +84,15 @@ export function ActivityForm({
 	// Create inline states
 	const [showCreateSport, setShowCreateSport] = useState(false);
 	const [newSportLabel, setNewSportLabel] = useState("");
-	const [showCreateLevel, setShowCreateLevel] = useState(false);
-	const [newLevelName, setNewLevelName] = useState("");
 	const [showCreateCoach, setShowCreateCoach] = useState(false);
 	const [newCoachName, setNewCoachName] = useState("");
 
 	useEffect(() => {
 		fetchSports()
-			.then(setSports)
-			.catch(() => {
-				// Fallback to hardcoded list if endpoint not available
-				setSports([
-					{ key: "FUTSAL", label: "Futsal" },
-					{ key: "VOLEIBOL", label: "Voleibol" },
-					{ key: "XADREZ", label: "Xadrez" },
-					{ key: "DANCA_CRIATIVA", label: "Dança Criativa" },
-					{ key: "GINASTICA", label: "Ginástica" },
-					{ key: "ADAPT_MEIO_AQUATICO", label: "Adapt. Meio Aquático" },
-					{ key: "PATINAGEM", label: "Patinagem" },
-					{ key: "TENIS", label: "Ténis" },
-					{ key: "KARATE", label: "Karaté" },
-				]);
-			});
-		fetchLevels().then((data) => {
-			setLevels(data);
-			if (activity) {
-				const match = data.find((l) => l.sport === activity.sport && l.name === activity.level);
-				if (match) setLevelId(match.id);
-			}
-		});
+			.then((data) => setSports(data.map((s) => ({ key: s.key, label: sportLabel(s.key) }))))
+			.catch(() => {});
 		fetchCoaches().then(setCoaches);
-	}, [activity]);
-
-	const filteredLevels = levels.filter((l) => l.sport === sport);
+	}, []);
 
 	function toggleSchoolYear(key: string) {
 		const next = new Set(selectedSchoolYears);
@@ -206,23 +178,9 @@ export function ActivityForm({
 		const created = await createSport(key, newSportLabel);
 		setSports([...sports, created]);
 		setSport(created.key);
-		setLevelId("");
+		setlevel("");
 		setShowCreateSport(false);
 		setNewSportLabel("");
-	}
-
-	async function handleCreateLevel() {
-		if (!newLevelName || !sport) return;
-		const level = await createLevel({
-			sport,
-			name: newLevelName,
-			groupKey: newLevelName.toUpperCase().replace(/\s+/g, "_"),
-			displayOrder: filteredLevels.length + 1,
-		});
-		setLevels([...levels, level]);
-		setLevelId(level.id);
-		setShowCreateLevel(false);
-		setNewLevelName("");
 	}
 
 	async function handleCreateCoach() {
@@ -247,7 +205,7 @@ export function ActivityForm({
 		try {
 			if (isEdit) {
 				await updateActivity(activity.id, {
-					levelId,
+					level,
 					schedule,
 					coachId: coachId || undefined,
 					price: Number.parseFloat(price),
@@ -266,7 +224,7 @@ export function ActivityForm({
 				await createActivity({
 					season,
 					sport,
-					levelId,
+					level,
 					schedule,
 					coachId: coachId || undefined,
 					price: Number.parseFloat(price),
@@ -456,7 +414,7 @@ export function ActivityForm({
 								value={sport}
 								onChange={(e) => {
 									setSport(e.target.value);
-									setLevelId("");
+									setlevel("");
 								}}
 								disabled={isEdit}
 								className={isEdit ? disabledFieldClass : editableFieldClass}
@@ -512,57 +470,15 @@ export function ActivityForm({
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="level">
 							Escalão *
 						</label>
-						<div className="flex gap-2">
-							<select
-								id="level"
-								value={levelId}
-								onChange={(e) => setLevelId(e.target.value)}
-								className={editableFieldClass}
-								required
-							>
-								<option value="">Selecionar...</option>
-								{filteredLevels.map((l) => (
-									<option key={l.id} value={l.id}>
-										{l.name}
-									</option>
-								))}
-							</select>
-							<button
-								type="button"
-								onClick={() => setShowCreateLevel(true)}
-								className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
-								title="Criar escalão"
-							>
-								+
-							</button>
-						</div>
-						{showCreateLevel && (
-							<div className="mt-2 rounded border border-border bg-bg-light p-2 space-y-2">
-								<input
-									type="text"
-									value={newLevelName}
-									onChange={(e) => setNewLevelName(e.target.value)}
-									placeholder="Nome (ex: Infantis D)"
-									className="form-input text-xs"
-								/>
-								<div className="flex gap-2">
-									<button
-										type="button"
-										onClick={handleCreateLevel}
-										className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
-									>
-										Criar
-									</button>
-									<button
-										type="button"
-										onClick={() => setShowCreateLevel(false)}
-										className="text-xs text-text-light cursor-pointer"
-									>
-										Cancelar
-									</button>
-								</div>
-							</div>
-						)}
+						<input
+							id="level"
+							type="text"
+							value={level}
+							onChange={(e) => setlevel(e.target.value)}
+							placeholder="Ex: Benjamins"
+							className={editableFieldClass}
+							required
+						/>
 					</div>
 				</div>
 

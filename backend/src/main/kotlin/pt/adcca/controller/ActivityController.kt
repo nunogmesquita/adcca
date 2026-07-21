@@ -19,8 +19,8 @@ class ActivityController(
 ) {
 
     /**
-     * Returns activities grouped by sport + levelGroup for the enrollment form.
-     * Activities with the same sport + levelGroup are condensed into one entry
+     * Returns activities grouped by sport + level for the enrollment form.
+     * Activities with the same sport + level are condensed into one entry
      * with multiple schedule options.
      */
     @GetMapping
@@ -53,13 +53,12 @@ class ActivityController(
 
 private fun groupActivities(activities: List<Activity>): List<ActivityGroupResponse> {
     return activities
-        .groupBy { "${it.sport}::${it.level.groupKey}" }
+        .groupBy { "${it.sport}::${it.level}" }
         .map { (_, group) ->
             val first = group.first()
             ActivityGroupResponse(
                 sport = first.sport,
-                levelGroup = first.level.groupKey,
-                levelDisplayName = deriveLevelDisplayName(group),
+                level = first.level,
                 program = first.program.name,
                 price = first.price.toDouble(),
                 location = first.location.name,
@@ -85,30 +84,12 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
         }
 }
 
-/**
- * Derives a clean display name for the level group.
- * If all activities share the same level name prefix (e.g. "Infantis A/B/C"),
- * returns the common part ("Infantis"). Otherwise, returns the first level name.
- */
-private fun deriveLevelDisplayName(group: List<Activity>): String {
-    val names = group.map { it.level.name }.distinct()
-    if (names.size == 1) return names.first()
-
-    // Find common prefix (e.g. "Infantis " from "Infantis A", "Infantis B", "Infantis C")
-    val commonPrefix = names.reduce { acc, s ->
-        acc.commonPrefixWith(s)
-    }.trimEnd()
-
-    return commonPrefix.ifEmpty { names.first() }
-}
-
 // --- Full activity response (for admin/schedules) ---
 
 data class ActivityResponse(
     val id: String,
     val sport: String,
     val level: String,
-    val levelGroupKey: String,
     val season: String,
     val schedule: List<ScheduleSlotResponse>,
     val coach: String?,
@@ -133,8 +114,7 @@ data class ScheduleSlotResponse(
 private fun Activity.toResponse() = ActivityResponse(
     id = id.toString(),
     sport = sport,
-    level = level.name,
-    levelGroupKey = level.groupKey,
+    level = level,
     season = season,
     schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map { it.toResponse() },
     coach = coach?.name,

@@ -9,8 +9,8 @@ interface StepActivitiesProps {
 	loading: boolean;
 	birthYear: number | null;
 	schoolYear: string;
-	selections: { sport: string; levelGroup: string }[];
-	setSelections: (v: { sport: string; levelGroup: string }[]) => void;
+	selections: { sport: string; level: string }[];
+	setSelections: (v: { sport: string; level: string }[]) => void;
 	athleteName: string;
 	athleteGender: string;
 	onBack: () => void;
@@ -38,17 +38,13 @@ export function StepActivities({
 	}, [activities, birthYear, schoolYear]);
 
 	function isSelected(activity: ActivityGroupResponse): boolean {
-		return selections.some(
-			(s) => s.sport === activity.sport && s.levelGroup === activity.levelGroup,
-		);
+		return selections.some((s) => s.sport === activity.sport && s.level === activity.level);
 	}
 
 	function toggleActivity(activity: ActivityGroupResponse) {
-		const key = { sport: activity.sport, levelGroup: activity.levelGroup };
+		const key = { sport: activity.sport, level: activity.level };
 		if (isSelected(activity)) {
-			setSelections(
-				selections.filter((s) => !(s.sport === key.sport && s.levelGroup === key.levelGroup)),
-			);
+			setSelections(selections.filter((s) => !(s.sport === key.sport && s.level === key.level)));
 		} else {
 			setSelections([...selections, key]);
 		}
@@ -74,7 +70,7 @@ export function StepActivities({
 					const selected = isSelected(activity);
 					return (
 						<button
-							key={`${activity.sport}-${activity.levelGroup}`}
+							key={`${activity.sport}-${activity.level}`}
 							type="button"
 							onClick={() => toggleActivity(activity)}
 							className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${selected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
@@ -92,7 +88,7 @@ export function StepActivities({
 									<div className="mt-2 space-y-1">
 										{activity.scheduleOptions.map((option) => (
 											<div
-												key={`${activity.sport}-${activity.levelGroup}-${option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",")}`}
+												key={`${activity.sport}-${activity.level}-${option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",")}`}
 												className="text-xs text-text-light"
 											>
 												{option.slots

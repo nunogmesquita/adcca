@@ -49,7 +49,7 @@ data class ParentAthleteResponse(
 data class ParentAthleteEnrollmentFeeResponse(
     val enrollmentId: String,
     val sport: String,
-    val levelGroup: String,
+    val level: String,
     val basePrice: Double,
     val discounts: List<DiscountLineResponse>,
     val monthlyFee: Double,

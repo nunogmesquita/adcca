@@ -10,7 +10,7 @@ afterEach(() => {
 
 const mockActivity: ActivityGroupResponse = {
 	sport: "FUTSAL",
-	levelGroup: "PETIZES",
+	level: "PETIZES",
 	levelDisplayName: "Petizes",
 	program: "REGULAR",
 	price: 30,

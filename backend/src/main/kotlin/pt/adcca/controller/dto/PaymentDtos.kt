@@ -18,7 +18,7 @@ data class FeeOverrideInfo(
 data class EnrollmentPaymentResponse(
     val enrollmentId: String,
     val sport: String,
-    val levelGroup: String,
+    val level: String,
     val activityId: String?,
     val feeBreakdown: FeeBreakdownResponse,
     val payments: List<MonthlyPaymentResponse>,

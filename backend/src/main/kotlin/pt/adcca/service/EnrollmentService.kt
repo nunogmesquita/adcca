@@ -36,7 +36,7 @@ class EnrollmentService(
 
         // Validate selections
         val selections = request.selections.map { sel ->
-            sel.sport to sel.levelGroup
+            sel.sport to sel.level
         }
 
         // Find or create parent
@@ -74,18 +74,18 @@ class EnrollmentService(
             observations = request.observations?.trim()?.ifBlank { null },
         )
 
-        // Create individual enrollments (one per sport+levelGroup selection)
-        val enrollments = selections.map { (sport, levelGroup) ->
-            val matchingActivity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
+        // Create individual enrollments (one per sport+level selection)
+        val enrollments = selections.map { (sport, level) ->
+            val matchingActivity = activityRepository.findBySeasonAndSportAndLevel(
                 season = activeSeason.name,
                 sport = sport,
-                levelGroupKey = levelGroup,
+                level = level,
             ).firstOrNull()
             Enrollment(
                 submission = submission,
                 athlete = athlete,
                 sport = sport,
-                levelGroup = levelGroup,
+                level = level,
                 activity = matchingActivity,
             )
         }

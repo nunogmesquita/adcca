@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	type CreateAdminEnrollmentRequest,
 	createAdminEnrollment,
 	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
-	fetchLevels,
-	type Level,
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
 import { CheckboxField, Field, Section, SelectField } from "@/components/form";
@@ -24,7 +22,7 @@ import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
 interface SelectionEntry {
 	id: string;
 	sport: string;
-	levelGroup: string;
+	level: string;
 }
 
 interface EnrollmentFormProps {
@@ -80,8 +78,8 @@ export function EnrollmentForm({
 		enrollment?.selections.map((s) => ({
 			id: crypto.randomUUID(),
 			sport: s.sport,
-			levelGroup: s.levelGroup,
-		})) ?? [{ id: crypto.randomUUID(), sport: "", levelGroup: "" }],
+			level: s.level,
+		})) ?? [{ id: crypto.randomUUID(), sport: "", level: "" }],
 	);
 
 	// Submission flags
@@ -89,14 +87,8 @@ export function EnrollmentForm({
 	const [isCoachChild, setIsCoachChild] = useState(enrollment?.isCoachChild ?? false);
 	const [observations, setObservations] = useState("");
 
-	// Levels for selecting level groups
-	const [levels, setLevels] = useState<Level[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		fetchLevels().then(setLevels);
-	}, []);
 
 	async function handleDelete() {
 		if (!enrollment) return;
@@ -133,8 +125,8 @@ export function EnrollmentForm({
 			enrollment?.selections.map((s) => ({
 				id: crypto.randomUUID(),
 				sport: s.sport,
-				levelGroup: s.levelGroup,
-			})) ?? [{ id: crypto.randomUUID(), sport: "", levelGroup: "" }],
+				level: s.level,
+			})) ?? [{ id: crypto.randomUUID(), sport: "", level: "" }],
 		);
 	}
 
@@ -145,7 +137,7 @@ export function EnrollmentForm({
 	}
 
 	function addSelection() {
-		setSelections([...selections, { id: crypto.randomUUID(), sport: "", levelGroup: "" }]);
+		setSelections([...selections, { id: crypto.randomUUID(), sport: "", level: "" }]);
 	}
 
 	function removeSelection(index: number) {
@@ -163,12 +155,6 @@ export function EnrollmentForm({
 			}
 			return updated;
 		});
-	}
-
-	function getLevelGroupsForSport(sport: string): string[] {
-		const sportLevels = levels.filter((l) => l.sport === sport);
-		const groups = new Set(sportLevels.map((l) => l.groupKey));
-		return [...groups];
 	}
 
 	async function handleSubmit(e: React.FormEvent) {
@@ -204,7 +190,7 @@ export function EnrollmentForm({
 				relation,
 				whatsAppConsent,
 			},
-			selections: selections.filter((s) => s.sport && s.levelGroup),
+			selections: selections.filter((s) => s.sport && s.level),
 			hasSibling,
 			isCoachChild,
 			observations: observations || undefined,
@@ -515,7 +501,7 @@ export function EnrollmentForm({
 									key={sel.id}
 									className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
 								>
-									{SPORTS.find((s) => s.key === sel.sport)?.label ?? sel.sport} — {sel.levelGroup}
+									{SPORTS.find((s) => s.key === sel.sport)?.label ?? sel.sport} — {sel.level}
 								</span>
 							))}
 						</div>
@@ -535,7 +521,7 @@ export function EnrollmentForm({
 											value={sel.sport}
 											onChange={(e) => {
 												updateSelection(index, "sport", e.target.value);
-												updateSelection(index, "levelGroup", "");
+												updateSelection(index, "level", "");
 											}}
 											className="form-input"
 											required
@@ -551,24 +537,19 @@ export function EnrollmentForm({
 									<div className="flex-1">
 										<label
 											className="mb-1 block text-sm font-medium text-gray-800"
-											htmlFor={`levelGroup-${index}`}
+											htmlFor={`level-${index}`}
 										>
 											Escalão *
 										</label>
-										<select
-											id={`levelGroup-${index}`}
-											value={sel.levelGroup}
-											onChange={(e) => updateSelection(index, "levelGroup", e.target.value)}
+										<input
+											id={`level-${index}`}
+											type="text"
+											value={sel.level}
+											onChange={(e) => updateSelection(index, "level", e.target.value)}
+											placeholder="Ex: Benjamins"
 											className="form-input"
 											required
-										>
-											<option value="">Selecionar...</option>
-											{getLevelGroupsForSport(sel.sport).map((g) => (
-												<option key={g} value={g}>
-													{g}
-												</option>
-											))}
-										</select>
+										/>
 									</div>
 									{selections.length > 1 && (
 										<button

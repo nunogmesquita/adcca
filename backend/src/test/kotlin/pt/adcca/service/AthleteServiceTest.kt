@@ -17,7 +17,6 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Level
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
@@ -150,7 +149,7 @@ class AthleteServiceTest {
         submission: EnrollmentSubmission,
         athlete: Athlete,
         sport: String = "FUTSAL",
-        levelGroup: String = "BENJAMINS",
+        level: String = "BENJAMINS",
         activity: Activity? = null,
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
@@ -158,7 +157,7 @@ class AthleteServiceTest {
             submission = submission,
             athlete = athlete,
             sport = sport,
-            levelGroup = levelGroup,
+            level = level,
             activity = activity,
             status = status,
         )
@@ -169,7 +168,7 @@ class AthleteServiceTest {
     }
 
     private fun createActivity(sport: String = "XADREZ"): Activity {
-        val level = Level(sport = sport, name = "Benjamins", groupKey = "BENJAMINS", displayOrder = 3)
+        val level = "BENJAMINS"
         val activity = Activity(
             sport = sport,
             level = level,
@@ -201,13 +200,13 @@ class AthleteServiceTest {
             submission = submission1,
             athlete = athlete1,
             sport = "FUTSAL",
-            levelGroup = "BENJAMINS",
+            level = "BENJAMINS",
         )
         val enrollment2 = createEnrollment(
             submission = submission1,
             athlete = athlete1,
             sport = "XADREZ",
-            levelGroup = "INICIACAO",
+            level = "INICIACAO",
         )
         submission1.enrollments.addAll(listOf(enrollment1, enrollment2))
 
@@ -296,7 +295,7 @@ class AthleteServiceTest {
             submission = submission1,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "TRAQUINAS",
+            level = "TRAQUINAS",
         )
         submission1.enrollments.add(enrollment1)
 
@@ -305,7 +304,7 @@ class AthleteServiceTest {
             submission = submission2,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "BENJAMINS",
+            level = "BENJAMINS",
         )
         submission2.enrollments.add(enrollment2)
 
@@ -364,7 +363,7 @@ class AthleteServiceTest {
             submission = submission,
             athlete = athlete,
             sport = "XADREZ",
-            levelGroup = "COMPETICAO",
+            level = "COMPETICAO",
             activity = activity,
             status = EnrollmentStatus.ACTIVE,
         )
@@ -408,7 +407,7 @@ class AthleteServiceTest {
         assertEquals("2026/2027", entry.season)
         assertEquals(1, entry.selections.size)
         assertEquals("XADREZ", entry.selections[0].sport)
-        assertEquals("COMPETICAO", entry.selections[0].levelGroup)
+        assertEquals("COMPETICAO", entry.selections[0].level)
         assertEquals("ACTIVE", entry.selections[0].status)
         assertNotNull(entry.selections[0].activityId) // activity was assigned
 
@@ -677,7 +676,7 @@ class AthleteServiceTest {
             submission = submission1,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "TRAQUINAS",
+            level = "TRAQUINAS",
             status = EnrollmentStatus.COMPLETED,
         )
         submission1.enrollments.add(enrollment1)
@@ -687,7 +686,7 @@ class AthleteServiceTest {
             submission = submission2,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "BENJAMINS",
+            level = "BENJAMINS",
         )
         submission2.enrollments.add(enrollment2)
 

@@ -21,7 +21,7 @@ data class CreateActivityRequest(
     val sport: String,
 
     @field:NotBlank(message = "Escalão é obrigatório")
-    val levelId: String,
+    val level: String,
 
     @field:NotNull(message = "Horário é obrigatório")
     var schedule: List<ScheduleSlotRequest>,
@@ -54,7 +54,7 @@ data class CreateActivityRequest(
 
 data class UpdateActivityRequest(
     @field:NotBlank(message = "Escalão é obrigatório")
-    val levelId: String,
+    val level: String,
 
     @field:NotNull(message = "Horário é obrigatório")
     var schedule: List<ScheduleSlotRequest>,
@@ -99,33 +99,10 @@ data class CreateSeasonRequest(
     val activityIdsToCopy: List<String>? = null,
 )
 
-data class CreateLevelRequest(
-    @field:NotBlank(message = "Modalidade é obrigatória")
-    val sport: String,
-
-    @field:NotBlank(message = "Nome do escalão é obrigatório")
-    @field:Size(max = 100)
-    val name: String,
-
-    @field:NotBlank(message = "Chave de grupo é obrigatória")
-    @field:Size(max = 50)
-    val groupKey: String,
-
-    val displayOrder: Int = 0,
-)
-
 data class SeasonResponse(
     val id: String,
     val name: String,
     val isActive: Boolean,
-)
-
-data class LevelResponse(
-    val id: String,
-    val sport: String,
-    val name: String,
-    val groupKey: String,
-    val displayOrder: Int,
 )
 
 data class DeleteActivityResponse(
@@ -169,7 +146,7 @@ data class AthleteAdminResponse(
 data class EnrollmentSelectionAdmin(
     val enrollmentId: String,
     val sport: String,
-    val levelGroup: String,
+    val level: String,
 )
 
 // --- Admin Enrollment CRUD DTOs ---
@@ -303,7 +280,7 @@ data class AdminEnrollmentSelectionRequest(
     val sport: String,
 
     @field:NotBlank(message = "Escalão é obrigatório")
-    val levelGroup: String,
+    val level: String,
 )
 
 data class DeleteEnrollmentResponse(

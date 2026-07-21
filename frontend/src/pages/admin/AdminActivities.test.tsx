@@ -26,7 +26,6 @@ vi.mock("../../api/admin", () => ({
 	]),
 	activateSeason: vi.fn(),
 	deleteActivity: vi.fn(),
-	fetchLevels: vi.fn().mockResolvedValue([]),
 	fetchCoaches: vi.fn().mockResolvedValue([]),
 }));
 

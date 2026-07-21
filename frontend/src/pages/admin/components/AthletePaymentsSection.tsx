@@ -141,7 +141,7 @@ export function AthletePaymentsSection({ athleteId }: AthletePaymentsSectionProp
 						setOverrideDialog({
 							type: "enrollment",
 							enrollmentId: enrollment.enrollmentId,
-							title: `Fixar mensalidade — ${enrollment.sport} (${enrollment.levelGroup})`,
+							title: `Fixar mensalidade — ${enrollment.sport} (${enrollment.level})`,
 							currentAmount: enrollment.feeBreakdown.isOverridden
 								? enrollment.feeBreakdown.totalMonthlyFee
 								: null,
@@ -189,7 +189,7 @@ function EnrollmentPaymentCard({
 			>
 				<div className="flex items-center gap-3">
 					<span className="text-sm font-medium text-gray-800">
-						{enrollment.sport} — {enrollment.levelGroup}
+						{enrollment.sport} — {enrollment.level}
 					</span>
 					{!enrollment.activityId && feeBreakdown.basePrice === 0 && (
 						<span className="rounded bg-yellow-100 px-2 py-0.5 text-xs text-yellow-700">

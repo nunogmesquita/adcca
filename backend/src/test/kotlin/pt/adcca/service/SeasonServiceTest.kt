@@ -10,7 +10,6 @@ import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
-import pt.adcca.model.Level
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Location
 import pt.adcca.repository.ActivityRepository
@@ -115,7 +114,7 @@ class SeasonServiceTest {
     fun `Should copy activities to new season`() {
         // Given
         val activityId = UUID.randomUUID()
-        val level = Level(sport = "FUTSAL", name = "Petizes", groupKey = "Petizes", displayOrder = 1)
+        val level = "Petizes"
         val activity = Activity(
             sport = "FUTSAL",
             level = level,

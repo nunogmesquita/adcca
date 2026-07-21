@@ -36,7 +36,7 @@ class Parent(
     @Column(nullable = false, length = 20)
     var relation: ParentRelation,
 
-    @Column(name = "whats_app_consent", nullable = false)
+    @Column(name = "whatsapp_consent", nullable = false)
     var whatsAppConsent: Boolean = false,
 
     @OneToMany(mappedBy = "parent", cascade = [CascadeType.ALL], orphanRemoval = true)

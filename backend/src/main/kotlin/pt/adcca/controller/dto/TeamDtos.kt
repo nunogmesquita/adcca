@@ -22,7 +22,6 @@ data class TeamResponse(
     val activityId: UUID,
     val sport: String,
     val level: String,
-    val levelGroupKey: String,
     val coach: TeamCoachResponse?,
     val athletes: List<TeamAthleteResponse>,
     /** Team-specific schedule, or activity schedule as fallback */
@@ -94,8 +93,7 @@ fun Team.toResponse(): TeamResponse {
         name = this.name,
         activityId = this.activity.id!!,
         sport = this.activity.sport,
-        level = this.activity.level.name,
-        levelGroupKey = this.activity.level.groupKey,
+        level = this.activity.level,
         coach = this.coach?.let { TeamCoachResponse(id = it.id!!, name = it.name) },
         athletes = this.teamAthletes.map { it.toResponse() },
         schedule = effectiveSchedule

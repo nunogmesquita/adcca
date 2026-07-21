@@ -11,7 +11,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query(
         """
         SELECT a FROM Activity a
-        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.coach
         WHERE a.season = :season
         """,
     )
@@ -20,7 +20,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query(
         """
         SELECT a FROM Activity a
-        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.coach
         WHERE a.id = :id
         """,
     )
@@ -29,7 +29,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query(
         """
         SELECT a FROM Activity a
-        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.coach
         WHERE a.season = :season AND a.sport = :sport
         """,
     )
@@ -38,7 +38,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query(
         """
         SELECT a FROM Activity a
-        JOIN FETCH a.level LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.coach
         WHERE a.season = :season AND a.program = :program
         """,
     )
@@ -47,9 +47,9 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     @Query(
         """
         SELECT a FROM Activity a
-        JOIN FETCH a.level LEFT JOIN FETCH a.coach
-        WHERE a.season = :season AND a.sport = :sport AND a.level.groupKey = :levelGroupKey
+        LEFT JOIN FETCH a.coach
+        WHERE a.season = :season AND a.sport = :sport AND a.level = :level
         """,
     )
-    fun findBySeasonAndSportAndLevelGroupKey(season: String, sport: String, levelGroupKey: String): List<Activity>
+    fun findBySeasonAndSportAndLevel(season: String, sport: String, level: String): List<Activity>
 }

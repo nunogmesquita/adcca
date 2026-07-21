@@ -28,7 +28,6 @@ vi.mock("../../api/admin", () => ({
 			id: "act-1",
 			sport: "FUTSAL",
 			level: "Benjamins",
-			levelGroupKey: "BENJAMINS",
 			season: "2026/2027",
 			schedule: [],
 			coach: "Ricardo Pinto",
@@ -94,7 +93,7 @@ vi.mock("../../api/admin", () => ({
 				{
 					enrollmentId: "e-1",
 					sport: "FUTSAL",
-					levelGroup: "BENJAMINS",
+					level: "BENJAMINS",
 				},
 			],
 			hasSibling: false,
@@ -112,7 +111,6 @@ vi.mock("../../api/teams", () => ({
 			activityId: "act-1",
 			sport: "FUTSAL",
 			level: "Benjamins",
-			levelGroupKey: "BENJAMINS",
 			coach: { id: "coach-1", name: "Ricardo Pinto" },
 			athletes: [
 				{

@@ -14,7 +14,6 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
-import pt.adcca.model.Level
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
@@ -26,7 +25,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
@@ -52,9 +50,6 @@ class TeamControllerIT : IntegrationTestBase() {
     private lateinit var activityRepository: ActivityRepository
 
     @Autowired
-    private lateinit var levelRepository: LevelRepository
-
-    @Autowired
     private lateinit var coachRepository: CoachRepository
 
     @Autowired
@@ -67,7 +62,6 @@ class TeamControllerIT : IntegrationTestBase() {
     private lateinit var seasonRepository: SeasonRepository
 
     private lateinit var season: Season
-    private lateinit var level: Level
     private lateinit var activity: Activity
     private lateinit var coach: Coach
 
@@ -87,19 +81,10 @@ class TeamControllerIT : IntegrationTestBase() {
             seasonRepository.findByName("2026/2027").get()
         }
 
-        level = levelRepository.save(
-            Level(
-                sport = "FUTSAL",
-                name = "IT-Teams-$testCounter",
-                groupKey = "IT_TEAMS",
-                displayOrder = 99,
-            ),
-        )
-
         activity = activityRepository.save(
             Activity(
                 sport = "FUTSAL",
-                level = level,
+                level = "PETIZES",
                 season = "2026/2027",
                 price = BigDecimal("27.00"),
                 location = Location.PAVILHAO,
@@ -146,7 +131,6 @@ class TeamControllerIT : IntegrationTestBase() {
             status { isCreated() }
             jsonPath("$.name") { value("Equipa A") }
             jsonPath("$.sport") { value("FUTSAL") }
-            jsonPath("$.levelGroupKey") { value("IT_TEAMS") }
             jsonPath("$.coach.name") { value(coach.name) }
             jsonPath("$.athletes") { isArray() }
         }

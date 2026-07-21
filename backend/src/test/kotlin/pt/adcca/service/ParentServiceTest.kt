@@ -173,7 +173,7 @@ class ParentServiceTest {
             submission = submission,
             athlete = athlete,
             sport = "FUTSAL",
-            levelGroup = "PETIZES",
+            level = "PETIZES",
         )
         enrollment.id = UUID.randomUUID()
         enrollment.createdAt = Instant.now()

@@ -14,7 +14,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
-import pt.adcca.model.Level
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
@@ -64,15 +63,9 @@ class TeamServiceTest {
 
     // --- Helper functions ---
 
-    private fun createLevel(sport: String = "FUTSAL", name: String = "Benjamins"): Level {
-        val level = Level(sport = sport, name = name, groupKey = name.uppercase(), displayOrder = 1)
-        level.id = UUID.randomUUID()
-        return level
-    }
-
     private fun createActivity(
         sport: String = "FUTSAL",
-        level: Level = createLevel(sport),
+        level: String = "Petizes",
         season: String = "2026/2027",
     ): Activity {
         val activity = Activity(
@@ -651,7 +644,7 @@ class TeamServiceTest {
     @Test
     fun `Should create default team when none exists`() {
         // Given
-        val level = createLevel(name = "Benjamins")
+        val level = "BENJAMINS"
         val activity = createActivity(level = level)
         whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
         whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(emptyList())
@@ -673,7 +666,7 @@ class TeamServiceTest {
     @Test
     fun `Should return existing default team without creating new one`() {
         // Given
-        val level = createLevel(name = "Benjamins")
+        val level = "BENJAMINS"
         val activity = createActivity(level = level)
         val existingTeam = createTeam(name = "Benjamins", activity = activity)
         whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
@@ -690,7 +683,7 @@ class TeamServiceTest {
     @Test
     fun `Should assign athlete to default team`() {
         // Given
-        val level = createLevel(name = "Traquinas")
+        val level = "TRAQUINAS"
         val activity = createActivity(level = level)
         val defaultTeam = createTeam(name = "Traquinas", activity = activity)
         val athlete = createAthlete("Beatriz Ferreira")
@@ -713,7 +706,7 @@ class TeamServiceTest {
     @Test
     fun `Should skip if athlete already in default team`() {
         // Given
-        val level = createLevel(name = "Traquinas")
+        val level = "TRAQUINAS"
         val activity = createActivity(level = level)
         val defaultTeam = createTeam(name = "Traquinas", activity = activity)
         val athlete = createAthlete()

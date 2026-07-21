@@ -4,7 +4,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 export interface ActivityGroupResponse {
 	sport: string;
-	levelGroup: string;
+	level: string;
 	levelDisplayName: string;
 	program: string;
 	price: number;
@@ -31,7 +31,6 @@ export interface ActivityResponse {
 	id: string;
 	sport: string;
 	level: string;
-	levelGroupKey: string;
 	season: string;
 	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coach: string | null;
@@ -56,7 +55,7 @@ export async function fetchAllActivities(): Promise<ActivityResponse[]> {
 
 export interface ActivitySelection {
 	sport: string;
-	levelGroup: string;
+	level: string;
 }
 
 export interface CreateEnrollmentRequest {

@@ -18,7 +18,7 @@ function makeActivity(
 		id: string;
 		sport: string;
 		level: string;
-		levelGroupKey: string;
+		level: string;
 		season: string;
 		schedule: { weekday: string; startTime: string; endTime: string }[];
 		coach: string | null;
@@ -35,7 +35,6 @@ function makeActivity(
 		id: "act-1",
 		sport: "FUTSAL",
 		level: "Petizes",
-		levelGroupKey: "PETIZES",
 		season: "2026/2027",
 		schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
 		coach: "Prof. João",

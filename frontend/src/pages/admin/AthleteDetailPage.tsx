@@ -735,7 +735,7 @@ export function AthleteDetailPage() {
 						<div className="space-y-4">
 							{activeSelections.map((sel) => {
 								const teams = (availableTeamsByActivity[sel.sport] ?? []).filter(
-									(t) => t.levelGroupKey === sel.levelGroup,
+									(t) => t.level === sel.level,
 								);
 								const currentMembership = athleteTeams.find((t) =>
 									teams.some((team) => team.id === t.team.id),
@@ -746,7 +746,7 @@ export function AthleteDetailPage() {
 									<div key={sel.enrollmentId} className="flex items-center gap-3">
 										<div className="min-w-0 flex-1">
 											<p className="text-xs font-medium text-text-light mb-1">
-												{sportLabel(sel.sport)} — {sel.levelGroup}
+												{sportLabel(sel.sport)} — {sel.level}
 											</p>
 											{teams.length === 0 ? (
 												<p className="text-sm text-text-light">
@@ -835,7 +835,7 @@ export function AthleteDetailPage() {
 														: "bg-gray-100 text-gray-600"
 											}`}
 										>
-											{sportLabel(sel.sport)} — {sel.levelGroup}
+											{sportLabel(sel.sport)} — {sel.level}
 										</span>
 									))}
 								</div>

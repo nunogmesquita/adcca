@@ -62,7 +62,7 @@ class PaymentService(
             EnrollmentPaymentResponse(
                 enrollmentId = enrollment.id.toString(),
                 sport = enrollment.sport,
-                levelGroup = enrollment.levelGroup,
+                level = enrollment.level,
                 activityId = enrollment.activity?.id?.toString(),
                 feeBreakdown = feeBreakdown,
                 payments = payments.map { it.toResponse() },
@@ -209,7 +209,7 @@ class PaymentService(
 
     /**
      * When an enrollment has no assigned activity, tries to find the matching activity
-     * by sport + levelGroup + active season. Since there's only one activity per
+     * by sport + level + active season. Since there's only one activity per
      * sport+level per season, this resolves the price for unassigned enrollments.
      */
     private fun resolveActivityForEnrollment(enrollment: Enrollment): pt.adcca.model.Activity? {
@@ -218,10 +218,10 @@ class PaymentService(
         } catch (_: Exception) {
             return null
         }
-        return activityRepository.findBySeasonAndSportAndLevelGroupKey(
+        return activityRepository.findBySeasonAndSportAndLevel(
             season = activeSeason,
             sport = enrollment.sport,
-            levelGroupKey = enrollment.levelGroup,
+            level = enrollment.level,
         ).firstOrNull()
     }
 

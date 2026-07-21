@@ -8,6 +8,7 @@ import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -23,7 +24,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.LevelRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
@@ -36,7 +36,6 @@ class ActivityService(
     private val activityRepository: ActivityRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val enrollmentRepository: EnrollmentRepository,
-    private val levelRepository: LevelRepository,
     private val seasonRepository: SeasonRepository,
     private val coachRepository: CoachRepository,
     private val parentRepository: ParentRepository,
@@ -65,7 +64,7 @@ class ActivityService(
     fun createActivity(
         season: String,
         sport: String,
-        levelId: UUID,
+        level: String,
         schedule: List<pt.adcca.model.ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
@@ -78,9 +77,6 @@ class ActivityService(
         insuranceFee: BigDecimal?,
         annualEnrollmentFee: BigDecimal?,
     ): Activity {
-        val level = levelRepository.findById(levelId)
-            .orElseThrow { NotFoundException("Escalão não encontrado: $levelId") }
-
         val activity = Activity(
             sport = sport,
             level = level,
@@ -103,7 +99,7 @@ class ActivityService(
     @Transactional
     fun updateActivity(
         id: UUID,
-        levelId: UUID,
+        level: String,
         schedule: List<pt.adcca.model.ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
@@ -118,8 +114,6 @@ class ActivityService(
     ): Activity {
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException("Atividade não encontrada: $id")
-        val level = levelRepository.findById(levelId)
-            .orElseThrow { NotFoundException("Escalão não encontrado: $levelId") }
 
         activity.level = level
         activity.schedule = schedule
@@ -219,9 +213,9 @@ class ActivityService(
 
         val enrollments = request.selections.map { sel ->
             if (!sportRepository.existsById(sel.sport)) {
-                throw pt.adcca.error.BadRequestException("Modalidade inválida: ${sel.sport}")
+                throw BadRequestException("Modalidade inválida: ${sel.sport}")
             }
-            buildEnrollment(submission, athlete, sel.sport, sel.levelGroup, season)
+            buildEnrollment(submission, athlete, sel.sport, sel.level, season)
         }
         submission.enrollments.addAll(enrollments)
 
@@ -275,7 +269,7 @@ class ActivityService(
         // Replace enrollments
         submission.enrollments.clear()
         val newEnrollments = request.selections.map { sel ->
-            buildEnrollment(submission, athlete, sel.sport, sel.levelGroup, submission.season)
+            buildEnrollment(submission, athlete, sel.sport, sel.level, submission.season)
         }
         submission.enrollments.addAll(newEnrollments)
 
@@ -294,17 +288,17 @@ class ActivityService(
         submission: EnrollmentSubmission,
         athlete: Athlete,
         sport: String,
-        levelGroup: String,
+        level: String,
         season: String,
     ) = Enrollment(
         submission = submission,
         athlete = athlete,
         sport = sport,
-        levelGroup = levelGroup,
-        activity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
+        level = level,
+        activity = activityRepository.findBySeasonAndSportAndLevel(
             season = season,
             sport = sport,
-            levelGroupKey = levelGroup,
+            level = level,
         ).firstOrNull(),
     )
 
@@ -359,7 +353,7 @@ class ActivityService(
                 EnrollmentSelectionAdmin(
                     enrollmentId = enrollment.id.toString(),
                     sport = enrollment.sport,
-                    levelGroup = enrollment.levelGroup,
+                    level = enrollment.level,
                 )
             },
             hasSibling = submission.hasSibling,

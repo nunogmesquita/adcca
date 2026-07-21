@@ -46,7 +46,7 @@ function makeEnrollment(overrides: {
 			{
 				enrollmentId: `enr-${overrides.id}`,
 				sport: overrides.sport,
-				levelGroup: "PETIZES",
+				level: "PETIZES",
 			},
 		],
 		hasSibling: false,

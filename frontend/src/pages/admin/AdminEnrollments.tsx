@@ -443,7 +443,7 @@ function renderCell(e: EnrollmentSubmissionAdmin, field: SortField) {
 						>
 							{sportLabel(s.sport)}
 							<span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs font-normal text-white opacity-0 transition-opacity group-hover:opacity-100">
-								{sportLabel(s.sport)} · {s.levelGroup}
+								{sportLabel(s.sport)} · {s.level}
 							</span>
 						</span>
 					))}

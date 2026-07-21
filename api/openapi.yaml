@@ -14,7 +14,7 @@ paths:
   /api/v1/activities:
     get:
       summary: Get activities grouped by sport + level group
-      description: Returns activities condensed for the enrollment form. Groups by sport + levelGroup with multiple schedule options.
+      description: Returns activities condensed for the enrollment form. Groups by sport + level with multiple schedule options.
       tags: [Activities]
       parameters:
         - name: season
@@ -80,6 +80,84 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
+  # ─── Admin Settings ──────────────────────────────────────────────────
+
+  /api/v1/admin/settings:
+    get:
+      summary: Get association settings
+      tags: [Admin - Settings]
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+    put:
+      summary: Update association settings
+      tags: [Admin - Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsRequest"
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+
+  /api/v1/admin/settings/admins:
+    post:
+      summary: Invite an admin user
+      tags: [Admin - Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteAdminRequest"
+      responses:
+        "204":
+          description: Admin invited
+
+  # ─── Admin Sports ────────────────────────────────────────────────────
+
+  /api/v1/admin/sports:
+    get:
+      summary: List all sports
+      tags: [Admin - Sports]
+      responses:
+        "200":
+          description: Sports list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SportResponse"
+    post:
+      summary: Create a sport
+      tags: [Admin - Sports]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, label]
+              properties:
+                key:
+                  type: string
+                label:
+                  type: string
+      responses:
+        "201":
+          description: Sport created
+
   # ─── Admin Seasons ───────────────────────────────────────────────────
 
   /api/v1/admin/seasons:
@@ -130,6 +208,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SeasonResponse"
+
+  /api/v1/admin/seasons/{id}:
+    delete:
+      summary: Delete a season
+      tags: [Admin - Seasons]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Season deleted
 
   # ─── Admin Activities ────────────────────────────────────────────────
 
@@ -254,37 +347,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteActivityResponse"
 
-  # ─── Admin Levels ────────────────────────────────────────────────────
-
-  /api/v1/admin/levels:
+  /api/v1/admin/activities/{id}/athletes:
     get:
-      summary: List all levels
-      tags: [Admin - Levels]
+      summary: List enrolled athletes for an activity
+      tags: [Admin - Activities]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
-          description: Level list
+          description: Enrolled athletes
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/LevelResponse"
-    post:
-      summary: Create a level
-      tags: [Admin - Levels]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateLevelRequest"
-      responses:
-        "201":
-          description: Level created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LevelResponse"
+                  $ref: "#/components/schemas/ActivityEnrolledAthleteResponse"
 
   # ─── Admin Coaches ───────────────────────────────────────────────────
 
@@ -849,6 +931,69 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
+    delete:
+      summary: Delete an athlete
+      tags: [Admin - Athletes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Athlete deleted
+        "404":
+          description: Athlete not found
+
+  /api/v1/admin/athletes/{id}/siblings/{siblingId}:
+    put:
+      summary: Link a sibling to an athlete
+      tags: [Admin - Athletes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: siblingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sibling linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteDetailResponse"
+    delete:
+      summary: Unlink a sibling from an athlete
+      tags: [Admin - Athletes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: siblingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sibling unlinked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteDetailResponse"
 
   # ─── Admin Parents (Encarregados de Educação) ─────────────────────────
 
@@ -976,6 +1121,92 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
+  # ─── Admin Fee Overrides ─────────────────────────────────────────────
+
+  /api/v1/admin/athletes/{id}/fee-override:
+    put:
+      summary: Set a fee override for an athlete
+      tags: [Admin - Payments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetFeeOverrideRequest"
+      responses:
+        "200":
+          description: Fee override set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthletePaymentOverviewResponse"
+    delete:
+      summary: Clear fee override for an athlete
+      tags: [Admin - Payments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Fee override cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthletePaymentOverviewResponse"
+
+  /api/v1/admin/enrollments/{id}/fee-override:
+    put:
+      summary: Set a fee override for an enrollment
+      tags: [Admin - Payments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetFeeOverrideRequest"
+      responses:
+        "200":
+          description: Fee override set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthletePaymentOverviewResponse"
+    delete:
+      summary: Clear fee override for an enrollment
+      tags: [Admin - Payments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Fee override cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthletePaymentOverviewResponse"
+
 components:
   schemas:
     # ─── Enums ───────────────────────────────────────────────────────────
@@ -1020,8 +1251,6 @@ components:
           $ref: "#/components/schemas/Sport"
         level:
           type: string
-        levelGroupKey:
-          type: string
         season:
           type: string
         schedule:
@@ -1058,6 +1287,9 @@ components:
           type: [number, "null"]
           format: double
           description: Annual enrollment fee per athlete (optional)
+        enrolledAthleteCount:
+          type: integer
+          description: Number of enrolled athletes in this activity
 
     ScheduleSlotResponse:
       type: object
@@ -1078,9 +1310,7 @@ components:
       properties:
         sport:
           $ref: "#/components/schemas/Sport"
-        levelGroup:
-          type: string
-        levelDisplayName:
+        level:
           type: string
         program:
           $ref: "#/components/schemas/Program"
@@ -1141,21 +1371,6 @@ components:
         isActive:
           type: boolean
 
-    LevelResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        sport:
-          $ref: "#/components/schemas/Sport"
-        name:
-          type: string
-        groupKey:
-          type: string
-        displayOrder:
-          type: integer
-
     CoachResponse:
       type: object
       properties:
@@ -1179,6 +1394,9 @@ components:
           type: [string, "null"]
         cc:
           type: [string, "null"]
+        monthlyPayment:
+          type: [number, "null"]
+          format: double
 
     DeleteActivityResponse:
       type: object
@@ -1273,7 +1491,7 @@ components:
           format: uuid
         sport:
           $ref: "#/components/schemas/Sport"
-        levelGroup:
+        level:
           type: string
 
     # ─── Requests ────────────────────────────────────────────────────────
@@ -1338,15 +1556,15 @@ components:
 
     CreateActivityRequest:
       type: object
-      required: [season, sport, levelId, schedule, price, location, program]
+      required: [season, sport, level, schedule, price, location, program]
       properties:
         season:
           type: string
         sport:
           $ref: "#/components/schemas/Sport"
-        levelId:
+        level:
           type: string
-          format: uuid
+          description: "Level name in CamelCase (e.g. Benjamins, Infantis)"
         schedule:
           type: array
           items:
@@ -1389,11 +1607,11 @@ components:
 
     UpdateActivityRequest:
       type: object
-      required: [levelId, schedule, price, location, program]
+      required: [level, schedule, price, location, program]
       properties:
-        levelId:
+        level:
           type: string
-          format: uuid
+          description: "Level name in CamelCase (e.g. Benjamins, Infantis)"
         schedule:
           type: array
           items:
@@ -1462,22 +1680,6 @@ components:
           items:
             type: string
             format: uuid
-
-    CreateLevelRequest:
-      type: object
-      required: [sport, name, groupKey]
-      properties:
-        sport:
-          $ref: "#/components/schemas/Sport"
-        name:
-          type: string
-          maxLength: 100
-        groupKey:
-          type: string
-          maxLength: 50
-        displayOrder:
-          type: integer
-          default: 0
 
     CreateCoachRequest:
       type: object
@@ -1633,11 +1835,11 @@ components:
 
     ActivitySelectionRequest:
       type: object
-      required: [sport, levelGroup]
+      required: [sport, level]
       properties:
         sport:
           type: string
-        levelGroup:
+        level:
           type: string
 
     CreateAdminEnrollmentRequest:
@@ -1758,11 +1960,11 @@ components:
 
     AdminEnrollmentSelectionRequest:
       type: object
-      required: [sport, levelGroup]
+      required: [sport, level]
       properties:
         sport:
           $ref: "#/components/schemas/Sport"
-        levelGroup:
+        level:
           type: string
 
     DeleteEnrollmentResponse:
@@ -1862,6 +2064,20 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/EnrollmentPaymentResponse"
+        athleteFeeOverride:
+          $ref: "#/components/schemas/FeeOverrideInfo"
+        totalMonthlyFee:
+          type: number
+          format: double
+
+    FeeOverrideInfo:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: double
+        note:
+          type: [string, "null"]
 
     EnrollmentPaymentResponse:
       type: object
@@ -1871,7 +2087,7 @@ components:
           format: uuid
         sport:
           type: string
-        levelGroup:
+        level:
           type: string
         activityId:
           type: [string, "null"]
@@ -1896,6 +2112,10 @@ components:
         totalMonthlyFee:
           type: number
           format: double
+        isOverridden:
+          type: boolean
+        overrideNote:
+          type: [string, "null"]
 
     DiscountLineResponse:
       type: object
@@ -2064,7 +2284,7 @@ components:
           format: uuid
         sport:
           $ref: "#/components/schemas/Sport"
-        levelGroup:
+        level:
           type: string
         status:
           type: string
@@ -2178,8 +2398,6 @@ components:
           $ref: "#/components/schemas/Sport"
         level:
           type: string
-        levelGroupKey:
-          type: string
         coach:
           $ref: "#/components/schemas/TeamCoachResponse"
         athletes:
@@ -2286,3 +2504,105 @@ components:
           type: string
         instance:
           type: string
+
+    # ─── Settings ──────────────────────────────────────────────────────
+
+    SettingsResponse:
+      type: object
+      properties:
+        siblingDiscount:
+          type: number
+          format: double
+        multiActivityDiscount:
+          type: number
+          format: double
+        coachChildDiscount:
+          type: number
+          format: double
+        siblingMultiActivityCumulative:
+          type: boolean
+        siblingCoachChildCumulative:
+          type: boolean
+        multiActivityCoachChildCumulative:
+          type: boolean
+        paymentDayOfMonth:
+          type: integer
+
+    UpdateSettingsRequest:
+      type: object
+      required: [siblingDiscount, multiActivityDiscount, coachChildDiscount, siblingMultiActivityCumulative, siblingCoachChildCumulative, multiActivityCoachChildCumulative, paymentDayOfMonth]
+      properties:
+        siblingDiscount:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        multiActivityDiscount:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        coachChildDiscount:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        siblingMultiActivityCumulative:
+          type: boolean
+        siblingCoachChildCumulative:
+          type: boolean
+        multiActivityCoachChildCumulative:
+          type: boolean
+        paymentDayOfMonth:
+          type: integer
+          minimum: 1
+          maximum: 28
+
+    InviteAdminRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    SportResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+
+    ActivityEnrolledAthleteResponse:
+      type: object
+      properties:
+        athleteId:
+          type: string
+          format: uuid
+        athleteName:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+        parentName:
+          type: string
+        enrollmentId:
+          type: string
+          format: uuid
+        enrollmentStatus:
+          type: string
+
+    SetFeeOverrideRequest:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: number
+          format: double
+        note:
+          type: [string, "null"]

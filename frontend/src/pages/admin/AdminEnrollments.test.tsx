@@ -7,7 +7,6 @@ vi.mock("../../api/admin", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
 	activateSeason: vi.fn(),
 	deleteAdminEnrollment: vi.fn(),
-	fetchLevels: vi.fn().mockResolvedValue([]),
 	fetchAdminEnrollments: vi.fn().mockResolvedValue([
 		{
 			id: "sub-1",
@@ -37,13 +36,13 @@ vi.mock("../../api/admin", () => ({
 					enrollmentId: "enr-1",
 					sport: "FUTSAL",
 
-					levelGroup: "PETIZES",
+					level: "PETIZES",
 				},
 				{
 					enrollmentId: "enr-2",
 					sport: "XADREZ",
 
-					levelGroup: "INICIADOS",
+					level: "INICIADOS",
 				},
 			],
 			hasSibling: true,
@@ -78,7 +77,7 @@ vi.mock("../../api/admin", () => ({
 					enrollmentId: "enr-3",
 					sport: "VOLEIBOL",
 
-					levelGroup: "MINIS",
+					level: "MINIS",
 				},
 			],
 			hasSibling: false,

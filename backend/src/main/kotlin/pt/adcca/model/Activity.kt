@@ -23,9 +23,8 @@ class Activity(
     @Column(nullable = false, length = 50)
     var sport: String,
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "level_id", nullable = false)
-    var level: Level,
+    @Column(nullable = false)
+    var level: String,
 
     @Column(nullable = false)
     var season: String,

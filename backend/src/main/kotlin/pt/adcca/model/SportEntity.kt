@@ -11,11 +11,6 @@ class SportEntity(
 
     @Id
     @Column(length = 50)
-    var key: String,
+    var sport: String,
 
-    @Column(nullable = false, length = 100)
-    var label: String,
-
-    @Column(name = "display_order", nullable = false)
-    var displayOrder: Int = 0,
 )
