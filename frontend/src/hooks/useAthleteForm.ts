@@ -16,7 +16,7 @@ export function useAthleteForm() {
 	const [city, setCity] = useState("");
 	const [height, setHeight] = useState("");
 	const [weight, setWeight] = useState("");
-	const [isCaldinhasStudent, setIsCaldinhasStudent] = useState(false);
+	const [isCaldinhasStudent, setIsCaldinhasStudent] = useState<boolean | null>(null);
 
 	return {
 		name,
