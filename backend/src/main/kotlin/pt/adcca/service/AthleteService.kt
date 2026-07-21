@@ -33,8 +33,8 @@ class AthleteService(
     fun getAthletes(): List<AthleteListResponse> {
         val allAthletes = athleteRepository.findAll()
 
-        // Pre-compute sibling counts: group by parent_id
-        val athletesByParent = allAthletes.groupBy { it.parent.id }
+        // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
+        val siblingCounts = computeSiblingCounts(allAthletes)
 
         val settings = settingsService.getSettings()
 
@@ -48,7 +48,7 @@ class AthleteService(
                 .firstOrNull { it.sport == "FUTSAL" }
                 ?.levelGroup
 
-            val siblingCount = (athletesByParent[athlete.parent.id]?.size ?: 1) - 1
+            val siblingCount = siblingCounts[athleteId] ?: 0
 
             // Compute total monthly fee across active enrollments
             val enrollmentsFromRepo = enrollmentRepository.findByAthleteId(athleteId)
@@ -56,7 +56,7 @@ class AthleteService(
             val activeEnrollmentCount = enrollmentsFromRepo.size
             val hasSibling = enrollmentsFromRepo.any { it.submission.hasSibling } ||
                 athlete.siblings.isNotEmpty() ||
-                athletesByParent[athlete.parent.id]?.let { it.size > 1 } == true
+                (siblingCounts[athleteId] ?: 0) > 0
             val isCoachChild = enrollmentsFromRepo.any { it.submission.isCoachChild }
 
             val totalMonthlyFee = if (athlete.feeOverrideAmount != null) {
@@ -128,6 +128,18 @@ class AthleteService(
             documents = emptyList(), // Placeholder - documents feature not yet implemented
             createdAt = athlete.createdAt.toString(),
         )
+    }
+
+    private fun computeSiblingCounts(allAthletes: List<pt.adcca.model.Athlete>): Map<java.util.UUID, Int> {
+        val athletesByParent = allAthletes.groupBy { it.parent.id }
+        return allAthletes.associate { athlete ->
+            val implicit = (athletesByParent[athlete.parent.id] ?: emptyList())
+                .filter { it.id != athlete.id }
+                .map { it.id!! }
+                .toSet()
+            val explicit = athlete.siblings.map { s -> s.id!! }.toSet()
+            athlete.id!! to (implicit + explicit).size
+        }
     }
 
     private fun findSiblings(athlete: pt.adcca.model.Athlete): List<AthleteSiblingResponse> {
