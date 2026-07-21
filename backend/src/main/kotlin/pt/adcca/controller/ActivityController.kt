@@ -78,7 +78,7 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
                         },
                     )
                 },
-                note = group.mapNotNull { it.note }.firstOrNull(),
+                note = group.firstNotNullOfOrNull { it.note },
                 insuranceFee = first.insuranceFee?.toDouble(),
                 annualEnrollmentFee = first.annualEnrollmentFee?.toDouble(),
             )

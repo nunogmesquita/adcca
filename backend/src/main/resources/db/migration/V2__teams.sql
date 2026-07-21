@@ -1,4 +1,4 @@
--- Teams: sub-division of an activity to group athletes
+-- Teams: subdivision of an activity to group athletes
 CREATE TABLE teams (
     id UUID PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
