@@ -5,7 +5,7 @@ package pt.adcca.model.enums
  * - REGULAR: standard weekly activities (Futsal, Voleibol, Xadrez, etc.)
  * - HOOPI: Wednesday afternoon program (Programa de Desenvolvimento Integral)
  */
-enum class Program(val displayName: String) {
-    REGULAR("Atividades Regulares"),
-    HOOPI("Projeto Hoopi"),
+enum class Program {
+    REGULAR,
+    HOOPI,
 }
