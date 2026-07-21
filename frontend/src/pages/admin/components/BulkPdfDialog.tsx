@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { AthleteListItem } from "@/api/admin.ts";
 import { fetchAthleteById } from "@/api/admin.ts";
+import { useCheckboxSet } from "./useCheckboxSet.ts";
 
 export interface BulkPdfEntry<TData = Record<string, unknown>> {
 	filename: string;
@@ -48,7 +49,7 @@ export function BulkPdfDialog<TData>({
 	groups,
 	onClose,
 }: BulkPdfDialogProps<TData>) {
-	const [selected, setSelected] = useState<Set<string>>(new Set(athletes.map((a) => a.id)));
+	const { selected, toggle, toggleAll, toggleGroup } = useCheckboxSet(athletes.map((a) => a.id));
 	const [loading, setLoading] = useState(false);
 	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
@@ -58,25 +59,6 @@ export function BulkPdfDialog<TData>({
 		for (const a of athletes) map.set(a.id, a);
 		return map;
 	}, [athletes]);
-
-	const toggle = (id: string) =>
-		setSelected((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-			return next;
-		});
-
-	const toggleAll = () =>
-		setSelected(selected.size === athletes.length ? new Set() : new Set(athletes.map((a) => a.id)));
-
-	const toggleGroup = (ids: string[]) =>
-		setSelected((prev) => {
-			const next = new Set(prev);
-			const allChecked = ids.every((id) => next.has(id));
-			for (const id of ids) allChecked ? next.delete(id) : next.add(id);
-			return next;
-		});
 
 	const fetchEntries = async (
 		ids: string[],
@@ -127,7 +109,7 @@ export function BulkPdfDialog<TData>({
 						<input
 							type="checkbox"
 							checked={selected.size === athletes.length}
-							onChange={toggleAll}
+							onChange={() => toggleAll(athletes.map((a) => a.id))}
 							className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
 						/>
 						Selecionar todos ({athletes.length})

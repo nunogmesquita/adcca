@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { TeamAthlete } from "@/api/teams.ts";
+import { useCheckboxSet } from "../useCheckboxSet.ts";
 
 export interface TeamPdfEntry<TData = Record<string, unknown>> {
 	filename: string;
@@ -35,19 +36,8 @@ export function TeamPdfDialog<TData>({
 	renderAthleteExtra,
 	onClose,
 }: TeamPdfDialogProps<TData>) {
-	const [selected, setSelected] = useState<Set<string>>(new Set(athletes.map((a) => a.id)));
+	const { selected, toggle, toggleAll } = useCheckboxSet(athletes.map((a) => a.id));
 	const [loading, setLoading] = useState(false);
-
-	const toggle = (id: string) =>
-		setSelected((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-			return next;
-		});
-
-	const toggleAll = () =>
-		setSelected(selected.size === athletes.length ? new Set() : new Set(athletes.map((a) => a.id)));
 
 	const buildEntries = async () => {
 		const chosen = athletes.filter((a) => selected.has(a.id));
@@ -92,7 +82,7 @@ export function TeamPdfDialog<TData>({
 							<input
 								type="checkbox"
 								checked={selected.size === athletes.length}
-								onChange={toggleAll}
+								onChange={() => toggleAll(athletes.map((a) => a.id))}
 								className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
 							/>
 							Selecionar todos
