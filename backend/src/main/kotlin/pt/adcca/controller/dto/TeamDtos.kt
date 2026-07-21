@@ -46,7 +46,7 @@ data class TeamAthleteResponse(
 
 data class CreateTeamRequest(
     @field:NotNull
-    val activityId: UUID,
+    var activityId: UUID,
 
     @field:NotBlank
     val name: String,

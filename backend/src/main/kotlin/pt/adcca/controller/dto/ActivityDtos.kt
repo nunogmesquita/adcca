@@ -24,13 +24,13 @@ data class CreateActivityRequest(
     val levelId: String,
 
     @field:NotNull(message = "Horário é obrigatório")
-    val schedule: List<ScheduleSlotRequest>,
+    var schedule: List<ScheduleSlotRequest>,
 
     val coachId: String? = null,
 
     @field:NotNull(message = "Preço é obrigatório")
     @field:Positive(message = "Preço deve ser positivo")
-    val price: BigDecimal,
+    var price: BigDecimal,
 
     @field:NotBlank(message = "Local é obrigatório")
     val location: String,
@@ -57,13 +57,13 @@ data class UpdateActivityRequest(
     val levelId: String,
 
     @field:NotNull(message = "Horário é obrigatório")
-    val schedule: List<ScheduleSlotRequest>,
+    var schedule: List<ScheduleSlotRequest>,
 
     val coachId: String? = null,
 
     @field:NotNull(message = "Preço é obrigatório")
     @field:Positive(message = "Preço deve ser positivo")
-    val price: BigDecimal,
+    var price: BigDecimal,
 
     @field:NotBlank(message = "Local é obrigatório")
     val location: String,
@@ -177,21 +177,21 @@ data class EnrollmentSelectionAdmin(
 data class CreateAdminEnrollmentRequest(
     @field:Valid
     @field:NotNull(message = "Dados do atleta são obrigatórios")
-    val athlete: AdminAthleteRequest,
+    var athlete: AdminAthleteRequest,
 
     @field:Valid
     @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
-    val parent: AdminParentRequest,
+    var parent: AdminParentRequest,
 
     @field:NotEmpty(message = "Deve selecionar pelo menos uma atividade")
     @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
 
     @field:NotNull(message = "Informação sobre irmãos é obrigatória")
-    val hasSibling: Boolean,
+    var hasSibling: Boolean,
 
     @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
-    val isCoachChild: Boolean,
+    var isCoachChild: Boolean,
 
     val observations: String? = null,
 )
@@ -199,21 +199,21 @@ data class CreateAdminEnrollmentRequest(
 data class UpdateAdminEnrollmentRequest(
     @field:Valid
     @field:NotNull(message = "Dados do atleta são obrigatórios")
-    val athlete: AdminAthleteRequest,
+    var athlete: AdminAthleteRequest,
 
     @field:Valid
     @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
-    val parent: AdminParentRequest,
+    var parent: AdminParentRequest,
 
     @field:NotEmpty(message = "Deve selecionar pelo menos uma atividade")
     @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
 
     @field:NotNull(message = "Informação sobre irmãos é obrigatória")
-    val hasSibling: Boolean,
+    var hasSibling: Boolean,
 
     @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
-    val isCoachChild: Boolean,
+    var isCoachChild: Boolean,
 
     val observations: String? = null,
 )
@@ -225,7 +225,7 @@ data class AdminAthleteRequest(
 
     @field:NotNull(message = "Data de nascimento é obrigatória")
     @field:Past(message = "Data de nascimento deve ser no passado")
-    val birthDate: LocalDate,
+    var birthDate: LocalDate,
 
     @field:NotBlank(message = "Género é obrigatório")
     @field:Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")

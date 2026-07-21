@@ -11,7 +11,7 @@ class SportEntity(
 
     @Id
     @Column(length = 50)
-    val key: String,
+    var key: String,
 
     @Column(nullable = false, length = 100)
     var label: String,

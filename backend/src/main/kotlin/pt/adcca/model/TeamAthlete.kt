@@ -15,10 +15,10 @@ import java.util.UUID
 @Embeddable
 data class TeamAthleteId(
     @Column(name = "team_id")
-    val teamId: UUID = UUID.randomUUID(),
+    var teamId: UUID = UUID.randomUUID(),
 
     @Column(name = "athlete_id")
-    val athleteId: UUID = UUID.randomUUID(),
+    var athleteId: UUID = UUID.randomUUID(),
 ) : Serializable
 
 @Entity
@@ -26,7 +26,7 @@ data class TeamAthleteId(
 class TeamAthlete(
 
     @EmbeddedId
-    val id: TeamAthleteId,
+    var id: TeamAthleteId,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("teamId")

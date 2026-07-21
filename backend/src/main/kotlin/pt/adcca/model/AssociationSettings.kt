@@ -11,7 +11,7 @@ import java.math.BigDecimal
 class AssociationSettings(
 
     @Id
-    val id: Long = 1L,
+    var id: Long = 1L,
 
     @Column(name = "sibling_discount", nullable = false, precision = 5, scale = 2)
     var siblingDiscount: BigDecimal = BigDecimal("10.00"),

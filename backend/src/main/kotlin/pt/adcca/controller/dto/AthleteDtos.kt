@@ -110,7 +110,7 @@ data class UpdateAthleteRequest(
 
     @field:NotNull(message = "Data de nascimento é obrigatória")
     @field:Past(message = "Data de nascimento deve ser no passado")
-    val birthDate: LocalDate,
+    var birthDate: LocalDate,
 
     @field:NotBlank(message = "Género é obrigatório")
     @field:Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")
@@ -162,7 +162,7 @@ data class UpdateAthleteRequest(
 
     @field:jakarta.validation.Valid
     @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
-    val parent: UpdateAthleteParentRequest,
+    var parent: UpdateAthleteParentRequest,
 )
 
 data class UpdateAthleteParentRequest(

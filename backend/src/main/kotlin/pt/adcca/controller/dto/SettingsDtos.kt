@@ -24,31 +24,31 @@ data class UpdateSettingsRequest(
     @field:NotNull
     @field:Min(0)
     @field:Max(MAX_DISCOUNT)
-    val siblingDiscount: BigDecimal,
+    var siblingDiscount: BigDecimal,
 
     @field:NotNull
     @field:Min(0)
     @field:Max(MAX_DISCOUNT)
-    val multiActivityDiscount: BigDecimal,
+    var multiActivityDiscount: BigDecimal,
 
     @field:NotNull
     @field:Min(0)
     @field:Max(MAX_DISCOUNT)
-    val coachChildDiscount: BigDecimal,
+    var coachChildDiscount: BigDecimal,
 
     @field:NotNull
-    val siblingMultiActivityCumulative: Boolean,
+    var siblingMultiActivityCumulative: Boolean,
 
     @field:NotNull
-    val siblingCoachChildCumulative: Boolean,
+    var siblingCoachChildCumulative: Boolean,
 
     @field:NotNull
-    val multiActivityCoachChildCumulative: Boolean,
+    var multiActivityCoachChildCumulative: Boolean,
 
     @field:NotNull
     @field:Min(1)
     @field:Max(MAX_PAYMENT_DAY)
-    val paymentDayOfMonth: Int,
+    var paymentDayOfMonth: Int,
 )
 
 data class InviteAdminRequest(
