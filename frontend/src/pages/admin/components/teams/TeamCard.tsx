@@ -96,6 +96,7 @@ export function TeamCard({
 						key={athlete.id}
 						athlete={athlete}
 						teamId={team.id}
+						teammates={team.athletes}
 						onRemove={onRemoveAthlete}
 						onUpdateJersey={onUpdateJersey}
 						showModelo2={isFutsal}

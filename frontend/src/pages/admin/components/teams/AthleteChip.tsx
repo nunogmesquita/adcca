@@ -5,10 +5,12 @@ import { fetchAthleteById } from "../../../../api/admin";
 import type { TeamAthlete } from "../../../../api/teams";
 import { downloadExameMedico, isEligibleForExameMedico } from "../../../../utils/fillExameMedico";
 import { downloadModelo2 } from "../../../../utils/fillModelo2";
+import { JerseyNumberDialog } from "./JerseyNumberDialog";
 
 interface AthleteChipProps {
 	athlete: TeamAthlete;
 	teamId: string;
+	teammates: TeamAthlete[];
 	onRemove: (teamId: string, athleteId: string) => void;
 	onUpdateJersey: (teamId: string, athleteId: string, jersey: number | null) => void;
 	showModelo2?: boolean;
@@ -19,6 +21,7 @@ interface AthleteChipProps {
 export function AthleteChip({
 	athlete,
 	teamId,
+	teammates,
 	onRemove,
 	onUpdateJersey,
 	showModelo2,
@@ -33,7 +36,6 @@ export function AthleteChip({
 		? { transform: `translate(${transform.x}px, ${transform.y}px)` }
 		: undefined;
 	const [editingJersey, setEditingJersey] = useState(false);
-	const [jerseyInput, setJerseyInput] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [downloadingPdf, setDownloadingPdf] = useState(false);
 	const [downloadingExameMedico, setDownloadingExameMedico] = useState(false);
 
@@ -86,19 +88,9 @@ export function AthleteChip({
 		}
 	};
 
-	const handleJerseySave = () => {
-		const value = jerseyInput.trim() === "" ? null : Number.parseInt(jerseyInput, 10);
-		if (value !== null && Number.isNaN(value)) return;
-		onUpdateJersey(teamId, athlete.id, value);
+	const handleJerseyConfirm = (jersey: number | null) => {
+		onUpdateJersey(teamId, athlete.id, jersey);
 		setEditingJersey(false);
-	};
-
-	const handleKeyDown = (e: React.KeyboardEvent) => {
-		if (e.key === "Enter") handleJerseySave();
-		if (e.key === "Escape") {
-			setJerseyInput(athlete.jerseyNumber?.toString() ?? "");
-			setEditingJersey(false);
-		}
 	};
 
 	return (
@@ -128,28 +120,21 @@ export function AthleteChip({
 				</svg>
 			</button>
 			{/* Jersey number */}
-			{editingJersey ? (
-				<input
-					type="number"
-					value={jerseyInput}
-					onChange={(e) => setJerseyInput(e.target.value)}
-					onBlur={handleJerseySave}
-					onKeyDown={handleKeyDown}
-					className="w-8 rounded border border-primary/50 bg-white px-1 py-0.5 text-center text-xs font-bold text-primary focus:outline-none"
-					min={1}
-					max={99}
-					// biome-ignore lint/a11y/noAutofocus: intentional UX for inline editing
-					autoFocus
+			<button
+				type="button"
+				onClick={() => setEditingJersey(true)}
+				className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20"
+				title="Editar número"
+			>
+				{athlete.jerseyNumber ?? "–"}
+			</button>
+			{editingJersey && (
+				<JerseyNumberDialog
+					athlete={athlete}
+					teammates={teammates}
+					onConfirm={handleJerseyConfirm}
+					onCancel={() => setEditingJersey(false)}
 				/>
-			) : (
-				<button
-					type="button"
-					onClick={() => setEditingJersey(true)}
-					className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20"
-					title="Editar número"
-				>
-					{athlete.jerseyNumber ?? "–"}
-				</button>
 			)}
 
 			{/* Name */}
