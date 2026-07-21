@@ -1,0 +1,55 @@
+package pt.adcca.controller
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.resttestclient.TestRestTemplate
+import org.springframework.boot.resttestclient.getForEntity
+import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
+import pt.adcca.IntegrationTestBase
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+class SpringBootActuatorIT : IntegrationTestBase() {
+    @Autowired
+    private lateinit var template: TestRestTemplate
+
+    @Test
+    fun `no authentication is required for base health endpoint`() {
+        // When
+        val response = template.getForEntity<String>("/actuator/health")
+
+        // Then
+        assertEquals(HttpStatus.OK, response.statusCode)
+    }
+
+    @Test
+    fun `no authentication is required for health readiness endpoint`() {
+        // When
+        val response = template.getForEntity<String>("/actuator/health/readiness")
+
+        // Then
+        assertEquals(HttpStatus.OK, response.statusCode)
+    }
+
+    @Test
+    fun `no authentication is required for health liveness endpoint`() {
+        // When
+        val response = template.getForEntity<String>("/actuator/health/liveness")
+
+        // Then
+        assertEquals(HttpStatus.OK, response.statusCode)
+    }
+
+    @Test
+    fun `authentication is required for metrics endpoint`() {
+        // When
+        val response = template.getForEntity<ProblemDetail>("/actuator/metrics")
+
+        // Then
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+    }
+}

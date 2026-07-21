@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
@@ -19,16 +18,22 @@ import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 
+@ExtendWith(MockitoExtension::class)
 class SeasonServiceTest {
 
-    private val seasonRepository: SeasonRepository = mock()
-    private val activityRepository: ActivityRepository = mock()
+    @InjectMocks
+    private lateinit var seasonService: SeasonService
 
-    private val service = SeasonService(
-        seasonRepository = seasonRepository,
-        activityRepository = activityRepository,
-    )
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var activityRepository: ActivityRepository
 
     @Test
     fun `Should create a new season`() {
@@ -39,7 +44,7 @@ class SeasonServiceTest {
         }
 
         // When
-        val result = service.createSeason(
+        val result = seasonService.createSeason(
             name = "2027/2028",
             copyFromSeason = null,
             activityIdsToCopy = null,
@@ -53,7 +58,7 @@ class SeasonServiceTest {
     fun `Should throw BadRequestException for invalid season format`() {
         // Given / When / Then
         assertThrows(BadRequestException::class.java) {
-            service.createSeason(
+            seasonService.createSeason(
                 name = "invalid",
                 copyFromSeason = null,
                 activityIdsToCopy = null,
@@ -69,7 +74,7 @@ class SeasonServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.createSeason(
+            seasonService.createSeason(
                 name = "2026/2027",
                 copyFromSeason = null,
                 activityIdsToCopy = null,
@@ -87,7 +92,7 @@ class SeasonServiceTest {
         whenever(seasonRepository.save(any<Season>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.activateSeason(seasonId)
+        val result = seasonService.activateSeason(seasonId)
 
         // Then
         assertTrue(result.isActive)
@@ -102,7 +107,7 @@ class SeasonServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.activateSeason(id)
+            seasonService.activateSeason(id)
         }
     }
 
@@ -125,13 +130,12 @@ class SeasonServiceTest {
             (it.arguments[0] as Season).also { s -> s.id = UUID.randomUUID() }
         }
         whenever(activityRepository.findAllById(listOf(activityId))).thenReturn(listOf(activity))
-        whenever(activityRepository.findBySeason("2027/2028")).thenReturn(emptyList())
         whenever(activityRepository.save(any<Activity>())).thenAnswer {
             (it.arguments[0] as Activity).also { a -> a.id = UUID.randomUUID() }
         }
 
         // When
-        service.createSeason(
+        seasonService.createSeason(
             name = "2027/2028",
             copyFromSeason = "2026/2027",
             activityIdsToCopy = listOf(activityId),

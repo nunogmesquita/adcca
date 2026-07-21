@@ -1,9 +1,12 @@
 package pt.adcca.service
 
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -16,14 +19,22 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
 
+@ExtendWith(MockitoExtension::class)
 class CognitoServiceTest {
 
-    private val cognitoClient: CognitoIdentityProviderClient = mock()
-    private val service = CognitoService(
-        cognitoClient = cognitoClient,
-        userPoolId = "eu-west-1_testPool",
-        enabled = true,
-    )
+    private lateinit var cognitoService: CognitoService
+
+    @Mock
+    private lateinit var cognitoClient: CognitoIdentityProviderClient
+
+    @BeforeEach
+    fun setUp() {
+        cognitoService = CognitoService(
+            cognitoClient = cognitoClient,
+            userPoolId = "eu-west-1_testPool",
+            enabled = true,
+        )
+    }
 
     @Test
     fun `Should create user and add to PARENT group`() {
@@ -34,7 +45,7 @@ class CognitoServiceTest {
             .thenReturn(AdminCreateUserResponse.builder().build())
 
         // When
-        service.createParentAccount(
+        cognitoService.createParentAccount(
             email = "parent@example.com",
             givenName = "João",
             familyName = "Silva",
@@ -52,7 +63,7 @@ class CognitoServiceTest {
             .thenReturn(AdminGetUserResponse.builder().username("parent@example.com").build())
 
         // When
-        service.createParentAccount(
+        cognitoService.createParentAccount(
             email = "parent@example.com",
             givenName = "João",
             familyName = "Silva",
@@ -71,7 +82,7 @@ class CognitoServiceTest {
             .thenReturn(AdminCreateUserResponse.builder().build())
 
         // When
-        service.createParentAccount(
+        cognitoService.createParentAccount(
             email = "  Parent@Example.COM  ",
             givenName = "João",
             familyName = "Silva",
@@ -92,7 +103,7 @@ class CognitoServiceTest {
             .thenReturn(AdminCreateUserResponse.builder().build())
 
         // When
-        service.inviteAdminAccount("admin@example.com")
+        cognitoService.inviteAdminAccount("admin@example.com")
 
         // Then
         verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
@@ -106,7 +117,7 @@ class CognitoServiceTest {
             .thenReturn(AdminGetUserResponse.builder().username("admin@example.com").build())
 
         // When
-        service.inviteAdminAccount("admin@example.com")
+        cognitoService.inviteAdminAccount("admin@example.com")
 
         // Then
         verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
@@ -122,7 +133,7 @@ class CognitoServiceTest {
             .thenReturn(AdminCreateUserResponse.builder().build())
 
         // When
-        service.inviteAdminAccount("  Admin@Example.COM  ")
+        cognitoService.inviteAdminAccount("  Admin@Example.COM  ")
 
         // Then
         verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
@@ -139,7 +150,7 @@ class CognitoServiceTest {
 
         // When / Then
         assertThrows<CognitoIdentityProviderException> {
-            service.inviteAdminAccount("admin@example.com")
+            cognitoService.inviteAdminAccount("admin@example.com")
         }
     }
 

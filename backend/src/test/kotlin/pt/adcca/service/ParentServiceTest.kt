@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.UpdateParentRequest
@@ -23,24 +22,34 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 
+@ExtendWith(MockitoExtension::class)
 class ParentServiceTest {
+    
+    @InjectMocks
+    private lateinit var parentService: ParentService
 
-    private val parentRepository: ParentRepository = mock()
-    private val athleteRepository: AthleteRepository = mock()
-    private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository = mock()
-    private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
-    private val paymentService: PaymentService = mock()
-    private val settingsService: SettingsService = mock()
+    @Mock
+    private lateinit var parentRepository: ParentRepository
 
-    private val service = ParentService(
-        parentRepository = parentRepository,
-        athleteRepository = athleteRepository,
-        enrollmentRepository = enrollmentRepository,
-        enrollmentSubmissionRepository = enrollmentSubmissionRepository,
-        paymentService = paymentService,
-        settingsService = settingsService,
-    )
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Mock
+    private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
+
+    @Mock
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Mock
+    private lateinit var paymentService: PaymentService
+
+    @Mock
+    private lateinit var settingsService: SettingsService
 
     private fun createParent(name: String, email: String): Parent {
         val parent = Parent(
@@ -85,7 +94,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findAll()).thenReturn(listOf(athlete1, athlete2, athlete3))
 
         // When
-        val result = service.getParents()
+        val result = parentService.getParents()
 
         // Then
         assertEquals(2, result.size)
@@ -109,7 +118,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findAll()).thenReturn(emptyList())
 
         // When
-        val result = service.getParents()
+        val result = parentService.getParents()
 
         // Then
         assertEquals(0, result.size)
@@ -127,7 +136,7 @@ class ParentServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getParentById(parentId)
+        val result = parentService.getParentById(parentId)
 
         // Then
         assertEquals("Maria Silva", result.name)
@@ -189,7 +198,7 @@ class ParentServiceTest {
         ))
 
         // When
-        val result = service.getParentById(parentId)
+        val result = parentService.getParentById(parentId)
 
         // Then
         assertEquals(1, result.athletes.size)
@@ -204,7 +213,7 @@ class ParentServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.getParentById(unknownId)
+            parentService.getParentById(unknownId)
         }
     }
 
@@ -219,7 +228,7 @@ class ParentServiceTest {
         whenever(settingsService.getSettings()).thenReturn(pt.adcca.model.AssociationSettings())
 
         // When
-        val result = service.getParentById(parentId)
+        val result = parentService.getParentById(parentId)
 
         // Then
         assertEquals("Maria Silva", result.name)
@@ -250,7 +259,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentId(any())).thenReturn(emptyList())
 
         // When
-        val result = service.createParent(request)
+        val result = parentService.createParent(request)
 
         // Then
         assertEquals("Ana Costa", result.name)
@@ -275,7 +284,7 @@ class ParentServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.createParent(request)
+            parentService.createParent(request)
         }
     }
 
@@ -302,7 +311,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
 
         // When
-        val result = service.updateParent(parentId, request)
+        val result = parentService.updateParent(parentId, request)
 
         // Then
         assertEquals("Maria Costa", result.name)
@@ -330,7 +339,7 @@ class ParentServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.updateParent(parentId, request)
+            parentService.updateParent(parentId, request)
         }
     }
 
@@ -350,7 +359,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
 
         // When
-        val result = service.updateParent(parentId, request)
+        val result = parentService.updateParent(parentId, request)
 
         // Then
         assertEquals("Maria Silva Updated", result.name)
@@ -371,7 +380,7 @@ class ParentServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.updateParent(unknownId, request)
+            parentService.updateParent(unknownId, request)
         }
     }
 
@@ -400,7 +409,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentId(any())).thenReturn(emptyList())
 
         // When
-        val result = service.createParent(request)
+        val result = parentService.createParent(request)
 
         // Then
         assertEquals("ana@example.com", result.email)
@@ -426,7 +435,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
 
         // When
-        val result = service.updateParent(parentId, request)
+        val result = parentService.updateParent(parentId, request)
 
         // Then
         assertEquals("2029-06-15", result.ccValidity)
@@ -444,7 +453,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
 
         // When
-        val result = service.getParentById(parentId)
+        val result = parentService.getParentById(parentId)
 
         // Then
         assertEquals("12345678ZZ90", result.cc)

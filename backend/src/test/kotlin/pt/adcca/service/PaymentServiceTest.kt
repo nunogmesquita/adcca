@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -29,25 +28,35 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import pt.adcca.repository.ActivityRepository
 
+@ExtendWith(MockitoExtension::class)
 class PaymentServiceTest {
 
-    private val athleteRepository: AthleteRepository = mock()
-    private val enrollmentRepository: EnrollmentRepository = mock()
-    private val paymentRepository: PaymentRepository = mock()
-    private val settingsService: SettingsService = mock()
-    private val activityRepository: ActivityRepository = mock()
-    private val seasonService: SeasonService = mock()
+    @InjectMocks
+    private lateinit var paymentService: PaymentService
 
-    private val service = PaymentService(
-        athleteRepository = athleteRepository,
-        enrollmentRepository = enrollmentRepository,
-        paymentRepository = paymentRepository,
-        settingsService = settingsService,
-        activityRepository = activityRepository,
-        seasonService = seasonService,
-    )
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+    
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
+    
+    @Mock
+    private lateinit var paymentRepository: PaymentRepository
+    
+    @Mock
+    private lateinit var settingsService: SettingsService
+    
+    @Mock
+    private lateinit var activityRepository: ActivityRepository
+    
+    @Mock
+    private lateinit var seasonService: SeasonService
 
     private fun createSettings(
         siblingDiscount: BigDecimal = BigDecimal("10.00"),
@@ -164,7 +173,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         assertEquals("Tomás Silva", result.athleteName)
@@ -196,7 +205,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val breakdown = result.enrollments[0].feeBreakdown
@@ -234,7 +243,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         assertEquals(2, result.enrollments.size)
@@ -269,7 +278,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val breakdown = result.enrollments[0].feeBreakdown
@@ -312,7 +321,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val breakdown = result.enrollments[0].feeBreakdown
@@ -353,7 +362,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val breakdown = result.enrollments[0].feeBreakdown
@@ -393,7 +402,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(listOf(payment))
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val payments = result.enrollments[0].payments
@@ -412,7 +421,7 @@ class PaymentServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.getAthletePayments(unknownId)
+            paymentService.getAthletePayments(unknownId)
         }
     }
 
@@ -443,7 +452,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(activeEnrollment.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         assertEquals(1, result.enrollments.size)
@@ -475,7 +484,7 @@ class PaymentServiceTest {
         )).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val breakdown = result.enrollments[0].feeBreakdown
@@ -511,7 +520,7 @@ class PaymentServiceTest {
         )).thenReturn(listOf(matchingActivity))
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val breakdown = result.enrollments[0].feeBreakdown
@@ -540,7 +549,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         val breakdown = result.enrollments[0].feeBreakdown
@@ -570,7 +579,7 @@ class PaymentServiceTest {
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletePayments(athlete.id!!)
+        val result = paymentService.getAthletePayments(athlete.id!!)
 
         // Then
         assertEquals(BigDecimal("20.00"), result.totalMonthlyFee)
@@ -588,7 +597,7 @@ class PaymentServiceTest {
         whenever(athleteRepository.save(athlete)).thenReturn(athlete)
 
         // When
-        service.setAthleteFeeOverride(
+        paymentService.setAthleteFeeOverride(
             athleteId = athlete.id!!,
             amount = BigDecimal("25.00"),
             note = "Desconto especial",
@@ -611,7 +620,7 @@ class PaymentServiceTest {
         whenever(athleteRepository.save(athlete)).thenReturn(athlete)
 
         // When
-        service.clearAthleteFeeOverride(athleteId = athlete.id!!)
+        paymentService.clearAthleteFeeOverride(athleteId = athlete.id!!)
 
         // Then
         assertEquals(null, athlete.feeOverrideAmount)
@@ -634,7 +643,7 @@ class PaymentServiceTest {
         whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
 
         // When
-        val athleteId = service.setEnrollmentFeeOverride(
+        val athleteId = paymentService.setEnrollmentFeeOverride(
             enrollmentId = enrollment.id!!,
             amount = BigDecimal("10.00"),
             note = "Promocional",
@@ -664,7 +673,7 @@ class PaymentServiceTest {
         whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
 
         // When
-        val athleteId = service.clearEnrollmentFeeOverride(enrollmentId = enrollment.id!!)
+        val athleteId = paymentService.clearEnrollmentFeeOverride(enrollmentId = enrollment.id!!)
 
         // Then
         assertEquals(athlete.id, athleteId)

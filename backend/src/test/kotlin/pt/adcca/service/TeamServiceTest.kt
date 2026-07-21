@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.ScheduleSlotRequest
@@ -34,24 +33,34 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 
+@ExtendWith(MockitoExtension::class)
 class TeamServiceTest {
 
-    private val teamRepository: TeamRepository = mock()
-    private val teamAthleteRepository: TeamAthleteRepository = mock()
-    private val activityRepository: ActivityRepository = mock()
-    private val athleteRepository: AthleteRepository = mock()
-    private val coachRepository: CoachRepository = mock()
-    private val seasonRepository: SeasonRepository = mock()
+    @InjectMocks
+    private lateinit var teamService: TeamService
 
-    private val service = TeamService(
-        teamRepository = teamRepository,
-        teamAthleteRepository = teamAthleteRepository,
-        activityRepository = activityRepository,
-        athleteRepository = athleteRepository,
-        coachRepository = coachRepository,
-        seasonRepository = seasonRepository,
-    )
+    @Mock
+    private lateinit var teamRepository: TeamRepository
+
+    @Mock
+    private lateinit var teamAthleteRepository: TeamAthleteRepository
+
+    @Mock
+    private lateinit var activityRepository: ActivityRepository
+
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Mock
+    private lateinit var coachRepository: CoachRepository
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
 
     // --- Helper functions ---
 
@@ -134,7 +143,7 @@ class TeamServiceTest {
             .thenReturn(listOf(team1, team2))
 
         // When
-        val result = service.getTeamsBySeasonAndSport(season = "2026/2027", sport = "FUTSAL")
+        val result = teamService.getTeamsBySeasonAndSport(season = "2026/2027", sport = "FUTSAL")
 
         // Then
         assertEquals(2, result.size)
@@ -151,7 +160,7 @@ class TeamServiceTest {
             .thenReturn(emptyList())
 
         // When
-        val result = service.getTeamsBySeasonAndSport(season = null, sport = "FUTSAL")
+        val result = teamService.getTeamsBySeasonAndSport(season = null, sport = "FUTSAL")
 
         // Then
         assertEquals(0, result.size)
@@ -165,7 +174,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.getTeamsBySeasonAndSport(season = null, sport = "FUTSAL")
+            teamService.getTeamsBySeasonAndSport(season = null, sport = "FUTSAL")
         }
     }
 
@@ -178,7 +187,7 @@ class TeamServiceTest {
             .thenReturn(listOf(team))
 
         // When
-        val result = service.getTeamsByActivity(activity.id!!)
+        val result = teamService.getTeamsByActivity(activity.id!!)
 
         // Then
         assertEquals(1, result.size)
@@ -192,7 +201,7 @@ class TeamServiceTest {
         whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
 
         // When
-        val result = service.getTeamById(team.id!!)
+        val result = teamService.getTeamById(team.id!!)
 
         // Then
         assertEquals("Equipa A", result.name)
@@ -206,7 +215,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.getTeamById(unknownId)
+            teamService.getTeamById(unknownId)
         }
     }
 
@@ -225,7 +234,7 @@ class TeamServiceTest {
         }
 
         // When
-        val result = service.createTeam(
+        val result = teamService.createTeam(
             activityId = activity.id!!,
             name = "Equipa A",
             coachId = coach.id,
@@ -251,7 +260,7 @@ class TeamServiceTest {
         }
 
         // When
-        val result = service.createTeam(
+        val result = teamService.createTeam(
             activityId = activity.id!!,
             name = "Equipa B",
             coachId = null,
@@ -270,7 +279,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.createTeam(
+            teamService.createTeam(
                 activityId = unknownActivityId,
                 name = "Equipa A",
                 coachId = null,
@@ -287,7 +296,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.createTeam(
+            teamService.createTeam(
                 activityId = activity.id!!,
                 name = "Equipa A",
                 coachId = null,
@@ -307,7 +316,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.updateTeam(
+        val result = teamService.updateTeam(
             id = team.id!!,
             name = "Equipa X",
             coachId = newCoach.id,
@@ -327,7 +336,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.updateTeam(
+        val result = teamService.updateTeam(
             id = team.id!!,
             name = "Equipa A",
             coachId = null,
@@ -348,7 +357,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.updateTeam(
+            teamService.updateTeam(
                 id = team.id!!,
                 name = "Equipa B",
                 coachId = null,
@@ -363,7 +372,7 @@ class TeamServiceTest {
         whenever(teamRepository.findById(team.id!!)).thenReturn(Optional.of(team))
 
         // When
-        service.deleteTeam(team.id!!)
+        teamService.deleteTeam(team.id!!)
 
         // Then
         verify(teamRepository).delete(team)
@@ -377,7 +386,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.deleteTeam(unknownId)
+            teamService.deleteTeam(unknownId)
         }
     }
 
@@ -395,7 +404,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.addAthletes(
+        val result = teamService.addAthletes(
             teamId = team.id!!,
             athleteIds = listOf(athlete1.id!!, athlete2.id!!),
             jerseyNumbers = mapOf(athlete1.id!! to 7, athlete2.id!! to 10),
@@ -417,7 +426,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.addAthletes(
+        val result = teamService.addAthletes(
             teamId = team.id!!,
             athleteIds = listOf(athlete.id!!),
         )
@@ -437,7 +446,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.addAthletes(
+            teamService.addAthletes(
                 teamId = team.id!!,
                 athleteIds = listOf(unknownAthleteId),
             )
@@ -460,7 +469,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        service.removeAthlete(teamId = team.id!!, athleteId = athlete.id!!)
+        teamService.removeAthlete(teamId = team.id!!, athleteId = athlete.id!!)
 
         // Then
         assertEquals(0, team.teamAthletes.size)
@@ -476,7 +485,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.removeAthlete(teamId = team.id!!, athleteId = unknownAthleteId)
+            teamService.removeAthlete(teamId = team.id!!, athleteId = unknownAthleteId)
         }
     }
 
@@ -496,7 +505,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.updateAthleteJerseyNumber(
+        val result = teamService.updateAthleteJerseyNumber(
             teamId = team.id!!,
             athleteId = athlete.id!!,
             jerseyNumber = 99,
@@ -522,7 +531,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.updateAthleteJerseyNumber(
+        val result = teamService.updateAthleteJerseyNumber(
             teamId = team.id!!,
             athleteId = athlete.id!!,
             jerseyNumber = null,
@@ -542,7 +551,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.assignCoach(teamId = team.id!!, coachId = coach.id)
+        val result = teamService.assignCoach(teamId = team.id!!, coachId = coach.id)
 
         // Then
         assertEquals(coach, result.coach)
@@ -557,7 +566,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.assignCoach(teamId = team.id!!, coachId = null)
+        val result = teamService.assignCoach(teamId = team.id!!, coachId = null)
 
         // Then
         assertNull(result.coach)
@@ -573,7 +582,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.assignCoach(teamId = team.id!!, coachId = unknownCoachId)
+            teamService.assignCoach(teamId = team.id!!, coachId = unknownCoachId)
         }
     }
 
@@ -597,7 +606,7 @@ class TeamServiceTest {
         )
 
         // When
-        val result = service.createTeam(
+        val result = teamService.createTeam(
             activityId = activity.id!!,
             name = "Infantis B",
             coachId = null,
@@ -624,7 +633,7 @@ class TeamServiceTest {
         )
 
         // When
-        val result = service.updateTeam(
+        val result = teamService.updateTeam(
             id = team.id!!,
             name = "Infantis A",
             coachId = null,
@@ -653,7 +662,7 @@ class TeamServiceTest {
         }
 
         // When
-        val result = service.getOrCreateDefaultTeam(activity.id!!)
+        val result = teamService.getOrCreateDefaultTeam(activity.id!!)
 
         // Then
         assertEquals("Benjamins", result.name)
@@ -671,7 +680,7 @@ class TeamServiceTest {
         whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(existingTeam))
 
         // When
-        val result = service.getOrCreateDefaultTeam(activity.id!!)
+        val result = teamService.getOrCreateDefaultTeam(activity.id!!)
 
         // Then
         assertEquals(existingTeam.id, result.id)
@@ -693,7 +702,7 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        service.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
+        teamService.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
 
         // Then
         assertEquals(1, defaultTeam.teamAthletes.size)
@@ -714,7 +723,7 @@ class TeamServiceTest {
         whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(defaultTeam.id!!, athlete.id!!)).thenReturn(true)
 
         // When
-        service.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
+        teamService.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
 
         // Then
         assertEquals(0, defaultTeam.teamAthletes.size) // Not added again

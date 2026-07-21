@@ -9,7 +9,7 @@ import org.testcontainers.containers.PostgreSQLContainer
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("test")
+@ActiveProfiles(Profiles.TEST)
 abstract class IntegrationTestBase {
 
     companion object {

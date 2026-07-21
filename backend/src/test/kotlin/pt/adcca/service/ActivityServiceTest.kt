@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.AdminAthleteRequest
@@ -40,34 +39,49 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 
+@ExtendWith(MockitoExtension::class)
 class ActivityServiceTest {
 
-    private val activityRepository: ActivityRepository = mock()
-    private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
-    private val enrollmentRepository: EnrollmentRepository = mock()
-    private val levelRepository: LevelRepository = mock()
-    private val seasonRepository: SeasonRepository = mock()
-    private val coachRepository: CoachRepository = mock()
-    private val parentRepository: ParentRepository = mock()
-    private val athleteRepository: AthleteRepository = mock()
-    private val teamService: TeamService = mock()
-    private val sportRepository: SportRepository = mock()
-    private val parentService: ParentService = mock()
+    @InjectMocks
+    private lateinit var activityService: ActivityService
 
-    private val service = ActivityService(
-        activityRepository = activityRepository,
-        enrollmentSubmissionRepository = enrollmentSubmissionRepository,
-        enrollmentRepository = enrollmentRepository,
-        levelRepository = levelRepository,
-        seasonRepository = seasonRepository,
-        coachRepository = coachRepository,
-        parentRepository = parentRepository,
-        athleteRepository = athleteRepository,
-        teamService = teamService,
-        sportRepository = sportRepository,
-        parentService = parentService,
-    )
+    @Mock
+    private lateinit var activityRepository: ActivityRepository
+    @Mock
+
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
+
+    @Mock
+    private lateinit var levelRepository: LevelRepository
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var coachRepository: CoachRepository
+
+    @Mock
+    private lateinit var parentRepository: ParentRepository
+
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Mock
+    private lateinit var teamService: TeamService
+
+    @Mock
+    private lateinit var sportRepository: SportRepository
+
+    @Mock
+    private lateinit var parentService: ParentService
 
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
         val level = Level(sport = sport, name = levelName, groupKey = levelName.uppercase(), displayOrder = 1)
@@ -92,7 +106,7 @@ class ActivityServiceTest {
         whenever(activityRepository.findBySeason("2026/2027")).thenReturn(activities)
 
         // When
-        val result = service.getActivitiesBySeason("2026/2027")
+        val result = activityService.getActivitiesBySeason("2026/2027")
 
         // Then
         assertEquals(2, result.size)
@@ -104,7 +118,7 @@ class ActivityServiceTest {
         whenever(activityRepository.findBySeason("2030/2031")).thenReturn(emptyList())
 
         // When
-        val result = service.getActivitiesBySeason("2030/2031")
+        val result = activityService.getActivitiesBySeason("2030/2031")
 
         // Then
         assertEquals(0, result.size)
@@ -118,7 +132,7 @@ class ActivityServiceTest {
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
 
         // When
-        val result = service.getActivityById(id)
+        val result = activityService.getActivityById(id)
 
         // Then
         assertEquals("FUTSAL", result.sport)
@@ -137,7 +151,7 @@ class ActivityServiceTest {
         }
 
         // When
-        val result = service.createActivity(
+        val result = activityService.createActivity(
             season = "2026/2027",
             sport = "FUTSAL",
             levelId = levelId,
@@ -172,7 +186,7 @@ class ActivityServiceTest {
         }
 
         // When
-        val result = service.createActivity(
+        val result = activityService.createActivity(
             season = "2026/2027",
             sport = "FUTSAL",
             levelId = levelId,
@@ -214,7 +228,7 @@ class ActivityServiceTest {
         whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.updateActivity(
+        val result = activityService.updateActivity(
             id = id,
             levelId = level.id!!,
             schedule = emptyList(),
@@ -243,7 +257,7 @@ class ActivityServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.getActivityById(id)
+            activityService.getActivityById(id)
         }
     }
 
@@ -349,7 +363,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
         // When
-        val result = service.createAdminEnrollment(
+        val result = activityService.createAdminEnrollment(
             season = "2026/2027",
             request = request,
         )
@@ -394,7 +408,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
         // When
-        val result = service.createAdminEnrollment(
+        val result = activityService.createAdminEnrollment(
             season = "2026/2027",
             request = request,
         )
@@ -417,7 +431,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
         // When
-        val result = service.createAdminEnrollment(
+        val result = activityService.createAdminEnrollment(
             season = "2026/2027",
             request = request,
         )
@@ -444,7 +458,7 @@ class ActivityServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.createAdminEnrollment(
+            activityService.createAdminEnrollment(
                 season = "2026/2027",
                 request = request,
             )
@@ -475,7 +489,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = service.updateAdminEnrollment(
+        val result = activityService.updateAdminEnrollment(
             submissionId = submissionId,
             request = updateRequest,
         )
@@ -505,7 +519,7 @@ class ActivityServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.updateAdminEnrollment(
+            activityService.updateAdminEnrollment(
                 submissionId = unknownId,
                 request = updateRequest,
             )
@@ -523,7 +537,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
 
         // When
-        service.deleteAdminEnrollment(submissionId)
+        activityService.deleteAdminEnrollment(submissionId)
 
         // Then
         verify(enrollmentSubmissionRepository).delete(submission)
@@ -537,7 +551,7 @@ class ActivityServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.deleteAdminEnrollment(unknownId)
+            activityService.deleteAdminEnrollment(unknownId)
         }
     }
 }

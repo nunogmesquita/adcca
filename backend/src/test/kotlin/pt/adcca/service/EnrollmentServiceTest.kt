@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -26,25 +25,35 @@ import pt.adcca.repository.SeasonRepository
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import pt.adcca.repository.ActivityRepository
 
+@ExtendWith(MockitoExtension::class)
 class EnrollmentServiceTest {
 
-    private val parentService: ParentService = mock()
-    private val athleteRepository: AthleteRepository = mock()
-    private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
-    private val cognitoService: CognitoService = mock()
-    private val seasonRepository: SeasonRepository = mock()
-    private val activityRepository: ActivityRepository = mock()
+    @InjectMocks
+    private lateinit var enrollmentService: EnrollmentService
 
-    private val service = EnrollmentService(
-        parentService = parentService,
-        athleteRepository = athleteRepository,
-        enrollmentSubmissionRepository = enrollmentSubmissionRepository,
-        cognitoService = cognitoService,
-        seasonRepository = seasonRepository,
-        activityRepository = activityRepository,
-    )
+    @Mock
+    private lateinit var parentService: ParentService
+
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Mock
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Mock
+    private lateinit var cognitoService: CognitoService
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var activityRepository: ActivityRepository
 
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
@@ -111,7 +120,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        val response = service.createEnrollment(request)
+        val response = enrollmentService.createEnrollment(request)
 
         // Then
         assertNotNull(response.submissionId)
@@ -134,7 +143,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        service.createEnrollment(request)
+        enrollmentService.createEnrollment(request)
 
         // Then
         verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
@@ -147,7 +156,7 @@ class EnrollmentServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.createEnrollment(request)
+            enrollmentService.createEnrollment(request)
         }
     }
 
@@ -168,7 +177,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        val response = service.createEnrollment(request)
+        val response = enrollmentService.createEnrollment(request)
 
         // Then
         assertNotNull(response.submissionId)
@@ -189,7 +198,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        service.createEnrollment(request)
+        enrollmentService.createEnrollment(request)
 
         // Then
         verify(cognitoService).createParentAccount(
@@ -219,7 +228,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        val response = service.createEnrollment(request)
+        val response = enrollmentService.createEnrollment(request)
 
         // Then
         assertEquals(2, response.enrollmentCount)
@@ -232,7 +241,7 @@ class EnrollmentServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            service.createEnrollment(request)
+            enrollmentService.createEnrollment(request)
         }
         verify(cognitoService, never()).createParentAccount(any(), any(), any())
     }
@@ -256,7 +265,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        service.createEnrollment(request)
+        enrollmentService.createEnrollment(request)
 
         // Then
         verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
@@ -281,7 +290,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        service.createEnrollment(request)
+        enrollmentService.createEnrollment(request)
 
         // Then
         verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())

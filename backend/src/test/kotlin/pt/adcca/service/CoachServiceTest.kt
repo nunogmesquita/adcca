@@ -15,11 +15,19 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 
+@ExtendWith(MockitoExtension::class)
 class CoachServiceTest {
 
-    private val coachRepository: CoachRepository = mock()
-    private val service = CoachService(coachRepository)
+    @InjectMocks
+    private lateinit var coachService: CoachService
+
+    @Mock
+    private lateinit var coachRepository: CoachRepository
 
     private fun createCoach(
         id: UUID = UUID.randomUUID(),
@@ -56,7 +64,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
 
         // When
-        val result = service.getCoachById(id)
+        val result = coachService.getCoachById(id)
 
         // Then
         assertEquals(id.toString(), result.id)
@@ -76,7 +84,7 @@ class CoachServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.getCoachById(unknownId)
+            coachService.getCoachById(unknownId)
         }
     }
 
@@ -101,7 +109,7 @@ class CoachServiceTest {
         )
 
         // When
-        val result = service.updateCoach(id, request)
+        val result = coachService.updateCoach(id, request)
 
         // Then
         assertEquals("New Name", result.name)
@@ -130,7 +138,7 @@ class CoachServiceTest {
         )
 
         // When
-        val result = service.updateCoach(id, request)
+        val result = coachService.updateCoach(id, request)
 
         // Then
         assertEquals("Trimmed Name", result.name)
@@ -147,7 +155,7 @@ class CoachServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.updateCoach(unknownId, UpdateCoachRequest(name = "Name"))
+            coachService.updateCoach(unknownId, UpdateCoachRequest(name = "Name"))
         }
     }
 
@@ -160,7 +168,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsById(id)).thenReturn(true)
 
         // When
-        service.deleteCoach(id)
+        coachService.deleteCoach(id)
 
         // Then
         verify(coachRepository).deleteById(id)
@@ -174,7 +182,7 @@ class CoachServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.deleteCoach(unknownId)
+            coachService.deleteCoach(unknownId)
         }
     }
 }

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.UpdateAthleteParentRequest
@@ -31,24 +30,34 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 
+@ExtendWith(MockitoExtension::class)
 class AthleteServiceTest {
 
-    private val athleteRepository: AthleteRepository = mock()
-    private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
-    private val parentRepository: ParentRepository = mock()
-    private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository = mock()
-    private val paymentService: PaymentService = mock()
-    private val settingsService: SettingsService = mock()
+    @InjectMocks
+    private lateinit var athleteService: AthleteService
 
-    private val service = AthleteService(
-        athleteRepository = athleteRepository,
-        enrollmentRepository = enrollmentRepository,
-        enrollmentSubmissionRepository = enrollmentSubmissionRepository,
-        parentRepository = parentRepository,
-        paymentService = paymentService,
-        settingsService = settingsService,
-    )
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Mock
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Mock
+    private lateinit var parentRepository: ParentRepository
+
+    @Mock
+    private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
+
+    @Mock
+    private lateinit var paymentService: PaymentService
+
+    @Mock
+    private lateinit var settingsService: SettingsService
 
     private fun createParent(
         id: UUID = UUID.randomUUID(),
@@ -207,7 +216,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete2.id!!)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletes()
+        val result = athleteService.getAthletes()
 
         // Then
         assertEquals(2, result.size)
@@ -236,7 +245,7 @@ class AthleteServiceTest {
         whenever(athleteRepository.findAll()).thenReturn(emptyList())
 
         // When
-        val result = service.getAthletes()
+        val result = athleteService.getAthletes()
 
         // Then
         assertEquals(0, result.size)
@@ -267,7 +276,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
 
         // When
-        val result = service.getAthletes()
+        val result = athleteService.getAthletes()
 
         // Then
         assertEquals(1, result.size)
@@ -304,7 +313,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission1, submission2))
 
         // When
-        val result = service.getAthletes()
+        val result = athleteService.getAthletes()
 
         // Then
         assertEquals(1, result[0].activeSports.size)
@@ -367,7 +376,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission))
 
         // When
-        val result = service.getAthleteById(athleteId)
+        val result = athleteService.getAthleteById(athleteId)
 
         // Then
         assertEquals("Diogo Mendes", result.name)
@@ -415,7 +424,7 @@ class AthleteServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.getAthleteById(unknownId)
+            athleteService.getAthleteById(unknownId)
         }
     }
 
@@ -436,7 +445,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthleteById(athleteId)
+        val result = athleteService.getAthleteById(athleteId)
 
         // Then
         assertEquals("Carolina Almeida", result.name)
@@ -474,7 +483,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthleteById(athleteId)
+        val result = athleteService.getAthleteById(athleteId)
 
         // Then
         assertEquals(1, result.siblings.size)
@@ -512,7 +521,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthleteById(athleteId)
+        val result = athleteService.getAthleteById(athleteId)
 
         // Then
         assertEquals(2, result.siblings.size)
@@ -542,7 +551,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.linkSibling(athleteId, siblingId)
+        val result = athleteService.linkSibling(athleteId, siblingId)
 
         // Then
         assertTrue(athlete.siblings.contains(sibling))
@@ -560,7 +569,7 @@ class AthleteServiceTest {
 
         // When / Then
         assertThrows(pt.adcca.error.BadRequestException::class.java) {
-            service.linkSibling(athleteId, athleteId)
+            athleteService.linkSibling(athleteId, athleteId)
         }
     }
 
@@ -577,7 +586,7 @@ class AthleteServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.linkSibling(athleteId, unknownId)
+            athleteService.linkSibling(athleteId, unknownId)
         }
     }
 
@@ -599,7 +608,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.getAthleteById(athleteId)
+        val result = athleteService.getAthleteById(athleteId)
 
         // Then — sibling appears only once despite being in both sources
         assertEquals(1, result.siblings.size)
@@ -629,7 +638,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.unlinkSibling(athleteId, siblingId)
+        val result = athleteService.unlinkSibling(athleteId, siblingId)
 
         // Then
         assertTrue(athlete.siblings.isEmpty())
@@ -652,7 +661,7 @@ class AthleteServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.unlinkSibling(athleteId, unknownId)
+            athleteService.unlinkSibling(athleteId, unknownId)
         }
     }
 
@@ -688,7 +697,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(listOf(submission1, submission2))
 
         // When
-        val result = service.getAthleteById(athleteId)
+        val result = athleteService.getAthleteById(athleteId)
 
         // Then
         assertEquals(2, result.enrollmentHistory.size)
@@ -751,7 +760,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.updateAthlete(id = athleteId, request = request)
+        val result = athleteService.updateAthlete(id = athleteId, request = request)
 
         // Then
         assertEquals("New Athlete Name", result.name)
@@ -802,7 +811,7 @@ class AthleteServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            service.updateAthlete(id = unknownId, request = request)
+            athleteService.updateAthlete(id = unknownId, request = request)
         }
     }
 
@@ -853,7 +862,7 @@ class AthleteServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
 
         // When
-        val result = service.updateAthlete(id = athleteId, request = request)
+        val result = athleteService.updateAthlete(id = athleteId, request = request)
 
         // Then
         assertEquals("Trimmed Name", result.name)

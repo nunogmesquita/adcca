@@ -3,14 +3,19 @@ package pt.adcca.config
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.oauth2.jwt.Jwt
 
+@ExtendWith(MockitoExtension::class)
 class CognitoGroupsConverterTest {
 
-    private val converter = CognitoGroupsConverter()
+    @InjectMocks
+    private lateinit var cognitoGroupsConverter: CognitoGroupsConverter
 
     @Test
     fun `Should map cognito groups to Spring authorities`() {
@@ -19,7 +24,7 @@ class CognitoGroupsConverterTest {
         whenever(jwt.getClaimAsStringList("cognito:groups")).thenReturn(listOf("ADMIN", "PARENT"))
 
         // When
-        val authorities = converter.convert(jwt)
+        val authorities = cognitoGroupsConverter.convert(jwt)
 
         // Then
         assertEquals(2, authorities.size)
@@ -34,7 +39,7 @@ class CognitoGroupsConverterTest {
         whenever(jwt.getClaimAsStringList("cognito:groups")).thenReturn(null)
 
         // When
-        val authorities = converter.convert(jwt)
+        val authorities = cognitoGroupsConverter.convert(jwt)
 
         // Then
         assertTrue(authorities.isEmpty())
@@ -47,7 +52,7 @@ class CognitoGroupsConverterTest {
         whenever(jwt.getClaimAsStringList("cognito:groups")).thenReturn(listOf("PARENT"))
 
         // When
-        val authorities = converter.convert(jwt)
+        val authorities = cognitoGroupsConverter.convert(jwt)
 
         // Then
         assertEquals(1, authorities.size)
