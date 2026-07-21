@@ -42,7 +42,7 @@ class CognitoServiceTest {
 
         // Then
         verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
-        verify(cognitoClient).adminAddUserToGroup(any<software.amazon.awssdk.services.cognitoidentityprovider.model.AdminAddUserToGroupRequest>())
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
     }
 
     @Test

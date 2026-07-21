@@ -6,11 +6,11 @@ Website and management platform for ADCCA, a sports association based at the Col
 
 This is a monorepo containing:
 
-| Folder | Description                    | Stack |
-|--------|--------------------------------|-------|
-| `frontend/` | Public website + Parent portal | React 19, TypeScript, Vite, React Router |
-| `backend/` | REST API                       | Kotlin 2.4, Spring Boot 4.1, PostgreSQL, Flyway |
-| `infrastructure/` | CDK (coming soon)              | AWS CDK (TypeScript) |
+| Folder            | Description                    | Stack                                           |
+|-------------------|--------------------------------|-------------------------------------------------|
+| `frontend/`       | Public website + Parent portal | React 19, TypeScript, Vite, React Router        |
+| `backend/`        | REST API                       | Kotlin 2.4, Spring Boot 4.1, PostgreSQL, Flyway |
+| `infrastructure/` | CDK (coming soon)              | AWS CDK (TypeScript)                            |
 
 ## Architecture
 

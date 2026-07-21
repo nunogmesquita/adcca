@@ -14,8 +14,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoun
 @Service
 class CognitoService(
     private val cognitoClient: CognitoIdentityProviderClient,
-    @Value("\${cognito.user-pool-id}") private val userPoolId: String,
-    @Value("\${cognito.enabled:true}") private val enabled: Boolean,
+    @Value($$"${cognito.user-pool-id}") private val userPoolId: String,
+    @Value($$"${cognito.enabled:true}") private val enabled: Boolean,
 ) {
 
     private val log = LoggerFactory.getLogger(CognitoService::class.java)

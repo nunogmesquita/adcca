@@ -30,7 +30,6 @@ import java.time.YearMonth
 import java.util.Optional
 import java.util.UUID
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.service.SeasonService
 
 class PaymentServiceTest {
 

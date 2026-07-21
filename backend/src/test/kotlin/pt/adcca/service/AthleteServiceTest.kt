@@ -79,7 +79,7 @@ class AthleteServiceTest {
         isCaldinhasStudent: Boolean = true,
         nif: String? = null,
         cc: String? = null,
-        ccValidity: java.time.LocalDate? = null,
+        ccValidity: LocalDate? = null,
         niss: String? = null,
         healthNumber: String? = null,
         address: String? = null,
@@ -159,7 +159,7 @@ class AthleteServiceTest {
         return enrollment
     }
 
-    private fun createActivity(sport: String = "FUTSAL"): Activity {
+    private fun createActivity(sport: String = "XADREZ"): Activity {
         val level = Level(sport = sport, name = "Benjamins", groupKey = "BENJAMINS", displayOrder = 3)
         val activity = Activity(
             sport = sport,
@@ -344,7 +344,7 @@ class AthleteServiceTest {
             parent = parent,
         )
 
-        val activity = createActivity(sport = "XADREZ")
+        val activity = createActivity()
         val submission = createSubmission(
             athlete = athlete,
             season = "2026/2027",

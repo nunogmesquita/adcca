@@ -19,7 +19,6 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -124,7 +123,7 @@ class EnrollmentServiceTest {
     fun `Should find existing parent by email and update data`() {
         // Given
         mockActiveSeason()
-        val parent = mockParent()
+        mockParent()
         val request = createValidRequest()
 
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {

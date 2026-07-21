@@ -69,7 +69,7 @@ class ActivityServiceTest {
         parentService = parentService,
     )
 
-    private fun createActivity(id: UUID, code: String, sport: String, levelName: String): Activity {
+    private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
         val level = Level(sport = sport, name = levelName, groupKey = levelName.uppercase(), displayOrder = 1)
         val activity = Activity(
             sport = sport,
@@ -86,8 +86,8 @@ class ActivityServiceTest {
     fun `Should return activities by season`() {
         // Given
         val activities = listOf(
-            createActivity(UUID.randomUUID(), "FUT1", "FUTSAL", "Petizes"),
-            createActivity(UUID.randomUUID(), "VOL1", "VOLEIBOL", "Minis A"),
+            createActivity(UUID.randomUUID(), "FUTSAL", "Petizes"),
+            createActivity(UUID.randomUUID(), "VOLEIBOL", "Minis A"),
         )
         whenever(activityRepository.findBySeason("2026/2027")).thenReturn(activities)
 
@@ -114,7 +114,7 @@ class ActivityServiceTest {
     fun `Should return activity by ID`() {
         // Given
         val id = UUID.randomUUID()
-        val activity = createActivity(id, "FUT1", "FUTSAL", "Petizes")
+        val activity = createActivity(id, "FUTSAL", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
 
         // When
