@@ -10,11 +10,9 @@ import pt.adcca.controller.dto.AthleteParentResponse
 import pt.adcca.controller.dto.AthleteSiblingResponse
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.AssociationSettings
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -28,7 +26,7 @@ class AthleteService(
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val parentRepository: ParentRepository,
     private val paymentService: PaymentService,
-    private val settingsRepository: AssociationSettingsRepository,
+    private val settingsService: SettingsService,
 ) {
 
     @Transactional(readOnly = true)
@@ -38,8 +36,7 @@ class AthleteService(
         // Pre-compute sibling counts: group by parent_id
         val athletesByParent = allAthletes.groupBy { it.parent.id }
 
-        val settings = settingsRepository.findById(1L)
-            .orElseGet { AssociationSettings() }
+        val settings = settingsService.getSettings()
 
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!

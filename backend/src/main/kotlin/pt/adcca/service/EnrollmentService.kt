@@ -5,7 +5,6 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
-import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
@@ -16,12 +15,11 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 
 @Service
 class EnrollmentService(
-    private val parentRepository: ParentRepository,
+    private val parentService: ParentService,
     private val athleteRepository: AthleteRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val cognitoService: CognitoService,
@@ -42,7 +40,16 @@ class EnrollmentService(
         }
 
         // Find or create parent
-        val parent = findOrCreateParent(request.parent)
+        val parent = parentService.findOrCreate(
+            email = request.parent.email,
+            name = request.parent.name,
+            phone = request.parent.phone,
+            nif = request.parent.nif,
+            cc = request.parent.cc,
+            ccValidity = request.parent.ccValidity,
+            relation = ParentRelation.valueOf(request.parent.relation),
+            whatsAppConsent = request.parent.whatsAppConsent,
+        )
 
         // Create athlete
         val athlete = createAthlete(
@@ -87,12 +94,7 @@ class EnrollmentService(
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Create Cognito account for parent (async-safe: won't fail the enrollment)
-        val nameParts = parent.name.split(" ", limit = 2)
-        cognitoService.createParentAccount(
-            email = parent.email,
-            givenName = nameParts.first(),
-            familyName = nameParts.getOrElse(1) { "" },
-        )
+        createCognitoAccount(parent.name, parent.email)
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
@@ -101,34 +103,13 @@ class EnrollmentService(
         )
     }
 
-    private fun findOrCreateParent(request: ParentRequest): Parent {
-        val normalizedEmail = request.email.trim().lowercase()
-        val existing = parentRepository.findByEmail(normalizedEmail)
-
-        return if (existing.isPresent) {
-            val parent = existing.get()
-            // Update parent data with latest submission info
-            parent.name = request.name.trim()
-            parent.phone = request.phone
-            parent.nif = request.nif?.ifBlank { null }
-            parent.cc = request.cc?.ifBlank { null }
-            parent.ccValidity = request.ccValidity
-            parent.relation = ParentRelation.valueOf(request.relation)
-            parent.whatsAppConsent = request.whatsAppConsent
-            parentRepository.save(parent)
-        } else {
-            val parent = Parent(
-                name = request.name.trim(),
-                email = normalizedEmail,
-                phone = request.phone,
-                nif = request.nif?.ifBlank { null },
-                cc = request.cc?.ifBlank { null },
-                ccValidity = request.ccValidity,
-                relation = ParentRelation.valueOf(request.relation),
-                whatsAppConsent = request.whatsAppConsent,
-            )
-            parentRepository.save(parent)
-        }
+    private fun createCognitoAccount(name: String, email: String) {
+        val nameParts = name.split(" ", limit = 2)
+        cognitoService.createParentAccount(
+            email = email,
+            givenName = nameParts.first(),
+            familyName = nameParts.getOrElse(1) { "" },
+        )
     }
 
     private fun createAthlete(request: AthleteRequest, parent: Parent): Athlete {

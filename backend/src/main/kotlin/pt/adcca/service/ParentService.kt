@@ -13,7 +13,6 @@ import pt.adcca.model.AssociationSettings
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -27,8 +26,48 @@ class ParentService(
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val paymentService: PaymentService,
-    private val settingsRepository: AssociationSettingsRepository,
+    private val settingsService: SettingsService,
 ) {
+
+    @Transactional
+    fun findOrCreate(
+        email: String,
+        name: String,
+        phone: String?,
+        nif: String?,
+        cc: String?,
+        ccValidity: java.time.LocalDate?,
+        relation: ParentRelation,
+        whatsAppConsent: Boolean,
+    ): Parent {
+        val normalizedEmail = email.trim().lowercase()
+        val existing = parentRepository.findByEmail(normalizedEmail)
+
+        return if (existing.isPresent) {
+            val parent = existing.get()
+            parent.name = name.trim()
+            parent.phone = phone
+            parent.nif = nif?.ifBlank { null }
+            parent.cc = cc?.ifBlank { null }
+            parent.ccValidity = ccValidity
+            parent.relation = relation
+            parent.whatsAppConsent = whatsAppConsent
+            parentRepository.save(parent)
+        } else {
+            parentRepository.save(
+                Parent(
+                    name = name.trim(),
+                    email = normalizedEmail,
+                    phone = phone,
+                    nif = nif?.ifBlank { null },
+                    cc = cc?.ifBlank { null },
+                    ccValidity = ccValidity,
+                    relation = relation,
+                    whatsAppConsent = whatsAppConsent,
+                ),
+            )
+        }
+    }
 
     @Transactional(readOnly = true)
     fun getParents(): List<ParentListResponse> {
@@ -36,8 +75,7 @@ class ParentService(
         val allAthletes = athleteRepository.findAll()
         val athletesByParent = allAthletes.groupBy { it.parent.id }
 
-        val settings = settingsRepository.findById(1L)
-            .orElseGet { AssociationSettings() }
+        val settings = settingsService.getSettings()
 
         return parents.map { parent ->
             val parentAthletes = athletesByParent[parent.id] ?: emptyList()
@@ -130,8 +168,7 @@ class ParentService(
     private fun mapToDetailResponse(parent: Parent): ParentDetailResponse {
         val athletes = athleteRepository.findByParentId(parent.id!!)
 
-        val settings = settingsRepository.findById(1L)
-            .orElseGet { AssociationSettings() }
+        val settings = settingsService.getSettings()
 
         val athleteResponses = athletes.map { athlete ->
             mapAthleteToDetailResponse(athlete = athlete, settings = settings)

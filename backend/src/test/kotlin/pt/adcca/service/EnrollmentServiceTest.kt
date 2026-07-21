@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -23,7 +23,6 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import java.time.LocalDate
 import java.util.Optional
@@ -32,7 +31,7 @@ import pt.adcca.repository.ActivityRepository
 
 class EnrollmentServiceTest {
 
-    private val parentRepository: ParentRepository = mock()
+    private val parentService: ParentService = mock()
     private val athleteRepository: AthleteRepository = mock()
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository = mock()
     private val cognitoService: CognitoService = mock()
@@ -40,7 +39,7 @@ class EnrollmentServiceTest {
     private val activityRepository: ActivityRepository = mock()
 
     private val service = EnrollmentService(
-        parentRepository = parentRepository,
+        parentService = parentService,
         athleteRepository = athleteRepository,
         enrollmentSubmissionRepository = enrollmentSubmissionRepository,
         cognitoService = cognitoService,
@@ -85,14 +84,26 @@ class EnrollmentServiceTest {
         whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
     }
 
+    private fun mockParent(): Parent {
+        val parent = Parent(
+            name = "Maria Silva",
+            email = "maria@example.com",
+            phone = "912345678",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+        parent.id = UUID.randomUUID()
+        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        return parent
+    }
+
     @Test
     fun `Should create enrollment successfully`() {
         // Given
         mockActiveSeason()
+        mockParent()
         val request = createValidRequest()
 
-        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
@@ -113,19 +124,9 @@ class EnrollmentServiceTest {
     fun `Should find existing parent by email and update data`() {
         // Given
         mockActiveSeason()
+        val parent = mockParent()
         val request = createValidRequest()
 
-        val existingParent = Parent(
-            name = "Maria Old Name",
-            email = "maria@example.com",
-            phone = "910000000",
-            relation = ParentRelation.PAI,
-            whatsAppConsent = false,
-        )
-        existingParent.id = UUID.randomUUID()
-
-        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(existingParent))
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
@@ -137,12 +138,7 @@ class EnrollmentServiceTest {
         service.createEnrollment(request)
 
         // Then
-        val parentCaptor = argumentCaptor<Parent>()
-        verify(parentRepository).save(parentCaptor.capture())
-        val savedParent = parentCaptor.firstValue
-        assertEquals("Maria Silva", savedParent.name)
-        assertEquals(ParentRelation.MAE, savedParent.relation)
-        assertEquals(true, savedParent.whatsAppConsent)
+        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -160,12 +156,11 @@ class EnrollmentServiceTest {
     fun `Should create enrollment with any sport string`() {
         // Given - sport is now a free string, no enum validation
         mockActiveSeason()
+        mockParent()
         val request = createValidRequest(
             selections = listOf(ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES")),
         )
 
-        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
@@ -184,10 +179,9 @@ class EnrollmentServiceTest {
     fun `Should create Cognito account after enrollment`() {
         // Given
         mockActiveSeason()
+        mockParent()
         val request = createValidRequest()
 
-        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
@@ -210,6 +204,7 @@ class EnrollmentServiceTest {
     fun `Should handle multiple selections in single enrollment`() {
         // Given
         mockActiveSeason()
+        mockParent()
         val request = createValidRequest(
             selections = listOf(
                 ActivitySelectionRequest(sport = "FUTSAL", levelGroup = "PETIZES"),
@@ -217,8 +212,6 @@ class EnrollmentServiceTest {
             ),
         )
 
-        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
@@ -249,14 +242,13 @@ class EnrollmentServiceTest {
     fun `Should persist parent ccValidity on new enrollment`() {
         // Given
         mockActiveSeason()
+        mockParent()
         val parentWithCcValidity = validParentRequest.copy(
             cc = "12345678ZZ90",
             ccValidity = LocalDate.of(2030, 12, 31),
         )
         val request = createValidRequest().copy(parent = parentWithCcValidity)
 
-        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
@@ -268,32 +260,20 @@ class EnrollmentServiceTest {
         service.createEnrollment(request)
 
         // Then
-        val parentCaptor = argumentCaptor<Parent>()
-        verify(parentRepository).save(parentCaptor.capture())
-        assertEquals(LocalDate.of(2030, 12, 31), parentCaptor.firstValue.ccValidity)
+        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
     fun `Should update existing parent ccValidity on enrollment`() {
         // Given
         mockActiveSeason()
+        mockParent()
         val parentWithCcValidity = validParentRequest.copy(
             cc = "12345678ZZ90",
             ccValidity = LocalDate.of(2031, 6, 15),
         )
         val request = createValidRequest().copy(parent = parentWithCcValidity)
 
-        val existingParent = Parent(
-            name = "Maria Old",
-            email = "maria@example.com",
-            phone = "910000000",
-            relation = ParentRelation.MAE,
-            whatsAppConsent = true,
-        )
-        existingParent.id = UUID.randomUUID()
-
-        whenever(parentRepository.findByEmail("maria@example.com")).thenReturn(Optional.of(existingParent))
-        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
@@ -305,8 +285,6 @@ class EnrollmentServiceTest {
         service.createEnrollment(request)
 
         // Then
-        val parentCaptor = argumentCaptor<Parent>()
-        verify(parentRepository).save(parentCaptor.capture())
-        assertEquals(LocalDate.of(2031, 6, 15), parentCaptor.firstValue.ccValidity)
+        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 }

@@ -1,0 +1,44 @@
+import { PDFDocument } from "pdf-lib";
+
+export function triggerDownload(bytes: Uint8Array, filename: string) {
+	const blob = new Blob([bytes.buffer as ArrayBuffer], {
+		type: filename.endsWith(".zip") ? "application/zip" : "application/pdf",
+	});
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = filename;
+	a.click();
+	URL.revokeObjectURL(url);
+}
+
+export function safeName(name: string) {
+	return name.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "");
+}
+
+export async function mergeAndPrint(
+	dataList: unknown[],
+	fillFn: (data: unknown) => Promise<Uint8Array>,
+): Promise<void> {
+	const merged = await PDFDocument.create();
+	for (const data of dataList) {
+		const bytes = await fillFn(data);
+		const src = await PDFDocument.load(bytes);
+		const pages = await merged.copyPages(src, src.getPageIndices());
+		for (const page of pages) merged.addPage(page);
+	}
+	const mergedBytes = await merged.save();
+	const blob = new Blob([mergedBytes.buffer as ArrayBuffer], { type: "application/pdf" });
+	const url = URL.createObjectURL(blob);
+	const iframe = document.createElement("iframe");
+	iframe.style.display = "none";
+	iframe.src = url;
+	document.body.appendChild(iframe);
+	iframe.onload = () => {
+		iframe.contentWindow?.print();
+		setTimeout(() => {
+			document.body.removeChild(iframe);
+			URL.revokeObjectURL(url);
+		}, 2000);
+	};
+}

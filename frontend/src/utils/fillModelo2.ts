@@ -1,5 +1,6 @@
 import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
+import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
 
 export interface Modelo2Data {
 	athleteName: string;
@@ -125,27 +126,7 @@ export async function printModelo2(data: Modelo2Data): Promise<void> {
 }
 
 export async function printModelo2Bulk(dataList: Modelo2Data[]): Promise<void> {
-	const merged = await PDFDocument.create();
-	for (const data of dataList) {
-		const bytes = await fillModelo2(data);
-		const src = await PDFDocument.load(bytes);
-		const pages = await merged.copyPages(src, src.getPageIndices());
-		for (const page of pages) merged.addPage(page);
-	}
-	const mergedBytes = await merged.save();
-	const blob = new Blob([mergedBytes.buffer as ArrayBuffer], { type: "application/pdf" });
-	const url = URL.createObjectURL(blob);
-	const iframe = document.createElement("iframe");
-	iframe.style.display = "none";
-	iframe.src = url;
-	document.body.appendChild(iframe);
-	iframe.onload = () => {
-		iframe.contentWindow?.print();
-		setTimeout(() => {
-			document.body.removeChild(iframe);
-			URL.revokeObjectURL(url);
-		}, 2000);
-	};
+	await mergeAndPrint(dataList, (data) => fillModelo2(data as Modelo2Data));
 }
 
 export async function downloadModelo2Zip(
@@ -158,20 +139,4 @@ export async function downloadModelo2Zip(
 	}
 	const zipped = zipSync(files);
 	triggerDownload(zipped, zipName);
-}
-
-function triggerDownload(bytes: Uint8Array, filename: string) {
-	const blob = new Blob([bytes.buffer as ArrayBuffer], {
-		type: filename.endsWith(".zip") ? "application/zip" : "application/pdf",
-	});
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = filename;
-	a.click();
-	URL.revokeObjectURL(url);
-}
-
-function safeName(name: string) {
-	return name.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "");
 }

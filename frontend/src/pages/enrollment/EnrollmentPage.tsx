@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CreateEnrollmentRequest } from "../../api/client";
 import { submitEnrollment } from "../../api/client";
 import { useActivities } from "../../hooks/useActivities";
+import { useAthleteForm } from "../../hooks/useAthleteForm";
 import { HoopiDialog } from "./components/HoopiDialog";
 import { StepIndicator } from "./components/StepIndicator";
 import type { Step } from "./enrollment.constants";
@@ -25,23 +26,40 @@ export function EnrollmentPage() {
 	};
 	const [showHoopiDialog, setShowHoopiDialog] = useState(false);
 
-	// Athlete data
-	const [athleteName, setAthleteName] = useState("");
-	const [birthDate, setBirthDate] = useState("");
-	const [schoolYear, setSchoolYear] = useState("");
-	const [athleteGender, setAthleteGender] = useState("");
-	const [athleteNif, setAthleteNif] = useState("");
-	const [athleteCc, setAthleteCc] = useState("");
-	const [athleteCcValidity, setAthleteCcValidity] = useState("");
-	const [athleteNiss, setAthleteNiss] = useState("");
-	const [athleteUtente, setAthleteUtente] = useState("");
-	const [athleteAddress, setAthleteAddress] = useState("");
-	const [athleteZipCode, setAthleteZipCode] = useState("");
-	const [athleteCity, setAthleteCity] = useState("");
-	const [athleteHeight, setAthleteHeight] = useState("");
-	const [athleteWeight, setAthleteWeight] = useState("");
-	const [isColegioStudent, setIsColegioStudent] = useState<boolean | null>(null);
-	const [athletePhone, setAthletePhone] = useState("");
+	const {
+		name: athleteName,
+		setName: setAthleteName,
+		birthDate,
+		setBirthDate,
+		schoolYear,
+		setSchoolYear,
+		gender: athleteGender,
+		setGender: setAthleteGender,
+		nif: athleteNif,
+		setNif: setAthleteNif,
+		cc: athleteCc,
+		setCc: setAthleteCc,
+		ccValidity: athleteCcValidity,
+		setCcValidity: setAthleteCcValidity,
+		niss: athleteNiss,
+		setNiss: setAthleteNiss,
+		healthNumber: athleteUtente,
+		setHealthNumber: setAthleteUtente,
+		address: athleteAddress,
+		setAddress: setAthleteAddress,
+		zipCode: athleteZipCode,
+		setZipCode: setAthleteZipCode,
+		city: athleteCity,
+		setCity: setAthleteCity,
+		height: athleteHeight,
+		setHeight: setAthleteHeight,
+		weight: athleteWeight,
+		setWeight: setAthleteWeight,
+		isCaldinhasStudent: isColegioStudent,
+		setIsCaldinhasStudent: setIsColegioStudent,
+		phone: athletePhone,
+		setPhone: setAthletePhone,
+	} = useAthleteForm();
 
 	// Selected activities (sport + levelGroup pairs)
 	const [selections, setSelections] = useState<{ sport: string; levelGroup: string }[]>([]);

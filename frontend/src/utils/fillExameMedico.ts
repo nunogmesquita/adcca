@@ -1,5 +1,6 @@
 import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
+import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
 
 export interface ExameMedicoData {
 	athleteName: string;
@@ -76,27 +77,7 @@ export async function printExameMedico(data: ExameMedicoData): Promise<void> {
 }
 
 export async function printExameMedicoBulk(dataList: ExameMedicoData[]): Promise<void> {
-	const merged = await PDFDocument.create();
-	for (const data of dataList) {
-		const bytes = await fillExameMedico(data);
-		const src = await PDFDocument.load(bytes);
-		const pages = await merged.copyPages(src, src.getPageIndices());
-		for (const page of pages) merged.addPage(page);
-	}
-	const mergedBytes = await merged.save();
-	const blob = new Blob([mergedBytes.buffer as ArrayBuffer], { type: "application/pdf" });
-	const url = URL.createObjectURL(blob);
-	const iframe = document.createElement("iframe");
-	iframe.style.display = "none";
-	iframe.src = url;
-	document.body.appendChild(iframe);
-	iframe.onload = () => {
-		iframe.contentWindow?.print();
-		setTimeout(() => {
-			document.body.removeChild(iframe);
-			URL.revokeObjectURL(url);
-		}, 2000);
-	};
+	await mergeAndPrint(dataList, (data) => fillExameMedico(data as ExameMedicoData));
 }
 
 export async function downloadExameMedicoZip(
@@ -109,20 +90,4 @@ export async function downloadExameMedicoZip(
 	}
 	const zipped = zipSync(files);
 	triggerDownload(zipped, zipName);
-}
-
-function triggerDownload(bytes: Uint8Array, filename: string) {
-	const blob = new Blob([bytes.buffer as ArrayBuffer], {
-		type: filename.endsWith(".zip") ? "application/zip" : "application/pdf",
-	});
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = filename;
-	a.click();
-	URL.revokeObjectURL(url);
-}
-
-function safeName(name: string) {
-	return name.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "");
 }

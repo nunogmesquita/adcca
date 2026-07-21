@@ -14,7 +14,6 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Payment
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.PaymentRepository
@@ -27,7 +26,7 @@ class PaymentService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val paymentRepository: PaymentRepository,
-    private val settingsRepository: AssociationSettingsRepository,
+    private val settingsService: SettingsService,
     private val activityRepository: ActivityRepository,
     private val seasonService: SeasonService,
 ) {
@@ -40,8 +39,7 @@ class PaymentService(
         val enrollments = enrollmentRepository.findByAthleteId(athleteId)
             .filter { it.status == EnrollmentStatus.ACTIVE }
 
-        val settings = settingsRepository.findById(1L)
-            .orElseGet { AssociationSettings() }
+        val settings = settingsService.getSettings()
 
         val activeEnrollmentCount = enrollments.size
         val hasSibling = enrollments.any { it.submission.hasSibling } ||

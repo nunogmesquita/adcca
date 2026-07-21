@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -52,6 +53,7 @@ class ActivityServiceTest {
     private val athleteRepository: AthleteRepository = mock()
     private val teamService: TeamService = mock()
     private val sportRepository: SportRepository = mock()
+    private val parentService: ParentService = mock()
 
     private val service = ActivityService(
         activityRepository = activityRepository,
@@ -64,6 +66,7 @@ class ActivityServiceTest {
         athleteRepository = athleteRepository,
         teamService = teamService,
         sportRepository = sportRepository,
+        parentService = parentService,
     )
 
     private fun createActivity(id: UUID, code: String, sport: String, levelName: String): Activity {
@@ -341,8 +344,7 @@ class ActivityServiceTest {
         val submission = createSubmission(athlete, parent)
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
-        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
@@ -387,8 +389,7 @@ class ActivityServiceTest {
         submission.enrollments.add(secondEnrollment)
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
-        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
@@ -411,8 +412,7 @@ class ActivityServiceTest {
         val submission = createSubmission(athlete, existingParent)
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
-        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(existingParent))
-        whenever(parentRepository.save(any<Parent>())).thenReturn(existingParent)
+        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(existingParent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
@@ -424,7 +424,7 @@ class ActivityServiceTest {
 
         // Then
         assertNotNull(result.id)
-        verify(parentRepository).save(existingParent)
+        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -439,8 +439,7 @@ class ActivityServiceTest {
         val athlete = createAthlete(parent)
 
         whenever(sportRepository.existsById("INVALID_SPORT")).thenReturn(false)
-        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
-        whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
+        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
 
         // When / Then

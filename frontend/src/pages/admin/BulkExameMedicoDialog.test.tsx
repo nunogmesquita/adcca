@@ -224,11 +224,15 @@ describe("BulkExameMedicoDialog", () => {
 
 	// ── Global action buttons ──────────────────────────────────────────────
 
-	it("'Imprimir seleção' and download buttons disabled when nothing selected", async () => {
+	async function openDialogWithNoneSelected() {
 		const user = userEvent.setup();
 		await openDialog();
-		const selectAll = screen.getByRole("checkbox", { name: /Selecionar todos/ });
-		await user.click(selectAll);
+		await user.click(screen.getByRole("checkbox", { name: /Selecionar todos/ }));
+		return user;
+	}
+
+	it("'Imprimir seleção' and download buttons disabled when nothing selected", async () => {
+		await openDialogWithNoneSelected();
 		expect(screen.getByRole("button", { name: "Imprimir seleção" })).toBeDisabled();
 		expect(screen.getByRole("button", { name: /ZIP seleção|PDF seleção/ })).toBeDisabled();
 	});
@@ -250,11 +254,16 @@ describe("BulkExameMedicoDialog", () => {
 
 	// ── Print actions ──────────────────────────────────────────────────────
 
-	it("'Imprimir seleção' calls printExameMedicoBulk with selected athletes and closes", async () => {
+	async function printSingleAthlete() {
 		const user = userEvent.setup();
 		await openDialog([ATHLETE_A]);
 		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
 		await waitFor(() => expect(mockPrintExameMedicoBulk).toHaveBeenCalledTimes(1));
+		return user;
+	}
+
+	it("'Imprimir seleção' calls printExameMedicoBulk with selected athletes and closes", async () => {
+		await printSingleAthlete();
 		expect(mockPrintExameMedicoBulk).toHaveBeenCalledWith(
 			expect.arrayContaining([expect.objectContaining({ athleteName: "Atleta A" })]),
 		);
@@ -264,10 +273,7 @@ describe("BulkExameMedicoDialog", () => {
 	});
 
 	it("passes correct athlete data (birthDate, cc) to printExameMedicoBulk", async () => {
-		const user = userEvent.setup();
-		await openDialog([ATHLETE_A]);
-		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
-		await waitFor(() => expect(mockPrintExameMedicoBulk).toHaveBeenCalledTimes(1));
+		await printSingleAthlete();
 		const [dataList] = mockPrintExameMedicoBulk.mock.calls[0] as [
 			{ athleteName: string; birthDate: string }[],
 		];
@@ -300,7 +306,7 @@ describe("BulkExameMedicoDialog", () => {
 
 	// ── Progress indicator ─────────────────────────────────────────────────
 
-	it("shows progress indicator while processing", async () => {
+	async function triggerLoadingState() {
 		let resolveDetail!: (v: unknown) => void;
 		mockFetchAthleteById.mockReturnValue(
 			new Promise((res) => {
@@ -310,8 +316,13 @@ describe("BulkExameMedicoDialog", () => {
 		const user = userEvent.setup();
 		await openDialog([ATHLETE_A]);
 		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
+		return { user, resolve: () => resolveDetail(makeDetail("a1", "Atleta A")) };
+	}
+
+	it("shows progress indicator while processing", async () => {
+		const { resolve } = await triggerLoadingState();
 		await waitFor(() => expect(screen.getByText(/A processar/)).toBeInTheDocument());
-		resolveDetail(makeDetail("a1", "Atleta A"));
+		resolve();
 		await waitFor(() => expect(screen.queryByText(/A processar/)).not.toBeInTheDocument());
 	});
 
@@ -325,17 +336,9 @@ describe("BulkExameMedicoDialog", () => {
 	});
 
 	it("'Fechar' is disabled while loading", async () => {
-		let resolveDetail!: (v: unknown) => void;
-		mockFetchAthleteById.mockReturnValue(
-			new Promise((res) => {
-				resolveDetail = res;
-			}),
-		);
-		const user = userEvent.setup();
-		await openDialog([ATHLETE_A]);
-		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
+		const { resolve } = await triggerLoadingState();
 		await waitFor(() => expect(screen.getByRole("button", { name: "Fechar" })).toBeDisabled());
-		resolveDetail(makeDetail("a1", "Atleta A"));
+		resolve();
 	});
 
 	// ── Filter count updates with active filters ───────────────────────────

@@ -39,7 +39,7 @@ class AthleteServiceTest {
     private val parentRepository: ParentRepository = mock()
     private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository = mock()
     private val paymentService: PaymentService = mock()
-    private val settingsRepository: pt.adcca.repository.AssociationSettingsRepository = mock()
+    private val settingsService: SettingsService = mock()
 
     private val service = AthleteService(
         athleteRepository = athleteRepository,
@@ -47,7 +47,7 @@ class AthleteServiceTest {
         enrollmentSubmissionRepository = enrollmentSubmissionRepository,
         parentRepository = parentRepository,
         paymentService = paymentService,
-        settingsRepository = settingsRepository,
+        settingsService = settingsService,
     )
 
     private fun createParent(

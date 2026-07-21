@@ -3,7 +3,6 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminAthleteRequest
-import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.AthleteAdminResponse
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
@@ -44,6 +43,7 @@ class ActivityService(
     private val athleteRepository: AthleteRepository,
     private val teamService: TeamService,
     private val sportRepository: SportRepository,
+    private val parentService: ParentService,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -165,43 +165,7 @@ class ActivityService(
 
     @Transactional(readOnly = true)
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {
-        return enrollmentSubmissionRepository.findBySeason(season).map { submission ->
-            val athlete = submission.athlete
-            EnrollmentSubmissionAdminResponse(
-                id = submission.id.toString(),
-                athlete = AthleteAdminResponse(
-                    id = athlete.id.toString(),
-                    name = athlete.name,
-                    birthDate = athlete.birthDate.toString(),
-                    gender = athlete.gender.name,
-                    schoolYear = athlete.schoolYear,
-                    phone = athlete.phone,
-                    nif = athlete.nif,
-                    cc = athlete.cc,
-                    niss = athlete.niss,
-                    healthNumber = athlete.healthNumber,
-                    address = athlete.address,
-                    zipCode = athlete.zipCode,
-                    city = athlete.city,
-                    height = athlete.height,
-                    weight = athlete.weight,
-                    isCaldinhasStudent = athlete.isCaldinhasStudent,
-                ),
-                parentName = submission.parent.name,
-                parentEmail = submission.parent.email,
-                season = submission.season,
-                selections = submission.enrollments.map { enrollment ->
-                    EnrollmentSelectionAdmin(
-                        enrollmentId = enrollment.id.toString(),
-                        sport = enrollment.sport,
-                        levelGroup = enrollment.levelGroup,
-                    )
-                },
-                hasSibling = submission.hasSibling,
-                isCoachChild = submission.isCoachChild,
-                createdAt = submission.createdAt.toString(),
-            )
-        }
+        return enrollmentSubmissionRepository.findBySeason(season).map { mapToAdminResponse(it) }
     }
 
     @Transactional
@@ -226,7 +190,16 @@ class ActivityService(
         season: String,
         request: CreateAdminEnrollmentRequest,
     ): EnrollmentSubmissionAdminResponse {
-        val parent = findOrCreateParentForAdmin(request.parent)
+        val parent = parentService.findOrCreate(
+            email = request.parent.email,
+            name = request.parent.name,
+            phone = request.parent.phone,
+            nif = request.parent.nif,
+            cc = request.parent.cc,
+            ccValidity = null,
+            relation = ParentRelation.valueOf(request.parent.relation),
+            whatsAppConsent = request.parent.whatsAppConsent,
+        )
         val athlete = createAthleteForAdmin(
             request = request.athlete,
             parent = parent,
@@ -248,18 +221,7 @@ class ActivityService(
             if (!sportRepository.existsById(sel.sport)) {
                 throw pt.adcca.error.BadRequestException("Modalidade inválida: ${sel.sport}")
             }
-            val matchingActivity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
-                season = season,
-                sport = sel.sport,
-                levelGroupKey = sel.levelGroup,
-            ).firstOrNull()
-            Enrollment(
-                submission = submission,
-                athlete = athlete,
-                sport = sel.sport,
-                levelGroup = sel.levelGroup,
-                activity = matchingActivity,
-            )
+            buildEnrollment(submission, athlete, sel.sport, sel.levelGroup, season)
         }
         submission.enrollments.addAll(enrollments)
 
@@ -313,18 +275,7 @@ class ActivityService(
         // Replace enrollments
         submission.enrollments.clear()
         val newEnrollments = request.selections.map { sel ->
-            val matchingActivity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
-                season = submission.season,
-                sport = sel.sport,
-                levelGroupKey = sel.levelGroup,
-            ).firstOrNull()
-            Enrollment(
-                submission = submission,
-                athlete = athlete,
-                sport = sel.sport,
-                levelGroup = sel.levelGroup,
-                activity = matchingActivity,
-            )
+            buildEnrollment(submission, athlete, sel.sport, sel.levelGroup, submission.season)
         }
         submission.enrollments.addAll(newEnrollments)
 
@@ -339,32 +290,23 @@ class ActivityService(
         enrollmentSubmissionRepository.delete(submission)
     }
 
-    private fun findOrCreateParentForAdmin(request: AdminParentRequest): Parent {
-        val normalizedEmail = request.email.trim().lowercase()
-        val existing = parentRepository.findByEmail(normalizedEmail)
-
-        return if (existing.isPresent) {
-            val parent = existing.get()
-            parent.name = request.name.trim()
-            parent.phone = request.phone
-            parent.nif = request.nif?.ifBlank { null }
-            parent.cc = request.cc?.ifBlank { null }
-            parent.relation = ParentRelation.valueOf(request.relation)
-            parent.whatsAppConsent = request.whatsAppConsent
-            parentRepository.save(parent)
-        } else {
-            val parent = Parent(
-                name = request.name.trim(),
-                email = normalizedEmail,
-                phone = request.phone,
-                nif = request.nif?.ifBlank { null },
-                cc = request.cc?.ifBlank { null },
-                relation = ParentRelation.valueOf(request.relation),
-                whatsAppConsent = request.whatsAppConsent,
-            )
-            parentRepository.save(parent)
-        }
-    }
+    private fun buildEnrollment(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        sport: String,
+        levelGroup: String,
+        season: String,
+    ) = Enrollment(
+        submission = submission,
+        athlete = athlete,
+        sport = sport,
+        levelGroup = levelGroup,
+        activity = activityRepository.findBySeasonAndSportAndLevelGroupKey(
+            season = season,
+            sport = sport,
+            levelGroupKey = levelGroup,
+        ).firstOrNull(),
+    )
 
     private fun createAthleteForAdmin(request: AdminAthleteRequest, parent: Parent): Athlete {
         val athlete = Athlete(

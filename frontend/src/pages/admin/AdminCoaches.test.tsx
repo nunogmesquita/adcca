@@ -108,13 +108,16 @@ afterEach(() => {
 	cleanup();
 });
 
+async function renderAndWait() {
+	render(<AdminCoaches />);
+	await waitFor(() => {
+		expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
+	});
+}
+
 describe("AdminCoaches", () => {
 	it("should render coach names", async () => {
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		expect(screen.getAllByText("Filipa Sousa").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Bruno Carvalho").length).toBeGreaterThanOrEqual(1);
@@ -122,11 +125,7 @@ describe("AdminCoaches", () => {
 	});
 
 	it("should display specialities as badges", async () => {
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		// Specialities appear in filter dropdown AND as table badges
 		expect(screen.getAllByText("Futsal").length).toBeGreaterThanOrEqual(2);
@@ -135,11 +134,7 @@ describe("AdminCoaches", () => {
 
 	it("should filter coaches by search text", async () => {
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		const searchInputs = screen.getAllByPlaceholderText("Nome ou email...");
 		await user.type(searchInputs[0] as HTMLInputElement, "Filipa");
@@ -152,11 +147,7 @@ describe("AdminCoaches", () => {
 
 	it("should filter coaches by speciality", async () => {
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		const selects = screen.getAllByRole("combobox");
 		const specialitySelect = selects.find(
@@ -172,11 +163,7 @@ describe("AdminCoaches", () => {
 
 	it("should show empty message when no coaches match filters", async () => {
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		const searchInputs = screen.getAllByPlaceholderText("Nome ou email...");
 		await user.type(searchInputs[0] as HTMLInputElement, "ZZZZZ");
@@ -188,11 +175,7 @@ describe("AdminCoaches", () => {
 
 	it("should navigate to coach detail on row click", async () => {
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		await user.click(screen.getAllByText("Ricardo Pinto")[0] as HTMLElement);
 		expect(mockNavigate).toHaveBeenCalledWith(
@@ -202,33 +185,21 @@ describe("AdminCoaches", () => {
 
 	it("should show export dialog when Exportar is clicked", async () => {
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		await user.click(screen.getByText("Exportar"));
 		expect(screen.getByText("Exportar dados")).toBeInTheDocument();
 	});
 
 	it("should render Imprimir button", async () => {
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		expect(screen.getByText("Imprimir")).toBeInTheDocument();
 	});
 
 	it("should show create form when Novo treinador is clicked", async () => {
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		await user.click(screen.getByText("+ Novo treinador"));
 		expect(screen.getByText("Novo treinador")).toBeInTheDocument();
@@ -237,11 +208,7 @@ describe("AdminCoaches", () => {
 
 	it("should return to list when cancel is clicked in create form", async () => {
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		await user.click(screen.getByText("+ Novo treinador"));
 		expect(screen.getByText("Novo treinador")).toBeInTheDocument();
@@ -253,11 +220,7 @@ describe("AdminCoaches", () => {
 	it("should navigate to new coach on successful create", async () => {
 		const { createCoach } = await import("../../api/admin");
 		const user = userEvent.setup();
-		render(<AdminCoaches />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
-		});
+		await renderAndWait();
 
 		await user.click(screen.getByText("+ Novo treinador"));
 

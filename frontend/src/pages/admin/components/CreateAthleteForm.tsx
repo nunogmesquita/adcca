@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createAthlete } from "../../../api/admin";
 import { CheckboxField, Field, Section, SelectField } from "../../../components/form";
 import { RELATIONS, SCHOOL_YEARS } from "../../../data/constants";
+import { useAthleteForm } from "../../../hooks/useAthleteForm";
 import {
 	validationMessages as msg,
 	validateCc,
@@ -19,23 +20,40 @@ interface CreateAthleteFormProps {
 }
 
 export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) {
-	// Athlete
-	const [name, setName] = useState("");
-	const [birthDate, setBirthDate] = useState("");
-	const [gender, setGender] = useState("");
-	const [schoolYear, setSchoolYear] = useState("");
-	const [phone, setPhone] = useState("");
-	const [nif, setNif] = useState("");
-	const [cc, setCc] = useState("");
-	const [ccValidity, setCcValidity] = useState("");
-	const [niss, setNiss] = useState("");
-	const [healthNumber, setHealthNumber] = useState("");
-	const [address, setAddress] = useState("");
-	const [zipCode, setZipCode] = useState("");
-	const [city, setCity] = useState("");
-	const [height, setHeight] = useState("");
-	const [weight, setWeight] = useState("");
-	const [isCaldinhasStudent, setIsCaldinhasStudent] = useState(false);
+	const {
+		name,
+		setName,
+		birthDate,
+		setBirthDate,
+		gender,
+		setGender,
+		schoolYear,
+		setSchoolYear,
+		phone,
+		setPhone,
+		nif,
+		setNif,
+		cc,
+		setCc,
+		ccValidity,
+		setCcValidity,
+		niss,
+		setNiss,
+		healthNumber,
+		setHealthNumber,
+		address,
+		setAddress,
+		zipCode,
+		setZipCode,
+		city,
+		setCity,
+		height,
+		setHeight,
+		weight,
+		setWeight,
+		isCaldinhasStudent,
+		setIsCaldinhasStudent,
+	} = useAthleteForm();
 
 	// Parent
 	const [parentName, setParentName] = useState("");

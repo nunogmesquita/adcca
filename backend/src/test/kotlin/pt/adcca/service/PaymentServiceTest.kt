@@ -20,7 +20,6 @@ import pt.adcca.model.PaymentStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.PaymentRepository
@@ -38,7 +37,7 @@ class PaymentServiceTest {
     private val athleteRepository: AthleteRepository = mock()
     private val enrollmentRepository: EnrollmentRepository = mock()
     private val paymentRepository: PaymentRepository = mock()
-    private val settingsRepository: AssociationSettingsRepository = mock()
+    private val settingsService: SettingsService = mock()
     private val activityRepository: ActivityRepository = mock()
     private val seasonService: SeasonService = mock()
 
@@ -46,7 +45,7 @@ class PaymentServiceTest {
         athleteRepository = athleteRepository,
         enrollmentRepository = enrollmentRepository,
         paymentRepository = paymentRepository,
-        settingsRepository = settingsRepository,
+        settingsService = settingsService,
         activityRepository = activityRepository,
         seasonService = seasonService,
     )
@@ -162,7 +161,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
@@ -194,7 +193,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
@@ -231,7 +230,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment1, enrollment2))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment1.id!!)).thenReturn(emptyList())
         whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
@@ -267,7 +266,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
@@ -309,7 +308,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment1, enrollment2))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment1.id!!)).thenReturn(emptyList())
         whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
@@ -350,7 +349,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment1, enrollment2))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment1.id!!)).thenReturn(emptyList())
         whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
@@ -391,7 +390,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(listOf(payment))
 
         // When
@@ -441,7 +440,7 @@ class PaymentServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!))
             .thenReturn(listOf(activeEnrollment, cancelledEnrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(activeEnrollment.id!!)).thenReturn(emptyList())
 
         // When
@@ -465,7 +464,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
         whenever(seasonService.getActiveSeason()).thenReturn(
             pt.adcca.model.Season(name = "2026/2027", isActive = true),
@@ -501,7 +500,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
         whenever(seasonService.getActiveSeason()).thenReturn(
             pt.adcca.model.Season(name = "2026/2027", isActive = true),
@@ -538,7 +537,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When
@@ -568,7 +567,7 @@ class PaymentServiceTest {
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(settingsService.getSettings()).thenReturn(settings)
         whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         // When

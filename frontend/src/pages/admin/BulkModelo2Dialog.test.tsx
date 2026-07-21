@@ -262,11 +262,15 @@ describe("BulkModelo2Dialog", () => {
 
 	// ── Global action buttons ──────────────────────────────────────────────
 
-	it("global action buttons are disabled when nothing is selected", async () => {
+	async function openDialogWithNoneSelected() {
 		const user = userEvent.setup();
 		await openDialog();
-		const selectAll = screen.getByRole("checkbox", { name: /Selecionar todos/ });
-		await user.click(selectAll); // deselect all
+		await user.click(screen.getByRole("checkbox", { name: /Selecionar todos/ }));
+		return user;
+	}
+
+	it("global action buttons are disabled when nothing is selected", async () => {
+		await openDialogWithNoneSelected();
 		expect(screen.getByRole("button", { name: "Imprimir seleção" })).toBeDisabled();
 		expect(screen.getByRole("button", { name: /ZIP seleção|PDF seleção/ })).toBeDisabled();
 	});
@@ -289,11 +293,16 @@ describe("BulkModelo2Dialog", () => {
 
 	// ── Print actions ──────────────────────────────────────────────────────
 
-	it("'Imprimir seleção' calls printModelo2Bulk with selected athletes and closes", async () => {
+	async function printSingleAthlete() {
 		const user = userEvent.setup();
 		await openDialog([PETIZ]);
 		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
 		await waitFor(() => expect(mockPrintModelo2Bulk).toHaveBeenCalledTimes(1));
+		return user;
+	}
+
+	it("'Imprimir seleção' calls printModelo2Bulk with selected athletes and closes", async () => {
+		await printSingleAthlete();
 		expect(mockPrintModelo2Bulk).toHaveBeenCalledWith(
 			expect.arrayContaining([expect.objectContaining({ athleteName: "Atleta Petiz" })]),
 		);
@@ -316,12 +325,10 @@ describe("BulkModelo2Dialog", () => {
 	it("per-level 'Imprimir' ignores checkbox selection state", async () => {
 		const user = userEvent.setup();
 		await openDialog([PETIZ, BENJAMIM]);
-		// Deselect Petiz
 		const petizCb = screen
 			.getAllByRole("checkbox")
 			.find((cb) => cb.closest("label")?.textContent === "Atleta Petiz");
 		await user.click(petizCb!);
-		// Click per-level Imprimir for Petizes — should still print Petiz
 		const petizGroup = screen.getByText("Petizes (1)").closest("div")?.parentElement;
 		await user.click(within(petizGroup!).getByRole("button", { name: "Imprimir" }));
 		await waitFor(() => expect(mockPrintModelo2Bulk).toHaveBeenCalledTimes(1));
@@ -359,10 +366,7 @@ describe("BulkModelo2Dialog", () => {
 	});
 
 	it("passes correct level to PDF data", async () => {
-		const user = userEvent.setup();
-		await openDialog([PETIZ]);
-		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
-		await waitFor(() => expect(mockPrintModelo2Bulk).toHaveBeenCalledTimes(1));
+		await printSingleAthlete();
 		const [dataList] = mockPrintModelo2Bulk.mock.calls[0] as [{ level: string }[]];
 		expect(dataList[0]?.level).toBe("Petizes");
 	});
@@ -378,7 +382,7 @@ describe("BulkModelo2Dialog", () => {
 
 	// ── Progress indicator ─────────────────────────────────────────────────
 
-	it("shows progress indicator while processing", async () => {
+	async function triggerLoadingState() {
 		let resolveDetail!: (v: unknown) => void;
 		mockFetchAthleteById.mockReturnValue(
 			new Promise((res) => {
@@ -388,8 +392,13 @@ describe("BulkModelo2Dialog", () => {
 		const user = userEvent.setup();
 		await openDialog([PETIZ]);
 		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
+		return { user, resolve: () => resolveDetail(makeDetail("a1", "Atleta Petiz")) };
+	}
+
+	it("shows progress indicator while processing", async () => {
+		const { resolve } = await triggerLoadingState();
 		await waitFor(() => expect(screen.getByText(/A processar/)).toBeInTheDocument());
-		resolveDetail(makeDetail("a1", "Atleta Petiz"));
+		resolve();
 		await waitFor(() => expect(screen.queryByText(/A processar/)).not.toBeInTheDocument());
 	});
 
@@ -403,17 +412,9 @@ describe("BulkModelo2Dialog", () => {
 	});
 
 	it("'Fechar' is disabled while loading", async () => {
-		let resolveDetail!: (v: unknown) => void;
-		mockFetchAthleteById.mockReturnValue(
-			new Promise((res) => {
-				resolveDetail = res;
-			}),
-		);
-		const user = userEvent.setup();
-		await openDialog([PETIZ]);
-		await user.click(screen.getByRole("button", { name: "Imprimir seleção" }));
+		const { resolve } = await triggerLoadingState();
 		await waitFor(() => expect(screen.getByRole("button", { name: "Fechar" })).toBeDisabled());
-		resolveDetail(makeDetail("a1", "Atleta Petiz"));
+		resolve();
 	});
 
 	// ── Button visibility ──────────────────────────────────────────────────
