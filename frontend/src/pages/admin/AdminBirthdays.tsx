@@ -208,12 +208,19 @@ export function AdminBirthdays() {
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">Aniversários</h1>
-			<p className="mt-1 text-sm text-text-light">
-				Aniversários dos atletas inscritos na época selecionada
-			</p>
-
-			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			<div>
+				<div className="flex items-baseline gap-3">
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">Aniversários</h1>
+					<SeasonSelector
+						seasons={seasons}
+						selected={selectedSeason}
+						onSelect={setSelectedSeason}
+					/>
+				</div>
+				<p className="mt-1 text-sm text-text-light">
+					Aniversários dos atletas inscritos na época selecionada
+				</p>
+			</div>
 
 			{/* Today's birthdays banner */}
 			{todayBirthdays.length > 0 && (

@@ -240,9 +240,10 @@ export function AdminEnrollments() {
 			subtitle="Gestão de inscrições por época"
 			createLabel="Criar inscrição"
 			onCreate={() => setShowCreateForm(true)}
+			seasonSelector={
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			}
 		>
-			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-
 			{loading ? (
 				<p className="mt-6 text-sm text-text-light">A carregar...</p>
 			) : enrollments.length === 0 ? (

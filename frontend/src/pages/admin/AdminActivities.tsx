@@ -199,9 +199,10 @@ export function AdminActivities() {
 			subtitle="Gestão de atividades por época"
 			createLabel="Criar atividade"
 			onCreate={() => setShowCreateForm(true)}
+			seasonSelector={
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			}
 		>
-			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
-
 			{loading ? (
 				<p className="mt-6 text-sm text-text-light">A carregar...</p>
 			) : activities.length === 0 ? (

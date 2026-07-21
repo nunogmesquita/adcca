@@ -119,8 +119,7 @@ describe("AdminBirthdays", () => {
 		render(<AdminBirthdays />);
 
 		await waitFor(() => {
-			expect(screen.getByText("Época:")).toBeInTheDocument();
-			expect(screen.getByRole("combobox")).toBeInTheDocument();
+			expect(screen.getByLabelText("Selecionar época")).toBeInTheDocument();
 		});
 	});
 

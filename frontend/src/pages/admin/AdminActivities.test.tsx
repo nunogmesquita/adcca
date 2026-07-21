@@ -64,7 +64,7 @@ describe("AdminActivities", () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("Época:").length).toBeGreaterThan(0);
+			expect(screen.getAllByLabelText("Selecionar época").length).toBeGreaterThan(0);
 		});
 	});
 
