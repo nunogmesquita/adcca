@@ -4,8 +4,8 @@ import {
 	createParent,
 	type ParentDetail,
 	updateParent,
-} from "../../../api/admin";
-import { RELATIONS } from "../../../data/constants";
+} from "@/api/admin.ts";
+import { RELATIONS } from "@/data/constants.ts";
 
 interface CreateParentFormProps {
 	initial?: ParentDetail;

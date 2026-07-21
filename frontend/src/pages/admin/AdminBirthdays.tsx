@@ -4,8 +4,8 @@ import {
 	fetchAdminEnrollments,
 	fetchSeasons,
 	type Season,
-} from "../../api/admin";
-import { sportLabel } from "../../data/constants";
+} from "@/api/admin.ts";
+import { sportLabel } from "@/data/constants.ts";
 import { SeasonSelector } from "./components/SeasonSelector";
 
 interface AthleteBirthday {

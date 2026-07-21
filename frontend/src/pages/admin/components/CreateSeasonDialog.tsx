@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type AdminActivity, createSeason, type Season } from "../../../api/admin";
+import { type AdminActivity, createSeason, type Season } from "@/api/admin.ts";
 
 interface CreateSeasonDialogProps {
 	seasons: Season[];

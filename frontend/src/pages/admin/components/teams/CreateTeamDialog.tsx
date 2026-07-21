@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import type { AdminActivity, Coach } from "../../../../api/admin";
-import type { ScheduleSlotRequest } from "../../../../api/teams";
+import type { AdminActivity, Coach } from "@/api/admin.ts";
+import type { ScheduleSlotRequest } from "@/api/teams.ts";
 
 interface CreateTeamDialogProps {
 	coaches: Coach[];

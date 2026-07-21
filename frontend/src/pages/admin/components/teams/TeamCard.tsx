@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
-import type { Team, TeamAthlete } from "../../../../api/teams";
-import { isEligibleForExameMedico } from "../../../../utils/fillExameMedico";
+import type { Team, TeamAthlete } from "@/api/teams.ts";
+import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { AthleteChip } from "./AthleteChip";
 import { ExameMedicoDialog } from "./ExameMedicoDialog";
 import { Modelo2Dialog } from "./Modelo2Dialog";

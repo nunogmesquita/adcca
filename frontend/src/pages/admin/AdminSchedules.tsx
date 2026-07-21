@@ -4,8 +4,8 @@ import {
 	fetchAdminActivities,
 	fetchSeasons,
 	type Season,
-} from "../../api/admin";
-import { locationLabel, programLabel, schoolYearLabel, sportLabel } from "../../data/constants";
+} from "@/api/admin.ts";
+import { locationLabel, programLabel, schoolYearLabel, sportLabel } from "@/data/constants.ts";
 
 const WEEKDAYS = [
 	{ key: "MONDAY", label: "Segunda" },

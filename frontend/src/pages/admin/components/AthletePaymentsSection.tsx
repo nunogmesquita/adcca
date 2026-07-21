@@ -7,7 +7,7 @@ import {
 	fetchAthletePayments,
 	setAthleteFeeOverride,
 	setEnrollmentFeeOverride,
-} from "../../../api/admin";
+} from "@/api/admin.ts";
 import { FeeOverrideDialog } from "./FeeOverrideDialog";
 
 interface AthletePaymentsSectionProps {

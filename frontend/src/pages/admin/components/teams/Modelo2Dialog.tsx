@@ -1,11 +1,11 @@
-import { fetchAthleteById } from "../../../../api/admin";
-import type { TeamAthlete } from "../../../../api/teams";
+import { fetchAthleteById } from "@/api/admin.ts";
+import type { TeamAthlete } from "@/api/teams.ts";
 import {
 	downloadModelo2,
 	downloadModelo2Zip,
 	type Modelo2Data,
 	printModelo2Bulk,
-} from "../../../../utils/fillModelo2";
+} from "@/utils/fillModelo2.ts";
 import { TeamPdfDialog, type TeamPdfEntry } from "./TeamPdfDialog";
 
 interface Modelo2DialogProps {

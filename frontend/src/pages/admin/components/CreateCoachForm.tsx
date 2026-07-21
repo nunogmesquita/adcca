@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createCoach } from "../../../api/admin";
-import { Field } from "../../../components/form";
+import { createCoach } from "@/api/admin.ts";
+import { Field } from "@/components/form";
 import {
 	validationMessages as msg,
 	validateEmail,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { TeamAthlete } from "../../../../api/teams";
+import type { TeamAthlete } from "@/api/teams.ts";
 
 export interface TeamPdfEntry<TData = Record<string, unknown>> {
 	filename: string;

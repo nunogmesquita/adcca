@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchParents, type ParentListItem } from "../../api/admin";
-import { RELATIONS } from "../../data/constants";
+import { fetchParents, type ParentListItem } from "@/api/admin.ts";
+import { RELATIONS } from "@/data/constants.ts";
 import { AdminListPage } from "./components/AdminListPage";
 import { CreateParentForm } from "./components/CreateParentForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";

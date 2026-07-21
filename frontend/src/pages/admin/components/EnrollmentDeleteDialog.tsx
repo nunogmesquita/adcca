@@ -1,4 +1,4 @@
-import type { EnrollmentSubmissionAdmin } from "../../../api/admin";
+import type { EnrollmentSubmissionAdmin } from "@/api/admin.ts";
 
 interface EnrollmentDeleteDialogProps {
 	enrollment: EnrollmentSubmissionAdmin;

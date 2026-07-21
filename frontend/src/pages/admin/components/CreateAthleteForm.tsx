@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { createAthlete } from "../../../api/admin";
-import { CheckboxField, Field, Section, SelectField } from "../../../components/form";
-import { RELATIONS, SCHOOL_YEARS } from "../../../data/constants";
-import { useAthleteForm } from "../../../hooks/useAthleteForm";
+import { createAthlete } from "@/api/admin.ts";
+import { CheckboxField, Field, Section, SelectField } from "@/components/form";
+import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
+import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import {
 	validationMessages as msg,
 	validateCc,

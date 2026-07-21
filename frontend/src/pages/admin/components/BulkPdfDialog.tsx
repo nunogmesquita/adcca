@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import type { AthleteListItem } from "../../../api/admin";
-import { fetchAthleteById } from "../../../api/admin";
+import type { AthleteListItem } from "@/api/admin.ts";
+import { fetchAthleteById } from "@/api/admin.ts";
 
 export interface BulkPdfEntry<TData = Record<string, unknown>> {
 	filename: string;

@@ -16,9 +16,6 @@ export interface Activity {
 	note?: string;
 }
 
-export const ENROLLMENT_URL =
-	"https://docs.google.com/forms/d/e/1FAIpQLSfMSsCapc49E7pLPUk2zuql-OnoypUZuWFNlsMAo20Vu5m3gw/viewform?usp=dialog";
-
 export const activities: Activity[] = [
 	// FUTSAL
 	{
@@ -452,25 +449,4 @@ export const activities: Activity[] = [
 		start: "30 Set",
 		type: "hoopi",
 	},
-];
-
-export const SCHOOL_YEAR_ORDER = [
-	"Verdes",
-	"Laranjas",
-	"Amarelos",
-	"Azuis",
-	"Vermelhos",
-	"1.º Ano",
-	"2.º Ano",
-	"3.º Ano",
-	"4.º Ano",
-	"5.º Ano",
-	"6.º Ano",
-	"7.º Ano",
-	"8.º Ano",
-	"9.º Ano",
-	"10.º Ano",
-	"11.º Ano",
-	"12.º Ano",
-	"1.º Ano Fac.",
 ];

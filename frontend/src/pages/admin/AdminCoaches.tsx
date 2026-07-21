@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { type Coach, fetchCoaches } from "../../api/admin";
-import { formatDate } from "../../utils/schoolYear";
+import { type Coach, fetchCoaches } from "@/api/admin.ts";
+import { formatDate } from "@/utils/schoolYear.ts";
 import { AdminListPage } from "./components/AdminListPage";
 import { CreateCoachForm } from "./components/CreateCoachForm";
 import { type ColumnDef, DataTable } from "./components/DataTable";

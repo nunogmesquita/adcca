@@ -7,9 +7,9 @@ import {
 	fetchCoaches,
 	type UpdateCoachRequest,
 	updateCoach,
-} from "../../api/admin";
-import { Field } from "../../components/form";
-import { validateCc, validateNif } from "../enrollment/enrollment.utils";
+} from "@/api/admin.ts";
+import { Field } from "@/components/form";
+import { validateCc, validateNif } from "@/utils/validation.ts";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";
 import { DetailSection } from "./components/DetailSection";

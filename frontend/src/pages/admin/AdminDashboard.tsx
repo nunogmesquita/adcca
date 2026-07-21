@@ -5,7 +5,7 @@ import {
 	type EnrollmentSubmissionAdmin,
 	fetchAdminActivities,
 	fetchAdminEnrollments,
-} from "../../api/admin";
+} from "@/api/admin.ts";
 
 interface DashboardStats {
 	totalEnrollments: number;

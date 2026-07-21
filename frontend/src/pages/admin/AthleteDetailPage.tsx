@@ -10,18 +10,18 @@ import {
 	type UpdateAthleteRequest,
 	unlinkSibling,
 	updateAthlete,
-} from "../../api/admin";
-import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "../../api/teams";
-import { CheckboxField, Field, SelectField } from "../../components/form";
-import { sportLabel } from "../../data/constants";
+} from "@/api/admin.ts";
+import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "@/api/teams.ts";
+import { CheckboxField, Field, SelectField } from "@/components/form";
+import { sportLabel } from "@/data/constants.ts";
 import {
 	downloadExameMedico,
 	isEligibleForExameMedico,
 	printExameMedico,
-} from "../../utils/fillExameMedico";
-import { downloadModelo2, printModelo2 } from "../../utils/fillModelo2";
-import { formatSchoolYear } from "../../utils/schoolYear";
-import { validateCc, validateNif } from "../enrollment/enrollment.utils";
+} from "@/utils/fillExameMedico.ts";
+import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2.ts";
+import { formatSchoolYear } from "@/utils/schoolYear.ts";
+import { validateCc, validateNif } from "@/utils/validation.ts";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";

@@ -1,4 +1,4 @@
-import type { AdminActivity } from "../../../api/admin";
+import type { AdminActivity } from "@/api/admin.ts";
 
 interface DeleteConfirmDialogProps {
 	activity: AdminActivity;

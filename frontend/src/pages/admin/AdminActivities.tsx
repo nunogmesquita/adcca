@@ -5,8 +5,8 @@ import {
 	fetchAdminActivities,
 	fetchSeasons,
 	type Season,
-} from "../../api/admin";
-import { locationLabel, programLabel, sportLabel, weekdayLabel } from "../../data/constants";
+} from "@/api/admin.ts";
+import { locationLabel, programLabel, sportLabel, weekdayLabel } from "@/data/constants.ts";
 import { ActivityForm } from "./components/ActivityForm";
 import { AdminListPage } from "./components/AdminListPage";
 import { type ColumnDef, DataTable } from "./components/DataTable";

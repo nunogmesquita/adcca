@@ -1,12 +1,12 @@
-import { fetchAthleteById } from "../../../../api/admin";
-import type { TeamAthlete } from "../../../../api/teams";
+import { fetchAthleteById } from "@/api/admin.ts";
+import type { TeamAthlete } from "@/api/teams.ts";
 import {
 	downloadExameMedico,
 	downloadExameMedicoZip,
 	type ExameMedicoData,
 	isEligibleForExameMedico,
 	printExameMedicoBulk,
-} from "../../../../utils/fillExameMedico";
+} from "@/utils/fillExameMedico.ts";
 import { TeamPdfDialog, type TeamPdfEntry } from "./TeamPdfDialog";
 
 interface ExameMedicoDialogProps {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { fetchParentById, type ParentDetail } from "../../api/admin";
-import { RELATIONS } from "../../data/constants";
+import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
+import { RELATIONS } from "@/data/constants.ts";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { CreateParentForm } from "./components/CreateParentForm";
 import { DetailField } from "./components/DetailField";

@@ -13,7 +13,7 @@ import {
 	type Level,
 	type Sport,
 	updateActivity,
-} from "../../../api/admin";
+} from "@/api/admin.ts";
 import {
 	LOCATIONS,
 	locationLabel,
@@ -24,7 +24,7 @@ import {
 	sportLabel,
 	WEEKDAYS,
 	weekdayLabel,
-} from "../../../data/constants";
+} from "@/data/constants.ts";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 
 interface ActivityFormProps {

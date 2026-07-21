@@ -7,10 +7,10 @@ import {
 	fetchLevels,
 	type Level,
 	updateAdminEnrollment,
-} from "../../../api/admin";
-import { CheckboxField, Field, Section, SelectField } from "../../../components/form";
-import { GENDERS, RELATIONS, SCHOOL_YEARS, SPORTS } from "../../../data/constants";
-import { formatSchoolYear } from "../../../utils/schoolYear";
+} from "@/api/admin.ts";
+import { CheckboxField, Field, Section, SelectField } from "@/components/form";
+import { GENDERS, RELATIONS, SCHOOL_YEARS, SPORTS } from "@/data/constants.ts";
+import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
 	validationMessages as msg,
 	validateCc,

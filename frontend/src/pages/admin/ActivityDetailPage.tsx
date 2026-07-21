@@ -6,9 +6,9 @@ import {
 	fetchActivityAthletes,
 	fetchAdminActivities,
 	fetchSeasons,
-} from "../../api/admin";
-import { locationLabel, programLabel, sportLabel, weekdayLabel } from "../../data/constants";
-import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
+} from "@/api/admin.ts";
+import { locationLabel, programLabel, sportLabel, weekdayLabel } from "@/data/constants.ts";
+import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { DetailField } from "./components/DetailField";
 import { DetailSection } from "./components/DetailSection";

@@ -5,8 +5,8 @@ import {
 	fetchAdminEnrollments,
 	fetchSeasons,
 	type Season,
-} from "../../api/admin";
-import { sportLabel } from "../../data/constants";
+} from "@/api/admin.ts";
+import { sportLabel } from "@/data/constants.ts";
 import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
 import { AdminListPage } from "./components/AdminListPage";
 import { type ColumnDef, DataTable } from "./components/DataTable";

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import type { ActivityGroupResponse } from "../../../api/client";
-import { locationLabel, sportLabel, weekdayLabel } from "../../../data/constants";
+import type { ActivityGroupResponse } from "@/api/client.ts";
+import { locationLabel, sportLabel, weekdayLabel } from "@/data/constants.ts";
 import { NavButtons } from "../components/NavButtons";
 import { enrollmentTexts as t } from "../enrollment.texts";
 

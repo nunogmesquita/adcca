@@ -1,8 +1,8 @@
-import type { ActivityGroupResponse } from "../../../api/client";
+import type { ActivityGroupResponse } from "@/api/client.ts";
+import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { Field } from "../components/Field";
 import { NavButtons } from "../components/NavButtons";
 import { ToggleBtn } from "../components/ToggleBtn";
-import { SCHOOL_YEARS } from "../enrollment.constants";
 import { enrollmentTexts as t } from "../enrollment.texts";
 import { validateCc, validateNif } from "../enrollment.utils";
 

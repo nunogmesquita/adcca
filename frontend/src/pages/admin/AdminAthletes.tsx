@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { type AthleteDetail, type AthleteListItem, fetchAthletes } from "../../api/admin";
-import type { ExameMedicoData } from "../../utils/fillExameMedico";
+import { type AthleteDetail, type AthleteListItem, fetchAthletes } from "@/api/admin.ts";
+import type { ExameMedicoData } from "@/utils/fillExameMedico.ts";
 import {
 	downloadExameMedicoZip,
 	isEligibleForExameMedico,
 	printExameMedicoBulk,
-} from "../../utils/fillExameMedico";
-import type { Modelo2Data } from "../../utils/fillModelo2";
-import { downloadModelo2Zip, printModelo2Bulk } from "../../utils/fillModelo2";
-import { formatDate, formatSchoolYear } from "../../utils/schoolYear";
+} from "@/utils/fillExameMedico.ts";
+import type { Modelo2Data } from "@/utils/fillModelo2.ts";
+import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2.ts";
+import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { AdminListPage } from "./components/AdminListPage";
 import { BulkPdfDialog, type BulkPdfEntry, type BulkPdfGroup } from "./components/BulkPdfDialog";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";

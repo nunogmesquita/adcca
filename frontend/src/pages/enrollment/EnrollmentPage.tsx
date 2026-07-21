@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { CreateEnrollmentRequest } from "../../api/client";
-import { submitEnrollment } from "../../api/client";
-import { useActivities } from "../../hooks/useActivities";
-import { useAthleteForm } from "../../hooks/useAthleteForm";
+import type { CreateEnrollmentRequest } from "@/api/client.ts";
+import { submitEnrollment } from "@/api/client.ts";
+import { useActivities } from "@/hooks/useActivities.ts";
+import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { HoopiDialog } from "./components/HoopiDialog";
 import { StepIndicator } from "./components/StepIndicator";
 import type { Step } from "./enrollment.constants";

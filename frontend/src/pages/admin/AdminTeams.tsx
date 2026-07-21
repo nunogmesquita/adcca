@@ -1,11 +1,6 @@
 import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-	type AdminActivity,
-	type Coach,
-	fetchAdminActivities,
-	fetchCoaches,
-} from "../../api/admin";
+import { type AdminActivity, type Coach, fetchAdminActivities, fetchCoaches } from "@/api/admin.ts";
 import {
 	addAthletesToTeam,
 	createTeam,
@@ -16,7 +11,7 @@ import {
 	type Team,
 	updateJerseyNumber,
 	updateTeam,
-} from "../../api/teams";
+} from "@/api/teams.ts";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components/teams";
 
 // Sports available for filtering

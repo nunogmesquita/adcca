@@ -1,4 +1,4 @@
-import type { Season } from "../../../api/admin";
+import type { Season } from "@/api/admin.ts";
 
 interface SeasonSelectorProps {
 	seasons: Season[];

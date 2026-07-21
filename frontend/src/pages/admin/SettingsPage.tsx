@@ -11,7 +11,7 @@ import {
 	inviteAdmin,
 	type Season,
 	updateSettings,
-} from "../../api/admin";
+} from "@/api/admin.ts";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: "Irmãos + Múltiplas atividades" },
