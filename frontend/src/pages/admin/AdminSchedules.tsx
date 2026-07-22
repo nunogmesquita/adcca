@@ -138,7 +138,7 @@ export function AdminSchedules() {
 		fetchSeasons().then((data) => {
 			setSeasons(data);
 			// If no active season, stop loading
-			if (!data.find((s) => s.active)) {
+			if (!data.some((s) => s.active)) {
 				setLoading(false);
 			}
 		});
