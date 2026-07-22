@@ -8,7 +8,7 @@ export function Header() {
 		<header className="sticky top-0 z-50 border-b-2 border-border bg-white">
 			<div className="container flex items-center justify-between py-3">
 				<Link to="/">
-					<img src="/logo-adcca.png" alt="ADCCA" className="h-12 w-auto" />
+					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-12 w-auto" />
 				</Link>
 
 				{/* Mobile toggle */}

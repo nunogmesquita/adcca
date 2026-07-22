@@ -24,7 +24,7 @@ export function AdminLayout() {
 
 				<div className={`flex-1 overflow-hidden p-5 ${collapsed ? "hidden" : ""}`}>
 					<div className="mb-6 flex items-center gap-3">
-						<img src="/logo-adcca.png" alt="ADCCA" className="h-10 w-auto shrink-0" />
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto shrink-0" />
 						<div>
 							<p className="text-[11px] font-semibold leading-tight text-gray-800">
 								Associação Desportiva do Colégio das Caldinhas

@@ -26,7 +26,7 @@ export interface Modelo2Data {
 }
 
 export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
-	const response = await fetch("/modelo2.pdf");
+	const response = await fetch("/docs/modelo2.pdf");
 	const pdfBytes = await response.arrayBuffer();
 	const pdfDoc = await PDFDocument.load(pdfBytes);
 	const form = pdfDoc.getForm();

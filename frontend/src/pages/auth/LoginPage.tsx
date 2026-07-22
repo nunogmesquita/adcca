@@ -36,7 +36,7 @@ export function LoginPage() {
 		<div className="flex min-h-screen items-center justify-center bg-bg-light">
 			<div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
 				<div className="mb-6 text-center">
-					<img src="/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
+					<img src="/images/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
 					<h1 className="mt-4 font-heading text-xl font-semibold text-gray-800">Iniciar sessão</h1>
 					<p className="mt-1 text-xs text-text-light">Área reservada ADCCA</p>
 				</div>

@@ -4,7 +4,7 @@ export function Footer() {
 	return (
 		<footer className="mt-16 bg-primary py-8">
 			<div className="container flex flex-col items-center justify-between gap-5 md:flex-row">
-				<img src="/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
+				<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
 
 				<div className="flex gap-4">
 					<a

@@ -29,7 +29,7 @@ export function isEligibleForExameMedico(birthDate: string): boolean {
 }
 
 export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array> {
-	const response = await fetch("/exame_medico.pdf");
+	const response = await fetch("/docs/exame_medico.pdf");
 	const pdfBytes = await response.arrayBuffer();
 	const pdfDoc = await PDFDocument.load(pdfBytes);
 	const form = pdfDoc.getForm();
