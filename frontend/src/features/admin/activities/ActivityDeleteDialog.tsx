@@ -1,6 +1,6 @@
-import type { AdminActivity } from "@/api/admin.ts";
+import type { AdminActivity } from "@/api/activities";
 
-interface DeleteConfirmDialogProps {
+interface ActivityDeleteDialogProps {
 	activity: AdminActivity;
 	warning: string | null;
 	onConfirm: () => void;
@@ -8,13 +8,13 @@ interface DeleteConfirmDialogProps {
 	onCancel: () => void;
 }
 
-export function DeleteConfirmDialog({
+export function ActivityDeleteDialog({
 	activity,
 	warning,
 	onConfirm,
 	onForceConfirm,
 	onCancel,
-}: Readonly<DeleteConfirmDialogProps>) {
+}: Readonly<ActivityDeleteDialogProps>) {
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
 			<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">

@@ -2,7 +2,6 @@ export { AdminDetailPage } from "./AdminDetailPage";
 export { AdminListPage } from "./AdminListPage";
 export { BulkPdfDialog, type BulkPdfEntry, type BulkPdfGroup } from "./BulkPdfDialog";
 export { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
-export { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 export { DetailField } from "./DetailField";
 export { DetailSection } from "./DetailSection";
 export { FeeOverrideDialog } from "./FeeOverrideDialog";

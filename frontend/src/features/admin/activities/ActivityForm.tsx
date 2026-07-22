@@ -14,7 +14,7 @@ import {
 	updateActivity,
 } from "@/api/admin.ts";
 import { SCHOOL_YEARS, schoolYearLabel, WEEKDAYS, weekdayLabel } from "@/data/constants.ts";
-import { DeleteConfirmDialog } from "@/features/admin/shared/DeleteConfirmDialog";
+import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 
 interface ActivityFormProps {
 	season: string;
@@ -788,7 +788,7 @@ export function ActivityForm({
 			</form>
 
 			{showDeleteDialog && activity && (
-				<DeleteConfirmDialog
+				<ActivityDeleteDialog
 					activity={activity}
 					warning={deleteWarning}
 					onConfirm={handleDelete}
