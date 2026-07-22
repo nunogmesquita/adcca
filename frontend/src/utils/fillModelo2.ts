@@ -18,6 +18,8 @@ export interface Modelo2Data {
 	parentPhone?: string | null;
 	parentEmail: string;
 	parentRelation: string;
+	parentCc?: string | null;
+	parentCcValidity?: string | null; // ISO: YYYY-MM-DD
 	jerseyNumber?: number | null;
 	season?: string | null; // e.g. "2026/2027"
 	level?: string | null; // e.g. "Petizes", "Traquinas", "Benjamins", "Infantis", "Iniciados", "Juvenis", "Juniores"
@@ -29,10 +31,12 @@ export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	const pdfDoc = await PDFDocument.load(pdfBytes);
 	const form = pdfDoc.getForm();
 
-	const setText = (name: string, value: string | null | undefined) => {
+	const setText = (name: string, value: string | null | undefined, fontSize = 9) => {
 		if (!value) return;
 		try {
-			form.getTextField(name).setText(value);
+			const field = form.getTextField(name);
+			field.setFontSize(fontSize);
+			field.setText(value);
 		} catch {
 			// field not found — ignore
 		}
@@ -86,6 +90,17 @@ export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	// ─── DECLARAÇÃO DO REPRESENTANTE LEGAL (bottom section) ─────────────
 	// Parent / guardian name — "Eu, [name]" (y≈132)
 	setText("Text Field 4086", data.parentName);
+
+	// Parent CC number
+	setText("Text Field 40100", data.parentCc);
+
+	// Parent CC validity
+	if (data.parentCcValidity) {
+		const [pYear, pMonth, pDay] = data.parentCcValidity.split("-");
+		setText("Text Field 4069", pDay);
+		setText("Text Field 4070", pMonth);
+		setText("Text Field 40108", pYear);
+	}
 
 	// Parent email (y≈55)
 	setText("Text Field 401067", data.parentEmail);

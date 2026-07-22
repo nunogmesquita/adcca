@@ -228,6 +228,8 @@ export function AdminAthletes() {
 			parentPhone: full.parent.phone,
 			parentEmail: full.parent.email,
 			parentRelation: full.parent.relation,
+			parentCc: full.parent.cc,
+			parentCcValidity: full.parent.ccValidity,
 			level: formatLevel(listItem.futsalLevel),
 		},
 	});

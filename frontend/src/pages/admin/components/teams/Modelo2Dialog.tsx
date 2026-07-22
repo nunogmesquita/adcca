@@ -37,6 +37,8 @@ export function Modelo2Dialog({ athletes, teamName, season, level, onClose }: Mo
 				parentPhone: full.parent.phone,
 				parentEmail: full.parent.email,
 				parentRelation: full.parent.relation,
+				parentCc: full.parent.cc,
+				parentCcValidity: full.parent.ccValidity,
 				jerseyNumber: ta.jerseyNumber,
 				season,
 				level,

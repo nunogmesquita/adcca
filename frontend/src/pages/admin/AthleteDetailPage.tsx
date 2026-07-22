@@ -72,6 +72,7 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 			phone: a.parent.phone ?? "",
 			nif: a.parent.nif,
 			cc: a.parent.cc,
+			ccValidity: a.parent.ccValidity,
 			relation: a.parent.relation,
 			whatsAppConsent: a.parent.whatsAppConsent,
 		},
@@ -209,6 +210,7 @@ export function AthleteDetailPage() {
 					phone: form.parent.phone || null,
 					nif: form.parent.nif || null,
 					cc: form.parent.cc || null,
+					ccValidity: form.parent.ccValidity || null,
 				},
 			};
 			const updated = await updateAthlete(id, cleanedForm);
@@ -255,6 +257,8 @@ export function AthleteDetailPage() {
 			parentPhone: athlete.parent.phone,
 			parentEmail: athlete.parent.email,
 			parentRelation: athlete.parent.relation,
+			parentCc: athlete.parent.cc,
+			parentCcValidity: athlete.parent.ccValidity,
 			jerseyNumber: futsalTeam?.jerseyNumber,
 			season: futsalEnrollment?.season,
 			level: futsalTeam?.team.level,
@@ -577,6 +581,13 @@ export function AthleteDetailPage() {
 						maxLength={13}
 						validate={validateCc}
 						errorMessage="N.º CC inválido"
+					/>
+					<Field
+						label="Validade CC"
+						value={form.parent.ccValidity ?? ""}
+						type="date"
+						editing={editing}
+						onChange={(v) => setForm({ ...form, parent: { ...form.parent, ccValidity: v || null } })}
 					/>
 					<SelectField
 						label="Relação"

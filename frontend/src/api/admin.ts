@@ -536,6 +536,7 @@ export interface UpdateAthleteRequest {
 		phone?: string | null;
 		nif?: string | null;
 		cc?: string | null;
+		ccValidity?: string | null;
 		relation: string;
 		whatsAppConsent: boolean;
 	};
