@@ -839,13 +839,7 @@ export function AthleteDetailPage() {
 									{entry.selections.map((sel) => (
 										<span
 											key={sel.enrollmentId}
-											className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${
-												sel.status === "ACTIVE"
-													? "bg-green-100 text-green-700"
-													: sel.status === "CANCELLED"
-														? "bg-red-100 text-red-600"
-														: "bg-gray-100 text-gray-600"
-											}`}
+											className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${getSelectionStatusClass(sel.status)}`}
 										>
 											{sel.sport} — {sel.level}
 										</span>
@@ -1012,4 +1006,10 @@ export function AthleteDetailPage() {
 			)}
 		</AdminDetailPage>
 	);
+}
+
+function getSelectionStatusClass(status: string): string {
+	if (status === "ACTIVE") return "bg-green-100 text-green-700";
+	if (status === "CANCELLED") return "bg-red-100 text-red-600";
+	return "bg-gray-100 text-gray-600";
 }

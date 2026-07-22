@@ -89,6 +89,59 @@ export function AdminCoaches() {
 
 	const hasActiveFilters = !!(search || filterSpeciality);
 
+	function renderContent() {
+		if (loading) {
+			return <p className="text-sm text-text-light">A carregar...</p>;
+		}
+		if (coaches.length === 0) {
+			return <p className="text-sm text-text-light">Nenhum treinador registado.</p>;
+		}
+		return (
+			<>
+				<FilterBar
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Nome ou email..."
+					hasActiveFilters={hasActiveFilters}
+					onClearFilters={() => {
+						setSearch("");
+						setFilterSpeciality("");
+					}}
+				>
+					<FilterSelect
+						label="Modalidade"
+						value={filterSpeciality}
+						onChange={setFilterSpeciality}
+						options={availableSpecialities.map((s) => ({ value: s, label: s }))}
+						placeholder="Todas"
+						id="filter-speciality"
+					/>
+				</FilterBar>
+
+				{hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{filtered.length} de {coaches.length} treinadores
+					</p>
+				)}
+
+				<DataTable
+					columns={COLUMNS}
+					rows={sorted}
+					renderCell={renderCell}
+					sortField={sortField}
+					sortDir={sortDir}
+					onSort={handleSort}
+					onRowClick={(c) => navigate(`/admin/equipa-tecnica/${c.id}`)}
+					exportTitle="Equipa Técnica"
+					exportColumns={EXPORT_COLUMNS}
+					exportData={exportData}
+					entityLabel="treinadores"
+					onBulkDelete={(ids) => setCoaches((prev) => prev.filter((c) => !ids.has(c.id)))}
+				/>
+			</>
+		);
+	}
+
 	if (showCreateForm) {
 		return (
 			<CreateCoachForm
@@ -108,54 +161,7 @@ export function AdminCoaches() {
 			createLabel="Novo treinador"
 			onCreate={() => setShowCreateForm(true)}
 		>
-			{loading ? (
-				<p className="text-sm text-text-light">A carregar...</p>
-			) : coaches.length === 0 ? (
-				<p className="text-sm text-text-light">Nenhum treinador registado.</p>
-			) : (
-				<>
-					<FilterBar
-						search={search}
-						onSearchChange={setSearch}
-						searchPlaceholder="Nome ou email..."
-						hasActiveFilters={hasActiveFilters}
-						onClearFilters={() => {
-							setSearch("");
-							setFilterSpeciality("");
-						}}
-					>
-						<FilterSelect
-							label="Modalidade"
-							value={filterSpeciality}
-							onChange={setFilterSpeciality}
-							options={availableSpecialities.map((s) => ({ value: s, label: s }))}
-							placeholder="Todas"
-							id="filter-speciality"
-						/>
-					</FilterBar>
-
-					{hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{filtered.length} de {coaches.length} treinadores
-						</p>
-					)}
-
-					<DataTable
-						columns={COLUMNS}
-						rows={sorted}
-						renderCell={renderCell}
-						sortField={sortField}
-						sortDir={sortDir}
-						onSort={handleSort}
-						onRowClick={(c) => navigate(`/admin/equipa-tecnica/${c.id}`)}
-						exportTitle="Equipa Técnica"
-						exportColumns={EXPORT_COLUMNS}
-						exportData={exportData}
-						entityLabel="treinadores"
-						onBulkDelete={(ids) => setCoaches((prev) => prev.filter((c) => !ids.has(c.id)))}
-					/>
-				</>
-			)}
+			{renderContent()}
 		</AdminListPage>
 	);
 }

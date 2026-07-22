@@ -271,6 +271,86 @@ export function AdminAthletes() {
 			</>
 		) : undefined;
 
+	function renderContent() {
+		if (loading) {
+			return <p className="text-sm text-text-light">A carregar...</p>;
+		}
+		if (athletes.length === 0) {
+			return <p className="text-sm text-text-light">Nenhum atleta registado.</p>;
+		}
+		return (
+			<>
+				<FilterBar
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Nome do atleta ou EE..."
+					hasActiveFilters={hasActiveFilters}
+					onClearFilters={clearFilters}
+				>
+					<FilterSelect
+						label="Modalidade"
+						value={filterSport}
+						onChange={setFilterSport}
+						options={availableSports.map((s) => ({ value: s, label: s }))}
+						placeholder="Todas"
+					/>
+					<FilterSelect
+						label="Género"
+						value={filterGender}
+						onChange={setFilterGender}
+						options={[
+							{ value: "M", label: "Masculino" },
+							{ value: "F", label: "Feminino" },
+						]}
+						placeholder="Todos"
+						id="filter-gender"
+					/>
+					<FilterSelect
+						label="Ano escolar"
+						value={filterSchoolYear}
+						onChange={setFilterSchoolYear}
+						options={availableSchoolYears.map((sy) => ({
+							value: sy,
+							label: formatSchoolYear(sy),
+						}))}
+						placeholder="Todos"
+					/>
+					<FilterSelect
+						label="Aluno CC"
+						value={filterCaldinhas}
+						onChange={setFilterCaldinhas}
+						options={[
+							{ value: "yes", label: "Sim" },
+							{ value: "no", label: "Não" },
+						]}
+						placeholder="Todos"
+					/>
+				</FilterBar>
+
+				{hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{filtered.length} de {athletes.length} atletas
+					</p>
+				)}
+
+				<DataTable
+					columns={COLUMNS}
+					rows={sorted}
+					renderCell={renderCell}
+					sortField={sortField}
+					sortDir={sortDir}
+					onSort={handleSort}
+					onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
+					exportTitle="Atletas"
+					exportColumns={EXPORT_COLUMNS}
+					exportData={exportData}
+					entityLabel="atletas"
+					onBulkDelete={(ids) => setAthletes((prev) => prev.filter((a) => !ids.has(a.id)))}
+				/>
+			</>
+		);
+	}
+
 	return (
 		<AdminListPage
 			title="Atletas"
@@ -279,81 +359,7 @@ export function AdminAthletes() {
 			onCreate={() => setShowCreateForm(true)}
 			actions={actionsNode}
 		>
-			{loading ? (
-				<p className="text-sm text-text-light">A carregar...</p>
-			) : athletes.length === 0 ? (
-				<p className="text-sm text-text-light">Nenhum atleta registado.</p>
-			) : (
-				<>
-					<FilterBar
-						search={search}
-						onSearchChange={setSearch}
-						searchPlaceholder="Nome do atleta ou EE..."
-						hasActiveFilters={hasActiveFilters}
-						onClearFilters={clearFilters}
-					>
-						<FilterSelect
-							label="Modalidade"
-							value={filterSport}
-							onChange={setFilterSport}
-							options={availableSports.map((s) => ({ value: s, label: s }))}
-							placeholder="Todas"
-						/>
-						<FilterSelect
-							label="Género"
-							value={filterGender}
-							onChange={setFilterGender}
-							options={[
-								{ value: "M", label: "Masculino" },
-								{ value: "F", label: "Feminino" },
-							]}
-							placeholder="Todos"
-							id="filter-gender"
-						/>
-						<FilterSelect
-							label="Ano escolar"
-							value={filterSchoolYear}
-							onChange={setFilterSchoolYear}
-							options={availableSchoolYears.map((sy) => ({
-								value: sy,
-								label: formatSchoolYear(sy),
-							}))}
-							placeholder="Todos"
-						/>
-						<FilterSelect
-							label="Aluno CC"
-							value={filterCaldinhas}
-							onChange={setFilterCaldinhas}
-							options={[
-								{ value: "yes", label: "Sim" },
-								{ value: "no", label: "Não" },
-							]}
-							placeholder="Todos"
-						/>
-					</FilterBar>
-
-					{hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{filtered.length} de {athletes.length} atletas
-						</p>
-					)}
-
-					<DataTable
-						columns={COLUMNS}
-						rows={sorted}
-						renderCell={renderCell}
-						sortField={sortField}
-						sortDir={sortDir}
-						onSort={handleSort}
-						onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
-						exportTitle="Atletas"
-						exportColumns={EXPORT_COLUMNS}
-						exportData={exportData}
-						entityLabel="atletas"
-						onBulkDelete={(ids) => setAthletes((prev) => prev.filter((a) => !ids.has(a.id)))}
-					/>
-				</>
-			)}
+			{renderContent()}
 			{showModelo2Dialog && (
 				<BulkPdfDialog<Modelo2Data>
 					title="Modelo 2 — Atletas Futsal"

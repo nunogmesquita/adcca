@@ -193,6 +193,79 @@ export function AdminActivities() {
 		);
 	}
 
+	function renderContent() {
+		if (loading) {
+			return <p className="mt-6 text-sm text-text-light">A carregar...</p>;
+		}
+		if (activities.length === 0) {
+			return <p className="mt-6 text-sm text-text-light">Nenhuma atividade nesta época.</p>;
+		}
+		return (
+			<div className="mt-6">
+				<FilterBar
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Modalidade ou escalão..."
+					hasActiveFilters={hasActiveFilters}
+					onClearFilters={clearFilters}
+				>
+					<FilterSelect
+						label="Modalidade"
+						value={filterSport}
+						onChange={setFilterSport}
+						options={availableSports.map((s) => ({ value: s, label: s }))}
+						placeholder="Todas"
+					/>
+					<FilterSelect
+						label="Treinador"
+						value={filterCoach}
+						onChange={setFilterCoach}
+						options={[
+							{ value: "__none__", label: "Sem treinador" },
+							...availableCoaches.map((c) => ({ value: c, label: c })),
+						]}
+						placeholder="Todos"
+					/>
+					<FilterSelect
+						label="Programa"
+						value={filterProgram}
+						onChange={setFilterProgram}
+						options={availablePrograms.map((p) => ({ value: p, label: p }))}
+						placeholder="Todos"
+					/>
+					<FilterSelect
+						label="Local"
+						value={filterLocation}
+						onChange={setFilterLocation}
+						options={availableLocations.map((l) => ({ value: l, label: l }))}
+						placeholder="Todos"
+					/>
+				</FilterBar>
+
+				{hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{filtered.length} de {activities.length} atividades
+					</p>
+				)}
+
+				<DataTable
+					columns={COLUMNS}
+					rows={sorted}
+					renderCell={renderCell}
+					sortField={sortField}
+					sortDir={sortDir}
+					onSort={handleSort}
+					onRowClick={(a) => navigate(`/admin/atividades/${a.id}`)}
+					exportTitle={`Atividades - ${selectedSeason}`}
+					exportColumns={EXPORT_COLUMNS}
+					exportData={exportData}
+					entityLabel="atividades"
+					onBulkDelete={() => {}}
+				/>
+			</div>
+		);
+	}
+
 	return (
 		<AdminListPage
 			title="Atividades"
@@ -203,74 +276,7 @@ export function AdminActivities() {
 				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 			}
 		>
-			{loading ? (
-				<p className="mt-6 text-sm text-text-light">A carregar...</p>
-			) : activities.length === 0 ? (
-				<p className="mt-6 text-sm text-text-light">Nenhuma atividade nesta época.</p>
-			) : (
-				<div className="mt-6">
-					<FilterBar
-						search={search}
-						onSearchChange={setSearch}
-						searchPlaceholder="Modalidade ou escalão..."
-						hasActiveFilters={hasActiveFilters}
-						onClearFilters={clearFilters}
-					>
-						<FilterSelect
-							label="Modalidade"
-							value={filterSport}
-							onChange={setFilterSport}
-							options={availableSports.map((s) => ({ value: s, label: s }))}
-							placeholder="Todas"
-						/>
-						<FilterSelect
-							label="Treinador"
-							value={filterCoach}
-							onChange={setFilterCoach}
-							options={[
-								{ value: "__none__", label: "Sem treinador" },
-								...availableCoaches.map((c) => ({ value: c, label: c })),
-							]}
-							placeholder="Todos"
-						/>
-						<FilterSelect
-							label="Programa"
-							value={filterProgram}
-							onChange={setFilterProgram}
-							options={availablePrograms.map((p) => ({ value: p, label: p }))}
-							placeholder="Todos"
-						/>
-						<FilterSelect
-							label="Local"
-							value={filterLocation}
-							onChange={setFilterLocation}
-							options={availableLocations.map((l) => ({ value: l, label: l }))}
-							placeholder="Todos"
-						/>
-					</FilterBar>
-
-					{hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{filtered.length} de {activities.length} atividades
-						</p>
-					)}
-
-					<DataTable
-						columns={COLUMNS}
-						rows={sorted}
-						renderCell={renderCell}
-						sortField={sortField}
-						sortDir={sortDir}
-						onSort={handleSort}
-						onRowClick={(a) => navigate(`/admin/atividades/${a.id}`)}
-						exportTitle={`Atividades - ${selectedSeason}`}
-						exportColumns={EXPORT_COLUMNS}
-						exportData={exportData}
-						entityLabel="atividades"
-						onBulkDelete={() => {}}
-					/>
-				</div>
-			)}
+			{renderContent()}
 		</AdminListPage>
 	);
 }

@@ -327,13 +327,7 @@ export function AdminBirthdays() {
 								return (
 									<div
 										key={day}
-										className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-sm transition ${
-											isToday
-												? "bg-primary/10 font-bold text-primary ring-1 ring-primary/30"
-												: hasBirthday
-													? "bg-amber-50 font-medium text-amber-800"
-													: "text-gray-700 hover:bg-bg-light"
-										}`}
+										className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-sm transition ${getCalendarDayClass(isToday, !!hasBirthday)}`}
 										title={
 											hasBirthday
 												? birthdays.map((a) => `${a.name} (${getAge(a.birthDate)} anos)`).join(", ")
@@ -414,19 +408,9 @@ export function AdminBirthdays() {
 										<div className="flex items-center justify-between">
 											<span className="text-sm font-medium text-gray-800">{a.name}</span>
 											<span
-												className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-													a.daysUntil === 0
-														? "bg-amber-200 text-amber-900"
-														: a.daysUntil <= 7
-															? "bg-primary/10 text-primary"
-															: "bg-bg-light text-text-light"
-												}`}
+												className={`rounded-full px-2 py-0.5 text-xs font-semibold ${getBadgeClass(a.daysUntil)}`}
 											>
-												{a.daysUntil === 0
-													? "Hoje!"
-													: a.daysUntil === 1
-														? "Amanhã"
-														: `${a.daysUntil} dias`}
+												{getBadgeLabel(a.daysUntil)}
 											</span>
 										</div>
 										<div className="mt-1 flex items-center gap-2 text-xs text-text-light">
@@ -514,4 +498,22 @@ export function AdminBirthdays() {
 			</div>
 		</div>
 	);
+}
+
+function getCalendarDayClass(isToday: boolean, hasBirthday: boolean): string {
+	if (isToday) return "bg-primary/10 font-bold text-primary ring-1 ring-primary/30";
+	if (hasBirthday) return "bg-amber-50 font-medium text-amber-800";
+	return "text-gray-700 hover:bg-bg-light";
+}
+
+function getBadgeClass(daysUntil: number): string {
+	if (daysUntil === 0) return "bg-amber-200 text-amber-900";
+	if (daysUntil <= 7) return "bg-primary/10 text-primary";
+	return "bg-bg-light text-text-light";
+}
+
+function getBadgeLabel(daysUntil: number): string {
+	if (daysUntil === 0) return "Hoje!";
+	if (daysUntil === 1) return "Amanhã";
+	return `${daysUntil} dias`;
 }

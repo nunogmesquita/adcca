@@ -247,64 +247,73 @@ export function ActivityForm({
 	const disabledFieldClass = "form-input bg-gray-100 cursor-not-allowed";
 	const editableFieldClass = "form-input bg-white";
 
+	function renderBackButton() {
+		if (isEdit && editing) {
+			return (
+				<button
+					type="button"
+					onClick={handleCancelEdit}
+					className="text-sm text-primary hover:underline cursor-pointer"
+				>
+					← Cancelar edição
+				</button>
+			);
+		}
+		return (
+			<button
+				type="button"
+				onClick={onCancel}
+				className="text-sm text-primary hover:underline cursor-pointer"
+			>
+				← Voltar às atividades
+			</button>
+		);
+	}
+
+	function renderActionButtons() {
+		if (isEdit && !editing) {
+			return (
+				<div className="flex gap-2">
+					<button
+						type="button"
+						onClick={() => setEditing(true)}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
+					>
+						Editar
+					</button>
+					<button
+						type="button"
+						onClick={() => setShowDeleteDialog(true)}
+						className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+					>
+						Eliminar
+					</button>
+				</div>
+			);
+		}
+		if (isEdit && editing) {
+			return (
+				<div className="flex gap-2">
+					<button
+						type="submit"
+						form="activity-form"
+						disabled={loading}
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+					>
+						{loading ? "A guardar..." : "Guardar"}
+					</button>
+				</div>
+			);
+		}
+		return null;
+	}
+
 	return (
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
 			<div className="flex items-center justify-between mb-6">
-				{isEdit && !editing ? (
-					<button
-						type="button"
-						onClick={onCancel}
-						className="text-sm text-primary hover:underline cursor-pointer"
-					>
-						← Voltar às atividades
-					</button>
-				) : isEdit && editing ? (
-					<button
-						type="button"
-						onClick={handleCancelEdit}
-						className="text-sm text-primary hover:underline cursor-pointer"
-					>
-						← Cancelar edição
-					</button>
-				) : (
-					<button
-						type="button"
-						onClick={onCancel}
-						className="text-sm text-primary hover:underline cursor-pointer"
-					>
-						← Voltar às atividades
-					</button>
-				)}
-				{isEdit && !editing ? (
-					<div className="flex gap-2">
-						<button
-							type="button"
-							onClick={() => setEditing(true)}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-						>
-							Editar
-						</button>
-						<button
-							type="button"
-							onClick={() => setShowDeleteDialog(true)}
-							className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-						>
-							Eliminar
-						</button>
-					</div>
-				) : isEdit && editing ? (
-					<div className="flex gap-2">
-						<button
-							type="submit"
-							form="activity-form"
-							disabled={loading}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-						>
-							{loading ? "A guardar..." : "Guardar"}
-						</button>
-					</div>
-				) : null}
+				{renderBackButton()}
+				{renderActionButtons()}
 			</div>
 
 			{isEdit && activity && (

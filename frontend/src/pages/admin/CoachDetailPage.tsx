@@ -157,6 +157,24 @@ export function CoachDetailPage() {
 
 	if (!coach || !form) return null;
 
+	function renderSpecialitiesReadOnly() {
+		if ((form?.specialities ?? []).length === 0) {
+			return <p className="text-sm text-text-light">Sem modalidades registadas.</p>;
+		}
+		return (
+			<div className="flex flex-wrap gap-2">
+				{(form?.specialities ?? []).map((s) => (
+					<span
+						key={s}
+						className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
+					>
+						{s}
+					</span>
+				))}
+			</div>
+		);
+	}
+
 	return (
 		<AdminDetailPage
 			backLabel="Voltar à equipa técnica"
@@ -235,11 +253,7 @@ export function CoachDetailPage() {
 				{!editing ? (
 					<div className="flex items-center gap-2">
 						<span className="text-sm font-medium text-gray-700">
-							{showPayment
-								? form.monthlyPayment != null
-									? `€${form.monthlyPayment.toFixed(2)}`
-									: "Não definido"
-								: "€****"}
+							{getPaymentDisplayValue(showPayment, form.monthlyPayment)}
 						</span>
 						<button
 							type="button"
@@ -308,20 +322,7 @@ export function CoachDetailPage() {
 			{/* Specialities */}
 			<DetailSection title="Modalidades">
 				{!editing ? (
-					(form.specialities ?? []).length === 0 ? (
-						<p className="text-sm text-text-light">Sem modalidades registadas.</p>
-					) : (
-						<div className="flex flex-wrap gap-2">
-							{(form.specialities ?? []).map((s) => (
-								<span
-									key={s}
-									className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
-								>
-									{s}
-								</span>
-							))}
-						</div>
-					)
+					renderSpecialitiesReadOnly()
 				) : (
 					<div className="space-y-3">
 						<div className="flex flex-wrap gap-2">
@@ -375,4 +376,13 @@ export function CoachDetailPage() {
 			)}
 		</AdminDetailPage>
 	);
+}
+
+function getPaymentDisplayValue(
+	showPayment: boolean,
+	monthlyPayment: number | null | undefined,
+): string {
+	if (!showPayment) return "€****";
+	if (monthlyPayment != null) return `€${monthlyPayment.toFixed(2)}`;
+	return "Não definido";
 }

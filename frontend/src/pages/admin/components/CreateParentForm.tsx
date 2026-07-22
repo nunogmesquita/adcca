@@ -206,7 +206,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 						disabled={loading}
 						className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
 					>
-						{loading ? "A guardar..." : isEdit ? "Guardar alterações" : "Criar encarregado"}
+						{getSubmitLabel(loading, isEdit)}
 					</button>
 					<button
 						type="button"
@@ -220,4 +220,10 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 			</form>
 		</div>
 	);
+}
+
+function getSubmitLabel(loading: boolean, isEdit: boolean): string {
+	if (loading) return "A guardar...";
+	if (isEdit) return "Guardar alterações";
+	return "Criar encarregado";
 }

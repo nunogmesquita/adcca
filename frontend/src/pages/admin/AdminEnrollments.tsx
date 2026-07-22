@@ -213,6 +213,95 @@ export function AdminEnrollments() {
 		setFilterCoachChild("");
 	}
 
+	function renderContent() {
+		if (loading) {
+			return <p className="mt-6 text-sm text-text-light">A carregar...</p>;
+		}
+		if (enrollments.length === 0) {
+			return <p className="mt-6 text-sm text-text-light">Nenhuma inscrição nesta época.</p>;
+		}
+		return (
+			<div className="mt-6">
+				<FilterBar
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Nome do atleta ou EE..."
+					hasActiveFilters={hasActiveFilters}
+					onClearFilters={clearFilters}
+				>
+					<FilterSelect
+						label="Modalidade"
+						value={filterSport}
+						onChange={setFilterSport}
+						options={availableSports.map((s) => ({ value: s, label: s }))}
+						placeholder="Todas"
+					/>
+					<FilterSelect
+						label="Género"
+						value={filterGender}
+						onChange={setFilterGender}
+						options={[
+							{ value: "M", label: "Masculino" },
+							{ value: "F", label: "Feminino" },
+						]}
+						placeholder="Todos"
+					/>
+					<FilterSelect
+						label="Ano escolar"
+						value={filterSchoolYear}
+						onChange={setFilterSchoolYear}
+						options={availableSchoolYears.map((sy) => ({
+							value: sy,
+							label: formatSchoolYear(sy),
+						}))}
+						placeholder="Todos"
+					/>
+					<FilterSelect
+						label="Irmão"
+						value={filterSibling}
+						onChange={setFilterSibling}
+						options={[
+							{ value: "yes", label: "Sim" },
+							{ value: "no", label: "Não" },
+						]}
+						placeholder="Todos"
+					/>
+					<FilterSelect
+						label="Filho trein."
+						value={filterCoachChild}
+						onChange={setFilterCoachChild}
+						options={[
+							{ value: "yes", label: "Sim" },
+							{ value: "no", label: "Não" },
+						]}
+						placeholder="Todos"
+					/>
+				</FilterBar>
+
+				{hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{filtered.length} de {enrollments.length} inscrições
+					</p>
+				)}
+
+				<DataTable
+					columns={COLUMNS}
+					rows={sorted}
+					renderCell={renderCell}
+					sortField={sortField}
+					sortDir={sortDir}
+					onSort={handleSort}
+					onRowClick={(e) => navigate(`/admin/inscricoes/${e.id}`)}
+					exportTitle={`Inscrições - ${selectedSeason}`}
+					exportColumns={EXPORT_COLUMNS}
+					exportData={exportData}
+					entityLabel="inscrições"
+					onBulkDelete={(ids) => setEnrollments((prev) => prev.filter((e) => !ids.has(e.id)))}
+				/>
+			</div>
+		);
+	}
+
 	if (showCreateForm || editingEnrollment) {
 		return (
 			<EnrollmentForm
@@ -243,90 +332,7 @@ export function AdminEnrollments() {
 				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 			}
 		>
-			{loading ? (
-				<p className="mt-6 text-sm text-text-light">A carregar...</p>
-			) : enrollments.length === 0 ? (
-				<p className="mt-6 text-sm text-text-light">Nenhuma inscrição nesta época.</p>
-			) : (
-				<div className="mt-6">
-					<FilterBar
-						search={search}
-						onSearchChange={setSearch}
-						searchPlaceholder="Nome do atleta ou EE..."
-						hasActiveFilters={hasActiveFilters}
-						onClearFilters={clearFilters}
-					>
-						<FilterSelect
-							label="Modalidade"
-							value={filterSport}
-							onChange={setFilterSport}
-							options={availableSports.map((s) => ({ value: s, label: s }))}
-							placeholder="Todas"
-						/>
-						<FilterSelect
-							label="Género"
-							value={filterGender}
-							onChange={setFilterGender}
-							options={[
-								{ value: "M", label: "Masculino" },
-								{ value: "F", label: "Feminino" },
-							]}
-							placeholder="Todos"
-						/>
-						<FilterSelect
-							label="Ano escolar"
-							value={filterSchoolYear}
-							onChange={setFilterSchoolYear}
-							options={availableSchoolYears.map((sy) => ({
-								value: sy,
-								label: formatSchoolYear(sy),
-							}))}
-							placeholder="Todos"
-						/>
-						<FilterSelect
-							label="Irmão"
-							value={filterSibling}
-							onChange={setFilterSibling}
-							options={[
-								{ value: "yes", label: "Sim" },
-								{ value: "no", label: "Não" },
-							]}
-							placeholder="Todos"
-						/>
-						<FilterSelect
-							label="Filho trein."
-							value={filterCoachChild}
-							onChange={setFilterCoachChild}
-							options={[
-								{ value: "yes", label: "Sim" },
-								{ value: "no", label: "Não" },
-							]}
-							placeholder="Todos"
-						/>
-					</FilterBar>
-
-					{hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{filtered.length} de {enrollments.length} inscrições
-						</p>
-					)}
-
-					<DataTable
-						columns={COLUMNS}
-						rows={sorted}
-						renderCell={renderCell}
-						sortField={sortField}
-						sortDir={sortDir}
-						onSort={handleSort}
-						onRowClick={(e) => navigate(`/admin/inscricoes/${e.id}`)}
-						exportTitle={`Inscrições - ${selectedSeason}`}
-						exportColumns={EXPORT_COLUMNS}
-						exportData={exportData}
-						entityLabel="inscrições"
-						onBulkDelete={(ids) => setEnrollments((prev) => prev.filter((e) => !ids.has(e.id)))}
-					/>
-				</div>
-			)}
+			{renderContent()}
 		</AdminListPage>
 	);
 }
