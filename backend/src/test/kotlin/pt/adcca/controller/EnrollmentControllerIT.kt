@@ -15,9 +15,12 @@ import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
+import pt.adcca.model.Activity
 import pt.adcca.model.Season
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CognitoService
+import java.math.BigDecimal
 import java.time.LocalDate
 
 class EnrollmentControllerIT : IntegrationTestBase() {
@@ -31,6 +34,9 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
 
+    @Autowired
+    private lateinit var activityRepository: ActivityRepository
+
     @MockitoBean
     private lateinit var cognitoService: CognitoService
 
@@ -38,6 +44,21 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     fun setupSeason() {
         if (seasonRepository.findByName("2026/2027").isEmpty) {
             seasonRepository.save(Season(name = "2026/2027", isActive = true))
+        }
+        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
+            activityRepository.save(
+                Activity(
+                    sport = "Futsal",
+                    level = "PETIZES",
+                    season = "2026/2027",
+                    schedule = emptyList(),
+                    price = BigDecimal("30.00"),
+                    location = "Pavilhão",
+                    program = "Regular",
+                    birthYears = listOf(2016, 2017),
+                    schoolYears = listOf("ANO_4", "ANO_5"),
+                ),
+            )
         }
     }
 

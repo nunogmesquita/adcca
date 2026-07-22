@@ -573,41 +573,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
-  /api/v1/admin/enrollments/{id}/assign:
-    put:
-      summary: Assign enrollment to a specific activity
-      tags: [Admin - Enrollments]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [activityId]
-              properties:
-                activityId:
-                  type: string
-                  format: uuid
-      responses:
-        "200":
-          description: Assignment successful
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    examples:
-                      - assigned
-
   # ─── Admin Teams ───────────────────────────────────────────────────────
 
   /api/v1/admin/teams:

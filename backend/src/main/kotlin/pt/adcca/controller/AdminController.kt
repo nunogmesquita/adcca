@@ -548,21 +548,6 @@ class AdminController(
             message = "Inscrição eliminada com sucesso",
         )
     }
-
-    @PutMapping("/enrollments/{id}/assign")
-    fun assignTeam(
-        @PathVariable id: UUID,
-        @RequestBody body: Map<String, String>,
-    ): Map<String, String> {
-        val activityId = UUID.fromString(
-            body["activityId"] ?: throw pt.adcca.error.BadRequestException("activityId é obrigatório"),
-        )
-        activityService.assignEnrollmentToActivity(
-            enrollmentId = id,
-            activityId = activityId,
-        )
-        return mapOf("status" to "assigned")
-    }
 }
 
 private fun pt.adcca.model.AssociationSettings.toResponse() = SettingsResponse(

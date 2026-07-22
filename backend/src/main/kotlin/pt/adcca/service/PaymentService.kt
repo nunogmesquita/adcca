@@ -13,7 +13,6 @@ import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Payment
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.PaymentRepository
@@ -27,8 +26,6 @@ class PaymentService(
     private val enrollmentRepository: EnrollmentRepository,
     private val paymentRepository: PaymentRepository,
     private val settingsService: SettingsService,
-    private val activityRepository: ActivityRepository,
-    private val seasonService: SeasonService,
 ) {
 
     @Transactional(readOnly = true)
@@ -63,7 +60,7 @@ class PaymentService(
                 enrollmentId = enrollment.id.toString(),
                 sport = enrollment.sport,
                 level = enrollment.level,
-                activityId = enrollment.activity?.id?.toString(),
+                activityId = enrollment.activity.id.toString(),
                 feeBreakdown = feeBreakdown,
                 payments = payments.map { it.toResponse() },
             )
@@ -111,8 +108,8 @@ class PaymentService(
             )
         }
 
-        val activity = enrollment.activity ?: resolveActivityForEnrollment(enrollment)
-        val basePrice = activity?.price ?: BigDecimal.ZERO
+        val activity = enrollment.activity
+        val basePrice = activity.price
 
         val discounts = mutableListOf<DiscountLineResponse>()
         var applicableDiscounts = mutableListOf<Pair<String, BigDecimal>>()
@@ -205,24 +202,6 @@ class PaymentService(
             status = status.name,
             paidAt = paidAt?.toString(),
         )
-    }
-
-    /**
-     * When an enrollment has no assigned activity, tries to find the matching activity
-     * by sport + level + active season. Since there's only one activity per
-     * sport+level per season, this resolves the price for unassigned enrollments.
-     */
-    private fun resolveActivityForEnrollment(enrollment: Enrollment): pt.adcca.model.Activity? {
-        val activeSeason = try {
-            seasonService.getActiveSeason().name
-        } catch (_: Exception) {
-            return null
-        }
-        return activityRepository.findBySeasonAndSportAndLevel(
-            season = activeSeason,
-            sport = enrollment.sport,
-            level = enrollment.level,
-        ).firstOrNull()
     }
 
     // --- Fee Override Operations ---

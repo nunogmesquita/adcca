@@ -92,6 +92,23 @@ class EnrollmentServiceTest {
         whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
     }
 
+    private fun mockActivityLookup() {
+        val activity = pt.adcca.model.Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            schedule = emptyList(),
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+        )
+        activity.id = UUID.randomUUID()
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any()))
+            .thenReturn(listOf(activity))
+    }
+
     private fun mockParent(): Parent {
         val parent = Parent(
             name = "Maria Silva",
@@ -110,6 +127,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockActivityLookup()
         val request = createValidRequest()
 
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -133,6 +151,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockActivityLookup()
         val request = createValidRequest()
 
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -161,10 +180,30 @@ class EnrollmentServiceTest {
     }
 
     @Test
+    fun `Should throw BadRequestException when no matching activity exists`() {
+        // Given
+        mockActiveSeason()
+        mockParent()
+        val request = createValidRequest()
+
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
+        }
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any()))
+            .thenReturn(emptyList())
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            enrollmentService.createEnrollment(request)
+        }
+    }
+
+    @Test
     fun `Should create enrollment with any sport string`() {
         // Given - sport is now a free string, no enum validation
         mockActiveSeason()
         mockParent()
+        mockActivityLookup()
         val request = createValidRequest(
             selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
         )
@@ -188,6 +227,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockActivityLookup()
         val request = createValidRequest()
 
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -213,6 +253,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockActivityLookup()
         val request = createValidRequest(
             selections = listOf(
                 ActivitySelectionRequest(sport = "Futsal", level = "PETIZES"),
@@ -251,6 +292,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockActivityLookup()
         val parentWithCcValidity = validParentRequest.copy(
             cc = "12345678ZZ90",
             ccValidity = LocalDate.of(2030, 12, 31),
@@ -276,6 +318,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockActivityLookup()
         val parentWithCcValidity = validParentRequest.copy(
             cc = "12345678ZZ90",
             ccValidity = LocalDate.of(2031, 6, 15),

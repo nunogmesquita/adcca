@@ -9,6 +9,7 @@ import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
@@ -169,11 +170,21 @@ class ParentServiceTest {
         submission.createdAt = Instant.now()
         submission.updatedAt = Instant.now()
 
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+        )
+        activity.id = UUID.randomUUID()
+
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
             sport = "Futsal",
             level = "PETIZES",
+            activity = activity,
         )
         enrollment.id = UUID.randomUUID()
         enrollment.createdAt = Instant.now()

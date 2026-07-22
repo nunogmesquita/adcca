@@ -220,7 +220,7 @@ class AthleteService(
                 selections = submission.enrollments.map { enrollment ->
                     AthleteEnrollmentSelection(
                         enrollmentId = enrollment.id.toString(),
-                        activityId = enrollment.activity?.id?.toString(),
+                        activityId = enrollment.activity.id.toString(),
                         sport = enrollment.sport,
                         level = enrollment.level,
                         status = enrollment.status.name,

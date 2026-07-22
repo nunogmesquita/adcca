@@ -98,7 +98,7 @@ CREATE TABLE enrollments (
     athlete_id UUID NOT NULL REFERENCES athletes(id),
     sport VARCHAR(50) NOT NULL,
     level VARCHAR(50) NOT NULL,
-    activity_id UUID REFERENCES activities(id),
+    activity_id UUID NOT NULL REFERENCES activities(id),
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     fee_override_amount NUMERIC(10, 2),
     fee_override_note VARCHAR(500),

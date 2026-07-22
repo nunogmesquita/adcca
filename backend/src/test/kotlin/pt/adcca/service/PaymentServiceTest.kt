@@ -30,7 +30,6 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import pt.adcca.repository.ActivityRepository
 
 @ExtendWith(MockitoExtension::class)
 class PaymentServiceTest {
@@ -49,12 +48,6 @@ class PaymentServiceTest {
     
     @Mock
     private lateinit var settingsService: SettingsService
-    
-    @Mock
-    private lateinit var activityRepository: ActivityRepository
-    
-    @Mock
-    private lateinit var seasonService: SeasonService
 
     private fun createSettings(
         siblingDiscount: BigDecimal = BigDecimal("10.00"),
@@ -119,7 +112,7 @@ class PaymentServiceTest {
     private fun createEnrollment(
         athlete: Athlete,
         parent: Parent,
-        activity: Activity?,
+        activity: Activity,
         hasSibling: Boolean = false,
         isCoachChild: Boolean = false,
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
@@ -453,76 +446,6 @@ class PaymentServiceTest {
 
         // Then
         assertEquals(1, result.enrollments.size)
-    }
-
-    @Test
-    fun `Should handle enrollment without assigned activity`() {
-        // Given
-        val parent = createParent()
-        val athlete = createAthlete(parent)
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = null,
-        )
-        val settings = createSettings()
-
-        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
-        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
-        whenever(seasonService.getActiveSeason()).thenReturn(
-            pt.adcca.model.Season(name = "2026/2027", isActive = true),
-        )
-        whenever(activityRepository.findBySeasonAndSportAndLevel(
-            season = "2026/2027",
-            sport = "Futsal",
-            level = "PETIZES",
-        )).thenReturn(emptyList())
-
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
-
-        // Then
-        val breakdown = result.enrollments[0].feeBreakdown
-        assertEquals(BigDecimal.ZERO, breakdown.basePrice)
-        assertEquals(BigDecimal.ZERO, breakdown.totalMonthlyFee)
-        assertEquals(null, result.enrollments[0].activityId)
-    }
-
-    @Test
-    fun `Should resolve activity for unassigned enrollment`() {
-        // Given
-        val parent = createParent()
-        val athlete = createAthlete(parent)
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = null,
-        )
-        val matchingActivity = createActivity(BigDecimal("25.00"))
-        val settings = createSettings()
-
-        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
-        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
-        whenever(seasonService.getActiveSeason()).thenReturn(
-            pt.adcca.model.Season(name = "2026/2027", isActive = true),
-        )
-        whenever(activityRepository.findBySeasonAndSportAndLevel(
-            season = "2026/2027",
-            sport = "Futsal",
-            level = "PETIZES",
-        )).thenReturn(listOf(matchingActivity))
-
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
-
-        // Then
-        val breakdown = result.enrollments[0].feeBreakdown
-        assertEquals(BigDecimal("25.00"), breakdown.basePrice)
-        assertEquals(BigDecimal("25.00"), breakdown.totalMonthlyFee)
     }
 
     @Test

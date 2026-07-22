@@ -2,7 +2,6 @@ package pt.adcca.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -149,7 +148,7 @@ class AthleteServiceTest {
         athlete: Athlete,
         sport: String = "Futsal",
         level: String = "BENJAMINS",
-        activity: Activity? = null,
+        activity: Activity = createActivity(sport),
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
         val enrollment = Enrollment(
@@ -701,10 +700,10 @@ class AthleteServiceTest {
         assertEquals(2, result.enrollmentHistory.size)
         assertEquals("2025/2026", result.enrollmentHistory[0].season)
         assertEquals("COMPLETED", result.enrollmentHistory[0].selections[0].status)
-        assertNull(result.enrollmentHistory[0].selections[0].activityId) // no activity assigned
+        assertNotNull(result.enrollmentHistory[0].selections[0].activityId)
         assertEquals("2026/2027", result.enrollmentHistory[1].season)
         assertEquals("ACTIVE", result.enrollmentHistory[1].selections[0].status)
-        assertNull(result.enrollmentHistory[1].selections[0].activityId) // no activity assigned
+        assertNotNull(result.enrollmentHistory[1].selections[0].activityId)
     }
 
     // --- updateAthlete ---

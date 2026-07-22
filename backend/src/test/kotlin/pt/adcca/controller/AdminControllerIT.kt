@@ -59,6 +59,42 @@ class AdminControllerIT : IntegrationTestBase() {
         if (seasonRepository.findByName("2026/2027").isEmpty) {
             seasonRepository.save(Season(name = "2026/2027", isActive = true))
         }
+        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
+            activityRepository.save(
+                Activity(
+                    sport = "Futsal",
+                    level = "PETIZES",
+                    season = "2026/2027",
+                    price = BigDecimal("30.00"),
+                    location = "Pavilhão",
+                    program = "Regular",
+                ),
+            )
+        }
+        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Xadrez", "INICIACAO").isEmpty()) {
+            activityRepository.save(
+                Activity(
+                    sport = "Xadrez",
+                    level = "INICIACAO",
+                    season = "2026/2027",
+                    price = BigDecimal("20.00"),
+                    location = "Sala Xadrez",
+                    program = "Regular",
+                ),
+            )
+        }
+        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Voleibol", "MINIS").isEmpty()) {
+            activityRepository.save(
+                Activity(
+                    sport = "Voleibol",
+                    level = "MINIS",
+                    season = "2026/2027",
+                    price = BigDecimal("28.00"),
+                    location = "Pavilhão",
+                    program = "Regular",
+                ),
+            )
+        }
     }
 
     @Test
@@ -534,11 +570,22 @@ class AdminControllerIT : IntegrationTestBase() {
             consentData = true,
         ))
         // Need to add enrollment via the submission
+        val infantisActivity = activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = "INFANTIS",
+                season = "2026/2027",
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+            ),
+        )
         val enrollment = pt.adcca.model.Enrollment(
             submission = submission,
             athlete = athlete,
             sport = "Futsal",
             level = "INFANTIS",
+            activity = infantisActivity,
         )
         submission.enrollments.add(enrollment)
         enrollmentSubmissionRepository.save(submission)
@@ -554,7 +601,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("Futsal") }
                 jsonPath("$.enrollmentHistory[0].selections[0].level") { value("INFANTIS") }
                 jsonPath("$.enrollmentHistory[0].selections[0].status") { value("ACTIVE") }
-                jsonPath("$.enrollmentHistory[0].selections[0].activityId") { doesNotExist() }
+                jsonPath("$.enrollmentHistory[0].selections[0].activityId") { exists() }
             }
     }
 

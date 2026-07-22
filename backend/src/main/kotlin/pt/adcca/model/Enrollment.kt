@@ -27,10 +27,10 @@ class Enrollment(
     @Column(nullable = false, length = 50)
     var level: String,
 
-    /** Assigned by admin later — null means not yet assigned to a specific team */
+    /** Auto-assigned from sport+level match on enrollment creation */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "activity_id")
-    var activity: Activity? = null,
+    @JoinColumn(name = "activity_id", nullable = false)
+    var activity: Activity,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

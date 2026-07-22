@@ -29,17 +29,10 @@ class EnrollmentService(
 
     @Transactional
     fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
-        // Validate consents
         if (!request.consentCancel || !request.consentData) {
             throw BadRequestException("Os consentimentos obrigatórios devem ser aceites")
         }
 
-        // Validate selections
-        val selections = request.selections.map { sel ->
-            sel.sport to sel.level
-        }
-
-        // Find or create parent
         val parent = parentService.findOrCreate(
             email = request.parent.email,
             name = request.parent.name,
@@ -51,21 +44,33 @@ class EnrollmentService(
             whatsAppConsent = request.parent.whatsAppConsent,
         )
 
-        // Create athlete
-        val athlete = createAthlete(
-            request = request.athlete,
-            parent = parent,
-        )
+        val athlete = createAthlete(request = request.athlete, parent = parent)
 
-        // Get active season
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException("Nenhuma época ativa definida") }
 
-        // Create submission
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
+        val savedSubmission = enrollmentSubmissionRepository.save(submission)
+
+        createCognitoAccount(parent.name, parent.email)
+
+        return EnrollmentSubmissionResponse(
+            submissionId = savedSubmission.id.toString(),
+            enrollmentCount = submission.enrollments.size,
+            athleteName = athlete.name,
+        )
+    }
+
+    private fun buildSubmission(
+        request: CreateEnrollmentRequest,
+        athlete: Athlete,
+        parent: Parent,
+        season: String,
+    ): EnrollmentSubmission {
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
-            season = activeSeason.name,
+            season = season,
             hasSibling = request.hasSibling,
             isCoachChild = request.isCoachChild,
             consentCancel = request.consentCancel,
@@ -74,33 +79,25 @@ class EnrollmentService(
             observations = request.observations?.trim()?.ifBlank { null },
         )
 
-        // Create individual enrollments (one per sport+level selection)
-        val enrollments = selections.map { (sport, level) ->
-            val matchingActivity = activityRepository.findBySeasonAndSportAndLevel(
-                season = activeSeason.name,
-                sport = sport,
-                level = level,
+        val enrollments = request.selections.map { sel ->
+            val activity = activityRepository.findBySeasonAndSportAndLevel(
+                season = season,
+                sport = sel.sport,
+                level = sel.level,
             ).firstOrNull()
+                ?: throw BadRequestException(
+                    "Atividade não encontrada para ${sel.sport} / ${sel.level} na época $season",
+                )
             Enrollment(
                 submission = submission,
                 athlete = athlete,
-                sport = sport,
-                level = level,
-                activity = matchingActivity,
+                sport = sel.sport,
+                level = sel.level,
+                activity = activity,
             )
         }
         submission.enrollments.addAll(enrollments)
-
-        val savedSubmission = enrollmentSubmissionRepository.save(submission)
-
-        // Create Cognito account for parent (async-safe: won't fail the enrollment)
-        createCognitoAccount(parent.name, parent.email)
-
-        return EnrollmentSubmissionResponse(
-            submissionId = savedSubmission.id.toString(),
-            enrollmentCount = enrollments.size,
-            athleteName = athlete.name,
-        )
+        return submission
     }
 
     private fun createCognitoAccount(name: String, email: String) {

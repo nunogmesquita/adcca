@@ -88,7 +88,7 @@ data class AthleteEnrollmentHistoryEntry(
 
 data class AthleteEnrollmentSelection(
     val enrollmentId: String,
-    val activityId: String?,
+    val activityId: String,
     val sport: String,
     val level: String,
     val status: String,

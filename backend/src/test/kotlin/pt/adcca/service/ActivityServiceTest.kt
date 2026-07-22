@@ -68,9 +68,6 @@ class ActivityServiceTest {
     private lateinit var athleteRepository: AthleteRepository
 
     @Mock
-    private lateinit var teamService: TeamService
-
-    @Mock
     private lateinit var sportRepository: SportRepository
 
     @Mock
@@ -320,11 +317,13 @@ class ActivityServiceTest {
         submission.createdAt = Instant.now()
         submission.updatedAt = Instant.now()
 
+        val activity = createActivity(UUID.randomUUID(), "Futsal", "PETIZES")
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
             sport = "Futsal",
             level = "PETIZES",
+            activity = activity,
         )
         enrollment.id = UUID.randomUUID()
         enrollment.createdAt = Instant.now()
@@ -341,8 +340,10 @@ class ActivityServiceTest {
         val parent = createParent()
         val athlete = createAthlete(parent)
         val submission = createSubmission(athlete, parent)
+        val activity = createActivity(UUID.randomUUID(), "Futsal", "PETIZES")
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(activity))
         whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
@@ -376,11 +377,13 @@ class ActivityServiceTest {
         val athlete = createAthlete(parent)
         val submission = createSubmission(athlete, parent)
         // Add second enrollment to submission for response
+        val xadrezActivity = createActivity(UUID.randomUUID(), "Xadrez", "INICIACAO")
         val secondEnrollment = Enrollment(
             submission = submission,
             athlete = athlete,
             sport = "Xadrez",
             level = "INICIACAO",
+            activity = xadrezActivity,
         )
         secondEnrollment.id = UUID.randomUUID()
         secondEnrollment.createdAt = Instant.now()
@@ -388,6 +391,7 @@ class ActivityServiceTest {
         submission.enrollments.add(secondEnrollment)
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(xadrezActivity))
         whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
@@ -409,8 +413,10 @@ class ActivityServiceTest {
         val existingParent = createParent()
         val athlete = createAthlete(existingParent)
         val submission = createSubmission(athlete, existingParent)
+        val activity = createActivity(UUID.randomUUID(), "Futsal", "PETIZES")
 
         whenever(sportRepository.existsById(any<String>())).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(activity))
         whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(existingParent)
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
@@ -457,6 +463,7 @@ class ActivityServiceTest {
         val athlete = createAthlete(parent)
         val submission = createSubmission(athlete, parent)
         val submissionId = submission.id!!
+        val voleibolActivity = createActivity(UUID.randomUUID(), "Voleibol", "MINIS")
 
         val updateRequest = UpdateAdminEnrollmentRequest(
             athlete = validAdminAthleteRequest.copy(name = "Tomás Updated"),
@@ -469,6 +476,7 @@ class ActivityServiceTest {
         )
 
         whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(voleibolActivity))
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer { it.arguments[0] }

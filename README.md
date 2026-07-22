@@ -1,54 +1,135 @@
 # ADCCA - Associação Desportiva do Colégio das Caldinhas
 
-Website and management platform for ADCCA, a sports association based at the Colégio das Caldinhas. The association manages activities across multiple sports for children aged 3-18.
+Management platform for ADCCA, a sports association at Colégio das Caldinhas. Handles activities, enrollments, athletes, teams, coaches, payments, and a public website for parents to enroll children aged 3-18 in sports programs.
 
-## Project overview
+## Enrollment flow
 
-This is a monorepo containing:
+1. Admin creates activities (sport + level + schedule + coach + location + price) for the active season
+2. Enrollment form fetches available activities from `GET /api/v1/activities` and presents them to parents
+3. Parent selects sport + level (which maps 1:1 to an existing activity) and submits the form
+4. Backend resolves sport+level+season to the matching activity and auto-assigns the athlete to it
+5. If no matching activity exists, enrollment is rejected with 400
+6. Admin can later organize athletes into Teams within an activity (for competition rosters)
 
-| Folder            | Description                    | Stack                                           |
-|-------------------|--------------------------------|-------------------------------------------------|
-| `frontend/`       | Public website + Parent portal | React 19, TypeScript, Vite, React Router        |
-| `backend/`        | REST API                       | Kotlin 2.4, Spring Boot 4.1, PostgreSQL, Flyway |
-| `infrastructure/` | CDK (coming soon)              | AWS CDK (TypeScript)                            |
+## What this does
+
+- Public website with sport/activity pages, schedules, and online enrollment form
+- Admin panel for managing the full lifecycle: activities, athletes, enrollments, teams, coaches, payments
+- Multi-sport support: Futsal, Voleibol, Xadrez, Danca Criativa, Ginastica, Patinagem, Tenis, Karate, Adaptacao ao Meio Aquatico
+- Two programs: Regular (sport classes) and Hoopi (after-school activity program)
+- Discount engine: sibling, multi-activity, coach-child discounts with configurable cumulative rules
+- Season management with activity cloning between seasons
+- Team management with jersey numbers, coach assignment, athlete rosters
+
+## Project structure
+
+```
+adcca/
+├── frontend/          React 19, TypeScript 7, Vite 8, Tailwind 4, React Router 7
+├── backend/           Kotlin 2.4, Spring Boot 4.1, PostgreSQL 16, Flyway
+├── api/               OpenAPI 3.1 spec (contract-first)
+└── infrastructure/    AWS CDK (planned)
+```
 
 ## Architecture
 
 ```
-┌─────────────────────┐     ┌────────────────────────┐     ┌──────────────┐
-│   React Frontend    │────▶│  Spring Boot API        │────▶│  PostgreSQL  │
-│   (S3 + CloudFront) │     │  (ECS Fargate / EC2)    │     │  (RDS)       │
-└─────────────────────┘     └────────────────────────┘     └──────────────┘
-                                     │
-                            ┌────────┴────────┐
-                            │                 │
-                      ┌─────▼─────┐   ┌──────▼──────┐
-                      │ ifthenpay  │   │  AWS SES    │
-                      │ (payments) │   │  (emails)   │
-                      └───────────┘   └─────────────┘
+                    ┌──────────────────────────────────────────────────────────────┐
+                    │                         AWS Cloud                            │
+                    │                                                              │
+┌────────────┐     │  ┌───────────────┐    ┌──────────────────┐    ┌───────────┐  │
+│            │     │  │  CloudFront   │    │  ECS Fargate /   │    │           │  │
+│  Browser   │────▶│  │  + S3 Bucket  │───▶│  Spring Boot API │───▶│ RDS       │  │
+│            │     │  │  (React SPA)  │    │  (port 8080)     │    │ Postgres  │  │
+└────────────┘     │  └───────────────┘    └────────┬─────────┘    └───────────┘  │
+                    │                               │                              │
+                    │               ┌───────────────┼───────────────┐              │
+                    │               │               │               │              │
+                    │        ┌──────▼──────┐ ┌──────▼──────┐ ┌──────▼──────┐       │
+                    │        │  Cognito    │ │  SES        │ │  ifthenpay  │       │
+                    │        │  (auth)     │ │  (email)    │ │  (payments) │       │
+                    │        └─────────────┘ └─────────────┘ └─────────────┘       │
+                    └──────────────────────────────────────────────────────────────┘
 ```
 
-## Features
+### Backend layers
 
-### Phase 1 — Public website (current)
-- Homepage with enrollment CTAs
-- Sport pages (Futsal, Voleibol, Xadrez, Dança)
-- Activity pages (Hoopi, Prolongamento, Férias, Festas)
-- Filterable schedules page (by birth year, school year, sport)
-- Contacts page with maps
-- Responsive design, mobile-first
+```
+Controller (REST, DTOs, validation)
+    │
+Service (business logic, discount calc, enrollment flow)
+    │
+Repository (Spring Data JPA)
+    │
+PostgreSQL (Flyway-managed schema)
+```
 
-### Phase 2 — Backend + Admin (in progress)
-- REST API with JWT authentication
-- Domain model: Parents, Children, Activities, Enrollments, Payments
-- Admin panel: manage activities, athletes, view enrollments
-- Enrollment flow replacing Google Forms
+### Authentication flow
 
-### Phase 3 — Parent portal + Payments (planned)
-- Parent login (credentials sent on enrollment)
-- View children, schedules, payment status
-- ifthenpay integration (Multibanco references)
-- Automated monthly payment emails via AWS SES
+- Production: AWS Cognito OAuth2 JWT tokens
+- Cognito groups mapped to Spring Security roles: `ROLE_ADMIN`, `ROLE_PARENT`
+- Public endpoints (no auth): `GET /api/v1/activities`, `POST /api/v1/enrollments`
+- Admin endpoints: `/api/v1/admin/**` require `ROLE_ADMIN`
+- Parent endpoints: `/api/v1/me/**` require `ROLE_PARENT` or `ROLE_ADMIN`
+- Local dev: all endpoints open (no auth enforced)
+
+### API design
+
+- REST with versioned paths (`/api/v1/...`)
+- RFC 7807 ProblemDetail for errors
+- OpenAPI 3.1 spec in `api/openapi.yaml`
+- Grouped activity responses for enrollment form, flat list for admin/schedules
+
+## Database schema
+
+```
+parents ──────< athletes ──────< enrollment_submissions ──────< enrollments ──< payments
+                    │                                                │
+                    ├──< athlete_siblings (self-referential M:M)     │
+                    │                                                │
+                    └──< team_athletes >── teams ──── activities ────┘
+                                            │
+                                         coaches
+
+seasons     (active season drives activity visibility)
+sports      (reference: Futsal, Voleibol, Xadrez, ...)
+locations   (reference: Pavilhao, Ginasio Pequeno, Campo da Rampa, ...)
+programs    (reference: Regular, Hoopi)
+association_settings  (singleton: discounts, payment day)
+```
+
+Key relationships:
+- Parent has many Athletes (children)
+- Athlete enrolls via EnrollmentSubmission (groups multiple sport selections)
+- Each selection becomes an Enrollment (one per sport+level per athlete)
+- Enrollment is always linked to an Activity (auto-assigned on creation from sport+level+season match)
+- Activity belongs to a Season, Sport, Location, Program
+- Teams subdivide an Activity; athletes join teams with jersey numbers (admin-managed)
+- Payments track monthly fees per enrollment
+
+## Tech stack detail
+
+| Layer | Technology | Version |
+|-------|-----------|---------|
+| Frontend framework | React | 19 |
+| Language (FE) | TypeScript | 7 |
+| Build tool | Vite | 8 |
+| CSS | Tailwind CSS | 4 |
+| Routing | React Router | 7 |
+| Linting (FE) | Biome | 2.5 |
+| Testing (FE) | Vitest + Testing Library | 4.1 |
+| Backend language | Kotlin | 2.4 |
+| Backend framework | Spring Boot | 4.1 |
+| Database | PostgreSQL | 16 |
+| Migrations | Flyway | managed by Spring Boot |
+| Auth | AWS Cognito (OAuth2 JWT) | - |
+| Static analysis | Detekt | 1.23 |
+| Code coverage | JaCoCo (80% line min) | - |
+| Testing (BE) | JUnit 5 + Mockito-Kotlin + Embedded Postgres | - |
+| Integration tests | Testcontainers | 2.0 |
+| Container | Eclipse Temurin 21 JRE Alpine | - |
+| PDF generation | jsPDF + pdf-lib | - |
+| Drag-and-drop | dnd-kit | - |
 
 ## Getting started
 
@@ -57,56 +138,96 @@ This is a monorepo containing:
 - Node.js 20+
 - Java 21
 - Docker (for local PostgreSQL)
-- Maven (or use the included `./mvnw` wrapper)
+- Maven (or use `./mvnw` wrapper)
 
 ### Frontend
 
 ```bash
 cd frontend
 npm install
-npm run dev
-# → http://localhost:5173
+npm run dev          # http://localhost:5173
 ```
 
 ### Backend
 
 ```bash
 cd backend
-docker compose up -d          # Start PostgreSQL
-./mvnw spring-boot:run        # Start API on port 8080
+docker compose up -d          # Start PostgreSQL on 5432
+./mvnw spring-boot:run        # Start API on 8080 (profile: local)
 ```
 
-### Running tests
+### Full stack with Docker
 
 ```bash
-# Frontend
+cd backend
+docker compose --profile full up --build
+# API on 8080, Postgres on 5432
+```
+
+## Running tests
+
+```bash
+# Frontend - lint + unit tests
 cd frontend
 npm run lint
+npm run test
 
-# Backend — unit tests
+# Backend - unit tests
 cd backend
 ./mvnw test
 
-# Backend — integration tests
+# Backend - integration tests (uses Testcontainers)
 cd backend
-./mvnw verify -P integration-test
+./mvnw verify
 ```
 
-## Domain model
+## API overview
 
-```
-Parent (name, email, password, phone, nif)
-  └── Child (name, birth_year, school_year)
-       └── Enrollment (activity, status, enrolled_at)
-            └── Payment (month, amount, mb_reference, status)
+Public:
+- `GET  /api/v1/activities` - grouped activities for enrollment form
+- `GET  /api/v1/activities/all` - flat list for schedules page
+- `POST /api/v1/enrollments` - submit enrollment (no auth)
 
-Activity (sport, level, season, days, schedule, coach, price, location)
-```
+Admin (requires ROLE_ADMIN):
+- Activities CRUD, Athletes CRUD, Coaches CRUD, Parents CRUD
+- Enrollments management (create, update, delete — auto-assigns to activity)
+- Teams management (create, roster, jersey numbers, coach assignment)
+- Seasons management (create, activate, clone activities)
+- Settings (discounts, payment day)
+- Payments overview with fee breakdown and discount engine
+- Fee overrides (per athlete or per enrollment)
 
-## Project conventions
+## Features by phase
 
-- Commit messages follow conventional commits format
-- Branch names: feature/description, fix/description
-- Backend tests use Given/When/Then structure
-- Kotlin named arguments for 3+ parameters
-- API follows REST conventions with ProblemDetail (RFC 7807) for errors
+### Phase 1 - Public website (done)
+- Homepage, sport pages (Futsal, Voleibol, Xadrez, Danca)
+- Activity pages (Hoopi, Prolongamento, Ferias, Festas de Aniversario)
+- Filterable schedules page (by birth year, school year, sport)
+- Online enrollment form (replaces Google Forms)
+- Contacts page with maps
+- Responsive, mobile-first
+
+### Phase 2 - Backend + Admin (done)
+- Full REST API with Cognito JWT auth
+- Admin panel: activities, athletes, enrollments, coaches, parents, teams, seasons, settings
+- Enrollment auto-assigns athlete to activity on submission (no manual step)
+- Discount engine (sibling, multi-activity, coach-child with cumulative config)
+- Fee overrides at athlete and enrollment level
+- PDF generation (medical exam forms, federation forms)
+- Team management with drag-and-drop roster building
+
+### Phase 3 - Parent portal + Payments (planned)
+- Parent login via Cognito
+- View children, schedules, payment status
+- ifthenpay integration (Multibanco references)
+- Automated monthly payment emails via AWS SES
+
+## Conventions
+
+- Conventional commits (`feat:`, `fix:`, `chore:`)
+- Branch naming: `feature/description`, `fix/description`
+- Backend tests: Given/When/Then structure
+- Kotlin: named arguments for 3+ params
+- API errors: RFC 7807 ProblemDetail
+- Frontend: Biome for linting + formatting
+- Backend: Detekt for static analysis, JaCoCo for coverage enforcement

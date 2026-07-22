@@ -38,7 +38,6 @@ class ActivityService(
     private val coachRepository: CoachRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
-    private val teamService: TeamService,
     private val sportRepository: SportRepository,
     private val parentService: ParentService,
 ) {
@@ -171,23 +170,6 @@ class ActivityService(
     }
 
     @Transactional
-    fun assignEnrollmentToActivity(enrollmentId: UUID, activityId: UUID) {
-        val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
-        val activity = activityRepository.findByIdWithLevel(activityId)
-            ?: throw NotFoundException("Atividade não encontrada: $activityId")
-
-        enrollment.activity = activity
-        enrollmentRepository.save(enrollment)
-
-        // Auto-assign athlete to default team
-        teamService.assignAthleteToDefaultTeam(
-            activityId = activityId,
-            athleteId = enrollment.athlete.id!!,
-        )
-    }
-
-    @Transactional
     fun createAdminEnrollment(
         season: String,
         request: CreateAdminEnrollmentRequest,
@@ -298,17 +280,23 @@ class ActivityService(
         sport: String,
         level: String,
         season: String,
-    ) = Enrollment(
-        submission = submission,
-        athlete = athlete,
-        sport = sport,
-        level = level,
-        activity = activityRepository.findBySeasonAndSportAndLevel(
+    ): Enrollment {
+        val activity = activityRepository.findBySeasonAndSportAndLevel(
             season = season,
             sport = sport,
             level = level,
-        ).firstOrNull(),
-    )
+        ).firstOrNull()
+            ?: throw BadRequestException(
+                "Atividade não encontrada para $sport / $level na época $season",
+            )
+        return Enrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = sport,
+            level = level,
+            activity = activity,
+        )
+    }
 
     private fun createAthleteForAdmin(request: AdminAthleteRequest, parent: Parent): Athlete {
         val athlete = Athlete(
