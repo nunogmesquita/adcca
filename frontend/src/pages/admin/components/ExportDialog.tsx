@@ -265,29 +265,23 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 	iframe.style.top = "-9999px";
 	iframe.style.width = "0";
 	iframe.style.height = "0";
+	iframe.srcdoc = html;
 	document.body.appendChild(iframe);
 
-	const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-	if (iframeDoc) {
-		iframeDoc.open();
-		iframeDoc.write(html);
-		iframeDoc.close();
-
-		let printed = false;
-		function doPrint() {
-			if (printed) return;
-			printed = true;
-			iframe.contentWindow?.focus();
-			iframe.contentWindow?.print();
-			setTimeout(() => {
-				if (iframe.parentNode) iframe.remove();
-			}, 1000);
-		}
-
-		iframe.onload = doPrint;
-		// Fallback if onload doesn't fire (content already written synchronously)
-		setTimeout(doPrint, 300);
+	let printed = false;
+	function doPrint() {
+		if (printed) return;
+		printed = true;
+		iframe.contentWindow?.focus();
+		iframe.contentWindow?.print();
+		setTimeout(() => {
+			if (iframe.parentNode) iframe.remove();
+		}, 1000);
 	}
+
+	iframe.onload = doPrint;
+	// Fallback if onload doesn't fire
+	setTimeout(doPrint, 300);
 }
 
 // --- Helpers ---
