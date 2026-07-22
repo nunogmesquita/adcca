@@ -160,7 +160,7 @@ class TeamControllerIT : IntegrationTestBase() {
         teamRepository.save(Team(name = "Equipa B", activity = activity))
 
         // When / Then
-        mockMvc.get("/api/v1/admin/teams?sport=FUTSAL&season=2026/2027")
+        mockMvc.get("/api/v1/admin/teams?sport=Futsal&season=2026/2027")
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.activityId == '${activity.id}')]") { exists() }
