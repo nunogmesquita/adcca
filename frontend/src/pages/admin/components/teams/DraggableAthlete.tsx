@@ -1,4 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
+import { Link } from "react-router-dom";
 
 interface AvailableAthlete {
 	id: string;
@@ -24,19 +25,40 @@ export function DraggableAthlete({ athlete }: DraggableAthleteProps) {
 	return (
 		<div
 			ref={setNodeRef}
-			{...listeners}
-			{...attributes}
 			style={style}
-			className={`flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm transition cursor-grab active:cursor-grabbing select-none ${
+			className={`flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm transition ${
 				isDragging
 					? "opacity-50 shadow-lg ring-2 ring-primary/30"
 					: "hover:border-primary/50 hover:shadow-sm"
 			}`}
 		>
+			{/* Drag handle */}
+			<button
+				type="button"
+				{...listeners}
+				{...attributes}
+				className="cursor-grab active:cursor-grabbing text-text-light hover:text-gray-500 shrink-0 border-0 bg-transparent p-0"
+				title="Arrastar"
+				aria-label="Arrastar atleta"
+			>
+				<svg className="h-3.5 w-3.5" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+					<circle cx="2" cy="2" r="1.5" />
+					<circle cx="8" cy="2" r="1.5" />
+					<circle cx="2" cy="8" r="1.5" />
+					<circle cx="8" cy="8" r="1.5" />
+					<circle cx="2" cy="14" r="1.5" />
+					<circle cx="8" cy="14" r="1.5" />
+				</svg>
+			</button>
 			<span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
 				{athlete.gender}
 			</span>
-			<span className="flex-1 truncate text-xs font-medium text-gray-800">{athlete.name}</span>
+			<Link
+				to={`/admin/atletas/${athlete.id}`}
+				className="flex-1 truncate text-xs font-medium text-gray-800 hover:text-primary hover:underline"
+			>
+				{athlete.name}
+			</Link>
 			<span className="text-[10px] text-text-light">{formatAge(athlete.birthDate)}</span>
 		</div>
 	);
