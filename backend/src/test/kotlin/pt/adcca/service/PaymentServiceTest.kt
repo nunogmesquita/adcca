@@ -133,8 +133,6 @@ class PaymentServiceTest {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "Futsal",
-            level = "PETIZES",
             activity = activity,
             status = status,
         )

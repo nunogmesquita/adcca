@@ -91,8 +91,6 @@ class EnrollmentService(
             Enrollment(
                 submission = submission,
                 athlete = athlete,
-                sport = sel.sport,
-                level = sel.level,
                 activity = activity,
             )
         }

@@ -583,8 +583,6 @@ class AdminControllerIT : IntegrationTestBase() {
         val enrollment = pt.adcca.model.Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "Futsal",
-            level = "INFANTIS",
             activity = infantisActivity,
         )
         submission.enrollments.add(enrollment)

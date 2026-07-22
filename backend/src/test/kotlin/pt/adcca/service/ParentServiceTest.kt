@@ -182,8 +182,6 @@ class ParentServiceTest {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "Futsal",
-            level = "PETIZES",
             activity = activity,
         )
         enrollment.id = UUID.randomUUID()

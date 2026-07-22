@@ -58,8 +58,8 @@ class PaymentService(
 
             EnrollmentPaymentResponse(
                 enrollmentId = enrollment.id.toString(),
-                sport = enrollment.sport,
-                level = enrollment.level,
+                sport = enrollment.activity.sport,
+                level = enrollment.activity.level,
                 activityId = enrollment.activity.id.toString(),
                 feeBreakdown = feeBreakdown,
                 payments = payments.map { it.toResponse() },

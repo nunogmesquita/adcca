@@ -91,13 +91,11 @@ CREATE TABLE enrollment_submissions (
     updated_at TIMESTAMPTZ NOT NULL
 );
 
--- Enrollments (one per sport+level per athlete)
+-- Enrollments (one per activity per athlete)
 CREATE TABLE enrollments (
     id UUID PRIMARY KEY,
     submission_id UUID NOT NULL REFERENCES enrollment_submissions(id),
     athlete_id UUID NOT NULL REFERENCES athletes(id),
-    sport VARCHAR(50) NOT NULL,
-    level VARCHAR(50) NOT NULL,
     activity_id UUID NOT NULL REFERENCES activities(id),
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     fee_override_amount NUMERIC(10, 2),

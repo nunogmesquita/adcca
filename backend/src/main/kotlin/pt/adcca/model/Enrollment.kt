@@ -21,13 +21,6 @@ class Enrollment(
     @JoinColumn(name = "athlete_id", nullable = false)
     var athlete: Athlete,
 
-    @Column(nullable = false, length = 50)
-    var sport: String,
-
-    @Column(nullable = false, length = 50)
-    var level: String,
-
-    /** Auto-assigned from sport+level match on enrollment creation */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "activity_id", nullable = false)
     var activity: Activity,

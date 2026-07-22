@@ -321,8 +321,6 @@ class ActivityServiceTest {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "Futsal",
-            level = "PETIZES",
             activity = activity,
         )
         enrollment.id = UUID.randomUUID()
@@ -381,8 +379,6 @@ class ActivityServiceTest {
         val secondEnrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "Xadrez",
-            level = "INICIACAO",
             activity = xadrezActivity,
         )
         secondEnrollment.id = UUID.randomUUID()

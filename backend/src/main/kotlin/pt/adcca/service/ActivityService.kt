@@ -292,8 +292,6 @@ class ActivityService(
         return Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = sport,
-            level = level,
             activity = activity,
         )
     }
@@ -348,8 +346,8 @@ class ActivityService(
             selections = submission.enrollments.map { enrollment ->
                 EnrollmentSelectionAdmin(
                     enrollmentId = enrollment.id.toString(),
-                    sport = enrollment.sport,
-                    level = enrollment.level,
+                    sport = enrollment.activity.sport,
+                    level = enrollment.activity.level,
                 )
             },
             hasSibling = submission.hasSibling,

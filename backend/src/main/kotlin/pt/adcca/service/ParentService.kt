@@ -200,7 +200,7 @@ class ParentService(
         val activeEnrollments = submissions
             .flatMap { it.enrollments }
             .filter { it.status.name == "ACTIVE" }
-        val activeSports = activeEnrollments.map { it.sport }.distinct()
+        val activeSports = activeEnrollments.map { it.activity.sport }.distinct()
 
         val hasAthleteOverride = athlete.feeOverrideAmount != null
 
@@ -221,8 +221,8 @@ class ParentService(
             )
             ParentAthleteEnrollmentFeeResponse(
                 enrollmentId = enrollment.id.toString(),
-                sport = enrollment.sport,
-                level = enrollment.level,
+                sport = enrollment.activity.sport,
+                level = enrollment.activity.level,
                 basePrice = breakdown.basePrice.toDouble(),
                 discounts = breakdown.discounts,
                 monthlyFee = breakdown.totalMonthlyFee.toDouble(),

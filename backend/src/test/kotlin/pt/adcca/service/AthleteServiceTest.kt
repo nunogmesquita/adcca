@@ -147,15 +147,12 @@ class AthleteServiceTest {
         submission: EnrollmentSubmission,
         athlete: Athlete,
         sport: String = "Futsal",
-        level: String = "BENJAMINS",
         activity: Activity = createActivity(sport),
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = sport,
-            level = level,
             activity = activity,
             status = status,
         )
@@ -165,8 +162,7 @@ class AthleteServiceTest {
         return enrollment
     }
 
-    private fun createActivity(sport: String = "Xadrez"): Activity {
-        val level = "BENJAMINS"
+    private fun createActivity(sport: String = "Xadrez", level: String = "BENJAMINS"): Activity {
         val activity = Activity(
             sport = sport,
             level = level,
@@ -198,13 +194,11 @@ class AthleteServiceTest {
             submission = submission1,
             athlete = athlete1,
             sport = "Futsal",
-            level = "BENJAMINS",
         )
         val enrollment2 = createEnrollment(
             submission = submission1,
             athlete = athlete1,
             sport = "Xadrez",
-            level = "INICIACAO",
         )
         submission1.enrollments.addAll(listOf(enrollment1, enrollment2))
 
@@ -293,7 +287,6 @@ class AthleteServiceTest {
             submission = submission1,
             athlete = athlete,
             sport = "Futsal",
-            level = "TRAQUINAS",
         )
         submission1.enrollments.add(enrollment1)
 
@@ -302,7 +295,6 @@ class AthleteServiceTest {
             submission = submission2,
             athlete = athlete,
             sport = "Futsal",
-            level = "BENJAMINS",
         )
         submission2.enrollments.add(enrollment2)
 
@@ -350,7 +342,7 @@ class AthleteServiceTest {
             parent = parent,
         )
 
-        val activity = createActivity()
+        val activity = createActivity(sport = "Xadrez", level = "COMPETICAO")
         val submission = createSubmission(
             athlete = athlete,
             season = "2026/2027",
@@ -361,7 +353,6 @@ class AthleteServiceTest {
             submission = submission,
             athlete = athlete,
             sport = "Xadrez",
-            level = "COMPETICAO",
             activity = activity,
             status = EnrollmentStatus.ACTIVE,
         )
@@ -674,7 +665,6 @@ class AthleteServiceTest {
             submission = submission1,
             athlete = athlete,
             sport = "Futsal",
-            level = "TRAQUINAS",
             status = EnrollmentStatus.COMPLETED,
         )
         submission1.enrollments.add(enrollment1)
@@ -684,7 +674,6 @@ class AthleteServiceTest {
             submission = submission2,
             athlete = athlete,
             sport = "Futsal",
-            level = "BENJAMINS",
         )
         submission2.enrollments.add(enrollment2)
 
