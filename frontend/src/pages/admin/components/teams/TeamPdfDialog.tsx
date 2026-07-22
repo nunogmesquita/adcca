@@ -38,6 +38,7 @@ export function TeamPdfDialog<TData>({
 }: Readonly<TeamPdfDialogProps<TData>>) {
 	const { selected, toggle, toggleAll } = useCheckboxSet(athletes.map((a) => a.id));
 	const [loading, setLoading] = useState(false);
+	const downloadLabel = selected.size > 1 ? "Descarregar ZIP" : "Descarregar PDF";
 
 	const buildEntries = async () => {
 		const chosen = athletes.filter((a) => selected.has(a.id));
@@ -131,11 +132,7 @@ export function TeamPdfDialog<TData>({
 							disabled={loading || selected.size === 0}
 							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
 						>
-							{loading
-								? "A processar..."
-								: selected.size > 1
-									? "Descarregar ZIP"
-									: "Descarregar PDF"}
+							{loading ? "A processar..." : downloadLabel}
 						</button>
 					</div>
 				</div>
