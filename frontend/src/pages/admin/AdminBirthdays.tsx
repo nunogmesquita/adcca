@@ -134,7 +134,7 @@ export function AdminBirthdays() {
 		for (const a of athletes) {
 			const parts = a.birthDate.split("-");
 			const month = Number.parseInt(parts[1] ?? "0", 10) - 1;
-			if (!grouped[month]) grouped[month] = [];
+			grouped[month] ??= [];
 			grouped[month].push(a);
 		}
 		// Sort each month by day
