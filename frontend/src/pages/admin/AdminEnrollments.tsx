@@ -136,18 +136,15 @@ export function AdminEnrollments() {
 
 	const filtered = useMemo(() => {
 		const q = search.toLowerCase().trim();
-		return enrollments.filter((e) => {
-			if (q && !e.athlete.name.toLowerCase().includes(q) && !e.parentName.toLowerCase().includes(q))
-				return false;
-			if (filterSport && !e.selections.some((s) => s.sport === filterSport)) return false;
-			if (filterGender && e.athlete.gender !== filterGender) return false;
-			if (filterSchoolYear && e.athlete.schoolYear !== filterSchoolYear) return false;
-			if (filterSibling === "yes" && !e.hasSibling) return false;
-			if (filterSibling === "no" && e.hasSibling) return false;
-			if (filterCoachChild === "yes" && !e.isCoachChild) return false;
-			if (filterCoachChild === "no" && e.isCoachChild) return false;
-			return true;
-		});
+		return enrollments.filter(
+			(e) =>
+				matchesSearch(e, q) &&
+				matchesSport(e, filterSport) &&
+				matchesGender(e, filterGender) &&
+				matchesSchoolYear(e, filterSchoolYear) &&
+				matchesBooleanFilter(e.hasSibling, filterSibling) &&
+				matchesBooleanFilter(e.isCoachChild, filterCoachChild),
+		);
 	}, [
 		enrollments,
 		search,
@@ -342,6 +339,32 @@ export function AdminEnrollments() {
 }
 
 // --- Helpers ---
+
+function matchesSearch(e: EnrollmentSubmissionAdmin, q: string): boolean {
+	if (!q) return true;
+	return e.athlete.name.toLowerCase().includes(q) || e.parentName.toLowerCase().includes(q);
+}
+
+function matchesSport(e: EnrollmentSubmissionAdmin, sport: string): boolean {
+	if (!sport) return true;
+	return e.selections.some((s) => s.sport === sport);
+}
+
+function matchesGender(e: EnrollmentSubmissionAdmin, gender: string): boolean {
+	if (!gender) return true;
+	return e.athlete.gender === gender;
+}
+
+function matchesSchoolYear(e: EnrollmentSubmissionAdmin, schoolYear: string): boolean {
+	if (!schoolYear) return true;
+	return e.athlete.schoolYear === schoolYear;
+}
+
+function matchesBooleanFilter(value: boolean, filter: string): boolean {
+	if (filter === "yes") return value;
+	if (filter === "no") return !value;
+	return true;
+}
 
 function getSortValue(e: EnrollmentSubmissionAdmin, field: SortField): string {
 	switch (field) {

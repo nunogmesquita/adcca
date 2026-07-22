@@ -20,7 +20,7 @@ import {
 } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2.ts";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
-import { validateCc, validateNif } from "@/utils/validation.ts";
+import { validateCc, validateEmail, validateHealthNumber, validateNif, validateNiss, validatePhone, validateZipCode, validationMessages as msg } from "@/utils/validation.ts";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ConfirmDeleteDialog } from "./components/ConfirmDeleteDialog";
@@ -77,6 +77,35 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 			whatsAppConsent: a.parent.whatsAppConsent,
 		},
 	};
+}
+
+function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteRequest {
+	return {
+		...form,
+		schoolYear: form.schoolYear || null,
+		nif: form.nif || null,
+		cc: form.cc || null,
+		ccValidity: form.ccValidity || null,
+		niss: form.niss || null,
+		healthNumber: form.healthNumber || null,
+		address: form.address || null,
+		zipCode: form.zipCode || null,
+		city: form.city || null,
+		phone: form.phone || null,
+		height: form.height && form.height > 0 ? form.height : null,
+		weight: form.weight && form.weight > 0 ? form.weight : null,
+		parent: {
+			...form.parent,
+			phone: form.parent.phone || null,
+			nif: form.parent.nif || null,
+			cc: form.parent.cc || null,
+			ccValidity: form.parent.ccValidity || null,
+		},
+	};
+}
+
+function performSiblingAction(athleteId: string, action: "link" | "unlink", siblingId: string) {
+	return action === "link" ? linkSibling(athleteId, siblingId) : unlinkSibling(athleteId, siblingId);
 }
 
 export function AthleteDetailPage() {
@@ -166,53 +195,30 @@ export function AthleteDetailPage() {
 
 	function hasValidationErrors(): boolean {
 		if (!form) return true;
-		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
-		if (form.nif && !validateNif(form.nif)) return true;
-		if (form.cc && !validateCc(form.cc)) return true;
-		if (form.niss && !/^\d{11}$/.test(form.niss)) return true;
-		if (form.healthNumber && !/^\d{9}$/.test(form.healthNumber)) return true;
-		if (form.zipCode && !/^\d{4}-\d{3}$/.test(form.zipCode)) return true;
-		if (
-			form.parent.email &&
-			!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.parent.email)
-		)
-			return true;
-		if (form.parent.phone && !/^9\d{8}$/.test(form.parent.phone)) return true;
-		if (form.parent.nif && !validateNif(form.parent.nif)) return true;
-		return false;
+		const checks: [string | null | undefined, (v: string) => boolean][] = [
+			[form.phone, validatePhone],
+			[form.nif, validateNif],
+			[form.cc, validateCc],
+			[form.niss, validateNiss],
+			[form.healthNumber, validateHealthNumber],
+			[form.zipCode, validateZipCode],
+			[form.parent.email, validateEmail],
+			[form.parent.phone, validatePhone],
+			[form.parent.nif, validateNif],
+		];
+		return checks.some(([value, validate]) => value && !validate(value));
 	}
 
 	async function handleSave() {
 		if (!id || !form) return;
 		if (hasValidationErrors()) {
-			setError("Existem campos com erros de validação.");
+			setError(msg.formHasErrors);
 			return;
 		}
 		setSaving(true);
 		setError(null);
 		try {
-			const cleanedForm: UpdateAthleteRequest = {
-				...form,
-				schoolYear: form.schoolYear || null,
-				nif: form.nif || null,
-				cc: form.cc || null,
-				ccValidity: form.ccValidity || null,
-				niss: form.niss || null,
-				healthNumber: form.healthNumber || null,
-				address: form.address || null,
-				zipCode: form.zipCode || null,
-				city: form.city || null,
-				phone: form.phone || null,
-				height: form.height && form.height > 0 ? form.height : null,
-				weight: form.weight && form.weight > 0 ? form.weight : null,
-				parent: {
-					...form.parent,
-					phone: form.parent.phone || null,
-					nif: form.parent.nif || null,
-					cc: form.parent.cc || null,
-					ccValidity: form.parent.ccValidity || null,
-				},
-			};
+			const cleanedForm = cleanFormForSubmission(form);
 			const updated = await updateAthlete(id, cleanedForm);
 			setAthlete(updated);
 			setForm(buildFormFromAthlete(updated));
@@ -264,8 +270,7 @@ export function AthleteDetailPage() {
 			level: futsalTeam?.team.level,
 		};
 		try {
-			if (action === "print") await printModelo2(data);
-			else await downloadModelo2(data);
+			await (action === "print" ? printModelo2(data) : downloadModelo2(data));
 		} finally {
 			setPdfAction(null);
 		}
@@ -285,8 +290,7 @@ export function AthleteDetailPage() {
 			parentPhone: athlete.parent.phone,
 		};
 		try {
-			if (action === "print") await printExameMedico(data);
-			else await downloadExameMedico(data);
+			await (action === "print" ? printExameMedico(data) : downloadExameMedico(data));
 		} finally {
 			setPdfAction(null);
 		}
@@ -311,8 +315,7 @@ export function AthleteDetailPage() {
 		setLinkingId(siblingId);
 		setSiblingConfirm(null);
 		try {
-			const updated =
-				action === "link" ? await linkSibling(id, siblingId) : await unlinkSibling(id, siblingId);
+			const updated = await performSiblingAction(id, action, siblingId);
 			setAthlete(updated);
 			if (action === "link") {
 				setShowLinkSibling(false);
@@ -440,8 +443,8 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, phone: v || null })}
 						maxLength={9}
 						digitsOnly
-						validate={(v) => /^9\d{8}$/.test(v)}
-						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
 					/>
 					<Field
 						label="NIF"
@@ -451,7 +454,7 @@ export function AthleteDetailPage() {
 						maxLength={9}
 						digitsOnly
 						validate={validateNif}
-						errorMessage="NIF inválido"
+						errorMessage={msg.invalidNif}
 					/>
 					<Field
 						label="CC"
@@ -460,7 +463,7 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, cc: v || null })}
 						maxLength={13}
 						validate={validateCc}
-						errorMessage="N.º CC inválido"
+						errorMessage={msg.invalidCc}
 					/>
 					<Field
 						label="Validade CC"
@@ -476,8 +479,8 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, niss: v || null })}
 						maxLength={11}
 						digitsOnly
-						validate={(v) => /^\d{11}$/.test(v)}
-						errorMessage="NISS inválido (11 dígitos)"
+						validate={validateNiss}
+						errorMessage={msg.invalidNiss}
 					/>
 					<Field
 						label="N.º Utente"
@@ -486,8 +489,8 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, healthNumber: v || null })}
 						maxLength={9}
 						digitsOnly
-						validate={(v) => /^\d{9}$/.test(v)}
-						errorMessage="N.º Utente inválido (9 dígitos)"
+						validate={validateHealthNumber}
+						errorMessage={msg.invalidHealthNumber}
 					/>
 					<Field
 						label="Morada"
@@ -501,8 +504,8 @@ export function AthleteDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, zipCode: v || null })}
 						maxLength={8}
-						validate={(v) => /^\d{4}-\d{3}$/.test(v)}
-						errorMessage="Código postal inválido (formato: 0000-000)"
+						validate={validateZipCode}
+						errorMessage={msg.invalidZipCode}
 					/>
 					<Field
 						label="Localidade"
@@ -550,8 +553,8 @@ export function AthleteDetailPage() {
 						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, email: v } })}
-						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
-						errorMessage="Email inválido"
+						validate={validateEmail}
+						errorMessage={msg.invalidEmail}
 					/>
 					<Field
 						label="Contacto"
@@ -560,8 +563,8 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, phone: v } })}
 						maxLength={9}
 						digitsOnly
-						validate={(v) => /^9\d{8}$/.test(v)}
-						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
 					/>
 					<Field
 						label="NIF"
@@ -571,7 +574,7 @@ export function AthleteDetailPage() {
 						maxLength={9}
 						digitsOnly
 						validate={validateNif}
-						errorMessage="NIF inválido"
+						errorMessage={msg.invalidNif}
 					/>
 					<Field
 						label="CC"
@@ -580,7 +583,7 @@ export function AthleteDetailPage() {
 						onChange={(v) => setForm({ ...form, parent: { ...form.parent, cc: v || null } })}
 						maxLength={13}
 						validate={validateCc}
-						errorMessage="N.º CC inválido"
+						errorMessage={msg.invalidCc}
 					/>
 					<Field
 						label="Validade CC"
@@ -947,7 +950,7 @@ function TeamsSection({
 	setAssigningTeam,
 	setAthleteTeams,
 	setError,
-}: {
+}: Readonly<{
 	athlete: AthleteDetail;
 	athleteId: string;
 	athleteTeams: { team: Team; jerseyNumber: number | null }[];
@@ -956,7 +959,7 @@ function TeamsSection({
 	setAssigningTeam: (v: string | null) => void;
 	setAthleteTeams: Dispatch<SetStateAction<{ team: Team; jerseyNumber: number | null }[]>>;
 	setError: (v: string | null) => void;
-}) {
+}>) {
 	const seen = new Set<string>();
 	const activeSelections = athlete.enrollmentHistory
 		.flatMap((e) => e.selections)

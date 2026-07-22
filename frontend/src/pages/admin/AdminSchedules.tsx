@@ -54,64 +54,77 @@ function assignColumns(blocks: ScheduleBlock[]): ColumnAssignment[] {
 		(a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime),
 	);
 
+	const assignments = placeBlocksInColumns(sorted);
+	return normalizeClusters(assignments);
+}
+
+function placeBlocksInColumns(sorted: ScheduleBlock[]): { block: ScheduleBlock; column: number }[] {
 	const assignments: { block: ScheduleBlock; column: number }[] = [];
 	const columnEnds: number[] = [];
 
 	for (const block of sorted) {
 		const start = timeToMinutes(block.startTime);
-		let placed = false;
-		for (let col = 0; col < columnEnds.length; col++) {
-			if ((columnEnds[col] ?? 0) <= start) {
-				columnEnds[col] = timeToMinutes(block.endTime);
-				assignments.push({ block, column: col });
-				placed = true;
-				break;
-			}
-		}
-		if (!placed) {
+		const col = columnEnds.findIndex((end) => end <= start);
+
+		if (col !== -1) {
+			columnEnds[col] = timeToMinutes(block.endTime);
+			assignments.push({ block, column: col });
+		} else {
 			columnEnds.push(timeToMinutes(block.endTime));
 			assignments.push({ block, column: columnEnds.length - 1 });
 		}
 	}
 
+	return assignments;
+}
+
+function normalizeClusters(
+	assignments: { block: ScheduleBlock; column: number }[],
+): ColumnAssignment[] {
 	const result: ColumnAssignment[] = [];
 	const used = new Array(assignments.length).fill(false);
 
 	for (let i = 0; i < assignments.length; i++) {
 		if (used[i]) continue;
-		const cluster: number[] = [i];
-		used[i] = true;
-		// biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
-		const iAssignment = assignments[i]!;
-		let clusterEnd = timeToMinutes(iAssignment.block.endTime);
 
-		for (let j = i + 1; j < assignments.length; j++) {
-			if (used[j]) continue;
-			// biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
-			const jAssignment = assignments[j]!;
-			const jStart = timeToMinutes(jAssignment.block.startTime);
-			if (jStart < clusterEnd) {
-				cluster.push(j);
-				used[j] = true;
-				const jEnd = timeToMinutes(jAssignment.block.endTime);
-				if (jEnd > clusterEnd) clusterEnd = jEnd;
-			}
-		}
+		const cluster = buildCluster(assignments, used, i);
 
 		// biome-ignore lint/style/noNonNullAssertion: cluster indices are from assignments array
 		const totalColumns = Math.max(...cluster.map((idx) => assignments[idx]!.column)) + 1;
 		for (const idx of cluster) {
 			// biome-ignore lint/style/noNonNullAssertion: cluster indices are from assignments array
 			const a = assignments[idx]!;
-			result.push({
-				block: a.block,
-				column: a.column,
-				totalColumns,
-			});
+			result.push({ block: a.block, column: a.column, totalColumns });
 		}
 	}
 
 	return result;
+}
+
+function buildCluster(
+	assignments: { block: ScheduleBlock; column: number }[],
+	used: boolean[],
+	startIdx: number,
+): number[] {
+	const cluster: number[] = [startIdx];
+	used[startIdx] = true;
+	// biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
+	let clusterEnd = timeToMinutes(assignments[startIdx]!.block.endTime);
+
+	for (let j = startIdx + 1; j < assignments.length; j++) {
+		if (used[j]) continue;
+		// biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds
+		const jAssignment = assignments[j]!;
+		const jStart = timeToMinutes(jAssignment.block.startTime);
+		if (jStart < clusterEnd) {
+			cluster.push(j);
+			used[j] = true;
+			const jEnd = timeToMinutes(jAssignment.block.endTime);
+			if (jEnd > clusterEnd) clusterEnd = jEnd;
+		}
+	}
+
+	return cluster;
 }
 
 function timeToMinutes(time: string): number {

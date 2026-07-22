@@ -69,16 +69,18 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	const [error, setError] = useState<string | null>(null);
 
 	function hasValidationErrors(): boolean {
-		if (phone && !validatePhone(phone)) return true;
-		if (nif && !validateNif(nif)) return true;
-		if (cc && !validateCc(cc)) return true;
-		if (niss && !validateNiss(niss)) return true;
-		if (healthNumber && !validateHealthNumber(healthNumber)) return true;
-		if (zipCode && !validateZipCode(zipCode)) return true;
-		if (parentEmail && !validateEmail(parentEmail)) return true;
-		if (parentPhone && !validatePhone(parentPhone)) return true;
-		if (parentNif && !validateNif(parentNif)) return true;
-		return false;
+		const checks: [string, (v: string) => boolean][] = [
+			[phone, validatePhone],
+			[nif, validateNif],
+			[cc, validateCc],
+			[niss, validateNiss],
+			[healthNumber, validateHealthNumber],
+			[zipCode, validateZipCode],
+			[parentEmail, validateEmail],
+			[parentPhone, validatePhone],
+			[parentNif, validateNif],
+		];
+		return checks.some(([value, validate]) => value && !validate(value));
 	}
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
