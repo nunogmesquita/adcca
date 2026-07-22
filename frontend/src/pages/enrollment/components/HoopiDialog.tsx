@@ -4,7 +4,7 @@ interface HoopiDialogProps {
 	onClose: () => void;
 }
 
-export function HoopiDialog({ onClose }: HoopiDialogProps) {
+export function HoopiDialog({ onClose }: Readonly<HoopiDialogProps>) {
 	return (
 		<div className="rounded-xl border-2 border-secondary bg-orange-50 p-6">
 			<h3 className="mb-3 font-heading text-lg font-semibold text-secondary">{t.hoopi.title}</h3>

@@ -6,7 +6,7 @@ interface FieldProps {
 	children: ReactNode;
 }
 
-export function Field({ label, required, children }: FieldProps) {
+export function Field({ label, required, children }: Readonly<FieldProps>) {
 	return (
 		<div>
 			<span className="mb-1 block text-sm font-medium text-gray-800">

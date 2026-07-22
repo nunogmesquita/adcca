@@ -130,10 +130,10 @@ export function AboutPage() {
 function BoardCard({
 	title,
 	members,
-}: {
+}: Readonly<{
 	title: string;
 	members: { role: string; name: string }[];
-}) {
+}>) {
 	return (
 		<div className="rounded-xl bg-bg-light p-6 text-center">
 			<h4 className="mb-3 font-heading text-lg font-semibold text-gray-800">{title}</h4>

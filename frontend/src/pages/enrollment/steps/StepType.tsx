@@ -4,7 +4,7 @@ interface StepTypeProps {
 	onSelect: () => void;
 }
 
-export function StepType({ onSelect }: StepTypeProps) {
+export function StepType({ onSelect }: Readonly<StepTypeProps>) {
 	return (
 		<div className="space-y-4">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepType.title}</h2>

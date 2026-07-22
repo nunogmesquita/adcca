@@ -13,7 +13,7 @@ interface CreateParentFormProps {
 	onCancel: () => void;
 }
 
-export function CreateParentForm({ initial, onSave, onCancel }: CreateParentFormProps) {
+export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateParentFormProps>) {
 	const isEdit = !!initial;
 	const [name, setName] = useState(initial?.name ?? "");
 	const [email, setEmail] = useState(initial?.email ?? "");

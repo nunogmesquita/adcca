@@ -5,7 +5,7 @@ interface SectionProps {
 	children: ReactNode;
 }
 
-export function Section({ title, children }: SectionProps) {
+export function Section({ title, children }: Readonly<SectionProps>) {
 	return (
 		<div className="mb-8">
 			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">

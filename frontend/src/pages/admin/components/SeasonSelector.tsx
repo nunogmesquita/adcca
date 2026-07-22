@@ -6,7 +6,7 @@ interface SeasonSelectorProps {
 	onSelect: (season: string) => void;
 }
 
-export function SeasonSelector({ seasons, selected, onSelect }: SeasonSelectorProps) {
+export function SeasonSelector({ seasons, selected, onSelect }: Readonly<SeasonSelectorProps>) {
 	return (
 		<select
 			value={selected}

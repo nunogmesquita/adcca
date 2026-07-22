@@ -8,7 +8,12 @@ interface StepUploadsProps {
 	onNext: () => void;
 }
 
-export function StepUploads({ athleteName, athleteGender, onBack, onNext }: StepUploadsProps) {
+export function StepUploads({
+	athleteName,
+	athleteGender,
+	onBack,
+	onNext,
+}: Readonly<StepUploadsProps>) {
 	return (
 		<div className="space-y-5">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepUploads.title}</h2>

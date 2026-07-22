@@ -16,7 +16,13 @@ interface Modelo2DialogProps {
 	onClose: () => void;
 }
 
-export function Modelo2Dialog({ athletes, teamName, season, level, onClose }: Modelo2DialogProps) {
+export function Modelo2Dialog({
+	athletes,
+	teamName,
+	season,
+	level,
+	onClose,
+}: Readonly<Modelo2DialogProps>) {
 	const handleBuildEntry = async (ta: TeamAthlete): Promise<TeamPdfEntry<Modelo2Data>> => {
 		const full = await fetchAthleteById(ta.id);
 		return {

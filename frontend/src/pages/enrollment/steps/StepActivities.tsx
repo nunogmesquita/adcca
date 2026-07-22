@@ -28,7 +28,7 @@ export function StepActivities({
 	athleteGender,
 	onBack,
 	onNext,
-}: StepActivitiesProps) {
+}: Readonly<StepActivitiesProps>) {
 	const available = useMemo(() => {
 		return activities.filter((a) => {
 			const matchBirth = birthYear ? a.birthYears.includes(birthYear) : false;

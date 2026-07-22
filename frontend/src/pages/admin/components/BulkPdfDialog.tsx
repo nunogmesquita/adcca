@@ -48,7 +48,7 @@ export function BulkPdfDialog<TData>({
 	defaultZipName,
 	groups,
 	onClose,
-}: BulkPdfDialogProps<TData>) {
+}: Readonly<BulkPdfDialogProps<TData>>) {
 	const { selected, toggle, toggleAll, toggleGroup } = useCheckboxSet(athletes.map((a) => a.id));
 	const [loading, setLoading] = useState(false);
 	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);

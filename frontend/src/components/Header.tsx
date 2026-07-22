@@ -78,7 +78,7 @@ function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: 
 	);
 }
 
-function Dropdown({ label, children }: { label: string; children: React.ReactNode }) {
+function Dropdown({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
 	return (
 		<div className="group relative">
 			<span className="cursor-pointer text-sm font-semibold text-text transition hover:text-primary">

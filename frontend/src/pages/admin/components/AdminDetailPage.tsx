@@ -43,7 +43,7 @@ export function AdminDetailPage({
 	extraActions,
 	error,
 	children,
-}: AdminDetailPageProps) {
+}: Readonly<AdminDetailPageProps>) {
 	return (
 		<div className="max-w-4xl">
 			{/* Back + Actions */}

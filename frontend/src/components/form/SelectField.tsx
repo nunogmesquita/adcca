@@ -25,7 +25,7 @@ export function SelectField({
 	nullable,
 	nullLabel,
 	displayValue,
-}: SelectFieldProps) {
+}: Readonly<SelectFieldProps>) {
 	if (!editing) {
 		const display = displayValue ?? options.find((o) => o.value === value)?.label ?? value;
 		return (

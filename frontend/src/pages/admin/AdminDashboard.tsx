@@ -170,13 +170,13 @@ function StatCard({
 	subtitle,
 	to,
 	variant = "default",
-}: {
+}: Readonly<{
 	label: string;
 	value: string;
 	subtitle?: string;
 	to: string;
 	variant?: "default" | "warning";
-}) {
+}>) {
 	const borderClass =
 		variant === "warning" ? "border-amber-300 bg-amber-50" : "border-border bg-white";
 

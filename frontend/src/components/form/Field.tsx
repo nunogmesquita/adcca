@@ -24,7 +24,7 @@ export function Field({
 	validate,
 	errorMessage,
 	colSpan,
-}: FieldProps) {
+}: Readonly<FieldProps>) {
 	const spanClass = colSpan === 2 ? "sm:col-span-2" : "";
 	const showError = value && validate && !validate(value);
 

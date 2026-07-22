@@ -31,7 +31,7 @@ export function StepSummary({
 	submitted,
 	onSubmit,
 	onBack,
-}: StepSummaryProps) {
+}: Readonly<StepSummaryProps>) {
 	const allConsented = consentCancel && consentData;
 
 	if (submitted) {

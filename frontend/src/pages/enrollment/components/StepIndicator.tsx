@@ -14,7 +14,7 @@ const STEP_LABELS: { key: Step; label: string }[] = STEPS.map((key) => ({
 	label: t.steps[key],
 }));
 
-export function StepIndicator({ current, maxStepIdx, onStepClick }: StepIndicatorProps) {
+export function StepIndicator({ current, maxStepIdx, onStepClick }: Readonly<StepIndicatorProps>) {
 	const currentIdx = STEP_LABELS.findIndex((s) => s.key === current);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const stepRefs = useRef<(HTMLDivElement | null)[]>([]);

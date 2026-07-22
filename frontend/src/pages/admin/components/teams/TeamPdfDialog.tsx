@@ -35,7 +35,7 @@ export function TeamPdfDialog<TData>({
 	zipBaseName,
 	renderAthleteExtra,
 	onClose,
-}: TeamPdfDialogProps<TData>) {
+}: Readonly<TeamPdfDialogProps<TData>>) {
 	const { selected, toggle, toggleAll } = useCheckboxSet(athletes.map((a) => a.id));
 	const [loading, setLoading] = useState(false);
 

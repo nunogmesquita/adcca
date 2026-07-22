@@ -165,12 +165,12 @@ function ActivityCard({
 	icon,
 	title,
 	description,
-}: {
+}: Readonly<{
 	to: string;
 	icon: string;
 	title: string;
 	description: string;
-}) {
+}>) {
 	return (
 		<Link
 			to={to}

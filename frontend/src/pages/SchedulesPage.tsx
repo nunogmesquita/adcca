@@ -188,12 +188,12 @@ function FilterSelect({
 	value,
 	onChange,
 	children,
-}: {
+}: Readonly<{
 	label: string;
 	value: string;
 	onChange: (v: string) => void;
 	children: React.ReactNode;
-}) {
+}>) {
 	return (
 		<label className="min-w-[160px] flex-1">
 			<span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text">
@@ -213,10 +213,10 @@ function FilterSelect({
 function ActivityGrid({
 	activities,
 	variant,
-}: {
+}: Readonly<{
 	activities: ActivityResponse[];
 	variant: "regular" | "hoopi";
-}) {
+}>) {
 	let currentSport = "";
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -247,10 +247,10 @@ function ActivityGrid({
 function ActivityCard({
 	activity,
 	variant,
-}: {
+}: Readonly<{
 	activity: ActivityResponse;
 	variant: "regular" | "hoopi";
-}) {
+}>) {
 	const borderColor = variant === "hoopi" ? "border-l-secondary" : "border-l-primary";
 	const priceColor = variant === "hoopi" ? "bg-secondary" : "bg-primary";
 	const label = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
@@ -287,7 +287,7 @@ function ActivityCard({
 	);
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: Readonly<{ label: string; value: string }>) {
 	return (
 		<div className="flex gap-2">
 			<span className="min-w-[80px] shrink-0 font-semibold text-text">{label}</span>

@@ -6,7 +6,7 @@ interface NavButtonsProps {
 	canProceed: boolean;
 }
 
-export function NavButtons({ onBack, onNext, canProceed }: NavButtonsProps) {
+export function NavButtons({ onBack, onNext, canProceed }: Readonly<NavButtonsProps>) {
 	return (
 		<div className="flex items-center justify-between pt-6">
 			<button

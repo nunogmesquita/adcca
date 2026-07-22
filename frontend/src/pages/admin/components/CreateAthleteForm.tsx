@@ -19,7 +19,7 @@ interface CreateAthleteFormProps {
 	onCancel: () => void;
 }
 
-export function CreateAthleteForm({ onSave, onCancel }: CreateAthleteFormProps) {
+export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFormProps>) {
 	const {
 		name,
 		setName,

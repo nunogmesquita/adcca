@@ -38,13 +38,13 @@ function ContactCard({
 	address,
 	email,
 	phones,
-}: {
+}: Readonly<{
 	title: string;
 	mapSrc: string;
 	address: string;
 	email: string;
 	phones: string[];
-}) {
+}>) {
 	return (
 		<div className="rounded-xl border border-border bg-white p-6">
 			<h3 className="mb-4 font-heading text-xl font-semibold text-primary">{title}</h3>

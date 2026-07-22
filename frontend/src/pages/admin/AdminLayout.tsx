@@ -87,12 +87,12 @@ function SidebarLink({
 	label,
 	end,
 	indent,
-}: {
+}: Readonly<{
 	to: string;
 	label: string;
 	end?: boolean;
 	indent?: boolean;
-}) {
+}>) {
 	return (
 		<NavLink
 			to={to}
@@ -110,11 +110,11 @@ function SidebarSection({
 	label,
 	to,
 	children,
-}: {
+}: Readonly<{
 	label: string;
 	to: string;
 	children: React.ReactNode;
-}) {
+}>) {
 	return (
 		<div>
 			<SidebarLink to={to} label={label} />

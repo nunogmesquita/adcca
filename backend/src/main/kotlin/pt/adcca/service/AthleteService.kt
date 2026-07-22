@@ -10,7 +10,10 @@ import pt.adcca.controller.dto.AthleteParentResponse
 import pt.adcca.controller.dto.AthleteSiblingResponse
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
@@ -18,9 +21,6 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import java.util.UUID
-import pt.adcca.model.Athlete
-import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
 
 @Service
 class AthleteService(

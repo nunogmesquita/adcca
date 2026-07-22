@@ -15,7 +15,7 @@ interface CreateCoachFormProps {
 	onCancel: () => void;
 }
 
-export function CreateCoachForm({ onSave, onCancel }: CreateCoachFormProps) {
+export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormProps>) {
 	const [name, setName] = useState("");
 	const [birthDate, setBirthDate] = useState("");
 	const [phone, setPhone] = useState("");

@@ -27,7 +27,7 @@ export function AthleteChip({
 	showModelo2,
 	season,
 	level,
-}: AthleteChipProps) {
+}: Readonly<AthleteChipProps>) {
 	const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
 		id: `athlete-${athlete.id}`,
 		data: { athleteId: athlete.id, athleteName: athlete.name, sourceTeamId: teamId },

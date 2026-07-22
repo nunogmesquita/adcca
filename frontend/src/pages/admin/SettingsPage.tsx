@@ -562,7 +562,7 @@ function ConfirmDialog({
 	loading = false,
 	onConfirm,
 	onCancel,
-}: {
+}: Readonly<{
 	title: string;
 	message: string;
 	confirmLabel: string;
@@ -570,7 +570,7 @@ function ConfirmDialog({
 	loading?: boolean;
 	onConfirm: () => void;
 	onCancel: () => void;
-}) {
+}>) {
 	const btnClass =
 		variant === "danger"
 			? "rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
@@ -603,11 +603,11 @@ function CumulativeDialog({
 	form,
 	onConfirm,
 	onClose,
-}: {
+}: Readonly<{
 	form: AssociationSettings;
 	onConfirm: (updated: AssociationSettings) => void;
 	onClose: () => void;
-}) {
+}>) {
 	const [local, setLocal] = useState({ ...form });
 
 	function toggle(key: keyof AssociationSettings) {
@@ -664,12 +664,12 @@ function PercentField({
 	label,
 	value,
 	onChange,
-}: {
+}: Readonly<{
 	id: string;
 	label: string;
 	value: number;
 	onChange: (v: number) => void;
-}) {
+}>) {
 	return (
 		<div>
 			<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor={id}>
@@ -689,7 +689,7 @@ function PercentField({
 	);
 }
 
-function Feedback({ ok, text }: { ok: boolean; text: string }) {
+function Feedback({ ok, text }: Readonly<{ ok: boolean; text: string }>) {
 	return (
 		<div
 			className={`rounded-lg border p-3 text-xs ${ok ? "border-green-300 bg-green-50 text-green-700" : "border-red-300 bg-red-50 text-red-700"}`}
@@ -706,14 +706,14 @@ function EditableList({
 	onDelete,
 	placeholder,
 	deleteWarning,
-}: {
+}: Readonly<{
 	title: string;
 	items: string[];
 	onAdd: (name: string) => Promise<void>;
 	onDelete: (name: string) => Promise<void>;
 	placeholder: string;
 	deleteWarning?: string;
-}) {
+}>) {
 	const [newItem, setNewItem] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);

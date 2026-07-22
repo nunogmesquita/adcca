@@ -16,7 +16,7 @@ export function FeeOverrideDialog({
 	onConfirm,
 	onClear,
 	onCancel,
-}: FeeOverrideDialogProps) {
+}: Readonly<FeeOverrideDialogProps>) {
 	const [amount, setAmount] = useState(currentAmount != null ? String(currentAmount) : "");
 	const [note, setNote] = useState(currentNote ?? "");
 	const [error, setError] = useState<string | null>(null);

@@ -46,7 +46,7 @@ export function StepParent({
 	setWhatsApp,
 	onBack,
 	onNext,
-}: StepParentProps) {
+}: Readonly<StepParentProps>) {
 	const nifValid = !nif || validateNif(nif);
 	const ccValid = !cc || validateCc(cc);
 	const emailValid = !email || /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);

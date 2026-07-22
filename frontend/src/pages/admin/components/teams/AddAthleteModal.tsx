@@ -13,7 +13,11 @@ interface AddAthleteModalProps {
 	onCancel: () => void;
 }
 
-export function AddAthleteModal({ availableAthletes, onConfirm, onCancel }: AddAthleteModalProps) {
+export function AddAthleteModal({
+	availableAthletes,
+	onConfirm,
+	onCancel,
+}: Readonly<AddAthleteModalProps>) {
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [search, setSearch] = useState("");
 

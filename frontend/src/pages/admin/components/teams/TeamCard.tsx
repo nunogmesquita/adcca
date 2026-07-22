@@ -24,7 +24,7 @@ export function TeamCard({
 	onAddAthleteClick,
 	onEditTeam,
 	onDeleteTeam,
-}: TeamCardProps) {
+}: Readonly<TeamCardProps>) {
 	const { isOver, setNodeRef } = useDroppable({
 		id: `team-${team.id}`,
 		data: { teamId: team.id },

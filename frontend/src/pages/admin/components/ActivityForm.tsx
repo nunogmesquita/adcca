@@ -37,7 +37,7 @@ export function ActivityForm({
 	onSave,
 	onCancel,
 	onDelete,
-}: ActivityFormProps) {
+}: Readonly<ActivityFormProps>) {
 	const isEdit = !!activity;
 	const [editing, setEditing] = useState(!isEdit || !!startEditing);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -793,7 +793,7 @@ export function ActivityForm({
 	);
 }
 
-function ReadSection({ title, children }: { title: string; children: React.ReactNode }) {
+function ReadSection({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
 	return (
 		<div className="mb-2">
 			<h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-border">
@@ -804,7 +804,7 @@ function ReadSection({ title, children }: { title: string; children: React.React
 	);
 }
 
-function ReadField({ label, value }: { label: string; value: string }) {
+function ReadField({ label, value }: Readonly<{ label: string; value: string }>) {
 	return (
 		<div>
 			<p className="text-xs font-medium text-text-light mb-1">{label}</p>

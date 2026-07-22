@@ -24,7 +24,7 @@ export function AdminListPage({
 	actions,
 	seasonSelector,
 	children,
-}: AdminListPageProps) {
+}: Readonly<AdminListPageProps>) {
 	return (
 		<div>
 			<div className="flex items-center justify-between">

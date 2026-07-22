@@ -7,7 +7,7 @@ interface ProtectedRouteProps {
 	requiredRole?: "ADMIN" | "PARENT";
 }
 
-export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRouteProps>) {
 	const { user, loading } = useAuth();
 
 	// Skip auth in development mode (not in test)

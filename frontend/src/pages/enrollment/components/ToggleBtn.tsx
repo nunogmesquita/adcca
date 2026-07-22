@@ -6,7 +6,7 @@ interface ToggleBtnProps {
 	children: ReactNode;
 }
 
-export function ToggleBtn({ selected, onClick, children }: ToggleBtnProps) {
+export function ToggleBtn({ selected, onClick, children }: Readonly<ToggleBtnProps>) {
 	return (
 		<button
 			type="button"

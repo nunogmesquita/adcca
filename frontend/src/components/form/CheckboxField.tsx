@@ -5,7 +5,12 @@ interface CheckboxFieldProps {
 	onChange: (value: boolean) => void;
 }
 
-export function CheckboxField({ label, checked, editing = true, onChange }: CheckboxFieldProps) {
+export function CheckboxField({
+	label,
+	checked,
+	editing = true,
+	onChange,
+}: Readonly<CheckboxFieldProps>) {
 	if (!editing) {
 		return (
 			<div>

@@ -33,7 +33,7 @@ export function TablePaginationFooter({
 	pageSize,
 	onLoadMore,
 	onPageSizeChange,
-}: TablePaginationFooterProps) {
+}: Readonly<TablePaginationFooterProps>) {
 	const hasMore = visibleCount < total;
 
 	return (

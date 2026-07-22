@@ -14,7 +14,7 @@ interface AthletePaymentsSectionProps {
 	athleteId: string;
 }
 
-export function AthletePaymentsSection({ athleteId }: AthletePaymentsSectionProps) {
+export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSectionProps>) {
 	const [data, setData] = useState<AthletePaymentOverview | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -171,12 +171,12 @@ function EnrollmentPaymentCard({
 	expanded,
 	onToggle,
 	onOverride,
-}: {
+}: Readonly<{
 	enrollment: EnrollmentPayment;
 	expanded: boolean;
 	onToggle: () => void;
 	onOverride: () => void;
-}) {
+}>) {
 	const { feeBreakdown } = enrollment;
 
 	return (
@@ -314,7 +314,7 @@ function EnrollmentPaymentCard({
 	);
 }
 
-function PaymentStatusBadge({ status }: { status: string }) {
+function PaymentStatusBadge({ status }: Readonly<{ status: string }>) {
 	const styles: Record<string, string> = {
 		PAID: "bg-green-100 text-green-700",
 		PENDING: "bg-yellow-100 text-yellow-700",

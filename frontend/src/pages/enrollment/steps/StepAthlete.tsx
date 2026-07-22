@@ -80,7 +80,7 @@ export function StepAthlete({
 	activities,
 	onBack,
 	onNext,
-}: StepAthleteProps) {
+}: Readonly<StepAthleteProps>) {
 	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
 	const hasMatchingActivities = birthYear
 		? activities.some((a) => a.birthYears.includes(birthYear))

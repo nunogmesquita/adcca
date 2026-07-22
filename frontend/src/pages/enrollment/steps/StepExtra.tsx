@@ -26,7 +26,7 @@ export function StepExtra({
 	athleteGender,
 	onBack,
 	onNext,
-}: StepExtraProps) {
+}: Readonly<StepExtraProps>) {
 	const article = athleteGender === "M" ? "O" : "A";
 	const canProceed = hasSibling !== null && isCoachChild !== null;
 

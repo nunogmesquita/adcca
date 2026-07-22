@@ -451,13 +451,13 @@ function MultiSelectFilter({
 	options,
 	selected,
 	onChange,
-}: {
+}: Readonly<{
 	id: string;
 	label: string;
 	options: { key: string; label: string }[];
 	selected: Set<string>;
 	onChange: (next: Set<string>) => void;
-}) {
+}>) {
 	const [open, setOpen] = useState(false);
 
 	function toggle(key: string) {
