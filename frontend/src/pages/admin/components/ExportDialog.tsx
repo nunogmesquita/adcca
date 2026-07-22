@@ -280,7 +280,7 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 			iframe.contentWindow?.focus();
 			iframe.contentWindow?.print();
 			setTimeout(() => {
-				if (iframe.parentNode) document.body.removeChild(iframe);
+				if (iframe.parentNode) iframe.remove();
 			}, 1000);
 		}
 
@@ -310,7 +310,7 @@ function downloadBlob(blob: Blob, filename: string) {
 	a.download = filename;
 	document.body.appendChild(a);
 	a.click();
-	document.body.removeChild(a);
+	a.remove();
 	URL.revokeObjectURL(url);
 }
 
