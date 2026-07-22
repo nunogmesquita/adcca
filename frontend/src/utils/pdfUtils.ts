@@ -37,7 +37,7 @@ export async function mergeAndPrint(
 	iframe.onload = () => {
 		iframe.contentWindow?.print();
 		setTimeout(() => {
-			document.body.removeChild(iframe);
+			iframe.remove();
 			URL.revokeObjectURL(url);
 		}, 2000);
 	};
