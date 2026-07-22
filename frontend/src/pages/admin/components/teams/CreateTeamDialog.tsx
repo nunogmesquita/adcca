@@ -49,7 +49,7 @@ export function CreateTeamDialog({
 	initialSchedule,
 	title = "Criar equipa",
 	editMode = false,
-}: CreateTeamDialogProps) {
+}: Readonly<CreateTeamDialogProps>) {
 	const [name, setName] = useState(initialName);
 	const [coachId, setCoachId] = useState(initialCoachId ?? "");
 	const [selectedSport, setSelectedSport] = useState(

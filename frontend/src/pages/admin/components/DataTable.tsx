@@ -38,7 +38,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	exportData,
 	entityLabel,
 	onBulkDelete,
-}: DataTableProps<K, R>) {
+}: Readonly<DataTableProps<K, R>>) {
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
 

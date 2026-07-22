@@ -12,7 +12,7 @@ interface DraggableAthleteProps {
 	athlete: AvailableAthlete;
 }
 
-export function DraggableAthlete({ athlete }: DraggableAthleteProps) {
+export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 	const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
 		id: `athlete-${athlete.id}`,
 		data: { athleteId: athlete.id, athleteName: athlete.name },

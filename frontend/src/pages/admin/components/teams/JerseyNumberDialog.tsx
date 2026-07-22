@@ -13,7 +13,7 @@ export function JerseyNumberDialog({
 	teammates,
 	onConfirm,
 	onCancel,
-}: JerseyNumberDialogProps) {
+}: Readonly<JerseyNumberDialogProps>) {
 	const [value, setValue] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
 	const [duplicateOwner, setDuplicateOwner] = useState<string | null>(null);

@@ -40,7 +40,7 @@ export function EnrollmentForm({
 	startEditing,
 	onSave,
 	onCancel,
-}: EnrollmentFormProps) {
+}: Readonly<EnrollmentFormProps>) {
 	const isEdit = !!enrollment;
 	const [editing, setEditing] = useState(!isEdit || !!startEditing);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);

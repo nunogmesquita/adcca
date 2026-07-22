@@ -64,7 +64,11 @@ export function Header() {
 	);
 }
 
-function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) {
+function NavItem({
+	to,
+	label,
+	onClick,
+}: Readonly<{ to: string; label: string; onClick?: () => void }>) {
 	return (
 		<NavLink
 			to={to}

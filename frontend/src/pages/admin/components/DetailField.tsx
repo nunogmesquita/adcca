@@ -7,7 +7,7 @@ interface DetailFieldProps {
  * Shared read-only field for detail pages.
  * Small label + value below.
  */
-export function DetailField({ label, value }: DetailFieldProps) {
+export function DetailField({ label, value }: Readonly<DetailFieldProps>) {
 	return (
 		<div>
 			<p className="text-xs text-text-light">{label}</p>

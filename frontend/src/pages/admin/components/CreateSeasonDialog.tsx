@@ -13,7 +13,7 @@ export function CreateSeasonDialog({
 	activities,
 	onCreated,
 	onClose,
-}: CreateSeasonDialogProps) {
+}: Readonly<CreateSeasonDialogProps>) {
 	const currentYear = new Date().getFullYear();
 	const suggestedName = `${currentYear + 1}/${currentYear + 2}`;
 

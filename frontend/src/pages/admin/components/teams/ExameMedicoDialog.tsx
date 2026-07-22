@@ -15,7 +15,11 @@ interface ExameMedicoDialogProps {
 	onClose: () => void;
 }
 
-export function ExameMedicoDialog({ athletes, teamName, onClose }: ExameMedicoDialogProps) {
+export function ExameMedicoDialog({
+	athletes,
+	teamName,
+	onClose,
+}: Readonly<ExameMedicoDialogProps>) {
 	const eligible = athletes.filter((a) => isEligibleForExameMedico(a.birthDate));
 
 	const handleBuildEntry = async (ta: TeamAthlete): Promise<TeamPdfEntry<ExameMedicoData>> => {

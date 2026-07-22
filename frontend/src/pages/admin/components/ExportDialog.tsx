@@ -25,7 +25,7 @@ export function ExportDialog({
 	pinnedColumns = [],
 	data,
 	onClose,
-}: ExportDialogProps) {
+}: Readonly<ExportDialogProps>) {
 	const [selectedCols, setSelectedCols] = useState<Set<string>>(new Set(defaultSelected));
 	const [format, setFormat] = useState<ExportFormat>("csv");
 
