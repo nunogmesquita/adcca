@@ -155,6 +155,16 @@ class ActivityService(
         activityRepository.delete(activity)
     }
 
+    @Transactional
+    fun deleteActivitiesBySport(sport: String) {
+        val activities = activityRepository.findAll().filter { it.sport == sport }
+        for (activity in activities) {
+            val enrollments = enrollmentRepository.findByActivityId(activity.id!!)
+            enrollmentRepository.deleteAll(enrollments)
+        }
+        activityRepository.deleteAll(activities)
+    }
+
     @Transactional(readOnly = true)
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {
         return enrollmentSubmissionRepository.findBySeason(season).map { mapToAdminResponse(it) }

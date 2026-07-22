@@ -307,6 +307,8 @@ class AdminController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteSport(@PathVariable name: String) {
         if (!sportRepository.existsById(name)) throw NotFoundException("Modalidade não encontrada: $name")
+        // Cascade: delete all activities (and their enrollments/teams) for this sport
+        activityService.deleteActivitiesBySport(name)
         sportRepository.deleteById(name)
     }
 
