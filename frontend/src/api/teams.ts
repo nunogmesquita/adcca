@@ -1,6 +1,4 @@
-import { API_BASE_URL, authFetch, setTokenProvider } from "./authFetch";
-
-export { setTokenProvider as setTeamsTokenProvider };
+import { API_BASE_URL, authFetch,} from "./authFetch";
 
 // --- Types ---
 
@@ -69,7 +67,7 @@ export interface AssignCoachRequest {
 // --- API functions ---
 
 export async function fetchTeams(sport: string, season?: string, level?: string): Promise<Team[]> {
-	const params = new URLSearchParams({ sport });
+	const params = new URLSearchParams({sport});
 	if (season) params.set("season", season);
 	if (level) params.set("level", level);
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams?${params}`);
@@ -93,7 +91,7 @@ export async function fetchAvailableAthletes(
 	level?: string,
 	season?: string,
 ): Promise<AvailableAthlete[]> {
-	const params = new URLSearchParams({ sport });
+	const params = new URLSearchParams({sport});
 	if (level) params.set("level", level);
 	if (season) params.set("season", season);
 	const response = await authFetch(
@@ -171,3 +169,5 @@ export async function assignCoachToTeam(
 	});
 	return response.json();
 }
+
+export {setTokenProvider as setTeamsTokenProvider} from "./authFetch";

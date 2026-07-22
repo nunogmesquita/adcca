@@ -1,6 +1,4 @@
-import { API_BASE_URL, authFetch, setTokenProvider } from "./authFetch";
-
-export { setTokenProvider };
+import { API_BASE_URL, authFetch,} from "./authFetch";
 
 // --- Settings ---
 
@@ -72,7 +70,7 @@ export async function deleteSeason(id: string): Promise<void> {
 export async function inviteAdmin(email: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/settings/admins`, {
 		method: "POST",
-		body: JSON.stringify({ email }),
+		body: JSON.stringify({email}),
 	});
 }
 
@@ -234,7 +232,7 @@ export async function fetchSports(): Promise<string[]> {
 export async function createSport(name: string): Promise<string> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/sports`, {
 		method: "POST",
-		body: JSON.stringify({ name }),
+		body: JSON.stringify({name}),
 	});
 	return name;
 }
@@ -256,7 +254,7 @@ export async function fetchLocations(): Promise<string[]> {
 export async function createLocation(name: string): Promise<string> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/locations`, {
 		method: "POST",
-		body: JSON.stringify({ name }),
+		body: JSON.stringify({name}),
 	});
 	return name;
 }
@@ -278,7 +276,7 @@ export async function fetchPrograms(): Promise<string[]> {
 export async function createProgram(name: string): Promise<string> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/programs`, {
 		method: "POST",
-		body: JSON.stringify({ name }),
+		body: JSON.stringify({name}),
 	});
 	return name;
 }
@@ -349,7 +347,7 @@ export async function updateCoach(id: string, request: UpdateCoachRequest): Prom
 }
 
 export async function deleteCoach(id: string): Promise<void> {
-	await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}`, { method: "DELETE" });
+	await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}`, {method: "DELETE"});
 }
 
 // --- Admin Enrollment CRUD ---
@@ -564,13 +562,13 @@ export async function updateAthlete(
 }
 
 export async function deleteAthlete(id: string): Promise<void> {
-	await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`, { method: "DELETE" });
+	await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`, {method: "DELETE"});
 }
 
 export async function linkSibling(athleteId: string, siblingId: string): Promise<AthleteDetail> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/siblings/${siblingId}`,
-		{ method: "PUT" },
+		{method: "PUT"},
 	);
 	return response.json();
 }
@@ -578,7 +576,7 @@ export async function linkSibling(athleteId: string, siblingId: string): Promise
 export async function unlinkSibling(athleteId: string, siblingId: string): Promise<AthleteDetail> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/siblings/${siblingId}`,
-		{ method: "DELETE" },
+		{method: "DELETE"},
 	);
 	return response.json();
 }
@@ -747,7 +745,7 @@ export async function setAthleteFeeOverride(
 		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/fee-override`,
 		{
 			method: "PUT",
-			body: JSON.stringify({ amount, note }),
+			body: JSON.stringify({amount, note}),
 		},
 	);
 	return response.json();
@@ -756,7 +754,7 @@ export async function setAthleteFeeOverride(
 export async function clearAthleteFeeOverride(athleteId: string): Promise<AthletePaymentOverview> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/fee-override`,
-		{ method: "DELETE" },
+		{method: "DELETE"},
 	);
 	return response.json();
 }
@@ -770,7 +768,7 @@ export async function setEnrollmentFeeOverride(
 		`${API_BASE_URL}/api/v1/admin/enrollments/${enrollmentId}/fee-override`,
 		{
 			method: "PUT",
-			body: JSON.stringify({ amount, note }),
+			body: JSON.stringify({amount, note}),
 		},
 	);
 	return response.json();
@@ -781,7 +779,9 @@ export async function clearEnrollmentFeeOverride(
 ): Promise<AthletePaymentOverview> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/enrollments/${enrollmentId}/fee-override`,
-		{ method: "DELETE" },
+		{method: "DELETE"},
 	);
 	return response.json();
 }
+
+export {setTokenProvider} from "./authFetch";
