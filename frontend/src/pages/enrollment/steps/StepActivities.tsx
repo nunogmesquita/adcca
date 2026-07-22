@@ -86,16 +86,21 @@ export function StepActivities({
 										{activity.levelDisplayName}
 									</div>
 									<div className="mt-2 space-y-1">
-										{activity.scheduleOptions.map((option) => (
-											<div
-												key={`${activity.sport}-${activity.level}-${option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",")}`}
-												className="text-xs text-text-light"
-											>
-												{option.slots
-													.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
-													.join(" | ")}
-											</div>
-										))}
+										{activity.scheduleOptions.map((option) => {
+											const optionKey = option.slots
+												.map((s) => `${s.weekday}${s.startTime}`)
+												.join(",");
+											return (
+												<div
+													key={`${activity.sport}-${activity.level}-${optionKey}`}
+													className="text-xs text-text-light"
+												>
+													{option.slots
+														.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+														.join(" | ")}
+												</div>
+											);
+										})}
 									</div>
 									<div className="mt-1 text-xs text-text-light">
 										{activity.location} · {activity.price} EUR/mês

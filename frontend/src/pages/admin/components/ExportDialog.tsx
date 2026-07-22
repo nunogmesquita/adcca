@@ -223,6 +223,15 @@ export function ExportDialog({
 // --- Print utility (uses hidden iframe, no new tab) ---
 
 export function printTable(title: string, columns: ExportColumn[], data: Record<string, string>[]) {
+	const headerCells = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
+	const bodyRows = data
+		.map((row) => {
+			const cells = columns.map((c) => `<td>${escapeHtml(row[c.key] ?? "")}</td>`).join("");
+			return `<tr>${cells}</tr>`;
+		})
+		.join("");
+	const printDate = new Date().toLocaleDateString("pt-PT");
+
 	const html = `
 		<!DOCTYPE html>
 		<html lang="pt">
@@ -245,13 +254,13 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 		</head>
 		<body>
 			<h1>${title}</h1>
-			<p class="subtitle">Impresso em ${new Date().toLocaleDateString("pt-PT")} · ${data.length} registos</p>
+			<p class="subtitle">Impresso em ${printDate} · ${data.length} registos</p>
 			<table>
 				<thead>
-					<tr>${columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}</tr>
+					<tr>${headerCells}</tr>
 				</thead>
 				<tbody>
-					${data.map((row) => `<tr>${columns.map((c) => `<td>${escapeHtml(row[c.key] ?? "")}</td>`).join("")}</tr>`).join("")}
+					${bodyRows}
 				</tbody>
 			</table>
 		</body>

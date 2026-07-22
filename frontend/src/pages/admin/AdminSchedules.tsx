@@ -419,6 +419,9 @@ export function AdminSchedules() {
 					const colors = LOCATION_COLORS[loc.key];
 					if (!colors) return null;
 					const isActive = filterLocations.size === 0 || filterLocations.has(loc.key);
+					const legendClass = isActive
+						? `${colors.border} ${colors.bg}`
+						: "border-gray-300 bg-gray-100";
 					return (
 						<button
 							type="button"
@@ -432,7 +435,7 @@ export function AdminSchedules() {
 								}
 								setFilterLocations(next);
 							}}
-							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${isActive ? `${colors.border} ${colors.bg}` : "border-gray-300 bg-gray-100"}`}
+							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${legendClass}`}
 						>
 							<span className={`text-xs font-medium ${isActive ? colors.text : "text-gray-400"}`}>
 								{loc.label}
