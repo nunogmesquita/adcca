@@ -8,8 +8,8 @@ import {
 	updateAthlete,
 } from "@/api/athletes";
 import { fetchTeams, type Team } from "@/api/teams";
+import { ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { ConfirmDeleteDialog } from "@/features/admin/shared/ConfirmDeleteDialog";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import {
 	downloadExameMedico,
@@ -391,15 +391,15 @@ export function AthleteDetailPage() {
 				<AthletePaymentsSection athleteId={athleteId} />
 			</DetailSection>
 
-			{showDeleteDialog && (
-				<ConfirmDeleteDialog
-					title="Eliminar atleta"
-					message={`Tem a certeza que pretende eliminar o atleta ${athlete.name}?`}
-					deleting={deleting}
-					onConfirm={handleDelete}
-					onCancel={() => setShowDeleteDialog(false)}
-				/>
-			)}
+			<ConfirmDialog
+				open={showDeleteDialog}
+				title="Eliminar atleta"
+				message={`Tem a certeza que pretende eliminar o atleta ${athlete.name}?`}
+				loading={deleting}
+				loadingText="A eliminar..."
+				onConfirm={handleDelete}
+				onCancel={() => setShowDeleteDialog(false)}
+			/>
 			{showModelo2Picker && (
 				<PdfPickerDialog
 					title="Modelo 2"

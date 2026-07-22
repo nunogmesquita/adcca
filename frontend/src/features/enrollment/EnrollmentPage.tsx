@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CreateEnrollmentRequest } from "@/api/client.ts";
 import { submitEnrollment } from "@/api/client.ts";
-import { useActivities } from "@/hooks/useActivities.ts";
+import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { HoopiDialog } from "./components/HoopiDialog";
 import { StepIndicator } from "./components/StepIndicator";
@@ -93,7 +93,7 @@ export function EnrollmentPage() {
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [submitted, setSubmitted] = useState(false);
 
-	const { activities, loading } = useActivities();
+	const { activities, loading } = useActivityGroups();
 
 	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
+import { Avatar, ConfirmDialog } from "@/components/ui";
 import { formatSchoolYear } from "@/utils/schoolYear";
 
 interface SiblingsSectionProps {
@@ -50,6 +51,8 @@ export function SiblingsSection({
 			setLinkingId(null);
 		}
 	}
+
+	const isLink = siblingConfirm?.action === "link";
 
 	return (
 		<div className="space-y-3">
@@ -140,49 +143,19 @@ export function SiblingsSection({
 				</div>
 			)}
 
-			{/* Confirm dialog */}
-			{siblingConfirm && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-					<div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-						<h3 className="font-heading text-lg font-semibold text-gray-800">
-							{siblingConfirm.action === "link" ? "Ligar irmão/ã" : "Remover ligação"}
-						</h3>
-						<p className="mt-3 text-sm text-text-light">
-							{siblingConfirm.action === "link" ? (
-								<>
-									Tem a certeza que pretende ligar <strong>{siblingConfirm.siblingName}</strong>{" "}
-									como irmão/ã de <strong>{athlete.name}</strong>?
-								</>
-							) : (
-								<>
-									Tem a certeza que pretende remover a ligação de irmão/ã com{" "}
-									<strong>{siblingConfirm.siblingName}</strong>?
-								</>
-							)}
-						</p>
-						<div className="mt-5 flex justify-end gap-3">
-							<button
-								type="button"
-								onClick={() => setSiblingConfirm(null)}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-							>
-								Cancelar
-							</button>
-							<button
-								type="button"
-								onClick={confirmSiblingAction}
-								className={
-									siblingConfirm.action === "link"
-										? "rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-										: "rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 cursor-pointer"
-								}
-							>
-								{siblingConfirm.action === "link" ? "Ligar" : "Remover"}
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
+			<ConfirmDialog
+				open={siblingConfirm !== null}
+				title={isLink ? "Ligar irmão/ã" : "Remover ligação"}
+				message={
+					isLink
+						? `Tem a certeza que pretende ligar ${siblingConfirm?.siblingName} como irmão/ã de ${athlete.name}?`
+						: `Tem a certeza que pretende remover a ligação de irmão/ã com ${siblingConfirm?.siblingName}?`
+				}
+				confirmLabel={isLink ? "Ligar" : "Remover"}
+				variant={isLink ? "primary" : "danger"}
+				onConfirm={confirmSiblingAction}
+				onCancel={() => setSiblingConfirm(null)}
+			/>
 		</div>
 	);
 }
@@ -205,9 +178,7 @@ function SiblingCard({
 				onClick={onNavigate}
 				className="flex items-center gap-3 hover:opacity-75 transition cursor-pointer"
 			>
-				<div className="h-10 w-10 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
-					{sibling.name.charAt(0)}
-				</div>
+				<Avatar initial={sibling.name.charAt(0)} size="sm" />
 				<div className="text-left">
 					<p className="text-sm font-medium text-gray-800">{sibling.name}</p>
 					<p className="text-xs text-text-light">

@@ -22,6 +22,7 @@ import {
 	type Season,
 	updateSettings,
 } from "@/api/admin.ts";
+import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: "Irmãos + Múltiplas atividades" },
@@ -511,101 +512,53 @@ export function SettingsPage() {
 			</section>
 
 			{/* Cumulative discount dialog */}
-			{showCumulativeDialog && (
-				<CumulativeDialog
-					form={form}
-					onConfirm={(updated) => {
-						setForm(updated);
-						setShowCumulativeDialog(false);
-					}}
-					onClose={() => {
-						if (!anyPairActive(form)) setShowCumulativeDialog(false);
-						setShowCumulativeDialog(false);
-					}}
-				/>
-			)}
+			<CumulativeDialog
+				open={showCumulativeDialog}
+				form={form}
+				onConfirm={(updated) => {
+					setForm(updated);
+					setShowCumulativeDialog(false);
+				}}
+				onClose={() => setShowCumulativeDialog(false)}
+			/>
 
 			{/* Confirm create season dialog */}
-			{confirmCreate && (
-				<ConfirmDialog
-					title="Criar época"
-					message={`Tem a certeza que pretende criar a época "${seasonName}"?`}
-					confirmLabel="Criar"
-					loading={seasonLoading}
-					onConfirm={handleCreateSeasonConfirmed}
-					onCancel={() => setConfirmCreate(false)}
-				/>
-			)}
+			<ConfirmDialog
+				open={confirmCreate}
+				title="Criar época"
+				message={`Tem a certeza que pretende criar a época "${seasonName}"?`}
+				confirmLabel="Criar"
+				variant="primary"
+				loading={seasonLoading}
+				onConfirm={handleCreateSeasonConfirmed}
+				onCancel={() => setConfirmCreate(false)}
+			/>
 
 			{/* Confirm delete season dialog */}
-			{confirmDelete && (
-				<ConfirmDialog
-					title="Eliminar época"
-					message={`Tem a certeza que pretende eliminar a época "${confirmDelete.name}"? Esta ação não pode ser revertida.`}
-					confirmLabel="Eliminar"
-					variant="danger"
-					loading={deleteLoading}
-					onConfirm={handleDeleteSeasonConfirmed}
-					onCancel={() => setConfirmDelete(null)}
-				/>
-			)}
+			<ConfirmDialog
+				open={confirmDelete !== null}
+				title="Eliminar época"
+				message={`Tem a certeza que pretende eliminar a época "${confirmDelete?.name}"? Esta ação não pode ser revertida.`}
+				confirmLabel="Eliminar"
+				variant="danger"
+				loading={deleteLoading}
+				onConfirm={handleDeleteSeasonConfirmed}
+				onCancel={() => setConfirmDelete(null)}
+			/>
 		</div>
 	);
 }
 
 // --- Dialogs ---
 
-function ConfirmDialog({
-	title,
-	message,
-	confirmLabel,
-	variant = "primary",
-	loading = false,
-	onConfirm,
-	onCancel,
-}: Readonly<{
-	title: string;
-	message: string;
-	confirmLabel: string;
-	variant?: "primary" | "danger";
-	loading?: boolean;
-	onConfirm: () => void;
-	onCancel: () => void;
-}>) {
-	const btnClass =
-		variant === "danger"
-			? "rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
-			: "rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer";
-
-	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-			<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
-				<h3 className="font-heading text-lg font-semibold text-gray-800">{title}</h3>
-				<p className="mt-3 text-sm text-text-light">{message}</p>
-				<div className="mt-5 flex justify-end gap-3">
-					<button
-						type="button"
-						onClick={onCancel}
-						disabled={loading}
-						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
-						Cancelar
-					</button>
-					<button type="button" onClick={onConfirm} disabled={loading} className={btnClass}>
-						{loading ? "A processar..." : confirmLabel}
-					</button>
-				</div>
-			</div>
-		</div>
-	);
-}
-
 function CumulativeDialog({
 	form,
+	open,
 	onConfirm,
 	onClose,
 }: Readonly<{
 	form: AssociationSettings;
+	open: boolean;
 	onConfirm: (updated: AssociationSettings) => void;
 	onClose: () => void;
 }>) {
@@ -616,45 +569,35 @@ function CumulativeDialog({
 	}
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-			<div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-				<h3 className="font-heading text-base font-semibold text-gray-800">
-					Descontos cumulativos
-				</h3>
-				<p className="mt-1 text-xs text-text-light">
-					Seleciona quais os descontos que se acumulam entre si.
-				</p>
-				<div className="mt-4 space-y-3">
-					{PAIRS.map((p) => (
-						<label key={p.key} className="flex cursor-pointer items-center gap-3">
-							<input
-								type="checkbox"
-								checked={!!local[p.key]}
-								onChange={() => toggle(p.key)}
-								className="h-4 w-4 accent-primary"
-							/>
-							<span className="text-sm text-gray-800">{p.label}</span>
-						</label>
-					))}
-				</div>
-				<div className="mt-5 flex justify-end gap-3">
-					<button
-						type="button"
-						onClick={onClose}
-						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
-						Cancelar
-					</button>
-					<button
-						type="button"
-						onClick={() => onConfirm(local)}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-					>
-						Confirmar
-					</button>
-				</div>
+		<Dialog
+			open={open}
+			onClose={onClose}
+			title="Descontos cumulativos"
+			description="Seleciona quais os descontos que se acumulam entre si."
+			maxWidth="max-w-sm"
+		>
+			<div className="space-y-3">
+				{PAIRS.map((p) => (
+					<label key={p.key} className="flex cursor-pointer items-center gap-3">
+						<input
+							type="checkbox"
+							checked={!!local[p.key]}
+							onChange={() => toggle(p.key)}
+							className="h-4 w-4 accent-primary"
+						/>
+						<span className="text-sm text-gray-800">{p.label}</span>
+					</label>
+				))}
 			</div>
-		</div>
+			<DialogFooter>
+				<Button variant="outline" onClick={onClose}>
+					Cancelar
+				</Button>
+				<Button variant="primary" onClick={() => onConfirm(local)}>
+					Confirmar
+				</Button>
+			</DialogFooter>
+		</Dialog>
 	);
 }
 
@@ -796,9 +739,11 @@ function EditableList({
 
 			{confirmAdd && (
 				<ConfirmDialog
+					open={confirmAdd}
 					title={`Adicionar ${title.toLowerCase().slice(0, -1)}`}
 					message={`Tem a certeza que pretende adicionar "${newItem.trim()}"?`}
 					confirmLabel="Adicionar"
+					variant="primary"
 					loading={loading}
 					onConfirm={handleAddConfirmed}
 					onCancel={() => setConfirmAdd(false)}
@@ -807,6 +752,7 @@ function EditableList({
 
 			{confirmDeleteItem && (
 				<ConfirmDialog
+					open={confirmDeleteItem !== null}
 					title={`Eliminar ${title.toLowerCase().slice(0, -1)}`}
 					message={
 						deleteWarning

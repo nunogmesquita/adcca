@@ -9,8 +9,8 @@ import {
 	updateCoach,
 } from "@/api/admin.ts";
 import { Field } from "@/components/form";
+import { ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { ConfirmDeleteDialog } from "@/features/admin/shared/ConfirmDeleteDialog";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { validateCc, validateNif } from "@/utils/validation.ts";
 
@@ -365,15 +365,15 @@ export function CoachDetailPage() {
 				)}
 			</DetailSection>
 
-			{showDeleteDialog && (
-				<ConfirmDeleteDialog
-					title="Eliminar treinador"
-					message={`Tem a certeza que pretende eliminar o treinador ${coach.name}?`}
-					deleting={deleting}
-					onConfirm={handleDelete}
-					onCancel={() => setShowDeleteDialog(false)}
-				/>
-			)}
+			<ConfirmDialog
+				open={showDeleteDialog}
+				title="Eliminar treinador"
+				message={`Tem a certeza que pretende eliminar o treinador ${coach.name}?`}
+				loading={deleting}
+				loadingText="A eliminar..."
+				onConfirm={handleDelete}
+				onCancel={() => setShowDeleteDialog(false)}
+			/>
 		</AdminDetailPage>
 	);
 }

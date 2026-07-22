@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui";
 
 interface AdminListPageProps {
 	title: string;
@@ -37,15 +38,7 @@ export function AdminListPage({
 				</div>
 				<div className="flex gap-2">
 					{actions}
-					{onCreate && createLabel && (
-						<button
-							type="button"
-							onClick={onCreate}
-							className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-						>
-							+ {createLabel}
-						</button>
-					)}
+					{onCreate && createLabel && <Button onClick={onCreate}>+ {createLabel}</Button>}
 				</div>
 			</div>
 			<div className="mt-6">{children}</div>

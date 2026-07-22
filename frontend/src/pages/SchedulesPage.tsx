@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";
-import { useAllActivities } from "../hooks/useAllActivities";
+import { usePublicActivities } from "../hooks/usePublicActivities";
 
 const SCHOOL_YEAR_ORDER = [
 	"VERDINHOS",
@@ -26,7 +26,7 @@ const SCHOOL_YEAR_ORDER = [
 ];
 
 export function SchedulesPage() {
-	const { activities, loading } = useAllActivities();
+	const { activities, loading } = usePublicActivities();
 	const [birthYear, setBirthYear] = useState("");
 	const [schoolYear, setSchoolYear] = useState("");
 	const [sport, setSport] = useState("");

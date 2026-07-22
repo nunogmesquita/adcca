@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
-import { CheckboxField, Field, Section, SelectField } from "@/components/form";
+import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import {
@@ -150,7 +150,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			)}
 
 			<form onSubmit={handleSubmit} className="space-y-8">
-				<Section title="Atleta">
+				<FormSection title="Atleta">
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 						<Field label="Nome" value={name} onChange={setName} required />
 						<Field
@@ -240,9 +240,9 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							onChange={setIsCaldinhasStudent}
 						/>
 					</div>
-				</Section>
+				</FormSection>
 
-				<Section title="Encarregado de Educação">
+				<FormSection title="Encarregado de Educação">
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 						<Field label="Nome" value={parentName} onChange={setParentName} required />
 						<Field
@@ -286,7 +286,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							onChange={setWhatsAppConsent}
 						/>
 					</div>
-				</Section>
+				</FormSection>
 
 				<div className="flex gap-3">
 					<button

@@ -8,7 +8,7 @@ import {
 	fetchSports,
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
-import { CheckboxField, Field, Section, SelectField } from "@/components/form";
+import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { GENDERS, RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
@@ -318,7 +318,7 @@ export function EnrollmentForm({
 
 			<form id="enrollment-form" onSubmit={handleSubmit} className="space-y-8">
 				{/* Athlete section */}
-				<Section title="Atleta">
+				<FormSection title="Atleta">
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field
 							label="Nome"
@@ -436,10 +436,10 @@ export function EnrollmentForm({
 							onChange={setIsCaldinhasStudent}
 						/>
 					</div>
-				</Section>
+				</FormSection>
 
 				{/* Parent section */}
-				<Section title="Encarregado de Educação">
+				<FormSection title="Encarregado de Educação">
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field
 							label="Nome"
@@ -508,10 +508,10 @@ export function EnrollmentForm({
 							onChange={setWhatsAppConsent}
 						/>
 					</div>
-				</Section>
+				</FormSection>
 
 				{/* Selections section */}
-				<Section title="Atividades">
+				<FormSection title="Atividades">
 					{!editing ? (
 						<div className="flex flex-wrap gap-2">
 							{selections.map((sel) => (
@@ -590,10 +590,10 @@ export function EnrollmentForm({
 							</button>
 						</div>
 					)}
-				</Section>
+				</FormSection>
 
 				{/* Flags */}
-				<Section title="Informações adicionais">
+				<FormSection title="Informações adicionais">
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<CheckboxField
 							label="Irmão inscrito"
@@ -625,7 +625,7 @@ export function EnrollmentForm({
 							/>
 						</div>
 					)}
-				</Section>
+				</FormSection>
 
 				{/* Actions for create mode */}
 				{!isEdit && (

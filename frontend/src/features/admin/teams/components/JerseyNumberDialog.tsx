@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { TeamAthlete } from "@/api/teams.ts";
+import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 
 interface JerseyNumberDialogProps {
 	athlete: TeamAthlete;
@@ -37,7 +38,6 @@ export function JerseyNumberDialog({
 		}
 		const num = Number.parseInt(trimmed, 10);
 		if (Number.isNaN(num) || num < 0) return;
-
 		const owner = getDuplicateOwner(num);
 		if (owner) {
 			setDuplicateOwner(owner);
@@ -52,40 +52,14 @@ export function JerseyNumberDialog({
 		if (e.key === "Escape") onCancel();
 	}
 
-	if (showDuplicateConfirm) {
-		return (
-			<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-				<div className="w-full max-w-sm rounded-xl border border-border bg-white p-5 shadow-lg">
-					<h3 className="text-sm font-semibold text-gray-800 mb-2">Número já atribuído</h3>
-					<p className="text-sm text-gray-600 mb-4">
-						O número <span className="font-bold">{value}</span> já está atribuído a{" "}
-						<span className="font-bold">{duplicateOwner}</span>. Deseja continuar?
-					</p>
-					<div className="flex justify-end gap-2">
-						<button
-							type="button"
-							onClick={onCancel}
-							className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-						>
-							Cancelar
-						</button>
-						<button
-							type="button"
-							onClick={() => onConfirm(Number.parseInt(value, 10))}
-							className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-						>
-							Confirmar
-						</button>
-					</div>
-				</div>
-			</div>
-		);
-	}
-
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-			<div className="w-full max-w-xs rounded-xl border border-border bg-white p-5 shadow-lg">
-				<h3 className="text-sm font-semibold text-gray-800 mb-3">Número — {athlete.name}</h3>
+		<>
+			<Dialog
+				open={!showDuplicateConfirm}
+				onClose={onCancel}
+				title={`Número — ${athlete.name}`}
+				maxWidth="max-w-xs"
+			>
 				<input
 					ref={inputRef}
 					type="number"
@@ -96,23 +70,22 @@ export function JerseyNumberDialog({
 					className="w-full rounded border border-border bg-white px-3 py-2 text-center text-lg font-bold text-primary focus:border-primary focus:outline-none"
 					placeholder="Sem número"
 				/>
-				<div className="mt-4 flex justify-end gap-2">
-					<button
-						type="button"
-						onClick={onCancel}
-						className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
+				<DialogFooter>
+					<Button variant="outline" onClick={onCancel}>
 						Cancelar
-					</button>
-					<button
-						type="button"
-						onClick={handleSubmit}
-						className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-					>
-						Guardar
-					</button>
-				</div>
-			</div>
-		</div>
+					</Button>
+					<Button onClick={handleSubmit}>Guardar</Button>
+				</DialogFooter>
+			</Dialog>
+			<ConfirmDialog
+				open={showDuplicateConfirm}
+				title="Número já atribuído"
+				message={`O número ${value} já está atribuído a ${duplicateOwner}. Deseja continuar?`}
+				confirmLabel="Confirmar"
+				variant="primary"
+				onConfirm={() => onConfirm(Number.parseInt(value, 10))}
+				onCancel={onCancel}
+			/>
+		</>
 	);
 }

@@ -20,6 +20,7 @@ import {
 	updateJerseyNumber,
 	updateTeam,
 } from "@/api/teams.ts";
+import { ConfirmDialog } from "@/components/ui";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
 export function TeamsPage() {
@@ -387,39 +388,17 @@ export function TeamsPage() {
 			)}
 
 			{/* Delete Team Confirmation */}
-			{deletingTeam && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-					<div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-						<h3 className="font-heading text-lg font-semibold text-gray-800">Eliminar equipa</h3>
-						<p className="mt-2 text-sm text-text-light">
-							Tem a certeza que pretende eliminar a equipa <strong>{deletingTeam.name}</strong>?
-							{deletingTeam.athletes.length > 0 && (
-								<span className="mt-1 block text-amber-700">
-									Esta equipa tem {deletingTeam.athletes.length} atleta
-									{deletingTeam.athletes.length !== 1 ? "s" : ""} atribuído
-									{deletingTeam.athletes.length !== 1 ? "s" : ""}.
-								</span>
-							)}
-						</p>
-						<div className="mt-5 flex justify-end gap-3">
-							<button
-								type="button"
-								onClick={() => setDeletingTeam(null)}
-								className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-							>
-								Cancelar
-							</button>
-							<button
-								type="button"
-								onClick={handleDeleteTeam}
-								className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 cursor-pointer"
-							>
-								Eliminar
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
+			<ConfirmDialog
+				open={deletingTeam !== null}
+				title="Eliminar equipa"
+				message={
+					deletingTeam
+						? `Tem a certeza que pretende eliminar a equipa "${deletingTeam.name}"?${deletingTeam.athletes.length > 0 ? ` Esta equipa tem ${deletingTeam.athletes.length} atleta${deletingTeam.athletes.length !== 1 ? "s" : ""} atribuído${deletingTeam.athletes.length !== 1 ? "s" : ""}.` : ""}`
+						: ""
+				}
+				onConfirm={handleDeleteTeam}
+				onCancel={() => setDeletingTeam(null)}
+			/>
 
 			{/* Add Athlete Modal */}
 			{addAthleteTeamId && (

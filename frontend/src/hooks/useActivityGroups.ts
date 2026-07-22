@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import { type ActivityResponse, fetchAllActivities } from "../api/client";
+import { type ActivityGroupResponse, fetchActivities } from "../api/client";
 
-export function useAllActivities() {
-	const [activities, setActivities] = useState<ActivityResponse[]>([]);
+export function useActivityGroups() {
+	const [activities, setActivities] = useState<ActivityGroupResponse[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		fetchAllActivities()
+		fetchActivities()
 			.then((data) => {
 				setActivities(data);
 				setError(null);

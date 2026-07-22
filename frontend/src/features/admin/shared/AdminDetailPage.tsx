@@ -1,25 +1,19 @@
 import type { ReactNode } from "react";
+import { Avatar, Button } from "@/components/ui";
 
 interface AdminDetailPageProps {
-	/** Back button label, e.g. "Voltar à equipa técnica" */
 	backLabel: string;
 	onBack: () => void;
-	/** Entity name displayed in header */
 	title: string;
-	/** Optional subtitle below title */
 	subtitle?: string;
-	/** First letter or icon for the avatar circle */
 	avatarInitial?: string;
-	/** Show edit/delete action buttons */
 	editing?: boolean;
 	onEdit?: () => void;
 	onCancelEdit?: () => void;
 	onSave?: () => void;
 	onDelete?: () => void;
 	saving?: boolean;
-	/** Extra action buttons (e.g. PDF download) */
 	extraActions?: ReactNode;
-	/** Error message */
 	error?: string | null;
 	children: ReactNode;
 }
@@ -49,55 +43,30 @@ export function AdminDetailPage({
 			{/* Back + Actions */}
 			<div className="flex items-center justify-between mb-6">
 				{!editing ? (
-					<button
-						type="button"
-						onClick={onBack}
-						className="text-sm text-primary hover:underline cursor-pointer"
-					>
+					<Button variant="ghost" onClick={onBack}>
 						← {backLabel}
-					</button>
+					</Button>
 				) : (
-					<button
-						type="button"
-						onClick={onCancelEdit}
-						className="text-sm text-primary hover:underline cursor-pointer"
-					>
+					<Button variant="ghost" onClick={onCancelEdit}>
 						← Cancelar edição
-					</button>
+					</Button>
 				)}
 				{!editing ? (
 					<div className="flex gap-2">
 						{extraActions}
-						{onEdit && (
-							<button
-								type="button"
-								onClick={onEdit}
-								className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-							>
-								Editar
-							</button>
-						)}
+						{onEdit && <Button onClick={onEdit}>Editar</Button>}
 						{onDelete && (
-							<button
-								type="button"
-								onClick={onDelete}
-								className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-							>
+							<Button variant="danger" onClick={onDelete}>
 								Eliminar
-							</button>
+							</Button>
 						)}
 					</div>
 				) : (
 					<div className="flex gap-2">
 						{onSave && (
-							<button
-								type="button"
-								onClick={onSave}
-								disabled={saving}
-								className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-							>
-								{saving ? "A guardar..." : "Guardar"}
-							</button>
+							<Button onClick={onSave} loading={saving} loadingText="A guardar...">
+								Guardar
+							</Button>
 						)}
 					</div>
 				)}
@@ -108,11 +77,7 @@ export function AdminDetailPage({
 			{/* Header with avatar */}
 			{(avatarInitial || title) && (
 				<div className="flex items-start gap-6 mb-8">
-					{avatarInitial && (
-						<div className="h-24 w-24 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-2xl font-semibold text-gray-500">
-							{avatarInitial}
-						</div>
-					)}
+					{avatarInitial && <Avatar initial={avatarInitial} size="lg" />}
 					<div>
 						<h1 className="text-2xl font-semibold text-gray-800">{title}</h1>
 						{subtitle && <p className="mt-1 text-sm text-text-light">{subtitle}</p>}
