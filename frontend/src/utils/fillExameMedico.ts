@@ -11,8 +11,6 @@ export interface ExameMedicoData {
 	city?: string | null;
 	phone?: string | null;
 	parentPhone?: string | null;
-	sport?: string | null;
-	level?: string | null;
 }
 
 export function athleteAgeAtDate(birthDate: string, referenceDate = new Date()): number {
@@ -39,7 +37,9 @@ export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array
 	const setText = (name: string, value: string | null | undefined) => {
 		if (!value) return;
 		try {
-			form.getTextField(name).setText(value);
+			const field = form.getTextField(name);
+			field.setFontSize(9);
+			field.setText(value);
 		} catch {
 			// field not found — ignore
 		}
@@ -54,8 +54,6 @@ export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array
 	setText("cpostal", data.zipCode ?? "");
 	setText("localidade", data.city ?? "");
 	setText("telemovel", data.phone ?? data.parentPhone ?? "");
-	setText("modalidade", data.sport ?? "");
-	setText("escalao", data.level ?? "");
 
 	// Pre-fill today's date in the data field
 	const today = new Date();

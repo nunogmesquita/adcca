@@ -587,7 +587,9 @@ export function AthleteDetailPage() {
 						value={form.parent.ccValidity ?? ""}
 						type="date"
 						editing={editing}
-						onChange={(v) => setForm({ ...form, parent: { ...form.parent, ccValidity: v || null } })}
+						onChange={(v) =>
+							setForm({ ...form, parent: { ...form.parent, ccValidity: v || null } })
+						}
 					/>
 					<SelectField
 						label="Relação"
