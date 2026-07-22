@@ -149,10 +149,8 @@ class ParentService(
         val normalizedEmail = request.email.trim().lowercase()
 
         // Check email uniqueness if changed
-        if (normalizedEmail != parent.email) {
-            if (parentRepository.findByEmail(normalizedEmail).isPresent) {
-                throw BadRequestException("Já existe um encarregado com o email '$normalizedEmail'")
-            }
+        if (normalizedEmail != parent.email && parentRepository.findByEmail(normalizedEmail).isPresent) {
+            throw BadRequestException("Já existe um encarregado com o email '$normalizedEmail'")
         }
 
         parent.name = request.name.trim()
@@ -207,8 +205,8 @@ class ParentService(
         // Compute per-enrollment fee breakdowns
         val activeEnrollmentCount = activeEnrollments.size
         val hasSibling = activeEnrollments.any { it.submission.hasSibling } ||
-            athlete.siblings.isNotEmpty() ||
-            athleteRepository.findByParentId(athlete.parent.id!!).size > 1
+                athlete.siblings.isNotEmpty() ||
+                athleteRepository.findByParentId(athlete.parent.id!!).size > 1
         val isCoachChild = activeEnrollments.any { it.submission.isCoachChild }
 
         val enrollmentFees = activeEnrollments.map { enrollment ->
@@ -279,8 +277,8 @@ class ParentService(
 
         val activeEnrollmentCount = enrollments.size
         val hasSibling = enrollments.any { it.submission.hasSibling } ||
-            athlete.siblings.isNotEmpty() ||
-            athleteRepository.findByParentId(athlete.parent.id!!).size > 1
+                athlete.siblings.isNotEmpty() ||
+                athleteRepository.findByParentId(athlete.parent.id!!).size > 1
         val isCoachChild = enrollments.any { it.submission.isCoachChild }
 
         return enrollments.sumOf { enrollment ->
