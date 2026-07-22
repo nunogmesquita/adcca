@@ -1,0 +1,221 @@
+import { useEffect, useMemo, useState } from "react";
+import type { ExportColumn } from "@/components/table/ExportDialog";
+
+// --- Types ---
+
+export interface FilterDef {
+	key: string;
+	label: string;
+	placeholder: string;
+	/** Compute available options from current items */
+	getOptions?: (items: unknown[]) => { value: string; label: string }[];
+	/** Static options (e.g. gender) */
+	options?: { value: string; label: string }[];
+	/** Optional HTML id for the select */
+	id?: string;
+}
+
+export interface AdminListConfig<T, SortField extends string> {
+	/** Fetch items from API. Receives optional season string. */
+	fetchFn: (season?: string) => Promise<T[]>;
+	/** Column definitions for DataTable */
+	columns: { key: SortField; label: string; toggleable?: boolean; defaultVisible?: boolean }[];
+	/** How to get a sortable string value for a field */
+	getSortValue: (item: T, field: SortField) => string;
+	/** Map an item to export row (all string values) */
+	exportMapper: (item: T) => Record<string, string>;
+	/** Filter definitions */
+	filters?: FilterDef[];
+	/** Custom search match function. Default: name-based search. */
+	matchesSearch?: (item: T, query: string) => boolean;
+	/** Custom filter match function for each filter key */
+	matchesFilter?: (item: T, filterKey: string, filterValue: string) => boolean;
+	/** Default sort field */
+	defaultSortField: SortField;
+	/** Default sort direction */
+	defaultSortDir?: "asc" | "desc";
+	/** Search placeholder text */
+	searchPlaceholder?: string;
+	/** Whether this list uses seasons */
+	useSeasons?: boolean;
+}
+
+export interface AdminListResult<T, SortField extends string> {
+	// Data
+	items: T[];
+	loading: boolean;
+	filtered: T[];
+	sorted: T[];
+	exportData: Record<string, string>[];
+	exportColumns: ExportColumn[];
+
+	// Search
+	search: string;
+	setSearch: (v: string) => void;
+
+	// Filters
+	filterValues: Record<string, string>;
+	setFilterValue: (key: string, value: string) => void;
+	hasActiveFilters: boolean;
+	clearFilters: () => void;
+	/** Computed options for dynamic filters */
+	filterOptions: Record<string, { value: string; label: string }[]>;
+
+	// Sort
+	sortField: SortField;
+	sortDir: "asc" | "desc";
+	handleSort: (field: SortField) => void;
+
+	// Bulk
+	handleBulkDelete: (ids: Set<string>) => void;
+
+	// Seasons (optional)
+	selectedSeason: string;
+	setSelectedSeason: (s: string) => void;
+
+	// Actions
+	setItems: React.Dispatch<React.SetStateAction<T[]>>;
+	refresh: () => void;
+}
+
+// --- Hook ---
+
+export function useAdminList<T extends { id: string }, SortField extends string>(
+	config: AdminListConfig<T, SortField>,
+): AdminListResult<T, SortField> {
+	const [items, setItems] = useState<T[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [search, setSearch] = useState("");
+	const [selectedSeason, setSelectedSeason] = useState("");
+
+	// Dynamic filter state: one value per filter key
+	const [filterValues, setFilterValues] = useState<Record<string, string>>(() => {
+		const initial: Record<string, string> = {};
+		for (const f of config.filters ?? []) initial[f.key] = "";
+		return initial;
+	});
+
+	const [sortField, setSortField] = useState<SortField>(config.defaultSortField);
+	const [sortDir, setSortDir] = useState<"asc" | "desc">(config.defaultSortDir ?? "asc");
+
+	// Fetch
+	function doFetch(season?: string) {
+		setLoading(true);
+		config
+			.fetchFn(season)
+			.then(setItems)
+			.catch(() => setItems([]))
+			.finally(() => setLoading(false));
+	}
+
+	useEffect(() => {
+		if (config.useSeasons && !selectedSeason) return;
+		doFetch(config.useSeasons ? selectedSeason : undefined);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [selectedSeason]);
+
+	function refresh() {
+		doFetch(config.useSeasons ? selectedSeason : undefined);
+	}
+
+	// Sort handler
+	function handleSort(field: SortField) {
+		if (sortField === field) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+		else {
+			setSortField(field);
+			setSortDir("asc");
+		}
+	}
+
+	// Filter options (computed from items for dynamic filters)
+	const filterOptions = useMemo(() => {
+		const result: Record<string, { value: string; label: string }[]> = {};
+		for (const f of config.filters ?? []) {
+			if (f.options) {
+				result[f.key] = f.options;
+			} else if (f.getOptions) {
+				result[f.key] = f.getOptions(items);
+			} else {
+				result[f.key] = [];
+			}
+		}
+		return result;
+	}, [items, config.filters]);
+
+	// Filtering
+	const filtered = useMemo(() => {
+		const q = search.toLowerCase().trim();
+		return items.filter((item) => {
+			// Search
+			if (q && config.matchesSearch && !config.matchesSearch(item, q)) return false;
+			// Filters
+			for (const [key, value] of Object.entries(filterValues)) {
+				if (!value) continue;
+				if (config.matchesFilter && !config.matchesFilter(item, key, value)) return false;
+			}
+			return true;
+		});
+	}, [items, search, filterValues, config]);
+
+	// Sorting
+	const sorted = useMemo(() => {
+		return [...filtered].sort((a, b) => {
+			const cmp = config
+				.getSortValue(a, sortField)
+				.localeCompare(config.getSortValue(b, sortField), "pt", { numeric: true });
+			return sortDir === "asc" ? cmp : -cmp;
+		});
+	}, [filtered, sortField, sortDir, config]);
+
+	// Export
+	const exportData = useMemo(() => filtered.map(config.exportMapper), [filtered, config]);
+	const exportColumns: ExportColumn[] = useMemo(
+		() => config.columns.map((c) => ({ key: c.key, label: c.label })),
+		[config.columns],
+	);
+
+	// Filter helpers
+	const hasActiveFilters = !!(
+		search || Object.values(filterValues).some((v) => v !== "")
+	);
+
+	function clearFilters() {
+		setSearch("");
+		const cleared: Record<string, string> = {};
+		for (const key of Object.keys(filterValues)) cleared[key] = "";
+		setFilterValues(cleared);
+	}
+
+	function setFilterValue(key: string, value: string) {
+		setFilterValues((prev) => ({ ...prev, [key]: value }));
+	}
+
+	// Bulk delete (optimistic local removal)
+	function handleBulkDelete(ids: Set<string>) {
+		setItems((prev) => prev.filter((item) => !ids.has(item.id)));
+	}
+
+	return {
+		items,
+		loading,
+		filtered,
+		sorted,
+		exportData,
+		exportColumns,
+		search,
+		setSearch,
+		filterValues,
+		setFilterValue,
+		hasActiveFilters,
+		clearFilters,
+		filterOptions,
+		sortField,
+		sortDir,
+		handleSort,
+		handleBulkDelete,
+		selectedSeason,
+		setSelectedSeason,
+		setItems,
+		refresh,
+	};
+}

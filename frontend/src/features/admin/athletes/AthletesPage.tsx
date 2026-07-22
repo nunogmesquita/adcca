@@ -1,171 +1,63 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { type AthleteDetail, type AthleteListItem, fetchAthletes } from "@/api/admin.ts";
-import type { ExameMedicoData } from "@/utils/fillExameMedico.ts";
+import { type AthleteDetail, type AthleteListItem } from "@/api/athletes";
+import { DataTable } from "@/components/table/DataTable";
+import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
+import { EmptyState } from "@/components/ui";
+import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
 	downloadExameMedicoZip,
 	isEligibleForExameMedico,
 	printExameMedicoBulk,
-} from "@/utils/fillExameMedico.ts";
-import type { Modelo2Data } from "@/utils/fillModelo2.ts";
-import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2.ts";
-import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
+} from "@/utils/fillExameMedico";
+import type { Modelo2Data } from "@/utils/fillModelo2";
+import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { BulkPdfDialog, type BulkPdfEntry, type BulkPdfGroup } from "@/features/admin/shared/BulkPdfDialog";
+import { type BulkPdfEntry, type BulkPdfGroup, BulkPdfDialog } from "@/features/admin/shared/BulkPdfDialog";
+import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
-import { type ColumnDef, DataTable } from "@/components/table/DataTable";
-import type { ExportColumn } from "@/components/table/ExportDialog";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
+import { type AthleteSortField, athletesConfig, renderAthleteCell } from "./athletes.config";
 
-type SortField =
-	| "name"
-	| "birthDate"
-	| "gender"
-	| "schoolYear"
-	| "phone"
-	| "isCaldinhasStudent"
-	| "parentName"
-	| "parentEmail"
-	| "enrollmentCount"
-	| "activeSports"
-	| "siblingCount"
-	| "totalMonthlyFee";
-type SortDir = "asc" | "desc";
-
-const COLUMNS: ColumnDef<SortField>[] = [
-	{ key: "name", label: "Atleta", toggleable: false },
-	{ key: "birthDate", label: "Nascimento" },
-	{ key: "gender", label: "Género", defaultVisible: false },
-	{ key: "schoolYear", label: "Ano escolar" },
-	{ key: "phone", label: "Contacto", defaultVisible: false },
-	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
-	{ key: "parentName", label: "EE" },
-	{ key: "parentEmail", label: "Email EE", defaultVisible: false },
-	{ key: "activeSports", label: "Modalidades" },
-	{ key: "enrollmentCount", label: "Inscrições" },
-	{ key: "siblingCount", label: "Irmãos" },
-	{ key: "totalMonthlyFee", label: "Mensalidade" },
+// --- Futsal level helpers ---
+const LEVEL_ORDER = [
+	"Petizes",
+	"Traquinas",
+	"Benjamins",
+	"Infantis",
+	"Iniciados",
+	"Juvenis",
+	"Juniores",
 ];
 
-const EXPORT_COLUMNS: ExportColumn[] = COLUMNS.map((c) => ({ key: c.key, label: c.label }));
+function formatLevel(key: string | null | undefined) {
+	return key ?? "";
+}
+
+function byLevel(a: AthleteListItem, b: AthleteListItem) {
+	return (
+		LEVEL_ORDER.indexOf(a.futsalLevel ?? "") - LEVEL_ORDER.indexOf(b.futsalLevel ?? "") ||
+		a.name.localeCompare(b.name, "pt")
+	);
+}
 
 export function AthletesPage() {
 	const navigate = useNavigate();
-	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
-	const [loading, setLoading] = useState(true);
 	const [showCreateForm, setShowCreateForm] = useState(false);
-
-	const [search, setSearch] = useState("");
-	const [filterGender, setFilterGender] = useState("");
-	const [filterSchoolYear, setFilterSchoolYear] = useState("");
-	const [filterCaldinhas, setFilterCaldinhas] = useState("");
-	const [filterSport, setFilterSport] = useState("");
-	const [sortField, setSortField] = useState<SortField>("name");
-	const [sortDir, setSortDir] = useState<SortDir>("asc");
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
 	const [showExameMedicoDialog, setShowExameMedicoDialog] = useState(false);
 
-	useEffect(() => {
-		setLoading(true);
-		fetchAthletes()
-			.then(setAthletes)
-			.catch(() => setAthletes([]))
-			.finally(() => setLoading(false));
-	}, []);
+	const list = useAdminList<AthleteListItem, AthleteSortField>(athletesConfig);
 
-	function handleSort(field: SortField) {
-		if (sortField === field) setSortDir(sortDir === "asc" ? "desc" : "asc");
-		else {
-			setSortField(field);
-			setSortDir("asc");
-		}
-	}
-
-	const availableSchoolYears = useMemo(() => {
-		const years = new Set<string>();
-		for (const a of athletes) if (a.schoolYear) years.add(a.schoolYear);
-		return [...years].sort((a, b) => a.localeCompare(b, "pt"));
-	}, [athletes]);
-
-	const availableSports = useMemo(() => {
-		const sports = new Set<string>();
-		for (const a of athletes) for (const s of a.activeSports) sports.add(s);
-		return [...sports].sort((a, b) => a.localeCompare(b, "pt"));
-	}, [athletes]);
-
-	const filtered = useMemo(() => {
-		return athletes.filter((a) => {
-			if (search) {
-				const q = search.toLowerCase();
-				if (
-					!a.name.toLowerCase().includes(q) &&
-					!a.parentName.toLowerCase().includes(q) &&
-					!a.parentEmail.toLowerCase().includes(q)
-				)
-					return false;
-			}
-			if (filterGender && a.gender !== filterGender) return false;
-			if (filterSchoolYear && a.schoolYear !== filterSchoolYear) return false;
-			if (filterCaldinhas === "yes" && !a.isCaldinhasStudent) return false;
-			if (filterCaldinhas === "no" && a.isCaldinhasStudent) return false;
-			if (filterSport && !a.activeSports.includes(filterSport)) return false;
-			return true;
-		});
-	}, [athletes, search, filterGender, filterSchoolYear, filterCaldinhas, filterSport]);
-
+	// --- Domain-specific computed data for bulk PDFs ---
 	const futsalAthletes = useMemo(
-		() => filtered.filter((a) => a.activeSports.includes("Futsal")),
-		[filtered],
+		() => list.filtered.filter((a) => a.activeSports.includes("Futsal")),
+		[list.filtered],
 	);
 
 	const athletesForExameMedico = useMemo(
-		() => filtered.filter((a) => isEligibleForExameMedico(a.birthDate)),
-		[filtered],
+		() => list.filtered.filter((a) => isEligibleForExameMedico(a.birthDate)),
+		[list.filtered],
 	);
-
-	const sorted = useMemo(() => {
-		return [...filtered].sort((a, b) => {
-			const cmp = getSortValue(a, sortField).localeCompare(getSortValue(b, sortField), "pt", {
-				numeric: true,
-			});
-			return sortDir === "asc" ? cmp : -cmp;
-		});
-	}, [filtered, sortField, sortDir]);
-
-	const exportData = useMemo(
-		() =>
-			filtered.map((a) => ({
-				name: a.name,
-				birthDate: formatDate(a.birthDate),
-				gender: a.gender === "M" ? "Masculino" : "Feminino",
-				schoolYear: formatSchoolYear(a.schoolYear),
-				phone: a.phone ?? "",
-				isCaldinhasStudent: a.isCaldinhasStudent ? "Sim" : "Não",
-				parentName: a.parentName,
-				parentEmail: a.parentEmail,
-				activeSports: a.activeSports.join(", "),
-				enrollmentCount: String(a.enrollmentCount),
-				siblingCount: String(a.siblingCount),
-				totalMonthlyFee: a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR` : "",
-			})),
-		[filtered],
-	);
-
-	const hasActiveFilters = !!(
-		search ||
-		filterGender ||
-		filterSchoolYear ||
-		filterCaldinhas ||
-		filterSport
-	);
-
-	function clearFilters() {
-		setSearch("");
-		setFilterGender("");
-		setFilterSchoolYear("");
-		setFilterCaldinhas("");
-		setFilterSport("");
-	}
 
 	const modelo2Groups: BulkPdfGroup[] = useMemo(() => {
 		const sortedForGroups = [...futsalAthletes].sort(byLevel);
@@ -183,30 +75,7 @@ export function AthletesPage() {
 		}));
 	}, [futsalAthletes]);
 
-	if (showCreateForm) {
-		return (
-			<CreateAthleteForm
-				onSave={(id) => {
-					setShowCreateForm(false);
-					navigate(`/admin/atletas/${id}`);
-				}}
-				onCancel={() => setShowCreateForm(false)}
-			/>
-		);
-	}
-
-	const modelo2Action =
-		futsalAthletes.length > 0 ? (
-			<button
-				type="button"
-				onClick={() => setShowModelo2Dialog(true)}
-				className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
-			>
-				Modelo 2 Futsal ({futsalAthletes.length})
-			</button>
-		) : undefined;
-
-	// --- Modelo 2 entry builder + level groups ---
+	// --- Entry builders ---
 	const buildModelo2Entry = (
 		listItem: AthleteListItem,
 		full: AthleteDetail,
@@ -234,7 +103,6 @@ export function AthletesPage() {
 		},
 	});
 
-	// --- Exame Médico entry builder ---
 	const buildExameMedicoEntry = (
 		_listItem: AthleteListItem,
 		full: AthleteDetail,
@@ -252,108 +120,43 @@ export function AthletesPage() {
 		},
 	});
 
-	const exameMedicoAction =
-		athletesForExameMedico.length > 0 ? (
-			<button
-				type="button"
-				onClick={() => setShowExameMedicoDialog(true)}
-				className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
-			>
-				Exame Médico ({athletesForExameMedico.length})
-			</button>
-		) : undefined;
-
-	const actionsNode =
-		modelo2Action || exameMedicoAction ? (
-			<>
-				{modelo2Action}
-				{exameMedicoAction}
-			</>
-		) : undefined;
-
-	function handleBulkDelete(ids: Set<string>) {
-		setAthletes((prev) => prev.filter((a) => !ids.has(a.id)));
-	}
-
-	function renderContent() {
-		if (loading) {
-			return <p className="text-sm text-text-light">A carregar...</p>;
-		}
-		if (athletes.length === 0) {
-			return <p className="text-sm text-text-light">Nenhum atleta registado.</p>;
-		}
+	// --- Render ---
+	if (showCreateForm) {
 		return (
-			<>
-				<FilterBar
-					search={search}
-					onSearchChange={setSearch}
-					searchPlaceholder="Nome do atleta ou EE..."
-					hasActiveFilters={hasActiveFilters}
-					onClearFilters={clearFilters}
-				>
-					<FilterSelect
-						label="Modalidade"
-						value={filterSport}
-						onChange={setFilterSport}
-						options={availableSports.map((s) => ({ value: s, label: s }))}
-						placeholder="Todas"
-					/>
-					<FilterSelect
-						label="Género"
-						value={filterGender}
-						onChange={setFilterGender}
-						options={[
-							{ value: "M", label: "Masculino" },
-							{ value: "F", label: "Feminino" },
-						]}
-						placeholder="Todos"
-						id="filter-gender"
-					/>
-					<FilterSelect
-						label="Ano escolar"
-						value={filterSchoolYear}
-						onChange={setFilterSchoolYear}
-						options={availableSchoolYears.map((sy) => ({
-							value: sy,
-							label: formatSchoolYear(sy),
-						}))}
-						placeholder="Todos"
-					/>
-					<FilterSelect
-						label="Aluno CC"
-						value={filterCaldinhas}
-						onChange={setFilterCaldinhas}
-						options={[
-							{ value: "yes", label: "Sim" },
-							{ value: "no", label: "Não" },
-						]}
-						placeholder="Todos"
-					/>
-				</FilterBar>
-
-				{hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{filtered.length} de {athletes.length} atletas
-					</p>
-				)}
-
-				<DataTable
-					columns={COLUMNS}
-					rows={sorted}
-					renderCell={renderCell}
-					sortField={sortField}
-					sortDir={sortDir}
-					onSort={handleSort}
-					onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
-					exportTitle="Atletas"
-					exportColumns={EXPORT_COLUMNS}
-					exportData={exportData}
-					entityLabel="atletas"
-					onBulkDelete={handleBulkDelete}
-				/>
-			</>
+			<CreateAthleteForm
+				onSave={(id) => {
+					setShowCreateForm(false);
+					navigate(`/admin/atletas/${id}`);
+				}}
+				onCancel={() => setShowCreateForm(false)}
+			/>
 		);
 	}
+
+	const actions = (
+		<>
+			{futsalAthletes.length > 0 && (
+				<button
+					type="button"
+					onClick={() => setShowModelo2Dialog(true)}
+					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+				>
+					Modelo 2 Futsal ({futsalAthletes.length})
+				</button>
+			)}
+			{athletesForExameMedico.length > 0 && (
+				<button
+					type="button"
+					onClick={() => setShowExameMedicoDialog(true)}
+					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
+				>
+					Exame Médico ({athletesForExameMedico.length})
+				</button>
+			)}
+		</>
+	);
+
+	const filters = athletesConfig.filters ?? [];
 
 	return (
 		<AdminListPage
@@ -361,9 +164,57 @@ export function AthletesPage() {
 			subtitle="Lista de todos os atletas registados"
 			createLabel="Novo atleta"
 			onCreate={() => setShowCreateForm(true)}
-			actions={actionsNode}
+			actions={actions}
 		>
-			{renderContent()}
+			{list.loading ? (
+				<EmptyState message="A carregar..." />
+			) : list.items.length === 0 ? (
+				<EmptyState message="Nenhum atleta registado." />
+			) : (
+				<>
+					<FilterBar
+						search={list.search}
+						onSearchChange={list.setSearch}
+						searchPlaceholder={athletesConfig.searchPlaceholder}
+						hasActiveFilters={list.hasActiveFilters}
+						onClearFilters={list.clearFilters}
+					>
+						{filters.map((f) => (
+							<FilterSelect
+								key={f.key}
+								label={f.label}
+								value={list.filterValues[f.key] ?? ""}
+								onChange={(v) => list.setFilterValue(f.key, v)}
+								options={list.filterOptions[f.key] ?? f.options ?? []}
+								placeholder={f.placeholder}
+								id={f.id}
+							/>
+						))}
+					</FilterBar>
+
+					{list.hasActiveFilters && (
+						<p className="mb-2 text-xs text-text-light">
+							{list.filtered.length} de {list.items.length} atletas
+						</p>
+					)}
+
+					<DataTable
+						columns={athletesConfig.columns}
+						rows={list.sorted}
+						renderCell={renderAthleteCell}
+						sortField={list.sortField}
+						sortDir={list.sortDir}
+						onSort={list.handleSort}
+						onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
+						exportTitle="Atletas"
+						exportColumns={list.exportColumns}
+						exportData={list.exportData}
+						entityLabel="atletas"
+						onBulkDelete={list.handleBulkDelete}
+					/>
+				</>
+			)}
+
 			{showModelo2Dialog && (
 				<BulkPdfDialog<Modelo2Data>
 					title="Modelo 2 — Atletas Futsal"
@@ -390,120 +241,5 @@ export function AthletesPage() {
 				/>
 			)}
 		</AdminListPage>
-	);
-}
-
-// --- Helpers ---
-
-function getSortValue(a: AthleteListItem, field: SortField): string {
-	switch (field) {
-		case "name":
-			return a.name;
-		case "birthDate":
-			return a.birthDate;
-		case "gender":
-			return a.gender;
-		case "schoolYear":
-			return a.schoolYear ?? "";
-		case "phone":
-			return a.phone ?? "";
-		case "isCaldinhasStudent":
-			return a.isCaldinhasStudent ? "1" : "0";
-		case "parentName":
-			return a.parentName;
-		case "parentEmail":
-			return a.parentEmail;
-		case "enrollmentCount":
-			return String(a.enrollmentCount).padStart(5, "0");
-		case "activeSports":
-			return a.activeSports.join(", ");
-		case "siblingCount":
-			return String(a.siblingCount).padStart(5, "0");
-		case "totalMonthlyFee":
-			return String(a.totalMonthlyFee ?? 0).padStart(10, "0");
-	}
-}
-
-function SportBadges({ sports }: Readonly<{ sports: string[] }>) {
-	return (
-		<div className="flex flex-wrap gap-1">
-			{sports.map((sport) => (
-				<span
-					key={sport}
-					className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
-				>
-					{sport}
-				</span>
-			))}
-		</div>
-	);
-}
-
-function renderCell(a: AthleteListItem, field: SortField) {
-	switch (field) {
-		case "name":
-			return <span className="font-medium text-gray-800">{a.name}</span>;
-		case "birthDate":
-			return <span className="text-text-light">{formatDate(a.birthDate)}</span>;
-		case "gender":
-			return a.gender === "M" ? "Masculino" : "Feminino";
-		case "schoolYear":
-			return a.schoolYear ? (
-				formatSchoolYear(a.schoolYear)
-			) : (
-				<span className="text-text-light">—</span>
-			);
-		case "phone":
-			return a.phone ?? <span className="text-text-light">—</span>;
-		case "isCaldinhasStudent":
-			return a.isCaldinhasStudent ? "Sim" : "Não";
-		case "parentName":
-			return a.parentName;
-		case "parentEmail":
-			return <span className="block truncate text-text-light">{a.parentEmail}</span>;
-		case "activeSports":
-			return a.activeSports.length > 0 ? (
-				<SportBadges sports={a.activeSports} />
-			) : (
-				<span className="text-text-light">—</span>
-			);
-		case "enrollmentCount":
-			return <span className="text-text-light">{a.enrollmentCount}</span>;
-		case "siblingCount":
-			return a.siblingCount > 0 ? (
-				<span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-					{a.siblingCount}
-				</span>
-			) : (
-				<span className="text-text-light">—</span>
-			);
-		case "totalMonthlyFee":
-			return a.totalMonthlyFee != null ? (
-				<span className="font-medium text-gray-800">{a.totalMonthlyFee.toFixed(2)} EUR</span>
-			) : (
-				<span className="text-text-light">—</span>
-			);
-	}
-}
-
-// --- Bulk Modelo 2 helpers ---
-
-const LEVEL_ORDER = [
-	"Petizes",
-	"Traquinas",
-	"Benjamins",
-	"Infantis",
-	"Iniciados",
-	"Juvenis",
-	"Juniores",
-];
-
-function formatLevel(key: string | null | undefined) {
-	return key ?? "";
-}
-function byLevel(a: AthleteListItem, b: AthleteListItem) {
-	return (
-		LEVEL_ORDER.indexOf(a.futsalLevel ?? "") - LEVEL_ORDER.indexOf(b.futsalLevel ?? "") ||
-		a.name.localeCompare(b.name, "pt")
 	);
 }
