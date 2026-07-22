@@ -29,7 +29,7 @@ export function TeamCard({
 		id: `team-${team.id}`,
 		data: { teamId: team.id },
 	});
-	const isFutsal = team.sport === "FUTSAL";
+	const isFutsal = team.sport === "Futsal";
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
 	const [showExameMedicoDialog, setShowExameMedicoDialog] = useState(false);
 

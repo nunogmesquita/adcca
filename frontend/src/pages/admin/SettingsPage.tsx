@@ -3,11 +3,20 @@ import {
 	type AssociationSettings,
 	activateSeason,
 	type CreateSeasonRequest,
+	createLocation,
+	createProgram,
 	createSeason,
+	createSport,
+	deleteLocation,
+	deleteProgram,
 	deleteSeason,
+	deleteSport,
 	fetchAdminActivities,
+	fetchLocations,
+	fetchPrograms,
 	fetchSeasons,
 	fetchSettings,
+	fetchSports,
 	inviteAdmin,
 	type Season,
 	updateSettings,
@@ -46,9 +55,17 @@ export function SettingsPage() {
 	const [inviteLoading, setInviteLoading] = useState(false);
 	const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+	// Sports / Locations / Programs
+	const [sports, setSports] = useState<string[]>([]);
+	const [locations, setLocations] = useState<string[]>([]);
+	const [programs, setPrograms] = useState<string[]>([]);
+
 	useEffect(() => {
 		fetchSettings().then((s) => setForm(s));
 		fetchSeasons().then(setSeasons);
+		fetchSports().then(setSports);
+		fetchLocations().then(setLocations);
+		fetchPrograms().then(setPrograms);
 	}, []);
 
 	useEffect(() => {
@@ -406,6 +423,54 @@ export function SettingsPage() {
 				</section>
 			</div>
 
+			{/* Sports / Locations / Programs */}
+			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+				<h2 className="mb-4 text-sm font-semibold text-gray-700">
+					Modalidades, Locais e Programas
+				</h2>
+				<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+					<EditableList
+						title="Modalidades"
+						items={sports}
+						onAdd={async (name) => {
+							await createSport(name);
+							setSports(await fetchSports());
+						}}
+						onDelete={async (name) => {
+							await deleteSport(name);
+							setSports(await fetchSports());
+						}}
+						placeholder="Ex: Futsal"
+					/>
+					<EditableList
+						title="Locais"
+						items={locations}
+						onAdd={async (name) => {
+							await createLocation(name);
+							setLocations(await fetchLocations());
+						}}
+						onDelete={async (name) => {
+							await deleteLocation(name);
+							setLocations(await fetchLocations());
+						}}
+						placeholder="Ex: Pavilhão"
+					/>
+					<EditableList
+						title="Programas"
+						items={programs}
+						onAdd={async (name) => {
+							await createProgram(name);
+							setPrograms(await fetchPrograms());
+						}}
+						onDelete={async (name) => {
+							await deleteProgram(name);
+							setPrograms(await fetchPrograms());
+						}}
+						placeholder="Ex: Regular"
+					/>
+				</div>
+			</section>
+
 			{/* Invite admin */}
 			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
 				<h2 className="mb-1 text-sm font-semibold text-gray-700">Administradores</h2>
@@ -629,6 +694,91 @@ function Feedback({ ok, text }: { ok: boolean; text: string }) {
 			className={`rounded-lg border p-3 text-xs ${ok ? "border-green-300 bg-green-50 text-green-700" : "border-red-300 bg-red-50 text-red-700"}`}
 		>
 			{text}
+		</div>
+	);
+}
+
+function EditableList({
+	title,
+	items,
+	onAdd,
+	onDelete,
+	placeholder,
+}: {
+	title: string;
+	items: string[];
+	onAdd: (name: string) => Promise<void>;
+	onDelete: (name: string) => Promise<void>;
+	placeholder: string;
+}) {
+	const [newItem, setNewItem] = useState("");
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	async function handleAdd(e: React.FormEvent) {
+		e.preventDefault();
+		if (!newItem.trim()) return;
+		setLoading(true);
+		setError(null);
+		try {
+			await onAdd(newItem.trim());
+			setNewItem("");
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao adicionar.");
+		}
+		setLoading(false);
+	}
+
+	async function handleDelete(name: string) {
+		setError(null);
+		try {
+			await onDelete(name);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
+		}
+	}
+
+	return (
+		<div>
+			<h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-light">
+				{title}
+			</h3>
+			<div className="space-y-1 mb-3">
+				{items.map((item) => (
+					<div
+						key={item}
+						className="flex items-center justify-between rounded border border-border px-3 py-1.5"
+					>
+						<span className="text-sm text-gray-800">{item}</span>
+						<button
+							type="button"
+							onClick={() => handleDelete(item)}
+							className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
+							title="Eliminar"
+						>
+							✕
+						</button>
+					</div>
+				))}
+				{items.length === 0 && <p className="text-xs text-text-light">Nenhum item registado.</p>}
+			</div>
+			<form onSubmit={handleAdd} className="flex gap-2">
+				<input
+					type="text"
+					value={newItem}
+					onChange={(e) => setNewItem(e.target.value)}
+					placeholder={placeholder}
+					className="form-input flex-1 text-sm"
+				/>
+				<button
+					type="submit"
+					disabled={loading || !newItem.trim()}
+					className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
+				>
+					{loading ? "..." : "+"}
+				</button>
+			</form>
+			{error && <p className="mt-1 text-xs text-red-600">{error}</p>}
 		</div>
 	);
 }

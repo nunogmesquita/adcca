@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ActivityResponse } from "../api/client";
-import { locationLabel, schoolYearLabel, sportLabel, weekdayLabel } from "../data/constants";
+import { schoolYearLabel, weekdayLabel } from "../data/constants";
 import { useAllActivities } from "../hooks/useAllActivities";
 
 const SCHOOL_YEAR_ORDER = [
@@ -53,8 +53,8 @@ export function SchedulesPage() {
 		});
 	}, [activities, birthYear, schoolYear, sport]);
 
-	const regularActivities = filtered.filter((a) => a.program === "REGULAR");
-	const hoopiActivities = filtered.filter((a) => a.program === "HOOPI");
+	const regularActivities = filtered.filter((a) => a.program === "Regular");
+	const hoopiActivities = filtered.filter((a) => a.program === "Hoopi");
 	const hasFilters = birthYear || schoolYear || sport;
 
 	function resetFilters() {
@@ -102,7 +102,7 @@ export function SchedulesPage() {
 						<option value="">Todas</option>
 						{allSports.map((s) => (
 							<option key={s} value={s}>
-								{sportLabel(s)}
+								{s}
 							</option>
 						))}
 					</FilterSelect>
@@ -225,10 +225,7 @@ function ActivityGrid({
 				if (showSubtitle) currentSport = activity.sport;
 				const subtitleColor =
 					variant === "hoopi" ? "text-secondary border-secondary" : "text-primary border-primary";
-				const prefix =
-					variant === "hoopi"
-						? `Projeto Hoopi - ${sportLabel(activity.sport)}`
-						: sportLabel(activity.sport);
+				const prefix = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
 				return (
 					<>
 						{showSubtitle && (
@@ -256,10 +253,7 @@ function ActivityCard({
 }) {
 	const borderColor = variant === "hoopi" ? "border-l-secondary" : "border-l-primary";
 	const priceColor = variant === "hoopi" ? "bg-secondary" : "bg-primary";
-	const label =
-		variant === "hoopi"
-			? `Projeto Hoopi - ${sportLabel(activity.sport)}`
-			: sportLabel(activity.sport);
+	const label = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
 
 	const scheduleDisplay = activity.schedule
 		.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
@@ -275,7 +269,7 @@ function ActivityCard({
 			<div className="mt-3 flex-1 space-y-1 text-xs leading-relaxed">
 				<Row label="Horário" value={scheduleDisplay} />
 				<Row label="Treinador" value={activity.coach ?? "A definir"} />
-				<Row label="Local" value={locationLabel(activity.location)} />
+				<Row label="Local" value={activity.location} />
 				<Row label="Nascimento" value={formatBirthYears(activity.birthYears)} />
 				{activity.note && (
 					<div className="mt-2 flex gap-1.5 rounded-md border border-secondary bg-orange-50 p-2 text-[11px] text-amber-800">

@@ -64,7 +64,7 @@ CREATE TABLE activities (
     coach_id UUID REFERENCES coaches(id),
     price DECIMAL(10,2) NOT NULL,
     location VARCHAR(50) NOT NULL,
-    program VARCHAR(20) NOT NULL DEFAULT 'REGULAR',
+    program VARCHAR(50) NOT NULL DEFAULT 'Regular',
     birth_years INTEGER[] NOT NULL DEFAULT '{}',
     school_years VARCHAR[] NOT NULL DEFAULT '{}',
     start_date DATE,
@@ -133,15 +133,36 @@ CREATE TABLE sports (
 );
 
 INSERT INTO sports (sport) VALUES
-    ('FUTSAL'),
-    ('VOLEIBOL'),
-    ('XADREZ'),
-    ('DANCA_CRIATIVA'),
-    ('GINASTICA'),
-    ('ADAPTACAO_MEIO_AQUATICO'),
-    ('PATINAGEM'),
-    ('TENIS'),
-    ('KARATE');
+    ('Futsal'),
+    ('Voleibol'),
+    ('Xadrez'),
+    ('Dança Criativa'),
+    ('Ginástica'),
+    ('Adaptação ao Meio Aquático'),
+    ('Patinagem'),
+    ('Ténis'),
+    ('Karaté');
+
+CREATE TABLE locations (
+    location VARCHAR(50) PRIMARY KEY
+);
+
+INSERT INTO locations (location) VALUES
+    ('Pavilhão'),
+    ('Ginásio Pequeno'),
+    ('Campo da Rampa'),
+    ('Bosque'),
+    ('Sala ADCCA'),
+    ('Sala Xadrez'),
+    ('Piscina das Termas');
+
+CREATE TABLE programs (
+    program VARCHAR(50) PRIMARY KEY
+);
+
+INSERT INTO programs (program) VALUES
+    ('Regular'),
+    ('Hoopi');
 
 -- Teams: subdivision of an activity to group athletes
 CREATE TABLE teams (

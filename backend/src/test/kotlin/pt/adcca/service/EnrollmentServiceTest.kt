@@ -73,7 +73,7 @@ class EnrollmentServiceTest {
 
     private fun createValidRequest(
         selections: List<ActivitySelectionRequest> = listOf(
-            ActivitySelectionRequest(sport = "FUTSAL", level = "PETIZES"),
+            ActivitySelectionRequest(sport = "Futsal", level = "PETIZES"),
         ),
     ) = CreateEnrollmentRequest(
         athlete = validAthleteRequest,
@@ -166,7 +166,7 @@ class EnrollmentServiceTest {
         mockActiveSeason()
         mockParent()
         val request = createValidRequest(
-            selections = listOf(ActivitySelectionRequest(sport = "FUTSAL", level = "PETIZES")),
+            selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
         )
 
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -215,8 +215,8 @@ class EnrollmentServiceTest {
         mockParent()
         val request = createValidRequest(
             selections = listOf(
-                ActivitySelectionRequest(sport = "FUTSAL", level = "PETIZES"),
-                ActivitySelectionRequest(sport = "XADREZ", level = "INICIACAO"),
+                ActivitySelectionRequest(sport = "Futsal", level = "PETIZES"),
+                ActivitySelectionRequest(sport = "Xadrez", level = "INICIACAO"),
             ),
         )
 

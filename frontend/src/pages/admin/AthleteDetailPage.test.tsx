@@ -48,15 +48,15 @@ const baseAthlete = {
 				{
 					enrollmentId: "enr-1",
 					activityId: null,
-					sport: "XADREZ",
-					level: "COMPETICAO",
+					sport: "Xadrez",
+					level: "Competição",
 					status: "ACTIVE",
 				},
 				{
 					enrollmentId: "enr-2",
 					activityId: null,
-					sport: "VOLEIBOL",
-					level: "INICIADAS",
+					sport: "Voleibol",
+					level: "Iniciadas",
 					status: "CANCELLED",
 				},
 			],
@@ -274,8 +274,8 @@ describe("AthleteDetailPage", () => {
 			id: "team-1",
 			name: "Benjamins A",
 			activityId: "act-1",
-			sport: "FUTSAL",
-			level: "BENJAMINS",
+			sport: "Futsal",
+			level: "Benjamins",
 			coach: null,
 			athletes: [],
 			schedule: [],
@@ -291,8 +291,8 @@ describe("AthleteDetailPage", () => {
 						{
 							enrollmentId: "enr-1",
 							activityId: null,
-							sport: "FUTSAL",
-							level: "BENJAMINS",
+							sport: "Futsal",
+							level: "Benjamins",
 							status: "ACTIVE",
 						},
 					],
@@ -325,7 +325,7 @@ describe("AthleteDetailPage", () => {
 			});
 
 			expect(screen.getByText("Benjamins A")).toBeInTheDocument();
-			expect(mockFetchTeams).toHaveBeenCalledWith("FUTSAL");
+			expect(mockFetchTeams).toHaveBeenCalledWith("Futsal");
 		});
 
 		it("should only show teams matching the enrolled level group", async () => {
@@ -333,7 +333,7 @@ describe("AthleteDetailPage", () => {
 				...futsalTeam,
 				id: "team-2",
 				name: "Traquinas A",
-				level: "TRAQUINAS",
+				level: "Traquinas",
 			};
 			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
 			mockFetchTeams.mockResolvedValue([futsalTeam, wrongLevelTeam]);
@@ -357,8 +357,8 @@ describe("AthleteDetailPage", () => {
 							{
 								enrollmentId: "enr-1",
 								activityId: null,
-								sport: "FUTSAL",
-								level: "BENJAMINS",
+								sport: "Futsal",
+								level: "Benjamins",
 								status: "CANCELLED",
 							},
 						],

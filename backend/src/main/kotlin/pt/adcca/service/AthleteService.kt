@@ -45,7 +45,7 @@ class AthleteService(
             val activeEnrollments = allEnrollments.filter { it.status.name == "ACTIVE" }
             val activeSports = activeEnrollments.map { it.sport }.distinct()
             val futsalLevel = activeEnrollments
-                .firstOrNull { it.sport == "FUTSAL" }
+                .firstOrNull { it.sport == "Futsal" }
                 ?.level
 
             val siblingCount = siblingCounts[athleteId] ?: 0

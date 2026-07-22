@@ -3,6 +3,7 @@ import type { AdminActivity, Coach } from "@/api/admin.ts";
 import type { ScheduleSlotRequest } from "@/api/teams.ts";
 
 interface CreateTeamDialogProps {
+	sports: string[];
 	coaches: Coach[];
 	activities: AdminActivity[];
 	onConfirm: (
@@ -22,18 +23,6 @@ interface CreateTeamDialogProps {
 	editMode?: boolean;
 }
 
-const SPORTS = [
-	{ key: "FUTSAL", label: "Futsal" },
-	{ key: "VOLEIBOL", label: "Voleibol" },
-	{ key: "XADREZ", label: "Xadrez" },
-	{ key: "DANCA_CRIATIVA", label: "Dança Criativa" },
-	{ key: "GINASTICA", label: "Ginástica" },
-	{ key: "ADAPT_MEIO_AQUATICO", label: "Adapt. Meio Aquático" },
-	{ key: "PATINAGEM", label: "Patinagem" },
-	{ key: "TENIS", label: "Ténis" },
-	{ key: "KARATE", label: "Karaté" },
-];
-
 const WEEKDAY_LABELS: Record<string, string> = {
 	MONDAY: "Seg",
 	TUESDAY: "Ter",
@@ -49,6 +38,7 @@ function slotKey(slot: { weekday: string; startTime: string; endTime: string }):
 }
 
 export function CreateTeamDialog({
+	sports,
 	coaches,
 	activities,
 	onConfirm,
@@ -63,7 +53,7 @@ export function CreateTeamDialog({
 	const [name, setName] = useState(initialName);
 	const [coachId, setCoachId] = useState(initialCoachId ?? "");
 	const [selectedSport, setSelectedSport] = useState(
-		() => activities.find((a) => a.id === initialActivityId)?.sport ?? "FUTSAL",
+		() => activities.find((a) => a.id === initialActivityId)?.sport ?? sports[0] ?? "",
 	);
 	const [activityId, setActivityId] = useState(initialActivityId);
 
@@ -147,9 +137,9 @@ export function CreateTeamDialog({
 									className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
 									aria-label="Modalidade"
 								>
-									{SPORTS.map((s) => (
-										<option key={s.key} value={s.key}>
-											{s.label}
+									{sports.map((s) => (
+										<option key={s} value={s}>
+											{s}
 										</option>
 									))}
 								</select>

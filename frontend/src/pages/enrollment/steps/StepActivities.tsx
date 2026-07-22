@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
-import { locationLabel, sportLabel, weekdayLabel } from "@/data/constants.ts";
+import { weekdayLabel } from "@/data/constants.ts";
 import { NavButtons } from "../components/NavButtons";
 import { enrollmentTexts as t } from "../enrollment.texts";
 
@@ -78,9 +78,9 @@ export function StepActivities({
 							<div className="flex items-center justify-between">
 								<div>
 									<div className="font-heading text-base font-semibold text-gray-800">
-										{activity.program === "HOOPI"
-											? `Projeto Hoopi - ${sportLabel(activity.sport)}`
-											: sportLabel(activity.sport)}
+										{activity.program === "Hoopi"
+											? `Projeto Hoopi - ${activity.sport}`
+											: activity.sport}
 									</div>
 									<div className="mt-0.5 text-xs font-medium text-secondary">
 										{activity.levelDisplayName}
@@ -98,7 +98,7 @@ export function StepActivities({
 										))}
 									</div>
 									<div className="mt-1 text-xs text-text-light">
-										{locationLabel(activity.location)} · {activity.price} EUR/mês
+										{activity.location} · {activity.price} EUR/mês
 									</div>
 								</div>
 								<div

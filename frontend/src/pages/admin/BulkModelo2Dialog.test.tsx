@@ -47,7 +47,7 @@ function makeListItem(overrides: {
 		parentEmail: "parent@email.com",
 		enrollmentCount: 1,
 		siblingCount: 0,
-		activeSports: ["FUTSAL"],
+		activeSports: ["Futsal"],
 		futsalLevel: null,
 		totalMonthlyFee: null,
 		...overrides,
@@ -90,9 +90,9 @@ function makeDetail(id: string, name: string) {
 	};
 }
 
-const PETIZ = makeListItem({ id: "a1", name: "Atleta Petiz", futsalLevel: "PETIZES" });
-const BENJAMIM = makeListItem({ id: "a2", name: "Atleta Benjamim", futsalLevel: "BENJAMINS" });
-const INICIADO = makeListItem({ id: "a3", name: "Atleta Iniciado", futsalLevel: "INICIADOS" });
+const PETIZ = makeListItem({ id: "a1", name: "Atleta Petiz", futsalLevel: "Petizes" });
+const BENJAMIM = makeListItem({ id: "a2", name: "Atleta Benjamim", futsalLevel: "Benjamins" });
+const INICIADO = makeListItem({ id: "a3", name: "Atleta Iniciado", futsalLevel: "Iniciados" });
 const NO_LEVEL = makeListItem({ id: "a4", name: "Atleta Sem Nível", futsalLevel: null });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -444,14 +444,14 @@ describe("BulkModelo2Dialog", () => {
 			id: "v1",
 			name: "Volei Atleta",
 			futsalLevel: null,
-			activeSports: ["VOLEIBOL"],
+			activeSports: ["Voleibol"],
 		});
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, voleibol]);
 		render(<AdminAthletes />);
 		await waitFor(() => expect(screen.getByText("Modelo 2 Futsal (2)")).toBeInTheDocument());
 		// Filter by Voleibol — no Futsal athletes in filtered view
 		const sportSelect = screen.getByRole("combobox", { name: "Modalidade" });
-		await user.selectOptions(sportSelect, "VOLEIBOL");
+		await user.selectOptions(sportSelect, "Voleibol");
 		await waitFor(() => expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument());
 	});
 });

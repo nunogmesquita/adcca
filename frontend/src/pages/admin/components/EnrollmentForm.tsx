@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	type CreateAdminEnrollmentRequest,
 	createAdminEnrollment,
 	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
+	fetchSports,
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
 import { CheckboxField, Field, Section, SelectField } from "@/components/form";
-import { GENDERS, RELATIONS, SCHOOL_YEARS, SPORTS } from "@/data/constants.ts";
+import { GENDERS, RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
 	validationMessages as msg,
@@ -89,6 +90,13 @@ export function EnrollmentForm({
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [sports, setSports] = useState<string[]>([]);
+
+	useEffect(() => {
+		fetchSports()
+			.then(setSports)
+			.catch(() => {});
+	}, []);
 
 	async function handleDelete() {
 		if (!enrollment) return;
@@ -501,7 +509,7 @@ export function EnrollmentForm({
 									key={sel.id}
 									className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
 								>
-									{SPORTS.find((s) => s.key === sel.sport)?.label ?? sel.sport} — {sel.level}
+									{sel.sport} — {sel.level}
 								</span>
 							))}
 						</div>
@@ -527,9 +535,9 @@ export function EnrollmentForm({
 											required
 										>
 											<option value="">Selecionar...</option>
-											{SPORTS.map((s) => (
-												<option key={s.key} value={s.key}>
-													{s.label}
+											{sports.map((s) => (
+												<option key={s} value={s}>
+													{s}
 												</option>
 											))}
 										</select>

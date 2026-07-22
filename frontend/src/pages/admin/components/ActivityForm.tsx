@@ -7,21 +7,12 @@ import {
 	createSport,
 	deleteActivity,
 	fetchCoaches,
+	fetchLocations,
+	fetchPrograms,
 	fetchSports,
-	type Sport,
 	updateActivity,
 } from "@/api/admin.ts";
-import {
-	LOCATIONS,
-	locationLabel,
-	PROGRAMS,
-	programLabel,
-	SCHOOL_YEARS,
-	schoolYearLabel,
-	sportLabel,
-	WEEKDAYS,
-	weekdayLabel,
-} from "@/data/constants.ts";
+import { SCHOOL_YEARS, schoolYearLabel, WEEKDAYS, weekdayLabel } from "@/data/constants.ts";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 
 interface ActivityFormProps {
@@ -51,7 +42,9 @@ export function ActivityForm({
 	const [editing, setEditing] = useState(!isEdit || !!startEditing);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
-	const [sports, setSports] = useState<Sport[]>([]);
+	const [sports, setSports] = useState<string[]>([]);
+	const [locations, setLocations] = useState<string[]>([]);
+	const [programs, setPrograms] = useState<string[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [sport, setSport] = useState(activity?.sport || "");
 	const [level, setlevel] = useState(activity?.level || "");
@@ -65,7 +58,7 @@ export function ActivityForm({
 	const [coachId, setCoachId] = useState("");
 	const [price, setPrice] = useState(String(activity?.price || ""));
 	const [location, setLocation] = useState(activity?.location || "");
-	const [program, setProgram] = useState(activity?.program || "REGULAR");
+	const [program, setProgram] = useState(activity?.program || "Regular");
 	const [birthYears, setBirthYears] = useState(activity?.birthYears.join(", ") || "");
 	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(
 		new Set(activity?.schoolYears || []),
@@ -89,7 +82,13 @@ export function ActivityForm({
 
 	useEffect(() => {
 		fetchSports()
-			.then((data) => setSports(data.map((s) => ({ key: s.key, label: sportLabel(s.key) }))))
+			.then(setSports)
+			.catch(() => {});
+		fetchLocations()
+			.then(setLocations)
+			.catch(() => {});
+		fetchPrograms()
+			.then(setPrograms)
 			.catch(() => {});
 		fetchCoaches().then(setCoaches);
 	}, []);
@@ -139,7 +138,7 @@ export function ActivityForm({
 			);
 			setPrice(String(activity.price || ""));
 			setLocation(activity.location || "");
-			setProgram(activity.program || "REGULAR");
+			setProgram(activity.program || "Regular");
 			setBirthYears(activity.birthYears.join(", ") || "");
 			setSelectedSchoolYears(new Set(activity.schoolYears));
 			setStartDate(activity.startDate || "");
@@ -171,13 +170,9 @@ export function ActivityForm({
 
 	async function handleCreateSport() {
 		if (!newSportLabel) return;
-		const key = newSportLabel
-			.toUpperCase()
-			.replace(/\s+/g, "_")
-			.replace(/[^A-Z0-9_]/g, "");
-		const created = await createSport(key, newSportLabel);
-		setSports([...sports, created]);
-		setSport(created.key);
+		const name = await createSport(newSportLabel);
+		setSports([...sports, name]);
+		setSport(name);
 		setlevel("");
 		setShowCreateSport(false);
 		setNewSportLabel("");
@@ -314,7 +309,7 @@ export function ActivityForm({
 			{isEdit && activity && (
 				<div className="mb-8">
 					<h1 className="text-2xl font-semibold text-gray-800">
-						{sportLabel(activity.sport)} — {activity.level}
+						{activity.sport} — {activity.level}
 					</h1>
 					<p className="text-sm text-text-light mt-1">Época: {season}</p>
 				</div>
@@ -338,11 +333,11 @@ export function ActivityForm({
 				<div className="space-y-8">
 					<ReadSection title="Atividade">
 						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-							<ReadField label="Modalidade" value={sportLabel(activity.sport)} />
+							<ReadField label="Modalidade" value={activity.sport} />
 							<ReadField label="Escalão" value={activity.level} />
 							<ReadField label="Preço" value={`${activity.price} EUR`} />
-							<ReadField label="Local" value={locationLabel(activity.location)} />
-							<ReadField label="Programa" value={programLabel(activity.program)} />
+							<ReadField label="Local" value={activity.location} />
+							<ReadField label="Programa" value={activity.program} />
 							<ReadField label="Treinador" value={activity.coach ?? "A definir"} />
 							<ReadField
 								label="Data de início"
@@ -422,8 +417,8 @@ export function ActivityForm({
 							>
 								<option value="">Selecionar...</option>
 								{sports.map((s) => (
-									<option key={s.key} value={s.key}>
-										{s.label}
+									<option key={s} value={s}>
+										{s}
 									</option>
 								))}
 							</select>
@@ -510,9 +505,9 @@ export function ActivityForm({
 							required
 						>
 							<option value="">Selecionar...</option>
-							{LOCATIONS.map((l) => (
-								<option key={l.key} value={l.key}>
-									{l.label}
+							{locations.map((l) => (
+								<option key={l} value={l}>
+									{l}
 								</option>
 							))}
 						</select>
@@ -528,9 +523,9 @@ export function ActivityForm({
 							className={editableFieldClass}
 							required
 						>
-							{PROGRAMS.map((p) => (
-								<option key={p.key} value={p.key}>
-									{p.label}
+							{programs.map((p) => (
+								<option key={p} value={p}>
+									{p}
 								</option>
 							))}
 						</select>

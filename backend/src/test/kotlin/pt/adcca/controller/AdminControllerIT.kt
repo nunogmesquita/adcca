@@ -18,7 +18,6 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -66,11 +65,11 @@ class AdminControllerIT : IntegrationTestBase() {
     fun `Should return activities list for admin`() {
         // Given
         val activity = activityRepository.save(Activity(
-            sport = "VOLEIBOL",
+            sport = "Voleibol",
             level = "IT Admin Minis",
             season = "2026/2027",
             price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         ))
 
         // When / Then
@@ -78,7 +77,7 @@ class AdminControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.id == '${activity.id}')]") { exists() }
-                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("VOLEIBOL") }
+                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("Voleibol") }
             }
     }
 
@@ -96,18 +95,18 @@ class AdminControllerIT : IntegrationTestBase() {
     fun `Should return single activity by ID`() {
         // Given
         val activity = activityRepository.save(Activity(
-            sport = "XADREZ",
+            sport = "Xadrez",
             level = "IT Admin Xadrez",
             season = "2026/2027",
             price = BigDecimal("25.00"),
-            location = Location.SALA_XADREZ,
+            location = "Sala Xadrez",
         ))
 
         // When / Then
         mockMvc.get("/api/v1/admin/activities/${activity.id}")
             .andExpect {
                 status { isOk() }
-                jsonPath("$.sport") { value("XADREZ") }
+                jsonPath("$.sport") { value("Xadrez") }
                 jsonPath("$.id") { value(activity.id.toString()) }
             }
     }
@@ -142,7 +141,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
+                mapOf("sport" to "Futsal", "level" to "PETIZES"),
             ),
             "hasSibling" to false,
             "isCoachChild" to false,
@@ -160,7 +159,7 @@ class AdminControllerIT : IntegrationTestBase() {
             jsonPath("$.parentName") { value("IT Pai Teste") }
             jsonPath("$.season") { value("2026/2027") }
             jsonPath("$.selections.length()") { value(1) }
-            jsonPath("$.selections[0].sport") { value("FUTSAL") }
+            jsonPath("$.selections[0].sport") { value("Futsal") }
             jsonPath("$.selections[0].level") { value("PETIZES") }
         }
     }
@@ -184,8 +183,8 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to true,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
-                mapOf("sport" to "XADREZ", "level" to "INICIACAO"),
+                mapOf("sport" to "Futsal", "level" to "PETIZES"),
+                mapOf("sport" to "Xadrez", "level" to "INICIACAO"),
             ),
             "hasSibling" to true,
             "isCoachChild" to false,
@@ -312,7 +311,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to true,
             ),
             "selections" to listOf(
-                mapOf("sport" to "VOLEIBOL", "level" to "MINIS"),
+                mapOf("sport" to "Voleibol", "level" to "MINIS"),
             ),
             "hasSibling" to true,
             "isCoachChild" to true,
@@ -328,7 +327,7 @@ class AdminControllerIT : IntegrationTestBase() {
             jsonPath("$.parentName") { value("IT Updated Parent Name") }
             jsonPath("$.hasSibling") { value(true) }
             jsonPath("$.selections.length()") { value(1) }
-            jsonPath("$.selections[0].sport") { value("VOLEIBOL") }
+            jsonPath("$.selections[0].sport") { value("Voleibol") }
         }
     }
 
@@ -350,7 +349,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
+                mapOf("sport" to "Futsal", "level" to "PETIZES"),
             ),
             "hasSibling" to false,
             "isCoachChild" to false,
@@ -538,7 +537,7 @@ class AdminControllerIT : IntegrationTestBase() {
         val enrollment = pt.adcca.model.Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "INFANTIS",
         )
         submission.enrollments.add(enrollment)
@@ -552,7 +551,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 jsonPath("$.enrollmentHistory[0].season") { value("2026/2027") }
                 jsonPath("$.enrollmentHistory[0].hasSibling") { value(true) }
                 jsonPath("$.enrollmentHistory[0].selections.length()") { value(1) }
-                jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("FUTSAL") }
+                jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("Futsal") }
                 jsonPath("$.enrollmentHistory[0].selections[0].level") { value("INFANTIS") }
                 jsonPath("$.enrollmentHistory[0].selections[0].status") { value("ACTIVE") }
                 jsonPath("$.enrollmentHistory[0].selections[0].activityId") { doesNotExist() }
@@ -1036,7 +1035,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to listOf(
-                mapOf("sport" to "FUTSAL", "level" to "PETIZES"),
+                mapOf("sport" to "Futsal", "level" to "PETIZES"),
             ),
             "hasSibling" to false,
             "isCoachChild" to false,

@@ -3,7 +3,6 @@ package pt.adcca.repository
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Activity
-import pt.adcca.model.enums.Program
 import java.util.UUID
 
 interface ActivityRepository : JpaRepository<Activity, UUID> {
@@ -42,7 +41,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         WHERE a.season = :season AND a.program = :program
         """,
     )
-    fun findBySeasonAndProgram(season: String, program: Program): List<Activity>
+    fun findBySeasonAndProgram(season: String, program: String): List<Activity>
 
     @Query(
         """

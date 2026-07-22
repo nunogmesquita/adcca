@@ -7,7 +7,7 @@ import {
 	fetchAdminActivities,
 	fetchSeasons,
 } from "@/api/admin.ts";
-import { locationLabel, programLabel, sportLabel, weekdayLabel } from "@/data/constants.ts";
+import { weekdayLabel } from "@/data/constants.ts";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { AdminDetailPage } from "./components/AdminDetailPage";
 import { DetailField } from "./components/DetailField";
@@ -80,11 +80,11 @@ export function ActivityDetailPage() {
 		>
 			<DetailSection title="Informações da atividade">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<DetailField label="Modalidade" value={sportLabel(activity.sport)} />
+					<DetailField label="Modalidade" value={activity.sport} />
 					<DetailField label="Escalão" value={activity.level} />
 					<DetailField label="Preço" value={`${activity.price} EUR/mês`} />
-					<DetailField label="Local" value={locationLabel(activity.location)} />
-					<DetailField label="Programa" value={programLabel(activity.program)} />
+					<DetailField label="Local" value={activity.location} />
+					<DetailField label="Programa" value={activity.program} />
 					<DetailField label="Treinador" value={activity.coach ?? "A definir"} />
 					{activity.insuranceFee != null && (
 						<DetailField label="Seguro" value={`${activity.insuranceFee} EUR`} />

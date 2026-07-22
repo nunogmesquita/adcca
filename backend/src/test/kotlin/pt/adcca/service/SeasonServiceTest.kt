@@ -11,7 +11,6 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Season
-import pt.adcca.model.enums.Location
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
@@ -116,11 +115,11 @@ class SeasonServiceTest {
         val activityId = UUID.randomUUID()
         val level = "Petizes"
         val activity = Activity(
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = level,
             season = "2026/2027",
             price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         )
         activity.id = activityId
 

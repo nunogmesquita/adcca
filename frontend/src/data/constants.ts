@@ -32,33 +32,6 @@ export const GENDERS = [
 	{ key: "F", label: "Feminino" },
 ] as const;
 
-export const SPORTS = [
-	{ key: "FUTSAL", label: "Futsal" },
-	{ key: "VOLEIBOL", label: "Voleibol" },
-	{ key: "XADREZ", label: "Xadrez" },
-	{ key: "DANCA_CRIATIVA", label: "Dança Criativa" },
-	{ key: "GINASTICA", label: "Ginástica" },
-	{ key: "ADAPT_MEIO_AQUATICO", label: "Adaptação ao Meio Aquático" },
-	{ key: "PATINAGEM", label: "Patinagem" },
-	{ key: "TENIS", label: "Ténis" },
-	{ key: "KARATE", label: "Karaté" },
-] as const;
-
-export const LOCATIONS = [
-	{ key: "PAVILHAO", label: "Pavilhão" },
-	{ key: "GINASIO_PEQUENO", label: "Ginásio Pequeno" },
-	{ key: "CAMPO_DA_RAMPA", label: "Campo da Rampa" },
-	{ key: "BOSQUE", label: "Bosque" },
-	{ key: "SALA_ADCCA", label: "Sala ADCCA" },
-	{ key: "SALA_XADREZ", label: "Sala Xadrez" },
-	{ key: "PISCINA_DAS_TERMAS", label: "Piscina das Termas" },
-] as const;
-
-export const PROGRAMS = [
-	{ key: "REGULAR", label: "Regular" },
-	{ key: "HOOPI", label: "Hoopi" },
-] as const;
-
 export const WEEKDAYS = [
 	{ key: "MONDAY", label: "Segunda-feira" },
 	{ key: "TUESDAY", label: "Terça-feira" },
@@ -69,9 +42,6 @@ export const WEEKDAYS = [
 
 // --- Label lookup helpers ---
 
-export const sportLabel = (key: string) => SPORTS.find((s) => s.key === key)?.label ?? key;
-export const locationLabel = (key: string) => LOCATIONS.find((l) => l.key === key)?.label ?? key;
-export const programLabel = (key: string) => PROGRAMS.find((p) => p.key === key)?.label ?? key;
 export const weekdayLabel = (key: string) => WEEKDAYS.find((w) => w.key === key)?.label ?? key;
 export const schoolYearLabel = (key: string) =>
 	SCHOOL_YEARS.find((s) => s.key === key)?.label ?? key;

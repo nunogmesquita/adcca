@@ -20,7 +20,6 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -83,11 +82,11 @@ class TeamControllerIT : IntegrationTestBase() {
 
         activity = activityRepository.save(
             Activity(
-                sport = "FUTSAL",
+                sport = "Futsal",
                 level = "PETIZES",
                 season = "2026/2027",
                 price = BigDecimal("27.00"),
-                location = Location.PAVILHAO,
+                location = "Pavilhão",
             ),
         )
 
@@ -130,7 +129,7 @@ class TeamControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.name") { value("Equipa A") }
-            jsonPath("$.sport") { value("FUTSAL") }
+            jsonPath("$.sport") { value("Futsal") }
             jsonPath("$.coach.name") { value(coach.name) }
             jsonPath("$.athletes") { isArray() }
         }

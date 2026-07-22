@@ -6,7 +6,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "@/api/admin.ts";
-import { locationLabel, programLabel, sportLabel, weekdayLabel } from "@/data/constants.ts";
+import { weekdayLabel } from "@/data/constants.ts";
 import { ActivityForm } from "./components/ActivityForm";
 import { AdminListPage } from "./components/AdminListPage";
 import { type ColumnDef, DataTable } from "./components/DataTable";
@@ -151,15 +151,15 @@ export function AdminActivities() {
 	const exportData = useMemo(
 		() =>
 			filtered.map((a) => ({
-				sport: sportLabel(a.sport),
+				sport: a.sport,
 				level: a.level,
 				schedule: a.schedule
 					.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 					.join(", "),
 				coach: a.coach ?? "A definir",
 				price: `${a.price} EUR`,
-				program: programLabel(a.program),
-				location: locationLabel(a.location),
+				program: a.program,
+				location: a.location,
 				enrolledAthleteCount: String(a.enrolledAthleteCount),
 			})),
 		[filtered],
@@ -220,7 +220,7 @@ export function AdminActivities() {
 							label="Modalidade"
 							value={filterSport}
 							onChange={setFilterSport}
-							options={availableSports.map((s) => ({ value: s, label: sportLabel(s) }))}
+							options={availableSports.map((s) => ({ value: s, label: s }))}
 							placeholder="Todas"
 						/>
 						<FilterSelect
@@ -237,14 +237,14 @@ export function AdminActivities() {
 							label="Programa"
 							value={filterProgram}
 							onChange={setFilterProgram}
-							options={availablePrograms.map((p) => ({ value: p, label: programLabel(p) }))}
+							options={availablePrograms.map((p) => ({ value: p, label: p }))}
 							placeholder="Todos"
 						/>
 						<FilterSelect
 							label="Local"
 							value={filterLocation}
 							onChange={setFilterLocation}
-							options={availableLocations.map((l) => ({ value: l, label: locationLabel(l) }))}
+							options={availableLocations.map((l) => ({ value: l, label: l }))}
 							placeholder="Todos"
 						/>
 					</FilterBar>
@@ -301,7 +301,7 @@ function getSortValue(a: AdminActivity, field: SortField): string {
 function renderCell(a: AdminActivity, field: SortField) {
 	switch (field) {
 		case "sport":
-			return <span className="font-medium text-gray-800">{sportLabel(a.sport)}</span>;
+			return <span className="font-medium text-gray-800">{a.sport}</span>;
 		case "level":
 			return a.level;
 		case "coach":
@@ -311,13 +311,13 @@ function renderCell(a: AdminActivity, field: SortField) {
 		case "program":
 			return (
 				<span
-					className={`rounded px-1.5 py-0.5 text-xs font-medium ${a.program === "HOOPI" ? "bg-secondary/10 text-secondary" : "bg-primary/10 text-primary"}`}
+					className={`rounded px-1.5 py-0.5 text-xs font-medium ${a.program === "Hoopi" ? "bg-secondary/10 text-secondary" : "bg-primary/10 text-primary"}`}
 				>
-					{programLabel(a.program)}
+					{a.program}
 				</span>
 			);
 		case "location":
-			return <span className="text-text-light">{locationLabel(a.location)}</span>;
+			return <span className="text-text-light">{a.location}</span>;
 		case "schedule":
 			return (
 				<div className="space-y-0.5">

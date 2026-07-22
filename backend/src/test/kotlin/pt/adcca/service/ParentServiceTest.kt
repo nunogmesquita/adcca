@@ -172,7 +172,7 @@ class ParentServiceTest {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "PETIZES",
         )
         enrollment.id = UUID.randomUUID()
@@ -202,7 +202,7 @@ class ParentServiceTest {
 
         // Then
         assertEquals(1, result.athletes.size)
-        assertEquals(listOf("FUTSAL"), result.athletes[0].activeSports)
+        assertEquals(listOf("Futsal"), result.athletes[0].activeSports)
     }
 
     @Test

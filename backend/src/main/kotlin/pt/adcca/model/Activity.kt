@@ -2,8 +2,6 @@ package pt.adcca.model
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
-import jakarta.persistence.EnumType
-import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
@@ -11,8 +9,6 @@ import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
-import pt.adcca.model.enums.Location
-import pt.adcca.model.enums.Program
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -41,18 +37,11 @@ class Activity(
     @Column(nullable = false, precision = 10, scale = 2)
     var price: BigDecimal,
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    var location: Location,
+    @Column(nullable = false, length = 50)
+    var location: String,
 
-    /**
-     * Program this activity belongs to:
-     * - REGULAR: standard weekly activities
-     * - HOOPI: Wednesday afternoon development program
-     */
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    var program: Program = Program.REGULAR,
+    @Column(nullable = false, length = 20)
+    var program: String = "Regular",
 
     /** Birth years eligible for this activity */
     @JdbcTypeCode(SqlTypes.ARRAY)

@@ -9,6 +9,9 @@ const mockFetchAdminActivities = vi.fn();
 vi.mock("../../api/admin", () => ({
 	fetchSeasons: (...args: unknown[]) => mockFetchSeasons(...args),
 	fetchAdminActivities: (...args: unknown[]) => mockFetchAdminActivities(...args),
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
+	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
+	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
 const ACTIVE_SEASON = { id: "s1", name: "2026/2027", active: true };
@@ -33,14 +36,14 @@ function makeActivity(
 ) {
 	return {
 		id: "act-1",
-		sport: "FUTSAL",
+		sport: "Futsal",
 		level: "Petizes",
 		season: "2026/2027",
 		schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
 		coach: "Prof. João",
 		price: 27,
-		location: "PAVILHAO",
-		program: "REGULAR",
+		location: "Pavilhão",
+		program: "Regular",
 		birthYears: [2018, 2019],
 		schoolYears: ["ANO_3"],
 		startDate: null,
@@ -116,13 +119,13 @@ describe("AdminSchedules", () => {
 	it("should default location filter to Pavilhão", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", location: "PAVILHAO" }),
+			makeActivity({ id: "act-1", location: "Pavilhão" }),
 			makeActivity({
 				id: "act-2",
-				sport: "XADREZ",
+				sport: "Xadrez",
 
 				level: "Avançado",
-				location: "SALA_XADREZ",
+				location: "Sala Xadrez",
 				schedule: [{ weekday: "TUESDAY", startTime: "15:00", endTime: "16:00" }],
 			}),
 		]);
@@ -140,10 +143,10 @@ describe("AdminSchedules", () => {
 		const user = userEvent.setup();
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", sport: "FUTSAL" }),
+			makeActivity({ id: "act-1", sport: "Futsal" }),
 			makeActivity({
 				id: "act-2",
-				sport: "VOLEIBOL",
+				sport: "Voleibol",
 
 				level: "Sub-14",
 				schedule: [{ weekday: "TUESDAY", startTime: "18:00", endTime: "19:30" }],
@@ -172,13 +175,13 @@ describe("AdminSchedules", () => {
 		const user = userEvent.setup();
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", location: "PAVILHAO" }),
+			makeActivity({ id: "act-1", location: "Pavilhão" }),
 			makeActivity({
 				id: "act-2",
-				sport: "XADREZ",
+				sport: "Xadrez",
 
 				level: "Avançado",
-				location: "SALA_XADREZ",
+				location: "Sala Xadrez",
 				schedule: [
 					{
 						weekday: "WEDNESDAY",
@@ -212,7 +215,7 @@ describe("AdminSchedules", () => {
 		const user = userEvent.setup();
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", location: "PAVILHAO" }),
+			makeActivity({ id: "act-1", location: "Pavilhão" }),
 		]);
 
 		render(<AdminSchedules />);
@@ -247,13 +250,13 @@ describe("AdminSchedules", () => {
 		const user = userEvent.setup();
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", location: "PAVILHAO" }),
+			makeActivity({ id: "act-1", location: "Pavilhão" }),
 			makeActivity({
 				id: "act-2",
-				sport: "XADREZ",
+				sport: "Xadrez",
 
 				level: "Avançado",
-				location: "SALA_XADREZ",
+				location: "Sala Xadrez",
 				schedule: [
 					{
 						weekday: "WEDNESDAY",
@@ -285,10 +288,10 @@ describe("AdminSchedules", () => {
 	it("should render legend with location colors", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", location: "PAVILHAO" }),
+			makeActivity({ id: "act-1", location: "Pavilhão" }),
 			makeActivity({
 				id: "act-2",
-				location: "SALA_XADREZ",
+				location: "Sala Xadrez",
 				schedule: [{ weekday: "TUESDAY", startTime: "10:00", endTime: "11:00" }],
 			}),
 		]);
@@ -378,17 +381,17 @@ describe("AdminSchedules", () => {
 	it("should handle overlapping activities on the same day and time", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", sport: "FUTSAL", level: "Sub-8" }),
+			makeActivity({ id: "act-1", sport: "Futsal", level: "Sub-8" }),
 			makeActivity({
 				id: "act-2",
-				sport: "FUTSAL",
+				sport: "Futsal",
 
 				level: "Sub-10",
 				schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
 			}),
 			makeActivity({
 				id: "act-3",
-				sport: "FUTSAL",
+				sport: "Futsal",
 
 				level: "Sub-12",
 				schedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:30" }],
@@ -478,7 +481,7 @@ describe("AdminSchedules", () => {
 		mockFetchAdminActivities.mockResolvedValue([
 			makeActivity({
 				id: "act-1",
-				location: "SALA_XADREZ",
+				location: "Sala Xadrez",
 				schedule: [{ weekday: "MONDAY", startTime: "10:00", endTime: "11:00" }],
 			}),
 		]);
@@ -494,10 +497,10 @@ describe("AdminSchedules", () => {
 	it("should display multi-select filter with correct count", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", sport: "FUTSAL" }),
+			makeActivity({ id: "act-1", sport: "Futsal" }),
 			makeActivity({
 				id: "act-2",
-				sport: "VOLEIBOL",
+				sport: "Voleibol",
 
 				level: "Sub-14",
 				schedule: [{ weekday: "TUESDAY", startTime: "18:00", endTime: "19:30" }],
@@ -517,10 +520,10 @@ describe("AdminSchedules", () => {
 	it("should show grayish legend for unselected locations", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
-			makeActivity({ id: "act-1", location: "PAVILHAO" }),
+			makeActivity({ id: "act-1", location: "Pavilhão" }),
 			makeActivity({
 				id: "act-2",
-				location: "SALA_XADREZ",
+				location: "Sala Xadrez",
 				schedule: [{ weekday: "TUESDAY", startTime: "10:00", endTime: "11:00" }],
 			}),
 		]);

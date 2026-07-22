@@ -34,15 +34,15 @@ vi.mock("../../api/admin", () => ({
 			selections: [
 				{
 					enrollmentId: "enr-1",
-					sport: "FUTSAL",
+					sport: "Futsal",
 
-					level: "PETIZES",
+					level: "Petizes",
 				},
 				{
 					enrollmentId: "enr-2",
-					sport: "XADREZ",
+					sport: "Xadrez",
 
-					level: "INICIADOS",
+					level: "Iniciados",
 				},
 			],
 			hasSibling: true,
@@ -75,9 +75,9 @@ vi.mock("../../api/admin", () => ({
 			selections: [
 				{
 					enrollmentId: "enr-3",
-					sport: "VOLEIBOL",
+					sport: "Voleibol",
 
-					level: "MINIS",
+					level: "Minis",
 				},
 			],
 			hasSibling: false,
@@ -85,6 +85,9 @@ vi.mock("../../api/admin", () => ({
 			createdAt: "2026-07-02T14:30:00",
 		},
 	]),
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
+	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
+	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
 describe("AdminEnrollments", () => {

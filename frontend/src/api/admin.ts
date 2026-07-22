@@ -225,24 +225,68 @@ export async function fetchActivityAthletes(
 
 // --- Sports ---
 
-export interface Sport {
-	key: string;
-	label: string;
-}
-
-export async function fetchSports(): Promise<Sport[]> {
+export async function fetchSports(): Promise<string[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/sports`);
 	const data: { sport: string }[] = await response.json();
-	return data.map((d) => ({ key: d.sport, label: d.sport }));
+	return data.map((d) => d.sport);
 }
 
-export async function createSport(key: string, label: string): Promise<Sport> {
+export async function createSport(name: string): Promise<string> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/sports`, {
 		method: "POST",
-		headers: { "Content-Type": "text/plain" },
-		body: key,
+		body: JSON.stringify({ name }),
 	});
-	return { key, label };
+	return name;
+}
+
+export async function deleteSport(name: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(name)}`, {
+		method: "DELETE",
+	});
+}
+
+// --- Locations ---
+
+export async function fetchLocations(): Promise<string[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/locations`);
+	const data: { location: string }[] = await response.json();
+	return data.map((d) => d.location);
+}
+
+export async function createLocation(name: string): Promise<string> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/locations`, {
+		method: "POST",
+		body: JSON.stringify({ name }),
+	});
+	return name;
+}
+
+export async function deleteLocation(name: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/locations/${encodeURIComponent(name)}`, {
+		method: "DELETE",
+	});
+}
+
+// --- Programs ---
+
+export async function fetchPrograms(): Promise<string[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/programs`);
+	const data: { program: string }[] = await response.json();
+	return data.map((d) => d.program);
+}
+
+export async function createProgram(name: string): Promise<string> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/programs`, {
+		method: "POST",
+		body: JSON.stringify({ name }),
+	});
+	return name;
+}
+
+export async function deleteProgram(name: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/programs/${encodeURIComponent(name)}`, {
+		method: "DELETE",
+	});
 }
 
 // --- Coaches ---

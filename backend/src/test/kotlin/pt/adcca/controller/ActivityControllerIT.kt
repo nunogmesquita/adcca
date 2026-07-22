@@ -8,7 +8,6 @@ import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Season
-import pt.adcca.model.enums.Location
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
@@ -34,11 +33,11 @@ class ActivityControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return activities for default season`() {
         val activity = activityRepository.save(Activity(
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "IT Petizes",
             season = "2026/2027",
             price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         ))
 
         // When / Then
@@ -46,7 +45,7 @@ class ActivityControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.id == '${activity.id}')]") { exists() }
-                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("FUTSAL") }
+                jsonPath("$[?(@.id == '${activity.id}')].sport") { value("Futsal") }
                 jsonPath("$[?(@.id == '${activity.id}')].price") { value(27.0) }
             }
     }
@@ -66,11 +65,11 @@ class ActivityControllerIT : IntegrationTestBase() {
     fun `Should return activity details with schedule`() {
         // Given
         val activity = activityRepository.save(Activity(
-            sport = "XADREZ",
+            sport = "Xadrez",
             level = "IT Competição",
             season = "2026/2027",
             price = BigDecimal("25.00"),
-            location = Location.SALA_ADCCA,
+            location = "Sala ADCCA",
             schedule = listOf(
                 pt.adcca.model.ScheduleSlot(
                     weekday = pt.adcca.model.enums.Weekday.TUESDAY,

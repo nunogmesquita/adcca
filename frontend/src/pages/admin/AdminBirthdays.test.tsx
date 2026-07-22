@@ -46,7 +46,7 @@ function makeEnrollment(overrides: {
 			{
 				enrollmentId: `enr-${overrides.id}`,
 				sport: overrides.sport,
-				level: "PETIZES",
+				level: "Petizes",
 			},
 		],
 		hasSibling: false,
@@ -61,21 +61,21 @@ const defaultEnrollments = [
 		athleteId: "ath-1",
 		name: "João Hoje",
 		birthDate: birthdayInDays(0),
-		sport: "FUTSAL",
+		sport: "Futsal",
 	}),
 	makeEnrollment({
 		id: "sub-2",
 		athleteId: "ath-2",
 		name: "Maria Amanhã",
 		birthDate: birthdayInDays(1),
-		sport: "VOLEIBOL",
+		sport: "Voleibol",
 	}),
 	makeEnrollment({
 		id: "sub-3",
 		athleteId: "ath-3",
 		name: "Pedro Semana",
 		birthDate: birthdayInDays(5),
-		sport: "XADREZ",
+		sport: "Xadrez",
 	}),
 	makeEnrollment({
 		id: "sub-4",
@@ -94,6 +94,9 @@ const { mockFetchEnrollments } = vi.hoisted(() => {
 vi.mock("../../api/admin", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
 	fetchAdminEnrollments: mockFetchEnrollments,
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
+	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
+	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
 describe("AdminBirthdays", () => {
@@ -278,14 +281,14 @@ describe("AdminBirthdays", () => {
 				athleteId: "ath-dup",
 				name: "Duplicado",
 				birthDate: birthdayInDays(3),
-				sport: "FUTSAL",
+				sport: "Futsal",
 			}),
 			makeEnrollment({
 				id: "sub-b",
 				athleteId: "ath-dup",
 				name: "Duplicado",
 				birthDate: birthdayInDays(3),
-				sport: "VOLEIBOL",
+				sport: "Voleibol",
 			}),
 		]);
 

@@ -33,7 +33,7 @@ vi.mock("../../api/admin", () => ({
 			parentName: "Ana Ferreira",
 			parentEmail: "ana@email.com",
 			enrollmentCount: 2,
-			activeSports: ["FUTSAL", "XADREZ"],
+			activeSports: ["Futsal", "Xadrez"],
 			siblingCount: 1,
 			futsalLevel: null,
 			totalMonthlyFee: null,
@@ -49,7 +49,7 @@ vi.mock("../../api/admin", () => ({
 			parentName: "Marta Costa",
 			parentEmail: "marta@email.com",
 			enrollmentCount: 1,
-			activeSports: ["VOLEIBOL"],
+			activeSports: ["Voleibol"],
 			siblingCount: 0,
 			futsalLevel: null,
 			totalMonthlyFee: null,
@@ -99,9 +99,9 @@ describe("AdminAthletes", () => {
 		});
 
 		// Sports appear in filter dropdown AND as table badges
-		expect(screen.getAllByText("FUTSAL").length).toBeGreaterThanOrEqual(2);
-		expect(screen.getAllByText("XADREZ").length).toBeGreaterThanOrEqual(2);
-		expect(screen.getAllByText("VOLEIBOL").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("Futsal").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("Xadrez").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("Voleibol").length).toBeGreaterThanOrEqual(2);
 	});
 
 	it("should filter athletes by search text", async () => {

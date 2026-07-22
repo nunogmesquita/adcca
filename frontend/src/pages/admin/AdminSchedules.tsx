@@ -5,7 +5,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "@/api/admin.ts";
-import { locationLabel, programLabel, schoolYearLabel, sportLabel } from "@/data/constants.ts";
+import { schoolYearLabel } from "@/data/constants.ts";
 
 const WEEKDAYS = [
 	{ key: "MONDAY", label: "Segunda" },
@@ -16,23 +16,17 @@ const WEEKDAYS = [
 ] as const;
 
 const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-	PAVILHAO: { bg: "bg-blue-100", border: "border-blue-500", text: "text-blue-900" },
-	GINASIO_PEQUENO: { bg: "bg-emerald-100", border: "border-emerald-500", text: "text-emerald-900" },
-	CAMPO_DA_RAMPA: { bg: "bg-amber-100", border: "border-amber-500", text: "text-amber-900" },
-	BOSQUE: { bg: "bg-green-100", border: "border-green-600", text: "text-green-900" },
-	SALA_ADCCA: { bg: "bg-purple-100", border: "border-purple-500", text: "text-purple-900" },
-	SALA_XADREZ: { bg: "bg-rose-100", border: "border-rose-500", text: "text-rose-900" },
-	PISCINA_DAS_TERMAS: { bg: "bg-cyan-100", border: "border-cyan-500", text: "text-cyan-900" },
-};
-
-const LOCATION_LABELS: Record<string, string> = {
-	PAVILHAO: "Pavilhão",
-	GINASIO_PEQUENO: "Ginásio Pequeno",
-	CAMPO_DA_RAMPA: "Campo da Rampa",
-	BOSQUE: "Bosque",
-	SALA_ADCCA: "Sala ADCCA",
-	SALA_XADREZ: "Sala Xadrez",
-	PISCINA_DAS_TERMAS: "Piscina das Termas",
+	Pavilhão: { bg: "bg-blue-100", border: "border-blue-500", text: "text-blue-900" },
+	"Ginásio Pequeno": {
+		bg: "bg-emerald-100",
+		border: "border-emerald-500",
+		text: "text-emerald-900",
+	},
+	"Campo da Rampa": { bg: "bg-amber-100", border: "border-amber-500", text: "text-amber-900" },
+	Bosque: { bg: "bg-green-100", border: "border-green-600", text: "text-green-900" },
+	"Sala ADCCA": { bg: "bg-purple-100", border: "border-purple-500", text: "text-purple-900" },
+	"Sala Xadrez": { bg: "bg-rose-100", border: "border-rose-500", text: "text-rose-900" },
+	"Piscina das Termas": { bg: "bg-cyan-100", border: "border-cyan-500", text: "text-cyan-900" },
 };
 
 interface ScheduleBlock {
@@ -136,7 +130,7 @@ export function AdminSchedules() {
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [filterSports, setFilterSports] = useState<Set<string>>(new Set());
-	const [filterLocations, setFilterLocations] = useState<Set<string>>(new Set(["PAVILHAO"]));
+	const [filterLocations, setFilterLocations] = useState<Set<string>>(new Set(["Pavilhão"]));
 
 	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
 
@@ -195,18 +189,13 @@ export function AdminSchedules() {
 	}, [scheduleBlocks]);
 
 	const allSports = useMemo(
-		() =>
-			[...new Set(activities.map((a) => a.sport))]
-				.sort()
-				.map((key) => ({ key, label: sportLabel(key) })),
+		() => [...new Set(activities.map((a) => a.sport))].sort().map((key) => ({ key, label: key })),
 		[activities],
 	);
 
 	const allLocations = useMemo(
 		() =>
-			[...new Set(activities.map((a) => a.location))]
-				.sort()
-				.map((key) => ({ key, label: LOCATION_LABELS[key] ?? key })),
+			[...new Set(activities.map((a) => a.location))].sort().map((key) => ({ key, label: key })),
 		[activities],
 	);
 
@@ -357,7 +346,7 @@ export function AdminSchedules() {
 											<p
 												className={`text-[11px] font-semibold leading-tight ${colors.text} truncate`}
 											>
-												{sportLabel(block.activity.sport)}
+												{block.activity.sport}
 											</p>
 											<p className={`text-[10px] leading-tight ${colors.text} truncate`}>
 												{block.activity.level}
@@ -371,7 +360,7 @@ export function AdminSchedules() {
 											{/* Hover tooltip */}
 											<div className="pointer-events-none absolute left-full top-0 z-50 ml-2 hidden w-52 rounded-lg border border-border bg-white p-3 shadow-lg group-hover:block">
 												<p className="text-xs font-semibold text-gray-800">
-													{sportLabel(block.activity.sport)} — {block.activity.level}
+													{block.activity.sport} — {block.activity.level}
 												</p>
 												<div className="mt-2 space-y-1 text-[11px] text-text">
 													<p>
@@ -379,16 +368,14 @@ export function AdminSchedules() {
 														{block.endTime}
 													</p>
 													<p>
-														<span className="font-medium">Local:</span>{" "}
-														{locationLabel(block.activity.location)}
+														<span className="font-medium">Local:</span> {block.activity.location}
 													</p>
 													<p>
 														<span className="font-medium">Treinador:</span>{" "}
 														{block.activity.coach ?? "A definir"}
 													</p>
 													<p>
-														<span className="font-medium">Programa:</span>{" "}
-														{programLabel(block.activity.program)}
+														<span className="font-medium">Programa:</span> {block.activity.program}
 													</p>
 													{block.activity.birthYears.length > 0 && (
 														<p>

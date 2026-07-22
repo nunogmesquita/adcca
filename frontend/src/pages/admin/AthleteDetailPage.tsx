@@ -13,7 +13,6 @@ import {
 } from "@/api/admin.ts";
 import { addAthletesToTeam, fetchTeams, removeAthleteFromTeam, type Team } from "@/api/teams.ts";
 import { CheckboxField, Field, SelectField } from "@/components/form";
-import { sportLabel } from "@/data/constants.ts";
 import {
 	downloadExameMedico,
 	isEligibleForExameMedico,
@@ -230,15 +229,15 @@ export function AthleteDetailPage() {
 	}
 
 	const hasFutsalEnrollment = athlete?.enrollmentHistory.some((e) =>
-		e.selections.some((s) => s.sport === "FUTSAL"),
+		e.selections.some((s) => s.sport === "Futsal"),
 	);
-	const futsalTeam = athleteTeams.find((t) => t.team.sport === "FUTSAL");
+	const futsalTeam = athleteTeams.find((t) => t.team.sport === "Futsal");
 
 	const handleModelo2 = async (action: "download" | "print") => {
 		if (!athlete) return;
 		setPdfAction(action);
 		const futsalEnrollment = athlete.enrollmentHistory.find((e) =>
-			e.selections.some((s) => s.sport === "FUTSAL"),
+			e.selections.some((s) => s.sport === "Futsal"),
 		);
 		const data = {
 			athleteName: athlete.name,
@@ -746,7 +745,7 @@ export function AthleteDetailPage() {
 									<div key={sel.enrollmentId} className="flex items-center gap-3">
 										<div className="min-w-0 flex-1">
 											<p className="text-xs font-medium text-text-light mb-1">
-												{sportLabel(sel.sport)} — {sel.level}
+												{sel.sport} — {sel.level}
 											</p>
 											{teams.length === 0 ? (
 												<p className="text-sm text-text-light">
@@ -835,7 +834,7 @@ export function AthleteDetailPage() {
 														: "bg-gray-100 text-gray-600"
 											}`}
 										>
-											{sportLabel(sel.sport)} — {sel.level}
+											{sel.sport} — {sel.level}
 										</span>
 									))}
 								</div>

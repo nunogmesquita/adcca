@@ -16,9 +16,7 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.Program
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -68,8 +66,8 @@ class ActivityService(
         schedule: List<pt.adcca.model.ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
-        location: Location,
-        program: Program,
+        location: String,
+        program: String,
         birthYears: List<Int>,
         schoolYears: List<String>,
         startDate: LocalDate?,
@@ -103,8 +101,8 @@ class ActivityService(
         schedule: List<pt.adcca.model.ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
-        location: Location,
-        program: Program,
+        location: String,
+        program: String,
         birthYears: List<Int>,
         schoolYears: List<String>,
         startDate: LocalDate?,

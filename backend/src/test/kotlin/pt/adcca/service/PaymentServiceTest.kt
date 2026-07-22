@@ -16,7 +16,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.Payment
 import pt.adcca.model.PaymentStatus
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -107,11 +106,11 @@ class PaymentServiceTest {
     private fun createActivity(price: BigDecimal): Activity {
         val level = "PETIZES"
         val activity = Activity(
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = level,
             season = "2026/2027",
             price = price,
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         )
         activity.id = UUID.randomUUID()
         return activity
@@ -141,7 +140,7 @@ class PaymentServiceTest {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "PETIZES",
             activity = activity,
             status = status,
@@ -477,7 +476,7 @@ class PaymentServiceTest {
         )
         whenever(activityRepository.findBySeasonAndSportAndLevel(
             season = "2026/2027",
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "PETIZES",
         )).thenReturn(emptyList())
 
@@ -513,7 +512,7 @@ class PaymentServiceTest {
         )
         whenever(activityRepository.findBySeasonAndSportAndLevel(
             season = "2026/2027",
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "PETIZES",
         )).thenReturn(listOf(matchingActivity))
 

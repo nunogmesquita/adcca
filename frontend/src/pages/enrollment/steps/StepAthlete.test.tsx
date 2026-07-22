@@ -9,12 +9,12 @@ afterEach(() => {
 });
 
 const mockActivity: ActivityGroupResponse = {
-	sport: "FUTSAL",
-	level: "PETIZES",
+	sport: "Futsal",
+	level: "Petizes",
 	levelDisplayName: "Petizes",
-	program: "REGULAR",
+	program: "Regular",
 	price: 30,
-	location: "PAVILHAO",
+	location: "Pavilhão",
 	birthYears: [2016, 2017, 2018],
 	schoolYears: ["ANO_1"],
 	scheduleOptions: [{ slots: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }] }],

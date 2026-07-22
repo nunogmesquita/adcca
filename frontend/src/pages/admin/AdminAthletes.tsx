@@ -114,7 +114,7 @@ export function AdminAthletes() {
 	}, [athletes, search, filterGender, filterSchoolYear, filterCaldinhas, filterSport]);
 
 	const futsalAthletes = useMemo(
-		() => filtered.filter((a) => a.activeSports.includes("FUTSAL")),
+		() => filtered.filter((a) => a.activeSports.includes("Futsal")),
 		[filtered],
 	);
 
@@ -471,25 +471,17 @@ function renderCell(a: AthleteListItem, field: SortField) {
 // --- Bulk Modelo 2 helpers ---
 
 const LEVEL_ORDER = [
-	"PETIZES",
-	"TRAQUINAS",
-	"BENJAMINS",
-	"INFANTIS",
-	"INICIADOS",
-	"JUVENIS",
-	"JUNIORES",
+	"Petizes",
+	"Traquinas",
+	"Benjamins",
+	"Infantis",
+	"Iniciados",
+	"Juvenis",
+	"Juniores",
 ];
-const LEVEL_DISPLAY: Record<string, string> = {
-	PETIZES: "Petizes",
-	TRAQUINAS: "Traquinas",
-	BENJAMINS: "Benjamins",
-	INFANTIS: "Infantis",
-	INICIADOS: "Iniciados",
-	JUVENIS: "Juvenis",
-	JUNIORES: "Juniores",
-};
+
 function formatLevel(key: string | null | undefined) {
-	return key ? (LEVEL_DISPLAY[key] ?? key) : "";
+	return key ?? "";
 }
 function byLevel(a: AthleteListItem, b: AthleteListItem) {
 	return (

@@ -20,7 +20,6 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -64,7 +63,7 @@ class TeamServiceTest {
     // --- Helper functions ---
 
     private fun createActivity(
-        sport: String = "FUTSAL",
+        sport: String = "Futsal",
         level: String = "Petizes",
         season: String = "2026/2027",
     ): Activity {
@@ -73,7 +72,7 @@ class TeamServiceTest {
             level = level,
             season = season,
             price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         )
         activity.id = UUID.randomUUID()
         return activity
@@ -132,11 +131,11 @@ class TeamServiceTest {
         val activity = createActivity()
         val team1 = createTeam(name = "Equipa A", activity = activity)
         val team2 = createTeam(name = "Equipa B", activity = activity)
-        whenever(teamRepository.findBySeasonAndSport("2026/2027", "FUTSAL"))
+        whenever(teamRepository.findBySeasonAndSport("2026/2027", "Futsal"))
             .thenReturn(listOf(team1, team2))
 
         // When
-        val result = teamService.getTeamsBySeasonAndSport(season = "2026/2027", sport = "FUTSAL")
+        val result = teamService.getTeamsBySeasonAndSport(season = "2026/2027", sport = "Futsal")
 
         // Then
         assertEquals(2, result.size)
@@ -149,11 +148,11 @@ class TeamServiceTest {
         // Given
         val season = createSeason()
         whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
-        whenever(teamRepository.findBySeasonAndSport("2026/2027", "FUTSAL"))
+        whenever(teamRepository.findBySeasonAndSport("2026/2027", "Futsal"))
             .thenReturn(emptyList())
 
         // When
-        val result = teamService.getTeamsBySeasonAndSport(season = null, sport = "FUTSAL")
+        val result = teamService.getTeamsBySeasonAndSport(season = null, sport = "Futsal")
 
         // Then
         assertEquals(0, result.size)
@@ -167,7 +166,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            teamService.getTeamsBySeasonAndSport(season = null, sport = "FUTSAL")
+            teamService.getTeamsBySeasonAndSport(season = null, sport = "Futsal")
         }
     }
 

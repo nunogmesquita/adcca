@@ -26,14 +26,14 @@ vi.mock("../../api/admin", () => ({
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
-			sport: "FUTSAL",
+			sport: "Futsal",
 			level: "Benjamins",
 			season: "2026/2027",
 			schedule: [],
 			coach: "Ricardo Pinto",
 			price: 28,
-			location: "PAVILHAO",
-			program: "REGULAR",
+			location: "Pavilhão",
+			program: "Regular",
 			birthYears: [2016, 2017],
 			schoolYears: [],
 			startDate: null,
@@ -92,8 +92,8 @@ vi.mock("../../api/admin", () => ({
 			selections: [
 				{
 					enrollmentId: "e-1",
-					sport: "FUTSAL",
-					level: "BENJAMINS",
+					sport: "Futsal",
+					level: "Benjamins",
 				},
 			],
 			hasSibling: false,
@@ -101,6 +101,9 @@ vi.mock("../../api/admin", () => ({
 			createdAt: "2026-06-20T14:00:00Z",
 		},
 	]),
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
+	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
+	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
 vi.mock("../../api/teams", () => ({
@@ -109,7 +112,7 @@ vi.mock("../../api/teams", () => ({
 			id: "team-1",
 			name: "Equipa A",
 			activityId: "act-1",
-			sport: "FUTSAL",
+			sport: "Futsal",
 			level: "Benjamins",
 			coach: { id: "coach-1", name: "Ricardo Pinto" },
 			athletes: [
@@ -134,7 +137,7 @@ vi.mock("../../api/teams", () => ({
 			id: "team-2",
 			name: "Equipa B",
 			activityId: "act-1",
-			sport: "FUTSAL",
+			sport: "Futsal",
 
 			level: "Benjamins",
 			coach: null,
@@ -146,7 +149,7 @@ vi.mock("../../api/teams", () => ({
 		id: "team-new",
 		name: "Equipa C",
 		activityId: "act-1",
-		sport: "FUTSAL",
+		sport: "Futsal",
 
 		level: "Benjamins",
 		coach: null,
@@ -161,7 +164,7 @@ vi.mock("../../api/teams", () => ({
 				id: "team-1",
 				name: "Equipa A",
 				activityId: "act-1",
-				sport: "FUTSAL",
+				sport: "Futsal",
 
 				level: "Benjamins",
 				coach: { id: "coach-1", name: "Ricardo Pinto" },
@@ -195,7 +198,7 @@ vi.mock("../../api/teams", () => ({
 			id: "team-2",
 			name: "Equipa B",
 			activityId: "act-1",
-			sport: "FUTSAL",
+			sport: "Futsal",
 
 			level: "Benjamins",
 			coach: null,
@@ -333,11 +336,11 @@ describe("AdminTeams", () => {
 		});
 
 		const sportSelect = screen.getAllByLabelText("Modalidade")[0];
-		await user.selectOptions(sportSelect, "VOLEIBOL");
+		await user.selectOptions(sportSelect, "Voleibol");
 
 		const { fetchTeams } = await import("../../api/teams");
 		await waitFor(() => {
-			expect(fetchTeams).toHaveBeenCalledWith("VOLEIBOL");
+			expect(fetchTeams).toHaveBeenCalledWith("Voleibol");
 		});
 	});
 

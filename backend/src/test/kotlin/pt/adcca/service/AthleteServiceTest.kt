@@ -19,7 +19,6 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -148,7 +147,7 @@ class AthleteServiceTest {
     private fun createEnrollment(
         submission: EnrollmentSubmission,
         athlete: Athlete,
-        sport: String = "FUTSAL",
+        sport: String = "Futsal",
         level: String = "BENJAMINS",
         activity: Activity? = null,
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
@@ -167,14 +166,14 @@ class AthleteServiceTest {
         return enrollment
     }
 
-    private fun createActivity(sport: String = "XADREZ"): Activity {
+    private fun createActivity(sport: String = "Xadrez"): Activity {
         val level = "BENJAMINS"
         val activity = Activity(
             sport = sport,
             level = level,
             season = "2026/2027",
             price = BigDecimal("28.00"),
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         )
         activity.id = UUID.randomUUID()
         return activity
@@ -199,13 +198,13 @@ class AthleteServiceTest {
         val enrollment1 = createEnrollment(
             submission = submission1,
             athlete = athlete1,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "BENJAMINS",
         )
         val enrollment2 = createEnrollment(
             submission = submission1,
             athlete = athlete1,
-            sport = "XADREZ",
+            sport = "Xadrez",
             level = "INICIACAO",
         )
         submission1.enrollments.addAll(listOf(enrollment1, enrollment2))
@@ -227,8 +226,8 @@ class AthleteServiceTest {
         assertEquals("ana@email.com", first.parentEmail)
         assertEquals(2, first.enrollmentCount)
         assertEquals(2, first.activeSports.size)
-        assertTrue(first.activeSports.contains("FUTSAL"))
-        assertTrue(first.activeSports.contains("XADREZ"))
+        assertTrue(first.activeSports.contains("Futsal"))
+        assertTrue(first.activeSports.contains("Xadrez"))
         assertEquals(1, first.siblingCount)
 
         val second = result[1]
@@ -260,13 +259,13 @@ class AthleteServiceTest {
         val activeEnrollment = createEnrollment(
             submission = submission,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             status = EnrollmentStatus.ACTIVE,
         )
         val cancelledEnrollment = createEnrollment(
             submission = submission,
             athlete = athlete,
-            sport = "VOLEIBOL",
+            sport = "Voleibol",
             status = EnrollmentStatus.CANCELLED,
         )
         submission.enrollments.addAll(listOf(activeEnrollment, cancelledEnrollment))
@@ -281,7 +280,7 @@ class AthleteServiceTest {
         assertEquals(1, result.size)
         assertEquals(2, result[0].enrollmentCount) // total enrollments
         assertEquals(1, result[0].activeSports.size) // only ACTIVE sports
-        assertEquals("FUTSAL", result[0].activeSports[0])
+        assertEquals("Futsal", result[0].activeSports[0])
     }
 
     @Test
@@ -294,7 +293,7 @@ class AthleteServiceTest {
         val enrollment1 = createEnrollment(
             submission = submission1,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "TRAQUINAS",
         )
         submission1.enrollments.add(enrollment1)
@@ -303,7 +302,7 @@ class AthleteServiceTest {
         val enrollment2 = createEnrollment(
             submission = submission2,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "BENJAMINS",
         )
         submission2.enrollments.add(enrollment2)
@@ -316,7 +315,7 @@ class AthleteServiceTest {
 
         // Then
         assertEquals(1, result[0].activeSports.size)
-        assertEquals("FUTSAL", result[0].activeSports[0])
+        assertEquals("Futsal", result[0].activeSports[0])
     }
 
     // --- getAthleteById ---
@@ -362,7 +361,7 @@ class AthleteServiceTest {
         val enrollment = createEnrollment(
             submission = submission,
             athlete = athlete,
-            sport = "XADREZ",
+            sport = "Xadrez",
             level = "COMPETICAO",
             activity = activity,
             status = EnrollmentStatus.ACTIVE,
@@ -406,7 +405,7 @@ class AthleteServiceTest {
         val entry = result.enrollmentHistory[0]
         assertEquals("2026/2027", entry.season)
         assertEquals(1, entry.selections.size)
-        assertEquals("XADREZ", entry.selections[0].sport)
+        assertEquals("Xadrez", entry.selections[0].sport)
         assertEquals("COMPETICAO", entry.selections[0].level)
         assertEquals("ACTIVE", entry.selections[0].status)
         assertNotNull(entry.selections[0].activityId) // activity was assigned
@@ -675,7 +674,7 @@ class AthleteServiceTest {
         val enrollment1 = createEnrollment(
             submission = submission1,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "TRAQUINAS",
             status = EnrollmentStatus.COMPLETED,
         )
@@ -685,7 +684,7 @@ class AthleteServiceTest {
         val enrollment2 = createEnrollment(
             submission = submission2,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "BENJAMINS",
         )
         submission2.enrollments.add(enrollment2)

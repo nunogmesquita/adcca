@@ -30,14 +30,14 @@ const mockCoaches = [
 const mockActivities = [
 	{
 		id: "act-1",
-		sport: "FUTSAL",
+		sport: "Futsal",
 		level: "Benjamins",
 		season: "2026/2027",
 		schedule: [],
 		coach: "Ricardo Pinto",
 		price: 28,
-		location: "PAVILHAO",
-		program: "REGULAR",
+		location: "Pavilhão",
+		program: "Regular",
 		birthYears: [2016, 2017],
 		schoolYears: [],
 		startDate: null,
@@ -48,14 +48,14 @@ const mockActivities = [
 	},
 	{
 		id: "act-2",
-		sport: "VOLEIBOL",
+		sport: "Voleibol",
 		level: "Minis A",
 		season: "2026/2027",
 		schedule: [],
 		coach: null,
 		price: 27,
-		location: "PAVILHAO",
-		program: "REGULAR",
+		location: "Pavilhão",
+		program: "Regular",
 		birthYears: [],
 		schoolYears: [],
 		startDate: null,
@@ -66,8 +66,11 @@ const mockActivities = [
 	},
 ] as AdminActivity[];
 
+const mockSports = ["Futsal", "Voleibol"];
+
 function renderDialog(overrides = {}) {
 	const props = {
+		sports: mockSports,
 		coaches: mockCoaches,
 		activities: mockActivities,
 		onConfirm: vi.fn(),
@@ -107,8 +110,8 @@ describe("CreateTeamDialog", () => {
 		const activitySelect = within(dialog).getByLabelText("Escalão / Atividade");
 		expect(activitySelect).toContainHTML("Benjamins");
 
-		// Switch to VOLEIBOL
-		await user.selectOptions(within(dialog).getByLabelText("Modalidade"), "VOLEIBOL");
+		// Switch to Voleibol
+		await user.selectOptions(within(dialog).getByLabelText("Modalidade"), "Voleibol");
 		expect(activitySelect).toContainHTML("Minis A");
 	});
 

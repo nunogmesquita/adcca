@@ -59,9 +59,9 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
             ActivityGroupResponse(
                 sport = first.sport,
                 level = first.level,
-                program = first.program.name,
+                program = first.program,
                 price = first.price.toDouble(),
-                location = first.location.name,
+                location = first.location,
                 birthYears = group.flatMap { it.birthYears }.distinct().sorted(),
                 schoolYears = group.flatMap { it.schoolYears }.distinct().mapNotNull { yearStr ->
                     runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
@@ -119,8 +119,8 @@ private fun Activity.toResponse() = ActivityResponse(
     schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map { it.toResponse() },
     coach = coach?.name,
     price = price.toDouble(),
-    location = location.name,
-    program = program.name,
+    location = location,
+    program = program,
     birthYears = birthYears,
     schoolYears = schoolYears.mapNotNull { yearStr ->
         runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()

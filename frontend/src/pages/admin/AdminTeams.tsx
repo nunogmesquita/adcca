@@ -1,6 +1,12 @@
 import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type AdminActivity, type Coach, fetchAdminActivities, fetchCoaches } from "@/api/admin.ts";
+import {
+	type AdminActivity,
+	type Coach,
+	fetchAdminActivities,
+	fetchCoaches,
+	fetchSports,
+} from "@/api/admin.ts";
 import {
 	addAthletesToTeam,
 	createTeam,
@@ -14,19 +20,6 @@ import {
 } from "@/api/teams.ts";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components/teams";
 
-// Sports available for filtering
-const SPORTS = [
-	{ key: "FUTSAL", label: "Futsal" },
-	{ key: "VOLEIBOL", label: "Voleibol" },
-	{ key: "XADREZ", label: "Xadrez" },
-	{ key: "DANCA_CRIATIVA", label: "Dança Criativa" },
-	{ key: "GINASTICA", label: "Ginástica" },
-	{ key: "ADAPT_MEIO_AQUATICO", label: "Adapt. Meio Aquático" },
-	{ key: "PATINAGEM", label: "Patinagem" },
-	{ key: "TENIS", label: "Ténis" },
-	{ key: "KARATE", label: "Karaté" },
-];
-
 interface AvailableAthlete {
 	id: string;
 	name: string;
@@ -35,7 +28,8 @@ interface AvailableAthlete {
 }
 
 export function AdminTeams() {
-	const [sport, setSport] = useState("FUTSAL");
+	const [sports, setSports] = useState<string[]>([]);
+	const [sport, setSport] = useState("");
 	const [activityFilter, setActivityFilter] = useState<string>("all");
 	const [coachFilter, setCoachFilter] = useState<string>("all");
 	const [teams, setTeams] = useState<Team[]>([]);
@@ -52,6 +46,14 @@ export function AdminTeams() {
 
 	// DnD sensors — require 8px of movement before starting a drag
 	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+
+	// Fetch available sports on mount
+	useEffect(() => {
+		fetchSports().then((data) => {
+			setSports(data);
+			setSport((prev) => prev || (data[0] ?? ""));
+		});
+	}, []);
 
 	// Load data
 	const loadData = useCallback(async () => {
@@ -288,9 +290,9 @@ export function AdminTeams() {
 						}}
 						className="mt-1 rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
 					>
-						{SPORTS.map((s) => (
-							<option key={s.key} value={s.key}>
-								{s.label}
+						{sports.map((s) => (
+							<option key={s} value={s}>
+								{s}
 							</option>
 						))}
 					</select>
@@ -409,6 +411,7 @@ export function AdminTeams() {
 			{/* Create Team Dialog */}
 			{showCreateDialog && (
 				<CreateTeamDialog
+					sports={sports}
 					coaches={coaches}
 					activities={activities}
 					onConfirm={handleCreateTeam}
@@ -419,6 +422,7 @@ export function AdminTeams() {
 			{/* Edit Team Dialog */}
 			{editingTeam && (
 				<CreateTeamDialog
+					sports={sports}
 					coaches={coaches}
 					activities={activities}
 					onConfirm={handleEditTeam}

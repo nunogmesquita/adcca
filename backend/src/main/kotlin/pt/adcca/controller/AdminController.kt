@@ -36,17 +36,21 @@ import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.controller.dto.UpdateSettingsRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
+import pt.adcca.model.LocationEntity
+import pt.adcca.model.ProgramEntity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.SportEntity
-import pt.adcca.model.enums.Location
-import pt.adcca.model.enums.Program
 import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.LocationRepository
+import pt.adcca.repository.ProgramRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.service.ActivityService
 import pt.adcca.service.AthleteService
@@ -71,6 +75,8 @@ class AdminController(
     private val seasonService: SeasonService,
     private val coachRepository: CoachRepository,
     private val sportRepository: SportRepository,
+    private val locationRepository: LocationRepository,
+    private val programRepository: ProgramRepository,
     private val settingsRepository: AssociationSettingsRepository,
     private val enrollmentRepository: EnrollmentRepository,
 ) {
@@ -190,8 +196,8 @@ class AdminController(
             },
             coachId = request.coachId?.let { UUID.fromString(it) },
             price = request.price,
-            location = Location.valueOf(request.location),
-            program = Program.valueOf(request.program),
+            location = request.location,
+            program = request.program,
             birthYears = request.birthYears,
             schoolYears = request.schoolYears,
             startDate = request.startDate,
@@ -219,8 +225,8 @@ class AdminController(
             },
             coachId = request.coachId?.let { UUID.fromString(it) },
             price = request.price,
-            location = Location.valueOf(request.location),
-            program = Program.valueOf(request.program),
+            location = request.location,
+            program = request.program,
             birthYears = request.birthYears,
             schoolYears = request.schoolYears,
             startDate = request.startDate,
@@ -285,16 +291,67 @@ class AdminController(
     // --- Sports ---
 
     @GetMapping("/sports")
-    fun listSports(): List<SportEntity?> {
+    fun listSports(): List<SportEntity> {
         return sportRepository.findAll()
     }
 
     @PostMapping("/sports")
     @ResponseStatus(HttpStatus.CREATED)
-    fun createSport(@RequestBody body: String) {
-        sportRepository.save(
-            SportEntity(sport = body),
-        )
+    fun createSport(@RequestBody body: Map<String, String>): SportEntity {
+        val name = body["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+        if (sportRepository.existsById(name)) throw BadRequestException("Modalidade já existe: $name")
+        return sportRepository.save(SportEntity(sport = name))
+    }
+
+    @DeleteMapping("/sports/{name}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteSport(@PathVariable name: String) {
+        if (!sportRepository.existsById(name)) throw NotFoundException("Modalidade não encontrada: $name")
+        sportRepository.deleteById(name)
+    }
+
+    // --- Locations ---
+
+    @GetMapping("/locations")
+    fun listLocations(): List<LocationEntity> {
+        return locationRepository.findAll()
+    }
+
+    @PostMapping("/locations")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createLocation(@RequestBody body: Map<String, String>): LocationEntity {
+        val name = body["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+        if (locationRepository.existsById(name)) throw BadRequestException("Local já existe: $name")
+        return locationRepository.save(LocationEntity(location = name))
+    }
+
+    @DeleteMapping("/locations/{name}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteLocation(@PathVariable name: String) {
+        if (!locationRepository.existsById(name)) throw NotFoundException("Local não encontrado: $name")
+        locationRepository.deleteById(name)
+    }
+
+    // --- Programs ---
+
+    @GetMapping("/programs")
+    fun listPrograms(): List<ProgramEntity> {
+        return programRepository.findAll()
+    }
+
+    @PostMapping("/programs")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createProgram(@RequestBody body: Map<String, String>): ProgramEntity {
+        val name = body["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+        if (programRepository.existsById(name)) throw BadRequestException("Programa já existe: $name")
+        return programRepository.save(ProgramEntity(program = name))
+    }
+
+    @DeleteMapping("/programs/{name}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteProgram(@PathVariable name: String) {
+        if (!programRepository.existsById(name)) throw NotFoundException("Programa não encontrado: $name")
+        programRepository.deleteById(name)
     }
 
     // --- Coaches ---
@@ -530,8 +587,8 @@ private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0) = ActivityRe
     },
     coach = coach?.name,
     price = price.toDouble(),
-    location = location.name,
-    program = program.name,
+    location = location,
+    program = program,
     birthYears = birthYears,
     schoolYears = schoolYears.mapNotNull { yearStr ->
         runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()

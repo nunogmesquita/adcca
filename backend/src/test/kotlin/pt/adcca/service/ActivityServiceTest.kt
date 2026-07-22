@@ -21,9 +21,7 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
-import pt.adcca.model.enums.Location
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.enums.Program
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -85,7 +83,7 @@ class ActivityServiceTest {
             level = level,
             season = "2026/2027",
             price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         )
         activity.id = id
         return activity
@@ -95,8 +93,8 @@ class ActivityServiceTest {
     fun `Should return activities by season`() {
         // Given
         val activities = listOf(
-            createActivity(UUID.randomUUID(), "FUTSAL", "Petizes"),
-            createActivity(UUID.randomUUID(), "VOLEIBOL", "Minis A"),
+            createActivity(UUID.randomUUID(), "Futsal", "Petizes"),
+            createActivity(UUID.randomUUID(), "Voleibol", "Minis A"),
         )
         whenever(activityRepository.findBySeason("2026/2027")).thenReturn(activities)
 
@@ -123,14 +121,14 @@ class ActivityServiceTest {
     fun `Should return activity by ID`() {
         // Given
         val id = UUID.randomUUID()
-        val activity = createActivity(id, "FUTSAL", "Petizes")
+        val activity = createActivity(id, "Futsal", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
 
         // When
         val result = activityService.getActivityById(id)
 
         // Then
-        assertEquals("FUTSAL", result.sport)
+        assertEquals("Futsal", result.sport)
     }
 
     @Test
@@ -145,13 +143,13 @@ class ActivityServiceTest {
         // When
         val result = activityService.createActivity(
             season = "2026/2027",
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = level,
             schedule = emptyList(),
             coachId = null,
             price = BigDecimal("30.00"),
-            location = Location.PAVILHAO,
-            program = Program.REGULAR,
+            location = "Pavilhão",
+            program = "Regular",
             birthYears = listOf(2017, 2018),
             schoolYears = listOf("ANO_4"),
             startDate = null,
@@ -177,13 +175,13 @@ class ActivityServiceTest {
         // When
         val result = activityService.createActivity(
             season = "2026/2027",
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = level,
             schedule = emptyList(),
             coachId = null,
             price = BigDecimal("30.00"),
-            location = Location.PAVILHAO,
-            program = Program.REGULAR,
+            location = "Pavilhão",
+            program = "Regular",
             birthYears = listOf(2017, 2018),
             schoolYears = listOf("ANO_4"),
             startDate = null,
@@ -203,11 +201,11 @@ class ActivityServiceTest {
         val id = UUID.randomUUID()
         val level = "PETIZES"
         val activity = Activity(
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = level,
             season = "2026/2027",
             price = BigDecimal("27.00"),
-            location = Location.PAVILHAO,
+            location = "Pavilhão",
         )
         activity.id = id
 
@@ -221,8 +219,8 @@ class ActivityServiceTest {
             schedule = emptyList(),
             coachId = null,
             price = BigDecimal("30.00"),
-            location = Location.PAVILHAO,
-            program = Program.REGULAR,
+            location = "Pavilhão",
+            program = "Regular",
             birthYears = listOf(2017),
             schoolYears = emptyList(),
             startDate = null,
@@ -268,7 +266,7 @@ class ActivityServiceTest {
 
     private fun createAdminEnrollmentRequest(
         selections: List<AdminEnrollmentSelectionRequest> = listOf(
-            AdminEnrollmentSelectionRequest(sport = "FUTSAL", level = "PETIZES"),
+            AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
         ),
     ) = CreateAdminEnrollmentRequest(
         athlete = validAdminAthleteRequest,
@@ -325,7 +323,7 @@ class ActivityServiceTest {
         val enrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "FUTSAL",
+            sport = "Futsal",
             level = "PETIZES",
         )
         enrollment.id = UUID.randomUUID()
@@ -362,7 +360,7 @@ class ActivityServiceTest {
         assertEquals("ana@example.com", result.parentEmail)
         assertEquals("2026/2027", result.season)
         assertEquals(1, result.selections.size)
-        assertEquals("FUTSAL", result.selections[0].sport)
+        assertEquals("Futsal", result.selections[0].sport)
     }
 
     @Test
@@ -370,8 +368,8 @@ class ActivityServiceTest {
         // Given
         val request = createAdminEnrollmentRequest(
             selections = listOf(
-                AdminEnrollmentSelectionRequest(sport = "FUTSAL", level = "PETIZES"),
-                AdminEnrollmentSelectionRequest(sport = "XADREZ", level = "INICIACAO"),
+                AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
+                AdminEnrollmentSelectionRequest(sport = "Xadrez", level = "INICIACAO"),
             ),
         )
         val parent = createParent()
@@ -381,7 +379,7 @@ class ActivityServiceTest {
         val secondEnrollment = Enrollment(
             submission = submission,
             athlete = athlete,
-            sport = "XADREZ",
+            sport = "Xadrez",
             level = "INICIACAO",
         )
         secondEnrollment.id = UUID.randomUUID()
@@ -464,7 +462,7 @@ class ActivityServiceTest {
             athlete = validAdminAthleteRequest.copy(name = "Tomás Updated"),
             parent = validAdminParentRequest.copy(name = "Ana Updated"),
             selections = listOf(
-                AdminEnrollmentSelectionRequest(sport = "VOLEIBOL", level = "MINIS"),
+                AdminEnrollmentSelectionRequest(sport = "Voleibol", level = "MINIS"),
             ),
             hasSibling = true,
             isCoachChild = false,
@@ -496,7 +494,7 @@ class ActivityServiceTest {
             athlete = validAdminAthleteRequest,
             parent = validAdminParentRequest,
             selections = listOf(
-                AdminEnrollmentSelectionRequest(sport = "FUTSAL", level = "PETIZES"),
+                AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
             ),
             hasSibling = false,
             isCoachChild = false,
