@@ -1,38 +1,38 @@
 import { Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
-import { Layout } from "./components/Layout";
+import { Layout } from "./components/layout";
+import { ActivityDetailPage } from "./features/admin/activities/ActivityDetailPage";
+import { ActivitiesPage } from "./features/admin/activities/ActivitiesPage";
+import { AthleteDetailPage } from "./features/admin/athletes/AthleteDetailPage";
+import { AthletesPage } from "./features/admin/athletes/AthletesPage";
+import { BirthdaysPage as AdminBirthdaysPage } from "./features/admin/birthdays/BirthdaysPage";
+import { CoachDetailPage } from "./features/admin/coaches/CoachDetailPage";
+import { CoachesPage } from "./features/admin/coaches/CoachesPage";
+import { EnrollmentsPage } from "./features/admin/enrollments/EnrollmentsPage";
+import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
+import { AdminLayout } from "./features/admin/layout/AdminLayout";
+import { ParentDetailPage } from "./features/admin/parents/ParentDetailPage";
+import { ParentsPage } from "./features/admin/parents/ParentsPage";
+import { AdminSchedulesPage } from "./features/admin/schedules/SchedulesPage";
+import { ProfilePage } from "./features/admin/settings/ProfilePage";
+import { SettingsPage } from "./features/admin/settings/SettingsPage";
+import { TeamsPage } from "./features/admin/teams/TeamsPage";
+import { EnrollmentPage } from "./features/enrollment/EnrollmentPage";
 import { AboutPage } from "./pages/AboutPage";
-import { ActivityDetailPage } from "./pages/admin/ActivityDetailPage";
-import { AdminActivities } from "./pages/admin/AdminActivities";
-import { AdminAthletes } from "./pages/admin/AdminAthletes";
-import { AdminBirthdays } from "./pages/admin/AdminBirthdays";
-import { AdminCoaches } from "./pages/admin/AdminCoaches";
-import { AdminDashboard } from "./pages/admin/AdminDashboard";
-import { AdminEnrollments } from "./pages/admin/AdminEnrollments";
-import { AdminLayout } from "./pages/admin/AdminLayout";
-import { AdminParents } from "./pages/admin/AdminParents";
-import { AdminSchedules } from "./pages/admin/AdminSchedules";
-import { AdminTeams } from "./pages/admin/AdminTeams";
-import { AthleteDetailPage } from "./pages/admin/AthleteDetailPage";
-import { CoachDetailPage } from "./pages/admin/CoachDetailPage";
-import { ParentDetailPage } from "./pages/admin/ParentDetailPage";
-import { ProfilePage } from "./pages/admin/ProfilePage";
-import { SettingsPage } from "./pages/admin/SettingsPage";
-import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
-import { LoginPage } from "./pages/auth/LoginPage";
-import { BirthdaysPage } from "./pages/BirthdaysPage";
-import { ChessPage } from "./pages/ChessPage";
 import { ContactsPage } from "./pages/ContactsPage";
-import { DancePage } from "./pages/DancePage";
-import { ExtensionPage } from "./pages/ExtensionPage";
-import { EnrollmentPage } from "./pages/enrollment/EnrollmentPage";
-import { FutsalPage } from "./pages/FutsalPage";
-import { HolidaysPage } from "./pages/HolidaysPage";
 import { HomePage } from "./pages/HomePage";
-import { HoopiPage } from "./pages/HoopiPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SchedulesPage } from "./pages/SchedulesPage";
-import { VolleyballPage } from "./pages/VolleyballPage";
+import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
+import { LoginPage } from "./pages/auth/LoginPage";
+import { BirthdaysPage } from "./pages/sports/BirthdaysPage";
+import { ChessPage } from "./pages/sports/ChessPage";
+import { DancePage } from "./pages/sports/DancePage";
+import { ExtensionPage } from "./pages/sports/ExtensionPage";
+import { FutsalPage } from "./pages/sports/FutsalPage";
+import { HolidaysPage } from "./pages/sports/HolidaysPage";
+import { HoopiPage } from "./pages/sports/HoopiPage";
+import { VolleyballPage } from "./pages/sports/VolleyballPage";
 
 export function App() {
 	return (
@@ -69,20 +69,20 @@ export function App() {
 				}
 			>
 				<Route index element={<AdminDashboard />} />
-				<Route path="atletas" element={<AdminAthletes />} />
+				<Route path="atletas" element={<AthletesPage />} />
 				<Route path="atletas/:id" element={<AthleteDetailPage />} />
-				<Route path="encarregados-educacao" element={<AdminParents />} />
+				<Route path="encarregados-educacao" element={<ParentsPage />} />
 				<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
-				<Route path="equipa-tecnica" element={<AdminCoaches />} />
+				<Route path="equipa-tecnica" element={<CoachesPage />} />
 				<Route path="equipa-tecnica/:id" element={<CoachDetailPage />} />
-				<Route path="inscricoes" element={<AdminEnrollments />} />
-				<Route path="inscricoes/:id" element={<AdminEnrollments />} />
-				<Route path="atividades" element={<AdminActivities />} />
+				<Route path="inscricoes" element={<EnrollmentsPage />} />
+				<Route path="inscricoes/:id" element={<EnrollmentsPage />} />
+				<Route path="atividades" element={<ActivitiesPage />} />
 				<Route path="atividades/:id" element={<ActivityDetailPage />} />
-				<Route path="atividades/:id/editar" element={<AdminActivities />} />
-				<Route path="horarios" element={<AdminSchedules />} />
-				<Route path="equipas" element={<AdminTeams />} />
-				<Route path="aniversarios" element={<AdminBirthdays />} />
+				<Route path="atividades/:id/editar" element={<ActivitiesPage />} />
+				<Route path="horarios" element={<AdminSchedulesPage />} />
+				<Route path="equipas" element={<TeamsPage />} />
+				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
