@@ -84,7 +84,7 @@ function Dropdown({ label, children }: Readonly<{ label: string; children: React
 			<span className="cursor-pointer text-sm font-semibold text-text transition hover:text-primary">
 				{label}
 			</span>
-			<div className="left-0 z-50 hidden min-w-[180px] flex-col rounded-lg border border-border bg-white p-2 shadow-lg group-hover:flex md:absolute md:top-full">
+			<div className="left-0 z-50 hidden min-w-45 flex-col rounded-lg border border-border bg-white p-2 shadow-lg group-hover:flex md:absolute md:top-full">
 				{children}
 			</div>
 		</div>

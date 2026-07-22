@@ -1,10 +1,10 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchAthleteById } from "../../../../api/admin";
-import type { TeamAthlete } from "../../../../api/teams";
-import { downloadExameMedico, isEligibleForExameMedico } from "../../../../utils/fillExameMedico";
-import { downloadModelo2 } from "../../../../utils/fillModelo2";
+import { fetchAthleteById } from "@/api/admin.ts";
+import type { TeamAthlete } from "@/api/teams.ts";
+import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
+import { downloadModelo2 } from "@/utils/fillModelo2.ts";
 import { JerseyNumberDialog } from "./JerseyNumberDialog";
 
 interface AthleteChipProps {

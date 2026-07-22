@@ -4,7 +4,7 @@ export function HomePage() {
 	return (
 		<div>
 			{/* Hero */}
-			<section className="bg-gradient-to-br from-primary to-primary-dark bg-cover bg-center py-24 text-center">
+			<section className="bg-linear-to-br from-primary to-primary-dark bg-cover bg-center py-24 text-center">
 				<div className="container">
 					<h1 className="font-display text-7xl font-semibold text-white md:text-8xl">ADCCA</h1>
 					<p className="mt-2 font-heading text-lg text-white/90">

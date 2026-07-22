@@ -274,7 +274,7 @@ export function AdminSchedules() {
 
 			{/* Weekly Calendar */}
 			<div className="mt-6 overflow-x-auto rounded-xl border border-border bg-white">
-				<div className="grid min-w-[900px] grid-cols-[80px_repeat(5,1fr)]">
+				<div className="grid min-w-225 grid-cols-[80px_repeat(5,1fr)]">
 					{/* Header row */}
 					<div className="border-b border-border bg-bg-light p-3" />
 					{WEEKDAYS.map((day) => (
@@ -484,7 +484,7 @@ function MultiSelectFilter({
 				type="button"
 				id={id}
 				onClick={() => setOpen(!open)}
-				className="flex min-w-[160px] items-center justify-between gap-2 rounded border border-border bg-white px-2 py-1.5 text-sm text-gray-800 cursor-pointer"
+				className="flex min-w-40 items-center justify-between gap-2 rounded border border-border bg-white px-2 py-1.5 text-sm text-gray-800 cursor-pointer"
 			>
 				<span className="truncate">{displayLabel}</span>
 				<span className="text-[10px] text-text-light">{open ? "▲" : "▼"}</span>
@@ -497,7 +497,7 @@ function MultiSelectFilter({
 						onClick={() => setOpen(false)}
 						aria-label="Fechar"
 					/>
-					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-[180px] overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg">
+					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-45 overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg">
 						{options.map((opt) => {
 							const isChecked = selected.has(opt.key);
 							return (

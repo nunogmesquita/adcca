@@ -11,7 +11,7 @@ export function AdminLayout() {
 		<div className="flex min-h-screen">
 			{/* Sidebar */}
 			<aside
-				className={`sticky top-0 h-screen relative flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}
+				className={`top-0 h-screen relative flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}
 			>
 				{/* Toggle button */}
 				<button
