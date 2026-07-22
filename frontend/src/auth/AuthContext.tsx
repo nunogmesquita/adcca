@@ -38,6 +38,34 @@ export type LoginResult =
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function performUpdateAttributes(user: CognitoUser, name: string): Promise<void> {
+	return new Promise((resolve, reject) => {
+		user.updateAttributes([{ Name: "name", Value: name }], (err) => {
+			if (err) {
+				reject(new Error(err.message));
+				return;
+			}
+			resolve();
+		});
+	});
+}
+
+function performChangePassword(
+	user: CognitoUser,
+	oldPassword: string,
+	newPassword: string,
+): Promise<void> {
+	return new Promise((resolve, reject) => {
+		user.changePassword(oldPassword, newPassword, (err) => {
+			if (err) {
+				reject(new Error(err.message));
+				return;
+			}
+			resolve();
+		});
+	});
+}
+
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -140,14 +168,12 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					reject(new Error("Sessão inválida"));
 					return;
 				}
-				currentUser.updateAttributes([{ Name: "name", Value: name }], (updateErr) => {
-					if (updateErr) {
-						reject(new Error(updateErr.message));
-						return;
-					}
-					setUser((prev) => (prev ? { ...prev, name } : prev));
-					resolve();
-				});
+				performUpdateAttributes(currentUser, name)
+					.then(() => {
+						setUser((prev) => (prev ? { ...prev, name } : prev));
+						resolve();
+					})
+					.catch(reject);
 			});
 		});
 	}, []);
@@ -164,13 +190,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					reject(new Error("Sessão inválida"));
 					return;
 				}
-				currentUser.changePassword(oldPassword, newPassword, (changeErr) => {
-					if (changeErr) {
-						reject(new Error(changeErr.message));
-						return;
-					}
-					resolve();
-				});
+				performChangePassword(currentUser, oldPassword, newPassword).then(resolve).catch(reject);
 			});
 		});
 	}, []);

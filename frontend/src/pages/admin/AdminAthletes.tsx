@@ -271,6 +271,10 @@ export function AdminAthletes() {
 			</>
 		) : undefined;
 
+	function handleBulkDelete(ids: Set<string>) {
+		setAthletes((prev) => prev.filter((a) => !ids.has(a.id)));
+	}
+
 	function renderContent() {
 		if (loading) {
 			return <p className="text-sm text-text-light">A carregar...</p>;
@@ -345,7 +349,7 @@ export function AdminAthletes() {
 					exportColumns={EXPORT_COLUMNS}
 					exportData={exportData}
 					entityLabel="atletas"
-					onBulkDelete={(ids) => setAthletes((prev) => prev.filter((a) => !ids.has(a.id)))}
+					onBulkDelete={handleBulkDelete}
 				/>
 			</>
 		);
@@ -420,6 +424,21 @@ function getSortValue(a: AthleteListItem, field: SortField): string {
 	}
 }
 
+function SportBadges({ sports }: Readonly<{ sports: string[] }>) {
+	return (
+		<div className="flex flex-wrap gap-1">
+			{sports.map((sport) => (
+				<span
+					key={sport}
+					className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
+				>
+					{sport}
+				</span>
+			))}
+		</div>
+	);
+}
+
 function renderCell(a: AthleteListItem, field: SortField) {
 	switch (field) {
 		case "name":
@@ -444,16 +463,7 @@ function renderCell(a: AthleteListItem, field: SortField) {
 			return <span className="block truncate text-text-light">{a.parentEmail}</span>;
 		case "activeSports":
 			return a.activeSports.length > 0 ? (
-				<div className="flex flex-wrap gap-1">
-					{a.activeSports.map((sport) => (
-						<span
-							key={sport}
-							className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
-						>
-							{sport}
-						</span>
-					))}
-				</div>
+				<SportBadges sports={a.activeSports} />
 			) : (
 				<span className="text-text-light">—</span>
 			);

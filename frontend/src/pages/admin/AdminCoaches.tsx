@@ -89,6 +89,10 @@ export function AdminCoaches() {
 
 	const hasActiveFilters = !!(search || filterSpeciality);
 
+	function handleBulkDelete(ids: Set<string>) {
+		setCoaches((prev) => prev.filter((c) => !ids.has(c.id)));
+	}
+
 	function renderContent() {
 		if (loading) {
 			return <p className="text-sm text-text-light">A carregar...</p>;
@@ -136,7 +140,7 @@ export function AdminCoaches() {
 					exportColumns={EXPORT_COLUMNS}
 					exportData={exportData}
 					entityLabel="treinadores"
-					onBulkDelete={(ids) => setCoaches((prev) => prev.filter((c) => !ids.has(c.id)))}
+					onBulkDelete={handleBulkDelete}
 				/>
 			</>
 		);
@@ -181,6 +185,21 @@ function getSortValue(c: Coach, field: SortField): string {
 	}
 }
 
+function SpecialityBadges({ items }: Readonly<{ items: string[] }>) {
+	return (
+		<div className="flex flex-wrap gap-1">
+			{items.map((s) => (
+				<span
+					key={s}
+					className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
+				>
+					{s}
+				</span>
+			))}
+		</div>
+	);
+}
+
 function renderCell(c: Coach, field: SortField) {
 	switch (field) {
 		case "name":
@@ -201,16 +220,7 @@ function renderCell(c: Coach, field: SortField) {
 			);
 		case "specialities":
 			return c.specialities.length > 0 ? (
-				<div className="flex flex-wrap gap-1">
-					{c.specialities.map((s) => (
-						<span
-							key={s}
-							className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
-						>
-							{s}
-						</span>
-					))}
-				</div>
+				<SpecialityBadges items={c.specialities} />
 			) : (
 				<span className="text-text-light">—</span>
 			);

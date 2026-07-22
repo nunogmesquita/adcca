@@ -213,6 +213,10 @@ export function AdminEnrollments() {
 		setFilterCoachChild("");
 	}
 
+	function handleBulkDelete(ids: Set<string>) {
+		setEnrollments((prev) => prev.filter((e) => !ids.has(e.id)));
+	}
+
 	function renderContent() {
 		if (loading) {
 			return <p className="mt-6 text-sm text-text-light">A carregar...</p>;
@@ -296,7 +300,7 @@ export function AdminEnrollments() {
 					exportColumns={EXPORT_COLUMNS}
 					exportData={exportData}
 					entityLabel="inscrições"
-					onBulkDelete={(ids) => setEnrollments((prev) => prev.filter((e) => !ids.has(e.id)))}
+					onBulkDelete={handleBulkDelete}
 				/>
 			</div>
 		);

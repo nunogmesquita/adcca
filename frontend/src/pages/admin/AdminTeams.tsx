@@ -109,6 +109,18 @@ export function AdminTeams() {
 
 	// --- Handlers ---
 
+	function removeAthleteFromTeamState(teamId: string, athleteId: string) {
+		setTeams((prev) =>
+			prev.map((t) =>
+				t.id === teamId ? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) } : t,
+			),
+		);
+	}
+
+	function replaceTeamInState(teamId: string, updated: Team) {
+		setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
+	}
+
 	const handleDragEnd = async (event: DragEndEvent) => {
 		const { active, over } = event;
 		if (!over) return;
@@ -123,16 +135,10 @@ export function AdminTeams() {
 		try {
 			if (sourceTeamId) {
 				await removeAthleteFromTeam(sourceTeamId, athleteId);
-				setTeams((prev) =>
-					prev.map((t) =>
-						t.id === sourceTeamId
-							? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) }
-							: t,
-					),
-				);
+				removeAthleteFromTeamState(sourceTeamId, athleteId);
 			}
 			const updated = await addAthletesToTeam(targetTeamId, { athleteIds: [athleteId] });
-			setTeams((prev) => prev.map((t) => (t.id === targetTeamId ? updated : t)));
+			replaceTeamInState(targetTeamId, updated);
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao mover atleta");
@@ -142,11 +148,7 @@ export function AdminTeams() {
 	const handleRemoveAthlete = async (teamId: string, athleteId: string) => {
 		try {
 			await removeAthleteFromTeam(teamId, athleteId);
-			setTeams((prev) =>
-				prev.map((t) =>
-					t.id === teamId ? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) } : t,
-				),
-			);
+			removeAthleteFromTeamState(teamId, athleteId);
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao remover atleta");
