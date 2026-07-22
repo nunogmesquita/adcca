@@ -1,9 +1,16 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { type AthleteDetail, type AthleteListItem } from "@/api/athletes";
+import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
+import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import {
+	BulkPdfDialog,
+	type BulkPdfEntry,
+	type BulkPdfGroup,
+} from "@/features/admin/shared/BulkPdfDialog";
+import { useAdminList } from "@/features/admin/shared/useAdminList";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
 	downloadExameMedicoZip,
@@ -12,11 +19,8 @@ import {
 } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
-import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { type BulkPdfEntry, type BulkPdfGroup, BulkPdfDialog } from "@/features/admin/shared/BulkPdfDialog";
-import { useAdminList } from "@/features/admin/shared/useAdminList";
-import { CreateAthleteForm } from "./components/CreateAthleteForm";
 import { type AthleteSortField, athletesConfig, renderAthleteCell } from "./athletes.config";
+import { CreateAthleteForm } from "./components/CreateAthleteForm";
 
 // --- Futsal level helpers ---
 const LEVEL_ORDER = [

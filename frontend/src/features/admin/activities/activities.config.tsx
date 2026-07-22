@@ -50,7 +50,9 @@ export const activitiesConfig: AdminListConfig<AdminActivity, SortField> = {
 				for (const a of items as AdminActivity[]) if (a.coach) coaches.add(a.coach);
 				return [
 					{ value: "__none__", label: "Sem treinador" },
-					...[...coaches].sort((a, b) => a.localeCompare(b, "pt")).map((c) => ({ value: c, label: c })),
+					...[...coaches]
+						.sort((a, b) => a.localeCompare(b, "pt"))
+						.map((c) => ({ value: c, label: c })),
 				];
 			},
 		},
@@ -73,8 +75,7 @@ export const activitiesConfig: AdminListConfig<AdminActivity, SortField> = {
 					.map((v) => ({ value: v, label: v })),
 		},
 	],
-	matchesSearch: (a, q) =>
-		a.sport.toLowerCase().includes(q) || a.level.toLowerCase().includes(q),
+	matchesSearch: (a, q) => a.sport.toLowerCase().includes(q) || a.level.toLowerCase().includes(q),
 	matchesFilter: (a, key, value) => {
 		switch (key) {
 			case "sport":
@@ -113,7 +114,9 @@ export const activitiesConfig: AdminListConfig<AdminActivity, SortField> = {
 	exportMapper: (a) => ({
 		sport: a.sport,
 		level: a.level,
-		schedule: a.schedule.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`).join(", "),
+		schedule: a.schedule
+			.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+			.join(", "),
 		coach: a.coach ?? "A definir",
 		price: `${a.price} EUR`,
 		program: a.program,

@@ -3,9 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { CreateParentForm } from "./CreateParentForm";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { CreateParentForm } from "./CreateParentForm";
 
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 

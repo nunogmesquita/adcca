@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
 	type AthleteDetail,
-	type UpdateAthleteRequest,
 	deleteAthlete,
 	fetchAthleteById,
+	type UpdateAthleteRequest,
 	updateAthlete,
 } from "@/api/athletes";
 import { fetchTeams, type Team } from "@/api/teams";
+import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { ConfirmDeleteDialog } from "@/features/admin/shared/ConfirmDeleteDialog";
+import { DetailSection } from "@/features/admin/shared/DetailSection";
 import {
 	downloadExameMedico,
 	isEligibleForExameMedico,
@@ -16,6 +19,7 @@ import {
 import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {
+	validationMessages as msg,
 	validateCc,
 	validateEmail,
 	validateHealthNumber,
@@ -23,11 +27,7 @@ import {
 	validateNiss,
 	validatePhone,
 	validateZipCode,
-	validationMessages as msg,
 } from "@/utils/validation";
-import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { ConfirmDeleteDialog } from "@/features/admin/shared/ConfirmDeleteDialog";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { AthleteForm } from "./components/AthleteForm";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
@@ -108,8 +108,12 @@ export function AthleteDetailPage() {
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
 	// Teams state
-	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>([]);
-	const [availableTeamsByActivity, setAvailableTeamsByActivity] = useState<Record<string, Team[]>>({});
+	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>(
+		[],
+	);
+	const [availableTeamsByActivity, setAvailableTeamsByActivity] = useState<Record<string, Team[]>>(
+		{},
+	);
 	const [assigningTeam, setAssigningTeam] = useState<string | null>(null);
 
 	// PDF state
@@ -237,13 +241,25 @@ export function AthleteDetailPage() {
 			e.selections.some((s) => s.sport === "Futsal"),
 		);
 		const data = {
-			athleteName: athlete.name, birthDate: athlete.birthDate, gender: athlete.gender,
-			nif: athlete.nif, cc: athlete.cc, niss: athlete.niss, healthNumber: athlete.healthNumber,
-			address: athlete.address, zipCode: athlete.zipCode, city: athlete.city, phone: athlete.phone,
-			parentName: athlete.parent.name, parentPhone: athlete.parent.phone,
-			parentEmail: athlete.parent.email, parentRelation: athlete.parent.relation,
-			parentCc: athlete.parent.cc, parentCcValidity: athlete.parent.ccValidity,
-			jerseyNumber: futsalTeam?.jerseyNumber, season: futsalEnrollment?.season,
+			athleteName: athlete.name,
+			birthDate: athlete.birthDate,
+			gender: athlete.gender,
+			nif: athlete.nif,
+			cc: athlete.cc,
+			niss: athlete.niss,
+			healthNumber: athlete.healthNumber,
+			address: athlete.address,
+			zipCode: athlete.zipCode,
+			city: athlete.city,
+			phone: athlete.phone,
+			parentName: athlete.parent.name,
+			parentPhone: athlete.parent.phone,
+			parentEmail: athlete.parent.email,
+			parentRelation: athlete.parent.relation,
+			parentCc: athlete.parent.cc,
+			parentCcValidity: athlete.parent.ccValidity,
+			jerseyNumber: futsalTeam?.jerseyNumber,
+			season: futsalEnrollment?.season,
 			level: futsalTeam?.team.level,
 		};
 		try {
@@ -257,9 +273,14 @@ export function AthleteDetailPage() {
 		if (!athlete) return;
 		setPdfAction(action);
 		const data = {
-			athleteName: athlete.name, birthDate: athlete.birthDate, cc: athlete.cc,
-			address: athlete.address, zipCode: athlete.zipCode, city: athlete.city,
-			phone: athlete.phone, parentPhone: athlete.parent.phone,
+			athleteName: athlete.name,
+			birthDate: athlete.birthDate,
+			cc: athlete.cc,
+			address: athlete.address,
+			zipCode: athlete.zipCode,
+			city: athlete.city,
+			phone: athlete.phone,
+			parentPhone: athlete.parent.phone,
 		};
 		try {
 			await (action === "print" ? printExameMedico(data) : downloadExameMedico(data));
@@ -273,7 +294,11 @@ export function AthleteDetailPage() {
 	if (error && !athlete) {
 		return (
 			<div>
-				<button type="button" onClick={() => navigate("/admin/atletas")} className="mb-4 text-sm text-primary hover:underline cursor-pointer">
+				<button
+					type="button"
+					onClick={() => navigate("/admin/atletas")}
+					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
+				>
 					← Voltar aos atletas
 				</button>
 				<p className="text-sm text-red-600">{error}</p>
@@ -287,14 +312,22 @@ export function AthleteDetailPage() {
 	const extraActions = (
 		<>
 			{hasFutsalEnrollment && (
-				<button type="button" disabled={pdfAction !== null} onClick={() => setShowModelo2Picker(true)}
-					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer">
+				<button
+					type="button"
+					disabled={pdfAction !== null}
+					onClick={() => setShowModelo2Picker(true)}
+					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+				>
 					{pdfAction !== null ? "A processar..." : "Modelo 2"}
 				</button>
 			)}
 			{hasExameMedicoEligibility && (
-				<button type="button" disabled={pdfAction !== null} onClick={() => setShowExameMedicoPicker(true)}
-					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer">
+				<button
+					type="button"
+					disabled={pdfAction !== null}
+					onClick={() => setShowExameMedicoPicker(true)}
+					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+				>
 					{pdfAction !== null ? "A processar..." : "Exame Médico"}
 				</button>
 			)}
@@ -348,7 +381,9 @@ export function AthleteDetailPage() {
 			<DetailSection title="Documentos">
 				<div className="rounded-lg border-2 border-dashed border-border p-8 text-center">
 					<p className="text-sm text-text-light">Secção de documentos em desenvolvimento.</p>
-					<p className="text-xs text-text-light mt-1">Em breve: Cartão de Cidadão, fichas médicas e outros documentos.</p>
+					<p className="text-xs text-text-light mt-1">
+						Em breve: Cartão de Cidadão, fichas médicas e outros documentos.
+					</p>
 				</div>
 			</DetailSection>
 
@@ -366,10 +401,20 @@ export function AthleteDetailPage() {
 				/>
 			)}
 			{showModelo2Picker && (
-				<PdfPickerDialog title="Modelo 2" onPrint={() => handleModelo2("print")} onDownload={() => handleModelo2("download")} onClose={() => setShowModelo2Picker(false)} />
+				<PdfPickerDialog
+					title="Modelo 2"
+					onPrint={() => handleModelo2("print")}
+					onDownload={() => handleModelo2("download")}
+					onClose={() => setShowModelo2Picker(false)}
+				/>
 			)}
 			{showExameMedicoPicker && (
-				<PdfPickerDialog title="Exame Médico" onPrint={() => handleExameMedico("print")} onDownload={() => handleExameMedico("download")} onClose={() => setShowExameMedicoPicker(false)} />
+				<PdfPickerDialog
+					title="Exame Médico"
+					onPrint={() => handleExameMedico("print")}
+					onDownload={() => handleExameMedico("download")}
+					onClose={() => setShowExameMedicoPicker(false)}
+				/>
 			)}
 		</AdminDetailPage>
 	);

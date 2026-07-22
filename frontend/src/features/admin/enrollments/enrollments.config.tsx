@@ -28,29 +28,30 @@ type SortField =
 	| "createdAt";
 export type EnrollmentSortField = SortField;
 
-export const ENROLLMENTS_COLUMNS: AdminListConfig<EnrollmentSubmissionAdmin, SortField>["columns"] = [
-	{ key: "athleteName", label: "Atleta", toggleable: false },
-	{ key: "birthDate", label: "Nascimento" },
-	{ key: "gender", label: "Género", defaultVisible: false },
-	{ key: "schoolYear", label: "Ano escolar" },
-	{ key: "phone", label: "Contacto", defaultVisible: false },
-	{ key: "nif", label: "NIF", defaultVisible: false },
-	{ key: "cc", label: "CC", defaultVisible: false },
-	{ key: "niss", label: "NISS", defaultVisible: false },
-	{ key: "healthNumber", label: "Utente", defaultVisible: false },
-	{ key: "address", label: "Morada", defaultVisible: false },
-	{ key: "zipCode", label: "Código Postal", defaultVisible: false },
-	{ key: "city", label: "Localidade", defaultVisible: false },
-	{ key: "height", label: "Altura", defaultVisible: false },
-	{ key: "weight", label: "Peso", defaultVisible: false },
-	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
-	{ key: "parentName", label: "EE" },
-	{ key: "parentEmail", label: "Email" },
-	{ key: "selections", label: "Atividades" },
-	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
-	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
-	{ key: "createdAt", label: "Data inscrição" },
-];
+export const ENROLLMENTS_COLUMNS: AdminListConfig<EnrollmentSubmissionAdmin, SortField>["columns"] =
+	[
+		{ key: "athleteName", label: "Atleta", toggleable: false },
+		{ key: "birthDate", label: "Nascimento" },
+		{ key: "gender", label: "Género", defaultVisible: false },
+		{ key: "schoolYear", label: "Ano escolar" },
+		{ key: "phone", label: "Contacto", defaultVisible: false },
+		{ key: "nif", label: "NIF", defaultVisible: false },
+		{ key: "cc", label: "CC", defaultVisible: false },
+		{ key: "niss", label: "NISS", defaultVisible: false },
+		{ key: "healthNumber", label: "Utente", defaultVisible: false },
+		{ key: "address", label: "Morada", defaultVisible: false },
+		{ key: "zipCode", label: "Código Postal", defaultVisible: false },
+		{ key: "city", label: "Localidade", defaultVisible: false },
+		{ key: "height", label: "Altura", defaultVisible: false },
+		{ key: "weight", label: "Peso", defaultVisible: false },
+		{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
+		{ key: "parentName", label: "EE" },
+		{ key: "parentEmail", label: "Email" },
+		{ key: "selections", label: "Atividades" },
+		{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
+		{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
+		{ key: "createdAt", label: "Data inscrição" },
+	];
 
 export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, SortField> = {
 	fetchFn: fetchAdminEnrollments,
@@ -68,7 +69,9 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, SortF
 				const sports = new Set<string>();
 				for (const e of items as EnrollmentSubmissionAdmin[])
 					for (const s of e.selections) sports.add(s.sport);
-				return [...sports].sort((a, b) => a.localeCompare(b, "pt")).map((v) => ({ value: v, label: v }));
+				return [...sports]
+					.sort((a, b) => a.localeCompare(b, "pt"))
+					.map((v) => ({ value: v, label: v }));
 			},
 		},
 		{
@@ -232,9 +235,17 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: SortFi
 		case "city":
 			return e.athlete.city ?? <span className="text-text-light">—</span>;
 		case "height":
-			return e.athlete.height ? `${e.athlete.height} cm` : <span className="text-text-light">—</span>;
+			return e.athlete.height ? (
+				`${e.athlete.height} cm`
+			) : (
+				<span className="text-text-light">—</span>
+			);
 		case "weight":
-			return e.athlete.weight ? `${e.athlete.weight} kg` : <span className="text-text-light">—</span>;
+			return e.athlete.weight ? (
+				`${e.athlete.weight} kg`
+			) : (
+				<span className="text-text-light">—</span>
+			);
 		case "isCaldinhasStudent":
 			return e.athlete.isCaldinhasStudent ? "Sim" : "Não";
 		case "parentName":
@@ -249,10 +260,7 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: SortFi
 			return (
 				<div className="flex flex-wrap gap-1">
 					{e.selections.map((s) => (
-						<span
-							key={s.enrollmentId}
-							className="group relative cursor-default"
-						>
+						<span key={s.enrollmentId} className="group relative cursor-default">
 							<Badge>{s.sport}</Badge>
 							<span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs font-normal text-white opacity-0 transition-opacity group-hover:opacity-100">
 								{s.sport} · {s.level}

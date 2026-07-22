@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 
 // --- Types ---
@@ -99,20 +99,22 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	const [sortDir, setSortDir] = useState<"asc" | "desc">(config.defaultSortDir ?? "asc");
 
 	// Fetch
-	function doFetch(season?: string) {
-		setLoading(true);
-		config
-			.fetchFn(season)
-			.then(setItems)
-			.catch(() => setItems([]))
-			.finally(() => setLoading(false));
-	}
+	const doFetch = useCallback(
+		(season?: string) => {
+			setLoading(true);
+			config
+				.fetchFn(season)
+				.then(setItems)
+				.catch(() => setItems([]))
+				.finally(() => setLoading(false));
+		},
+		[config],
+	);
 
 	useEffect(() => {
 		if (config.useSeasons && !selectedSeason) return;
 		doFetch(config.useSeasons ? selectedSeason : undefined);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [selectedSeason]);
+	}, [selectedSeason, config.useSeasons, doFetch]);
 
 	function refresh() {
 		doFetch(config.useSeasons ? selectedSeason : undefined);
@@ -175,9 +177,7 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	);
 
 	// Filter helpers
-	const hasActiveFilters = !!(
-		search || Object.values(filterValues).some((v) => v !== "")
-	);
+	const hasActiveFilters = !!(search || Object.values(filterValues).some((v) => v !== ""));
 
 	function clearFilters() {
 		setSearch("");

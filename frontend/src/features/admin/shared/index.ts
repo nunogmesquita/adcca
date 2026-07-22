@@ -7,5 +7,5 @@ export { DetailField } from "./DetailField";
 export { DetailSection } from "./DetailSection";
 export { FeeOverrideDialog } from "./FeeOverrideDialog";
 export { SeasonSelector } from "./SeasonSelector";
-export { useAdminList, type AdminListConfig, type AdminListResult } from "./useAdminList";
+export { type AdminListConfig, type AdminListResult, useAdminList } from "./useAdminList";
 export { useCheckboxSet } from "./useCheckboxSet";

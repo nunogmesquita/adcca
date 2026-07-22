@@ -8,10 +8,10 @@ import {
 	fetchSeasons,
 } from "@/api/admin.ts";
 import { weekdayLabel } from "@/data/constants.ts";
-import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 
 export function ActivityDetailPage() {
 	const { id } = useParams<{ id: string }>();

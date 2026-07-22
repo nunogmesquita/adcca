@@ -1,7 +1,9 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
 import { CheckboxField, Field, SelectField } from "@/components/form";
+import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {
+	validationMessages as msg,
 	validateCc,
 	validateEmail,
 	validateHealthNumber,
@@ -9,9 +11,7 @@ import {
 	validateNiss,
 	validatePhone,
 	validateZipCode,
-	validationMessages as msg,
 } from "@/utils/validation";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 
 const SCHOOL_YEAR_OPTIONS = [
 	{ value: "VERDINHOS", label: "Verdinhos" },
@@ -53,55 +53,216 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 		<>
 			<DetailSection title="Dados pessoais">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<Field label="Nome" value={form.name} required editing={editing} onChange={(v) => set({ name: v })} />
-					<Field label="Data de nascimento" value={form.birthDate} type="date" required editing={editing} onChange={(v) => set({ birthDate: v })} />
+					<Field
+						label="Nome"
+						value={form.name}
+						required
+						editing={editing}
+						onChange={(v) => set({ name: v })}
+					/>
+					<Field
+						label="Data de nascimento"
+						value={form.birthDate}
+						type="date"
+						required
+						editing={editing}
+						onChange={(v) => set({ birthDate: v })}
+					/>
 					<SelectField
 						label="Género"
 						value={form.gender}
-						options={[{ value: "M", label: "Masculino" }, { value: "F", label: "Feminino" }]}
-						required editing={editing}
+						options={[
+							{ value: "M", label: "Masculino" },
+							{ value: "F", label: "Feminino" },
+						]}
+						required
+						editing={editing}
 						onChange={(v) => set({ gender: v })}
 					/>
 					<SelectField
 						label="Ano escolar"
 						value={form.schoolYear ?? ""}
 						options={SCHOOL_YEAR_OPTIONS}
-						nullable nullLabel="— Sem ano escolar —"
+						nullable
+						nullLabel="— Sem ano escolar —"
 						displayValue={formatSchoolYear(form.schoolYear)}
 						editing={editing}
 						onChange={(v) => set({ schoolYear: v || null })}
 					/>
-					<Field label="Contacto" value={form.phone ?? ""} editing={editing} onChange={(v) => set({ phone: v || null })} maxLength={9} digitsOnly validate={validatePhone} errorMessage={msg.invalidPhone} />
-					<Field label="NIF" value={form.nif ?? ""} editing={editing} onChange={(v) => set({ nif: v || null })} maxLength={9} digitsOnly validate={validateNif} errorMessage={msg.invalidNif} />
-					<Field label="CC" value={form.cc ?? ""} editing={editing} onChange={(v) => set({ cc: v || null })} maxLength={13} validate={validateCc} errorMessage={msg.invalidCc} />
-					<Field label="Validade CC" value={form.ccValidity ?? ""} type="date" editing={editing} onChange={(v) => set({ ccValidity: v || null })} />
-					<Field label="NISS" value={form.niss ?? ""} editing={editing} onChange={(v) => set({ niss: v || null })} maxLength={11} digitsOnly validate={validateNiss} errorMessage={msg.invalidNiss} />
-					<Field label="N.º Utente" value={form.healthNumber ?? ""} editing={editing} onChange={(v) => set({ healthNumber: v || null })} maxLength={9} digitsOnly validate={validateHealthNumber} errorMessage={msg.invalidHealthNumber} />
-					<Field label="Morada" value={form.address ?? ""} editing={editing} onChange={(v) => set({ address: v || null })} />
-					<Field label="Código postal" value={form.zipCode ?? ""} editing={editing} onChange={(v) => set({ zipCode: v || null })} maxLength={8} validate={validateZipCode} errorMessage={msg.invalidZipCode} />
-					<Field label="Localidade" value={form.city ?? ""} editing={editing} onChange={(v) => set({ city: v || null })} />
-					<Field label="Altura (cm)" value={form.height != null ? String(form.height) : ""} type="number" editing={editing} onChange={(v) => set({ height: v ? Number(v) : null })} />
-					<Field label="Peso (kg)" value={form.weight != null ? String(form.weight) : ""} type="number" editing={editing} onChange={(v) => set({ weight: v ? Number(v) : null })} />
-					<CheckboxField label="Aluno das Caldinhas" checked={form.isCaldinhasStudent} editing={editing} onChange={(v) => set({ isCaldinhasStudent: v })} />
+					<Field
+						label="Contacto"
+						value={form.phone ?? ""}
+						editing={editing}
+						onChange={(v) => set({ phone: v || null })}
+						maxLength={9}
+						digitsOnly
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
+					/>
+					<Field
+						label="NIF"
+						value={form.nif ?? ""}
+						editing={editing}
+						onChange={(v) => set({ nif: v || null })}
+						maxLength={9}
+						digitsOnly
+						validate={validateNif}
+						errorMessage={msg.invalidNif}
+					/>
+					<Field
+						label="CC"
+						value={form.cc ?? ""}
+						editing={editing}
+						onChange={(v) => set({ cc: v || null })}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage={msg.invalidCc}
+					/>
+					<Field
+						label="Validade CC"
+						value={form.ccValidity ?? ""}
+						type="date"
+						editing={editing}
+						onChange={(v) => set({ ccValidity: v || null })}
+					/>
+					<Field
+						label="NISS"
+						value={form.niss ?? ""}
+						editing={editing}
+						onChange={(v) => set({ niss: v || null })}
+						maxLength={11}
+						digitsOnly
+						validate={validateNiss}
+						errorMessage={msg.invalidNiss}
+					/>
+					<Field
+						label="N.º Utente"
+						value={form.healthNumber ?? ""}
+						editing={editing}
+						onChange={(v) => set({ healthNumber: v || null })}
+						maxLength={9}
+						digitsOnly
+						validate={validateHealthNumber}
+						errorMessage={msg.invalidHealthNumber}
+					/>
+					<Field
+						label="Morada"
+						value={form.address ?? ""}
+						editing={editing}
+						onChange={(v) => set({ address: v || null })}
+					/>
+					<Field
+						label="Código postal"
+						value={form.zipCode ?? ""}
+						editing={editing}
+						onChange={(v) => set({ zipCode: v || null })}
+						maxLength={8}
+						validate={validateZipCode}
+						errorMessage={msg.invalidZipCode}
+					/>
+					<Field
+						label="Localidade"
+						value={form.city ?? ""}
+						editing={editing}
+						onChange={(v) => set({ city: v || null })}
+					/>
+					<Field
+						label="Altura (cm)"
+						value={form.height != null ? String(form.height) : ""}
+						type="number"
+						editing={editing}
+						onChange={(v) => set({ height: v ? Number(v) : null })}
+					/>
+					<Field
+						label="Peso (kg)"
+						value={form.weight != null ? String(form.weight) : ""}
+						type="number"
+						editing={editing}
+						onChange={(v) => set({ weight: v ? Number(v) : null })}
+					/>
+					<CheckboxField
+						label="Aluno das Caldinhas"
+						checked={form.isCaldinhasStudent}
+						editing={editing}
+						onChange={(v) => set({ isCaldinhasStudent: v })}
+					/>
 				</div>
 			</DetailSection>
 
 			<DetailSection title="Encarregado de Educação">
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<Field label="Nome" value={form.parent.name} required editing={editing} onChange={(v) => setParent({ name: v })} />
-					<Field label="Email" value={form.parent.email} type="email" required editing={editing} onChange={(v) => setParent({ email: v })} validate={validateEmail} errorMessage={msg.invalidEmail} />
-					<Field label="Contacto" value={form.parent.phone ?? ""} editing={editing} onChange={(v) => setParent({ phone: v })} maxLength={9} digitsOnly validate={validatePhone} errorMessage={msg.invalidPhone} />
-					<Field label="NIF" value={form.parent.nif ?? ""} editing={editing} onChange={(v) => setParent({ nif: v || null })} maxLength={9} digitsOnly validate={validateNif} errorMessage={msg.invalidNif} />
-					<Field label="CC" value={form.parent.cc ?? ""} editing={editing} onChange={(v) => setParent({ cc: v || null })} maxLength={13} validate={validateCc} errorMessage={msg.invalidCc} />
-					<Field label="Validade CC" value={form.parent.ccValidity ?? ""} type="date" editing={editing} onChange={(v) => setParent({ ccValidity: v || null })} />
+					<Field
+						label="Nome"
+						value={form.parent.name}
+						required
+						editing={editing}
+						onChange={(v) => setParent({ name: v })}
+					/>
+					<Field
+						label="Email"
+						value={form.parent.email}
+						type="email"
+						required
+						editing={editing}
+						onChange={(v) => setParent({ email: v })}
+						validate={validateEmail}
+						errorMessage={msg.invalidEmail}
+					/>
+					<Field
+						label="Contacto"
+						value={form.parent.phone ?? ""}
+						editing={editing}
+						onChange={(v) => setParent({ phone: v })}
+						maxLength={9}
+						digitsOnly
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
+					/>
+					<Field
+						label="NIF"
+						value={form.parent.nif ?? ""}
+						editing={editing}
+						onChange={(v) => setParent({ nif: v || null })}
+						maxLength={9}
+						digitsOnly
+						validate={validateNif}
+						errorMessage={msg.invalidNif}
+					/>
+					<Field
+						label="CC"
+						value={form.parent.cc ?? ""}
+						editing={editing}
+						onChange={(v) => setParent({ cc: v || null })}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage={msg.invalidCc}
+					/>
+					<Field
+						label="Validade CC"
+						value={form.parent.ccValidity ?? ""}
+						type="date"
+						editing={editing}
+						onChange={(v) => setParent({ ccValidity: v || null })}
+					/>
 					<SelectField
 						label="Relação"
 						value={form.parent.relation}
-						options={[{ value: "PAI", label: "Pai" }, { value: "MAE", label: "Mãe" }, { value: "TUTOR", label: "Tutor" }, { value: "OUTRO", label: "Outro" }]}
-						required editing={editing}
+						options={[
+							{ value: "PAI", label: "Pai" },
+							{ value: "MAE", label: "Mãe" },
+							{ value: "TUTOR", label: "Tutor" },
+							{ value: "OUTRO", label: "Outro" },
+						]}
+						required
+						editing={editing}
 						onChange={(v) => setParent({ relation: v })}
 					/>
-					<CheckboxField label="Consentimento WhatsApp" checked={form.parent.whatsAppConsent} editing={editing} onChange={(v) => setParent({ whatsAppConsent: v })} />
+					<CheckboxField
+						label="Consentimento WhatsApp"
+						checked={form.parent.whatsAppConsent}
+						editing={editing}
+						onChange={(v) => setParent({ whatsAppConsent: v })}
+					/>
 				</div>
 			</DetailSection>
 		</>

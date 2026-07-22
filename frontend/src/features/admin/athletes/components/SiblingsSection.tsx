@@ -79,7 +79,9 @@ export function SiblingsSection({
 				type="button"
 				onClick={() => {
 					if (!showLinkSibling) {
-						fetchAthletes().then(setAllAthletes).catch(() => {});
+						fetchAthletes()
+							.then(setAllAthletes)
+							.catch(() => {});
 					}
 					setShowLinkSibling((v) => !v);
 					setSiblingSearch("");

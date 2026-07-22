@@ -1,6 +1,6 @@
 import type { AthleteListItem } from "@/api/athletes";
-import { Badge } from "@/components/ui";
 import { fetchAthletes } from "@/api/athletes";
+import { Badge } from "@/components/ui";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -47,7 +47,9 @@ export const athletesConfig: AdminListConfig<AthleteListItem, SortField> = {
 			getOptions: (items) => {
 				const sports = new Set<string>();
 				for (const a of items as AthleteListItem[]) for (const s of a.activeSports) sports.add(s);
-				return [...sports].sort((a, b) => a.localeCompare(b, "pt")).map((v) => ({ value: v, label: v }));
+				return [...sports]
+					.sort((a, b) => a.localeCompare(b, "pt"))
+					.map((v) => ({ value: v, label: v }));
 			},
 		},
 		{

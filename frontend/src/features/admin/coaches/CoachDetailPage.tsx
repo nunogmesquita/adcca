@@ -9,10 +9,10 @@ import {
 	updateCoach,
 } from "@/api/admin.ts";
 import { Field } from "@/components/form";
-import { validateCc, validateNif } from "@/utils/validation.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { ConfirmDeleteDialog } from "@/features/admin/shared/ConfirmDeleteDialog";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { validateCc, validateNif } from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {

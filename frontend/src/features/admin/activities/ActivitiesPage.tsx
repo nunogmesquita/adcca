@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AdminActivity } from "@/api/activities";
-import { type Season, fetchSeasons } from "@/api/seasons";
+import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
@@ -9,11 +9,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { ActivityForm } from "./ActivityForm";
-import {
-	type ActivitySortField,
-	activitiesConfig,
-	renderActivityCell,
-} from "./activities.config";
+import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
 
 export function ActivitiesPage() {
 	const { id } = useParams<{ id: string }>();
@@ -31,8 +27,7 @@ export function ActivitiesPage() {
 			const active = data.find((s) => s.active);
 			if (active) list.setSelectedSeason(active.name);
 		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [list.setSelectedSeason]);
 
 	// Handle URL id param for editing
 	useEffect(() => {

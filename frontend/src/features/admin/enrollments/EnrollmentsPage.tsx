@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
-import { type Season, fetchSeasons } from "@/api/seasons";
+import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
@@ -19,7 +19,9 @@ export function EnrollmentsPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [editingEnrollment, setEditingEnrollment] = useState<EnrollmentSubmissionAdmin | null>(null);
+	const [editingEnrollment, setEditingEnrollment] = useState<EnrollmentSubmissionAdmin | null>(
+		null,
+	);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	const list = useAdminList<EnrollmentSubmissionAdmin, EnrollmentSortField>(enrollmentsConfig);
@@ -31,8 +33,7 @@ export function EnrollmentsPage() {
 			const active = data.find((s) => s.active);
 			if (active) list.setSelectedSeason(active.name);
 		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [list.setSelectedSeason]);
 
 	// Handle URL id param for editing
 	useEffect(() => {

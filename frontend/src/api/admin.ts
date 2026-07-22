@@ -4,94 +4,86 @@
  */
 
 export type {
-	AthleteListItem,
+	ActivityEnrolledAthlete,
+	AdminActivity,
+	CreateActivityRequest,
+	DeleteActivityResponse,
+} from "./activities";
+export {
+	createActivity,
+	createLocation,
+	createProgram,
+	createSport,
+	deleteActivity,
+	deleteLocation,
+	deleteProgram,
+	deleteSport,
+	fetchActivityAthletes,
+	fetchAdminActivities,
+	fetchLocations,
+	fetchPrograms,
+	fetchSports,
+	updateActivity,
+} from "./activities";
+export type {
 	AthleteDetail,
-	AthleteParent,
-	AthleteEnrollmentSelection,
-	AthleteEnrollmentHistoryEntry,
 	AthleteDocument,
+	AthleteEnrollmentHistoryEntry,
+	AthleteEnrollmentSelection,
+	AthleteListItem,
+	AthleteParent,
 	AthleteSibling,
 	UpdateAthleteRequest,
 } from "./athletes";
 export {
-	fetchAthletes,
-	fetchAthleteById,
-	createAthlete,
-	updateAthlete,
-	deleteAthlete,
-	linkSibling,
-	unlinkSibling,
-	fetchAthletePayments,
-	setAthleteFeeOverride,
 	clearAthleteFeeOverride,
+	createAthlete,
+	deleteAthlete,
+	fetchAthleteById,
+	fetchAthletePayments,
+	fetchAthletes,
+	linkSibling,
+	setAthleteFeeOverride,
+	unlinkSibling,
+	updateAthlete,
 } from "./athletes";
-
+export { setTokenProvider } from "./authFetch";
 export type { Coach, CoachDetail, UpdateCoachRequest } from "./coaches";
-export { fetchCoaches, fetchCoachById, createCoach, updateCoach, deleteCoach } from "./coaches";
-
+export { createCoach, deleteCoach, fetchCoachById, fetchCoaches, updateCoach } from "./coaches";
 export type {
-	ParentListItem,
-	ParentDetail,
+	AthleteAdmin,
+	CreateAdminEnrollmentRequest,
+	DeleteEnrollmentResponse,
+	EnrollmentSelectionAdmin,
+	EnrollmentSubmissionAdmin,
+	UpdateAdminEnrollmentRequest,
+} from "./enrollments";
+export {
+	clearEnrollmentFeeOverride,
+	createAdminEnrollment,
+	deleteAdminEnrollment,
+	fetchAdminEnrollments,
+	setEnrollmentFeeOverride,
+	updateAdminEnrollment,
+} from "./enrollments";
+export type {
+	CreateParentRequest,
 	ParentAthlete,
 	ParentAthleteEnrollmentFee,
-	CreateParentRequest,
+	ParentDetail,
+	ParentListItem,
 	UpdateParentRequest,
 } from "./parents";
-export { fetchParents, fetchParentById, createParent, updateParent } from "./parents";
-
-export type {
-	EnrollmentSelectionAdmin,
-	AthleteAdmin,
-	EnrollmentSubmissionAdmin,
-	CreateAdminEnrollmentRequest,
-	UpdateAdminEnrollmentRequest,
-	DeleteEnrollmentResponse,
-} from "./enrollments";
-export {
-	fetchAdminEnrollments,
-	createAdminEnrollment,
-	updateAdminEnrollment,
-	deleteAdminEnrollment,
-	setEnrollmentFeeOverride,
-	clearEnrollmentFeeOverride,
-} from "./enrollments";
-
-export type {
-	AdminActivity,
-	CreateActivityRequest,
-	DeleteActivityResponse,
-	ActivityEnrolledAthlete,
-} from "./activities";
-export {
-	fetchAdminActivities,
-	createActivity,
-	updateActivity,
-	deleteActivity,
-	fetchActivityAthletes,
-	fetchSports,
-	createSport,
-	deleteSport,
-	fetchLocations,
-	createLocation,
-	deleteLocation,
-	fetchPrograms,
-	createProgram,
-	deleteProgram,
-} from "./activities";
-
-export type { Season, CreateSeasonRequest } from "./seasons";
-export { fetchSeasons, createSeason, activateSeason, deleteSeason } from "./seasons";
-
-export type { AssociationSettings } from "./settings";
-export { fetchSettings, updateSettings, inviteAdmin } from "./settings";
-
+export { createParent, fetchParentById, fetchParents, updateParent } from "./parents";
 export type {
 	AthletePaymentOverview,
+	DiscountLine,
 	EnrollmentPayment,
 	FeeBreakdown,
 	FeeOverrideInfo,
-	DiscountLine,
 	MonthlyPayment,
 } from "./payments";
-
-export { setTokenProvider } from "./authFetch";
+export type { CreateSeasonRequest, Season } from "./seasons";
+export { activateSeason, createSeason, deleteSeason, fetchSeasons } from "./seasons";
+export type { AssociationSettings } from "./settings";
+export { fetchSettings, inviteAdmin, updateSettings } from "./settings";

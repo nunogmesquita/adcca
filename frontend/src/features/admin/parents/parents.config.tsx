@@ -1,6 +1,6 @@
 import type { ParentListItem } from "@/api/parents";
-import { RELATIONS } from "@/data/constants";
 import { fetchParents } from "@/api/parents";
+import { RELATIONS } from "@/data/constants";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 type SortField =
