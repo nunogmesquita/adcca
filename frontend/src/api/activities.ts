@@ -1,0 +1,163 @@
+import { API_BASE_URL, authFetch } from "./authFetch";
+
+export interface AdminActivity {
+	id: string;
+	sport: string;
+	level: string;
+	season: string;
+	schedule: { weekday: string; startTime: string; endTime: string }[];
+	coach: string | null;
+	price: number;
+	location: string;
+	program: string;
+	birthYears: number[];
+	schoolYears: string[];
+	startDate: string | null;
+	note: string | null;
+	insuranceFee: number | null;
+	annualEnrollmentFee: number | null;
+	enrolledAthleteCount: number;
+}
+
+export interface CreateActivityRequest {
+	season: string;
+	sport: string;
+	level: string;
+	schedule: { weekday: string; startTime: string; endTime: string }[];
+	coachId?: string;
+	price: number;
+	location: string;
+	program: string;
+	birthYears: number[];
+	schoolYears: string[];
+	startDate?: string;
+	note?: string;
+	insuranceFee?: number;
+	annualEnrollmentFee?: number;
+}
+
+export interface DeleteActivityResponse {
+	deleted: boolean;
+	enrollmentCount: number;
+	message: string;
+}
+
+export interface ActivityEnrolledAthlete {
+	athleteId: string;
+	athleteName: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	parentName: string;
+	enrollmentId: string;
+	enrollmentStatus: string;
+}
+
+export async function fetchAdminActivities(season?: string): Promise<AdminActivity[]> {
+	const url = season
+		? `${API_BASE_URL}/api/v1/admin/activities?season=${encodeURIComponent(season)}`
+		: `${API_BASE_URL}/api/v1/admin/activities`;
+	const response = await authFetch(url);
+	return response.json();
+}
+
+export async function createActivity(request: CreateActivityRequest): Promise<AdminActivity> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function updateActivity(
+	id: string,
+	request: Omit<CreateActivityRequest, "season" | "sport">,
+): Promise<AdminActivity> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function deleteActivity(id: string, force = false): Promise<DeleteActivityResponse> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}?force=${force}`, {
+		method: "DELETE",
+	});
+	return response.json();
+}
+
+export async function fetchActivityAthletes(
+	activityId: string,
+): Promise<ActivityEnrolledAthlete[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/activities/${activityId}/athletes`,
+	);
+	return response.json();
+}
+
+// --- Sports ---
+
+export async function fetchSports(): Promise<string[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/sports`);
+	const data: { sport: string }[] = await response.json();
+	return data.map((d) => d.sport);
+}
+
+export async function createSport(name: string): Promise<string> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/sports`, {
+		method: "POST",
+		body: JSON.stringify({ name }),
+	});
+	return name;
+}
+
+export async function deleteSport(name: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(name)}`, {
+		method: "DELETE",
+	});
+}
+
+// --- Locations ---
+
+export async function fetchLocations(): Promise<string[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/locations`);
+	const data: { location: string }[] = await response.json();
+	return data.map((d) => d.location);
+}
+
+export async function createLocation(name: string): Promise<string> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/locations`, {
+		method: "POST",
+		body: JSON.stringify({ name }),
+	});
+	return name;
+}
+
+export async function deleteLocation(name: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/locations/${encodeURIComponent(name)}`, {
+		method: "DELETE",
+	});
+}
+
+// --- Programs ---
+
+export async function fetchPrograms(): Promise<string[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/programs`);
+	const data: { program: string }[] = await response.json();
+	return data.map((d) => d.program);
+}
+
+export async function createProgram(name: string): Promise<string> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/programs`, {
+		method: "POST",
+		body: JSON.stringify({ name }),
+	});
+	return name;
+}
+
+export async function deleteProgram(name: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/programs/${encodeURIComponent(name)}`, {
+		method: "DELETE",
+	});
+}

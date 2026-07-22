@@ -1,0 +1,202 @@
+import { API_BASE_URL, authFetch } from "./authFetch";
+import type { AthletePaymentOverview } from "./payments";
+
+// --- List ---
+
+export interface AthleteListItem {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	phone: string | null;
+	isCaldinhasStudent: boolean;
+	parentName: string;
+	parentEmail: string;
+	enrollmentCount: number;
+	activeSports: string[];
+	siblingCount: number;
+	futsalLevel: string | null;
+	totalMonthlyFee: number | null;
+}
+
+// --- Detail ---
+
+export interface AthleteParent {
+	id: string;
+	name: string;
+	email: string;
+	phone: string | null;
+	nif: string | null;
+	cc: string | null;
+	ccValidity: string | null;
+	relation: string;
+	whatsAppConsent: boolean;
+}
+
+export interface AthleteEnrollmentSelection {
+	enrollmentId: string;
+	activityId: string | null;
+	sport: string;
+	level: string;
+	status: string;
+}
+
+export interface AthleteEnrollmentHistoryEntry {
+	submissionId: string;
+	season: string;
+	selections: AthleteEnrollmentSelection[];
+	hasSibling: boolean;
+	isCoachChild: boolean;
+	createdAt: string;
+}
+
+export interface AthleteDocument {
+	id: string;
+	label: string;
+	fileName: string;
+	uploadedAt: string;
+}
+
+export interface AthleteSibling {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+}
+
+export interface AthleteDetail {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	phone: string | null;
+	nif: string | null;
+	cc: string | null;
+	ccValidity: string | null;
+	niss: string | null;
+	healthNumber: string | null;
+	address: string | null;
+	zipCode: string | null;
+	city: string | null;
+	height: number | null;
+	weight: number | null;
+	isCaldinhasStudent: boolean;
+	parent: AthleteParent;
+	siblings: AthleteSibling[];
+	enrollmentHistory: AthleteEnrollmentHistoryEntry[];
+	documents: AthleteDocument[];
+	createdAt: string;
+}
+
+export interface UpdateAthleteRequest {
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear?: string | null;
+	nif?: string | null;
+	cc?: string | null;
+	ccValidity?: string | null;
+	niss?: string | null;
+	healthNumber?: string | null;
+	address?: string | null;
+	zipCode?: string | null;
+	city?: string | null;
+	phone?: string | null;
+	height?: number | null;
+	weight?: number | null;
+	isCaldinhasStudent: boolean;
+	parent: {
+		name: string;
+		email: string;
+		phone?: string | null;
+		nif?: string | null;
+		cc?: string | null;
+		ccValidity?: string | null;
+		relation: string;
+		whatsAppConsent: boolean;
+	};
+}
+
+// --- API functions ---
+
+export async function fetchAthletes(): Promise<AthleteListItem[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes`);
+	return response.json();
+}
+
+export async function fetchAthleteById(id: string): Promise<AthleteDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`);
+	return response.json();
+}
+
+export async function createAthlete(request: UpdateAthleteRequest): Promise<AthleteDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function updateAthlete(
+	id: string,
+	request: UpdateAthleteRequest,
+): Promise<AthleteDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function deleteAthlete(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`, { method: "DELETE" });
+}
+
+export async function linkSibling(athleteId: string, siblingId: string): Promise<AthleteDetail> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/siblings/${siblingId}`,
+		{ method: "PUT" },
+	);
+	return response.json();
+}
+
+export async function unlinkSibling(athleteId: string, siblingId: string): Promise<AthleteDetail> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/siblings/${siblingId}`,
+		{ method: "DELETE" },
+	);
+	return response.json();
+}
+
+// --- Payments ---
+
+export async function fetchAthletePayments(athleteId: string): Promise<AthletePaymentOverview> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/payments`);
+	return response.json();
+}
+
+export async function setAthleteFeeOverride(
+	athleteId: string,
+	amount: number,
+	note?: string,
+): Promise<AthletePaymentOverview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/fee-override`,
+		{
+			method: "PUT",
+			body: JSON.stringify({ amount, note }),
+		},
+	);
+	return response.json();
+}
+
+export async function clearAthleteFeeOverride(athleteId: string): Promise<AthletePaymentOverview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${athleteId}/fee-override`,
+		{ method: "DELETE" },
+	);
+	return response.json();
+}
