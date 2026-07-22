@@ -18,6 +18,9 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import java.util.UUID
+import pt.adcca.model.Athlete
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
 
 @Service
 class AthleteService(
@@ -31,7 +34,7 @@ class AthleteService(
 
     @Transactional(readOnly = true)
     fun getAthletes(): List<AthleteListResponse> {
-        val allAthletes = athleteRepository.findAll()
+        val allAthletes = athleteRepository.findAll().toList()
 
         // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
         val siblingCounts = computeSiblingCounts(allAthletes)
@@ -130,7 +133,7 @@ class AthleteService(
         )
     }
 
-    private fun computeSiblingCounts(allAthletes: List<pt.adcca.model.Athlete>): Map<java.util.UUID, Int> {
+    private fun computeSiblingCounts(allAthletes: List<Athlete>): Map<UUID, Int> {
         val athletesByParent = allAthletes.groupBy { it.parent.id }
         return allAthletes.associate { athlete ->
             val implicit = (athletesByParent[athlete.parent.id] ?: emptyList())
@@ -142,7 +145,7 @@ class AthleteService(
         }
     }
 
-    private fun findSiblings(athlete: pt.adcca.model.Athlete): List<AthleteSiblingResponse> {
+    private fun findSiblings(athlete: Athlete): List<AthleteSiblingResponse> {
         val explicit = athlete.siblings.map { it.id!! }.toSet()
         val implicit = athleteRepository.findByParentId(athlete.parent.id!!)
             .filter { it.id != athlete.id!! }
@@ -196,7 +199,7 @@ class AthleteService(
         return getAthleteById(athleteId)
     }
 
-    private fun mapParentResponse(parent: pt.adcca.model.Parent): AthleteParentResponse {
+    private fun mapParentResponse(parent: Parent): AthleteParentResponse {
         return AthleteParentResponse(
             id = parent.id.toString(),
             name = parent.name,
@@ -211,7 +214,7 @@ class AthleteService(
     }
 
     private fun mapEnrollmentHistory(
-        submissions: List<pt.adcca.model.EnrollmentSubmission>,
+        submissions: List<EnrollmentSubmission>,
     ): List<AthleteEnrollmentHistoryEntry> {
         return submissions.map { submission ->
             AthleteEnrollmentHistoryEntry(

@@ -298,7 +298,7 @@ class AdminController(
     @PostMapping("/sports")
     @ResponseStatus(HttpStatus.CREATED)
     fun createSport(@RequestBody body: Map<String, String>): SportEntity {
-        val name = body["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+        val name = body.requireName()
         if (sportRepository.existsById(name)) throw BadRequestException("Modalidade já existe: $name")
         return sportRepository.save(SportEntity(sport = name))
     }
@@ -322,7 +322,7 @@ class AdminController(
     @PostMapping("/locations")
     @ResponseStatus(HttpStatus.CREATED)
     fun createLocation(@RequestBody body: Map<String, String>): LocationEntity {
-        val name = body["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+        val name = body.requireName()
         if (locationRepository.existsById(name)) throw BadRequestException("Local já existe: $name")
         return locationRepository.save(LocationEntity(location = name))
     }
@@ -344,7 +344,7 @@ class AdminController(
     @PostMapping("/programs")
     @ResponseStatus(HttpStatus.CREATED)
     fun createProgram(@RequestBody body: Map<String, String>): ProgramEntity {
-        val name = body["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+        val name = body.requireName()
         if (programRepository.existsById(name)) throw BadRequestException("Programa já existe: $name")
         return programRepository.save(ProgramEntity(program = name))
     }
@@ -587,7 +587,10 @@ private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0) = ActivityRe
     enrolledAthleteCount = enrolledAthleteCount,
 )
 
-private fun pt.adcca.model.Coach.toResponse() = CoachResponse(
+private fun Map<String, String>.requireName() =
+    this["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+
+private fun Coach.toResponse() = CoachResponse(
     id = id.toString(),
     name = name,
     birthDate = birthDate?.toString(),
