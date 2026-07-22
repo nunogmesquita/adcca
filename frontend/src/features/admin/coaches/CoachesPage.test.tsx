@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AdminCoaches } from "./AdminCoaches";
+import { CoachesPage } from "./CoachesPage";
 
 const mockNavigate = vi.fn();
 
@@ -9,7 +9,7 @@ vi.mock("react-router-dom", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	createCoach: vi.fn().mockResolvedValue({
 		id: "new-coach-id",
 		name: "Novo Treinador",
@@ -109,7 +109,7 @@ afterEach(() => {
 });
 
 async function renderAndWait() {
-	render(<AdminCoaches />);
+	render(<CoachesPage />);
 	await waitFor(() => {
 		expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
 	});
@@ -218,7 +218,7 @@ describe("AdminCoaches", () => {
 	});
 
 	it("should navigate to new coach on successful create", async () => {
-		const { createCoach } = await import("../../api/admin");
+		const { createCoach } = await import("@/api/admin");
 		const user = userEvent.setup();
 		await renderAndWait();
 

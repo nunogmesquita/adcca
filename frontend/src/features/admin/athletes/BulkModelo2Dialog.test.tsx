@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdminAthletes } from "./AdminAthletes";
+import { AthletesPage } from "./AthletesPage";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
@@ -10,12 +10,12 @@ vi.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }));
 
 const mockPrintModelo2Bulk = vi.fn().mockResolvedValue(undefined);
 const mockDownloadModelo2Zip = vi.fn().mockResolvedValue(undefined);
-vi.mock("../../utils/fillModelo2", () => ({
+vi.mock("@/utils/fillModelo2", () => ({
 	printModelo2Bulk: (...args: unknown[]) => mockPrintModelo2Bulk(...args),
 	downloadModelo2Zip: (...args: unknown[]) => mockDownloadModelo2Zip(...args),
 }));
 
-vi.mock("../../utils/fillExameMedico", () => ({
+vi.mock("@/utils/fillExameMedico", () => ({
 	printExameMedicoBulk: vi.fn().mockResolvedValue(undefined),
 	downloadExameMedicoZip: vi.fn().mockResolvedValue(undefined),
 	isEligibleForExameMedico: () => true,
@@ -23,11 +23,16 @@ vi.mock("../../utils/fillExameMedico", () => ({
 
 const mockFetchAthleteById = vi.fn();
 const mockFetchAthletes = vi.fn();
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchAthletes: (...args: unknown[]) => mockFetchAthletes(...args),
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	createAthlete: vi.fn(),
 }));
+
+vi.mock("@/api/athletes", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -99,7 +104,7 @@ const NO_LEVEL = makeListItem({ id: "a4", name: "Atleta Sem Nível", futsalLevel
 
 async function openDialog(athletes = [PETIZ, BENJAMIM]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
-	render(<AdminAthletes />);
+	render(<AthletesPage />);
 	await waitFor(() => expect(screen.getByText(/Modelo 2 Futsal/)).toBeInTheDocument());
 	await userEvent.click(screen.getByText(/Modelo 2 Futsal/));
 	await waitFor(() => expect(screen.getByText("Modelo 2 — Atletas Futsal")).toBeInTheDocument());
@@ -427,14 +432,14 @@ describe("BulkModelo2Dialog", () => {
 			activeSports: ["Xadrez"],
 		});
 		mockFetchAthletes.mockResolvedValue([nonFutsal]);
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Xadrez Atleta")).toBeInTheDocument());
 		expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument();
 	});
 
 	it("shows 'Modelo 2 Futsal (N)' button with correct count", async () => {
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, INICIADO]);
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Modelo 2 Futsal (3)")).toBeInTheDocument());
 	});
 
@@ -447,7 +452,7 @@ describe("BulkModelo2Dialog", () => {
 			activeSports: ["Voleibol"],
 		});
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, voleibol]);
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Modelo 2 Futsal (2)")).toBeInTheDocument());
 		// Filter by Voleibol — no Futsal athletes in filtered view
 		const sportSelect = screen.getByRole("combobox", { name: "Modalidade" });

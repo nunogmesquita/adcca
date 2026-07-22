@@ -22,7 +22,7 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
 	};
 });
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
@@ -78,7 +78,7 @@ vi.mock("../../api/admin", () => ({
 	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
-vi.mock("../../api/teams", () => ({
+vi.mock("@/api/teams", () => ({
 	fetchTeams: vi.fn().mockResolvedValue([
 		{
 			id: "team-1",
@@ -196,12 +196,12 @@ vi.mock("../../api/teams", () => ({
 }));
 
 // Import after mocks
-import { AdminTeams } from "./AdminTeams";
+import { TeamsPage } from "./TeamsPage";
 
 function renderPage() {
 	return render(
 		<MemoryRouter>
-			<AdminTeams />
+			<TeamsPage />
 		</MemoryRouter>,
 	);
 }
@@ -320,7 +320,7 @@ describe("AdminTeams", () => {
 		const sportSelect = screen.getAllByLabelText("Modalidade")[0];
 		await user.selectOptions(sportSelect, "Voleibol");
 
-		const { fetchTeams } = await import("../../api/teams");
+		const { fetchTeams } = await import("@/api/teams");
 		await waitFor(() => {
 			expect(fetchTeams).toHaveBeenCalledWith("Voleibol", undefined, undefined);
 		});
@@ -338,7 +338,7 @@ describe("AdminTeams", () => {
 		const levelSelect = screen.getByLabelText("Escalão / Atividade");
 		await user.selectOptions(levelSelect, "Benjamins");
 
-		const { fetchTeams } = await import("../../api/teams");
+		const { fetchTeams } = await import("@/api/teams");
 		await waitFor(() => {
 			expect(fetchTeams).toHaveBeenCalledWith("Futsal", undefined, "Benjamins");
 		});
@@ -347,7 +347,7 @@ describe("AdminTeams", () => {
 	it("should call fetchAvailableAthletes with sport and level", async () => {
 		renderPage();
 
-		const { fetchAvailableAthletes } = await import("../../api/teams");
+		const { fetchAvailableAthletes } = await import("@/api/teams");
 		await waitFor(() => {
 			expect(fetchAvailableAthletes).toHaveBeenCalledWith("Futsal", undefined);
 		});
@@ -363,7 +363,7 @@ describe("AdminTeams", () => {
 	});
 
 	it("drag from pool to team calls addAthletesToTeam but not removeAthleteFromTeam", async () => {
-		const { addAthletesToTeam, removeAthleteFromTeam } = await import("../../api/teams");
+		const { addAthletesToTeam, removeAthleteFromTeam } = await import("@/api/teams");
 		vi.mocked(addAthletesToTeam).mockClear();
 		vi.mocked(removeAthleteFromTeam).mockClear();
 
@@ -385,7 +385,7 @@ describe("AdminTeams", () => {
 	});
 
 	it("drag from one team to another calls removeAthleteFromTeam on source and addAthletesToTeam on target", async () => {
-		const { addAthletesToTeam, removeAthleteFromTeam } = await import("../../api/teams");
+		const { addAthletesToTeam, removeAthleteFromTeam } = await import("@/api/teams");
 		vi.mocked(addAthletesToTeam).mockClear();
 		vi.mocked(removeAthleteFromTeam).mockClear();
 
@@ -405,7 +405,7 @@ describe("AdminTeams", () => {
 	});
 
 	it("drag to the same team does nothing", async () => {
-		const { addAthletesToTeam, removeAthleteFromTeam } = await import("../../api/teams");
+		const { addAthletesToTeam, removeAthleteFromTeam } = await import("@/api/teams");
 		vi.mocked(addAthletesToTeam).mockClear();
 		vi.mocked(removeAthleteFromTeam).mockClear();
 

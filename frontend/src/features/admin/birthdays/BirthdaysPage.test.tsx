@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AdminBirthdays } from "./AdminBirthdays";
+import { BirthdaysPage } from "./BirthdaysPage";
 
 // Helper to build a date string relative to today
 function birthdayInDays(daysFromNow: number): string {
@@ -91,7 +91,7 @@ const { mockFetchEnrollments } = vi.hoisted(() => {
 	return { mockFetchEnrollments };
 });
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
 	fetchAdminEnrollments: mockFetchEnrollments,
 	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
@@ -107,7 +107,7 @@ describe("AdminBirthdays", () => {
 
 	it("should render page title and subtitle", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getByRole("heading", { name: "Aniversários" })).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe("AdminBirthdays", () => {
 
 	it("should show season selector", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getByLabelText("Selecionar época")).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("AdminBirthdays", () => {
 
 	it("should display today's birthday banner", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText(/Hoje fazem anos/).length).toBeGreaterThan(0);
@@ -138,7 +138,7 @@ describe("AdminBirthdays", () => {
 
 	it("should show upcoming birthdays in the sidebar", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("João Hoje").length).toBeGreaterThan(0);
@@ -149,7 +149,7 @@ describe("AdminBirthdays", () => {
 
 	it("should not show athletes with birthdays beyond 30 days in upcoming sidebar", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("João Hoje").length).toBeGreaterThan(0);
@@ -169,7 +169,7 @@ describe("AdminBirthdays", () => {
 
 	it("should show correct countdown labels", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Hoje!").length).toBeGreaterThan(0);
@@ -180,7 +180,7 @@ describe("AdminBirthdays", () => {
 
 	it("should display stats summary with correct total athletes", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Resumo").length).toBeGreaterThan(0);
@@ -192,7 +192,7 @@ describe("AdminBirthdays", () => {
 
 	it("should render the calendar with weekday headers", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Seg").length).toBeGreaterThan(0);
@@ -207,7 +207,7 @@ describe("AdminBirthdays", () => {
 
 	it("should render the full year breakdown with all 12 months", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Todos os aniversários por mês").length).toBeGreaterThan(0);
@@ -220,7 +220,7 @@ describe("AdminBirthdays", () => {
 	it("should navigate to previous and next months", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
 		const user = userEvent.setup();
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		const monthNames = [
 			"Janeiro",
@@ -265,7 +265,7 @@ describe("AdminBirthdays", () => {
 
 	it("should show sport information for each athlete", async () => {
 		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
@@ -292,7 +292,7 @@ describe("AdminBirthdays", () => {
 			}),
 		]);
 
-		render(<AdminBirthdays />);
+		render(<BirthdaysPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Duplicado").length).toBeGreaterThan(0);

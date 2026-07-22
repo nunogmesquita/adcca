@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { AdminActivities } from "./AdminActivities";
+import { ActivitiesPage } from "./ActivitiesPage";
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
@@ -36,7 +36,7 @@ describe("AdminActivities", () => {
 	it("should render activities table with codes", async () => {
 		render(
 			<MemoryRouter>
-				<AdminActivities />
+				<ActivitiesPage />
 			</MemoryRouter>,
 		);
 
@@ -48,7 +48,7 @@ describe("AdminActivities", () => {
 	it("should display sport and level", async () => {
 		render(
 			<MemoryRouter>
-				<AdminActivities />
+				<ActivitiesPage />
 			</MemoryRouter>,
 		);
 
@@ -61,7 +61,7 @@ describe("AdminActivities", () => {
 	it("should show season selector", async () => {
 		render(
 			<MemoryRouter>
-				<AdminActivities />
+				<ActivitiesPage />
 			</MemoryRouter>,
 		);
 
@@ -73,7 +73,7 @@ describe("AdminActivities", () => {
 	it("should show create activity button", async () => {
 		render(
 			<MemoryRouter>
-				<AdminActivities />
+				<ActivitiesPage />
 			</MemoryRouter>,
 		);
 

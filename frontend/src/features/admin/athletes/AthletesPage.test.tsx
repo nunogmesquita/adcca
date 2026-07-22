@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AdminAthletes } from "./AdminAthletes";
+import { AthletesPage } from "./AthletesPage";
 
 const mockNavigate = vi.fn();
 
@@ -9,18 +9,18 @@ vi.mock("react-router-dom", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
-vi.mock("../../utils/fillModelo2", () => ({
+vi.mock("@/utils/fillModelo2", () => ({
 	printModelo2Bulk: vi.fn().mockResolvedValue(undefined),
 	downloadModelo2Zip: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../../utils/fillExameMedico", () => ({
+vi.mock("@/utils/fillExameMedico", () => ({
 	printExameMedicoBulk: vi.fn().mockResolvedValue(undefined),
 	downloadExameMedicoZip: vi.fn().mockResolvedValue(undefined),
 	isEligibleForExameMedico: () => true,
 }));
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchAthletes: vi.fn().mockResolvedValue([
 		{
 			id: "ath-1",
@@ -74,11 +74,16 @@ vi.mock("../../api/admin", () => ({
 	createAthlete: vi.fn(),
 }));
 
+vi.mock("@/api/athletes", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
+
 describe("AdminAthletes", () => {
 	afterEach(() => cleanup());
 
 	it("should render athlete names and parent names", async () => {
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();
@@ -92,7 +97,7 @@ describe("AdminAthletes", () => {
 	});
 
 	it("should display active sports as badges", async () => {
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();
@@ -106,7 +111,7 @@ describe("AdminAthletes", () => {
 
 	it("should filter athletes by search text", async () => {
 		const user = userEvent.setup();
-		const { container } = render(<AdminAthletes />);
+		const { container } = render(<AthletesPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -126,7 +131,7 @@ describe("AdminAthletes", () => {
 
 	it("should filter athletes by gender", async () => {
 		const user = userEvent.setup();
-		const { container } = render(<AdminAthletes />);
+		const { container } = render(<AthletesPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -145,7 +150,7 @@ describe("AdminAthletes", () => {
 
 	it("should show empty message when no athletes match filters", async () => {
 		const user = userEvent.setup();
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -163,7 +168,7 @@ describe("AdminAthletes", () => {
 
 	it("should navigate to athlete detail on row click", async () => {
 		const user = userEvent.setup();
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -175,7 +180,7 @@ describe("AdminAthletes", () => {
 
 	it("should show create form when Novo atleta is clicked", async () => {
 		const user = userEvent.setup();
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);

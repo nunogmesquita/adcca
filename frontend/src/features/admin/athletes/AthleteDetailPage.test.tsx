@@ -84,7 +84,7 @@ const mockFetchAthletePayments = vi
 	.fn()
 	.mockResolvedValue({ athleteId: "ath-1", athleteName: "Diogo Mendes", enrollments: [] });
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	updateAthlete: (...args: unknown[]) => mockUpdateAthlete(...args),
 	fetchAthletePayments: (...args: unknown[]) => mockFetchAthletePayments(...args),
@@ -94,7 +94,7 @@ const mockFetchTeams = vi.fn().mockResolvedValue([]);
 const mockAddAthletesToTeam = vi.fn();
 const mockRemoveAthleteFromTeam = vi.fn();
 
-vi.mock("../../api/teams", () => ({
+vi.mock("@/api/teams", () => ({
 	fetchTeams: (...args: unknown[]) => mockFetchTeams(...args),
 	addAthletesToTeam: (...args: unknown[]) => mockAddAthletesToTeam(...args),
 	removeAthleteFromTeam: (...args: unknown[]) => mockRemoveAthleteFromTeam(...args),
@@ -102,14 +102,14 @@ vi.mock("../../api/teams", () => ({
 
 const mockDownloadModelo2 = vi.fn().mockResolvedValue(undefined);
 const mockPrintModelo2 = vi.fn().mockResolvedValue(undefined);
-vi.mock("../../utils/fillModelo2", () => ({
+vi.mock("@/utils/fillModelo2", () => ({
 	downloadModelo2: (...args: unknown[]) => mockDownloadModelo2(...args),
 	printModelo2: (...args: unknown[]) => mockPrintModelo2(...args),
 }));
 
 const mockDownloadExameMedico = vi.fn().mockResolvedValue(undefined);
 const mockPrintExameMedico = vi.fn().mockResolvedValue(undefined);
-vi.mock("../../utils/fillExameMedico", () => ({
+vi.mock("@/utils/fillExameMedico", () => ({
 	downloadExameMedico: (...args: unknown[]) => mockDownloadExameMedico(...args),
 	printExameMedico: (...args: unknown[]) => mockPrintExameMedico(...args),
 	isEligibleForExameMedico: (birthDate: string) => {
@@ -117,6 +117,11 @@ vi.mock("../../utils/fillExameMedico", () => ({
 		return year <= 2020;
 	},
 }));
+
+vi.mock("@/api/athletes", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
 
 describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());

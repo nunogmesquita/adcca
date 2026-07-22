@@ -1,12 +1,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AdminSchedules } from "./AdminSchedules";
+import { AdminSchedulesPage } from "./SchedulesPage";
 
 const mockFetchSeasons = vi.fn();
 const mockFetchAdminActivities = vi.fn();
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchSeasons: (...args: unknown[]) => mockFetchSeasons(...args),
 	fetchAdminActivities: (...args: unknown[]) => mockFetchAdminActivities(...args),
 	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
@@ -62,7 +62,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockReturnValue(new Promise(() => {}));
 		mockFetchAdminActivities.mockReturnValue(new Promise(() => {}));
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		expect(screen.getByText("A carregar...")).toBeInTheDocument();
 	});
@@ -71,7 +71,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Horários")).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Segunda")).toBeInTheDocument();
@@ -98,7 +98,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText(/17:00.*18:00/).length).toBeGreaterThanOrEqual(1);
@@ -130,7 +130,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		// Both in PAVILHAO, so both visible initially
 		await waitFor(() => {
@@ -193,7 +193,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		// Default is PAVILHAO only
 		await waitFor(() => {
@@ -218,7 +218,7 @@ describe("AdminSchedules", () => {
 			makeActivity({ id: "act-1", location: "Pavilhão" }),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
@@ -238,7 +238,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			// Default PAVILHAO filter is active, so button should show
@@ -268,7 +268,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Limpar filtros")).toBeInTheDocument();
@@ -296,7 +296,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Pavilhão").length).toBeGreaterThan(0);
@@ -321,7 +321,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("1 atividade(s) · 2 bloco(s) no horário")).toBeInTheDocument();
@@ -334,7 +334,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("0 atividade(s) · 0 bloco(s) no horário")).toBeInTheDocument();
@@ -344,7 +344,7 @@ describe("AdminSchedules", () => {
 	it("should handle no active season", async () => {
 		mockFetchSeasons.mockResolvedValue([{ id: "s1", name: "2025/2026", active: false }]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Horários")).toBeInTheDocument();
@@ -370,7 +370,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			// Level appears 3 times (once per block)
@@ -398,7 +398,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Sub-8")).toBeInTheDocument();
@@ -416,7 +416,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("09:00")).toBeInTheDocument();
@@ -432,7 +432,7 @@ describe("AdminSchedules", () => {
 		]);
 		mockFetchAdminActivities.mockResolvedValue([]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(mockFetchAdminActivities).toHaveBeenCalledWith("2026/2027");
@@ -443,7 +443,7 @@ describe("AdminSchedules", () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity({ id: "act-1", coach: null })]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
@@ -457,7 +457,7 @@ describe("AdminSchedules", () => {
 			makeActivity({ id: "act-1", note: "Inscrições limitadas" }),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
@@ -468,7 +468,7 @@ describe("AdminSchedules", () => {
 	it("should not call fetchAdminActivities when there is no active season", async () => {
 		mockFetchSeasons.mockResolvedValue([{ id: "s1", name: "2025/2026", active: false }]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Horários")).toBeInTheDocument();
@@ -486,7 +486,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			// Default PAVILHAO filter active, no match → fallback range starts at 08:00
@@ -507,7 +507,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			// Sport filter shows "Todos (2)" since nothing selected
@@ -528,7 +528,7 @@ describe("AdminSchedules", () => {
 			}),
 		]);
 
-		render(<AdminSchedules />);
+		render(<AdminSchedulesPage />);
 
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();

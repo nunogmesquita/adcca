@@ -7,7 +7,7 @@ import { ProfilePage } from "./ProfilePage";
 const mockUpdateProfile = vi.fn().mockResolvedValue(undefined);
 const mockChangePassword = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("../../auth/AuthContext", () => ({
+vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({
 		user: { name: "João Silva", email: "joao@adcca.pt" },
 		updateProfile: mockUpdateProfile,

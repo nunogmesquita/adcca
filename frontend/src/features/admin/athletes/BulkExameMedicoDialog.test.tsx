@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdminAthletes } from "./AdminAthletes";
+import { AthletesPage } from "./AthletesPage";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
@@ -10,7 +10,7 @@ vi.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }));
 
 const mockPrintExameMedicoBulk = vi.fn().mockResolvedValue(undefined);
 const mockDownloadExameMedicoZip = vi.fn().mockResolvedValue(undefined);
-vi.mock("../../utils/fillExameMedico", () => ({
+vi.mock("@/utils/fillExameMedico", () => ({
 	printExameMedicoBulk: (...args: unknown[]) => mockPrintExameMedicoBulk(...args),
 	downloadExameMedicoZip: (...args: unknown[]) => mockDownloadExameMedicoZip(...args),
 	isEligibleForExameMedico: (birthDate: string) => {
@@ -21,18 +21,23 @@ vi.mock("../../utils/fillExameMedico", () => ({
 }));
 
 // Also mock fillModelo2 to avoid import side effects
-vi.mock("../../utils/fillModelo2", () => ({
+vi.mock("@/utils/fillModelo2", () => ({
 	printModelo2Bulk: vi.fn().mockResolvedValue(undefined),
 	downloadModelo2Zip: vi.fn().mockResolvedValue(undefined),
 }));
 
 const mockFetchAthleteById = vi.fn();
 const mockFetchAthletes = vi.fn();
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchAthletes: (...args: unknown[]) => mockFetchAthletes(...args),
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	createAthlete: vi.fn(),
 }));
+
+vi.mock("@/api/athletes", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -107,7 +112,7 @@ const TOO_YOUNG = makeListItem({ id: "a3", name: "Atleta Novo", birthDate: "2022
 
 async function openDialog(athletes = [ATHLETE_A, ATHLETE_B]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
-	render(<AdminAthletes />);
+	render(<AthletesPage />);
 	await waitFor(() => expect(screen.getByText(/Exame Médico \(\d+\)/)).toBeInTheDocument());
 	await userEvent.click(screen.getByText(/Exame Médico \(\d+\)/));
 	await waitFor(() => expect(screen.getByText("Exame Médico — Atletas")).toBeInTheDocument());
@@ -136,20 +141,20 @@ describe("BulkExameMedicoDialog", () => {
 
 	it("shows 'Exame Médico (N)' button with correct eligible count", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, ATHLETE_B]);
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Exame Médico (2)")).toBeInTheDocument());
 	});
 
 	it("does not show 'Exame Médico' button when no eligible athletes exist", async () => {
 		mockFetchAthletes.mockResolvedValue([TOO_YOUNG]);
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Atleta Novo")).toBeInTheDocument());
 		expect(screen.queryByText(/Exame Médico/)).not.toBeInTheDocument();
 	});
 
 	it("only counts eligible athletes (≥6) in button label", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, TOO_YOUNG]);
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Exame Médico (1)")).toBeInTheDocument());
 	});
 
@@ -346,7 +351,7 @@ describe("BulkExameMedicoDialog", () => {
 	it("count updates when search filter hides eligible athletes", async () => {
 		const user = userEvent.setup();
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, ATHLETE_B]);
-		render(<AdminAthletes />);
+		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Exame Médico (2)")).toBeInTheDocument());
 		const searchInput = screen.getByPlaceholderText("Nome do atleta ou EE...");
 		await user.type(searchInput, "Atleta A");

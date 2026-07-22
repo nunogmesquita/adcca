@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { AdminEnrollments } from "./AdminEnrollments";
+import { EnrollmentsPage } from "./EnrollmentsPage";
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
 	activateSeason: vi.fn(),
 	deleteAdminEnrollment: vi.fn(),
@@ -90,11 +90,21 @@ vi.mock("../../api/admin", () => ({
 	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
+vi.mock("@/api/enrollments", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
+
+vi.mock("@/api/seasons", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
+
 describe("AdminEnrollments", () => {
 	it("should render enrollment list", async () => {
 		render(
 			<MemoryRouter>
-				<AdminEnrollments />
+				<EnrollmentsPage />
 			</MemoryRouter>,
 		);
 
@@ -107,7 +117,7 @@ describe("AdminEnrollments", () => {
 	it("should display sport names as badges", async () => {
 		render(
 			<MemoryRouter>
-				<AdminEnrollments />
+				<EnrollmentsPage />
 			</MemoryRouter>,
 		);
 
@@ -121,7 +131,7 @@ describe("AdminEnrollments", () => {
 	it("should display parent information", async () => {
 		render(
 			<MemoryRouter>
-				<AdminEnrollments />
+				<EnrollmentsPage />
 			</MemoryRouter>,
 		);
 

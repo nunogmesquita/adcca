@@ -13,7 +13,7 @@ vi.mock("react-router-dom", () => ({
 const mockUpdateCoach = vi.fn();
 const mockDeleteCoach = vi.fn();
 
-vi.mock("../../api/admin", () => ({
+vi.mock("@/api/admin", () => ({
 	fetchCoachById: vi.fn().mockResolvedValue({
 		id: "cc000001-0000-0000-0000-000000000005",
 		name: "Tiago Ferreira",
