@@ -285,7 +285,7 @@ export function CoachDetailPage() {
 				) : (
 					<div className="max-w-xs">
 						<label className="block text-xs font-medium text-gray-600 mb-1">
-							Valor mensal (€)
+							<span>Valor mensal (€)</span>
 							<input
 								type="number"
 								step="0.01"

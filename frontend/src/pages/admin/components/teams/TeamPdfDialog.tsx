@@ -86,7 +86,7 @@ export function TeamPdfDialog<TData>({
 								onChange={() => toggleAll(athletes.map((a) => a.id))}
 								className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
 							/>
-							Selecionar todos
+							<span>Selecionar todos</span>
 						</label>
 						<div className="border-t border-border pt-1">
 							{athletes.map((a) => (

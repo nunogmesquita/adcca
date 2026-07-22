@@ -49,7 +49,7 @@ export function DeleteConfirmDialog({
 							<strong>
 								{activity.sport} — {activity.level}
 							</strong>
-							?
+							<span>?</span>
 						</p>
 						<div className="mt-5 flex justify-end gap-3">
 							<button

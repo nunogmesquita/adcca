@@ -194,7 +194,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 								onChange={(e) => setWhatsAppConsent(e.target.checked)}
 								className="h-4 w-4 rounded border-border text-primary"
 							/>
-							Consentimento WhatsApp
+							<span>Consentimento WhatsApp</span>
 						</label>
 					</div>
 				</div>

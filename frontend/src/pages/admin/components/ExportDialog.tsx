@@ -135,7 +135,7 @@ export function ExportDialog({
 							onChange={() => setFormat("csv")}
 							className="h-4 w-4 text-primary"
 						/>
-						CSV
+						<span>CSV</span>
 					</label>
 					<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
 						<input
@@ -146,7 +146,7 @@ export function ExportDialog({
 							onChange={() => setFormat("pdf")}
 							className="h-4 w-4 text-primary"
 						/>
-						PDF
+						<span>PDF</span>
 					</label>
 				</div>
 
