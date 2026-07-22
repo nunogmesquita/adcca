@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import {
 	type CreateParentRequest,
@@ -26,7 +27,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	async function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		setLoading(true);
 		setError(null);

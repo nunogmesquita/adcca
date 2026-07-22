@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEffect, useState } from "react";
 import {
 	type CreateAdminEnrollmentRequest,
@@ -165,7 +166,7 @@ export function EnrollmentForm({
 		});
 	}
 
-	async function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		setLoading(true);
 		setError(null);

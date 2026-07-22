@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEffect, useState } from "react";
 import {
 	type AssociationSettings,
@@ -97,7 +98,7 @@ export function SettingsPage() {
 		}
 	}
 
-	async function handleSaveSettings(e: React.FormEvent) {
+	async function handleSaveSettings(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		if (!form) return;
 		setSettingsLoading(true);
@@ -179,7 +180,7 @@ export function SettingsPage() {
 		}
 	}
 
-	async function handleInviteAdmin(e: React.FormEvent) {
+	async function handleInviteAdmin(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		setInviteLoading(true);
 		setInviteMsg(null);

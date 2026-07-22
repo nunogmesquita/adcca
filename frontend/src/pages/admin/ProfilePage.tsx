@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import { useAuth } from "../../auth/AuthContext";
 
@@ -14,7 +15,7 @@ export function ProfilePage() {
 	const [passwordMsg, setPasswordMsg] = useState<{ ok: boolean; text: string } | null>(null);
 	const [passwordLoading, setPasswordLoading] = useState(false);
 
-	async function handleProfileSubmit(e: React.FormEvent) {
+	async function handleProfileSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		setProfileMsg(null);
 		setProfileLoading(true);
@@ -30,7 +31,7 @@ export function ProfilePage() {
 		setProfileLoading(false);
 	}
 
-	async function handlePasswordSubmit(e: React.FormEvent) {
+	async function handlePasswordSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		setPasswordMsg(null);
 		if (newPassword !== confirmPassword) {

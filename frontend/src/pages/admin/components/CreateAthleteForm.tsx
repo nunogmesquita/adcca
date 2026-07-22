@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
 import { CheckboxField, Field, Section, SelectField } from "@/components/form";
@@ -80,7 +81,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		return false;
 	}
 
-	async function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		if (hasValidationErrors()) {
 			setError(msg.formHasErrors);

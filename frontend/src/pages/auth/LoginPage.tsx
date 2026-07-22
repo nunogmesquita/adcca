@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
@@ -14,7 +15,7 @@ export function LoginPage() {
 		return <Navigate to={user.isAdmin ? "/admin" : "/"} replace />;
 	}
 
-	async function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		setError(null);
 		setLoading(true);

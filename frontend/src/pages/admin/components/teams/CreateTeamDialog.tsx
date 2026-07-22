@@ -1,3 +1,4 @@
+import type React from "react";
 import { useMemo, useState } from "react";
 import type { AdminActivity, Coach } from "@/api/admin.ts";
 import type { ScheduleSlotRequest } from "@/api/teams.ts";
@@ -88,7 +89,7 @@ export function CreateTeamDialog({
 		});
 	};
 
-	const handleSubmit = (e: React.FormEvent) => {
+	const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
 		e.preventDefault();
 		if (!name.trim()) return;
 		const targetActivity = activityId || sportActivities[0]?.id;

@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
 import { Field } from "@/components/form";
@@ -39,7 +40,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 		return false;
 	}
 
-	async function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		if (hasValidationErrors()) {
 			setError(msg.formHasErrors);
