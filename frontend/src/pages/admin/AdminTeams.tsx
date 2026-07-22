@@ -84,7 +84,7 @@ export function AdminTeams() {
 	// Available levels (unique) for the dropdown
 	const sportLevels = useMemo(() => {
 		const levels = [...new Set(sportActivities.map((a) => a.level))];
-		return levels.sort();
+		return levels.sort((a, b) => a.localeCompare(b));
 	}, [sportActivities]);
 
 	// Current season from activities

@@ -189,13 +189,18 @@ export function AdminSchedules() {
 	}, [scheduleBlocks]);
 
 	const allSports = useMemo(
-		() => [...new Set(activities.map((a) => a.sport))].sort().map((key) => ({ key, label: key })),
+		() =>
+			[...new Set(activities.map((a) => a.sport))]
+				.sort((a, b) => a.localeCompare(b))
+				.map((key) => ({ key, label: key })),
 		[activities],
 	);
 
 	const allLocations = useMemo(
 		() =>
-			[...new Set(activities.map((a) => a.location))].sort().map((key) => ({ key, label: key })),
+			[...new Set(activities.map((a) => a.location))]
+				.sort((a, b) => a.localeCompare(b))
+				.map((key) => ({ key, label: key })),
 		[activities],
 	);
 

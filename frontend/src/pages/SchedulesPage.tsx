@@ -40,7 +40,7 @@ export function SchedulesPage() {
 		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
 	}, [activities]);
 	const allSports = useMemo(
-		() => [...new Set(activities.map((a) => a.sport))].sort(),
+		() => [...new Set(activities.map((a) => a.sport))].sort((a, b) => a.localeCompare(b)),
 		[activities],
 	);
 

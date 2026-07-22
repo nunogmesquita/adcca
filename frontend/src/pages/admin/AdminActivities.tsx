@@ -101,7 +101,7 @@ export function AdminActivities() {
 		return [...s].filter((c) => c !== "").sort((a, b) => a.localeCompare(b, "pt"));
 	}, [activities]);
 	const availablePrograms = useMemo(
-		() => [...new Set(activities.map((a) => a.program))].sort(),
+		() => [...new Set(activities.map((a) => a.program))].sort((a, b) => a.localeCompare(b)),
 		[activities],
 	);
 	const availableLocations = useMemo(
