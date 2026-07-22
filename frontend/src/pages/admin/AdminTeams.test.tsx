@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let capturedOnDragEnd: ((event: unknown) => void) | null = null;
 
@@ -42,6 +42,24 @@ vi.mock("../../api/admin", () => ({
 			annualEnrollmentFee: null,
 			enrolledAthleteCount: 0,
 		},
+		{
+			id: "act-2",
+			sport: "Futsal",
+			level: "Petizes",
+			season: "2026/2027",
+			schedule: [],
+			coach: null,
+			price: 25,
+			location: "Pavilhão",
+			program: "Regular",
+			birthYears: [2018, 2019],
+			schoolYears: [],
+			startDate: null,
+			note: null,
+			insuranceFee: null,
+			annualEnrollmentFee: null,
+			enrolledAthleteCount: 0,
+		},
 	]),
 	fetchCoaches: vi.fn().mockResolvedValue([
 		{
@@ -53,52 +71,6 @@ vi.mock("../../api/admin", () => ({
 			email: null,
 			nif: null,
 			cc: null,
-		},
-		{
-			id: "coach-2",
-			name: "Filipa Sousa",
-			birthDate: null,
-			specialities: ["Voleibol"],
-			phone: null,
-			email: null,
-			nif: null,
-			cc: null,
-		},
-	]),
-	fetchAdminEnrollments: vi.fn().mockResolvedValue([
-		{
-			id: "sub-1",
-			athlete: {
-				id: "ath-3",
-				name: "Martim Silva",
-				birthDate: "2015-11-08",
-				gender: "M",
-				schoolYear: "ANO_6",
-				phone: null,
-				nif: null,
-				cc: null,
-				niss: null,
-				healthNumber: null,
-				address: null,
-				zipCode: null,
-				city: null,
-				height: null,
-				weight: null,
-				isCaldinhasStudent: true,
-			},
-			parentName: "João Silva",
-			parentEmail: "joao@example.com",
-			season: "2026/2027",
-			selections: [
-				{
-					enrollmentId: "e-1",
-					sport: "Futsal",
-					level: "Benjamins",
-				},
-			],
-			hasSibling: false,
-			isCoachChild: false,
-			createdAt: "2026-06-20T14:00:00Z",
 		},
 	]),
 	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
@@ -138,11 +110,18 @@ vi.mock("../../api/teams", () => ({
 			name: "Equipa B",
 			activityId: "act-1",
 			sport: "Futsal",
-
 			level: "Benjamins",
 			coach: null,
 			athletes: [],
 			schedule: [],
+		},
+	]),
+	fetchAvailableAthletes: vi.fn().mockResolvedValue([
+		{
+			id: "ath-3",
+			name: "Martim Silva",
+			birthDate: "2015-11-08",
+			gender: "M",
 		},
 	]),
 	createTeam: vi.fn().mockResolvedValue({
@@ -150,7 +129,6 @@ vi.mock("../../api/teams", () => ({
 		name: "Equipa C",
 		activityId: "act-1",
 		sport: "Futsal",
-
 		level: "Benjamins",
 		coach: null,
 		athletes: [],
@@ -165,7 +143,6 @@ vi.mock("../../api/teams", () => ({
 				name: "Equipa A",
 				activityId: "act-1",
 				sport: "Futsal",
-
 				level: "Benjamins",
 				coach: { id: "coach-1", name: "Ricardo Pinto" },
 				athletes: [
@@ -199,7 +176,6 @@ vi.mock("../../api/teams", () => ({
 			name: "Equipa B",
 			activityId: "act-1",
 			sport: "Futsal",
-
 			level: "Benjamins",
 			coach: null,
 			athletes: [
@@ -234,7 +210,12 @@ describe("AdminTeams", () => {
 	beforeEach(() => {
 		capturedOnDragEnd = null;
 	});
-	it("should render page heading and filters", async () => {
+
+	afterEach(() => {
+		cleanup();
+	});
+
+	it("should render page heading and filters (no coach filter)", async () => {
 		renderPage();
 
 		await waitFor(() => {
@@ -242,7 +223,8 @@ describe("AdminTeams", () => {
 		});
 		expect(screen.getAllByLabelText("Modalidade").length).toBeGreaterThan(0);
 		expect(screen.getByLabelText("Escalão / Atividade")).toBeInTheDocument();
-		expect(screen.getByLabelText("Treinador")).toBeInTheDocument();
+		// Coach filter removed
+		expect(screen.queryByLabelText("Treinador")).not.toBeInTheDocument();
 	});
 
 	it("should render team cards with names", async () => {
@@ -327,7 +309,7 @@ describe("AdminTeams", () => {
 		expect(screen.getByText(/Tem a certeza/)).toBeInTheDocument();
 	});
 
-	it("should filter by sport", async () => {
+	it("should call fetchTeams with sport when sport filter changes", async () => {
 		const user = userEvent.setup();
 		renderPage();
 
@@ -340,7 +322,34 @@ describe("AdminTeams", () => {
 
 		const { fetchTeams } = await import("../../api/teams");
 		await waitFor(() => {
-			expect(fetchTeams).toHaveBeenCalledWith("Voleibol");
+			expect(fetchTeams).toHaveBeenCalledWith("Voleibol", undefined, undefined);
+		});
+	});
+
+	it("should call fetchTeams with level when level filter changes", async () => {
+		const user = userEvent.setup();
+		renderPage();
+
+		// Wait for teams to load (ensures activities also loaded for level options)
+		await waitFor(() => {
+			expect(screen.getAllByText("Equipa A").length).toBeGreaterThan(0);
+		});
+
+		const levelSelect = screen.getByLabelText("Escalão / Atividade");
+		await user.selectOptions(levelSelect, "Benjamins");
+
+		const { fetchTeams } = await import("../../api/teams");
+		await waitFor(() => {
+			expect(fetchTeams).toHaveBeenCalledWith("Futsal", undefined, "Benjamins");
+		});
+	});
+
+	it("should call fetchAvailableAthletes with sport and level", async () => {
+		renderPage();
+
+		const { fetchAvailableAthletes } = await import("../../api/teams");
+		await waitFor(() => {
+			expect(fetchAvailableAthletes).toHaveBeenCalledWith("Futsal", undefined);
 		});
 	});
 

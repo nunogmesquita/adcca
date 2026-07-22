@@ -14,6 +14,8 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
@@ -24,6 +26,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
@@ -56,6 +59,9 @@ class TeamServiceTest {
 
     @Mock
     private lateinit var coachRepository: CoachRepository
+
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
 
     @Mock
     private lateinit var seasonRepository: SeasonRepository
@@ -141,6 +147,23 @@ class TeamServiceTest {
         assertEquals(2, result.size)
         assertEquals("Equipa A", result[0].name)
         assertEquals("Equipa B", result[1].name)
+    }
+
+    @Test
+    fun `Should return teams by season sport and level`() {
+        // Given
+        val activity = createActivity(level = "Petizes")
+        val team1 = createTeam(name = "Equipa A", activity = activity)
+        whenever(teamRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "Petizes"))
+            .thenReturn(listOf(team1))
+
+        // When
+        val result = teamService.getTeamsBySeasonAndSport(season = "2026/2027", sport = "Futsal", level = "Petizes")
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("Equipa A", result[0].name)
+        verify(teamRepository).findBySeasonAndSportAndLevel("2026/2027", "Futsal", "Petizes")
     }
 
     @Test
@@ -719,5 +742,95 @@ class TeamServiceTest {
 
         // Then
         assertEquals(0, defaultTeam.teamAthletes.size) // Not added again
+    }
+
+    // --- Available athletes tests ---
+
+    private fun createEnrollment(athlete: Athlete, activity: Activity): Enrollment {
+        val parent = athlete.parent
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = activity.season,
+            consentCancel = true,
+            consentData = true,
+        )
+        submission.id = UUID.randomUUID()
+        val enrollment = Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+        )
+        enrollment.id = UUID.randomUUID()
+        return enrollment
+    }
+
+    @Test
+    fun `Should return available athletes for sport`() {
+        // Given
+        val season = createSeason()
+        val activity = createActivity()
+        val athlete1 = createAthlete("Tomás")
+        val athlete2 = createAthlete("Francisco")
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
+        whenever(enrollmentRepository.findActiveBySeasonAndSport("2026/2027", "Futsal"))
+            .thenReturn(listOf(createEnrollment(athlete1, activity), createEnrollment(athlete2, activity)))
+        whenever(teamRepository.findBySeasonAndSport("2026/2027", "Futsal"))
+            .thenReturn(emptyList())
+
+        // When
+        val result = teamService.getAvailableAthletes(season = null, sport = "Futsal", level = null)
+
+        // Then
+        assertEquals(2, result.size)
+    }
+
+    @Test
+    fun `Should exclude athletes already in teams`() {
+        // Given
+        val season = createSeason()
+        val activity = createActivity()
+        val athlete1 = createAthlete("Tomás")
+        val athlete2 = createAthlete("Francisco")
+        val team = createTeam(activity = activity)
+        val teamAthlete = TeamAthlete(
+            id = TeamAthleteId(teamId = team.id!!, athleteId = athlete1.id!!),
+            team = team,
+            athlete = athlete1,
+            jerseyNumber = 7,
+        )
+        team.teamAthletes.add(teamAthlete)
+
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
+        whenever(enrollmentRepository.findActiveBySeasonAndSport("2026/2027", "Futsal"))
+            .thenReturn(listOf(createEnrollment(athlete1, activity), createEnrollment(athlete2, activity)))
+        whenever(teamRepository.findBySeasonAndSport("2026/2027", "Futsal"))
+            .thenReturn(listOf(team))
+
+        // When
+        val result = teamService.getAvailableAthletes(season = null, sport = "Futsal", level = null)
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("Francisco", result[0].name)
+    }
+
+    @Test
+    fun `Should filter available athletes by level`() {
+        // Given
+        val activity = createActivity(level = "Petizes")
+        val athlete1 = createAthlete("Tomás")
+        whenever(enrollmentRepository.findActiveBySeasonAndSportAndLevel("2026/2027", "Futsal", "Petizes"))
+            .thenReturn(listOf(createEnrollment(athlete1, activity)))
+        whenever(teamRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "Petizes"))
+            .thenReturn(emptyList())
+
+        // When
+        val result = teamService.getAvailableAthletes(season = "2026/2027", sport = "Futsal", level = "Petizes")
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("Tomás", result[0].name)
+        verify(enrollmentRepository).findActiveBySeasonAndSportAndLevel("2026/2027", "Futsal", "Petizes")
     }
 }

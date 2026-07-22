@@ -26,6 +26,18 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         LEFT JOIN FETCH t.coach
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
+        WHERE a.season = :season AND a.sport = :sport AND a.level = :level
+        """,
+    )
+    fun findBySeasonAndSportAndLevel(season: String, sport: String, level: String): List<Team>
+
+    @Query(
+        """
+        SELECT DISTINCT t FROM Team t
+        JOIN FETCH t.activity a
+        LEFT JOIN FETCH t.coach
+        LEFT JOIN FETCH t.teamAthletes ta
+        LEFT JOIN FETCH ta.athlete
         WHERE t.id = :id
         """,
     )

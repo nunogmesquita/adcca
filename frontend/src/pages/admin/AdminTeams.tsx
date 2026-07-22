@@ -8,9 +8,11 @@ import {
 	fetchSports,
 } from "@/api/admin.ts";
 import {
+	type AvailableAthlete,
 	addAthletesToTeam,
 	createTeam,
 	deleteTeam,
+	fetchAvailableAthletes,
 	fetchTeams,
 	removeAthleteFromTeam,
 	type ScheduleSlotRequest,
@@ -20,18 +22,10 @@ import {
 } from "@/api/teams.ts";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components/teams";
 
-interface AvailableAthlete {
-	id: string;
-	name: string;
-	birthDate: string;
-	gender: string;
-}
-
 export function AdminTeams() {
 	const [sports, setSports] = useState<string[]>([]);
 	const [sport, setSport] = useState("");
-	const [activityFilter, setActivityFilter] = useState<string>("all");
-	const [coachFilter, setCoachFilter] = useState<string>("all");
+	const [levelFilter, setLevelFilter] = useState<string>("all");
 	const [teams, setTeams] = useState<Team[]>([]);
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
@@ -55,13 +49,15 @@ export function AdminTeams() {
 		});
 	}, []);
 
-	// Load data
+	// Load teams + activities when sport or level changes
 	const loadData = useCallback(async () => {
+		if (!sport) return;
 		setLoading(true);
 		setError(null);
 		try {
+			const level = levelFilter !== "all" ? levelFilter : undefined;
 			const [teamsData, activitiesData, coachesData] = await Promise.all([
-				fetchTeams(sport),
+				fetchTeams(sport, undefined, level),
 				fetchAdminActivities(),
 				fetchCoaches(),
 			]);
@@ -73,78 +69,43 @@ export function AdminTeams() {
 		} finally {
 			setLoading(false);
 		}
-	}, [sport]);
+	}, [sport, levelFilter]);
 
 	useEffect(() => {
 		loadData();
 	}, [loadData]);
 
-	// Filtered activities for current sport
+	// Filtered activities for current sport (for the level dropdown options)
 	const sportActivities = useMemo(
 		() => activities.filter((a) => a.sport === sport),
 		[activities, sport],
 	);
 
-	// Filtered teams by activity and coach
-	const filteredTeams = useMemo(() => {
-		let result = teams;
-		if (activityFilter !== "all") {
-			result = result.filter((t) => t.activityId === activityFilter);
-		}
-		if (coachFilter !== "all") {
-			result = result.filter((t) => t.coach?.id === coachFilter);
-		}
-		return result;
-	}, [teams, activityFilter, coachFilter]);
+	// Available levels (unique) for the dropdown
+	const sportLevels = useMemo(() => {
+		const levels = [...new Set(sportActivities.map((a) => a.level))];
+		return levels.sort();
+	}, [sportActivities]);
 
-	// Current season from activities (all teams are in the active season)
+	// Current season from activities
 	const currentSeason = useMemo(() => sportActivities[0]?.season, [sportActivities]);
 
-	// Available athletes: athletes enrolled in activities of the selected sport
-	// that are NOT already in any displayed team
-	const assignedAthleteIds = useMemo(() => {
-		const ids = new Set<string>();
-		for (const team of filteredTeams) {
-			for (const athlete of team.athletes) {
-				ids.add(athlete.id);
-			}
-		}
-		return ids;
-	}, [filteredTeams]);
+	// Available athletes from backend (filtered by sport + level)
+	const [availableAthletes, setAvailableAthletes] = useState<AvailableAthlete[]>([]);
 
-	// Collect athletes from all teams for the current sport to build the "available" pool
-	// In a real scenario you'd fetch enrolled athletes; for now use all athletes from teams response
-	// plus we need a dedicated endpoint. We'll derive from activity enrollments.
-	// For the MVP, we collect unique athletes from all teams in this sport as "known",
-	// and any not in filtered teams are "available".
-	// However, the proper source is the enrollments. Let's fetch athletes from the admin API.
-	const [enrolledAthletes, setEnrolledAthletes] = useState<AvailableAthlete[]>([]);
+	const refreshAvailableAthletes = useCallback(() => {
+		if (!sport) return;
+		const level = levelFilter !== "all" ? levelFilter : undefined;
+		fetchAvailableAthletes(sport, level)
+			.then(setAvailableAthletes)
+			.catch(() => {
+				setAvailableAthletes([]);
+			});
+	}, [sport, levelFilter]);
 
 	useEffect(() => {
-		// Fetch athletes that are enrolled in this sport (via enrollments)
-		import("../../api/admin").then(({ fetchAdminEnrollments }) => {
-			fetchAdminEnrollments().then((enrollments) => {
-				const athleteMap = new Map<string, AvailableAthlete>();
-				for (const enrollment of enrollments) {
-					const hasSport = enrollment.selections.some((s) => s.sport === sport);
-					if (hasSport) {
-						athleteMap.set(enrollment.athlete.id, {
-							id: enrollment.athlete.id,
-							name: enrollment.athlete.name,
-							birthDate: enrollment.athlete.birthDate,
-							gender: enrollment.athlete.gender,
-						});
-					}
-				}
-				setEnrolledAthletes(Array.from(athleteMap.values()));
-			});
-		});
-	}, [sport]);
-
-	const availableAthletes = useMemo(
-		() => enrolledAthletes.filter((a) => !assignedAthleteIds.has(a.id)),
-		[enrolledAthletes, assignedAthleteIds],
-	);
+		refreshAvailableAthletes();
+	}, [refreshAvailableAthletes]);
 
 	// --- Handlers ---
 
@@ -172,6 +133,7 @@ export function AdminTeams() {
 			}
 			const updated = await addAthletesToTeam(targetTeamId, { athleteIds: [athleteId] });
 			setTeams((prev) => prev.map((t) => (t.id === targetTeamId ? updated : t)));
+			refreshAvailableAthletes();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao mover atleta");
 		}
@@ -185,6 +147,7 @@ export function AdminTeams() {
 					t.id === teamId ? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) } : t,
 				),
 			);
+			refreshAvailableAthletes();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao remover atleta");
 		}
@@ -251,6 +214,7 @@ export function AdminTeams() {
 			const updated = await addAthletesToTeam(addAthleteTeamId, { athleteIds });
 			setTeams((prev) => prev.map((t) => (t.id === addAthleteTeamId ? updated : t)));
 			setAddAthleteTeamId(null);
+			refreshAvailableAthletes();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao adicionar atletas");
 		}
@@ -285,8 +249,7 @@ export function AdminTeams() {
 						value={sport}
 						onChange={(e) => {
 							setSport(e.target.value);
-							setActivityFilter("all");
-							setCoachFilter("all");
+							setLevelFilter("all");
 						}}
 						className="mt-1 rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
 					>
@@ -299,38 +262,19 @@ export function AdminTeams() {
 				</div>
 
 				<div>
-					<label htmlFor="activity-filter" className="block text-xs font-medium text-text-light">
+					<label htmlFor="level-filter" className="block text-xs font-medium text-text-light">
 						Escalão / Atividade
 					</label>
 					<select
-						id="activity-filter"
-						value={activityFilter}
-						onChange={(e) => setActivityFilter(e.target.value)}
-						className="mt-1 rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						id="level-filter"
+						value={levelFilter}
+						onChange={(e) => setLevelFilter(e.target.value)}
+						className="mt-1 min-w-[180px] rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
 					>
 						<option value="all">Todos</option>
-						{sportActivities.map((a) => (
-							<option key={a.id} value={a.id}>
-								{a.level}
-							</option>
-						))}
-					</select>
-				</div>
-
-				<div>
-					<label htmlFor="coach-filter" className="block text-xs font-medium text-text-light">
-						Treinador
-					</label>
-					<select
-						id="coach-filter"
-						value={coachFilter}
-						onChange={(e) => setCoachFilter(e.target.value)}
-						className="mt-1 rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
-					>
-						<option value="all">Todos</option>
-						{coaches.map((c) => (
-							<option key={c.id} value={c.id}>
-								{c.name}
+						{sportLevels.map((level) => (
+							<option key={level} value={level}>
+								{level}
 							</option>
 						))}
 					</select>
@@ -358,7 +302,7 @@ export function AdminTeams() {
 			{!loading && (
 				<DndContext sensors={sensors} onDragEnd={handleDragEnd}>
 					<div className="mt-6">
-						{filteredTeams.length === 0 ? (
+						{teams.length === 0 ? (
 							<div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
 								<p className="text-sm text-text-light">
 									Nenhuma equipa criada para esta modalidade.
@@ -373,7 +317,7 @@ export function AdminTeams() {
 							</div>
 						) : (
 							<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-								{filteredTeams.map((team) => (
+								{teams.map((team) => (
 									<TeamCard
 										key={team.id}
 										team={team}

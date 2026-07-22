@@ -14,6 +14,8 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
@@ -24,6 +26,8 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
@@ -60,6 +64,12 @@ class TeamControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
 
+    @Autowired
+    private lateinit var enrollmentRepository: EnrollmentRepository
+
+    @Autowired
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
     private lateinit var season: Season
     private lateinit var activity: Activity
     private lateinit var coach: Coach
@@ -73,6 +83,8 @@ class TeamControllerIT : IntegrationTestBase() {
         testCounter++
         teamAthleteRepository.deleteAll()
         teamRepository.deleteAll()
+        enrollmentRepository.deleteAll()
+        enrollmentSubmissionRepository.deleteAll()
 
         season = if (seasonRepository.findByName("2026/2027").isEmpty) {
             seasonRepository.save(Season(name = "2026/2027", isActive = true))
@@ -164,6 +176,31 @@ class TeamControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isOk() }
                 jsonPath("$[?(@.activityId == '${activity.id}')]") { exists() }
+            }
+    }
+
+    @Test
+    fun `Should list teams filtered by level`() {
+        // Given
+        teamRepository.save(Team(name = "Equipa Level", activity = activity))
+
+        val otherActivity = activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = "BENJAMINS",
+                season = "2026/2027",
+                price = BigDecimal("27.00"),
+                location = "Pavilhão",
+            ),
+        )
+        teamRepository.save(Team(name = "Equipa Other", activity = otherActivity))
+
+        // When / Then — filter by PETIZES should only return Equipa Level
+        mockMvc.get("/api/v1/admin/teams?sport=Futsal&season=2026/2027&level=PETIZES")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(1) }
+                jsonPath("$[0].name") { value("Equipa Level") }
             }
     }
 
@@ -340,5 +377,85 @@ class TeamControllerIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.coach") { doesNotExist() }
         }
+    }
+
+    @Test
+    fun `Should return available athletes excluding those in teams`() {
+        // Given
+        val athlete1 = createTestAthlete("Available Athlete")
+        val athlete2 = createTestAthlete("Assigned Athlete")
+
+        // Enroll both athletes
+        val submission1 = enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete1,
+                parent = athlete1.parent,
+                season = "2026/2027",
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+        enrollmentRepository.save(Enrollment(submission = submission1, athlete = athlete1, activity = activity))
+
+        val submission2 = enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete2,
+                parent = athlete2.parent,
+                season = "2026/2027",
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+        enrollmentRepository.save(Enrollment(submission = submission2, athlete = athlete2, activity = activity))
+
+        // Assign athlete2 to a team
+        val team = teamRepository.save(Team(name = "Team X", activity = activity))
+        teamAthleteRepository.save(
+            TeamAthlete(
+                id = TeamAthleteId(teamId = team.id!!, athleteId = athlete2.id!!),
+                team = team,
+                athlete = athlete2,
+                jerseyNumber = null,
+            ),
+        )
+
+        // When / Then — only athlete1 should be available
+        mockMvc.get("/api/v1/admin/teams/available-athletes?sport=Futsal")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(1) }
+                jsonPath("$[0].name") { value("Available Athlete") }
+            }
+    }
+
+    @Test
+    fun `Should return available athletes filtered by level`() {
+        // Given
+        val athlete = createTestAthlete("Level Athlete")
+        val submission = enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = athlete.parent,
+                season = "2026/2027",
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+        enrollmentRepository.save(Enrollment(submission = submission, athlete = athlete, activity = activity))
+
+        // When / Then — correct level
+        mockMvc.get("/api/v1/admin/teams/available-athletes?sport=Futsal&level=PETIZES")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(1) }
+                jsonPath("$[0].name") { value("Level Athlete") }
+            }
+
+        // When / Then — wrong level
+        mockMvc.get("/api/v1/admin/teams/available-athletes?sport=Futsal&level=BENJAMINS")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(0) }
+            }
     }
 }

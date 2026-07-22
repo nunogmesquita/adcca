@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AddAthletesRequest
 import pt.adcca.controller.dto.AssignCoachRequest
+import pt.adcca.controller.dto.AvailableAthleteResponse
 import pt.adcca.controller.dto.CreateTeamRequest
 import pt.adcca.controller.dto.TeamResponse
 import pt.adcca.controller.dto.UpdateJerseyNumberRequest
@@ -32,16 +33,27 @@ class TeamController(
     fun getTeams(
         @RequestParam sport: String,
         @RequestParam(required = false) season: String?,
+        @RequestParam(required = false) level: String?,
     ): List<TeamResponse> {
         return teamService.getTeamsBySeasonAndSport(
             season = season,
             sport = sport,
+            level = level,
         ).map { it.toResponse() }
     }
 
     @GetMapping("/by-activity/{activityId}")
     fun getTeamsByActivity(@PathVariable activityId: UUID): List<TeamResponse> {
         return teamService.getTeamsByActivity(activityId).map { it.toResponse() }
+    }
+
+    @GetMapping("/available-athletes")
+    fun getAvailableAthletes(
+        @RequestParam sport: String,
+        @RequestParam(required = false) season: String?,
+        @RequestParam(required = false) level: String?,
+    ): List<AvailableAthleteResponse> {
+        return teamService.getAvailableAthletes(season = season, sport = sport, level = level)
     }
 
     @GetMapping("/{id}")

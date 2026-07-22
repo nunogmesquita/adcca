@@ -68,15 +68,37 @@ export interface AssignCoachRequest {
 
 // --- API functions ---
 
-export async function fetchTeams(sport: string, season?: string): Promise<Team[]> {
+export async function fetchTeams(sport: string, season?: string, level?: string): Promise<Team[]> {
 	const params = new URLSearchParams({ sport });
 	if (season) params.set("season", season);
+	if (level) params.set("level", level);
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams?${params}`);
 	return response.json();
 }
 
 export async function fetchTeamsByActivity(activityId: string): Promise<Team[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams/by-activity/${activityId}`);
+	return response.json();
+}
+
+export interface AvailableAthlete {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+}
+
+export async function fetchAvailableAthletes(
+	sport: string,
+	level?: string,
+	season?: string,
+): Promise<AvailableAthlete[]> {
+	const params = new URLSearchParams({ sport });
+	if (level) params.set("level", level);
+	if (season) params.set("season", season);
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/teams/available-athletes?${params}`,
+	);
 	return response.json();
 }
 

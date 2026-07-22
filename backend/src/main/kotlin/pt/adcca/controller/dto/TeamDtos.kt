@@ -82,6 +82,13 @@ data class AssignCoachRequest(
     val coachId: UUID? = null,
 )
 
+data class AvailableAthleteResponse(
+    val id: UUID,
+    val name: String,
+    val birthDate: String,
+    val gender: String,
+)
+
 // --- Mapping extensions ---
 
 fun Team.toResponse(): TeamResponse {

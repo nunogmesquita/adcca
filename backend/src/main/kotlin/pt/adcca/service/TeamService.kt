@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AvailableAthleteResponse
 import pt.adcca.controller.dto.ScheduleSlotRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
@@ -13,6 +14,7 @@ import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
@@ -25,19 +27,59 @@ class TeamService(
     private val activityRepository: ActivityRepository,
     private val athleteRepository: AthleteRepository,
     private val coachRepository: CoachRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val seasonRepository: SeasonRepository,
 ) {
 
-    fun getTeamsBySeasonAndSport(season: String?, sport: String): List<Team> {
+    fun getTeamsBySeasonAndSport(season: String?, sport: String, level: String? = null): List<Team> {
         val resolvedSeason = season ?: getActiveSeasonName()
-        return teamRepository.findBySeasonAndSport(
-            season = resolvedSeason,
-            sport = sport,
-        )
+        return if (level != null) {
+            teamRepository.findBySeasonAndSportAndLevel(
+                season = resolvedSeason,
+                sport = sport,
+                level = level,
+            )
+        } else {
+            teamRepository.findBySeasonAndSport(
+                season = resolvedSeason,
+                sport = sport,
+            )
+        }
     }
 
     fun getTeamsByActivity(activityId: UUID): List<Team> {
         return teamRepository.findByActivityIdWithDetails(activityId)
+    }
+
+    fun getAvailableAthletes(season: String?, sport: String, level: String?): List<AvailableAthleteResponse> {
+        val resolvedSeason = season ?: getActiveSeasonName()
+        val enrollments = if (level != null) {
+            enrollmentRepository.findActiveBySeasonAndSportAndLevel(resolvedSeason, sport, level)
+        } else {
+            enrollmentRepository.findActiveBySeasonAndSport(resolvedSeason, sport)
+        }
+
+        // Get teams for this sport+level to find already-assigned athletes
+        val teams = if (level != null) {
+            teamRepository.findBySeasonAndSportAndLevel(resolvedSeason, sport, level)
+        } else {
+            teamRepository.findBySeasonAndSport(resolvedSeason, sport)
+        }
+        val assignedAthleteIds = teams.flatMap { it.teamAthletes }.map { it.athlete.id!! }.toSet()
+
+        // Deduplicate athletes (one athlete may be enrolled in multiple activities)
+        return enrollments
+            .map { it.athlete }
+            .distinctBy { it.id }
+            .filter { it.id!! !in assignedAthleteIds }
+            .map {
+                AvailableAthleteResponse(
+                    id = it.id!!,
+                    name = it.name,
+                    birthDate = it.birthDate.toString(),
+                    gender = it.gender.name,
+                )
+            }
     }
 
     fun getTeamById(id: UUID): Team {
