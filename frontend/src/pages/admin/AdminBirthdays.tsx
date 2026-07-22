@@ -159,9 +159,9 @@ export function AdminBirthdays() {
 		let startOffset = firstDay.getDay() - 1;
 		if (startOffset < 0) startOffset = 6;
 
-		const days: (number | null)[] = [];
-		for (let i = 0; i < startOffset; i++) days.push(null);
-		for (let d = 1; d <= lastDay.getDate(); d++) days.push(d);
+		const days: { key: string; day: number | null }[] = [];
+		for (let i = 0; i < startOffset; i++) days.push({ key: `spacer-${i}`, day: null });
+		for (let d = 1; d <= lastDay.getDate(); d++) days.push({ key: `day-${d}`, day: d });
 		return days;
 	}, [calendarYear, calendarMonth]);
 
@@ -315,10 +315,9 @@ export function AdminBirthdays() {
 
 						{/* Calendar days */}
 						<div className="mt-1 grid grid-cols-7 gap-1">
-							{calendarDays.map((day, idx) => {
+							{calendarDays.map(({ key, day }) => {
 								if (day === null) {
-									// biome-ignore lint/suspicious/noArrayIndexKey: empty spacers are stable
-									return <div key={`empty-${idx}`} className="h-12" />;
+									return <div key={key} className="h-12" />;
 								}
 								const birthdays = birthdaysInMonth.get(day);
 								const hasBirthday = birthdays && birthdays.length > 0;
@@ -326,7 +325,7 @@ export function AdminBirthdays() {
 
 								return (
 									<div
-										key={day}
+										key={key}
 										className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-sm transition ${getCalendarDayClass(isToday, !!hasBirthday)}`}
 										title={
 											hasBirthday
