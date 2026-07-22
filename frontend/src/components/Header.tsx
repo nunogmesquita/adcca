@@ -11,19 +11,6 @@ export function Header() {
 					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-12 w-auto" />
 				</Link>
 
-				{/* Mobile toggle */}
-				<button
-					type="button"
-					className="flex flex-col gap-1 p-2 md:hidden"
-					onClick={() => setMenuOpen(!menuOpen)}
-					aria-label="Abrir menu"
-					aria-expanded={menuOpen}
-				>
-					<span className="block h-0.5 w-6 rounded bg-text transition" />
-					<span className="block h-0.5 w-6 rounded bg-text transition" />
-					<span className="block h-0.5 w-6 rounded bg-text transition" />
-				</button>
-
 				{/* Nav */}
 				<nav
 					className={`${
@@ -59,6 +46,29 @@ export function Header() {
 					<NavItem to="/inscricoes" label="Inscrições" onClick={() => setMenuOpen(false)} />
 					<NavItem to="/contactos" label="Contactos" onClick={() => setMenuOpen(false)} />
 				</nav>
+
+				<div className="flex items-center gap-3">
+					{/* Login button */}
+					<Link
+						to="/login"
+						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark"
+					>
+						Área Reservada
+					</Link>
+
+					{/* Mobile toggle */}
+					<button
+						type="button"
+						className="flex flex-col gap-1 p-2 md:hidden"
+						onClick={() => setMenuOpen(!menuOpen)}
+						aria-label="Abrir menu"
+						aria-expanded={menuOpen}
+					>
+						<span className="block h-0.5 w-6 rounded bg-text transition" />
+						<span className="block h-0.5 w-6 rounded bg-text transition" />
+						<span className="block h-0.5 w-6 rounded bg-text transition" />
+					</button>
+				</div>
 			</div>
 		</header>
 	);
