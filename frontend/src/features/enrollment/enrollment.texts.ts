@@ -102,7 +102,6 @@ export const enrollmentTexts = {
 			`Cartão de Cidadão ${gender === "M" ? "do" : "da"} ${name}`,
 		parentDoc: (gender: string) =>
 			`Cartão de Cidadão ${gender === "M" ? "do" : "da"} Encarregado/a de Educação`,
-		uploadComingSoon: "Funcionalidade de upload em breve disponível",
 	},
 
 	stepSummary: {

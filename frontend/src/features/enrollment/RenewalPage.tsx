@@ -23,8 +23,8 @@ const RENEWAL_STEPS: RenewalStep[] = [
 	"activities",
 	"extra",
 	"parent",
-	"uploads",
 	"summary",
+	"uploads",
 ];
 
 export function RenewalPage() {
@@ -103,7 +103,7 @@ export function RenewalPage() {
 	const [observations, setObservations] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
-	const [submitted, setSubmitted] = useState(false);
+	const [_submitted, setSubmitted] = useState(false);
 	const [submissionResult, setSubmissionResult] = useState<{
 		athleteId: string;
 		parentId: string;
@@ -215,6 +215,7 @@ export function RenewalPage() {
 			const result = await submitEnrollment(request);
 			setSubmissionResult({ athleteId: result.athleteId, parentId: result.parentId });
 			setSubmitted(true);
+			setStep("uploads");
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
 		} finally {
@@ -380,15 +381,6 @@ export function RenewalPage() {
 						athleteName={athleteShortName}
 						athleteGender={athleteGender}
 						onBack={() => setStep("extra")}
-						onNext={() => setStep("uploads")}
-					/>
-				)}
-
-				{step === "uploads" && (
-					<StepUploads
-						athleteName={athleteShortName}
-						athleteGender={athleteGender}
-						onBack={() => setStep("parent")}
 						onNext={() => setStep("summary")}
 					/>
 				)}
@@ -405,12 +397,17 @@ export function RenewalPage() {
 						setObservations={setObservations}
 						submitting={submitting}
 						submitError={submitError}
-						submitted={submitted}
-						submissionResult={submissionResult}
+						onSubmit={handleSubmit}
+						onBack={() => setStep("parent")}
+					/>
+				)}
+
+				{step === "uploads" && submissionResult && (
+					<StepUploads
+						athleteId={submissionResult.athleteId}
+						parentId={submissionResult.parentId}
 						athleteName={athleteShortName}
 						athleteGender={athleteGender}
-						onSubmit={handleSubmit}
-						onBack={() => setStep("uploads")}
 					/>
 				)}
 			</div>
