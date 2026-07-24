@@ -146,6 +146,8 @@ data class ActivitySelectionRequest(
 
 data class EnrollmentSubmissionResponse(
     val submissionId: String,
+    val athleteId: String,
+    val parentId: String,
     val enrollmentCount: Int,
     val athleteName: String,
 )

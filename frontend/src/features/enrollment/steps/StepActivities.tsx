@@ -79,8 +79,7 @@ function ActivityCard({
 	selected,
 	onToggle,
 }: Readonly<{ activity: ActivityGroupResponse; selected: boolean; onToggle: () => void }>) {
-	const label =
-		activity.program === "Hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+	const label = activity.program === "Hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
 
 	return (
 		<button
@@ -96,9 +95,7 @@ function ActivityCard({
 					</div>
 					<div className="mt-2 space-y-1">
 						{activity.scheduleOptions.map((option) => {
-							const optionKey = option.slots
-								.map((s) => `${s.weekday}${s.startTime}`)
-								.join(",");
+							const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
 							return (
 								<div
 									key={`${activity.sport}-${activity.level}-${optionKey}`}
@@ -143,14 +140,12 @@ function ConflictDialog({
 						A atividade{" "}
 						<span className="font-semibold text-gray-800">
 							{conflict.incoming.sport}
-							{conflict.incoming.levelDisplayName &&
-								` (${conflict.incoming.levelDisplayName})`}
+							{conflict.incoming.levelDisplayName && ` (${conflict.incoming.levelDisplayName})`}
 						</span>{" "}
 						tem horário sobreposto com{" "}
 						<span className="font-semibold text-gray-800">
 							{conflict.existing.sport}
-							{conflict.existing.levelDisplayName &&
-								` (${conflict.existing.levelDisplayName})`}
+							{conflict.existing.levelDisplayName && ` (${conflict.existing.levelDisplayName})`}
 						</span>{" "}
 						({weekdayLabel(conflict.weekday)} {conflict.startTime}-{conflict.endTime}).
 					</p>
@@ -194,7 +189,8 @@ export function StepActivities({
 	}, [activities, birthYear, schoolYear]);
 
 	const selectedActivities = useMemo(
-		() => available.filter((a) => selections.some((s) => s.sport === a.sport && s.level === a.level)),
+		() =>
+			available.filter((a) => selections.some((s) => s.sport === a.sport && s.level === a.level)),
 		[available, selections],
 	);
 

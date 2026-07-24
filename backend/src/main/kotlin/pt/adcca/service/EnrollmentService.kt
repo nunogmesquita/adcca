@@ -61,6 +61,8 @@ class EnrollmentService(
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
+            athleteId = athlete.id.toString(),
+            parentId = parent.id.toString(),
             enrollmentCount = submission.enrollments.size,
             athleteName = athlete.name,
         )

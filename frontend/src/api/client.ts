@@ -98,6 +98,8 @@ export interface CreateEnrollmentRequest {
 
 export interface EnrollmentSubmissionResponse {
 	submissionId: string;
+	athleteId: string;
+	parentId: string;
 	enrollmentCount: number;
 	athleteName: string;
 }

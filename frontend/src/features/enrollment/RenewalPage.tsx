@@ -104,6 +104,10 @@ export function RenewalPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [submitted, setSubmitted] = useState(false);
+	const [submissionResult, setSubmissionResult] = useState<{
+		athleteId: string;
+		parentId: string;
+	} | null>(null);
 
 	const { activities, loading } = useActivityGroups();
 
@@ -208,7 +212,8 @@ export function RenewalPage() {
 		};
 
 		try {
-			await submitEnrollment(request);
+			const result = await submitEnrollment(request);
+			setSubmissionResult({ athleteId: result.athleteId, parentId: result.parentId });
 			setSubmitted(true);
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
@@ -401,6 +406,9 @@ export function RenewalPage() {
 						submitting={submitting}
 						submitError={submitError}
 						submitted={submitted}
+						submissionResult={submissionResult}
+						athleteName={athleteShortName}
+						athleteGender={athleteGender}
 						onSubmit={handleSubmit}
 						onBack={() => setStep("uploads")}
 					/>
