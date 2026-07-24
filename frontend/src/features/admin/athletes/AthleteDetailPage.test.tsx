@@ -120,8 +120,7 @@ vi.mock("@/utils/fillExameMedico", () => ({
 }));
 
 vi.mock("@/api/athletes", async () => {
-	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-	return adminMock;
+	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
 });
 
 describe("AthleteDetailPage", () => {

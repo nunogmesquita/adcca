@@ -17,7 +17,7 @@ class AwsConfiguration {
 
     @Bean
     @Profile("prod")
-    fun cognitoClient(@Value("\${cognito.region}") region: String): CognitoIdentityProviderClient {
+    fun cognitoClient(@Value($$"${cognito.region}") region: String): CognitoIdentityProviderClient {
         return CognitoIdentityProviderClient.builder()
             .region(Region.of(region))
             .build()

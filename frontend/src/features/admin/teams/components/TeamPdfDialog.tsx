@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import type { TeamAthlete } from "@/api/teams.ts";
 import { Button, Dialog, DialogFooter } from "@/components/ui";

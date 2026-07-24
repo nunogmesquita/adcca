@@ -195,6 +195,7 @@ vi.mock("@/api/teams", () => ({
 	setTeamsTokenProvider: vi.fn(),
 }));
 
+import type React from "react";
 // Import after mocks
 import { TeamsPage } from "./TeamsPage";
 

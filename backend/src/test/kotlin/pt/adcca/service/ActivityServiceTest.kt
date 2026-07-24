@@ -74,10 +74,9 @@ class ActivityServiceTest {
     private lateinit var parentService: ParentService
 
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
-        val level = levelName
         val activity = Activity(
             sport = sport,
-            level = level,
+            level = levelName,
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",

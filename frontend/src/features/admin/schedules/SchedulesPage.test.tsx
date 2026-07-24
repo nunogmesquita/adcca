@@ -21,7 +21,6 @@ function makeActivity(
 		id: string;
 		sport: string;
 		level: string;
-		level: string;
 		season: string;
 		schedule: { weekday: string; startTime: string; endTime: string }[];
 		coach: string | null;
