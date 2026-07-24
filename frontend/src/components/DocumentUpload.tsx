@@ -9,7 +9,7 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { ConfirmDialog, Dialog } from "@/components/ui";
+import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_SIZE_MB = 10;
@@ -127,39 +127,42 @@ export function DocumentUpload({
 								alt={label}
 								className="h-24 w-24 rounded-lg object-cover border border-border hover:opacity-80 transition"
 							/>
+							<p className="mt-1 text-xs text-text-light">Clique para expandir</p>
 						</button>
 					) : (
-						<div className="flex items-center gap-2 rounded-lg bg-bg-light px-3 py-2">
-							<span className="text-lg">📄</span>
-							<span className="text-sm text-text truncate">{currentDocument.fileName}</span>
-						</div>
+						<>
+							<div className="flex items-center gap-2 rounded-lg bg-bg-light px-3 py-2">
+								<span className="text-lg">📄</span>
+								<span className="text-sm text-text truncate">{currentDocument.fileName}</span>
+							</div>
+							<div className="flex gap-3">
+								<a
+									href={currentDocument.downloadUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="text-xs text-primary hover:underline"
+								>
+									Descarregar
+								</a>
+								<button
+									type="button"
+									onClick={() => inputRef.current?.click()}
+									disabled={disabled || state === "uploading"}
+									className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
+								>
+									Substituir
+								</button>
+								<button
+									type="button"
+									onClick={() => setShowDeleteDialog(true)}
+									disabled={disabled || deleting}
+									className="text-xs text-text-light hover:text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+								>
+									Eliminar
+								</button>
+							</div>
+						</>
 					)}
-					<div className="flex gap-3">
-						<a
-							href={currentDocument.downloadUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="text-xs text-primary hover:underline"
-						>
-							Descarregar
-						</a>
-						<button
-							type="button"
-							onClick={() => inputRef.current?.click()}
-							disabled={disabled || state === "uploading"}
-							className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
-						>
-							Substituir
-						</button>
-						<button
-							type="button"
-							onClick={() => setShowDeleteDialog(true)}
-							disabled={disabled || deleting}
-							className="text-xs text-text-light hover:text-red-600 hover:underline cursor-pointer disabled:opacity-50"
-						>
-							Eliminar
-						</button>
-					</div>
 				</div>
 			) : (
 				<button
@@ -207,6 +210,37 @@ export function DocumentUpload({
 							className="max-h-96 rounded-lg object-contain"
 						/>
 					</div>
+					<DialogFooter>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								window.open(currentDocument.downloadUrl ?? "", "_blank");
+							}}
+						>
+							Descarregar
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								setShowImagePreview(false);
+								inputRef.current?.click();
+							}}
+						>
+							Substituir
+						</Button>
+						<Button
+							variant="danger"
+							size="sm"
+							onClick={() => {
+								setShowImagePreview(false);
+								setShowDeleteDialog(true);
+							}}
+						>
+							Eliminar
+						</Button>
+					</DialogFooter>
 				</Dialog>
 			)}
 

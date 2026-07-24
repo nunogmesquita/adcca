@@ -195,6 +195,7 @@ export function CoachDetailPage() {
 			avatarContent={
 				<PhotoAvatar
 					photoUrl={coach.photoUrl}
+					photoDocumentId={coach.documents?.find((d) => d.docType === "PHOTO")?.id}
 					initial={coach.name.charAt(0)}
 					entityType="COACH"
 					entityId={id as string}

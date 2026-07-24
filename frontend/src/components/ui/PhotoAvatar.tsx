@@ -3,10 +3,14 @@ import { useRef, useState } from "react";
 import {
 	confirmUpload,
 	type DocumentInfo,
+	deleteDocument,
 	type EntityType,
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
+import { Button } from "./Button";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { Dialog, DialogFooter } from "./Dialog";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png"];
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
@@ -19,16 +23,18 @@ const sizeClasses = {
 
 interface PhotoAvatarProps {
 	photoUrl?: string | null;
+	photoDocumentId?: string | null;
 	initial: string;
 	entityType: EntityType;
 	entityId: string;
-	onPhotoChange?: (doc: DocumentInfo) => void;
+	onPhotoChange?: (doc: DocumentInfo | null) => void;
 	size?: "sm" | "md" | "lg";
 	disabled?: boolean;
 }
 
 export function PhotoAvatar({
 	photoUrl,
+	photoDocumentId,
 	initial,
 	entityType,
 	entityId,
@@ -37,7 +43,10 @@ export function PhotoAvatar({
 	disabled = false,
 }: Readonly<PhotoAvatarProps>) {
 	const [uploading, setUploading] = useState(false);
+	const [deleting, setDeleting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [showPreview, setShowPreview] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	async function handleFile(file: File) {
@@ -65,11 +74,27 @@ export function PhotoAvatar({
 
 			await uploadFileToS3(uploadUrl, file);
 			const confirmed = await confirmUpload(documentId);
+			setShowPreview(false);
 			onPhotoChange?.(confirmed);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro");
 		} finally {
 			setUploading(false);
+		}
+	}
+
+	async function handleDelete() {
+		if (!photoDocumentId) return;
+		setDeleting(true);
+		try {
+			await deleteDocument(photoDocumentId);
+			setShowDeleteDialog(false);
+			setShowPreview(false);
+			onPhotoChange?.(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao eliminar");
+		} finally {
+			setDeleting(false);
 		}
 	}
 
@@ -79,15 +104,23 @@ export function PhotoAvatar({
 		if (inputRef.current) inputRef.current.value = "";
 	}
 
+	function handleAvatarClick() {
+		if (photoUrl) {
+			setShowPreview(true);
+		} else {
+			inputRef.current?.click();
+		}
+	}
+
 	return (
 		<div className="relative group">
 			<button
 				type="button"
-				onClick={() => inputRef.current?.click()}
+				onClick={handleAvatarClick}
 				disabled={disabled || uploading}
 				className="relative rounded-full overflow-hidden cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-				title="Alterar fotografia"
-				aria-label="Alterar fotografia"
+				title={photoUrl ? "Ver fotografia" : "Adicionar fotografia"}
+				aria-label={photoUrl ? "Ver fotografia" : "Adicionar fotografia"}
 			>
 				{photoUrl ? (
 					<img
@@ -120,6 +153,55 @@ export function PhotoAvatar({
 				onChange={handleInputChange}
 				className="hidden"
 				aria-label="Upload fotografia"
+			/>
+
+			{/* Expanded preview dialog */}
+			{showPreview && photoUrl && (
+				<Dialog
+					open={showPreview}
+					onClose={() => setShowPreview(false)}
+					title="Fotografia"
+					maxWidth="max-w-md"
+				>
+					<div className="flex justify-center">
+						<img src={photoUrl} alt="Fotografia" className="max-h-80 rounded-lg object-contain" />
+					</div>
+					<DialogFooter>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								setShowPreview(false);
+								inputRef.current?.click();
+							}}
+						>
+							Substituir
+						</Button>
+						{photoDocumentId && (
+							<Button
+								variant="danger"
+								size="sm"
+								onClick={() => {
+									setShowPreview(false);
+									setShowDeleteDialog(true);
+								}}
+							>
+								Eliminar
+							</Button>
+						)}
+					</DialogFooter>
+				</Dialog>
+			)}
+
+			{/* Delete confirmation */}
+			<ConfirmDialog
+				open={showDeleteDialog}
+				title="Eliminar fotografia"
+				message="Tem a certeza que pretende eliminar a fotografia?"
+				loading={deleting}
+				loadingText="A eliminar..."
+				onConfirm={handleDelete}
+				onCancel={() => setShowDeleteDialog(false)}
 			/>
 		</div>
 	);
