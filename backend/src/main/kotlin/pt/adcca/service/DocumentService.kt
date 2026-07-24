@@ -34,9 +34,12 @@ class DocumentService(
     ): UploadUrlResponse {
         validateFileSize(fileSize)
 
-        // Remove existing PENDING doc for same slot (if any)
+        // Remove existing doc for same slot (handles both PENDING and ACTIVE replacement)
         val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
-        if (existing != null && existing.status == DocumentStatus.PENDING) {
+        if (existing != null) {
+            if (existing.status == DocumentStatus.ACTIVE) {
+                storageService.deleteObject(existing.s3Key)
+            }
             documentRepository.delete(existing)
             documentRepository.flush()
         }
@@ -77,20 +80,6 @@ class DocumentService(
 
         if (!storageService.objectExists(document.s3Key)) {
             throw BadRequestException("Ficheiro não encontrado no armazenamento")
-        }
-
-        // Delete old ACTIVE doc for same slot if replacing
-        val existingActive = documentRepository.findByEntityTypeAndEntityIdAndDocType(
-            document.entityType,
-            document.entityId,
-            document.docType,
-        )
-        if (existingActive != null &&
-            existingActive.id != document.id &&
-            existingActive.status == DocumentStatus.ACTIVE
-        ) {
-            storageService.deleteObject(existingActive.s3Key)
-            documentRepository.delete(existingActive)
         }
 
         document.status = DocumentStatus.ACTIVE

@@ -126,6 +126,39 @@ class DocumentServiceTest {
 
         // Then
         verify(documentRepository).delete(existingPending)
+        verify(storageService, never()).deleteObject(any())
+    }
+
+    @Test
+    fun `requestUpload removes existing ACTIVE doc and deletes S3 object`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        val existingActive = createDoc(entityId, DocumentStatus.ACTIVE)
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(existingActive)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            val doc = invocation.getArgument<Document>(0)
+            doc.id = UUID.randomUUID()
+            doc
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        // When
+        documentService.requestUpload(
+            entityType = EntityType.ATHLETE,
+            entityId = entityId,
+            docType = DocumentType.PHOTO,
+            fileName = "new.jpg",
+            contentType = "image/jpeg",
+            fileSize = 1024,
+        )
+
+        // Then
+        verify(storageService).deleteObject(existingActive.s3Key)
+        verify(documentRepository).delete(existingActive)
     }
 
     @Test
@@ -136,8 +169,6 @@ class DocumentServiceTest {
         doc.id = docId
         whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
         whenever(storageService.objectExists(doc.s3Key)).thenReturn(true)
-        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
-            .thenReturn(null)
         whenever(documentRepository.save(any<Document>())).thenAnswer { it.getArgument<Document>(0) }
         whenever(storageProperties.presignedDownloadExpiryMinutes).thenReturn(15L)
         whenever(storageService.generatePresignedDownloadUrl(any(), any<Duration>()))
