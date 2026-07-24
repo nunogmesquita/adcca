@@ -97,6 +97,7 @@ function makeDetail(id: string, name: string) {
 		siblings: [],
 		enrollmentHistory: [],
 		documents: [],
+		photoUrl: null,
 		createdAt: "2024-01-01T00:00:00",
 	};
 }

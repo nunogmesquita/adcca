@@ -75,6 +75,7 @@ const baseAthlete = {
 		},
 	],
 	documents: [],
+	photoUrl: null,
 	createdAt: "2026-06-01T10:00:00Z",
 };
 
@@ -186,11 +187,11 @@ describe("AthleteDetailPage", () => {
 		expect(screen.getAllByText(/Voleibol/).length).toBeGreaterThanOrEqual(1);
 	});
 
-	it("should show documents placeholder", async () => {
+	it("should show documents section with upload area", async () => {
 		render(<AthleteDetailPage />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText(/documentos em desenvolvimento/).length).toBeGreaterThanOrEqual(1);
+			expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
 		});
 	});
 
