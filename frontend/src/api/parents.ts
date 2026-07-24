@@ -1,4 +1,5 @@
 import { API_BASE_URL, authFetch } from "./authFetch";
+import type { DocumentInfo } from "./documents";
 import type { DiscountLine } from "./payments";
 
 export interface ParentListItem {
@@ -25,6 +26,7 @@ export interface ParentDetail {
 	relation: string;
 	whatsAppConsent: boolean;
 	athletes: ParentAthlete[];
+	documents: DocumentInfo[];
 	createdAt: string;
 }
 
