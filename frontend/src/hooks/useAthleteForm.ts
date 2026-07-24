@@ -1,55 +1,89 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-export function useAthleteForm() {
-	const [name, setName] = useState("");
-	const [birthDate, setBirthDate] = useState("");
-	const [gender, setGender] = useState("");
-	const [schoolYear, setSchoolYear] = useState("");
-	const [phone, setPhone] = useState("");
-	const [nif, setNif] = useState("");
-	const [cc, setCc] = useState("");
-	const [ccValidity, setCcValidity] = useState("");
-	const [niss, setNiss] = useState("");
-	const [healthNumber, setHealthNumber] = useState("");
-	const [address, setAddress] = useState("");
-	const [zipCode, setZipCode] = useState("");
-	const [city, setCity] = useState("");
-	const [height, setHeight] = useState("");
-	const [weight, setWeight] = useState("");
-	const [isCaldinhasStudent, setIsCaldinhasStudent] = useState<boolean | null>(null);
+export interface AthleteFormState {
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string;
+	phone: string;
+	nif: string;
+	cc: string;
+	ccValidity: string;
+	niss: string;
+	healthNumber: string;
+	address: string;
+	zipCode: string;
+	city: string;
+	height: string;
+	weight: string;
+	isCaldinhasStudent: boolean | null;
+}
+
+const INITIAL_STATE: AthleteFormState = {
+	name: "",
+	birthDate: "",
+	gender: "",
+	schoolYear: "",
+	phone: "",
+	nif: "",
+	cc: "",
+	ccValidity: "",
+	niss: "",
+	healthNumber: "",
+	address: "",
+	zipCode: "",
+	city: "",
+	height: "",
+	weight: "",
+	isCaldinhasStudent: null,
+};
+
+export function useAthleteForm(initial?: Partial<AthleteFormState>) {
+	const [form, setForm] = useState<AthleteFormState>({ ...INITIAL_STATE, ...initial });
+
+	const setField = useCallback(<K extends keyof AthleteFormState>(key: K, value: AthleteFormState[K]) => {
+		setForm((prev) => ({ ...prev, [key]: value }));
+	}, []);
+
+	// Backward-compatible individual setters (used by enrollment destructuring)
+	const setName = useCallback((v: string) => setField("name", v), [setField]);
+	const setBirthDate = useCallback((v: string) => setField("birthDate", v), [setField]);
+	const setGender = useCallback((v: string) => setField("gender", v), [setField]);
+	const setSchoolYear = useCallback((v: string) => setField("schoolYear", v), [setField]);
+	const setPhone = useCallback((v: string) => setField("phone", v), [setField]);
+	const setNif = useCallback((v: string) => setField("nif", v), [setField]);
+	const setCc = useCallback((v: string) => setField("cc", v), [setField]);
+	const setCcValidity = useCallback((v: string) => setField("ccValidity", v), [setField]);
+	const setNiss = useCallback((v: string) => setField("niss", v), [setField]);
+	const setHealthNumber = useCallback((v: string) => setField("healthNumber", v), [setField]);
+	const setAddress = useCallback((v: string) => setField("address", v), [setField]);
+	const setZipCode = useCallback((v: string) => setField("zipCode", v), [setField]);
+	const setCity = useCallback((v: string) => setField("city", v), [setField]);
+	const setHeight = useCallback((v: string) => setField("height", v), [setField]);
+	const setWeight = useCallback((v: string) => setField("weight", v), [setField]);
+	const setIsCaldinhasStudent = useCallback((v: boolean | null) => setField("isCaldinhasStudent", v), [setField]);
 
 	return {
-		name,
-		setName,
-		birthDate,
-		setBirthDate,
-		gender,
-		setGender,
-		schoolYear,
-		setSchoolYear,
-		phone,
-		setPhone,
-		nif,
-		setNif,
-		cc,
-		setCc,
-		ccValidity,
-		setCcValidity,
-		niss,
-		setNiss,
-		healthNumber,
-		setHealthNumber,
-		address,
-		setAddress,
-		zipCode,
-		setZipCode,
-		city,
-		setCity,
-		height,
-		setHeight,
-		weight,
-		setWeight,
-		isCaldinhasStudent,
-		setIsCaldinhasStudent,
+		// Object access (preferred for new code)
+		form,
+		setForm,
+		setField,
+		// Individual access (backward compat)
+		name: form.name, setName,
+		birthDate: form.birthDate, setBirthDate,
+		gender: form.gender, setGender,
+		schoolYear: form.schoolYear, setSchoolYear,
+		phone: form.phone, setPhone,
+		nif: form.nif, setNif,
+		cc: form.cc, setCc,
+		ccValidity: form.ccValidity, setCcValidity,
+		niss: form.niss, setNiss,
+		healthNumber: form.healthNumber, setHealthNumber,
+		address: form.address, setAddress,
+		zipCode: form.zipCode, setZipCode,
+		city: form.city, setCity,
+		height: form.height, setHeight,
+		weight: form.weight, setWeight,
+		isCaldinhasStudent: form.isCaldinhasStudent, setIsCaldinhasStudent,
 	};
 }
