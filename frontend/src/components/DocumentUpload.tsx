@@ -9,12 +9,7 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-
-const ACCEPT_MAP: Record<string, string> = {
-	"image/jpeg": ".jpg,.jpeg",
-	"image/png": ".png",
-	"application/pdf": ".pdf",
-};
+import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_SIZE_MB = 10;
@@ -46,6 +41,8 @@ export function DocumentUpload({
 	const [state, setState] = useState<UploadState>("idle");
 	const [error, setError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [showImagePreview, setShowImagePreview] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	async function handleFile(file: File) {
@@ -93,6 +90,8 @@ export function DocumentUpload({
 		setDeleting(true);
 		try {
 			await deleteDocument(currentDocument.id);
+			setShowDeleteDialog(false);
+			setShowImagePreview(false);
 			onDelete?.();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao eliminar");
@@ -101,8 +100,8 @@ export function DocumentUpload({
 		}
 	}
 
-	const accept = Object.values(ACCEPT_MAP).join(",");
-	const isImage = currentDocument?.contentType.startsWith("image/");
+	const accept = ".jpg,.jpeg,.png,.pdf";
+	const isImage = currentDocument?.contentType?.startsWith("image/");
 
 	return (
 		<div className="rounded-lg border border-border p-4">
@@ -118,43 +117,51 @@ export function DocumentUpload({
 			{currentDocument?.downloadUrl ? (
 				<div className="space-y-3">
 					{isImage ? (
-						<img
-							src={currentDocument.downloadUrl}
-							alt={label}
-							className="h-24 w-24 rounded-lg object-cover border border-border"
-						/>
+						<button
+							type="button"
+							onClick={() => setShowImagePreview(true)}
+							className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg"
+						>
+							<img
+								src={currentDocument.downloadUrl}
+								alt={label}
+								className="h-24 w-24 rounded-lg object-cover border border-border hover:opacity-80 transition"
+							/>
+						</button>
 					) : (
 						<div className="flex items-center gap-2 rounded-lg bg-bg-light px-3 py-2">
 							<span className="text-lg">📄</span>
 							<span className="text-sm text-text truncate">{currentDocument.fileName}</span>
 						</div>
 					)}
-					<div className="flex gap-2">
-						<a
-							href={currentDocument.downloadUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="text-xs text-primary hover:underline"
-						>
-							Descarregar
-						</a>
-						<button
-							type="button"
-							onClick={() => inputRef.current?.click()}
-							disabled={disabled || state === "uploading"}
-							className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
-						>
-							Substituir
-						</button>
-						<button
-							type="button"
-							onClick={handleDelete}
-							disabled={disabled || deleting}
-							className="text-xs text-red-600 hover:underline cursor-pointer disabled:opacity-50"
-						>
-							{deleting ? "A eliminar..." : "Eliminar"}
-						</button>
-					</div>
+					{!isImage && (
+						<div className="flex gap-3">
+							<a
+								href={currentDocument.downloadUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="text-xs hover:underline"
+							>
+								Descarregar
+							</a>
+							<button
+								type="button"
+								onClick={() => inputRef.current?.click()}
+								disabled={disabled || state === "uploading"}
+								className="text-xs hover:underline cursor-pointer disabled:opacity-50"
+							>
+								Substituir
+							</button>
+							<button
+								type="button"
+								onClick={() => setShowDeleteDialog(true)}
+								disabled={disabled || deleting}
+								className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
+							>
+								Eliminar
+							</button>
+						</div>
+					)}
 				</div>
 			) : (
 				<button
@@ -185,6 +192,57 @@ export function DocumentUpload({
 				onChange={handleInputChange}
 				className="hidden"
 				aria-label={`Upload ${label}`}
+			/>
+
+			{/* Image preview dialog */}
+			{showImagePreview && currentDocument?.downloadUrl && (
+				<Dialog
+					open={showImagePreview}
+					onClose={() => setShowImagePreview(false)}
+					title={label}
+					maxWidth="max-w-lg"
+				>
+					<div className="flex justify-center">
+						<img
+							src={currentDocument.downloadUrl}
+							alt={label}
+							className="max-h-96 rounded-lg object-contain"
+						/>
+					</div>
+					<DialogFooter>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								setShowImagePreview(false);
+								inputRef.current?.click();
+							}}
+						>
+							Substituir
+						</Button>
+						<Button
+							variant="danger"
+							size="sm"
+							onClick={() => {
+								setShowImagePreview(false);
+								setShowDeleteDialog(true);
+							}}
+						>
+							Eliminar
+						</Button>
+					</DialogFooter>
+				</Dialog>
+			)}
+
+			{/* Delete confirmation */}
+			<ConfirmDialog
+				open={showDeleteDialog}
+				title="Eliminar documento"
+				message={`Tem a certeza que pretende eliminar "${currentDocument?.fileName ?? label}"?`}
+				loading={deleting}
+				loadingText="A eliminar..."
+				onConfirm={handleDelete}
+				onCancel={() => setShowDeleteDialog(false)}
 			/>
 		</div>
 	);

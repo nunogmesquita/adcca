@@ -34,9 +34,24 @@ export function StepUploads({
 	const article = athleteGender === "M" ? "do" : "da";
 
 	const slots: UploadSlot[] = [
-		{ entityType: "ATHLETE", entityId: athleteId, docType: "PHOTO", label: `Fotografia ${article} ${athleteName}` },
-		{ entityType: "ATHLETE", entityId: athleteId, docType: "CITIZEN_CARD", label: `${t.stepUploads.athleteDoc(athleteGender, athleteName)}` },
-		{ entityType: "PARENT", entityId: parentId, docType: "CITIZEN_CARD", label: `${t.stepUploads.parentDoc(athleteGender)}` },
+		{
+			entityType: "ATHLETE",
+			entityId: athleteId,
+			docType: "PHOTO",
+			label: `Fotografia ${article} ${athleteName}`,
+		},
+		{
+			entityType: "ATHLETE",
+			entityId: athleteId,
+			docType: "CITIZEN_CARD",
+			label: `${t.stepUploads.athleteDoc(athleteGender, athleteName)}`,
+		},
+		{
+			entityType: "PARENT",
+			entityId: parentId,
+			docType: "CITIZEN_CARD",
+			label: `${t.stepUploads.parentDoc(athleteGender)}`,
+		},
 	];
 
 	return (
