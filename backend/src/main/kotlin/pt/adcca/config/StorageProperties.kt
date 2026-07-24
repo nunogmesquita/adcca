@@ -1,0 +1,18 @@
+package pt.adcca.config
+
+import org.springframework.boot.context.properties.ConfigurationProperties
+
+private const val MAX_FILE_SIZE_MB = 10L
+private const val BYTES_PER_KB = 1024L
+private const val KB_PER_MB = 1024L
+private const val DEFAULT_PRESIGN_EXPIRY_MINUTES = 15L
+
+@ConfigurationProperties(prefix = "app.storage")
+data class StorageProperties(
+    val bucketName: String = "adcca-documents",
+    val region: String = "eu-west-1",
+    val endpoint: String? = null,
+    val presignedUploadExpiryMinutes: Long = DEFAULT_PRESIGN_EXPIRY_MINUTES,
+    val presignedDownloadExpiryMinutes: Long = DEFAULT_PRESIGN_EXPIRY_MINUTES,
+    val maxFileSizeBytes: Long = MAX_FILE_SIZE_MB * KB_PER_MB * BYTES_PER_KB,
+)

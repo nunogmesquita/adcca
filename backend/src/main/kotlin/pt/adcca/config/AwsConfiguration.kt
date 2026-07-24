@@ -1,18 +1,23 @@
 package pt.adcca.config
 
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import java.net.URI
 
 @Configuration
+@EnableConfigurationProperties(StorageProperties::class)
 class AwsConfiguration {
 
     @Bean
     @Profile("prod")
-    fun cognitoClient(@Value($$"${cognito.region}") region: String): CognitoIdentityProviderClient {
+    fun cognitoClient(@Value("\${cognito.region}") region: String): CognitoIdentityProviderClient {
         return CognitoIdentityProviderClient.builder()
             .region(Region.of(region))
             .build()
@@ -21,10 +26,29 @@ class AwsConfiguration {
     @Bean
     @Profile("!prod")
     fun localCognitoClient(): CognitoIdentityProviderClient {
-        // In non-prod environments, provide a client that won't be called
-        // (CognitoService gracefully handles failures)
         return CognitoIdentityProviderClient.builder()
             .region(Region.EU_WEST_1)
             .build()
+    }
+
+    @Bean
+    fun s3Client(properties: StorageProperties): S3Client {
+        val builder = S3Client.builder()
+            .region(Region.of(properties.region))
+            .forcePathStyle(properties.endpoint != null)
+
+        properties.endpoint?.let { builder.endpointOverride(URI.create(it)) }
+
+        return builder.build()
+    }
+
+    @Bean
+    fun s3Presigner(properties: StorageProperties): S3Presigner {
+        val builder = S3Presigner.builder()
+            .region(Region.of(properties.region))
+
+        properties.endpoint?.let { builder.endpointOverride(URI.create(it)) }
+
+        return builder.build()
     }
 }
