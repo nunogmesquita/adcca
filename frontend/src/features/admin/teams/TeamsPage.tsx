@@ -1,0 +1,407 @@
+import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+	type AdminActivity,
+	type Coach,
+	fetchAdminActivities,
+	fetchCoaches,
+	fetchSports,
+} from "@/api/admin.ts";
+import {
+	type AvailableAthlete,
+	addAthletesToTeam,
+	createTeam,
+	deleteTeam,
+	fetchAvailableAthletes,
+	fetchTeams,
+	removeAthleteFromTeam,
+	type ScheduleSlotRequest,
+	type Team,
+	updateJerseyNumber,
+	updateTeam,
+} from "@/api/teams.ts";
+import { Button, ConfirmDialog } from "@/components/ui";
+import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
+
+export function TeamsPage() {
+	const [sports, setSports] = useState<string[]>([]);
+	const [sport, setSport] = useState("");
+	const [levelFilter, setLevelFilter] = useState<string>("all");
+	const [teams, setTeams] = useState<Team[]>([]);
+	const [activities, setActivities] = useState<AdminActivity[]>([]);
+	const [coaches, setCoaches] = useState<Coach[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+
+	// Modal state
+	const [showCreateDialog, setShowCreateDialog] = useState(false);
+	const [editingTeam, setEditingTeam] = useState<Team | null>(null);
+	const [addAthleteTeamId, setAddAthleteTeamId] = useState<string | null>(null);
+	const [deletingTeam, setDeletingTeam] = useState<Team | null>(null);
+
+	// DnD sensors — require 8px of movement before starting a drag
+	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+
+	// Fetch available sports on mount
+	useEffect(() => {
+		fetchSports().then((data) => {
+			setSports(data);
+			setSport((prev) => prev || (data[0] ?? ""));
+		});
+	}, []);
+
+	// Load teams + activities when sport or level changes
+	const loadData = useCallback(async () => {
+		if (!sport) return;
+		setLoading(true);
+		setError(null);
+		try {
+			const level = levelFilter !== "all" ? levelFilter : undefined;
+			const [teamsData, activitiesData, coachesData] = await Promise.all([
+				fetchTeams(sport, undefined, level),
+				fetchAdminActivities(),
+				fetchCoaches(),
+			]);
+			setTeams(teamsData);
+			setActivities(activitiesData);
+			setCoaches(coachesData);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao carregar dados");
+		} finally {
+			setLoading(false);
+		}
+	}, [sport, levelFilter]);
+
+	useEffect(() => {
+		loadData();
+	}, [loadData]);
+
+	// Filtered activities for current sport (for the level dropdown options)
+	const sportActivities = useMemo(
+		() => activities.filter((a) => a.sport === sport),
+		[activities, sport],
+	);
+
+	// Available levels (unique) for the dropdown
+	const sportLevels = useMemo(() => {
+		const levels = [...new Set(sportActivities.map((a) => a.level))];
+		return levels.sort((a, b) => a.localeCompare(b));
+	}, [sportActivities]);
+
+	// Current season from activities
+	const currentSeason = useMemo(() => sportActivities[0]?.season, [sportActivities]);
+
+	// Available athletes from backend (filtered by sport + level)
+	const [availableAthletes, setAvailableAthletes] = useState<AvailableAthlete[]>([]);
+
+	const refreshAvailableAthletes = useCallback(() => {
+		if (!sport) return;
+		const level = levelFilter !== "all" ? levelFilter : undefined;
+		fetchAvailableAthletes(sport, level)
+			.then(setAvailableAthletes)
+			.catch(() => {
+				setAvailableAthletes([]);
+			});
+	}, [sport, levelFilter]);
+
+	useEffect(() => {
+		refreshAvailableAthletes();
+	}, [refreshAvailableAthletes]);
+
+	// --- Handlers ---
+
+	function removeAthleteFromTeamState(teamId: string, athleteId: string) {
+		setTeams((prev) =>
+			prev.map((t) =>
+				t.id === teamId ? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) } : t,
+			),
+		);
+	}
+
+	function replaceTeamInState(teamId: string, updated: Team) {
+		setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
+	}
+
+	const handleDragEnd = async (event: DragEndEvent) => {
+		const { active, over } = event;
+		if (!over) return;
+
+		const athleteId = active.data.current?.athleteId as string | undefined;
+		const sourceTeamId = active.data.current?.sourceTeamId as string | undefined;
+		const targetTeamId =
+			(over.data.current?.teamId as string) ?? over.id?.toString().replace("team-", "");
+
+		if (!athleteId || !targetTeamId || sourceTeamId === targetTeamId) return;
+
+		try {
+			if (sourceTeamId) {
+				await removeAthleteFromTeam(sourceTeamId, athleteId);
+				removeAthleteFromTeamState(sourceTeamId, athleteId);
+			}
+			const updated = await addAthletesToTeam(targetTeamId, { athleteIds: [athleteId] });
+			replaceTeamInState(targetTeamId, updated);
+			refreshAvailableAthletes();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao mover atleta");
+		}
+	};
+
+	const handleRemoveAthlete = async (teamId: string, athleteId: string) => {
+		try {
+			await removeAthleteFromTeam(teamId, athleteId);
+			removeAthleteFromTeamState(teamId, athleteId);
+			refreshAvailableAthletes();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao remover atleta");
+		}
+	};
+
+	const handleUpdateJersey = async (teamId: string, athleteId: string, jersey: number | null) => {
+		try {
+			const updated = await updateJerseyNumber(teamId, athleteId, { jerseyNumber: jersey });
+			setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao atualizar número");
+		}
+	};
+
+	const handleCreateTeam = async (
+		name: string,
+		activityId: string,
+		coachId: string | undefined,
+		schedule: ScheduleSlotRequest[] | undefined,
+	) => {
+		try {
+			const created = await createTeam({ activityId, name, coachId, schedule });
+			setTeams((prev) => [...prev, created]);
+			setShowCreateDialog(false);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao criar equipa");
+		}
+	};
+
+	const handleEditTeam = async (
+		name: string,
+		_activityId: string,
+		coachId: string | undefined,
+		schedule: ScheduleSlotRequest[] | undefined,
+	) => {
+		if (!editingTeam) return;
+		try {
+			const updated = await updateTeam(editingTeam.id, {
+				name,
+				coachId: coachId ?? null,
+				schedule,
+			});
+			setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+			setEditingTeam(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao atualizar equipa");
+		}
+	};
+
+	const handleDeleteTeam = async () => {
+		if (!deletingTeam) return;
+		try {
+			await deleteTeam(deletingTeam.id);
+			setTeams((prev) => prev.filter((t) => t.id !== deletingTeam.id));
+			setDeletingTeam(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao eliminar equipa");
+		}
+	};
+
+	const handleAddAthleteConfirm = async (athleteIds: string[]) => {
+		if (!addAthleteTeamId) return;
+		try {
+			const updated = await addAthletesToTeam(addAthleteTeamId, { athleteIds });
+			setTeams((prev) => prev.map((t) => (t.id === addAthleteTeamId ? updated : t)));
+			setAddAthleteTeamId(null);
+			refreshAvailableAthletes();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao adicionar atletas");
+		}
+	};
+
+	// --- Render ---
+
+	return (
+		<div>
+			<div className="flex items-center justify-between">
+				<div>
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">Equipas</h1>
+					<p className="mt-1 text-sm text-text-light">Gestão de equipas por modalidade e escalão</p>
+				</div>
+				<Button onClick={() => setShowCreateDialog(true)}>+ Nova equipa</Button>
+			</div>
+
+			{/* Filters */}
+			<div className="mt-5 flex flex-wrap items-center gap-4">
+				<div>
+					<label htmlFor="sport-filter" className="block text-xs font-medium text-text-light">
+						Modalidade
+					</label>
+					<select
+						id="sport-filter"
+						value={sport}
+						onChange={(e) => {
+							setSport(e.target.value);
+							setLevelFilter("all");
+						}}
+						className="mt-1 rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+					>
+						{sports.map((s) => (
+							<option key={s} value={s}>
+								{s}
+							</option>
+						))}
+					</select>
+				</div>
+
+				<div>
+					<label htmlFor="level-filter" className="block text-xs font-medium text-text-light">
+						Escalão / Atividade
+					</label>
+					<select
+						id="level-filter"
+						value={levelFilter}
+						onChange={(e) => setLevelFilter(e.target.value)}
+						className="mt-1 min-w-[180px] rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+					>
+						<option value="all">Todos</option>
+						{sportLevels.map((level) => (
+							<option key={level} value={level}>
+								{level}
+							</option>
+						))}
+					</select>
+				</div>
+			</div>
+
+			{/* Error banner */}
+			{error && (
+				<div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+					{error}
+					<button
+						type="button"
+						onClick={() => setError(null)}
+						className="ml-3 font-medium underline cursor-pointer"
+					>
+						Fechar
+					</button>
+				</div>
+			)}
+
+			{/* Loading */}
+			{loading && <p className="mt-6 text-sm text-text-light">A carregar...</p>}
+
+			{/* Teams grid with DnD */}
+			{!loading && (
+				<DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+					<div className="mt-6">
+						{teams.length === 0 ? (
+							<div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
+								<p className="text-sm text-text-light">
+									Nenhuma equipa criada para esta modalidade.
+								</p>
+								<button
+									type="button"
+									onClick={() => setShowCreateDialog(true)}
+									className="mt-3 text-sm font-medium text-primary hover:underline cursor-pointer"
+								>
+									Criar primeira equipa
+								</button>
+							</div>
+						) : (
+							<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+								{teams.map((team) => (
+									<TeamCard
+										key={team.id}
+										team={team}
+										season={currentSeason}
+										onRemoveAthlete={handleRemoveAthlete}
+										onUpdateJersey={handleUpdateJersey}
+										onAddAthleteClick={setAddAthleteTeamId}
+										onEditTeam={setEditingTeam}
+										onDeleteTeam={setDeletingTeam}
+									/>
+								))}
+							</div>
+						)}
+
+						{/* Available athletes pool */}
+						{availableAthletes.length > 0 && (
+							<div className="mt-8">
+								<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
+									Atletas disponíveis ({availableAthletes.length})
+								</h2>
+								<p className="mt-1 text-xs text-text-light">
+									Arraste para uma equipa ou use o botão "+" na equipa
+								</p>
+								<div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+									{availableAthletes.map((athlete) => (
+										<DraggableAthlete key={athlete.id} athlete={athlete} />
+									))}
+								</div>
+							</div>
+						)}
+					</div>
+				</DndContext>
+			)}
+
+			{/* Create Team Dialog */}
+			{showCreateDialog && (
+				<CreateTeamDialog
+					sports={sports}
+					coaches={coaches}
+					activities={activities}
+					onConfirm={handleCreateTeam}
+					onCancel={() => setShowCreateDialog(false)}
+				/>
+			)}
+
+			{/* Edit Team Dialog */}
+			{editingTeam && (
+				<CreateTeamDialog
+					sports={sports}
+					coaches={coaches}
+					activities={activities}
+					onConfirm={handleEditTeam}
+					onCancel={() => setEditingTeam(null)}
+					initialName={editingTeam.name}
+					initialCoachId={editingTeam.coach?.id}
+					initialActivityId={editingTeam.activityId}
+					initialSchedule={editingTeam.schedule.map((s) => ({
+						weekday: s.weekday,
+						startTime: s.startTime,
+						endTime: s.endTime,
+					}))}
+					title="Editar equipa"
+					editMode
+				/>
+			)}
+
+			{/* Delete Team Confirmation */}
+			<ConfirmDialog
+				open={deletingTeam !== null}
+				title="Eliminar equipa"
+				message={
+					deletingTeam
+						? `Tem a certeza que pretende eliminar a equipa "${deletingTeam.name}"?${deletingTeam.athletes.length > 0 ? ` Esta equipa tem ${deletingTeam.athletes.length} atleta${deletingTeam.athletes.length !== 1 ? "s" : ""} atribuído${deletingTeam.athletes.length !== 1 ? "s" : ""}.` : ""}`
+						: ""
+				}
+				onConfirm={handleDeleteTeam}
+				onCancel={() => setDeletingTeam(null)}
+			/>
+
+			{/* Add Athlete Modal */}
+			{addAthleteTeamId && (
+				<AddAthleteModal
+					availableAthletes={availableAthletes}
+					onConfirm={handleAddAthleteConfirm}
+					onCancel={() => setAddAthleteTeamId(null)}
+				/>
+			)}
+		</div>
+	);
+}

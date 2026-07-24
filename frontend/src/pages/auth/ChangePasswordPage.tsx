@@ -1,6 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui";
 import { useAuth } from "../../auth/AuthContext";
 
 export function ChangePasswordPage() {
@@ -88,13 +89,9 @@ export function ChangePasswordPage() {
 						</div>
 					)}
 
-					<button
-						type="submit"
-						disabled={loading}
-						className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						{loading ? "A guardar..." : "Definir palavra-passe"}
-					</button>
+					<Button type="submit" loading={loading} loadingText="A guardar..." className="w-full">
+						Definir palavra-passe
+					</Button>
 				</form>
 			</div>
 		</div>

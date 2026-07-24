@@ -33,15 +33,17 @@ export const GENDERS = [
 ] as const;
 
 export const WEEKDAYS = [
-	{ key: "MONDAY", label: "Segunda-feira" },
-	{ key: "TUESDAY", label: "Terça-feira" },
-	{ key: "WEDNESDAY", label: "Quarta-feira" },
-	{ key: "THURSDAY", label: "Quinta-feira" },
-	{ key: "FRIDAY", label: "Sexta-feira" },
+	{ key: "MONDAY", label: "Segunda-feira", shortLabel: "Segunda" },
+	{ key: "TUESDAY", label: "Terça-feira", shortLabel: "Terça" },
+	{ key: "WEDNESDAY", label: "Quarta-feira", shortLabel: "Quarta" },
+	{ key: "THURSDAY", label: "Quinta-feira", shortLabel: "Quinta" },
+	{ key: "FRIDAY", label: "Sexta-feira", shortLabel: "Sexta" },
 ] as const;
 
 // --- Label lookup helpers ---
 
 export const weekdayLabel = (key: string) => WEEKDAYS.find((w) => w.key === key)?.label ?? key;
+export const weekdayShortLabel = (key: string) =>
+	WEEKDAYS.find((w) => w.key === key)?.shortLabel ?? key;
 export const schoolYearLabel = (key: string) =>
 	SCHOOL_YEARS.find((s) => s.key === key)?.label ?? key;

@@ -1,4 +1,4 @@
 export { CheckboxField } from "./CheckboxField";
 export { Field } from "./Field";
-export { Section } from "./Section";
+export { FormSection } from "./FormSection";
 export { SelectField } from "./SelectField";

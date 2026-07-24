@@ -1,0 +1,91 @@
+import type { ReactNode } from "react";
+import { Avatar, Button } from "@/components/ui";
+
+interface AdminDetailPageProps {
+	backLabel: string;
+	onBack: () => void;
+	title: string;
+	subtitle?: string;
+	avatarInitial?: string;
+	editing?: boolean;
+	onEdit?: () => void;
+	onCancelEdit?: () => void;
+	onSave?: () => void;
+	onDelete?: () => void;
+	saving?: boolean;
+	extraActions?: ReactNode;
+	error?: string | null;
+	children: ReactNode;
+}
+
+/**
+ * Shared layout wrapper for all admin detail pages.
+ * Provides consistent back link, action buttons, avatar header, and error display.
+ */
+export function AdminDetailPage({
+	backLabel,
+	onBack,
+	title,
+	subtitle,
+	avatarInitial,
+	editing = false,
+	onEdit,
+	onCancelEdit,
+	onSave,
+	onDelete,
+	saving = false,
+	extraActions,
+	error,
+	children,
+}: Readonly<AdminDetailPageProps>) {
+	return (
+		<div className="max-w-4xl">
+			{/* Back + Actions */}
+			<div className="flex items-center justify-between mb-6">
+				{!editing ? (
+					<Button variant="ghost" onClick={onBack}>
+						← {backLabel}
+					</Button>
+				) : (
+					<Button variant="ghost" onClick={onCancelEdit}>
+						← Cancelar edição
+					</Button>
+				)}
+				{!editing ? (
+					<div className="flex gap-2">
+						{extraActions}
+						{onEdit && <Button onClick={onEdit}>Editar</Button>}
+						{onDelete && (
+							<Button variant="danger" onClick={onDelete}>
+								Eliminar
+							</Button>
+						)}
+					</div>
+				) : (
+					<div className="flex gap-2">
+						{onSave && (
+							<Button onClick={onSave} loading={saving} loadingText="A guardar...">
+								Guardar
+							</Button>
+						)}
+					</div>
+				)}
+			</div>
+
+			{error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+
+			{/* Header with avatar */}
+			{(avatarInitial || title) && (
+				<div className="flex items-start gap-6 mb-8">
+					{avatarInitial && <Avatar initial={avatarInitial} size="lg" />}
+					<div>
+						<h1 className="text-2xl font-semibold text-gray-800">{title}</h1>
+						{subtitle && <p className="mt-1 text-sm text-text-light">{subtitle}</p>}
+					</div>
+				</div>
+			)}
+
+			{children}
+		</div>
+	);
+}

@@ -1,0 +1,423 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+	type AthleteDetail,
+	deleteAthlete,
+	fetchAthleteById,
+	type UpdateAthleteRequest,
+	updateAthlete,
+} from "@/api/athletes";
+import { fetchTeams, type Team } from "@/api/teams";
+import { Button, ConfirmDialog } from "@/components/ui";
+import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { DetailSection } from "@/features/admin/shared/DetailSection";
+import {
+	downloadExameMedico,
+	isEligibleForExameMedico,
+	printExameMedico,
+} from "@/utils/fillExameMedico";
+import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2";
+import { formatSchoolYear } from "@/utils/schoolYear";
+import {
+	validationMessages as msg,
+	validateCc,
+	validateEmail,
+	validateHealthNumber,
+	validateNif,
+	validateNiss,
+	validatePhone,
+	validateZipCode,
+} from "@/utils/validation";
+import { AthleteForm } from "./components/AthleteForm";
+import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
+import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
+import { PdfPickerDialog } from "./components/PdfActions";
+import { SiblingsSection } from "./components/SiblingsSection";
+import { TeamsSection } from "./components/TeamsSection";
+
+// --- Form helpers ---
+
+function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
+	return {
+		name: a.name,
+		birthDate: a.birthDate,
+		gender: a.gender,
+		schoolYear: a.schoolYear,
+		nif: a.nif,
+		cc: a.cc,
+		ccValidity: a.ccValidity,
+		niss: a.niss,
+		healthNumber: a.healthNumber,
+		address: a.address,
+		zipCode: a.zipCode,
+		city: a.city,
+		phone: a.phone,
+		height: a.height,
+		weight: a.weight,
+		isCaldinhasStudent: a.isCaldinhasStudent,
+		parent: {
+			name: a.parent.name,
+			email: a.parent.email,
+			phone: a.parent.phone ?? "",
+			nif: a.parent.nif,
+			cc: a.parent.cc,
+			ccValidity: a.parent.ccValidity,
+			relation: a.parent.relation,
+			whatsAppConsent: a.parent.whatsAppConsent,
+		},
+	};
+}
+
+function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteRequest {
+	return {
+		...form,
+		schoolYear: form.schoolYear || null,
+		nif: form.nif || null,
+		cc: form.cc || null,
+		ccValidity: form.ccValidity || null,
+		niss: form.niss || null,
+		healthNumber: form.healthNumber || null,
+		address: form.address || null,
+		zipCode: form.zipCode || null,
+		city: form.city || null,
+		phone: form.phone || null,
+		height: form.height && form.height > 0 ? form.height : null,
+		weight: form.weight && form.weight > 0 ? form.weight : null,
+		parent: {
+			...form.parent,
+			phone: form.parent.phone || null,
+			nif: form.parent.nif || null,
+			cc: form.parent.cc || null,
+			ccValidity: form.parent.ccValidity || null,
+		},
+	};
+}
+
+// --- Component ---
+
+export function AthleteDetailPage() {
+	const { id } = useParams<{ id: string }>();
+	const navigate = useNavigate();
+	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [editing, setEditing] = useState(false);
+	const [saving, setSaving] = useState(false);
+	const [deleting, setDeleting] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
+
+	// Teams state
+	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>(
+		[],
+	);
+	const [availableTeamsByActivity, setAvailableTeamsByActivity] = useState<Record<string, Team[]>>(
+		{},
+	);
+	const [assigningTeam, setAssigningTeam] = useState<string | null>(null);
+
+	// PDF state
+	const [pdfAction, setPdfAction] = useState<"download" | "print" | null>(null);
+	const [showModelo2Picker, setShowModelo2Picker] = useState(false);
+	const [showExameMedicoPicker, setShowExameMedicoPicker] = useState(false);
+
+	// --- Fetch ---
+	useEffect(() => {
+		if (!id) return;
+		setLoading(true);
+		fetchAthleteById(id)
+			.then((data) => {
+				setAthlete(data);
+				setForm(buildFormFromAthlete(data));
+			})
+			.catch(() => setError("Atleta não encontrado."))
+			.finally(() => setLoading(false));
+	}, [id]);
+
+	// --- Fetch teams ---
+	useEffect(() => {
+		if (!id || !athlete) return;
+		const sportKeys = [
+			...new Set(
+				athlete.enrollmentHistory
+					.flatMap((e) => e.selections)
+					.filter((s) => s.status === "ACTIVE")
+					.map((s) => s.sport),
+			),
+		];
+
+		Promise.all(sportKeys.map((sport) => fetchTeams(sport).catch(() => [] as Team[])))
+			.then((results) => {
+				const bySport: Record<string, Team[]> = {};
+				const matched: { team: Team; jerseyNumber: number | null }[] = [];
+				for (let i = 0; i < sportKeys.length; i++) {
+					const key = sportKeys[i];
+					const teamList = results[i];
+					if (!key || !teamList) continue;
+					bySport[key] = teamList;
+					for (const team of teamList) {
+						const membership = team.athletes.find((a) => a.id === id);
+						if (membership && !matched.some((m) => m.team.id === team.id)) {
+							matched.push({ team, jerseyNumber: membership.jerseyNumber });
+						}
+					}
+				}
+				setAvailableTeamsByActivity(bySport);
+				setAthleteTeams(matched);
+			})
+			.catch(() => {
+				setAthleteTeams([]);
+				setAvailableTeamsByActivity({});
+			});
+	}, [id, athlete]);
+
+	// --- Actions ---
+	function hasValidationErrors(): boolean {
+		if (!form) return true;
+		const checks: [string | null | undefined, (v: string) => boolean][] = [
+			[form.phone, validatePhone],
+			[form.nif, validateNif],
+			[form.cc, validateCc],
+			[form.niss, validateNiss],
+			[form.healthNumber, validateHealthNumber],
+			[form.zipCode, validateZipCode],
+			[form.parent.email, validateEmail],
+			[form.parent.phone, validatePhone],
+			[form.parent.nif, validateNif],
+		];
+		return checks.some(([value, validate]) => value && !validate(value));
+	}
+
+	async function handleSave() {
+		if (!id || !form) return;
+		if (hasValidationErrors()) {
+			setError(msg.formHasErrors);
+			return;
+		}
+		setSaving(true);
+		setError(null);
+		try {
+			const updated = await updateAthlete(id, cleanFormForSubmission(form));
+			setAthlete(updated);
+			setForm(buildFormFromAthlete(updated));
+			setEditing(false);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao guardar.");
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	function handleCancel() {
+		if (athlete) setForm(buildFormFromAthlete(athlete));
+		setEditing(false);
+		setError(null);
+	}
+
+	async function handleDelete() {
+		if (!id) return;
+		setDeleting(true);
+		try {
+			await deleteAthlete(id);
+			navigate("/admin/atletas");
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
+			setDeleting(false);
+			setShowDeleteDialog(false);
+		}
+	}
+
+	// --- PDF handlers ---
+	const hasFutsalEnrollment = athlete?.enrollmentHistory.some((e) =>
+		e.selections.some((s) => s.sport === "Futsal"),
+	);
+	const futsalTeam = athleteTeams.find((t) => t.team.sport === "Futsal");
+	const hasExameMedicoEligibility = athlete ? isEligibleForExameMedico(athlete.birthDate) : false;
+
+	async function handleModelo2(action: "download" | "print") {
+		if (!athlete) return;
+		setPdfAction(action);
+		const futsalEnrollment = athlete.enrollmentHistory.find((e) =>
+			e.selections.some((s) => s.sport === "Futsal"),
+		);
+		const data = {
+			athleteName: athlete.name,
+			birthDate: athlete.birthDate,
+			gender: athlete.gender,
+			nif: athlete.nif,
+			cc: athlete.cc,
+			niss: athlete.niss,
+			healthNumber: athlete.healthNumber,
+			address: athlete.address,
+			zipCode: athlete.zipCode,
+			city: athlete.city,
+			phone: athlete.phone,
+			parentName: athlete.parent.name,
+			parentPhone: athlete.parent.phone,
+			parentEmail: athlete.parent.email,
+			parentRelation: athlete.parent.relation,
+			parentCc: athlete.parent.cc,
+			parentCcValidity: athlete.parent.ccValidity,
+			jerseyNumber: futsalTeam?.jerseyNumber,
+			season: futsalEnrollment?.season,
+			level: futsalTeam?.team.level,
+		};
+		try {
+			await (action === "print" ? printModelo2(data) : downloadModelo2(data));
+		} finally {
+			setPdfAction(null);
+		}
+	}
+
+	async function handleExameMedico(action: "download" | "print") {
+		if (!athlete) return;
+		setPdfAction(action);
+		const data = {
+			athleteName: athlete.name,
+			birthDate: athlete.birthDate,
+			cc: athlete.cc,
+			address: athlete.address,
+			zipCode: athlete.zipCode,
+			city: athlete.city,
+			phone: athlete.phone,
+			parentPhone: athlete.parent.phone,
+		};
+		try {
+			await (action === "print" ? printExameMedico(data) : downloadExameMedico(data));
+		} finally {
+			setPdfAction(null);
+		}
+	}
+
+	// --- Render ---
+	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
+	if (error && !athlete) {
+		return (
+			<div>
+				<button
+					type="button"
+					onClick={() => navigate("/admin/atletas")}
+					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
+				>
+					← Voltar aos atletas
+				</button>
+				<p className="text-sm text-red-600">{error}</p>
+			</div>
+		);
+	}
+	if (!athlete || !form) return null;
+
+	const athleteId = id as string;
+
+	const extraActions = (
+		<>
+			{hasFutsalEnrollment && (
+				<Button
+					variant="outline"
+					disabled={pdfAction !== null}
+					onClick={() => setShowModelo2Picker(true)}
+					loading={pdfAction !== null}
+					loadingText="A processar..."
+				>
+					Modelo 2
+				</Button>
+			)}
+			{hasExameMedicoEligibility && (
+				<Button
+					variant="outline"
+					disabled={pdfAction !== null}
+					onClick={() => setShowExameMedicoPicker(true)}
+					loading={pdfAction !== null}
+					loadingText="A processar..."
+				>
+					Exame Médico
+				</Button>
+			)}
+		</>
+	);
+
+	return (
+		<AdminDetailPage
+			backLabel="Voltar aos atletas"
+			onBack={() => navigate("/admin/atletas")}
+			title={athlete.name}
+			subtitle={`${athlete.gender === "M" ? "Masculino" : "Feminino"} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || "Sem ano escolar"}`}
+			avatarInitial={athlete.name.charAt(0)}
+			editing={editing}
+			onEdit={() => setEditing(true)}
+			onCancelEdit={handleCancel}
+			onSave={handleSave}
+			onDelete={() => setShowDeleteDialog(true)}
+			saving={saving}
+			error={error}
+			extraActions={extraActions}
+		>
+			<AthleteForm form={form} editing={editing} onChange={setForm} />
+
+			<DetailSection title="Irmãos">
+				<SiblingsSection
+					athlete={athlete}
+					athleteId={athleteId}
+					onUpdate={setAthlete}
+					onError={(msg) => setError(msg)}
+				/>
+			</DetailSection>
+
+			<DetailSection title="Equipas">
+				<TeamsSection
+					athlete={athlete}
+					athleteId={athleteId}
+					athleteTeams={athleteTeams}
+					availableTeamsByActivity={availableTeamsByActivity}
+					assigningTeam={assigningTeam}
+					setAssigningTeam={setAssigningTeam}
+					setAthleteTeams={setAthleteTeams}
+					setError={setError}
+				/>
+			</DetailSection>
+
+			<DetailSection title="Histórico de inscrições">
+				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
+			</DetailSection>
+
+			<DetailSection title="Documentos">
+				<div className="rounded-lg border-2 border-dashed border-border p-8 text-center">
+					<p className="text-sm text-text-light">Secção de documentos em desenvolvimento.</p>
+					<p className="text-xs text-text-light mt-1">
+						Em breve: Cartão de Cidadão, fichas médicas e outros documentos.
+					</p>
+				</div>
+			</DetailSection>
+
+			<DetailSection title="Pagamentos">
+				<AthletePaymentsSection athleteId={athleteId} />
+			</DetailSection>
+
+			<ConfirmDialog
+				open={showDeleteDialog}
+				title="Eliminar atleta"
+				message={`Tem a certeza que pretende eliminar o atleta ${athlete.name}?`}
+				loading={deleting}
+				loadingText="A eliminar..."
+				onConfirm={handleDelete}
+				onCancel={() => setShowDeleteDialog(false)}
+			/>
+			{showModelo2Picker && (
+				<PdfPickerDialog
+					title="Modelo 2"
+					onPrint={() => handleModelo2("print")}
+					onDownload={() => handleModelo2("download")}
+					onClose={() => setShowModelo2Picker(false)}
+				/>
+			)}
+			{showExameMedicoPicker && (
+				<PdfPickerDialog
+					title="Exame Médico"
+					onPrint={() => handleExameMedico("print")}
+					onDownload={() => handleExameMedico("download")}
+					onClose={() => setShowExameMedicoPicker(false)}
+				/>
+			)}
+		</AdminDetailPage>
+	);
+}
