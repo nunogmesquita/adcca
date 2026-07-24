@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
-import { EmptyState } from "@/components/ui";
+import { Button, EmptyState } from "@/components/ui";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import {
 	BulkPdfDialog,
@@ -140,22 +140,14 @@ export function AthletesPage() {
 	const actions = (
 		<>
 			{futsalAthletes.length > 0 && (
-				<button
-					type="button"
-					onClick={() => setShowModelo2Dialog(true)}
-					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
-				>
+				<Button variant="outline" onClick={() => setShowModelo2Dialog(true)}>
 					Modelo 2 Futsal ({futsalAthletes.length})
-				</button>
+				</Button>
 			)}
 			{athletesForExameMedico.length > 0 && (
-				<button
-					type="button"
-					onClick={() => setShowExameMedicoDialog(true)}
-					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light cursor-pointer"
-				>
+				<Button variant="outline" onClick={() => setShowExameMedicoDialog(true)}>
 					Exame Médico ({athletesForExameMedico.length})
-				</button>
+				</Button>
 			)}
 		</>
 	);

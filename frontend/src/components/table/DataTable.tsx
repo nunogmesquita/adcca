@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui";
 import { BulkDeleteDialog } from "./BulkDeleteDialog";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
@@ -146,26 +147,26 @@ export function DataTable<K extends string, R extends { id: string }>({
 					<span>⚙️</span>
 				</button>
 				<div className="ml-auto flex items-center gap-2">
-					<button
-						type="button"
+					<Button
+						variant="outline"
+						size="sm"
 						onClick={() => {
 							setShowColFilter(false);
 							handlePrint();
 						}}
-						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
 					>
 						Imprimir{selectedIds.size > 0 && ` (${selectedIds.size})`}
-					</button>
-					<button
-						type="button"
+					</Button>
+					<Button
+						variant="outline"
+						size="sm"
 						onClick={() => {
 							setShowColFilter(false);
 							setShowExport(true);
 						}}
-						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white cursor-pointer"
 					>
 						Exportar{selectedIds.size > 0 && ` (${selectedIds.size})`}
-					</button>
+					</Button>
 				</div>
 				{showColFilter && (
 					<>
@@ -206,13 +207,9 @@ export function DataTable<K extends string, R extends { id: string }>({
 					{selectedIds.size > 0 && (
 						<div className="mb-2 flex items-center gap-2">
 							<span className="text-xs text-text-light">{selectedIds.size} selecionado(s)</span>
-							<button
-								type="button"
-								onClick={() => setShowBulkDelete(true)}
-								className="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
-							>
+							<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
 								🗑 Eliminar selecionados
-							</button>
+							</Button>
 						</div>
 					)}
 					<div className="overflow-x-auto rounded-xl border border-border bg-white">

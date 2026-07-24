@@ -29,7 +29,9 @@ export function minutesToTime(minutes: number): string {
  */
 export function assignColumns(blocks: ScheduleBlock[]): ColumnAssignment[] {
 	if (blocks.length === 0) return [];
-	const sorted = [...blocks].sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+	const sorted = [...blocks].sort(
+		(a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime),
+	);
 	const assignments = placeBlocksInColumns(sorted);
 	return normalizeClusters(assignments);
 }
@@ -51,7 +53,9 @@ function placeBlocksInColumns(sorted: ScheduleBlock[]): { block: ScheduleBlock; 
 	return assignments;
 }
 
-function normalizeClusters(assignments: { block: ScheduleBlock; column: number }[]): ColumnAssignment[] {
+function normalizeClusters(
+	assignments: { block: ScheduleBlock; column: number }[],
+): ColumnAssignment[] {
 	const result: ColumnAssignment[] = [];
 	const used = new Array(assignments.length).fill(false);
 	for (let i = 0; i < assignments.length; i++) {
@@ -68,7 +72,11 @@ function normalizeClusters(assignments: { block: ScheduleBlock; column: number }
 	return result;
 }
 
-function buildCluster(assignments: { block: ScheduleBlock; column: number }[], used: boolean[], startIdx: number): number[] {
+function buildCluster(
+	assignments: { block: ScheduleBlock; column: number }[],
+	used: boolean[],
+	startIdx: number,
+): number[] {
 	const cluster: number[] = [startIdx];
 	used[startIdx] = true;
 	// biome-ignore lint/style/noNonNullAssertion: index guaranteed within bounds

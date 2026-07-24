@@ -41,9 +41,12 @@ const INITIAL_STATE: AthleteFormState = {
 export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 	const [form, setForm] = useState<AthleteFormState>({ ...INITIAL_STATE, ...initial });
 
-	const setField = useCallback(<K extends keyof AthleteFormState>(key: K, value: AthleteFormState[K]) => {
-		setForm((prev) => ({ ...prev, [key]: value }));
-	}, []);
+	const setField = useCallback(
+		<K extends keyof AthleteFormState>(key: K, value: AthleteFormState[K]) => {
+			setForm((prev) => ({ ...prev, [key]: value }));
+		},
+		[],
+	);
 
 	// Backward-compatible individual setters (used by enrollment destructuring)
 	const setName = useCallback((v: string) => setField("name", v), [setField]);
@@ -61,7 +64,10 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 	const setCity = useCallback((v: string) => setField("city", v), [setField]);
 	const setHeight = useCallback((v: string) => setField("height", v), [setField]);
 	const setWeight = useCallback((v: string) => setField("weight", v), [setField]);
-	const setIsCaldinhasStudent = useCallback((v: boolean | null) => setField("isCaldinhasStudent", v), [setField]);
+	const setIsCaldinhasStudent = useCallback(
+		(v: boolean | null) => setField("isCaldinhasStudent", v),
+		[setField],
+	);
 
 	return {
 		// Object access (preferred for new code)
@@ -69,21 +75,37 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 		setForm,
 		setField,
 		// Individual access (backward compat)
-		name: form.name, setName,
-		birthDate: form.birthDate, setBirthDate,
-		gender: form.gender, setGender,
-		schoolYear: form.schoolYear, setSchoolYear,
-		phone: form.phone, setPhone,
-		nif: form.nif, setNif,
-		cc: form.cc, setCc,
-		ccValidity: form.ccValidity, setCcValidity,
-		niss: form.niss, setNiss,
-		healthNumber: form.healthNumber, setHealthNumber,
-		address: form.address, setAddress,
-		zipCode: form.zipCode, setZipCode,
-		city: form.city, setCity,
-		height: form.height, setHeight,
-		weight: form.weight, setWeight,
-		isCaldinhasStudent: form.isCaldinhasStudent, setIsCaldinhasStudent,
+		name: form.name,
+		setName,
+		birthDate: form.birthDate,
+		setBirthDate,
+		gender: form.gender,
+		setGender,
+		schoolYear: form.schoolYear,
+		setSchoolYear,
+		phone: form.phone,
+		setPhone,
+		nif: form.nif,
+		setNif,
+		cc: form.cc,
+		setCc,
+		ccValidity: form.ccValidity,
+		setCcValidity,
+		niss: form.niss,
+		setNiss,
+		healthNumber: form.healthNumber,
+		setHealthNumber,
+		address: form.address,
+		setAddress,
+		zipCode: form.zipCode,
+		setZipCode,
+		city: form.city,
+		setCity,
+		height: form.height,
+		setHeight,
+		weight: form.weight,
+		setWeight,
+		isCaldinhasStudent: form.isCaldinhasStudent,
+		setIsCaldinhasStudent,
 	};
 }

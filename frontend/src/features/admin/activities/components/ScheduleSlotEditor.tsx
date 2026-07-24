@@ -31,18 +31,49 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 		<div>
 			<div className="mb-2 flex items-center justify-between">
 				<span className="text-sm font-medium text-gray-800">Horário *</span>
-				<button type="button" onClick={add} className="text-xs font-medium text-primary hover:underline cursor-pointer">+ Adicionar</button>
+				<button
+					type="button"
+					onClick={add}
+					className="text-xs font-medium text-primary hover:underline cursor-pointer"
+				>
+					+ Adicionar
+				</button>
 			</div>
 			<div className="space-y-2">
 				{schedule.map((slot, i) => (
-					<div key={`${slot.weekday}-${slot.startTime}-${slot.endTime}`} className="flex items-center gap-2">
-						<select value={slot.weekday} onChange={(e) => update(i, "weekday", e.target.value)} className="form-input bg-white flex-1">
-							{WEEKDAYS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+					<div
+						key={`${slot.weekday}-${slot.startTime}-${slot.endTime}`}
+						className="flex items-center gap-2"
+					>
+						<select
+							value={slot.weekday}
+							onChange={(e) => update(i, "weekday", e.target.value)}
+							className="form-input bg-white flex-1"
+						>
+							{WEEKDAYS.map((d) => (
+								<option key={d.key} value={d.key}>
+									{d.label}
+								</option>
+							))}
 						</select>
-						<input type="time" value={slot.startTime} onChange={(e) => update(i, "startTime", e.target.value)} className="form-input bg-white w-28" />
+						<input
+							type="time"
+							value={slot.startTime}
+							onChange={(e) => update(i, "startTime", e.target.value)}
+							className="form-input bg-white w-28"
+						/>
 						<span className="text-text-light">—</span>
-						<input type="time" value={slot.endTime} onChange={(e) => update(i, "endTime", e.target.value)} className="form-input bg-white w-28" />
-						{schedule.length > 1 && <button type="button" onClick={() => remove(i)} className="cursor-pointer">🗑️</button>}
+						<input
+							type="time"
+							value={slot.endTime}
+							onChange={(e) => update(i, "endTime", e.target.value)}
+							className="form-input bg-white w-28"
+						/>
+						{schedule.length > 1 && (
+							<button type="button" onClick={() => remove(i)} className="cursor-pointer">
+								🗑️
+							</button>
+						)}
 					</div>
 				))}
 			</div>

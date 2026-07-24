@@ -2,6 +2,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import type { AdminActivity, Coach } from "@/api/admin.ts";
 import type { ScheduleSlotRequest } from "@/api/teams.ts";
+import { Button } from "@/components/ui";
 
 interface CreateTeamDialogProps {
 	sports: string[];
@@ -255,20 +256,12 @@ export function CreateTeamDialog({
 				</div>
 
 				<div className="mt-6 flex justify-end gap-3">
-					<button
-						type="button"
-						onClick={onCancel}
-						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
+					<Button variant="outline" onClick={onCancel}>
 						Cancelar
-					</button>
-					<button
-						type="submit"
-						disabled={!canSubmit}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-					>
+					</Button>
+					<Button type="submit" disabled={!canSubmit}>
 						{initialName ? "Guardar" : "Criar"}
-					</button>
+					</Button>
 				</div>
 			</form>
 		</div>

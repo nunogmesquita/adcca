@@ -1,6 +1,12 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { type AssociationSettings, fetchSeasons, fetchSettings, type Season, updateSettings } from "@/api/admin";
+import {
+	type AssociationSettings,
+	fetchSeasons,
+	fetchSettings,
+	type Season,
+	updateSettings,
+} from "@/api/admin";
 import { AdminInviteSection } from "./components/AdminInviteSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { SeasonsSection } from "./components/SeasonsSection";
@@ -47,7 +53,13 @@ export function SettingsPage() {
 			)}
 
 			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-				<DiscountsSection form={form} onChange={setForm} onSave={handleSaveSettings} loading={settingsLoading} message={settingsMsg} />
+				<DiscountsSection
+					form={form}
+					onChange={setForm}
+					onSave={handleSaveSettings}
+					loading={settingsLoading}
+					message={settingsMsg}
+				/>
 				<SeasonsSection />
 			</div>
 

@@ -8,7 +8,7 @@ import {
 	updateAthlete,
 } from "@/api/athletes";
 import { fetchTeams, type Team } from "@/api/teams";
-import { ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import {
@@ -312,24 +312,26 @@ export function AthleteDetailPage() {
 	const extraActions = (
 		<>
 			{hasFutsalEnrollment && (
-				<button
-					type="button"
+				<Button
+					variant="outline"
 					disabled={pdfAction !== null}
 					onClick={() => setShowModelo2Picker(true)}
-					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+					loading={pdfAction !== null}
+					loadingText="A processar..."
 				>
-					{pdfAction !== null ? "A processar..." : "Modelo 2"}
-				</button>
+					Modelo 2
+				</Button>
 			)}
 			{hasExameMedicoEligibility && (
-				<button
-					type="button"
+				<Button
+					variant="outline"
 					disabled={pdfAction !== null}
 					onClick={() => setShowExameMedicoPicker(true)}
-					className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+					loading={pdfAction !== null}
+					loadingText="A processar..."
 				>
-					{pdfAction !== null ? "A processar..." : "Exame Médico"}
-				</button>
+					Exame Médico
+				</Button>
 			)}
 		</>
 	);

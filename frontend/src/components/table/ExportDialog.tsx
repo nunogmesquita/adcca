@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useState } from "react";
+import { Button } from "@/components/ui";
 
 export interface ExportColumn {
 	key: string;
@@ -200,20 +201,10 @@ export function ExportDialog({
 
 				{/* Actions */}
 				<div className="mt-5 flex justify-end gap-3">
-					<button
-						type="button"
-						onClick={onClose}
-						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
+					<Button variant="outline" onClick={onClose}>
 						Cancelar
-					</button>
-					<button
-						type="button"
-						onClick={handleExport}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-					>
-						Exportar {format.toUpperCase()}
-					</button>
+					</Button>
+					<Button onClick={handleExport}>Exportar {format.toUpperCase()}</Button>
 				</div>
 			</div>
 		</div>

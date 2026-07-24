@@ -20,7 +20,7 @@ import {
 	updateJerseyNumber,
 	updateTeam,
 } from "@/api/teams.ts";
-import { ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
 export function TeamsPage() {
@@ -232,13 +232,7 @@ export function TeamsPage() {
 					<h1 className="font-heading text-2xl font-semibold text-gray-800">Equipas</h1>
 					<p className="mt-1 text-sm text-text-light">Gestão de equipas por modalidade e escalão</p>
 				</div>
-				<button
-					type="button"
-					onClick={() => setShowCreateDialog(true)}
-					className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 cursor-pointer"
-				>
-					+ Nova equipa
-				</button>
+				<Button onClick={() => setShowCreateDialog(true)}>+ Nova equipa</Button>
 			</div>
 
 			{/* Filters */}

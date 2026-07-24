@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
 import { Field } from "@/components/form";
+import { Button } from "@/components/ui";
 import {
 	validationMessages as msg,
 	validateEmail,
@@ -140,20 +141,12 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 				</div>
 
 				<div className="flex gap-3">
-					<button
-						type="submit"
-						disabled={loading}
-						className="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{loading ? "A guardar..." : "Criar treinador"}
-					</button>
-					<button
-						type="button"
-						onClick={onCancel}
-						className="rounded-lg border border-border px-5 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
+					<Button type="submit" loading={loading} loadingText="A guardar...">
+						Criar treinador
+					</Button>
+					<Button variant="outline" onClick={onCancel}>
 						Cancelar
-					</button>
+					</Button>
 				</div>
 			</form>
 		</div>

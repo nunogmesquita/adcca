@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
@@ -40,13 +41,9 @@ export function TablePaginationFooter({
 		<div className="mt-3 flex items-center justify-between">
 			<div>
 				{hasMore && (
-					<button
-						type="button"
-						onClick={onLoadMore}
-						className="rounded-lg border border-border px-4 py-1.5 text-sm font-medium text-text hover:bg-white cursor-pointer"
-					>
+					<Button variant="outline" size="sm" onClick={onLoadMore}>
 						Carregar mais ({Math.min(pageSize, total - visibleCount)})
-					</button>
+					</Button>
 				)}
 			</div>
 			<div className="flex items-center gap-2 text-xs text-text-light">

@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
-import { WEEKDAYS, schoolYearLabel } from "@/data/constants";
-import { type ScheduleBlock, assignColumns, minutesToTime, timeToMinutes } from "./schedule.utils";
+import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
+import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
 
 const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string }> = {
 	Pavilhão: { bg: "bg-blue-100", border: "border-blue-500", text: "text-blue-900" },
-	"Ginásio Pequeno": { bg: "bg-emerald-100", border: "border-emerald-500", text: "text-emerald-900" },
+	"Ginásio Pequeno": {
+		bg: "bg-emerald-100",
+		border: "border-emerald-500",
+		text: "text-emerald-900",
+	},
 	"Campo da Rampa": { bg: "bg-amber-100", border: "border-amber-500", text: "text-amber-900" },
 	Bosque: { bg: "bg-green-100", border: "border-green-600", text: "text-green-900" },
 	"Sala ADCCA": { bg: "bg-purple-100", border: "border-purple-500", text: "text-purple-900" },
@@ -24,61 +28,120 @@ export function AdminSchedulesPage() {
 	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
 
 	useEffect(() => {
-		fetchSeasons().then((data) => { setSeasons(data); if (!data.some((s) => s.active)) setLoading(false); });
+		fetchSeasons().then((data) => {
+			setSeasons(data);
+			if (!data.some((s) => s.active)) setLoading(false);
+		});
 	}, []);
 
 	useEffect(() => {
 		if (!activeSeason) return;
 		setLoading(true);
-		fetchAdminActivities(activeSeason.name).then(setActivities).finally(() => setLoading(false));
+		fetchAdminActivities(activeSeason.name)
+			.then(setActivities)
+			.finally(() => setLoading(false));
 	}, [activeSeason]);
 
-	const filteredActivities = useMemo(() => activities.filter((a) => {
-		const matchSport = filterSports.size === 0 || filterSports.has(a.sport);
-		const matchLocation = filterLocations.size === 0 || filterLocations.has(a.location);
-		return matchSport && matchLocation;
-	}), [activities, filterSports, filterLocations]);
+	const filteredActivities = useMemo(
+		() =>
+			activities.filter((a) => {
+				const matchSport = filterSports.size === 0 || filterSports.has(a.sport);
+				const matchLocation = filterLocations.size === 0 || filterLocations.has(a.location);
+				return matchSport && matchLocation;
+			}),
+		[activities, filterSports, filterLocations],
+	);
 
-	const scheduleBlocks: ScheduleBlock[] = useMemo(() =>
-		filteredActivities.flatMap((activity) => activity.schedule.map((slot) => ({ activity, weekday: slot.weekday, startTime: slot.startTime, endTime: slot.endTime }))),
-	[filteredActivities]);
+	const scheduleBlocks: ScheduleBlock[] = useMemo(
+		() =>
+			filteredActivities.flatMap((activity) =>
+				activity.schedule.map((slot) => ({
+					activity,
+					weekday: slot.weekday,
+					startTime: slot.startTime,
+					endTime: slot.endTime,
+				})),
+			),
+		[filteredActivities],
+	);
 
 	const { startHour, endHour } = useMemo(() => {
 		if (scheduleBlocks.length === 0) return { startHour: 8, endHour: 20 };
-		let minMin = 24 * 60, maxMin = 0;
-		for (const b of scheduleBlocks) { const s = timeToMinutes(b.startTime); const e = timeToMinutes(b.endTime); if (s < minMin) minMin = s; if (e > maxMin) maxMin = e; }
+		let minMin = 24 * 60,
+			maxMin = 0;
+		for (const b of scheduleBlocks) {
+			const s = timeToMinutes(b.startTime);
+			const e = timeToMinutes(b.endTime);
+			if (s < minMin) minMin = s;
+			if (e > maxMin) maxMin = e;
+		}
 		return { startHour: Math.floor(minMin / 60), endHour: Math.ceil(maxMin / 60) };
 	}, [scheduleBlocks]);
 
-	const allSports = useMemo(() => [...new Set(activities.map((a) => a.sport))].sort().map((k) => ({ key: k, label: k })), [activities]);
-	const allLocations = useMemo(() => [...new Set(activities.map((a) => a.location))].sort().map((k) => ({ key: k, label: k })), [activities]);
+	const allSports = useMemo(
+		() => [...new Set(activities.map((a) => a.sport))].sort().map((k) => ({ key: k, label: k })),
+		[activities],
+	);
+	const allLocations = useMemo(
+		() => [...new Set(activities.map((a) => a.location))].sort().map((k) => ({ key: k, label: k })),
+		[activities],
+	);
 
 	const blocksByDay = useMemo(() => {
 		const map: Record<string, ScheduleBlock[]> = {};
-		for (const day of WEEKDAYS) map[day.key] = scheduleBlocks.filter((b) => b.weekday === day.key).sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+		for (const day of WEEKDAYS)
+			map[day.key] = scheduleBlocks
+				.filter((b) => b.weekday === day.key)
+				.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
 		return map;
 	}, [scheduleBlocks]);
 
-	const timeSlots = useMemo(() => { const s: string[] = []; for (let h = startHour; h < endHour; h++) s.push(minutesToTime(h * 60)); return s; }, [startHour, endHour]);
+	const timeSlots = useMemo(() => {
+		const s: string[] = [];
+		for (let h = startHour; h < endHour; h++) s.push(minutesToTime(h * 60));
+		return s;
+	}, [startHour, endHour]);
 
-	if (loading) return (
-		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">Horários</h1>
-			<p className="mt-4 text-sm text-text-light">A carregar...</p>
-		</div>
-	);
+	if (loading)
+		return (
+			<div>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">Horários</h1>
+				<p className="mt-4 text-sm text-text-light">A carregar...</p>
+			</div>
+		);
 
 	return (
 		<div>
 			<h1 className="font-heading text-2xl font-semibold text-gray-800">Horários</h1>
-			<p className="mt-1 text-sm text-text-light">Calendário semanal{activeSeason ? ` — Época ${activeSeason.name}` : ""}</p>
+			<p className="mt-1 text-sm text-text-light">
+				Calendário semanal{activeSeason ? ` — Época ${activeSeason.name}` : ""}
+			</p>
 
 			{/* Filters */}
 			<div className="mt-5 flex flex-wrap items-end gap-4">
-				<MultiSelectFilter id="filter-sport" label="Modalidade" options={allSports} selected={filterSports} onChange={setFilterSports} />
-				<MultiSelectFilter id="filter-location" label="Local" options={allLocations} selected={filterLocations} onChange={setFilterLocations} />
+				<MultiSelectFilter
+					id="filter-sport"
+					label="Modalidade"
+					options={allSports}
+					selected={filterSports}
+					onChange={setFilterSports}
+				/>
+				<MultiSelectFilter
+					id="filter-location"
+					label="Local"
+					options={allLocations}
+					selected={filterLocations}
+					onChange={setFilterLocations}
+				/>
 				{(filterSports.size > 0 || filterLocations.size > 0) && (
-					<button type="button" onClick={() => { setFilterSports(new Set()); setFilterLocations(new Set()); }} className="rounded-lg bg-text px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 cursor-pointer">
+					<button
+						type="button"
+						onClick={() => {
+							setFilterSports(new Set());
+							setFilterLocations(new Set());
+						}}
+						className="rounded-lg bg-text px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 cursor-pointer"
+					>
 						Limpar filtros
 					</button>
 				)}
@@ -89,32 +152,77 @@ export function AdminSchedulesPage() {
 				<div className="grid min-w-225 grid-cols-[80px_repeat(5,1fr)]">
 					<div className="border-b border-border bg-bg-light p-3" />
 					{WEEKDAYS.map((day) => (
-						<div key={day.key} className="border-b border-l border-border bg-bg-light p-3 text-center text-sm font-semibold text-gray-700">{day.shortLabel}</div>
+						<div
+							key={day.key}
+							className="border-b border-l border-border bg-bg-light p-3 text-center text-sm font-semibold text-gray-700"
+						>
+							{day.shortLabel}
+						</div>
 					))}
 
 					<div className="relative border-r border-border">
-						{timeSlots.map((time) => <div key={time} className="flex h-16 items-start justify-end border-b border-border px-2 pt-1 text-xs text-text-light">{time}</div>)}
+						{timeSlots.map((time) => (
+							<div
+								key={time}
+								className="flex h-16 items-start justify-end border-b border-border px-2 pt-1 text-xs text-text-light"
+							>
+								{time}
+							</div>
+						))}
 					</div>
 
 					{WEEKDAYS.map((day) => {
 						const dayBlocks = blocksByDay[day.key] ?? [];
 						const columns = assignColumns(dayBlocks);
 						return (
-							<div key={day.key} className="relative border-l border-border" style={{ height: `${(endHour - startHour) * 64}px` }}>
-								{timeSlots.map((time, i) => <div key={time} className="absolute left-0 right-0 border-b border-border" style={{ top: `${i * 64}px`, height: "64px" }} />)}
+							<div
+								key={day.key}
+								className="relative border-l border-border"
+								style={{ height: `${(endHour - startHour) * 64}px` }}
+							>
+								{timeSlots.map((time, i) => (
+									<div
+										key={time}
+										className="absolute left-0 right-0 border-b border-border"
+										style={{ top: `${i * 64}px`, height: "64px" }}
+									/>
+								))}
 								{columns.map(({ block, column, totalColumns }) => {
 									const startMin = timeToMinutes(block.startTime) - startHour * 60;
 									const duration = timeToMinutes(block.endTime) - timeToMinutes(block.startTime);
 									const topPx = (startMin / 60) * 64;
 									const heightPx = (duration / 60) * 64;
-									const colors = LOCATION_COLORS[block.activity.location] ?? { bg: "bg-gray-100", border: "border-gray-400", text: "text-gray-900" };
+									const colors = LOCATION_COLORS[block.activity.location] ?? {
+										bg: "bg-gray-100",
+										border: "border-gray-400",
+										text: "text-gray-900",
+									};
 									const widthPct = 100 / totalColumns;
 									const leftPct = column * widthPct;
 									return (
-										<div key={`${block.activity.id}-${block.weekday}-${block.startTime}`} className={`group absolute overflow-visible rounded-md border-l-4 ${colors.border} ${colors.bg} px-2 py-1 shadow-sm`} style={{ top: `${topPx}px`, height: `${heightPx}px`, left: `calc(${leftPct}% + 2px)`, width: `calc(${widthPct}% - 4px)` }}>
-											<p className={`text-[11px] font-semibold leading-tight ${colors.text} truncate`}>{block.activity.sport}</p>
-											<p className={`text-[10px] leading-tight ${colors.text} truncate`}>{block.activity.level}</p>
-											{heightPx > 40 && <p className="text-[10px] leading-tight text-text-light truncate">{block.startTime}–{block.endTime}</p>}
+										<div
+											key={`${block.activity.id}-${block.weekday}-${block.startTime}`}
+											className={`group absolute overflow-visible rounded-md border-l-4 ${colors.border} ${colors.bg} px-2 py-1 shadow-sm`}
+											style={{
+												top: `${topPx}px`,
+												height: `${heightPx}px`,
+												left: `calc(${leftPct}% + 2px)`,
+												width: `calc(${widthPct}% - 4px)`,
+											}}
+										>
+											<p
+												className={`text-[11px] font-semibold leading-tight ${colors.text} truncate`}
+											>
+												{block.activity.sport}
+											</p>
+											<p className={`text-[10px] leading-tight ${colors.text} truncate`}>
+												{block.activity.level}
+											</p>
+											{heightPx > 40 && (
+												<p className="text-[10px] leading-tight text-text-light truncate">
+													{block.startTime}–{block.endTime}
+												</p>
+											)}
 											<ScheduleTooltip block={block} />
 										</div>
 									);
@@ -132,14 +240,27 @@ export function AdminSchedulesPage() {
 					if (!colors) return null;
 					const isActive = filterLocations.size === 0 || filterLocations.has(loc.key);
 					return (
-						<button type="button" key={loc.key} onClick={() => { const n = new Set(filterLocations); n.has(loc.key) ? n.delete(loc.key) : n.add(loc.key); setFilterLocations(n); }} className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${isActive ? `${colors.border} ${colors.bg}` : "border-gray-300 bg-gray-100"}`}>
-							<span className={`text-xs font-medium ${isActive ? colors.text : "text-gray-400"}`}>{loc.label}</span>
+						<button
+							type="button"
+							key={loc.key}
+							onClick={() => {
+								const n = new Set(filterLocations);
+								n.has(loc.key) ? n.delete(loc.key) : n.add(loc.key);
+								setFilterLocations(n);
+							}}
+							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${isActive ? `${colors.border} ${colors.bg}` : "border-gray-300 bg-gray-100"}`}
+						>
+							<span className={`text-xs font-medium ${isActive ? colors.text : "text-gray-400"}`}>
+								{loc.label}
+							</span>
 						</button>
 					);
 				})}
 			</div>
 
-			<p className="mt-4 text-xs text-text-light">{filteredActivities.length} atividade(s) · {scheduleBlocks.length} bloco(s)</p>
+			<p className="mt-4 text-xs text-text-light">
+				{filteredActivities.length} atividade(s) · {scheduleBlocks.length} bloco(s)
+			</p>
 		</div>
 	);
 }
@@ -147,16 +268,39 @@ export function AdminSchedulesPage() {
 function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
 	return (
 		<div className="pointer-events-none absolute left-full top-0 z-50 ml-2 hidden w-52 rounded-lg border border-border bg-white p-3 shadow-lg group-hover:block">
-			<p className="text-xs font-semibold text-gray-800">{block.activity.sport} — {block.activity.level}</p>
+			<p className="text-xs font-semibold text-gray-800">
+				{block.activity.sport} — {block.activity.level}
+			</p>
 			<div className="mt-2 space-y-1 text-[11px] text-text">
-				<p><span className="font-medium">Horário:</span> {block.startTime}–{block.endTime}</p>
-				<p><span className="font-medium">Local:</span> {block.activity.location}</p>
-				<p><span className="font-medium">Treinador:</span> {block.activity.coach ?? "A definir"}</p>
-				<p><span className="font-medium">Programa:</span> {block.activity.program}</p>
-				{block.activity.birthYears.length > 0 && <p><span className="font-medium">Nascimento:</span> {block.activity.birthYears.join(", ")}</p>}
-				{block.activity.schoolYears.length > 0 && <p><span className="font-medium">Escolaridade:</span> {block.activity.schoolYears.map((sy) => schoolYearLabel(sy)).join(", ")}</p>}
-				<p><span className="font-medium">Preço:</span> {block.activity.price} €/mês</p>
-				{block.activity.note && <p className="mt-1 italic text-amber-700">⚠️ {block.activity.note}</p>}
+				<p>
+					<span className="font-medium">Horário:</span> {block.startTime}–{block.endTime}
+				</p>
+				<p>
+					<span className="font-medium">Local:</span> {block.activity.location}
+				</p>
+				<p>
+					<span className="font-medium">Treinador:</span> {block.activity.coach ?? "A definir"}
+				</p>
+				<p>
+					<span className="font-medium">Programa:</span> {block.activity.program}
+				</p>
+				{block.activity.birthYears.length > 0 && (
+					<p>
+						<span className="font-medium">Nascimento:</span> {block.activity.birthYears.join(", ")}
+					</p>
+				)}
+				{block.activity.schoolYears.length > 0 && (
+					<p>
+						<span className="font-medium">Escolaridade:</span>{" "}
+						{block.activity.schoolYears.map((sy) => schoolYearLabel(sy)).join(", ")}
+					</p>
+				)}
+				<p>
+					<span className="font-medium">Preço:</span> {block.activity.price} €/mês
+				</p>
+				{block.activity.note && (
+					<p className="mt-1 italic text-amber-700">⚠️ {block.activity.note}</p>
+				)}
 			</div>
 		</div>
 	);

@@ -43,6 +43,7 @@ export const WEEKDAYS = [
 // --- Label lookup helpers ---
 
 export const weekdayLabel = (key: string) => WEEKDAYS.find((w) => w.key === key)?.label ?? key;
-export const weekdayShortLabel = (key: string) => WEEKDAYS.find((w) => w.key === key)?.shortLabel ?? key;
+export const weekdayShortLabel = (key: string) =>
+	WEEKDAYS.find((w) => w.key === key)?.shortLabel ?? key;
 export const schoolYearLabel = (key: string) =>
 	SCHOOL_YEARS.find((s) => s.key === key)?.label ?? key;

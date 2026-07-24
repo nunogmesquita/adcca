@@ -9,6 +9,7 @@ import {
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
+import { Button } from "@/components/ui";
 import { GENDERS, RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
@@ -246,34 +247,19 @@ export function EnrollmentForm({
 		if (isEdit && !editing) {
 			return (
 				<div className="flex gap-2">
-					<button
-						type="button"
-						onClick={() => setEditing(true)}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark cursor-pointer"
-					>
-						Editar
-					</button>
-					<button
-						type="button"
-						onClick={() => setShowDeleteDialog(true)}
-						className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-					>
+					<Button onClick={() => setEditing(true)}>Editar</Button>
+					<Button variant="danger" onClick={() => setShowDeleteDialog(true)}>
 						Eliminar
-					</button>
+					</Button>
 				</div>
 			);
 		}
 		if (isEdit && editing) {
 			return (
 				<div className="flex gap-2">
-					<button
-						type="submit"
-						form="enrollment-form"
-						disabled={loading}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{loading ? "A guardar..." : "Guardar"}
-					</button>
+					<Button type="submit" form="enrollment-form" loading={loading} loadingText="A guardar...">
+						Guardar
+					</Button>
 				</div>
 			);
 		}
@@ -630,20 +616,12 @@ export function EnrollmentForm({
 				{/* Actions for create mode */}
 				{!isEdit && (
 					<div className="flex gap-3">
-						<button
-							type="submit"
-							disabled={loading}
-							className="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-						>
-							{loading ? "A guardar..." : "Criar inscrição"}
-						</button>
-						<button
-							type="button"
-							onClick={onCancel}
-							className="rounded-lg border border-border px-5 py-2 text-sm font-medium text-text hover:bg-bg-light cursor-pointer"
-						>
+						<Button type="submit" loading={loading} loadingText="A guardar...">
+							Criar inscrição
+						</Button>
+						<Button variant="outline" onClick={onCancel}>
 							Cancelar
-						</button>
+						</Button>
 					</div>
 				)}
 			</form>

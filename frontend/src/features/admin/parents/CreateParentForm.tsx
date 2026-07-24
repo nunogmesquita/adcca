@@ -6,6 +6,7 @@ import {
 	type ParentDetail,
 	updateParent,
 } from "@/api/admin.ts";
+import { Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 
 interface CreateParentFormProps {
@@ -201,29 +202,14 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 				</div>
 
 				<div className="flex gap-3 pt-4">
-					<button
-						type="submit"
-						disabled={loading}
-						className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{getSubmitLabel(loading, isEdit)}
-					</button>
-					<button
-						type="button"
-						onClick={onCancel}
-						disabled={loading}
-						className="rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-text-light hover:text-text cursor-pointer"
-					>
+					<Button type="submit" loading={loading} loadingText="A guardar...">
+						{isEdit ? "Guardar alterações" : "Criar encarregado"}
+					</Button>
+					<Button variant="outline" onClick={onCancel} disabled={loading}>
 						Cancelar
-					</button>
+					</Button>
 				</div>
 			</form>
 		</div>
 	);
-}
-
-function getSubmitLabel(loading: boolean, isEdit: boolean): string {
-	if (loading) return "A guardar...";
-	if (isEdit) return "Guardar alterações";
-	return "Criar encarregado";
 }

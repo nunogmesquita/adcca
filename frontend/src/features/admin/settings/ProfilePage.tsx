@@ -1,6 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
+import { Button } from "@/components/ui";
 
 export function ProfilePage() {
 	const { user, updateProfile, changePassword } = useAuth();
@@ -80,13 +81,9 @@ export function ProfilePage() {
 						/>
 					</div>
 					{profileMsg && <Feedback ok={profileMsg.ok} text={profileMsg.text} />}
-					<button
-						type="submit"
-						disabled={profileLoading}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{profileLoading ? "A guardar..." : "Guardar"}
-					</button>
+					<Button type="submit" loading={profileLoading} loadingText="A guardar...">
+						Guardar
+					</Button>
 				</form>
 			</section>
 
@@ -142,13 +139,9 @@ export function ProfilePage() {
 						/>
 					</div>
 					{passwordMsg && <Feedback ok={passwordMsg.ok} text={passwordMsg.text} />}
-					<button
-						type="submit"
-						disabled={passwordLoading}
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
-					>
-						{passwordLoading ? "A guardar..." : "Alterar palavra-passe"}
-					</button>
+					<Button type="submit" loading={passwordLoading} loadingText="A guardar...">
+						Alterar palavra-passe
+					</Button>
 				</form>
 			</section>
 		</div>

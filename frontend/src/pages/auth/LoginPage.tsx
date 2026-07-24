@@ -1,6 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui";
 import { useAuth } from "../../auth/AuthContext";
 
 export function LoginPage() {
@@ -78,13 +79,9 @@ export function LoginPage() {
 						</div>
 					)}
 
-					<button
-						type="submit"
-						disabled={loading}
-						className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						{loading ? "A entrar..." : "Entrar"}
-					</button>
+					<Button type="submit" loading={loading} loadingText="A entrar..." className="w-full">
+						Entrar
+					</Button>
 				</form>
 			</div>
 		</div>

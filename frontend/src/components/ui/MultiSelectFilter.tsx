@@ -74,6 +74,7 @@ export function MultiSelectFilter({
 
 function getDisplayLabel(selected: Set<string>, options: { key: string; label: string }[]): string {
 	if (selected.size === 0) return `Todos (${options.length})`;
-	if (selected.size === 1) return options.find((o) => o.key === [...selected][0])?.label ?? "1 selecionado";
+	if (selected.size === 1)
+		return options.find((o) => o.key === [...selected][0])?.label ?? "1 selecionado";
 	return `${selected.size} selecionados`;
 }

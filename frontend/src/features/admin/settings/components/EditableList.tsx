@@ -56,15 +56,37 @@ export function EditableList({
 			</h3>
 			<div className="space-y-1 mb-3">
 				{items.map((item) => (
-					<div key={item} className="flex items-center justify-between rounded border border-border px-3 py-1.5">
+					<div
+						key={item}
+						className="flex items-center justify-between rounded border border-border px-3 py-1.5"
+					>
 						<span className="text-sm text-gray-800">{item}</span>
-						<button type="button" onClick={() => setConfirmDeleteItem(item)} className="text-xs text-red-500 hover:text-red-700 cursor-pointer" title="Eliminar">✕</button>
+						<button
+							type="button"
+							onClick={() => setConfirmDeleteItem(item)}
+							className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
+							title="Eliminar"
+						>
+							✕
+						</button>
 					</div>
 				))}
 				{items.length === 0 && <p className="text-xs text-text-light">Nenhum item registado.</p>}
 			</div>
-			<form onSubmit={(e) => { e.preventDefault(); if (newItem.trim()) setConfirmAdd(true); }} className="flex gap-2">
-				<input type="text" value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder={placeholder} className="form-input flex-1 text-sm" />
+			<form
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (newItem.trim()) setConfirmAdd(true);
+				}}
+				className="flex gap-2"
+			>
+				<input
+					type="text"
+					value={newItem}
+					onChange={(e) => setNewItem(e.target.value)}
+					placeholder={placeholder}
+					className="form-input flex-1 text-sm"
+				/>
 				<Button size="sm" type="submit" disabled={loading || !newItem.trim()}>
 					{loading ? "..." : "+"}
 				</Button>
@@ -84,7 +106,11 @@ export function EditableList({
 			<ConfirmDialog
 				open={confirmDeleteItem !== null}
 				title={`Eliminar ${title.toLowerCase().slice(0, -1)}`}
-				message={deleteWarning ? `Tem a certeza que pretende eliminar "${confirmDeleteItem}"? ${deleteWarning}` : `Tem a certeza que pretende eliminar "${confirmDeleteItem}"?`}
+				message={
+					deleteWarning
+						? `Tem a certeza que pretende eliminar "${confirmDeleteItem}"? ${deleteWarning}`
+						: `Tem a certeza que pretende eliminar "${confirmDeleteItem}"?`
+				}
 				confirmLabel="Eliminar"
 				variant="danger"
 				onConfirm={handleDeleteConfirmed}

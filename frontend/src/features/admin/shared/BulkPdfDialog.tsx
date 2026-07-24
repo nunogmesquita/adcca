@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { AthleteListItem } from "@/api/admin.ts";
 import { fetchAthleteById } from "@/api/admin.ts";
+import { Button } from "@/components/ui";
 import { useCheckboxSet } from "./useCheckboxSet.ts";
 
 export interface BulkPdfEntry<TData = Record<string, unknown>> {
@@ -226,14 +227,9 @@ export function BulkPdfDialog<TData>({
 				)}
 
 				<div className="mt-4 flex justify-end">
-					<button
-						type="button"
-						onClick={onClose}
-						disabled={loading}
-						className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-bg-light disabled:opacity-50 cursor-pointer"
-					>
+					<Button variant="outline" onClick={onClose} disabled={loading}>
 						Fechar
-					</button>
+					</Button>
 				</div>
 			</div>
 		</div>
