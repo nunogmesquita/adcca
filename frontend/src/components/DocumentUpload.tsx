@@ -134,34 +134,32 @@ export function DocumentUpload({
 							<span className="text-sm text-text truncate">{currentDocument.fileName}</span>
 						</div>
 					)}
-					{!isImage && (
-						<div className="flex gap-3">
-							<a
-								href={currentDocument.downloadUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="text-xs hover:underline"
-							>
-								Descarregar
-							</a>
-							<button
-								type="button"
-								onClick={() => inputRef.current?.click()}
-								disabled={disabled || state === "uploading"}
-								className="text-xs hover:underline cursor-pointer disabled:opacity-50"
-							>
-								Substituir
-							</button>
-							<button
-								type="button"
-								onClick={() => setShowDeleteDialog(true)}
-								disabled={disabled || deleting}
-								className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
-							>
-								Eliminar
-							</button>
-						</div>
-					)}
+					<div className="flex gap-3">
+						<a
+							href={currentDocument.downloadUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="text-xs text-primary hover:underline"
+						>
+							Descarregar
+						</a>
+						<button
+							type="button"
+							onClick={() => inputRef.current?.click()}
+							disabled={disabled || state === "uploading"}
+							className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
+						>
+							Substituir
+						</button>
+						<button
+							type="button"
+							onClick={() => setShowDeleteDialog(true)}
+							disabled={disabled || deleting}
+							className="text-xs text-text-light hover:text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+						>
+							Eliminar
+						</button>
+					</div>
 				</div>
 			) : (
 				<button
