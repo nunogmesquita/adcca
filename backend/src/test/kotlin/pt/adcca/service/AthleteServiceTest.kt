@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -55,6 +57,14 @@ class AthleteServiceTest {
 
     @Mock
     private lateinit var settingsService: SettingsService
+
+    @Mock
+    private lateinit var documentService: DocumentService
+
+    @BeforeEach
+    fun setUp() {
+        Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+    }
 
     private fun createParent(
         id: UUID = UUID.randomUUID(),
@@ -400,7 +410,7 @@ class AthleteServiceTest {
         assertEquals("ACTIVE", entry.selections[0].status)
         assertNotNull(entry.selections[0].activityId) // activity was assigned
 
-        // Documents placeholder
+        // Documents
         assertEquals(0, result.documents.size)
     }
 

@@ -6,6 +6,7 @@ import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.ParentAthleteEnrollmentFeeResponse
 import pt.adcca.controller.dto.ParentAthleteResponse
 import pt.adcca.controller.dto.ParentDetailResponse
+import pt.adcca.controller.dto.ParentDocumentResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.error.BadRequestException
@@ -13,6 +14,8 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Parent
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -28,6 +31,7 @@ class ParentService(
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val paymentService: PaymentService,
     private val settingsService: SettingsService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional
@@ -186,6 +190,7 @@ class ParentService(
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,
             athletes = athleteResponses,
+            documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
         )
     }
@@ -289,6 +294,23 @@ class ParentService(
                 isCoachChild = isCoachChild,
                 activeEnrollmentCount = activeEnrollmentCount,
             ).totalMonthlyFee
+        }
+    }
+
+    private fun mapParentDocuments(parentId: UUID): List<ParentDocumentResponse> {
+        return documentService.getDocuments(EntityType.PARENT, parentId).map { doc ->
+            ParentDocumentResponse(
+                id = doc.id,
+                docType = doc.docType,
+                label = when (doc.docType) {
+                    DocumentType.CITIZEN_CARD.name -> "Cartão de Cidadão"
+                    else -> doc.docType
+                },
+                fileName = doc.fileName,
+                contentType = doc.contentType,
+                downloadUrl = doc.downloadUrl,
+                uploadedAt = doc.uploadedAt,
+            )
         }
     }
 }

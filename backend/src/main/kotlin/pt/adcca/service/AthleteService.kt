@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AthleteDetailResponse
+import pt.adcca.controller.dto.AthleteDocumentResponse
 import pt.adcca.controller.dto.AthleteEnrollmentHistoryEntry
 import pt.adcca.controller.dto.AthleteEnrollmentSelection
 import pt.adcca.controller.dto.AthleteListResponse
@@ -14,6 +15,8 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
@@ -30,6 +33,7 @@ class AthleteService(
     private val parentRepository: ParentRepository,
     private val paymentService: PaymentService,
     private val settingsService: SettingsService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -128,7 +132,8 @@ class AthleteService(
             parent = mapParentResponse(parent),
             siblings = siblings,
             enrollmentHistory = mapEnrollmentHistory(submissions),
-            documents = emptyList(), // Placeholder - documents feature not yet implemented
+            documents = mapDocuments(athleteId),
+            photoUrl = getPhotoUrl(athleteId),
             createdAt = athlete.createdAt.toString(),
         )
     }
@@ -233,6 +238,34 @@ class AthleteService(
                 isCoachChild = submission.isCoachChild,
                 createdAt = submission.createdAt.toString(),
             )
+        }
+    }
+
+    private fun mapDocuments(athleteId: UUID): List<AthleteDocumentResponse> {
+        return documentService.getDocuments(EntityType.ATHLETE, athleteId).map { doc ->
+            AthleteDocumentResponse(
+                id = doc.id,
+                docType = doc.docType,
+                label = documentLabel(doc.docType),
+                fileName = doc.fileName,
+                contentType = doc.contentType,
+                downloadUrl = doc.downloadUrl,
+                uploadedAt = doc.uploadedAt,
+            )
+        }
+    }
+
+    private fun getPhotoUrl(athleteId: UUID): String? {
+        return documentService.getDocuments(EntityType.ATHLETE, athleteId)
+            .find { it.docType == DocumentType.PHOTO.name }
+            ?.downloadUrl
+    }
+
+    private fun documentLabel(docType: String): String {
+        return when (docType) {
+            DocumentType.PHOTO.name -> "Fotografia"
+            DocumentType.CITIZEN_CARD.name -> "Cartão de Cidadão"
+            else -> docType
         }
     }
 

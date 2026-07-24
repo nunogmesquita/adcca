@@ -31,7 +31,18 @@ data class ParentDetailResponse(
     val relation: String,
     val whatsAppConsent: Boolean,
     val athletes: List<ParentAthleteResponse>,
+    val documents: List<ParentDocumentResponse>,
     val createdAt: String,
+)
+
+data class ParentDocumentResponse(
+    val id: String,
+    val docType: String,
+    val label: String,
+    val fileName: String,
+    val contentType: String,
+    val downloadUrl: String?,
+    val uploadedAt: String?,
 )
 
 data class ParentAthleteResponse(

@@ -54,6 +54,7 @@ data class AthleteDetailResponse(
     val siblings: List<AthleteSiblingResponse>,
     val enrollmentHistory: List<AthleteEnrollmentHistoryEntry>,
     val documents: List<AthleteDocumentResponse>,
+    val photoUrl: String?,
     val createdAt: String,
 )
 
@@ -96,9 +97,12 @@ data class AthleteEnrollmentSelection(
 
 data class AthleteDocumentResponse(
     val id: String,
+    val docType: String,
     val label: String,
     val fileName: String,
-    val uploadedAt: String,
+    val contentType: String,
+    val downloadUrl: String?,
+    val uploadedAt: String?,
 )
 
 // --- Update Athlete Request ---

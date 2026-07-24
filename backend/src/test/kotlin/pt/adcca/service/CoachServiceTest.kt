@@ -2,7 +2,9 @@ package pt.adcca.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -28,6 +30,14 @@ class CoachServiceTest {
 
     @Mock
     private lateinit var coachRepository: CoachRepository
+
+    @Mock
+    private lateinit var documentService: DocumentService
+
+    @BeforeEach
+    fun setUp() {
+        Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+    }
 
     private fun createCoach(
         id: UUID = UUID.randomUUID(),

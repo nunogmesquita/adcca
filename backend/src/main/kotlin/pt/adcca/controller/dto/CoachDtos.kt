@@ -59,4 +59,16 @@ data class CoachResponse(
     val nif: String?,
     val cc: String?,
     val monthlyPayment: BigDecimal?,
+    val documents: List<CoachDocumentResponse> = emptyList(),
+    val photoUrl: String? = null,
+)
+
+data class CoachDocumentResponse(
+    val id: String,
+    val docType: String,
+    val label: String,
+    val fileName: String,
+    val contentType: String,
+    val downloadUrl: String?,
+    val uploadedAt: String?,
 )
