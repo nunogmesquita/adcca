@@ -210,14 +210,15 @@ export function DocumentUpload({
 						/>
 					</div>
 					<DialogFooter>
-						<a
-							href={currentDocument.downloadUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="inline-flex items-center rounded-lg font-semibold transition px-3 py-1.5 text-xs border border-border bg-white text-text hover:bg-bg-light"
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								window.open(currentDocument.downloadUrl ?? "", "_blank");
+							}}
 						>
 							Descarregar
-						</a>
+						</Button>
 						<Button
 							variant="outline"
 							size="sm"
