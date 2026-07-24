@@ -104,6 +104,11 @@ vi.mock("@/api/admin", () => ({
 	]),
 }));
 
+vi.mock("@/api/coaches", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
+
 afterEach(() => {
 	cleanup();
 });

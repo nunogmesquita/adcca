@@ -32,6 +32,16 @@ vi.mock("@/api/admin", () => ({
 	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
 }));
 
+vi.mock("@/api/activities", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
+
+vi.mock("@/api/seasons", async () => {
+	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
+	return adminMock;
+});
+
 describe("AdminActivities", () => {
 	it("should render activities table with codes", async () => {
 		render(

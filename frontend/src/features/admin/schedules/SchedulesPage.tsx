@@ -259,7 +259,7 @@ export function AdminSchedulesPage() {
 			</div>
 
 			<p className="mt-4 text-xs text-text-light">
-				{filteredActivities.length} atividade(s) · {scheduleBlocks.length} bloco(s)
+				{filteredActivities.length} atividade(s) · {scheduleBlocks.length} bloco(s) no horário
 			</p>
 		</div>
 	);
