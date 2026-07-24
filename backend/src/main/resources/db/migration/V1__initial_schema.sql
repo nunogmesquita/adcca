@@ -222,3 +222,22 @@ CREATE INDEX idx_teams_coach_id ON teams(coach_id);
 CREATE INDEX idx_team_athletes_athlete_id ON team_athletes(athlete_id);
 CREATE INDEX idx_athlete_siblings_athlete_id ON athlete_siblings(athlete_id);
 CREATE INDEX idx_athlete_siblings_sibling_id ON athlete_siblings(sibling_id);
+
+-- Documents (file uploads for athletes, parents, coaches)
+CREATE TABLE documents (
+    id UUID PRIMARY KEY,
+    entity_type VARCHAR(10) NOT NULL,
+    entity_id UUID NOT NULL,
+    doc_type VARCHAR(20) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    content_type VARCHAR(100) NOT NULL,
+    file_size BIGINT,
+    s3_key VARCHAR(500) NOT NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'PENDING',
+    uploaded_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (entity_type, entity_id, doc_type)
+);
+
+CREATE INDEX idx_documents_entity ON documents(entity_type, entity_id);
