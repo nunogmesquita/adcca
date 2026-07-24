@@ -1,0 +1,79 @@
+import { useState } from "react";
+
+interface MultiSelectFilterProps {
+	id: string;
+	label: string;
+	options: { key: string; label: string }[];
+	selected: Set<string>;
+	onChange: (next: Set<string>) => void;
+}
+
+export function MultiSelectFilter({
+	id,
+	label,
+	options,
+	selected,
+	onChange,
+}: Readonly<MultiSelectFilterProps>) {
+	const [open, setOpen] = useState(false);
+
+	function toggle(key: string) {
+		const next = new Set(selected);
+		if (next.has(key)) next.delete(key);
+		else next.add(key);
+		onChange(next);
+	}
+
+	const displayLabel = getDisplayLabel(selected, options);
+
+	return (
+		<div className="relative">
+			<span className="mb-1 block text-xs font-medium text-text-light">{label}</span>
+			<button
+				type="button"
+				id={id}
+				onClick={() => setOpen(!open)}
+				className="flex min-w-40 items-center justify-between gap-2 rounded-lg border border-border bg-white px-2 py-1.5 text-sm text-gray-800 cursor-pointer"
+			>
+				<span className="truncate">{displayLabel}</span>
+				<span className="text-[10px] text-text-light">{open ? "▲" : "▼"}</span>
+			</button>
+			{open && (
+				<>
+					<button
+						type="button"
+						className="fixed inset-0 z-40 cursor-default"
+						onClick={() => setOpen(false)}
+						aria-label="Fechar"
+					/>
+					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-45 overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg">
+						{options.map((opt) => {
+							const isChecked = selected.has(opt.key);
+							return (
+								<button
+									type="button"
+									key={opt.key}
+									onClick={() => toggle(opt.key)}
+									className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-bg-light"
+								>
+									<span
+										className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isChecked ? "border-primary bg-primary text-white" : "border-border bg-white"}`}
+									>
+										{isChecked && "✓"}
+									</span>
+									<span className="truncate">{opt.label}</span>
+								</button>
+							);
+						})}
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
+
+function getDisplayLabel(selected: Set<string>, options: { key: string; label: string }[]): string {
+	if (selected.size === 0) return `Todos (${options.length})`;
+	if (selected.size === 1) return options.find((o) => o.key === [...selected][0])?.label ?? "1 selecionado";
+	return `${selected.size} selecionados`;
+}

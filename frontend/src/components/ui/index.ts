@@ -4,3 +4,4 @@ export { Button } from "./Button";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Dialog, DialogFooter } from "./Dialog";
 export { EmptyState } from "./EmptyState";
+export { MultiSelectFilter } from "./MultiSelectFilter";
