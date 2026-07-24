@@ -1,0 +1,203 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Typeahead } from "./Typeahead";
+
+afterEach(() => {
+	cleanup();
+});
+
+beforeEach(() => {
+	vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+const mockResults = [
+	{ id: "1", label: "João Silva", sublabel: "15/05/2017" },
+	{ id: "2", label: "João Santos", sublabel: "10/03/2016" },
+];
+
+describe("Typeahead", () => {
+	it("should render input with placeholder", () => {
+		// Given / When
+		render(<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} placeholder="Pesquisar atleta..." />);
+
+		// Then
+		expect(screen.getByPlaceholderText("Pesquisar atleta...")).toBeInTheDocument();
+	});
+
+	it("should not search when input has fewer chars than minChars", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue([]);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "Jo");
+		vi.advanceTimersByTime(400);
+
+		// Then
+		expect(onSearch).not.toHaveBeenCalled();
+	});
+
+	it("should search after typing minChars and debounce", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue(mockResults);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "Joã");
+		vi.advanceTimersByTime(300);
+
+		// Then
+		await waitFor(() => {
+			expect(onSearch).toHaveBeenCalledWith("Joã");
+		});
+	});
+
+	it("should display results after search", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue(mockResults);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "João");
+		vi.advanceTimersByTime(300);
+
+		// Then
+		await waitFor(() => {
+			expect(screen.getByText("João Silva")).toBeInTheDocument();
+			expect(screen.getByText("João Santos")).toBeInTheDocument();
+		});
+	});
+
+	it("should display sublabel next to result", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue(mockResults);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "João");
+		vi.advanceTimersByTime(300);
+
+		// Then
+		await waitFor(() => {
+			expect(screen.getByText("15/05/2017")).toBeInTheDocument();
+		});
+	});
+
+	it("should show no results text when search returns empty", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue([]);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(
+			<Typeahead
+				onSearch={onSearch}
+				onSelect={vi.fn()}
+				minChars={3}
+				debounceMs={300}
+				noResultsText="Nenhum encontrado"
+			/>,
+		);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "xyz");
+		vi.advanceTimersByTime(300);
+
+		// Then
+		await waitFor(() => {
+			expect(screen.getByText("Nenhum encontrado")).toBeInTheDocument();
+		});
+	});
+
+	it("should call onSelect when clicking a result", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue(mockResults);
+		const onSelect = vi.fn();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} debounceMs={300} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "João");
+		vi.advanceTimersByTime(300);
+		await waitFor(() => {
+			expect(screen.getByText("João Silva")).toBeInTheDocument();
+		});
+		await user.click(screen.getByText("João Silva"));
+
+		// Then
+		expect(onSelect).toHaveBeenCalledWith(mockResults[0]);
+	});
+
+	it("should navigate results with arrow keys and select with Enter", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue(mockResults);
+		const onSelect = vi.fn();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} debounceMs={300} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "João");
+		vi.advanceTimersByTime(300);
+		await waitFor(() => {
+			expect(screen.getByText("João Silva")).toBeInTheDocument();
+		});
+		await user.keyboard("{ArrowDown}");
+		await user.keyboard("{Enter}");
+
+		// Then
+		expect(onSelect).toHaveBeenCalledWith(mockResults[0]);
+	});
+
+	it("should close dropdown on Escape", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue(mockResults);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "João");
+		vi.advanceTimersByTime(300);
+		await waitFor(() => {
+			expect(screen.getByText("João Silva")).toBeInTheDocument();
+		});
+		await user.keyboard("{Escape}");
+
+		// Then
+		expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+	});
+
+	it("should set input value to selected item label", async () => {
+		// Given
+		const onSearch = vi.fn().mockResolvedValue(mockResults);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+
+		// When
+		await user.type(screen.getByRole("combobox"), "João");
+		vi.advanceTimersByTime(300);
+		await waitFor(() => {
+			expect(screen.getByText("João Silva")).toBeInTheDocument();
+		});
+		await user.click(screen.getByText("João Silva"));
+
+		// Then
+		expect(screen.getByRole("combobox")).toHaveValue("João Silva");
+	});
+
+	it("should have proper aria attributes", () => {
+		// Given / When
+		render(<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} />);
+
+		// Then
+		const input = screen.getByRole("combobox");
+		expect(input).toHaveAttribute("aria-expanded", "false");
+		expect(input).toHaveAttribute("aria-autocomplete", "list");
+	});
+});

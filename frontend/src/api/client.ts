@@ -116,3 +116,61 @@ export async function submitEnrollment(
 	}
 	return response.json();
 }
+
+// --- Renewal: Athlete search and data for enrollment renewal ---
+
+export interface AthleteSearchResult {
+	id: string;
+	name: string;
+	birthDate: string;
+}
+
+export interface ParentRenewalData {
+	name: string;
+	email: string;
+	phone: string | null;
+	nif: string | null;
+	cc: string | null;
+	ccValidity: string | null;
+	relation: string;
+	whatsAppConsent: boolean;
+}
+
+export interface AthleteRenewalData {
+	id: string;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	nif: string | null;
+	cc: string | null;
+	ccValidity: string | null;
+	niss: string | null;
+	healthNumber: string | null;
+	address: string | null;
+	zipCode: string | null;
+	city: string | null;
+	phone: string | null;
+	height: number | null;
+	weight: number | null;
+	isCaldinhasStudent: boolean;
+	parent: ParentRenewalData;
+}
+
+export async function searchAthletes(name: string): Promise<AthleteSearchResult[]> {
+	const response = await fetch(
+		`${API_BASE_URL}/api/v1/enrollments/athletes/search?name=${encodeURIComponent(name)}`,
+	);
+	if (!response.ok) {
+		throw new Error(`Failed to search athletes: ${response.status}`);
+	}
+	return response.json();
+}
+
+export async function fetchAthleteRenewalData(id: string): Promise<AthleteRenewalData> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/athletes/${id}/renewal`);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch athlete renewal data: ${response.status}`);
+	}
+	return response.json();
+}

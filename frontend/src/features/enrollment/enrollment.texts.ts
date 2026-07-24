@@ -23,7 +23,7 @@ export const enrollmentTexts = {
 		newEnrollment: "Nova Inscrição",
 		newEnrollmentDesc: "Primeira inscrição na ADCCA",
 		renewal: "Renovação",
-		renewalDesc: "Em breve disponível",
+		renewalDesc: "Renovar inscrição de atleta existente",
 	},
 
 	stepAthlete: {
@@ -150,5 +150,14 @@ Obrigado!`,
 		yes: "Sim",
 		no: "Não",
 		required: "*",
+	},
+
+	renewal: {
+		searchTitle: "Renovação de inscrição",
+		searchSubtitle: "Pesquise pelo nome do/a atleta para renovar a inscrição. Mínimo 3 caracteres.",
+		searchPlaceholder: "Nome do/a atleta...",
+		noResults: "Nenhum atleta encontrado",
+		loading: "A pesquisar...",
+		loadingAthlete: "A carregar dados do atleta...",
 	},
 } as const;

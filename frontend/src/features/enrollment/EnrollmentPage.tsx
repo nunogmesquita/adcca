@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { CreateEnrollmentRequest } from "@/api/client.ts";
 import { submitEnrollment } from "@/api/client.ts";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
@@ -6,21 +7,32 @@ import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { HoopiDialog } from "./components/HoopiDialog";
 import { StepIndicator } from "./components/StepIndicator";
 import type { Step } from "./enrollment.constants";
-import { HOOPI_SCHOOL_KEYS, STEPS } from "./enrollment.constants";
+import { HOOPI_SCHOOL_KEYS } from "./enrollment.constants";
 import { enrollmentTexts as t } from "./enrollment.texts";
 import { StepActivities } from "./steps/StepActivities";
 import { StepAthlete } from "./steps/StepAthlete";
 import { StepExtra } from "./steps/StepExtra";
 import { StepParent } from "./steps/StepParent";
 import { StepSummary } from "./steps/StepSummary";
-import { StepType } from "./steps/StepType";
 import { StepUploads } from "./steps/StepUploads";
 
+type NewEnrollmentStep = Exclude<Step, "type">;
+
+const NEW_ENROLLMENT_STEPS: NewEnrollmentStep[] = [
+	"athlete",
+	"activities",
+	"extra",
+	"parent",
+	"uploads",
+	"summary",
+];
+
 export function EnrollmentPage() {
-	const [step, setStepRaw] = useState<Step>("type");
+	const navigate = useNavigate();
+	const [step, setStepRaw] = useState<NewEnrollmentStep>("athlete");
 	const [maxStepIdx, setMaxStepIdx] = useState(0);
-	const setStep = (s: Step) => {
-		const idx = STEPS.indexOf(s);
+	const setStep = (s: NewEnrollmentStep) => {
+		const idx = NEW_ENROLLMENT_STEPS.indexOf(s);
 		setMaxStepIdx((prev) => Math.max(prev, idx));
 		setStepRaw(s);
 	};
@@ -61,7 +73,6 @@ export function EnrollmentPage() {
 		setPhone: setAthletePhone,
 	} = useAthleteForm();
 
-	// Selected activities (sport + level pairs)
 	const [selections, setSelections] = useState<{ sport: string; level: string }[]>([]);
 
 	const athleteShortName = (() => {
@@ -69,12 +80,10 @@ export function EnrollmentPage() {
 		return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : athleteName;
 	})();
 
-	// Extra questions
 	const [hasSibling, setHasSibling] = useState<boolean | null>(null);
 	const [siblingName, setSiblingName] = useState("");
 	const [isCoachChild, setIsCoachChild] = useState<boolean | null>(null);
 
-	// Parent data
 	const [parentName, setParentName] = useState("");
 	const [parentEmail, setParentEmail] = useState("");
 	const [parentPhone, setParentPhone] = useState("");
@@ -84,7 +93,6 @@ export function EnrollmentPage() {
 	const [parentRelation, setParentRelation] = useState("");
 	const [parentWhatsApp, setParentWhatsApp] = useState<boolean | null>(null);
 
-	// Consents
 	const [consentCancel, setConsentCancel] = useState(false);
 	const [consentData, setConsentData] = useState(false);
 	const [consentImage, setConsentImage] = useState(false);
@@ -176,9 +184,11 @@ export function EnrollmentPage() {
 			</section>
 
 			<div className="container max-w-2xl py-10">
-				<StepIndicator current={step} maxStepIdx={maxStepIdx} onStepClick={setStep} />
-
-				{step === "type" && <StepType onSelect={() => setStep("athlete")} />}
+				<StepIndicator
+					current={step}
+					maxStepIdx={maxStepIdx}
+					onStepClick={setStep as (s: Step) => void}
+				/>
 
 				{step === "athlete" && (
 					<>
@@ -225,7 +235,7 @@ export function EnrollmentPage() {
 								athletePhone={athletePhone}
 								setAthletePhone={setAthletePhone}
 								activities={activities}
-								onBack={() => setStep("type")}
+								onBack={() => navigate("/inscricoes")}
 								onNext={handleAthleteNext}
 							/>
 						)}

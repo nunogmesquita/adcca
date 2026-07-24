@@ -2,14 +2,20 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.AthleteRenewalResponse
+import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.service.EnrollmentService
+import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/enrollments")
@@ -23,5 +29,19 @@ class EnrollmentController(
         @Valid @RequestBody request: CreateEnrollmentRequest,
     ): EnrollmentSubmissionResponse {
         return enrollmentService.createEnrollment(request)
+    }
+
+    @GetMapping("/athletes/search")
+    fun searchAthletes(
+        @RequestParam name: String,
+    ): List<AthleteSearchResult> {
+        return enrollmentService.searchAthletes(name)
+    }
+
+    @GetMapping("/athletes/{id}/renewal")
+    fun getAthleteRenewalData(
+        @PathVariable id: UUID,
+    ): AthleteRenewalResponse {
+        return enrollmentService.getAthleteRenewalData(id)
     }
 }

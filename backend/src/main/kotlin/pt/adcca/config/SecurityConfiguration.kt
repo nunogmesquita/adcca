@@ -52,6 +52,7 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/**").permitAll()
                     .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
                     .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")
                     .requestMatchers("/api/v1/**").authenticated()
