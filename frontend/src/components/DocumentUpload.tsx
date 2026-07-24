@@ -9,7 +9,7 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
+import { ConfirmDialog, Dialog } from "@/components/ui";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_SIZE_MB = 10;
@@ -207,37 +207,6 @@ export function DocumentUpload({
 							className="max-h-96 rounded-lg object-contain"
 						/>
 					</div>
-					<DialogFooter>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => {
-								window.open(currentDocument.downloadUrl ?? "", "_blank");
-							}}
-						>
-							Descarregar
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => {
-								setShowImagePreview(false);
-								inputRef.current?.click();
-							}}
-						>
-							Substituir
-						</Button>
-						<Button
-							variant="danger"
-							size="sm"
-							onClick={() => {
-								setShowImagePreview(false);
-								setShowDeleteDialog(true);
-							}}
-						>
-							Eliminar
-						</Button>
-					</DialogFooter>
 				</Dialog>
 			)}
 
