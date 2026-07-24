@@ -7,6 +7,7 @@ import { AWS_ACCOUNT, env } from "../lib/config";
 import { DatabaseStack } from "../lib/database-stack";
 import { FrontendStack } from "../lib/frontend-stack";
 import { NetworkStack } from "../lib/network-stack";
+import { StorageStack } from "../lib/storage-stack";
 
 const app = new cdk.App();
 
@@ -26,12 +27,15 @@ const database = new DatabaseStack(app, "AdccaDatabase", {
 	securityGroup: network.dbSecurityGroup,
 });
 
+const storage = new StorageStack(app, "AdccaStorage", { env });
+
 new BackendStack(app, "AdccaBackend", {
 	env,
 	vpc: network.vpc,
 	dbInstance: database.dbInstance,
 	dbSecurityGroup: network.dbSecurityGroup,
 	userPool: auth.userPool,
+	documentsBucket: storage.documentsBucket,
 });
 
 new FrontendStack(app, "AdccaFrontend", { env });
