@@ -5,6 +5,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.s3.S3Client
@@ -37,7 +39,10 @@ class AwsConfiguration {
             .region(Region.of(properties.region))
             .forcePathStyle(properties.endpoint != null)
 
-        properties.endpoint?.let { builder.endpointOverride(URI.create(it)) }
+        properties.endpoint?.let { endpoint ->
+            builder.endpointOverride(URI.create(endpoint))
+            builder.credentialsProvider(localCredentials())
+        }
 
         return builder.build()
     }
@@ -47,8 +52,17 @@ class AwsConfiguration {
         val builder = S3Presigner.builder()
             .region(Region.of(properties.region))
 
-        properties.endpoint?.let { builder.endpointOverride(URI.create(it)) }
+        properties.endpoint?.let { endpoint ->
+            builder.endpointOverride(URI.create(endpoint))
+            builder.credentialsProvider(localCredentials())
+        }
 
         return builder.build()
+    }
+
+    private fun localCredentials(): StaticCredentialsProvider {
+        return StaticCredentialsProvider.create(
+            AwsBasicCredentials.create("local", "local"),
+        )
     }
 }
