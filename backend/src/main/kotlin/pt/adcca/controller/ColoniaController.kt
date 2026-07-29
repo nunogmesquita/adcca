@@ -1,0 +1,164 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.ColoniaEditionResponse
+import pt.adcca.controller.dto.ColoniaEnrollmentResponse
+import pt.adcca.controller.dto.CreateColoniaEditionRequest
+import pt.adcca.controller.dto.CreateColoniaEnrollmentRequest
+import pt.adcca.controller.dto.UpdateColoniaEditionRequest
+import pt.adcca.model.ColoniaEdition
+import pt.adcca.model.ColoniaEnrollment
+import pt.adcca.service.ColoniaService
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1")
+@Transactional(readOnly = true)
+class ColoniaController(
+    private val coloniaService: ColoniaService,
+) {
+
+    // --- Admin: Editions ---
+
+    @GetMapping("/admin/colonias/editions")
+    fun listEditions(@RequestParam(required = false) season: String?): List<ColoniaEditionResponse> {
+        val editions = if (season != null) {
+            coloniaService.listEditionsBySeason(
+                season,
+            )
+        } else {
+            coloniaService.listAllEditions()
+        }
+        return editions.map { it.toResponse() }
+    }
+
+    @GetMapping("/admin/colonias/editions/{id}")
+    fun getEdition(@PathVariable id: UUID): ColoniaEditionResponse = coloniaService.findEditionById(id).toResponse()
+
+    @PostMapping("/admin/colonias/editions")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createEdition(@Valid @RequestBody request: CreateColoniaEditionRequest): ColoniaEditionResponse {
+        val edition = coloniaService.createEdition(
+            ColoniaEdition(
+                name = request.name.trim(),
+                startDate = request.startDate,
+                endDate = request.endDate,
+                season = request.season,
+                price = request.price,
+                maxCapacity = request.maxCapacity,
+                observations = request.observations?.trim()?.ifBlank { null },
+                isOpen = true,
+            ),
+        )
+        return edition.toResponse()
+    }
+
+    @PutMapping("/admin/colonias/editions/{id}")
+    @Transactional
+    fun updateEdition(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateColoniaEditionRequest,
+    ): ColoniaEditionResponse {
+        val edition = coloniaService.updateEdition(
+            editionId = id,
+            name = request.name,
+            startDate = request.startDate,
+            endDate = request.endDate,
+            season = request.season,
+            price = request.price,
+            maxCapacity = request.maxCapacity,
+            observations = request.observations,
+        )
+        return edition.toResponse()
+    }
+
+    @PutMapping("/admin/colonias/editions/{id}/open")
+    @Transactional
+    fun openEdition(@PathVariable id: UUID): ColoniaEditionResponse = coloniaService.openEdition(id).toResponse()
+
+    @PutMapping("/admin/colonias/editions/{id}/close")
+    @Transactional
+    fun closeEdition(@PathVariable id: UUID): ColoniaEditionResponse = coloniaService.closeEdition(id).toResponse()
+
+    @DeleteMapping("/admin/colonias/editions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteEdition(@PathVariable id: UUID) = coloniaService.deleteEdition(id)
+
+    // --- Admin: Enrollments ---
+
+    @GetMapping("/admin/colonias/editions/{id}/enrollments")
+    fun listEnrollments(@PathVariable id: UUID): List<ColoniaEnrollmentResponse> =
+        coloniaService.listEnrollmentsByEdition(id).map { it.toResponse() }
+
+    // --- Public ---
+
+    @GetMapping("/colonias/editions")
+    fun listOpenEditions(): List<ColoniaEditionResponse> = coloniaService.listOpenEditions().map { it.toResponse() }
+
+    @PostMapping("/colonias/enrollments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse {
+        val enrollment = coloniaService.enroll(
+            editionId = UUID.fromString(request.editionId),
+            parentId = UUID.fromString(request.parentId),
+            athleteId = request.athleteId?.let { UUID.fromString(it) },
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            schoolYear = request.schoolYear,
+            observations = request.observations,
+        )
+        return enrollment.toResponse()
+    }
+
+    // --- Mappers ---
+
+    private fun ColoniaEdition.toResponse(): ColoniaEditionResponse {
+        val count = coloniaService.countEnrollmentsByEdition(id!!)
+        return ColoniaEditionResponse(
+            id = id.toString(),
+            name = name,
+            startDate = startDate.toString(),
+            endDate = endDate.toString(),
+            season = season,
+            price = price,
+            maxCapacity = maxCapacity,
+            observations = observations,
+            isOpen = isOpen,
+            enrollmentCount = count,
+            createdAt = createdAt?.toString(),
+        )
+    }
+
+    private fun ColoniaEnrollment.toResponse(): ColoniaEnrollmentResponse {
+        return ColoniaEnrollmentResponse(
+            id = id.toString(),
+            editionId = edition.id.toString(),
+            editionName = edition.name,
+            parentId = parent.id.toString(),
+            athleteId = athlete?.id?.toString(),
+            childName = childName,
+            childBirthDate = childBirthDate.toString(),
+            schoolYear = schoolYear,
+            amount = amount,
+            billingMonth = billingMonth,
+            status = status.name,
+            observations = observations,
+            createdAt = createdAt?.toString(),
+        )
+    }
+}
