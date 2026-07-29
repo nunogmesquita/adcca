@@ -7,6 +7,7 @@ interface AdminDetailPageProps {
 	title: string;
 	subtitle?: string;
 	avatarInitial?: string;
+	avatarContent?: ReactNode;
 	editing?: boolean;
 	onEdit?: () => void;
 	onCancelEdit?: () => void;
@@ -28,6 +29,7 @@ export function AdminDetailPage({
 	title,
 	subtitle,
 	avatarInitial,
+	avatarContent,
 	editing = false,
 	onEdit,
 	onCancelEdit,
@@ -75,9 +77,9 @@ export function AdminDetailPage({
 			{error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
 			{/* Header with avatar */}
-			{(avatarInitial || title) && (
+			{(avatarInitial || avatarContent || title) && (
 				<div className="flex items-start gap-6 mb-8">
-					{avatarInitial && <Avatar initial={avatarInitial} size="lg" />}
+					{avatarContent ?? (avatarInitial && <Avatar initial={avatarInitial} size="lg" />)}
 					<div>
 						<h1 className="text-2xl font-semibold text-gray-800">{title}</h1>
 						{subtitle && <p className="mt-1 text-sm text-text-light">{subtitle}</p>}

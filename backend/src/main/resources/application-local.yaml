@@ -40,3 +40,9 @@ web:
   cors:
     allowed-origins:
       - http://localhost:5173
+
+app:
+  storage:
+    bucket-name: adcca-documents
+    region: eu-west-1
+    endpoint: http://localhost:4566

@@ -1,0 +1,291 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.config.StorageProperties
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Document
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
+import pt.adcca.repository.DocumentRepository
+import java.net.URI
+import java.time.Duration
+import java.time.Instant
+import java.util.Optional
+import java.util.UUID
+
+@ExtendWith(MockitoExtension::class)
+class DocumentServiceTest {
+
+    @Mock
+    private lateinit var documentRepository: DocumentRepository
+
+    @Mock
+    private lateinit var storageService: StorageService
+
+    @Mock
+    private lateinit var storageProperties: StorageProperties
+
+    @InjectMocks
+    private lateinit var documentService: DocumentService
+
+    @Test
+    fun `requestUpload creates document and returns presigned URL`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(null)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            val doc = invocation.getArgument<Document>(0)
+            doc.id = UUID.randomUUID()
+            doc
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        // When
+        val result = documentService.requestUpload(
+            entityType = EntityType.ATHLETE,
+            entityId = entityId,
+            docType = DocumentType.PHOTO,
+            fileName = "photo.jpg",
+            contentType = "image/jpeg",
+            fileSize = 1024,
+        )
+
+        // Then
+        assertNotNull(result.documentId)
+        assertEquals("https://s3.example.com/upload", result.uploadUrl)
+        assertEquals(900L, result.expiresInSeconds)
+        verify(documentRepository).save(argThat<Document> {
+            this.entityType == EntityType.ATHLETE &&
+                this.docType == DocumentType.PHOTO &&
+                this.status == DocumentStatus.PENDING
+        })
+    }
+
+    @Test
+    fun `requestUpload rejects file exceeding max size`() {
+        // Given
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+
+        // When/Then
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.ATHLETE,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.PHOTO,
+                fileName = "big.jpg",
+                contentType = "image/jpeg",
+                fileSize = 20L * 1024 * 1024,
+            )
+        }
+    }
+
+    @Test
+    fun `requestUpload removes existing PENDING doc for same slot`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        val existingPending = createDoc(entityId, DocumentStatus.PENDING)
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(existingPending)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            val doc = invocation.getArgument<Document>(0)
+            doc.id = UUID.randomUUID()
+            doc
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        // When
+        documentService.requestUpload(
+            entityType = EntityType.ATHLETE,
+            entityId = entityId,
+            docType = DocumentType.PHOTO,
+            fileName = "new.jpg",
+            contentType = "image/jpeg",
+            fileSize = 1024,
+        )
+
+        // Then
+        verify(documentRepository).delete(existingPending)
+        verify(storageService, never()).deleteObject(any())
+    }
+
+    @Test
+    fun `requestUpload removes existing ACTIVE doc and deletes S3 object`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        val existingActive = createDoc(entityId, DocumentStatus.ACTIVE)
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(existingActive)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            val doc = invocation.getArgument<Document>(0)
+            doc.id = UUID.randomUUID()
+            doc
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        // When
+        documentService.requestUpload(
+            entityType = EntityType.ATHLETE,
+            entityId = entityId,
+            docType = DocumentType.PHOTO,
+            fileName = "new.jpg",
+            contentType = "image/jpeg",
+            fileSize = 1024,
+        )
+
+        // Then
+        verify(storageService).deleteObject(existingActive.s3Key)
+        verify(documentRepository).delete(existingActive)
+    }
+
+    @Test
+    fun `confirmUpload marks document as ACTIVE when object exists`() {
+        // Given
+        val docId = UUID.randomUUID()
+        val doc = createDoc(UUID.randomUUID(), DocumentStatus.PENDING)
+        doc.id = docId
+        whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
+        whenever(storageService.objectExists(doc.s3Key)).thenReturn(true)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { it.getArgument<Document>(0) }
+        whenever(storageProperties.presignedDownloadExpiryMinutes).thenReturn(15L)
+        whenever(storageService.generatePresignedDownloadUrl(any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/download").toURL())
+
+        // When
+        val result = documentService.confirmUpload(docId)
+
+        // Then
+        assertEquals(docId.toString(), result.id)
+        assertNotNull(result.downloadUrl)
+        verify(documentRepository).save(argThat<Document> { this.status == DocumentStatus.ACTIVE })
+    }
+
+    @Test
+    fun `confirmUpload throws when object not in S3`() {
+        // Given
+        val docId = UUID.randomUUID()
+        val doc = createDoc(UUID.randomUUID(), DocumentStatus.PENDING)
+        doc.id = docId
+        whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
+        whenever(storageService.objectExists(doc.s3Key)).thenReturn(false)
+
+        // When/Then
+        assertThrows<BadRequestException> {
+            documentService.confirmUpload(docId)
+        }
+    }
+
+    @Test
+    fun `confirmUpload throws NotFoundException for unknown ID`() {
+        // Given
+        val docId = UUID.randomUUID()
+        whenever(documentRepository.findById(docId)).thenReturn(Optional.empty())
+
+        // When/Then
+        assertThrows<NotFoundException> {
+            documentService.confirmUpload(docId)
+        }
+    }
+
+    @Test
+    fun `getDocuments returns only ACTIVE documents`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        val active = createDoc(entityId, DocumentStatus.ACTIVE)
+        active.id = UUID.randomUUID()
+        active.uploadedAt = Instant.now()
+        val pending = createDoc(entityId, DocumentStatus.PENDING)
+        pending.id = UUID.randomUUID()
+        whenever(documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, entityId))
+            .thenReturn(listOf(active, pending))
+        whenever(storageProperties.presignedDownloadExpiryMinutes).thenReturn(15L)
+        whenever(storageService.generatePresignedDownloadUrl(any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/dl").toURL())
+
+        // When
+        val results = documentService.getDocuments(EntityType.ATHLETE, entityId)
+
+        // Then
+        assertEquals(1, results.size)
+        assertEquals(active.id.toString(), results[0].id)
+    }
+
+    @Test
+    fun `getDownloadUrl throws for PENDING document`() {
+        // Given
+        val docId = UUID.randomUUID()
+        val doc = createDoc(UUID.randomUUID(), DocumentStatus.PENDING)
+        doc.id = docId
+        whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
+
+        // When/Then
+        assertThrows<BadRequestException> {
+            documentService.getDownloadUrl(docId)
+        }
+    }
+
+    @Test
+    fun `deleteDocument removes from S3 and DB`() {
+        // Given
+        val docId = UUID.randomUUID()
+        val doc = createDoc(UUID.randomUUID(), DocumentStatus.ACTIVE)
+        doc.id = docId
+        whenever(documentRepository.findById(docId)).thenReturn(Optional.of(doc))
+
+        // When
+        documentService.deleteDocument(docId)
+
+        // Then
+        verify(storageService).deleteObject(doc.s3Key)
+        verify(documentRepository).delete(doc)
+    }
+
+    @Test
+    fun `deleteDocument throws NotFoundException for unknown ID`() {
+        // Given
+        val docId = UUID.randomUUID()
+        whenever(documentRepository.findById(docId)).thenReturn(Optional.empty())
+
+        // When/Then
+        assertThrows<NotFoundException> {
+            documentService.deleteDocument(docId)
+        }
+        verify(storageService, never()).deleteObject(any())
+    }
+
+    private fun createDoc(entityId: UUID, status: DocumentStatus): Document {
+        return Document(
+            entityType = EntityType.ATHLETE,
+            entityId = entityId,
+            docType = DocumentType.PHOTO,
+            fileName = "test.jpg",
+            contentType = "image/jpeg",
+            fileSize = 1024,
+            s3Key = "documents/ATHLETE/$entityId/PHOTO/${UUID.randomUUID()}.jpg",
+            status = status,
+        )
+    }
+}

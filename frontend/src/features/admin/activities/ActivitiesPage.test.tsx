@@ -33,13 +33,11 @@ vi.mock("@/api/admin", () => ({
 }));
 
 vi.mock("@/api/activities", async () => {
-	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-	return adminMock;
+	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
 });
 
 vi.mock("@/api/seasons", async () => {
-	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-	return adminMock;
+	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
 });
 
 describe("AdminActivities", () => {

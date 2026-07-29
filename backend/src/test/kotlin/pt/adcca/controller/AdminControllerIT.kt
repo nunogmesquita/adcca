@@ -1330,4 +1330,236 @@ class AdminControllerIT : IntegrationTestBase() {
             status { isBadRequest() }
         }
     }
+
+    // --- Settings ---
+
+    @Test
+    fun `Should return settings`() {
+        mockMvc.get("/api/v1/admin/settings")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.siblingDiscount") { exists() }
+                jsonPath("$.multiActivityDiscount") { exists() }
+                jsonPath("$.paymentDayOfMonth") { exists() }
+            }
+    }
+
+    @Test
+    fun `Should update settings`() {
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "siblingDiscount": 15.00,
+                    "multiActivityDiscount": 20.00,
+                    "coachChildDiscount": 10.00,
+                    "siblingMultiActivityCumulative": true,
+                    "siblingCoachChildCumulative": false,
+                    "multiActivityCoachChildCumulative": false,
+                    "paymentDayOfMonth": 10
+                }
+            """.trimIndent()
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.siblingDiscount") { value(15.0) }
+            jsonPath("$.multiActivityDiscount") { value(20.0) }
+            jsonPath("$.paymentDayOfMonth") { value(10) }
+        }
+    }
+
+    // --- Seasons ---
+
+    @Test
+    fun `Should list seasons`() {
+        mockMvc.get("/api/v1/admin/seasons")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThan(0)) }
+            }
+    }
+
+    @Test
+    fun `Should create a new season`() {
+        mockMvc.post("/api/v1/admin/seasons") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "2028/2029"}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.name") { value("2028/2029") }
+        }
+    }
+
+    // --- Sports ---
+
+    @Test
+    fun `Should list sports`() {
+        mockMvc.get("/api/v1/admin/sports")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThan(0)) }
+            }
+    }
+
+    @Test
+    fun `Should create and delete a sport`() {
+        mockMvc.post("/api/v1/admin/sports") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Rugby"}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.sport") { value("Rugby") }
+        }
+
+        mockMvc.delete("/api/v1/admin/sports/Rugby")
+            .andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `Should return 400 when creating duplicate sport`() {
+        mockMvc.post("/api/v1/admin/sports") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Futsal"}"""
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    // --- Locations ---
+
+    @Test
+    fun `Should list locations`() {
+        mockMvc.get("/api/v1/admin/locations")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThan(0)) }
+            }
+    }
+
+    @Test
+    fun `Should create and delete a location`() {
+        mockMvc.post("/api/v1/admin/locations") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Campo Exterior"}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.location") { value("Campo Exterior") }
+        }
+
+        mockMvc.delete("/api/v1/admin/locations/Campo Exterior")
+            .andExpect { status { isNoContent() } }
+    }
+
+    // --- Programs ---
+
+    @Test
+    fun `Should list programs`() {
+        mockMvc.get("/api/v1/admin/programs")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThan(0)) }
+            }
+    }
+
+    @Test
+    fun `Should create and delete a program`() {
+        mockMvc.post("/api/v1/admin/programs") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Intensivo"}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.program") { value("Intensivo") }
+        }
+
+        mockMvc.delete("/api/v1/admin/programs/Intensivo")
+            .andExpect { status { isNoContent() } }
+    }
+
+    // --- Parents ---
+
+    @Test
+    fun `Should list parents`() {
+        // Ensure at least one parent exists
+        if (parentRepository.findAll().isEmpty()) {
+            parentRepository.save(
+                Parent(
+                    name = "Test Parent",
+                    email = "parent-it@test.com",
+                    relation = ParentRelation.MAE,
+                ),
+            )
+        }
+
+        mockMvc.get("/api/v1/admin/parents")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThan(0)) }
+            }
+    }
+
+    @Test
+    fun `Should create a parent`() {
+        mockMvc.post("/api/v1/admin/parents") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "name": "Maria Santos",
+                    "email": "maria.santos.it@test.com",
+                    "phone": "912345678",
+                    "relation": "MAE",
+                    "whatsAppConsent": true
+                }
+            """.trimIndent()
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.name") { value("Maria Santos") }
+            jsonPath("$.email") { value("maria.santos.it@test.com") }
+            jsonPath("$.relation") { value("MAE") }
+        }
+    }
+
+    @Test
+    fun `Should get parent by ID`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Get Parent Test",
+                email = "get-parent-it@test.com",
+                relation = ParentRelation.PAI,
+            ),
+        )
+
+        mockMvc.get("/api/v1/admin/parents/${parent.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.name") { value("Get Parent Test") }
+                jsonPath("$.documents") { isArray() }
+            }
+    }
+
+    @Test
+    fun `Should update a parent`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Update Parent Test",
+                email = "update-parent-it@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+
+        mockMvc.put("/api/v1/admin/parents/${parent.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "name": "Updated Parent Name",
+                    "email": "updated-parent-it@test.com",
+                    "phone": "919999999",
+                    "relation": "TUTOR",
+                    "whatsAppConsent": false
+                }
+            """.trimIndent()
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Updated Parent Name") }
+            jsonPath("$.relation") { value("TUTOR") }
+        }
+    }
 }

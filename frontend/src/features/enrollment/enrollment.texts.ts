@@ -23,7 +23,7 @@ export const enrollmentTexts = {
 		newEnrollment: "Nova Inscrição",
 		newEnrollmentDesc: "Primeira inscrição na ADCCA",
 		renewal: "Renovação",
-		renewalDesc: "Em breve disponível",
+		renewalDesc: "Renovar inscrição de atleta existente",
 	},
 
 	stepAthlete: {
@@ -102,7 +102,6 @@ export const enrollmentTexts = {
 			`Cartão de Cidadão ${gender === "M" ? "do" : "da"} ${name}`,
 		parentDoc: (gender: string) =>
 			`Cartão de Cidadão ${gender === "M" ? "do" : "da"} Encarregado/a de Educação`,
-		uploadComingSoon: "Funcionalidade de upload em breve disponível",
 	},
 
 	stepSummary: {
@@ -150,5 +149,14 @@ Obrigado!`,
 		yes: "Sim",
 		no: "Não",
 		required: "*",
+	},
+
+	renewal: {
+		searchTitle: "Renovação de inscrição",
+		searchSubtitle: "Pesquise pelo nome do/a atleta para renovar a inscrição. Mínimo 3 caracteres.",
+		searchPlaceholder: "Nome do/a atleta...",
+		noResults: "Nenhum atleta encontrado",
+		loading: "A pesquisar...",
+		loadingAthlete: "A carregar dados do atleta...",
 	},
 } as const;

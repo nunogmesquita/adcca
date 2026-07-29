@@ -1,4 +1,5 @@
 import { API_BASE_URL, authFetch } from "./authFetch";
+import type { DocumentInfo } from "./documents";
 
 export interface Coach {
 	id: string;
@@ -10,6 +11,8 @@ export interface Coach {
 	nif: string | null;
 	cc: string | null;
 	monthlyPayment: number | null;
+	documents: DocumentInfo[];
+	photoUrl: string | null;
 }
 
 export type CoachDetail = Coach;

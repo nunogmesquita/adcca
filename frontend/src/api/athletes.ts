@@ -53,9 +53,12 @@ export interface AthleteEnrollmentHistoryEntry {
 
 export interface AthleteDocument {
 	id: string;
+	docType: string;
 	label: string;
 	fileName: string;
-	uploadedAt: string;
+	contentType: string;
+	downloadUrl: string | null;
+	uploadedAt: string | null;
 }
 
 export interface AthleteSibling {
@@ -88,6 +91,7 @@ export interface AthleteDetail {
 	siblings: AthleteSibling[];
 	enrollmentHistory: AthleteEnrollmentHistoryEntry[];
 	documents: AthleteDocument[];
+	photoUrl: string | null;
 	createdAt: string;
 }
 

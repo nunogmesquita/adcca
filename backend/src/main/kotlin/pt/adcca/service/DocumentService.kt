@@ -1,0 +1,151 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.StorageProperties
+import pt.adcca.controller.dto.DocumentResponse
+import pt.adcca.controller.dto.UploadUrlResponse
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Document
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
+import pt.adcca.repository.DocumentRepository
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+@Service
+class DocumentService(
+    private val documentRepository: DocumentRepository,
+    private val storageService: StorageService,
+    private val storageProperties: StorageProperties,
+) {
+
+    @Transactional
+    fun requestUpload(
+        entityType: EntityType,
+        entityId: UUID,
+        docType: DocumentType,
+        fileName: String,
+        contentType: String,
+        fileSize: Long,
+    ): UploadUrlResponse {
+        validateFileSize(fileSize)
+
+        // Remove existing doc for same slot (handles both PENDING and ACTIVE replacement)
+        val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
+        if (existing != null) {
+            if (existing.status == DocumentStatus.ACTIVE) {
+                storageService.deleteObject(existing.s3Key)
+            }
+            documentRepository.delete(existing)
+            documentRepository.flush()
+        }
+
+        val extension = fileName.substringAfterLast('.', "bin")
+        val s3Key = "documents/${entityType.name}/$entityId/${docType.name}/${UUID.randomUUID()}.$extension"
+
+        val document = Document(
+            entityType = entityType,
+            entityId = entityId,
+            docType = docType,
+            fileName = fileName,
+            contentType = contentType,
+            fileSize = fileSize,
+            s3Key = s3Key,
+            status = DocumentStatus.PENDING,
+        )
+        documentRepository.save(document)
+
+        val expiry = Duration.ofMinutes(storageProperties.presignedUploadExpiryMinutes)
+        val uploadUrl = storageService.generatePresignedUploadUrl(s3Key, contentType, expiry)
+
+        return UploadUrlResponse(
+            documentId = document.id.toString(),
+            uploadUrl = uploadUrl.toString(),
+            expiresInSeconds = expiry.toSeconds(),
+        )
+    }
+
+    @Transactional
+    fun confirmUpload(documentId: UUID): DocumentResponse {
+        val document = documentRepository.findById(documentId)
+            .orElseThrow { NotFoundException("Documento não encontrado") }
+
+        if (document.status == DocumentStatus.ACTIVE) {
+            return toResponse(document)
+        }
+
+        if (!storageService.objectExists(document.s3Key)) {
+            throw BadRequestException("Ficheiro não encontrado no armazenamento")
+        }
+
+        document.status = DocumentStatus.ACTIVE
+        document.uploadedAt = Instant.now()
+        documentRepository.save(document)
+
+        return toResponse(document)
+    }
+
+    fun getDocuments(entityType: EntityType, entityId: UUID): List<DocumentResponse> {
+        return documentRepository.findByEntityTypeAndEntityId(entityType, entityId)
+            .filter { it.status == DocumentStatus.ACTIVE }
+            .map { toResponse(it) }
+    }
+
+    fun getDownloadUrl(documentId: UUID): String {
+        val document = documentRepository.findById(documentId)
+            .orElseThrow { NotFoundException("Documento não encontrado") }
+
+        if (document.status != DocumentStatus.ACTIVE) {
+            throw BadRequestException("Documento ainda não confirmado")
+        }
+
+        val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
+        return storageService.generatePresignedDownloadUrl(document.s3Key, expiry).toString()
+    }
+
+    @Transactional
+    fun deleteDocument(documentId: UUID) {
+        val document = documentRepository.findById(documentId)
+            .orElseThrow { NotFoundException("Documento não encontrado") }
+
+        storageService.deleteObject(document.s3Key)
+        documentRepository.delete(document)
+    }
+
+    private fun toResponse(document: Document): DocumentResponse {
+        val downloadUrl = if (document.status == DocumentStatus.ACTIVE) {
+            val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
+            storageService.generatePresignedDownloadUrl(document.s3Key, expiry).toString()
+        } else {
+            null
+        }
+
+        return DocumentResponse(
+            id = document.id.toString(),
+            entityType = document.entityType.name,
+            entityId = document.entityId.toString(),
+            docType = document.docType.name,
+            fileName = document.fileName,
+            contentType = document.contentType,
+            fileSize = document.fileSize,
+            downloadUrl = downloadUrl,
+            uploadedAt = document.uploadedAt?.toString(),
+        )
+    }
+
+    private fun validateFileSize(fileSize: Long) {
+        if (fileSize > storageProperties.maxFileSizeBytes) {
+            throw BadRequestException(
+                "Ficheiro excede o tamanho máximo de ${storageProperties.maxFileSizeBytes / BYTES_PER_MB} MB",
+            )
+        }
+    }
+
+    companion object {
+        private const val BYTES_PER_MB = 1024L * 1024L
+    }
+}

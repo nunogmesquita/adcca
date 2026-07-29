@@ -1,9 +1,13 @@
 package pt.adcca.repository
 
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Athlete
 import java.util.UUID
 
 interface AthleteRepository : JpaRepository<Athlete, UUID> {
     fun findByParentId(parentId: UUID): List<Athlete>
+
+    @Query("SELECT a FROM Athlete a WHERE LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%'))")
+    fun searchByName(name: String): List<Athlete>
 }

@@ -4,6 +4,7 @@ import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as iam from "aws-cdk-lib/aws-iam";
 import type * as rds from "aws-cdk-lib/aws-rds";
+import type * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 
 export interface BackendStackProps extends cdk.StackProps {
@@ -11,6 +12,7 @@ export interface BackendStackProps extends cdk.StackProps {
 	dbInstance: rds.DatabaseInstance;
 	dbSecurityGroup: ec2.SecurityGroup;
 	userPool: cognito.UserPool;
+	documentsBucket: s3.Bucket;
 }
 
 export class BackendStack extends cdk.Stack {
@@ -65,6 +67,9 @@ export class BackendStack extends cdk.Stack {
 			}),
 		);
 
+		// S3 documents bucket permissions
+		props.documentsBucket.grantReadWrite(instanceRole);
+
 		// User data script: install Docker, Caddy, pull image, run
 		const userData = ec2.UserData.forLinux();
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
@@ -100,6 +105,8 @@ export class BackendStack extends cdk.Stack {
 				"-e DB_PASSWORD=$DB_PASSWORD",
 				`-e COGNITO_USER_POOL_ID=${props.userPool.userPoolId}`,
 				`-e COGNITO_REGION=${this.region}`,
+				`-e APP_STORAGE_BUCKET_NAME=${props.documentsBucket.bucketName}`,
+				`-e APP_STORAGE_REGION=${this.region}`,
 				`${repository.repositoryUri}:latest`,
 			].join(" "),
 

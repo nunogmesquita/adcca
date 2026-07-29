@@ -8,8 +8,10 @@ import {
 	type UpdateCoachRequest,
 	updateCoach,
 } from "@/api/admin.ts";
+import type { DocumentInfo } from "@/api/documents";
+import { DocumentUpload } from "@/components/DocumentUpload";
 import { Field } from "@/components/form";
-import { ConfirmDialog } from "@/components/ui";
+import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { validateCc, validateNif } from "@/utils/validation.ts";
@@ -67,6 +69,16 @@ export function CoachDetailPage() {
 			.catch(() => setError("Treinador não encontrado."))
 			.finally(() => setLoading(false));
 	}, [id]);
+
+	function refreshCoach() {
+		if (!id) return;
+		fetchCoachById(id)
+			.then((data) => {
+				setCoach(data);
+				setForm(buildFormFromCoach(data));
+			})
+			.catch(() => {});
+	}
 
 	function hasValidationErrors(): boolean {
 		if (!form) return true;
@@ -180,7 +192,16 @@ export function CoachDetailPage() {
 			backLabel="Voltar à equipa técnica"
 			onBack={() => navigate("/admin/equipa-tecnica")}
 			title={coach.name}
-			avatarInitial={coach.name.charAt(0)}
+			avatarContent={
+				<PhotoAvatar
+					photoUrl={coach.photoUrl}
+					photoDocumentId={coach.documents?.find((d) => d.docType === "PHOTO")?.id}
+					initial={coach.name.charAt(0)}
+					entityType="COACH"
+					entityId={id as string}
+					onPhotoChange={() => refreshCoach()}
+				/>
+			}
 			subtitle={coach.specialities.length > 0 ? coach.specialities.join(", ") : undefined}
 			editing={editing}
 			onEdit={() => setEditing(true)}
@@ -363,6 +384,22 @@ export function CoachDetailPage() {
 						</div>
 					</div>
 				)}
+			</DetailSection>
+
+			<DetailSection title="Documentos">
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="CITIZEN_CARD"
+						label="Cartão de Cidadão"
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "CITIZEN_CARD") as DocumentInfo | undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
+				</div>
 			</DetailSection>
 
 			<ConfirmDialog

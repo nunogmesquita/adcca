@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
+import type { DocumentInfo } from "@/api/documents";
+import { DocumentUpload } from "@/components/DocumentUpload";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
@@ -25,6 +27,13 @@ export function ParentDetailPage() {
 			.catch(() => setDetail(null))
 			.finally(() => setLoading(false));
 	}, [id]);
+
+	function refreshParent() {
+		if (!id) return;
+		fetchParentById(id)
+			.then(setDetail)
+			.catch(() => {});
+	}
 
 	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
 	if (!detail) {
@@ -202,6 +211,25 @@ export function ParentDetailPage() {
 						))}
 					</div>
 				)}
+			</DetailSection>
+
+			{/* Documents */}
+			<DetailSection title="Documentos">
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<DocumentUpload
+						entityType="PARENT"
+						entityId={id as string}
+						docType="CITIZEN_CARD"
+						label="Cartão de Cidadão"
+						currentDocument={
+							detail.documents?.find((d) => d.docType === "CITIZEN_CARD") as
+								| DocumentInfo
+								| undefined
+						}
+						onUploadComplete={() => refreshParent()}
+						onDelete={() => refreshParent()}
+					/>
+				</div>
 			</DetailSection>
 		</AdminDetailPage>
 	);

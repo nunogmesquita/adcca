@@ -1,3 +1,4 @@
+import type React from "react";
 import { useMemo, useState } from "react";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";

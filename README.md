@@ -109,27 +109,27 @@ Key relationships:
 
 ## Tech stack detail
 
-| Layer | Technology | Version |
-|-------|-----------|---------|
-| Frontend framework | React | 19 |
-| Language (FE) | TypeScript | 7 |
-| Build tool | Vite | 8 |
-| CSS | Tailwind CSS | 4 |
-| Routing | React Router | 7 |
-| Linting (FE) | Biome | 2.5 |
-| Testing (FE) | Vitest + Testing Library | 4.1 |
-| Backend language | Kotlin | 2.4 |
-| Backend framework | Spring Boot | 4.1 |
-| Database | PostgreSQL | 16 |
-| Migrations | Flyway | managed by Spring Boot |
-| Auth | AWS Cognito (OAuth2 JWT) | - |
-| Static analysis | Detekt | 1.23 |
-| Code coverage | JaCoCo (80% line min) | - |
-| Testing (BE) | JUnit 5 + Mockito-Kotlin + Embedded Postgres | - |
-| Integration tests | Testcontainers | 2.0 |
-| Container | Eclipse Temurin 21 JRE Alpine | - |
-| PDF generation | jsPDF + pdf-lib | - |
-| Drag-and-drop | dnd-kit | - |
+| Layer              | Technology                                   | Version                |
+|--------------------|----------------------------------------------|------------------------|
+| Frontend framework | React                                        | 19                     |
+| Language (FE)      | TypeScript                                   | 7                      |
+| Build tool         | Vite                                         | 8                      |
+| CSS                | Tailwind CSS                                 | 4                      |
+| Routing            | React Router                                 | 7                      |
+| Linting (FE)       | Biome                                        | 2.5                    |
+| Testing (FE)       | Vitest + Testing Library                     | 4.1                    |
+| Backend language   | Kotlin                                       | 2.4                    |
+| Backend framework  | Spring Boot                                  | 4.1                    |
+| Database           | PostgreSQL                                   | 16                     |
+| Migrations         | Flyway                                       | managed by Spring Boot |
+| Auth               | AWS Cognito (OAuth2 JWT)                     | -                      |
+| Static analysis    | Detekt                                       | 1.23                   |
+| Code coverage      | JaCoCo (80% line min)                        | -                      |
+| Testing (BE)       | JUnit 5 + Mockito-Kotlin + Embedded Postgres | -                      |
+| Integration tests  | Testcontainers                               | 2.0                    |
+| Container          | Eclipse Temurin 21 JRE Alpine                | -                      |
+| PDF generation     | jsPDF + pdf-lib                              | -                      |
+| Drag-and-drop      | dnd-kit                                      | -                      |
 
 ## Getting started
 

@@ -35,8 +35,7 @@ vi.mock("@/api/admin", () => ({
 }));
 
 vi.mock("@/api/athletes", async () => {
-	const adminMock = await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
-	return adminMock;
+	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
 });
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -97,6 +96,7 @@ function makeDetail(id: string, name: string) {
 		siblings: [],
 		enrollmentHistory: [],
 		documents: [],
+		photoUrl: null,
 		createdAt: "2024-01-01T00:00:00",
 	};
 }

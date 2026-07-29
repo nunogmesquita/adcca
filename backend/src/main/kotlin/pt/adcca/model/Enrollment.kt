@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import java.math.BigDecimal
 
 @Entity
 @Table(name = "enrollments")
@@ -30,7 +31,7 @@ class Enrollment(
     var status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
 
     @Column(name = "fee_override_amount", precision = 10, scale = 2)
-    var feeOverrideAmount: java.math.BigDecimal? = null,
+    var feeOverrideAmount: BigDecimal? = null,
 
     @Column(name = "fee_override_note", length = 500)
     var feeOverrideNote: String? = null,

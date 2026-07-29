@@ -41,3 +41,9 @@ zonky:
         client:
           properties:
             currentSchema: public
+
+app:
+  storage:
+    bucket-name: test-documents
+    region: eu-west-1
+    endpoint: http://localhost:4566

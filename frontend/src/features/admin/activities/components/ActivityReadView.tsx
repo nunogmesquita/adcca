@@ -1,3 +1,4 @@
+import type React from "react";
 import type { AdminActivity } from "@/api/activities";
 import { schoolYearLabel, weekdayLabel } from "@/data/constants";
 

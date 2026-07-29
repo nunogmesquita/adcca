@@ -2,7 +2,9 @@ package pt.adcca.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateParentRequest
@@ -51,6 +53,14 @@ class ParentServiceTest {
 
     @Mock
     private lateinit var settingsService: SettingsService
+
+    @Mock
+    private lateinit var documentService: DocumentService
+
+    @BeforeEach
+    fun setUp() {
+        Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+    }
 
     private fun createParent(name: String, email: String): Parent {
         val parent = Parent(

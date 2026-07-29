@@ -7,8 +7,10 @@ import {
 	type UpdateAthleteRequest,
 	updateAthlete,
 } from "@/api/athletes";
+import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { DocumentUpload } from "@/components/DocumentUpload";
+import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import {
@@ -133,6 +135,16 @@ export function AthleteDetailPage() {
 			.catch(() => setError("Atleta não encontrado."))
 			.finally(() => setLoading(false));
 	}, [id]);
+
+	function refreshAthlete() {
+		if (!id) return;
+		fetchAthleteById(id)
+			.then((data) => {
+				setAthlete(data);
+				setForm(buildFormFromAthlete(data));
+			})
+			.catch(() => {});
+	}
 
 	// --- Fetch teams ---
 	useEffect(() => {
@@ -342,7 +354,16 @@ export function AthleteDetailPage() {
 			onBack={() => navigate("/admin/atletas")}
 			title={athlete.name}
 			subtitle={`${athlete.gender === "M" ? "Masculino" : "Feminino"} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || "Sem ano escolar"}`}
-			avatarInitial={athlete.name.charAt(0)}
+			avatarContent={
+				<PhotoAvatar
+					photoUrl={athlete.photoUrl}
+					photoDocumentId={athlete.documents.find((d) => d.docType === "PHOTO")?.id}
+					initial={athlete.name.charAt(0)}
+					entityType="ATHLETE"
+					entityId={athleteId}
+					onPhotoChange={() => refreshAthlete()}
+				/>
+			}
 			editing={editing}
 			onEdit={() => setEditing(true)}
 			onCancelEdit={handleCancel}
@@ -381,11 +402,20 @@ export function AthleteDetailPage() {
 			</DetailSection>
 
 			<DetailSection title="Documentos">
-				<div className="rounded-lg border-2 border-dashed border-border p-8 text-center">
-					<p className="text-sm text-text-light">Secção de documentos em desenvolvimento.</p>
-					<p className="text-xs text-text-light mt-1">
-						Em breve: Cartão de Cidadão, fichas médicas e outros documentos.
-					</p>
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<DocumentUpload
+						entityType="ATHLETE"
+						entityId={athleteId}
+						docType="CITIZEN_CARD"
+						label="Cartão de Cidadão"
+						currentDocument={
+							athlete.documents.find((d) => d.docType === "CITIZEN_CARD") as
+								| DocumentInfo
+								| undefined
+						}
+						onUploadComplete={() => refreshAthlete()}
+						onDelete={() => refreshAthlete()}
+					/>
 				</div>
 			</DetailSection>
 

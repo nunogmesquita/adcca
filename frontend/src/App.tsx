@@ -18,6 +18,9 @@ import { ProfilePage } from "./features/admin/settings/ProfilePage";
 import { SettingsPage } from "./features/admin/settings/SettingsPage";
 import { TeamsPage } from "./features/admin/teams/TeamsPage";
 import { EnrollmentPage } from "./features/enrollment/EnrollmentPage";
+import { EnrollmentTypePage } from "./features/enrollment/EnrollmentTypePage";
+import { RenewalPage } from "./features/enrollment/RenewalPage";
+import { RenewalSearchPage } from "./features/enrollment/RenewalSearchPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -46,7 +49,10 @@ export function App() {
 				<Route path="xadrez" element={<ChessPage />} />
 				<Route path="danca" element={<DancePage />} />
 				<Route path="horarios" element={<SchedulesPage />} />
-				<Route path="inscricoes" element={<EnrollmentPage />} />
+				<Route path="inscricoes" element={<EnrollmentTypePage />} />
+				<Route path="inscricoes/novo" element={<EnrollmentPage />} />
+				<Route path="inscricoes/renovacao" element={<RenewalSearchPage />} />
+				<Route path="inscricoes/renovacao/:id" element={<RenewalPage />} />
 				<Route path="hoopi" element={<HoopiPage />} />
 				<Route path="prolongamento" element={<ExtensionPage />} />
 				<Route path="ferias-desportivas" element={<HolidaysPage />} />

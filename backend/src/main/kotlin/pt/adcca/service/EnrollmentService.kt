@@ -2,10 +2,14 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
+import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
+import pt.adcca.controller.dto.ParentRenewalResponse
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
@@ -16,6 +20,7 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
+import java.util.UUID
 
 @Service
 class EnrollmentService(
@@ -56,6 +61,8 @@ class EnrollmentService(
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
+            athleteId = athlete.id.toString(),
+            parentId = parent.id.toString(),
             enrollmentCount = submission.enrollments.size,
             athleteName = athlete.name,
         )
@@ -128,5 +135,62 @@ class EnrollmentService(
             parent = parent,
         )
         return athleteRepository.save(athlete)
+    }
+
+    @Transactional(readOnly = true)
+    fun searchAthletes(name: String): List<AthleteSearchResult> {
+        if (name.isBlank() || name.length < MIN_SEARCH_LENGTH) {
+            return emptyList()
+        }
+        return athleteRepository.searchByName(name.trim())
+            .take(MAX_SEARCH_RESULTS)
+            .map { athlete ->
+                AthleteSearchResult(
+                    id = athlete.id.toString(),
+                    name = athlete.name,
+                    birthDate = athlete.birthDate,
+                )
+            }
+    }
+
+    @Transactional(readOnly = true)
+    fun getAthleteRenewalData(id: UUID): AthleteRenewalResponse {
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException("Atleta não encontrado") }
+        val parent = athlete.parent
+        return AthleteRenewalResponse(
+            id = athlete.id.toString(),
+            name = athlete.name,
+            birthDate = athlete.birthDate,
+            gender = athlete.gender.name,
+            schoolYear = athlete.schoolYear,
+            nif = athlete.nif,
+            cc = athlete.cc,
+            ccValidity = athlete.ccValidity,
+            niss = athlete.niss,
+            healthNumber = athlete.healthNumber,
+            address = athlete.address,
+            zipCode = athlete.zipCode,
+            city = athlete.city,
+            phone = athlete.phone,
+            height = athlete.height,
+            weight = athlete.weight,
+            isCaldinhasStudent = athlete.isCaldinhasStudent,
+            parent = ParentRenewalResponse(
+                name = parent.name,
+                email = parent.email,
+                phone = parent.phone,
+                nif = parent.nif,
+                cc = parent.cc,
+                ccValidity = parent.ccValidity,
+                relation = parent.relation.name,
+                whatsAppConsent = parent.whatsAppConsent,
+            ),
+        )
+    }
+
+    companion object {
+        private const val MIN_SEARCH_LENGTH = 3
+        private const val MAX_SEARCH_RESULTS = 10
     }
 }

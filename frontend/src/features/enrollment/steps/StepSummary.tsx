@@ -12,7 +12,6 @@ interface StepSummaryProps {
 	setObservations: (v: string) => void;
 	submitting: boolean;
 	submitError: string | null;
-	submitted: boolean;
 	onSubmit: () => void;
 	onBack: () => void;
 }
@@ -28,25 +27,10 @@ export function StepSummary({
 	setObservations,
 	submitting,
 	submitError,
-	submitted,
 	onSubmit,
 	onBack,
 }: Readonly<StepSummaryProps>) {
 	const allConsented = consentCancel && consentData;
-
-	if (submitted) {
-		return (
-			<div className="space-y-5 text-center">
-				<div className="text-5xl">✅</div>
-				<h2 className="font-heading text-2xl font-semibold text-gray-800">
-					Inscrição submetida com sucesso!
-				</h2>
-				<p className="text-sm text-text-light">
-					A sua inscrição foi recebida. Receberá um email de confirmação em breve.
-				</p>
-			</div>
-		);
-	}
 
 	return (
 		<div className="space-y-5">
