@@ -1,0 +1,295 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.LineItemType
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.InvoiceLineItemRepository
+import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ParentRepository
+import java.math.BigDecimal
+import java.util.UUID
+
+@Service
+@Suppress("TooManyFunctions")
+class InvoiceGenerationService(
+    private val invoiceRepository: InvoiceRepository,
+    private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val parentRepository: ParentRepository,
+    private val athleteRepository: AthleteRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+    private val feeCalculationService: FeeCalculationService,
+    private val settingsService: SettingsService,
+    private val feeSuspensionService: FeeSuspensionService,
+    private val parentCreditService: ParentCreditService,
+    private val equipmentOrderService: EquipmentOrderService,
+    private val feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService,
+    private val coloniaService: ColoniaService,
+) {
+
+    /**
+     * Generates a monthly invoice for a parent. Returns null if no charges exist.
+     * Idempotent: returns existing invoice if already generated for that month.
+     */
+    @Transactional
+    fun generateForParent(parentId: UUID, referenceMonth: String): Invoice? {
+        val existing = invoiceRepository.findByParentIdAndReferenceMonth(parentId, referenceMonth)
+        if (existing != null) return existing
+
+        val parent = parentRepository.findById(parentId)
+            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+
+        if (feeSuspensionService.isParentSuspended(parentId)) return null
+
+        val invoice = Invoice(
+            parent = parent,
+            referenceMonth = referenceMonth,
+            grossAmount = BigDecimal.ZERO,
+            netAmount = BigDecimal.ZERO,
+        )
+
+        val lineItems = collectLineItems(parentId, referenceMonth, invoice)
+        return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
+    }
+
+    private fun finalizeInvoice(
+        invoice: Invoice,
+        lineItems: List<InvoiceLineItem>,
+        parentId: UUID,
+    ): Invoice {
+        val grossAmount = lineItems.sumOf { it.amount }
+        invoice.grossAmount = grossAmount
+        val creditApplied = parentCreditService.applyToInvoice(parentId, invoice, grossAmount)
+        invoice.creditApplied = creditApplied
+        invoice.netAmount = grossAmount.subtract(creditApplied).max(BigDecimal.ZERO)
+        invoice.status = InvoiceStatus.DRAFT
+        invoice.lineItems.addAll(lineItems)
+        return invoiceRepository.save(invoice)
+    }
+
+    private fun collectLineItems(
+        parentId: UUID,
+        referenceMonth: String,
+        invoice: Invoice,
+    ): List<InvoiceLineItem> {
+        val lineItems = mutableListOf<InvoiceLineItem>()
+        addEnrollmentFees(parentId, invoice, lineItems)
+        addEquipmentOrders(parentId, referenceMonth, invoice, lineItems)
+        addFeriasDesportivasCharges(parentId, referenceMonth, invoice, lineItems)
+        addColoniaCharges(parentId, referenceMonth, invoice, lineItems)
+        return lineItems
+    }
+
+    private fun addEnrollmentFees(
+        parentId: UUID,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        val athletes = athleteRepository.findByParentId(parentId)
+        val settings = settingsService.getSettings()
+        athletes
+            .filter { !feeSuspensionService.isAthleteSuspended(it.id!!) }
+            .forEach { athlete -> processAthleteFees(athlete, athletes.size, settings, invoice, lineItems) }
+    }
+
+    private fun processAthleteFees(
+        athlete: Athlete,
+        totalAthletes: Int,
+        settings: AssociationSettings,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        val enrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+
+        if (enrollments.isEmpty()) return
+
+        if (athlete.feeOverrideAmount != null && athlete.feeOverrideAmount!! > BigDecimal.ZERO) {
+            addAthleteOverrideFee(athlete, enrollments, invoice, lineItems)
+            return
+        }
+
+        val activeCount = enrollments.size
+        val hasSibling = enrollments.any { it.submission.hasSibling } ||
+            athlete.siblings.isNotEmpty() || totalAthletes > 1
+        val isCoachChild = enrollments.any { it.submission.isCoachChild }
+
+        enrollments
+            .filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
+            .forEach { enrollment ->
+                addMonthlyFee(enrollment, settings, hasSibling, isCoachChild, activeCount, athlete, invoice, lineItems)
+                addFirstMonthFees(enrollment, athlete, invoice, lineItems)
+            }
+    }
+
+    private fun addAthleteOverrideFee(
+        athlete: Athlete,
+        enrollments: List<Enrollment>,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        lineItems.add(
+            InvoiceLineItem(
+                invoice = invoice,
+                description = "Mensalidade ${athlete.name} (valor fixado)",
+                amount = athlete.feeOverrideAmount!!,
+                type = LineItemType.MONTHLY_FEE,
+            ),
+        )
+        enrollments
+            .filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
+            .forEach { addFirstMonthFees(it, athlete, invoice, lineItems) }
+    }
+
+    private fun addMonthlyFee(
+        enrollment: Enrollment,
+        settings: AssociationSettings,
+        hasSibling: Boolean,
+        isCoachChild: Boolean,
+        activeCount: Int,
+        athlete: Athlete,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        val breakdown = feeCalculationService.computeFeeBreakdown(
+            enrollment = enrollment,
+            settings = settings,
+            hasSibling = hasSibling,
+            isCoachChild = isCoachChild,
+            activeEnrollmentCount = activeCount,
+        )
+
+        val fee = breakdown.totalMonthlyFee
+        if (fee > BigDecimal.ZERO) {
+            lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    enrollment = enrollment,
+                    description = "${enrollment.activity.sport} - ${enrollment.activity.level} (${athlete.name})",
+                    amount = fee,
+                    type = LineItemType.MONTHLY_FEE,
+                ),
+            )
+        }
+    }
+
+    private fun addFirstMonthFees(
+        enrollment: Enrollment,
+        athlete: Athlete,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        val priorItems = invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)
+        val activity = enrollment.activity
+
+        if (shouldChargeInsurance(activity, priorItems)) {
+            lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    enrollment = enrollment,
+                    description = "Seguro - ${activity.sport} (${athlete.name})",
+                    amount = activity.insuranceFee!!,
+                    type = LineItemType.INSURANCE,
+                ),
+            )
+        }
+
+        if (shouldChargeEnrollmentFee(activity, priorItems)) {
+            lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    enrollment = enrollment,
+                    description = "Taxa de inscrição - ${activity.sport} (${athlete.name})",
+                    amount = activity.annualEnrollmentFee!!,
+                    type = LineItemType.ENROLLMENT_FEE,
+                ),
+            )
+        }
+    }
+
+    private fun shouldChargeInsurance(
+        activity: pt.adcca.model.Activity,
+        priorItems: List<InvoiceLineItem>,
+    ): Boolean {
+        return activity.insuranceFee != null &&
+            activity.insuranceFee!! > BigDecimal.ZERO &&
+            priorItems.none { it.type == LineItemType.INSURANCE }
+    }
+
+    private fun shouldChargeEnrollmentFee(
+        activity: pt.adcca.model.Activity,
+        priorItems: List<InvoiceLineItem>,
+    ): Boolean {
+        return activity.annualEnrollmentFee != null &&
+            activity.annualEnrollmentFee!! > BigDecimal.ZERO &&
+            priorItems.none { it.type == LineItemType.ENROLLMENT_FEE }
+    }
+
+    private fun addEquipmentOrders(
+        parentId: UUID,
+        referenceMonth: String,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        equipmentOrderService.listByParentAndMonth(parentId, referenceMonth).forEach { order ->
+            lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    equipmentOrder = order,
+                    description = "Equipamento (${order.athlete.name})",
+                    amount = order.totalAmount,
+                    type = LineItemType.EQUIPMENT,
+                ),
+            )
+        }
+    }
+
+    private fun addFeriasDesportivasCharges(
+        parentId: UUID,
+        referenceMonth: String,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth).forEach { enrollment ->
+            lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    feriasDesportivasEnrollment = enrollment,
+                    description = "Férias Desportivas - ${enrollment.childName}",
+                    amount = enrollment.totalAmount,
+                    type = LineItemType.FERIAS_DESPORTIVAS,
+                ),
+            )
+        }
+    }
+
+    private fun addColoniaCharges(
+        parentId: UUID,
+        referenceMonth: String,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+    ) {
+        coloniaService.listEnrollmentsByParent(parentId)
+            .filter { it.billingMonth == referenceMonth }
+            .forEach { enrollment ->
+                lineItems.add(
+                    InvoiceLineItem(
+                        invoice = invoice,
+                        coloniaEnrollment = enrollment,
+                        description = "Colónia - ${enrollment.childName}",
+                        amount = enrollment.amount,
+                        type = LineItemType.COLONIA,
+                    ),
+                )
+            }
+    }
+}

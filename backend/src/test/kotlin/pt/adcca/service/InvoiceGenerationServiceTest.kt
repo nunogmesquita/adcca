@@ -1,0 +1,376 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.junit.jupiter.MockitoSettings
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.whenever
+import org.mockito.quality.Strictness
+import pt.adcca.controller.dto.FeeBreakdownResponse
+import pt.adcca.model.Activity
+import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.EquipmentOrder
+import pt.adcca.model.EquipmentOrderStatus
+import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasEnrollmentStatus
+import pt.adcca.model.Invoice
+import pt.adcca.model.LineItemType
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.InvoiceLineItemRepository
+import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ParentRepository
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
+
+@ExtendWith(MockitoExtension::class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class InvoiceGenerationServiceTest {
+
+    @InjectMocks
+    private lateinit var service: InvoiceGenerationService
+
+    @Mock
+    private lateinit var invoiceRepository: InvoiceRepository
+    @Mock
+    private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
+    @Mock
+    private lateinit var parentRepository: ParentRepository
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
+    @Mock
+    private lateinit var feeCalculationService: FeeCalculationService
+    @Mock
+    private lateinit var settingsService: SettingsService
+    @Mock
+    private lateinit var feeSuspensionService: FeeSuspensionService
+    @Mock
+    private lateinit var parentCreditService: ParentCreditService
+    @Mock
+    private lateinit var equipmentOrderService: EquipmentOrderService
+    @Mock
+    private lateinit var feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService
+    @Mock
+    private lateinit var coloniaService: ColoniaService
+
+    private fun createParent(): Parent {
+        val p = Parent(name = "Maria", email = "m@test.com", relation = ParentRelation.MAE)
+        p.id = UUID.randomUUID()
+        p.createdAt = Instant.now()
+        p.updatedAt = Instant.now()
+        return p
+    }
+
+    private fun createAthlete(parent: Parent, name: String = "Tomás"): Athlete {
+        val a = Athlete(name = name, birthDate = LocalDate.of(2015, 5, 10), gender = Gender.M,
+            isCaldinhasStudent = true, parent = parent)
+        a.id = UUID.randomUUID()
+        a.createdAt = Instant.now()
+        a.updatedAt = Instant.now()
+        return a
+    }
+
+    private fun createActivity(sport: String = "Futsal", price: BigDecimal = BigDecimal("30.00")): Activity {
+        val a = Activity(sport = sport, level = "PETIZES", season = "2026/2027", price = price, location = "Pavilhão")
+        a.id = UUID.randomUUID()
+        return a
+    }
+
+    private fun createEnrollment(athlete: Athlete, parent: Parent, activity: Activity): Enrollment {
+        val sub = EnrollmentSubmission(athlete = athlete, parent = parent, season = "2026/2027",
+            consentCancel = true, consentData = true)
+        sub.id = UUID.randomUUID()
+        sub.createdAt = Instant.now()
+        sub.updatedAt = Instant.now()
+        val e = Enrollment(submission = sub, athlete = athlete, activity = activity)
+        e.id = UUID.randomUUID()
+        e.createdAt = Instant.now()
+        e.updatedAt = Instant.now()
+        return e
+    }
+
+    private fun stubCommon(parent: Parent, athletes: List<Athlete>) {
+        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(null)
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(athletes)
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
+        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(emptyList())
+        whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, "2026-10"))
+            .thenReturn(emptyList())
+        whenever(coloniaService.listEnrollmentsByParent(parent.id!!)).thenReturn(emptyList())
+        whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+    }
+
+    @Test
+    fun `returns existing invoice if already generated`() {
+        val parent = createParent()
+        val existing = Invoice(parent = parent, referenceMonth = "2026-10",
+            grossAmount = BigDecimal("30.00"), netAmount = BigDecimal("30.00"))
+        existing.id = UUID.randomUUID()
+        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(existing)
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertEquals(existing.id, result?.id)
+    }
+
+    @Test
+    fun `returns null when parent is suspended`() {
+        val parent = createParent()
+        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(null)
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(true)
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `returns null when no charges exist`() {
+        val parent = createParent()
+        stubCommon(parent, emptyList())
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `generates invoice with monthly fee line item`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("30.00").compareTo(result!!.grossAmount))
+        val monthlyItems = result.lineItems.filter { it.type == LineItemType.MONTHLY_FEE }
+        assertEquals(1, monthlyItems.size)
+        assertEquals("Futsal - PETIZES (Tomás)", monthlyItems[0].description)
+    }
+
+    @Test
+    fun `adds insurance and enrollment fee on first month only`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        activity.insuranceFee = BigDecimal("15.00")
+        activity.annualEnrollmentFee = BigDecimal("10.00")
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        // 30 + 15 + 10 = 55
+        assertEquals(0, BigDecimal("55.00").compareTo(result!!.grossAmount))
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `skips insurance if already charged in prior invoice`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        activity.insuranceFee = BigDecimal("15.00")
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+
+        // Simulate prior insurance charge
+        val priorItem = pt.adcca.model.InvoiceLineItem(
+            invoice = Invoice(parent = parent, referenceMonth = "2026-09",
+                grossAmount = BigDecimal.ZERO, netAmount = BigDecimal.ZERO),
+            enrollment = enrollment, description = "Seguro", amount = BigDecimal("15.00"),
+            type = LineItemType.INSURANCE,
+        )
+        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(listOf(priorItem))
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertEquals(0, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
+    }
+
+    @Test
+    fun `skips suspended athlete`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(true)
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `skips suspended enrollment`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(true)
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `applies credit and reduces net amount`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+        // Override credit to return 10
+        whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal("10.00"))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("30.00").compareTo(result!!.grossAmount))
+        assertEquals(0, BigDecimal("10.00").compareTo(result.creditApplied))
+        assertEquals(0, BigDecimal("20.00").compareTo(result.netAmount))
+    }
+
+    @Test
+    fun `includes equipment order in invoice`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
+
+        val order = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("45.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.PENDING,
+        )
+        order.id = UUID.randomUUID()
+        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(listOf(order))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("45.00").compareTo(result!!.grossAmount))
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.EQUIPMENT })
+    }
+
+    @Test
+    fun `includes ferias desportivas in invoice`() {
+        val parent = createParent()
+
+        stubCommon(parent, emptyList())
+
+        val fdEdition = pt.adcca.model.FeriasDesportivasEdition(
+            name = "Test", type = pt.adcca.model.FeriasDesportivasType.JULY,
+            startDate = LocalDate.of(2026, 7, 1), endDate = LocalDate.of(2026, 7, 15),
+            season = "2025/2026",
+        )
+        fdEdition.id = UUID.randomUUID()
+        val fdEnrollment = FeriasDesportivasEnrollment(
+            edition = fdEdition, parent = parent, childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10), isAdccaAthlete = true,
+            selectedTiers = emptyList(), totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-10", status = FeriasDesportivasEnrollmentStatus.PENDING,
+        )
+        fdEnrollment.id = UUID.randomUUID()
+        whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, "2026-10"))
+            .thenReturn(listOf(fdEnrollment))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("75.00").compareTo(result!!.grossAmount))
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.FERIAS_DESPORTIVAS })
+    }
+
+    @Test
+    fun `uses athlete fee override as single line item`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        athlete.feeOverrideAmount = BigDecimal("20.00")
+        val activity = createActivity()
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        val feeItems = result!!.lineItems.filter { it.type == LineItemType.MONTHLY_FEE }
+        assertEquals(1, feeItems.size)
+        assertEquals(0, BigDecimal("20.00").compareTo(feeItems[0].amount))
+        assertEquals("Mensalidade Tomás (valor fixado)", feeItems[0].description)
+    }
+}
