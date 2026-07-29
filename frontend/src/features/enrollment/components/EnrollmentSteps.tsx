@@ -132,7 +132,7 @@ export function EnrollmentSteps({
 	onStepBack,
 	onStepNext,
 	submissionResult,
-}: Props) {
+}: Readonly<Props>) {
 	return (
 		<>
 			<StepIndicator current={step} maxStepIdx={maxStepIdx} onStepClick={onStepClick} />

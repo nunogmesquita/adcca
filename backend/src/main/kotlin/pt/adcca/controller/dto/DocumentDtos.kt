@@ -31,7 +31,7 @@ data class RequestUploadUrlRequest(
 
     @field:NotNull(message = "Tamanho do ficheiro é obrigatório")
     @field:Positive(message = "Tamanho do ficheiro deve ser positivo")
-    val fileSize: Long,
+    var fileSize: Long,
 )
 
 data class UploadUrlResponse(

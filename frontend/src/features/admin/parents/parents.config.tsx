@@ -3,7 +3,7 @@ import { fetchParents } from "@/api/parents";
 import { RELATIONS } from "@/data/constants";
 import type { AdminListConfig } from "../shared/useAdminList";
 
-type SortField =
+export type ParentSortField =
 	| "name"
 	| "email"
 	| "phone"
@@ -11,11 +11,10 @@ type SortField =
 	| "athleteCount"
 	| "athleteNames"
 	| "totalMonthlyFee";
-export type ParentSortField = SortField;
 
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
-export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, SortField>["columns"] = [
+export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["columns"] = [
 	{ key: "name", label: "Nome", toggleable: false },
 	{ key: "email", label: "Email" },
 	{ key: "phone", label: "Contacto" },
@@ -25,7 +24,7 @@ export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, SortField>["column
 	{ key: "totalMonthlyFee", label: "Mensalidade" },
 ];
 
-export const parentsConfig: AdminListConfig<ParentListItem, SortField> = {
+export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 	fetchFn: fetchParents,
 	columns: PARENTS_COLUMNS,
 	defaultSortField: "name",
@@ -63,7 +62,7 @@ export const parentsConfig: AdminListConfig<ParentListItem, SortField> = {
 	}),
 };
 
-export function renderParentCell(row: ParentListItem, key: SortField) {
+export function renderParentCell(row: ParentListItem, key: ParentSortField) {
 	switch (key) {
 		case "name":
 			return <span className="font-medium text-gray-800">{row.name}</span>;

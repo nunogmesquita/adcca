@@ -4,14 +4,14 @@ Folha de análise ao vivo para jogos de futsal, otimizada para tablet/iPad.
 
 ## Estrutura do Projeto
 
-| Ficheiro | Descrição |
-|----------|-----------|
-| `Code.gs` | Setup, config, menu, getSquad |
-| `Events.gs` | Tipos de evento (Simples/Avançado), gravação, undo |
-| `History.gs` | Gera folha de resumo por jogo |
-| `Season.gs` | Época (overview de jogos) + stats cumulativas do Plantel |
-| `WebApp.html` | Interface mobile/tablet (ecrã inteiro) |
-| `appsscript.json` | Manifesto do projeto |
+| Ficheiro          | Descrição                                                |
+|-------------------|----------------------------------------------------------|
+| `Code.gs`         | Setup, config, menu, getSquad                            |
+| `Events.gs`       | Tipos de evento (Simples/Avançado), gravação, undo       |
+| `History.gs`      | Gera folha de resumo por jogo                            |
+| `Season.gs`       | Época (overview de jogos) + stats cumulativas do Plantel |
+| `WebApp.html`     | Interface mobile/tablet (ecrã inteiro)                   |
+| `appsscript.json` | Manifesto do projeto                                     |
 
 ## Setup
 
@@ -38,19 +38,19 @@ clasp open
 
 ## Configuração (separador Config)
 
-| Campo | Descrição |
-|-------|-----------|
-| Data | Data do jogo (dd/mm/aaaa) |
-| Competição | Nome da competição |
-| Tipo de Jogo | Oficial / Não-oficial |
-| Série | Número da série (1, 2, 3...) |
-| Jornada | Número da jornada |
-| Casa / Fora | Local do jogo |
-| Nossa Equipa | Nome da equipa |
-| Adversário | Nome do adversário |
-| Duração de cada Parte | 20 / 25 / 30 minutos |
-| Modo de Análise | Simples / Avançado |
-| Registo por Jogador | Sim / Não |
+| Campo                 | Descrição                    |
+|-----------------------|------------------------------|
+| Data                  | Data do jogo (dd/mm/aaaa)    |
+| Competição            | Nome da competição           |
+| Tipo de Jogo          | Oficial / Não-oficial        |
+| Série                 | Número da série (1, 2, 3...) |
+| Jornada               | Número da jornada            |
+| Casa / Fora           | Local do jogo                |
+| Nossa Equipa          | Nome da equipa               |
+| Adversário            | Nome do adversário           |
+| Duração de cada Parte | 20 / 25 / 30 minutos         |
+| Modo de Análise       | Simples / Avançado           |
+| Registo por Jogador   | Sim / Não                    |
 
 ## Modos de Análise
 
@@ -112,16 +112,16 @@ Criada automaticamente no primeiro jogo guardado. Contém:
 
 O separador Plantel inclui colunas que se atualizam automaticamente:
 
-| Coluna | Descrição |
-|--------|-----------|
-| Número | Número do jogador |
-| Nome | Nome do jogador |
-| Posição | GR / Fixo / Ala / Universal / Pivot |
-| Jogos | Nº de jogos em que participou |
-| Minutos | Total de minutos jogados |
-| Golos | Total de golos marcados |
-| Amarelos | Total de cartões amarelos |
-| Vermelhos | Total de cartões vermelhos |
+| Coluna    | Descrição                           |
+|-----------|-------------------------------------|
+| Número    | Número do jogador                   |
+| Nome      | Nome do jogador                     |
+| Posição   | GR / Fixo / Ala / Universal / Pivot |
+| Jogos     | Nº de jogos em que participou       |
+| Minutos   | Total de minutos jogados            |
+| Golos     | Total de golos marcados             |
+| Amarelos  | Total de cartões amarelos           |
+| Vermelhos | Total de cartões vermelhos          |
 
 ## Folha de Resumo (Histórico por Jogo)
 

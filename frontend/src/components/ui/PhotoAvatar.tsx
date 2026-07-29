@@ -12,7 +12,7 @@ import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog, DialogFooter } from "./Dialog";
 
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png"];
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png"]);
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 const sizeClasses = {
@@ -50,7 +50,7 @@ export function PhotoAvatar({
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	async function handleFile(file: File) {
-		if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+		if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
 			setError("Use JPG ou PNG");
 			return;
 		}

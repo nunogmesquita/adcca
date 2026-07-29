@@ -3,10 +3,9 @@ import { Badge } from "@/components/ui";
 import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
-type SortField = "name" | "birthDate" | "phone" | "email" | "specialities";
-export type CoachSortField = SortField;
+export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "specialities";
 
-export const COACHES_COLUMNS: AdminListConfig<Coach, SortField>["columns"] = [
+export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] = [
 	{ key: "name", label: "Nome", toggleable: false },
 	{ key: "specialities", label: "Modalidades" },
 	{ key: "birthDate", label: "Nascimento" },
@@ -14,7 +13,7 @@ export const COACHES_COLUMNS: AdminListConfig<Coach, SortField>["columns"] = [
 	{ key: "email", label: "Email" },
 ];
 
-export const coachesConfig: AdminListConfig<Coach, SortField> = {
+export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	fetchFn: async () => {
 		const { fetchCoaches } = await import("@/api/coaches");
 		return fetchCoaches();
@@ -64,7 +63,7 @@ export const coachesConfig: AdminListConfig<Coach, SortField> = {
 	}),
 };
 
-export function renderCoachCell(c: Coach, field: SortField) {
+export function renderCoachCell(c: Coach, field: CoachSortField) {
 	switch (field) {
 		case "name":
 			return <span className="font-medium text-gray-800">{c.name}</span>;
