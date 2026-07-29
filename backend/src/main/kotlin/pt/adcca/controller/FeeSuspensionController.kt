@@ -1,0 +1,110 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.CreateFeeSuspensionRequest
+import pt.adcca.controller.dto.EndFeeSuspensionRequest
+import pt.adcca.controller.dto.FeeSuspensionResponse
+import pt.adcca.error.BadRequestException
+import pt.adcca.model.FeeSuspension
+import pt.adcca.service.FeeSuspensionService
+import java.time.LocalDate
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1/admin/suspensions")
+class FeeSuspensionController(
+    private val feeSuspensionService: FeeSuspensionService,
+) {
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createSuspension(@Valid @RequestBody request: CreateFeeSuspensionRequest): FeeSuspensionResponse {
+        val suspension = when {
+            request.parentId != null -> feeSuspensionService.createForParent(
+                parentId = UUID.fromString(request.parentId),
+                startDate = request.startDate,
+                endDate = request.endDate,
+                reason = request.reason,
+            )
+            request.athleteId != null -> feeSuspensionService.createForAthlete(
+                athleteId = UUID.fromString(request.athleteId),
+                startDate = request.startDate,
+                endDate = request.endDate,
+                reason = request.reason,
+            )
+            request.enrollmentId != null -> feeSuspensionService.createForEnrollment(
+                enrollmentId = UUID.fromString(request.enrollmentId),
+                startDate = request.startDate,
+                endDate = request.endDate,
+                reason = request.reason,
+            )
+            else -> throw BadRequestException(
+                "Deve especificar parentId, athleteId ou enrollmentId",
+            )
+        }
+        return suspension.toResponse()
+    }
+
+    @GetMapping
+    fun listSuspensions(
+        @RequestParam(required = false) parentId: UUID?,
+        @RequestParam(required = false) athleteId: UUID?,
+        @RequestParam(required = false) enrollmentId: UUID?,
+    ): List<FeeSuspensionResponse> {
+        val suspensions = when {
+            parentId != null -> feeSuspensionService.listByParent(parentId)
+            athleteId != null -> feeSuspensionService.listByAthlete(athleteId)
+            enrollmentId != null -> feeSuspensionService.listByEnrollment(enrollmentId)
+            else -> throw BadRequestException(
+                "Deve especificar parentId, athleteId ou enrollmentId",
+            )
+        }
+        return suspensions.map { it.toResponse() }
+    }
+
+    @PutMapping("/{id}/end")
+    fun endSuspension(
+        @PathVariable id: UUID,
+        @RequestBody(required = false) request: EndFeeSuspensionRequest?,
+    ): FeeSuspensionResponse {
+        val endDate = request?.endDate ?: LocalDate.now()
+        feeSuspensionService.endSuspension(id, endDate)
+        // Re-fetch to return updated state
+        val updated = feeSuspensionService.findById(id)
+        return updated.toResponse()
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteSuspension(@PathVariable id: UUID) {
+        feeSuspensionService.deleteSuspension(id)
+    }
+}
+
+private fun FeeSuspension.toResponse(): FeeSuspensionResponse {
+    return FeeSuspensionResponse(
+        id = id.toString(),
+        parentId = parent?.id?.toString(),
+        parentName = parent?.name,
+        athleteId = athlete?.id?.toString(),
+        athleteName = athlete?.name,
+        enrollmentId = enrollment?.id?.toString(),
+        enrollmentLabel = enrollment?.let { "${it.activity.sport} - ${it.activity.level}" },
+        startDate = startDate.toString(),
+        endDate = endDate?.toString(),
+        reason = reason,
+        isActive = isActiveOn(LocalDate.now()),
+        createdAt = createdAt?.toString(),
+    )
+}
