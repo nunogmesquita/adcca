@@ -1,0 +1,84 @@
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
+// --- Types ---
+
+export interface PriceTier {
+	id: string;
+	label: string;
+	priceAthlete: number;
+	priceNonAthlete: number;
+	unit: string;
+}
+
+export interface FeriasDesportivasEdition {
+	id: string;
+	name: string;
+	type: string;
+	startDate: string;
+	endDate: string;
+	season: string;
+	observations: string | null;
+	maxCapacity: number | null;
+	isOpen: boolean;
+	enrollmentCount: number;
+	tiers: PriceTier[];
+	createdAt: string | null;
+}
+
+export interface TierSelection {
+	tierId: string;
+	quantity: number;
+}
+
+export interface CreateFeriasDesportivasEnrollmentRequest {
+	editionId: string;
+	parentId: string;
+	athleteId?: string;
+	childName: string;
+	childBirthDate: string;
+	isAdccaAthlete: boolean;
+	selectedTiers: TierSelection[];
+	observations?: string;
+}
+
+export interface FeriasDesportivasEnrollmentResponse {
+	id: string;
+	editionId: string;
+	editionName: string;
+	parentId: string;
+	athleteId: string | null;
+	childName: string;
+	childBirthDate: string;
+	isAdccaAthlete: boolean;
+	selectedTiers: { tierId: string; label: string; quantity: number; unitPrice: number }[];
+	totalAmount: number;
+	billingMonth: string;
+	status: string;
+	observations: string | null;
+	createdAt: string | null;
+}
+
+// --- API functions ---
+
+export async function fetchOpenFeriasDesportivasEditions(): Promise<FeriasDesportivasEdition[]> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/editions`);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch editions: ${response.status}`);
+	}
+	return response.json();
+}
+
+export async function submitFeriasDesportivasEnrollment(
+	request: CreateFeriasDesportivasEnrollmentRequest,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao submeter inscrição: ${response.status}`);
+	}
+	return response.json();
+}

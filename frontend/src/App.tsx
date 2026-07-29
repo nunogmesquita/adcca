@@ -21,6 +21,7 @@ import { EnrollmentPage } from "./features/enrollment/EnrollmentPage";
 import { EnrollmentTypePage } from "./features/enrollment/EnrollmentTypePage";
 import { RenewalPage } from "./features/enrollment/RenewalPage";
 import { RenewalSearchPage } from "./features/enrollment/RenewalSearchPage";
+import { FeriasDesportivasEnrollmentPage } from "./features/ferias-desportivas/FeriasDesportivasEnrollmentPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -53,6 +54,7 @@ export function App() {
 				<Route path="inscricoes/novo" element={<EnrollmentPage />} />
 				<Route path="inscricoes/renovacao" element={<RenewalSearchPage />} />
 				<Route path="inscricoes/renovacao/:id" element={<RenewalPage />} />
+				<Route path="inscricoes/ferias-desportivas" element={<FeriasDesportivasEnrollmentPage />} />
 				<Route path="hoopi" element={<HoopiPage />} />
 				<Route path="prolongamento" element={<ExtensionPage />} />
 				<Route path="ferias-desportivas" element={<HolidaysPage />} />
