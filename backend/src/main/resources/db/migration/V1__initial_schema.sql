@@ -477,3 +477,11 @@ INSERT INTO equipment_items (id, name, category, sport, level, price, is_kit_ite
     ('10000000-0000-0000-0000-000000000012', 'Fato de treino completo', 'Extra', NULL, NULL, 45.00, FALSE, NULL, 12),
     ('10000000-0000-0000-0000-000000000013', 'Casaco', 'Extra', NULL, NULL, 35.00, FALSE, NULL, 13),
     ('10000000-0000-0000-0000-000000000014', 'Mochila ADCCA', 'Extra', NULL, NULL, 20.00, FALSE, NULL, 14);
+
+-- ShedLock (distributed scheduler lock)
+CREATE TABLE shedlock (
+    name VARCHAR(64) NOT NULL PRIMARY KEY,
+    lock_until TIMESTAMPTZ NOT NULL,
+    locked_at TIMESTAMPTZ NOT NULL,
+    locked_by VARCHAR(255) NOT NULL
+);
