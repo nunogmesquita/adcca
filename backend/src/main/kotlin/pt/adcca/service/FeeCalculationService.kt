@@ -33,20 +33,15 @@ class FeeCalculationService(
             .filter { it.status == EnrollmentStatus.ACTIVE }
 
         val settings = settingsService.getSettings()
-
-        val activeEnrollmentCount = enrollments.size
-        val hasSibling = enrollments.any { it.submission.hasSibling } ||
-            athlete.siblings.isNotEmpty() ||
-            athleteRepository.findByParentId(athlete.parent.id!!).size > 1
-        val isCoachChild = enrollments.any { it.submission.isCoachChild }
+        val context = resolveDiscountContext(athlete, enrollments)
 
         val enrollmentPayments = enrollments.map { enrollment ->
             val feeBreakdown = computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
-                hasSibling = hasSibling,
-                isCoachChild = isCoachChild,
-                activeEnrollmentCount = activeEnrollmentCount,
+                hasSibling = context.hasSibling,
+                isCoachChild = context.isCoachChild,
+                activeEnrollmentCount = context.activeEnrollmentCount,
             )
 
             EnrollmentPaymentResponse(
@@ -214,4 +209,26 @@ class FeeCalculationService(
         enrollmentRepository.save(enrollment)
         return enrollment.athlete.id!!
     }
+
+    /**
+     * Resolves discount eligibility context for an athlete's active enrollments.
+     */
+    fun resolveDiscountContext(
+        athlete: pt.adcca.model.Athlete,
+        enrollments: List<pt.adcca.model.Enrollment>,
+    ): DiscountContext {
+        return DiscountContext(
+            activeEnrollmentCount = enrollments.size,
+            hasSibling = enrollments.any { it.submission.hasSibling } ||
+                athlete.siblings.isNotEmpty() ||
+                athleteRepository.findByParentId(athlete.parent.id!!).size > 1,
+            isCoachChild = enrollments.any { it.submission.isCoachChild },
+        )
+    }
 }
+
+data class DiscountContext(
+    val activeEnrollmentCount: Int,
+    val hasSibling: Boolean,
+    val isCoachChild: Boolean,
+)

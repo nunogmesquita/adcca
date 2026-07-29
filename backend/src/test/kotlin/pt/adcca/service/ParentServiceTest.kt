@@ -204,6 +204,9 @@ class ParentServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(pt.adcca.model.AssociationSettings())
+        whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
+            DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
+        )
         whenever(feeCalculationService.computeFeeBreakdown(
             enrollment = any(),
             settings = any(),

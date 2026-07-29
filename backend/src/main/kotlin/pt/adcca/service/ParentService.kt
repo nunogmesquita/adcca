@@ -280,19 +280,15 @@ class ParentService(
 
         if (enrollments.isEmpty()) return java.math.BigDecimal.ZERO
 
-        val activeEnrollmentCount = enrollments.size
-        val hasSibling = enrollments.any { it.submission.hasSibling } ||
-            athlete.siblings.isNotEmpty() ||
-            athleteRepository.findByParentId(athlete.parent.id!!).size > 1
-        val isCoachChild = enrollments.any { it.submission.isCoachChild }
+        val context = feeCalculationService.resolveDiscountContext(athlete, enrollments)
 
         return enrollments.sumOf { enrollment ->
             feeCalculationService.computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
-                hasSibling = hasSibling,
-                isCoachChild = isCoachChild,
-                activeEnrollmentCount = activeEnrollmentCount,
+                hasSibling = context.hasSibling,
+                isCoachChild = context.isCoachChild,
+                activeEnrollmentCount = context.activeEnrollmentCount,
             ).totalMonthlyFee
         }
     }
