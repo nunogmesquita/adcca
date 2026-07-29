@@ -8,6 +8,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { CreateParentForm } from "./CreateParentForm";
+import { ParentInvoiceSection } from "./ParentInvoiceSection";
 
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
@@ -211,6 +212,11 @@ export function ParentDetailPage() {
 						))}
 					</div>
 				)}
+			</DetailSection>
+
+			{/* Invoicing */}
+			<DetailSection title="Faturação">
+				<ParentInvoiceSection parentId={id as string} />
 			</DetailSection>
 
 			{/* Documents */}
