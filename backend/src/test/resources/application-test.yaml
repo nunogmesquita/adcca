@@ -57,3 +57,6 @@ app:
     error-url: http://localhost/error
     cancel-url: http://localhost/cancel
     api-base-url: http://localhost:9999
+  email:
+    enabled: false
+    sender: test@adcca.pt

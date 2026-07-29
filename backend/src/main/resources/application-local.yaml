@@ -61,3 +61,6 @@ app:
     error-url: http://localhost:5173/pagamento/erro
     cancel-url: http://localhost:5173/pagamento/cancelado
     api-base-url: https://api.ifthenpay.com
+  email:
+    enabled: false
+    sender: noreply@adcca.pt
