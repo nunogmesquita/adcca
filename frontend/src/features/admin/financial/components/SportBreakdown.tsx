@@ -1,0 +1,40 @@
+import type { SportRevenue } from "@/api/dashboard";
+
+interface SportBreakdownProps {
+	data: SportRevenue[];
+}
+
+export function SportBreakdown({ data }: Readonly<SportBreakdownProps>) {
+	if (data.length === 0) {
+		return (
+			<div className="rounded-lg border border-border bg-white p-4">
+				<h3 className="text-sm font-semibold text-gray-700 mb-3">Receita por modalidade</h3>
+				<p className="text-sm text-text-light">Sem dados disponíveis</p>
+			</div>
+		);
+	}
+
+	const maxRevenue = Math.max(...data.map((d) => d.revenue), 1);
+
+	return (
+		<div className="rounded-lg border border-border bg-white p-4">
+			<h3 className="text-sm font-semibold text-gray-700 mb-3">Receita por modalidade</h3>
+			<div className="space-y-2">
+				{data.map((item) => {
+					const pct = Math.round((item.revenue / maxRevenue) * 100);
+					return (
+						<div key={item.sport} className="flex items-center gap-3">
+							<span className="w-24 text-xs text-gray-700 truncate">{item.sport}</span>
+							<div className="flex-1 h-4 rounded bg-bg-light overflow-hidden">
+								<div className="h-full rounded bg-secondary" style={{ width: `${pct}%` }} />
+							</div>
+							<span className="text-xs font-medium text-gray-800 w-16 text-right">
+								{item.revenue.toFixed(0)} €
+							</span>
+						</div>
+					);
+				})}
+			</div>
+		</div>
+	);
+}

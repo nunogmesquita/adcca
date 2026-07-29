@@ -9,6 +9,7 @@ import { BirthdaysPage as AdminBirthdaysPage } from "./features/admin/birthdays/
 import { CoachDetailPage } from "./features/admin/coaches/CoachDetailPage";
 import { CoachesPage } from "./features/admin/coaches/CoachesPage";
 import { EnrollmentsPage } from "./features/admin/enrollments/EnrollmentsPage";
+import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
 import { ParentDetailPage } from "./features/admin/parents/ParentDetailPage";
@@ -95,6 +96,7 @@ export function App() {
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
+				<Route path="financeiro" element={<FinancialDashboardPage />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
