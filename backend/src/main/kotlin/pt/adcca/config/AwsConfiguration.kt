@@ -77,10 +77,15 @@ class AwsConfiguration {
 
     @Bean
     @Profile("!prod")
-    fun localSesClient(): SesClient {
-        return SesClient.builder()
-            .region(Region.EU_WEST_1)
-            .credentialsProvider(localCredentials())
-            .build()
+    fun localSesClient(properties: StorageProperties): SesClient {
+        val builder = SesClient.builder()
+            .region(Region.of(properties.region))
+
+        properties.endpoint?.let { endpoint ->
+            builder.endpointOverride(URI.create(endpoint))
+            builder.credentialsProvider(localCredentials())
+        }
+
+        return builder.build()
     }
 }
