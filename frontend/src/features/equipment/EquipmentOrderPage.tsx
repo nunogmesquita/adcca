@@ -1,42 +1,51 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { AthleteSearchResult } from "@/api/client";
 import {
 	type EquipmentItem,
-	fetchEquipmentItems,
+	type EquipmentItemsBySportResponse,
+	fetchEquipmentItemsForAthlete,
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { AthleteSearchStep } from "@/components/form";
 import { equipmentTexts as t } from "./equipment.texts";
+import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
 
-type Step = "search" | "items" | "summary" | "success";
+type Step = "search" | "info" | "items" | "summary" | "success";
 
 export function EquipmentOrderPage() {
 	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("search");
 	const [athleteId, setAthleteId] = useState("");
 	const [athleteName, setAthleteName] = useState("");
-	const [items, setItems] = useState<EquipmentItem[]>([]);
+	const [itemsData, setItemsData] = useState<EquipmentItemsBySportResponse | null>(null);
 	const [selections, setSelections] = useState<OrderItemDto[]>([]);
+	const [loadError, setLoadError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
-
-	useEffect(() => {
-		fetchEquipmentItems()
-			.then((data) => {
-				setItems(data);
-				setSelections(data.map((i) => ({ itemId: i.id, quantity: 0 })));
-			})
-			.catch(() => setItems([]));
-	}, []);
 
 	function handleAthleteSelect(athlete: AthleteSearchResult) {
 		setAthleteId(athlete.id);
 		setAthleteName(athlete.name);
-		setStep("items");
+		setLoadError(null);
+		fetchEquipmentItemsForAthlete(athlete.id)
+			.then((data) => {
+				setItemsData(data);
+				const allItems = [...Object.values(data.kits).flat(), ...data.extras];
+				setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+				setStep("info");
+			})
+			.catch((err) => {
+				setLoadError(err instanceof Error ? err.message : "Erro ao carregar equipamentos");
+			});
+	}
+
+	function getAllItems(): EquipmentItem[] {
+		if (!itemsData) return [];
+		return [...Object.values(itemsData.kits).flat(), ...itemsData.extras];
 	}
 
 	async function handleSubmit() {
@@ -64,20 +73,28 @@ export function EquipmentOrderPage() {
 
 			<div className="container max-w-2xl py-10">
 				{step === "search" && (
-					<AthleteSearchStep
-						title={t.stepSearch.title}
-						subtitle={t.stepSearch.subtitle}
-						onSelect={handleAthleteSelect}
-						onBack={() => navigate("/inscricoes")}
-					/>
+					<>
+						<AthleteSearchStep
+							title={t.stepSearch.title}
+							subtitle={t.stepSearch.subtitle}
+							onSelect={handleAthleteSelect}
+							onBack={() => navigate("/inscricoes")}
+						/>
+						{loadError && <p className="mt-4 text-sm text-red-600">{loadError}</p>}
+					</>
 				)}
 
-				{step === "items" && (
+				{step === "info" && (
+					<StepInfo onBack={() => setStep("search")} onNext={() => setStep("items")} />
+				)}
+
+				{step === "items" && itemsData && (
 					<StepItemSelect
-						items={items}
+						kits={itemsData.kits}
+						extras={itemsData.extras}
 						selections={selections}
 						setSelections={setSelections}
-						onBack={() => setStep("search")}
+						onBack={() => setStep("info")}
 						onNext={() => setStep("summary")}
 					/>
 				)}
@@ -85,7 +102,7 @@ export function EquipmentOrderPage() {
 				{step === "summary" && (
 					<StepOrderSummary
 						athleteName={athleteName}
-						items={items}
+						items={getAllItems()}
 						selections={selections}
 						submitting={submitting}
 						submitError={submitError}

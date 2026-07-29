@@ -9,10 +9,23 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.EquipmentItem
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
 
@@ -25,18 +38,64 @@ class EquipmentServiceTest {
     @Mock
     private lateinit var equipmentItemRepository: EquipmentItemRepository
 
-    private fun createItem(name: String, price: BigDecimal): EquipmentItem {
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
+
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    private fun createItem(name: String, price: BigDecimal, sport: String? = "Futsal", isKit: Boolean = true): EquipmentItem {
         val item = EquipmentItem(
             name = name,
-            category = "Kit",
-            sport = "Futsal",
+            category = if (isKit) "Kit" else "Extra",
+            sport = sport,
             price = price,
-            isKitItem = true,
-            kitGroup = "Futsal",
+            isKitItem = isKit,
+            kitGroup = sport,
             sortOrder = 1,
         )
         item.id = UUID.randomUUID()
         return item
+    }
+
+    private fun createParent(): Parent {
+        val parent = Parent(name = "Maria", email = "maria@test.com", relation = ParentRelation.MAE)
+        parent.id = UUID.randomUUID()
+        parent.createdAt = Instant.now()
+        parent.updatedAt = Instant.now()
+        return parent
+    }
+
+    private fun createAthlete(parent: Parent): Athlete {
+        val athlete = Athlete(
+            name = "Tomás", birthDate = LocalDate.of(2015, 5, 10),
+            gender = Gender.M, isCaldinhasStudent = true, parent = parent,
+        )
+        athlete.id = UUID.randomUUID()
+        athlete.createdAt = Instant.now()
+        athlete.updatedAt = Instant.now()
+        return athlete
+    }
+
+    private fun createEnrollment(athlete: Athlete, parent: Parent, sport: String): Enrollment {
+        val submission = EnrollmentSubmission(
+            athlete = athlete, parent = parent, season = "2026/2027",
+            consentCancel = true, consentData = true,
+        )
+        submission.id = UUID.randomUUID()
+        submission.createdAt = Instant.now()
+        submission.updatedAt = Instant.now()
+
+        val activity = Activity(sport = sport, level = "PETIZES", season = "2026/2027",
+            price = BigDecimal("30.00"), location = "Pavilhão")
+        activity.id = UUID.randomUUID()
+
+        val enrollment = Enrollment(submission = submission, athlete = athlete, activity = activity,
+            status = EnrollmentStatus.ACTIVE)
+        enrollment.id = UUID.randomUUID()
+        enrollment.createdAt = Instant.now()
+        enrollment.updatedAt = Instant.now()
+        return enrollment
     }
 
     @Test
@@ -78,6 +137,44 @@ class EquipmentServiceTest {
 
         assertThrows(NotFoundException::class.java) {
             service.updatePrice(id, BigDecimal("10.00"))
+        }
+    }
+
+    @Test
+    fun `findItemsForAthlete returns kits grouped by sport plus extras`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val enrollment = createEnrollment(athlete, parent, "Futsal")
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+
+        val kitItem = createItem("Camisola Futsal", BigDecimal("25.00"), "Futsal", true)
+        val extraItem = createItem("Mochila", BigDecimal("18.00"), null, false)
+        whenever(equipmentItemRepository.findBySportInAndIsKitItemTrueOrderBySortOrderAsc(listOf("Futsal")))
+            .thenReturn(listOf(kitItem))
+        whenever(equipmentItemRepository.findByIsKitItemFalseOrderBySortOrderAsc())
+            .thenReturn(listOf(extraItem))
+
+        val result = service.findItemsForAthlete(athlete.id!!)
+
+        assertEquals(1, result.kits.size)
+        assertEquals(1, result.kits["Futsal"]?.size)
+        assertEquals("Camisola Futsal", result.kits["Futsal"]!![0].name)
+        assertEquals(1, result.extras.size)
+        assertEquals("Mochila", result.extras[0].name)
+    }
+
+    @Test
+    fun `findItemsForAthlete throws when no active enrollments`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
+
+        assertThrows(BadRequestException::class.java) {
+            service.findItemsForAthlete(athlete.id!!)
         }
     }
 }

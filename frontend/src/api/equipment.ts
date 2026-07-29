@@ -12,11 +12,14 @@ export interface EquipmentItem {
 	isKitItem: boolean;
 	kitGroup: string | null;
 	sortOrder: number;
+	imageUrl: string | null;
+	availableSizes: string[] | null;
 }
 
 export interface OrderItemDto {
 	itemId: string;
 	quantity: number;
+	size: string | null;
 }
 
 export interface CreateEquipmentOrderRequest {
@@ -29,15 +32,31 @@ export interface EquipmentOrderResponse {
 	athleteId: string;
 	athleteName: string;
 	parentId: string;
-	items: { itemId: string; name: string; quantity: number; price: number }[];
+	parentName: string;
+	items: OrderItemResponseDto[];
 	totalAmount: number;
 	billingMonth: string;
 	status: string;
+	paymentStatus: string | null;
 	createdAt: string | null;
+}
+
+export interface OrderItemResponseDto {
+	itemId: string;
+	name: string;
+	quantity: number;
+	price: number;
+	size: string | null;
+}
+
+export interface EquipmentItemsBySportResponse {
+	kits: Record<string, EquipmentItem[]>;
+	extras: EquipmentItem[];
 }
 
 // --- API functions ---
 
+/** Fetch all items (admin catalog) */
 export async function fetchEquipmentItems(): Promise<EquipmentItem[]> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/items`);
 	if (!response.ok) {
@@ -46,6 +65,19 @@ export async function fetchEquipmentItems(): Promise<EquipmentItem[]> {
 	return response.json();
 }
 
+/** Fetch items filtered by athlete's enrolled sports (public endpoint) */
+export async function fetchEquipmentItemsForAthlete(
+	athleteId: string,
+): Promise<EquipmentItemsBySportResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/equipment/items?athleteId=${athleteId}`);
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao carregar equipamentos: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Submit a new equipment order */
 export async function submitEquipmentOrder(
 	request: CreateEquipmentOrderRequest,
 ): Promise<EquipmentOrderResponse> {
@@ -57,6 +89,49 @@ export async function submitEquipmentOrder(
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
 		throw new Error(error?.detail || `Erro ao submeter encomenda: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Fetch all equipment orders (admin) */
+export async function fetchAllEquipmentOrders(params?: {
+	athleteId?: string;
+	parentId?: string;
+}): Promise<EquipmentOrderResponse[]> {
+	const searchParams = new URLSearchParams();
+	if (params?.athleteId) searchParams.set("athleteId", params.athleteId);
+	if (params?.parentId) searchParams.set("parentId", params.parentId);
+	const qs = searchParams.toString();
+	const url = `${API_BASE_URL}/api/v1/admin/equipment/orders${qs ? `?${qs}` : ""}`;
+	const response = await fetch(url);
+	if (!response.ok) {
+		throw new Error(`Erro ao carregar encomendas: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Fetch a single equipment order by ID (admin) */
+export async function fetchEquipmentOrderById(id: string): Promise<EquipmentOrderResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}`);
+	if (!response.ok) {
+		throw new Error(`Erro ao carregar encomenda: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Update equipment order fulfillment status (admin) */
+export async function updateEquipmentOrderStatus(
+	id: string,
+	status: string,
+): Promise<EquipmentOrderResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/status`, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ status }),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao atualizar estado: ${response.status}`);
 	}
 	return response.json();
 }

@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -36,6 +38,13 @@ class EquipmentItem(
 
     @Column(name = "sort_order", nullable = false)
     var sortOrder: Int = 0,
+
+    @Column(name = "image_url")
+    var imageUrl: String? = null,
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "available_sizes", columnDefinition = "varchar[]")
+    var availableSizes: List<String>? = null,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -17,6 +17,8 @@ data class EquipmentItemResponse(
     val isKitItem: Boolean,
     val kitGroup: String?,
     val sortOrder: Int,
+    val imageUrl: String?,
+    val availableSizes: List<String>?,
 )
 
 data class UpdateEquipmentPriceRequest(
@@ -39,6 +41,8 @@ data class OrderItemDto(
 
     @field:Min(value = 1, message = "Quantidade mínima é 1")
     val quantity: Int = 1,
+
+    val size: String? = null,
 )
 
 data class EquipmentOrderResponse(
@@ -46,10 +50,12 @@ data class EquipmentOrderResponse(
     val athleteId: String,
     val athleteName: String,
     val parentId: String,
+    val parentName: String,
     val items: List<OrderItemResponseDto>,
     val totalAmount: BigDecimal,
     val billingMonth: String,
     val status: String,
+    val paymentStatus: String?,
     val createdAt: String?,
 )
 
@@ -58,4 +64,15 @@ data class OrderItemResponseDto(
     val name: String,
     val quantity: Int,
     val price: BigDecimal,
+    val size: String?,
+)
+
+data class UpdateEquipmentOrderStatusRequest(
+    @field:NotBlank(message = "Estado é obrigatório")
+    val status: String,
+)
+
+data class EquipmentItemsBySportResponse(
+    val kits: Map<String, List<EquipmentItemResponse>>,
+    val extras: List<EquipmentItemResponse>,
 )

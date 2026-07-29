@@ -1,9 +1,11 @@
+import { useState } from "react";
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { NavButtons } from "@/components/form";
 import { equipmentTexts as t } from "../equipment.texts";
 
 interface StepItemSelectProps {
-	items: EquipmentItem[];
+	kits: Record<string, EquipmentItem[]>;
+	extras: EquipmentItem[];
 	selections: OrderItemDto[];
 	setSelections: (v: OrderItemDto[]) => void;
 	onBack: () => void;
@@ -11,18 +13,32 @@ interface StepItemSelectProps {
 }
 
 export function StepItemSelect({
-	items,
+	kits,
+	extras,
 	selections,
 	setSelections,
 	onBack,
 	onNext,
 }: Readonly<StepItemSelectProps>) {
-	const kitItems = items.filter((i) => i.isKitItem);
-	const extraItems = items.filter((i) => !i.isKitItem);
-	const canProceed = selections.some((s) => s.quantity > 0);
+	const sports = Object.keys(kits);
+	const [activeSport, setActiveSport] = useState<string | null>(sports[0] ?? null);
+
+	const allItems = [...Object.values(kits).flat(), ...extras];
+
+	// Check if user can proceed: at least 1 item selected, and all selected sized items have a size
+	const selectedItems = selections.filter((s) => s.quantity > 0);
+	const canProceed =
+		selectedItems.length > 0 &&
+		selectedItems.every((sel) => {
+			const item = allItems.find((i) => i.id === sel.itemId);
+			if (item?.availableSizes && item.availableSizes.length > 0) {
+				return sel.size !== null && sel.size !== "";
+			}
+			return true;
+		});
 
 	const totalPrice = selections.reduce((sum, sel) => {
-		const item = items.find((i) => i.id === sel.itemId);
+		const item = allItems.find((i) => i.id === sel.itemId);
 		return sum + (item?.price ?? 0) * sel.quantity;
 	}, 0);
 
@@ -30,27 +46,58 @@ export function StepItemSelect({
 		setSelections(selections.map((s) => (s.itemId === itemId ? { ...s, quantity } : s)));
 	}
 
+	function handleSizeChange(itemId: string, size: string) {
+		setSelections(selections.map((s) => (s.itemId === itemId ? { ...s, size: size || null } : s)));
+	}
+
 	return (
-		<div className="space-y-5">
+		<div className="space-y-6">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepItems.title}</h2>
 			<p className="text-sm text-text-light">{t.stepItems.subtitle}</p>
 
-			{kitItems.length > 0 && (
-				<ItemSection
-					title={t.stepItems.kitsTitle}
-					items={kitItems}
-					selections={selections}
-					onChange={handleQuantityChange}
-				/>
+			{/* Sport kit tabs */}
+			{sports.length > 0 && (
+				<div className="space-y-4">
+					<h3 className="text-sm font-semibold text-gray-700">{t.stepItems.kitsTitle}</h3>
+					<div className="flex flex-wrap gap-2">
+						{sports.map((sport) => (
+							<button
+								key={sport}
+								type="button"
+								onClick={() => setActiveSport(activeSport === sport ? null : sport)}
+								className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+									activeSport === sport
+										? "border-primary bg-primary text-white"
+										: "border-border bg-white text-gray-700 hover:border-primary hover:text-primary"
+								}`}
+							>
+								Kit {sport}
+							</button>
+						))}
+					</div>
+
+					{activeSport && kits[activeSport] && (
+						<ItemGrid
+							items={kits[activeSport]}
+							selections={selections}
+							onQuantityChange={handleQuantityChange}
+							onSizeChange={handleSizeChange}
+						/>
+					)}
+				</div>
 			)}
 
-			{extraItems.length > 0 && (
-				<ItemSection
-					title={t.stepItems.extrasTitle}
-					items={extraItems}
-					selections={selections}
-					onChange={handleQuantityChange}
-				/>
+			{/* Extras */}
+			{extras.length > 0 && (
+				<div className="space-y-3">
+					<h3 className="text-sm font-semibold text-gray-700">{t.stepItems.extrasTitle}</h3>
+					<ItemGrid
+						items={extras}
+						selections={selections}
+						onQuantityChange={handleQuantityChange}
+						onSizeChange={handleSizeChange}
+					/>
+				</div>
 			)}
 
 			{totalPrice > 0 && (
@@ -64,42 +111,77 @@ export function StepItemSelect({
 	);
 }
 
-function ItemSection({
-	title,
+function ItemGrid({
 	items,
 	selections,
-	onChange,
+	onQuantityChange,
+	onSizeChange,
 }: Readonly<{
-	title: string;
 	items: EquipmentItem[];
 	selections: OrderItemDto[];
-	onChange: (itemId: string, qty: number) => void;
+	onQuantityChange: (itemId: string, qty: number) => void;
+	onSizeChange: (itemId: string, size: string) => void;
 }>) {
+	const sizePlaceholder = "Tamanho";
 	return (
-		<div className="space-y-2">
-			<h3 className="text-sm font-semibold text-gray-700">{title}</h3>
+		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			{items.map((item) => {
 				const sel = selections.find((s) => s.itemId === item.id);
+				const qty = sel?.quantity ?? 0;
+				const size = sel?.size ?? "";
+				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
+				const needsSize = hasSizes && qty > 0 && !size;
+
 				return (
 					<div
 						key={item.id}
-						className="flex items-center justify-between rounded border border-border p-3"
+						className={`flex gap-3 rounded-lg border p-3 ${
+							needsSize ? "border-amber-300" : "border-border"
+						}`}
 					>
-						<div>
-							<span className="text-sm text-gray-800">{item.name}</span>
-							{item.sport && <span className="ml-2 text-xs text-text-light">({item.sport})</span>}
-							<span className="ml-2 text-xs font-medium text-secondary">
-								{item.price.toFixed(2)} EUR
-							</span>
+						{item.imageUrl && (
+							<img
+								src={item.imageUrl}
+								alt={item.name}
+								className="h-20 w-20 flex-shrink-0 rounded-md object-cover"
+							/>
+						)}
+						<div className="flex flex-1 flex-col justify-between">
+							<div>
+								<span className="text-sm font-medium text-gray-800">{item.name}</span>
+								<div className="text-xs font-medium text-secondary">
+									{item.price.toFixed(2)} EUR
+								</div>
+							</div>
+							<div className="mt-1 flex items-center gap-2">
+								{hasSizes && (
+									<select
+										value={size}
+										onChange={(e) => onSizeChange(item.id, e.target.value)}
+										className={`rounded border px-2 py-1 text-xs ${
+											needsSize ? "border-amber-400 bg-amber-50" : "border-border"
+										}`}
+										aria-label={`Tamanho para ${item.name}`}
+									>
+										<option value="">{sizePlaceholder}</option>
+										{item.availableSizes?.map((s) => (
+											<option key={s} value={s}>
+												{s}
+											</option>
+										))}
+									</select>
+								)}
+								<input
+									type="number"
+									min={0}
+									max={10}
+									value={qty}
+									onChange={(e) => onQuantityChange(item.id, Math.max(0, Number(e.target.value)))}
+									className="w-14 rounded border border-border px-2 py-1 text-center text-sm"
+									aria-label={`Quantidade para ${item.name}`}
+								/>
+							</div>
 						</div>
-						<input
-							type="number"
-							min={0}
-							max={10}
-							value={sel?.quantity ?? 0}
-							onChange={(e) => onChange(item.id, Math.max(0, Number(e.target.value)))}
-							className="w-16 rounded border border-border px-2 py-1 text-center text-sm"
-						/>
 					</div>
 				);
 			})}

@@ -2,8 +2,12 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EquipmentItem
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
 import java.math.BigDecimal
 import java.util.UUID
@@ -11,6 +15,8 @@ import java.util.UUID
 @Service
 class EquipmentService(
     private val equipmentItemRepository: EquipmentItemRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+    private val athleteRepository: AthleteRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -24,6 +30,31 @@ class EquipmentService(
     fun findByKitGroup(kitGroup: String): List<EquipmentItem> =
         equipmentItemRepository.findByKitGroup(kitGroup)
 
+    /**
+     * Returns kit items grouped by sport (only sports the athlete is enrolled in)
+     * plus all extra (non-kit) items.
+     */
+    @Transactional(readOnly = true)
+    fun findItemsForAthlete(athleteId: UUID): ItemsForAthlete {
+        athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+
+        val activeEnrollments = enrollmentRepository.findByAthleteId(athleteId)
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+        if (activeEnrollments.isEmpty()) {
+            throw BadRequestException("Atleta não tem inscrições ativas na ADCCA")
+        }
+
+        val sports = activeEnrollments.map { it.activity.sport }.distinct()
+        val kitItems = equipmentItemRepository.findBySportInAndIsKitItemTrueOrderBySortOrderAsc(sports)
+        val extras = equipmentItemRepository.findByIsKitItemFalseOrderBySortOrderAsc()
+
+        return ItemsForAthlete(
+            kits = kitItems.groupBy { it.sport ?: "Outro" },
+            extras = extras,
+        )
+    }
+
     @Transactional
     fun updatePrice(itemId: UUID, price: BigDecimal): EquipmentItem {
         val item = equipmentItemRepository.findById(itemId)
@@ -32,3 +63,8 @@ class EquipmentService(
         return equipmentItemRepository.save(item)
     }
 }
+
+data class ItemsForAthlete(
+    val kits: Map<String, List<EquipmentItem>>,
+    val extras: List<EquipmentItem>,
+)

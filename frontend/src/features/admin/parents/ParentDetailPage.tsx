@@ -4,6 +4,7 @@ import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { RELATIONS } from "@/data/constants.ts";
+import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -219,6 +220,11 @@ export function ParentDetailPage() {
 			{/* Invoicing */}
 			<DetailSection title="Faturação">
 				<ParentInvoiceSection parentId={id as string} />
+			</DetailSection>
+
+			{/* Equipment */}
+			<DetailSection title="Equipamentos">
+				<EquipmentOrdersSection parentId={id as string} />
 			</DetailSection>
 
 			{/* Credits */}

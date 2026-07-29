@@ -261,7 +261,9 @@ CREATE TABLE equipment_items (
     price DECIMAL(10,2) NOT NULL,
     is_kit_item BOOLEAN NOT NULL DEFAULT FALSE,
     kit_group VARCHAR(100),
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    image_url VARCHAR(255),
+    available_sizes VARCHAR[] DEFAULT NULL
 );
 
 -- Equipment Orders
@@ -463,20 +465,32 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
      NOW());
 
 -- Seed equipment items (fixed catalog)
-INSERT INTO equipment_items (id, name, category, sport, level, price, is_kit_item, kit_group, sort_order) VALUES
+INSERT INTO equipment_items (id, name, category, sport, level, price, is_kit_item, kit_group, sort_order, image_url, available_sizes) VALUES
     -- Futsal kits
-    ('10000000-0000-0000-0000-000000000001', 'Camisola de jogo', 'Kit', 'Futsal', NULL, 25.00, TRUE, 'Futsal', 1),
-    ('10000000-0000-0000-0000-000000000002', 'Calções de jogo', 'Kit', 'Futsal', NULL, 15.00, TRUE, 'Futsal', 2),
-    ('10000000-0000-0000-0000-000000000003', 'Meias', 'Kit', 'Futsal', NULL, 8.00, TRUE, 'Futsal', 3),
+    ('10000000-0000-0000-0000-000000000001', 'T-shirt de jogo (azul)', 'Kit', 'Futsal', NULL, 25.00, TRUE, 'Futsal', 1, '/images/equipments/t-shirt_azul_futsal.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000002', 'T-shirt de jogo (bordeaux)', 'Kit', 'Futsal', NULL, 25.00, TRUE, 'Futsal', 2, '/images/equipments/t-shirt_bordeaux_futsal.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000003', 'Calções de jogo', 'Kit', 'Futsal', NULL, 15.00, TRUE, 'Futsal', 3, '/images/equipments/calcoes_jogo.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000004', 'Meias azuis', 'Kit', 'Futsal', NULL, 8.00, TRUE, 'Futsal', 4, '/images/equipments/meias_azuis.jpg', '{"4-6 (23-26)","8-10 (27-30)","10-12 (31-34)","12-14 (35-38)","14-S (39-42)","Adulto (43-46)"}'),
+    ('10000000-0000-0000-0000-000000000005', 'Meias brancas', 'Kit', 'Futsal', NULL, 8.00, TRUE, 'Futsal', 5, '/images/equipments/meias_brancas.jpg', '{"4-6 (23-26)","8-10 (27-30)","10-12 (31-34)","12-14 (35-38)","14-S (39-42)","Adulto (43-46)"}'),
     -- Voleibol kits
-    ('10000000-0000-0000-0000-000000000004', 'Camisola de jogo', 'Kit', 'Voleibol', NULL, 25.00, TRUE, 'Voleibol', 4),
-    ('10000000-0000-0000-0000-000000000005', 'Calções de jogo', 'Kit', 'Voleibol', NULL, 15.00, TRUE, 'Voleibol', 5),
+    ('10000000-0000-0000-0000-000000000006', 'T-shirt de jogo (azul)', 'Kit', 'Voleibol', NULL, 25.00, TRUE, 'Voleibol', 6, '/images/equipments/t-shirt_azul_voleibol.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000007', 'T-shirt de jogo (bordeaux)', 'Kit', 'Voleibol', NULL, 25.00, TRUE, 'Voleibol', 7, '/images/equipments/t-shirt_jogo_voleibola.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000008', 'Calções de voleibol', 'Kit', 'Voleibol', NULL, 15.00, TRUE, 'Voleibol', 8, '/images/equipments/calcoes_voleibol.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
     -- General extras
-    ('10000000-0000-0000-0000-000000000010', 'T-shirt treino', 'Extra', NULL, NULL, 15.00, FALSE, NULL, 10),
-    ('10000000-0000-0000-0000-000000000011', 'Calções treino', 'Extra', NULL, NULL, 12.00, FALSE, NULL, 11),
-    ('10000000-0000-0000-0000-000000000012', 'Fato de treino completo', 'Extra', NULL, NULL, 45.00, FALSE, NULL, 12),
-    ('10000000-0000-0000-0000-000000000013', 'Casaco', 'Extra', NULL, NULL, 35.00, FALSE, NULL, 13),
-    ('10000000-0000-0000-0000-000000000014', 'Mochila ADCCA', 'Extra', NULL, NULL, 20.00, FALSE, NULL, 14);
+    ('10000000-0000-0000-0000-000000000010', 'T-shirt treino', 'Extra', NULL, NULL, 15.00, FALSE, NULL, 10, '/images/equipments/t-shirt_treino.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000011', 'T-shirt treino voleibol', 'Extra', NULL, NULL, 15.00, FALSE, NULL, 11, '/images/equipments/t-shirt_treino_voleibol.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000012', 'T-shirt saída', 'Extra', NULL, NULL, 15.00, FALSE, NULL, 12, '/images/equipments/t-shirt_saida.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000013', '2ª T-shirt de jogo', 'Extra', NULL, NULL, 25.00, FALSE, NULL, 13, '/images/equipments/2_t-shirt_jogo.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000014', '2º Calções de jogo', 'Extra', NULL, NULL, 15.00, FALSE, NULL, 14, '/images/equipments/2_calcoes_jogo.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000015', 'Calções saída', 'Extra', NULL, NULL, 12.00, FALSE, NULL, 15, '/images/equipments/calcoes_saida.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000016', 'Calças fato de treino', 'Extra', NULL, NULL, 25.00, FALSE, NULL, 16, '/images/equipments/calcas_fato_treino.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000017', 'Sweat com capuz', 'Extra', NULL, NULL, 30.00, FALSE, NULL, 17, '/images/equipments/sweat_capuz.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000018', 'Blusão', 'Extra', NULL, NULL, 35.00, FALSE, NULL, 18, '/images/equipments/blusao.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000019', 'Camisola térmica azul', 'Extra', NULL, NULL, 20.00, FALSE, NULL, 19, '/images/equipments/camisola_termica_azul.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000020', 'Camisola térmica bordeaux', 'Extra', NULL, NULL, 20.00, FALSE, NULL, 20, '/images/equipments/camisola_termica_bordeaux.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000021', 'Camisola térmica branca', 'Extra', NULL, NULL, 20.00, FALSE, NULL, 21, '/images/equipments/camisola_termica_branca.jpg', '{4,6,8,10,12,14,S,M,L,XL}'),
+    ('10000000-0000-0000-0000-000000000022', 'Mochila grande', 'Extra', NULL, NULL, 25.00, FALSE, NULL, 22, '/images/equipments/mochila_grande.png', NULL),
+    ('10000000-0000-0000-0000-000000000023', 'Mochila pequena', 'Extra', NULL, NULL, 18.00, FALSE, NULL, 23, '/images/equipments/mochila_pequena.jpg', NULL);
 
 -- ShedLock (distributed scheduler lock)
 CREATE TABLE shedlock (

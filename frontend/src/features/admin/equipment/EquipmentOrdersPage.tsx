@@ -1,0 +1,71 @@
+import { useNavigate } from "react-router-dom";
+import type { EquipmentOrderResponse } from "@/api/equipment";
+import { DataTable } from "@/components/table/DataTable";
+import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
+import { EmptyState } from "@/components/ui";
+import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { useAdminList } from "@/features/admin/shared/useAdminList";
+import {
+	type EquipmentOrderSortField,
+	equipmentOrdersConfig,
+	renderEquipmentOrderCell,
+} from "./equipmentOrders.config";
+
+export function EquipmentOrdersPage() {
+	const navigate = useNavigate();
+	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
+
+	const filters = equipmentOrdersConfig.filters ?? [];
+
+	return (
+		<AdminListPage title="Equipamentos" subtitle="Gestão de encomendas de equipamentos">
+			{list.loading ? (
+				<EmptyState message="A carregar..." className="mt-6" />
+			) : list.items.length === 0 ? (
+				<EmptyState message="Nenhuma encomenda registada." className="mt-6" />
+			) : (
+				<div className="mt-6">
+					<FilterBar
+						search={list.search}
+						onSearchChange={list.setSearch}
+						searchPlaceholder={equipmentOrdersConfig.searchPlaceholder}
+						hasActiveFilters={list.hasActiveFilters}
+						onClearFilters={list.clearFilters}
+					>
+						{filters.map((f) => (
+							<FilterSelect
+								key={f.key}
+								label={f.label}
+								value={list.filterValues[f.key] ?? ""}
+								onChange={(v) => list.setFilterValue(f.key, v)}
+								options={list.filterOptions[f.key] ?? f.options ?? []}
+								placeholder={f.placeholder}
+							/>
+						))}
+					</FilterBar>
+
+					{list.hasActiveFilters && (
+						<p className="mb-2 text-xs text-text-light">
+							{list.filtered.length} de {list.items.length} encomendas
+						</p>
+					)}
+
+					<DataTable
+						columns={equipmentOrdersConfig.columns}
+						rows={list.sorted}
+						renderCell={renderEquipmentOrderCell}
+						sortField={list.sortField}
+						sortDir={list.sortDir}
+						onSort={list.handleSort}
+						onRowClick={(order) => navigate(`/admin/equipamentos/${order.id}`)}
+						exportTitle="Encomendas de Equipamentos"
+						exportColumns={list.exportColumns}
+						exportData={list.exportData}
+						entityLabel="encomendas"
+						onBulkDelete={list.handleBulkDelete}
+					/>
+				</div>
+			)}
+		</AdminListPage>
+	);
+}

@@ -129,7 +129,7 @@ class EquipmentControllerIT : IntegrationTestBase() {
 
         val body = mapOf(
             "athleteId" to testAthleteId,
-            "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 1)),
+            "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 1, "size" to "M")),
         )
 
         mockMvc.post("/api/v1/admin/equipment/orders") {

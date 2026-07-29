@@ -45,8 +45,9 @@ data class OrderItem(
     val name: String,
     val quantity: Int = 1,
     val price: BigDecimal = BigDecimal.ZERO,
+    val size: String? = null,
 )
 
 enum class EquipmentOrderStatus {
-    PENDING, INVOICED, CANCELLED
+    PENDING, AWAITING, COMPLETED, CANCELLED
 }

@@ -48,6 +48,7 @@ export function AdminLayout() {
 						</SidebarSection>
 						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
 						<SidebarLink to="/admin/financeiro" label="Financeiro" />
+						<SidebarLink to="/admin/equipamentos" label="Equipamentos" />
 					</nav>
 				</div>
 

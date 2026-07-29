@@ -11,6 +11,7 @@ import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import {
@@ -421,6 +422,10 @@ export function AthleteDetailPage() {
 
 			<DetailSection title="Pagamentos">
 				<AthletePaymentsSection athleteId={athleteId} />
+			</DetailSection>
+
+			<DetailSection title="Equipamentos">
+				<EquipmentOrdersSection athleteId={athleteId} />
 			</DetailSection>
 
 			<ConfirmDialog

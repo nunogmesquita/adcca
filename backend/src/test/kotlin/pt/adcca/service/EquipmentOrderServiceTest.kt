@@ -18,6 +18,7 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
+import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
@@ -94,6 +95,12 @@ class EquipmentOrderServiceTest {
 
     private fun createItem(name: String, price: BigDecimal): EquipmentItem {
         val item = EquipmentItem(name = name, category = "Kit", price = price, sortOrder = 1)
+        item.id = UUID.randomUUID()
+        return item
+    }
+
+    private fun createItemWithSizes(name: String, price: BigDecimal, sizes: List<String>): EquipmentItem {
+        val item = EquipmentItem(name = name, category = "Kit", price = price, sortOrder = 1, availableSizes = sizes)
         item.id = UUID.randomUUID()
         return item
     }
@@ -190,6 +197,134 @@ class EquipmentOrderServiceTest {
 
         assertThrows(BadRequestException::class.java) {
             service.createOrder(athlete.id!!, listOf(OrderItemRequest(item.id.toString(), 0)))
+        }
+    }
+
+    @Test
+    fun `createOrder throws when size missing for sized item`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val enrollment = createActiveEnrollment(athlete, parent)
+        val item = createItemWithSizes("T-shirt", BigDecimal("25.00"), listOf("S", "M", "L"))
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+
+        val ex = assertThrows(BadRequestException::class.java) {
+            service.createOrder(athlete.id!!, listOf(OrderItemRequest(item.id.toString(), 1, null)))
+        }
+        assertEquals("Tamanho obrigatório para: T-shirt", ex.message)
+    }
+
+    @Test
+    fun `createOrder throws when size invalid for item`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val enrollment = createActiveEnrollment(athlete, parent)
+        val item = createItemWithSizes("T-shirt", BigDecimal("25.00"), listOf("S", "M", "L"))
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+
+        val ex = assertThrows(BadRequestException::class.java) {
+            service.createOrder(athlete.id!!, listOf(OrderItemRequest(item.id.toString(), 1, "XXL")))
+        }
+        assertEquals("Tamanho inválido 'XXL' para: T-shirt", ex.message)
+    }
+
+    @Test
+    fun `createOrder succeeds with valid size`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val enrollment = createActiveEnrollment(athlete, parent)
+        val item = createItemWithSizes("T-shirt", BigDecimal("25.00"), listOf("S", "M", "L"))
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.createOrder(
+            athleteId = athlete.id!!,
+            items = listOf(OrderItemRequest(item.id.toString(), 1, "M")),
+        )
+
+        assertEquals("M", result.items[0].size)
+    }
+
+    @Test
+    fun `createOrder succeeds without size for item with no available sizes`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val enrollment = createActiveEnrollment(athlete, parent)
+        val item = createItem("Mochila", BigDecimal("25.00")) // no availableSizes
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.createOrder(
+            athleteId = athlete.id!!,
+            items = listOf(OrderItemRequest(item.id.toString(), 1, null)),
+        )
+
+        assertEquals(null, result.items[0].size)
+    }
+
+    @Test
+    fun `updateStatus transitions PENDING to AWAITING`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val order = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("50.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.PENDING,
+        )
+        order.id = UUID.randomUUID()
+
+        whenever(equipmentOrderRepository.findById(order.id!!)).thenReturn(Optional.of(order))
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateStatus(order.id!!, EquipmentOrderStatus.AWAITING)
+        assertEquals(EquipmentOrderStatus.AWAITING, result.status)
+    }
+
+    @Test
+    fun `updateStatus throws on invalid transition PENDING to COMPLETED`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val order = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("50.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.PENDING,
+        )
+        order.id = UUID.randomUUID()
+
+        whenever(equipmentOrderRepository.findById(order.id!!)).thenReturn(Optional.of(order))
+
+        assertThrows(BadRequestException::class.java) {
+            service.updateStatus(order.id!!, EquipmentOrderStatus.COMPLETED)
+        }
+    }
+
+    @Test
+    fun `updateStatus throws on terminal state COMPLETED`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val order = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("50.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.COMPLETED,
+        )
+        order.id = UUID.randomUUID()
+
+        whenever(equipmentOrderRepository.findById(order.id!!)).thenReturn(Optional.of(order))
+
+        assertThrows(BadRequestException::class.java) {
+            service.updateStatus(order.id!!, EquipmentOrderStatus.CANCELLED)
         }
     }
 }
