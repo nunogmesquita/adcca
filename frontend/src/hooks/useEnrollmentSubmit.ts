@@ -1,0 +1,113 @@
+import { useState } from "react";
+import type { CreateEnrollmentRequest } from "@/api/client";
+import { submitEnrollment } from "@/api/client";
+
+const RELATION_MAP: Record<string, string> = {
+	pai: "PAI",
+	mae: "MAE",
+	tutor: "TUTOR",
+	outro: "OUTRO",
+};
+
+interface AthleteFields {
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string;
+	nif: string;
+	cc: string;
+	ccValidity: string;
+	niss: string;
+	healthNumber: string;
+	address: string;
+	zipCode: string;
+	city: string;
+	phone: string;
+	height: string;
+	weight: string;
+	isCaldinhasStudent: boolean | null;
+}
+
+interface ParentFields {
+	name: string;
+	email: string;
+	phone: string;
+	nif: string;
+	cc: string;
+	ccValidity: string;
+	relation: string;
+	whatsApp: boolean | null;
+}
+
+interface SubmitFields {
+	athlete: AthleteFields;
+	parent: ParentFields;
+	selections: { sport: string; level: string }[];
+	hasSibling: boolean | null;
+	isCoachChild: boolean | null;
+	consentCancel: boolean;
+	consentData: boolean;
+	consentImage: boolean;
+	observations: string;
+}
+
+export function useEnrollmentSubmit(onSuccess: (athleteId: string, parentId: string) => void) {
+	const [submitting, setSubmitting] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	async function handleSubmit(fields: SubmitFields) {
+		setSubmitting(true);
+		setSubmitError(null);
+
+		const { athlete: a, parent: p } = fields;
+
+		const request: CreateEnrollmentRequest = {
+			athlete: {
+				name: a.name.trim(),
+				birthDate: a.birthDate,
+				gender: a.gender,
+				schoolYear: a.schoolYear,
+				nif: a.nif || undefined,
+				cc: a.cc || undefined,
+				ccValidity: a.ccValidity || undefined,
+				niss: a.niss || undefined,
+				healthNumber: a.healthNumber || undefined,
+				address: a.address || undefined,
+				zipCode: a.zipCode || undefined,
+				city: a.city || undefined,
+				phone: a.phone || undefined,
+				height: a.height ? Number.parseInt(a.height, 10) : undefined,
+				weight: a.weight ? Number.parseInt(a.weight, 10) : undefined,
+				isCaldinhasStudent: a.isCaldinhasStudent === true,
+			},
+			parent: {
+				name: p.name.trim(),
+				email: p.email.trim().toLowerCase(),
+				phone: p.phone,
+				nif: p.nif || undefined,
+				cc: p.cc || undefined,
+				ccValidity: p.ccValidity || undefined,
+				relation: RELATION_MAP[p.relation] || "OUTRO",
+				whatsAppConsent: p.whatsApp === true,
+			},
+			selections: fields.selections,
+			hasSibling: fields.hasSibling === true,
+			isCoachChild: fields.isCoachChild === true,
+			consentCancel: fields.consentCancel,
+			consentData: fields.consentData,
+			consentImage: fields.consentImage || undefined,
+			observations: fields.observations.trim() || undefined,
+		};
+
+		try {
+			const result = await submitEnrollment(request);
+			onSuccess(result.athleteId, result.parentId);
+		} catch (err) {
+			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
+		} finally {
+			setSubmitting(false);
+		}
+	}
+
+	return { submitting, submitError, handleSubmit };
+}
