@@ -1,0 +1,142 @@
+import { useEffect, useState } from "react";
+import { type EmailTemplate, fetchEmailTemplates, updateEmailTemplate } from "@/api/emailTemplates";
+import { Button } from "@/components/ui";
+
+const TEMPLATE_LABELS: Record<string, string> = {
+	PAYMENT_NOTIFICATION: "Email de pagamento",
+	PAYMENT_RECEIPT: "Email de confirmação (recibo)",
+};
+
+const PLACEHOLDERS = [
+	"{{parent_name}}",
+	"{{amount}}",
+	"{{net_amount}}",
+	"{{month}}",
+	"{{credit_applied}}",
+	"{{pay_link}}",
+	"{{line_items_table}}",
+];
+
+export function EmailTemplatesSection() {
+	const [templates, setTemplates] = useState<EmailTemplate[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [editingId, setEditingId] = useState<string | null>(null);
+	const [subject, setSubject] = useState("");
+	const [bodyHtml, setBodyHtml] = useState("");
+	const [saving, setSaving] = useState(false);
+	const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+	useEffect(() => {
+		fetchEmailTemplates()
+			.then(setTemplates)
+			.catch(() => setTemplates([]))
+			.finally(() => setLoading(false));
+	}, []);
+
+	function handleEdit(template: EmailTemplate) {
+		setEditingId(template.id);
+		setSubject(template.subject);
+		setBodyHtml(template.bodyHtml);
+		setMessage(null);
+	}
+
+	function handleCancel() {
+		setEditingId(null);
+		setMessage(null);
+	}
+
+	async function handleSave() {
+		if (!editingId) return;
+		setSaving(true);
+		setMessage(null);
+		try {
+			const updated = await updateEmailTemplate(editingId, subject, bodyHtml);
+			setTemplates((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+			setEditingId(null);
+			setMessage({ ok: true, text: "Template guardado com sucesso." });
+		} catch (err) {
+			setMessage({ ok: false, text: err instanceof Error ? err.message : "Erro ao guardar." });
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	if (loading) return <p className="text-sm text-text-light">A carregar templates...</p>;
+
+	return (
+		<div className="rounded-lg border border-border bg-white p-4 space-y-4">
+			<h2 className="text-base font-semibold text-gray-800">Templates de email</h2>
+			<p className="text-xs text-text-light">
+				Placeholders disponíveis:{" "}
+				{PLACEHOLDERS.map((p) => (
+					<code key={p} className="bg-bg-light px-1 rounded text-[10px] mr-1">
+						{p}
+					</code>
+				))}
+			</p>
+
+			{message && (
+				<p className={`text-xs ${message.ok ? "text-green-600" : "text-red-600"}`}>
+					{message.text}
+				</p>
+			)}
+
+			{templates.map((template) => (
+				<div key={template.id} className="border-t border-border pt-3">
+					<div className="flex items-center justify-between mb-2">
+						<span className="text-sm font-medium text-gray-700">
+							{TEMPLATE_LABELS[template.templateKey] ?? template.templateKey}
+						</span>
+						{editingId !== template.id && (
+							<Button size="sm" variant="outline" onClick={() => handleEdit(template)}>
+								Editar
+							</Button>
+						)}
+					</div>
+
+					{editingId === template.id ? (
+						<div className="space-y-3">
+							<label className="block text-xs font-medium text-text-light">
+								Assunto
+								<input
+									type="text"
+									value={subject}
+									onChange={(e) => setSubject(e.target.value)}
+									className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
+								/>
+							</label>
+							<label className="block text-xs font-medium text-text-light">
+								Corpo (HTML)
+								<textarea
+									value={bodyHtml}
+									onChange={(e) => setBodyHtml(e.target.value)}
+									rows={8}
+									className="mt-1 w-full rounded border border-border px-3 py-2 text-xs font-mono"
+								/>
+							</label>
+							<div className="flex gap-2">
+								<Button size="sm" onClick={handleSave} loading={saving}>
+									Guardar
+								</Button>
+								<Button size="sm" variant="ghost" onClick={handleCancel}>
+									Cancelar
+								</Button>
+							</div>
+						</div>
+					) : (
+						<div className="text-xs text-text-light">
+							<p>
+								<strong>Assunto:</strong> {template.subject}
+							</p>
+							{template.updatedAt && (
+								<p className="mt-1">
+									Última atualização: {new Date(template.updatedAt).toLocaleDateString("pt-PT")}
+								</p>
+							)}
+						</div>
+					)}
+				</div>
+			))}
+		</div>
+	);
+}
