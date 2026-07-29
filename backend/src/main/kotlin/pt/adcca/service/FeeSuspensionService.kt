@@ -68,11 +68,11 @@ class FeeSuspensionService(
     }
 
     @Transactional
-    fun endSuspension(suspensionId: UUID, endDate: LocalDate = LocalDate.now()) {
+    fun endSuspension(suspensionId: UUID, endDate: LocalDate = LocalDate.now()): FeeSuspension {
         val suspension = feeSuspensionRepository.findById(suspensionId)
             .orElseThrow { NotFoundException("Suspensão não encontrada: $suspensionId") }
         suspension.endDate = endDate
-        feeSuspensionRepository.save(suspension)
+        return feeSuspensionRepository.save(suspension)
     }
 
     @Transactional

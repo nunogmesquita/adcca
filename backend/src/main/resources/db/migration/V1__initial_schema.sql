@@ -461,3 +461,19 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
      'ADCCA - Confirmação de pagamento {{month}}',
      '<h2>Olá {{parent_name}},</h2><p>Confirmamos a receção do pagamento referente ao mês de <strong>{{month}}</strong>.</p><p><strong>Valor pago: {{net_amount}} EUR</strong></p><p>Obrigado,<br/>ADCCA</p>',
      NOW());
+
+-- Seed equipment items (fixed catalog)
+INSERT INTO equipment_items (id, name, category, sport, level, price, is_kit_item, kit_group, sort_order) VALUES
+    -- Futsal kits
+    ('10000000-0000-0000-0000-000000000001', 'Camisola de jogo', 'Kit', 'Futsal', NULL, 25.00, TRUE, 'Futsal', 1),
+    ('10000000-0000-0000-0000-000000000002', 'Calções de jogo', 'Kit', 'Futsal', NULL, 15.00, TRUE, 'Futsal', 2),
+    ('10000000-0000-0000-0000-000000000003', 'Meias', 'Kit', 'Futsal', NULL, 8.00, TRUE, 'Futsal', 3),
+    -- Voleibol kits
+    ('10000000-0000-0000-0000-000000000004', 'Camisola de jogo', 'Kit', 'Voleibol', NULL, 25.00, TRUE, 'Voleibol', 4),
+    ('10000000-0000-0000-0000-000000000005', 'Calções de jogo', 'Kit', 'Voleibol', NULL, 15.00, TRUE, 'Voleibol', 5),
+    -- General extras
+    ('10000000-0000-0000-0000-000000000010', 'T-shirt treino', 'Extra', NULL, NULL, 15.00, FALSE, NULL, 10),
+    ('10000000-0000-0000-0000-000000000011', 'Calções treino', 'Extra', NULL, NULL, 12.00, FALSE, NULL, 11),
+    ('10000000-0000-0000-0000-000000000012', 'Fato de treino completo', 'Extra', NULL, NULL, 45.00, FALSE, NULL, 12),
+    ('10000000-0000-0000-0000-000000000013', 'Casaco', 'Extra', NULL, NULL, 35.00, FALSE, NULL, 13),
+    ('10000000-0000-0000-0000-000000000014', 'Mochila ADCCA', 'Extra', NULL, NULL, 20.00, FALSE, NULL, 14);

@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -35,6 +36,7 @@ data class FeeSuspensionResponse(
     val startDate: String,
     val endDate: String?,
     val reason: String,
+    @get:JsonProperty("isActive")
     val isActive: Boolean,
     val createdAt: String?,
 )

@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -23,12 +24,14 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/suspensions")
+@Transactional(readOnly = true)
 class FeeSuspensionController(
     private val feeSuspensionService: FeeSuspensionService,
 ) {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     fun createSuspension(@Valid @RequestBody request: CreateFeeSuspensionRequest): FeeSuspensionResponse {
         val suspension = when {
             request.parentId != null -> feeSuspensionService.createForParent(
@@ -74,14 +77,13 @@ class FeeSuspensionController(
     }
 
     @PutMapping("/{id}/end")
+    @Transactional
     fun endSuspension(
         @PathVariable id: UUID,
         @RequestBody(required = false) request: EndFeeSuspensionRequest?,
     ): FeeSuspensionResponse {
         val endDate = request?.endDate ?: LocalDate.now()
-        feeSuspensionService.endSuspension(id, endDate)
-        // Re-fetch to return updated state
-        val updated = feeSuspensionService.findById(id)
+        val updated = feeSuspensionService.endSuspension(id, endDate)
         return updated.toResponse()
     }
 
