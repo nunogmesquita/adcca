@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { AthleteSearchResult } from "@/api/client";
 import {
 	type ColoniaEdition,
@@ -23,6 +24,7 @@ type Step =
 	| "success";
 
 export function ColoniasEnrollmentPage() {
+	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("childType");
 
 	// Child data
@@ -91,6 +93,7 @@ export function ColoniasEnrollmentPage() {
 					<StepChildType
 						onSelectExisting={() => setStep("athleteSearch")}
 						onSelectNew={() => setStep("childInfo")}
+						onBack={() => navigate("/inscricoes")}
 					/>
 				)}
 

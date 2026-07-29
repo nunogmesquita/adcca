@@ -3,9 +3,14 @@ import { coloniasTexts as t } from "../colonias.texts";
 interface StepChildTypeProps {
 	onSelectExisting: () => void;
 	onSelectNew: () => void;
+	onBack: () => void;
 }
 
-export function StepChildType({ onSelectExisting, onSelectNew }: Readonly<StepChildTypeProps>) {
+export function StepChildType({
+	onSelectExisting,
+	onSelectNew,
+	onBack,
+}: Readonly<StepChildTypeProps>) {
 	return (
 		<div className="space-y-4">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepChildType.title}</h2>
@@ -32,6 +37,15 @@ export function StepChildType({ onSelectExisting, onSelectNew }: Readonly<StepCh
 						{t.stepChildType.newChild}
 					</h3>
 					<p className="mt-1 text-xs text-text-light">{t.stepChildType.newChildDesc}</p>
+				</button>
+			</div>
+			<div className="pt-4">
+				<button
+					type="button"
+					onClick={onBack}
+					className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
+				>
+					{t.navigation.back}
 				</button>
 			</div>
 		</div>

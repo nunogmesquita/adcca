@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { AthleteSearchResult } from "@/api/client";
 import {
 	type FeriasDesportivasEdition,
@@ -24,6 +25,7 @@ type Step =
 	| "success";
 
 export function FeriasDesportivasEnrollmentPage() {
+	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("childType");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 
@@ -99,6 +101,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					<StepChildType
 						onSelectExisting={() => handleChildTypeSelect(true)}
 						onSelectNew={() => handleChildTypeSelect(false)}
+						onBack={() => navigate("/inscricoes")}
 					/>
 				)}
 

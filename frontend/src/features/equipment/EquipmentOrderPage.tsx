@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { AthleteSearchResult } from "@/api/client";
 import {
 	type EquipmentItem,
@@ -14,6 +15,7 @@ import { StepOrderSummary } from "./steps/StepOrderSummary";
 type Step = "search" | "items" | "summary" | "success";
 
 export function EquipmentOrderPage() {
+	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("search");
 	const [athleteId, setAthleteId] = useState("");
 	const [athleteName, setAthleteName] = useState("");
@@ -66,6 +68,7 @@ export function EquipmentOrderPage() {
 						title={t.stepSearch.title}
 						subtitle={t.stepSearch.subtitle}
 						onSelect={handleAthleteSelect}
+						onBack={() => navigate("/inscricoes")}
 					/>
 				)}
 
