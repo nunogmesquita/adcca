@@ -102,7 +102,9 @@ export function FeriasDesportivasEnrollmentPage() {
 					/>
 				)}
 
-				{step === "athleteSearch" && <AthleteSearchStep onSelect={handleAthleteFound} />}
+				{step === "athleteSearch" && (
+					<AthleteSearchStep onSelect={handleAthleteFound} onBack={() => setStep("childType")} />
+				)}
 
 				{step === "childInfo" && (
 					<StepChildInfo

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import type { AthleteSearchResult } from "@/api/client";
 import {
 	type ColoniaEdition,
 	fetchOpenColoniaEditions,
 	submitColoniaEnrollment,
 } from "@/api/colonias";
+import { AthleteSearchStep } from "@/components/form";
 import { coloniasTexts as t } from "./colonias.texts";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -11,7 +13,14 @@ import { StepColoniaSummary } from "./steps/StepColoniaSummary";
 import { StepEditionSelect } from "./steps/StepEditionSelect";
 import { StepParentInfo } from "./steps/StepParentInfo";
 
-type Step = "childType" | "childInfo" | "parent" | "edition" | "summary" | "success";
+type Step =
+	| "childType"
+	| "athleteSearch"
+	| "childInfo"
+	| "parent"
+	| "edition"
+	| "summary"
+	| "success";
 
 export function ColoniasEnrollmentPage() {
 	const [step, setStep] = useState<Step>("childType");
@@ -62,6 +71,12 @@ export function ColoniasEnrollmentPage() {
 		}
 	}
 
+	function handleAthleteFound(athlete: AthleteSearchResult) {
+		setChildName(athlete.name);
+		setChildBirthDate(athlete.birthDate);
+		setStep("parent");
+	}
+
 	return (
 		<div>
 			<section className="bg-primary py-10 text-center">
@@ -74,9 +89,13 @@ export function ColoniasEnrollmentPage() {
 			<div className="container max-w-2xl py-10">
 				{step === "childType" && (
 					<StepChildType
-						onSelectExisting={() => setStep("childInfo")}
+						onSelectExisting={() => setStep("athleteSearch")}
 						onSelectNew={() => setStep("childInfo")}
 					/>
+				)}
+
+				{step === "athleteSearch" && (
+					<AthleteSearchStep onSelect={handleAthleteFound} onBack={() => setStep("childType")} />
 				)}
 
 				{step === "childInfo" && (

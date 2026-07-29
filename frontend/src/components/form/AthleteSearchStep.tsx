@@ -6,12 +6,14 @@ interface AthleteSearchStepProps {
 	title?: string;
 	subtitle?: string;
 	onSelect: (athlete: AthleteSearchResult) => void;
+	onBack?: () => void;
 }
 
 export function AthleteSearchStep({
 	title = "Procurar atleta",
 	subtitle = "Introduza o nome do atleta inscrito na ADCCA",
 	onSelect,
+	onBack,
 }: Readonly<AthleteSearchStepProps>) {
 	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
 		const results = await searchAthletes(query);
@@ -38,6 +40,17 @@ export function AthleteSearchStep({
 				loadingText="A procurar..."
 				minChars={3}
 			/>
+			{onBack && (
+				<div className="pt-4">
+					<button
+						type="button"
+						onClick={onBack}
+						className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
+					>
+						← Voltar
+					</button>
+				</div>
+			)}
 		</div>
 	);
 }
