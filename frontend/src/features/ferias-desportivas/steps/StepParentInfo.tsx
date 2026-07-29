@@ -1,5 +1,4 @@
-import { Field } from "@/components/form";
-import { NavButtons } from "../components/NavButtons";
+import { Field, NavButtons } from "@/components/form";
 import { feriasTexts as t } from "../feriasDesportivas.texts";
 
 interface StepParentInfoProps {

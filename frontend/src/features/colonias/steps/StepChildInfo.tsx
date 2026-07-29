@@ -1,6 +1,5 @@
-import { Field } from "@/components/form";
+import { Field, NavButtons } from "@/components/form";
 import { coloniasTexts as t } from "../colonias.texts";
-import { NavButtons } from "../components/NavButtons";
 
 interface StepChildInfoProps {
 	childName: string;

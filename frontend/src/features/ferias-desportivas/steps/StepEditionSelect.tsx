@@ -1,5 +1,5 @@
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
-import { NavButtons } from "../components/NavButtons";
+import { NavButtons } from "@/components/form";
 import { feriasTexts as t } from "../feriasDesportivas.texts";
 
 interface StepEditionSelectProps {

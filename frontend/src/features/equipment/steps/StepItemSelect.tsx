@@ -1,5 +1,5 @@
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
-import { NavButtons } from "../components/NavButtons";
+import { NavButtons } from "@/components/form";
 import { equipmentTexts as t } from "../equipment.texts";
 
 interface StepItemSelectProps {

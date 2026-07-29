@@ -1,6 +1,6 @@
 import type { ColoniaEdition } from "@/api/colonias";
+import { NavButtons } from "@/components/form";
 import { coloniasTexts as t } from "../colonias.texts";
-import { NavButtons } from "../components/NavButtons";
 
 interface StepEditionSelectProps {
 	editions: ColoniaEdition[];
