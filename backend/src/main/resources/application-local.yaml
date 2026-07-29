@@ -46,3 +46,18 @@ app:
     bucket-name: adcca-documents
     region: eu-west-1
     endpoint: http://localhost:4566
+
+# ifthenpay — disabled locally by default.
+# To test locally with WireMock:
+#   1. docker run -d -p 8089:8080 -v $(pwd)/backend/src/test/resources/wiremock:/home/wiremock wiremock/wiremock
+#   2. Set enabled: true and api-base-url: http://localhost:8089
+app:
+  ifthenpay:
+    enabled: false
+    gateway-key: test-gateway-key
+    anti-phishing-key: test-apk
+    backoffice-key: test-bo-key
+    success-url: http://localhost:5173/pagamento/sucesso
+    error-url: http://localhost:5173/pagamento/erro
+    cancel-url: http://localhost:5173/pagamento/cancelado
+    api-base-url: https://api.ifthenpay.com
