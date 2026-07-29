@@ -29,7 +29,7 @@ class ParentService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
-    private val paymentService: PaymentService,
+    private val feeCalculationService: FeeCalculationService,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
 ) {
@@ -215,7 +215,7 @@ class ParentService(
         val isCoachChild = activeEnrollments.any { it.submission.isCoachChild }
 
         val enrollmentFees = activeEnrollments.map { enrollment ->
-            val breakdown = paymentService.computeFeeBreakdown(
+            val breakdown = feeCalculationService.computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
                 hasSibling = hasSibling,
@@ -287,7 +287,7 @@ class ParentService(
         val isCoachChild = enrollments.any { it.submission.isCoachChild }
 
         return enrollments.sumOf { enrollment ->
-            paymentService.computeFeeBreakdown(
+            feeCalculationService.computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
                 hasSibling = hasSibling,

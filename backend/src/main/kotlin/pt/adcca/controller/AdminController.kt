@@ -57,8 +57,8 @@ import pt.adcca.service.AthleteService
 import pt.adcca.service.CoachService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.DeleteActivityResult
+import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.ParentService
-import pt.adcca.service.PaymentService
 import pt.adcca.service.SeasonService
 import java.util.UUID
 
@@ -71,7 +71,7 @@ class AdminController(
     private val coachService: CoachService,
     private val cognitoService: CognitoService,
     private val parentService: ParentService,
-    private val paymentService: PaymentService,
+    private val feeCalculationService: FeeCalculationService,
     private val seasonService: SeasonService,
     private val coachRepository: CoachRepository,
     private val sportRepository: SportRepository,
@@ -463,7 +463,7 @@ class AdminController(
 
     @GetMapping("/athletes/{id}/payments")
     fun getAthletePayments(@PathVariable id: UUID): AthletePaymentOverviewResponse {
-        return paymentService.getAthletePayments(id)
+        return feeCalculationService.getAthletePayments(id)
     }
 
     // --- Fee Overrides ---
@@ -473,18 +473,18 @@ class AdminController(
         @PathVariable id: UUID,
         @Valid @RequestBody request: pt.adcca.controller.dto.SetFeeOverrideRequest,
     ): AthletePaymentOverviewResponse {
-        paymentService.setAthleteFeeOverride(
+        feeCalculationService.setAthleteFeeOverride(
             athleteId = id,
             amount = request.amount,
             note = request.note,
         )
-        return paymentService.getAthletePayments(id)
+        return feeCalculationService.getAthletePayments(id)
     }
 
     @DeleteMapping("/athletes/{id}/fee-override")
     fun clearAthleteFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
-        paymentService.clearAthleteFeeOverride(athleteId = id)
-        return paymentService.getAthletePayments(id)
+        feeCalculationService.clearAthleteFeeOverride(athleteId = id)
+        return feeCalculationService.getAthletePayments(id)
     }
 
     @PutMapping("/enrollments/{id}/fee-override")
@@ -492,18 +492,18 @@ class AdminController(
         @PathVariable id: UUID,
         @Valid @RequestBody request: pt.adcca.controller.dto.SetFeeOverrideRequest,
     ): AthletePaymentOverviewResponse {
-        val athleteId = paymentService.setEnrollmentFeeOverride(
+        val athleteId = feeCalculationService.setEnrollmentFeeOverride(
             enrollmentId = id,
             amount = request.amount,
             note = request.note,
         )
-        return paymentService.getAthletePayments(athleteId)
+        return feeCalculationService.getAthletePayments(athleteId)
     }
 
     @DeleteMapping("/enrollments/{id}/fee-override")
     fun clearEnrollmentFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
-        val athleteId = paymentService.clearEnrollmentFeeOverride(enrollmentId = id)
-        return paymentService.getAthletePayments(athleteId)
+        val athleteId = feeCalculationService.clearEnrollmentFeeOverride(enrollmentId = id)
+        return feeCalculationService.getAthletePayments(athleteId)
     }
 
     // --- Enrollments ---

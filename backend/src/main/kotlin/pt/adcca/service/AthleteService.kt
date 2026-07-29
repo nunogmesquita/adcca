@@ -31,7 +31,7 @@ class AthleteService(
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val parentRepository: ParentRepository,
-    private val paymentService: PaymentService,
+    private val feeCalculationService: FeeCalculationService,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
 ) {
@@ -72,7 +72,7 @@ class AthleteService(
                 null
             } else {
                 enrollmentsFromRepo.sumOf { enrollment ->
-                    paymentService.computeFeeBreakdown(
+                    feeCalculationService.computeFeeBreakdown(
                         enrollment = enrollment,
                         settings = settings,
                         hasSibling = hasSibling,

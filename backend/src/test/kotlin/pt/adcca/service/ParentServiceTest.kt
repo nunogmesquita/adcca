@@ -49,7 +49,7 @@ class ParentServiceTest {
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
 
     @Mock
-    private lateinit var paymentService: PaymentService
+    private lateinit var feeCalculationService: FeeCalculationService
 
     @Mock
     private lateinit var settingsService: SettingsService
@@ -204,7 +204,7 @@ class ParentServiceTest {
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(pt.adcca.model.AssociationSettings())
-        whenever(paymentService.computeFeeBreakdown(
+        whenever(feeCalculationService.computeFeeBreakdown(
             enrollment = any(),
             settings = any(),
             hasSibling = any(),

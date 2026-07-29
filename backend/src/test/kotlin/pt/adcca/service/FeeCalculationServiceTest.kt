@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -13,39 +17,28 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
-import pt.adcca.model.Payment
-import pt.adcca.model.PaymentStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.PaymentRepository
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
-import java.time.YearMonth
 import java.util.Optional
 import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.junit.jupiter.MockitoExtension
 
 @ExtendWith(MockitoExtension::class)
-class PaymentServiceTest {
+class FeeCalculationServiceTest {
 
     @InjectMocks
-    private lateinit var paymentService: PaymentService
+    private lateinit var feeCalculationService: FeeCalculationService
 
     @Mock
     private lateinit var athleteRepository: AthleteRepository
-    
+
     @Mock
     private lateinit var enrollmentRepository: EnrollmentRepository
-    
-    @Mock
-    private lateinit var paymentRepository: PaymentRepository
-    
+
     @Mock
     private lateinit var settingsService: SettingsService
 
@@ -97,10 +90,9 @@ class PaymentServiceTest {
     }
 
     private fun createActivity(price: BigDecimal): Activity {
-        val level = "PETIZES"
         val activity = Activity(
             sport = "Futsal",
-            level = level,
+            level = "PETIZES",
             season = "2026/2027",
             price = price,
             location = "Pavilhão",
@@ -144,58 +136,40 @@ class PaymentServiceTest {
 
     @Test
     fun `Should return payment overview with no discounts`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-        )
+        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
         val settings = createSettings()
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         assertEquals("Tomás Silva", result.athleteName)
         assertEquals(1, result.enrollments.size)
         val enrollmentPayment = result.enrollments[0]
         assertEquals(BigDecimal("30.00"), enrollmentPayment.feeBreakdown.basePrice)
         assertEquals(BigDecimal("30.00"), enrollmentPayment.feeBreakdown.totalMonthlyFee)
         assertEquals(0, enrollmentPayment.feeBreakdown.discounts.size)
-        assertEquals(0, enrollmentPayment.payments.size)
     }
 
     @Test
     fun `Should apply sibling discount`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-            hasSibling = true,
-        )
+        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity, hasSibling = true)
         val settings = createSettings(siblingDiscount = BigDecimal("10.00"))
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         val breakdown = result.enrollments[0].feeBreakdown
         assertEquals(BigDecimal("30.00"), breakdown.basePrice)
         assertEquals(1, breakdown.discounts.size)
@@ -207,33 +181,20 @@ class PaymentServiceTest {
 
     @Test
     fun `Should apply multi-activity discount when more than one active enrollment`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity1 = createActivity(BigDecimal("30.00"))
         val activity2 = createActivity(BigDecimal("20.00"))
-        val enrollment1 = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity1,
-        )
-        val enrollment2 = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity2,
-        )
+        val enrollment1 = createEnrollment(athlete = athlete, parent = parent, activity = activity1)
+        val enrollment2 = createEnrollment(athlete = athlete, parent = parent, activity = activity2)
         val settings = createSettings(multiActivityDiscount = BigDecimal("10.00"))
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment1, enrollment2))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment1.id!!)).thenReturn(emptyList())
-        whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         assertEquals(2, result.enrollments.size)
         val breakdown1 = result.enrollments[0].feeBreakdown
         assertEquals(1, breakdown1.discounts.size)
@@ -248,27 +209,18 @@ class PaymentServiceTest {
 
     @Test
     fun `Should apply coach child discount`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-            isCoachChild = true,
-        )
+        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity, isCoachChild = true)
         val settings = createSettings(coachChildDiscount = BigDecimal("15.00"))
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         val breakdown = result.enrollments[0].feeBreakdown
         assertEquals(1, breakdown.discounts.size)
         assertEquals("Desconto Filho de Treinador", breakdown.discounts[0].label)
@@ -279,22 +231,15 @@ class PaymentServiceTest {
 
     @Test
     fun `Should apply cumulative discounts when configured`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity1 = createActivity(BigDecimal("30.00"))
         val activity2 = createActivity(BigDecimal("20.00"))
         val enrollment1 = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity1,
-            hasSibling = true,
+            athlete = athlete, parent = parent, activity = activity1, hasSibling = true,
         )
         val enrollment2 = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity2,
-            hasSibling = true,
+            athlete = athlete, parent = parent, activity = activity2, hasSibling = true,
         )
         val settings = createSettings(
             siblingDiscount = BigDecimal("10.00"),
@@ -305,37 +250,25 @@ class PaymentServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment1, enrollment2))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment1.id!!)).thenReturn(emptyList())
-        whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         val breakdown = result.enrollments[0].feeBreakdown
         assertEquals(2, breakdown.discounts.size)
-        // Both discounts applied: 30 - 3 (sibling) - 3 (multi) = 24
         assertEquals(BigDecimal("24.00"), breakdown.totalMonthlyFee)
     }
 
     @Test
     fun `Should apply only higher discount when not cumulative`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity1 = createActivity(BigDecimal("30.00"))
         val activity2 = createActivity(BigDecimal("20.00"))
         val enrollment1 = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity1,
-            hasSibling = true,
+            athlete = athlete, parent = parent, activity = activity1, hasSibling = true,
         )
         val enrollment2 = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity2,
-            hasSibling = true,
+            athlete = athlete, parent = parent, activity = activity2, hasSibling = true,
         )
         val settings = createSettings(
             siblingDiscount = BigDecimal("15.00"),
@@ -346,90 +279,35 @@ class PaymentServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment1, enrollment2))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment1.id!!)).thenReturn(emptyList())
-        whenever(paymentRepository.findByEnrollmentId(enrollment2.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         val breakdown = result.enrollments[0].feeBreakdown
-        // Only sibling discount (15%) applied: 30 - 4.50 = 25.50
         assertEquals(1, breakdown.discounts.size)
         assertEquals("Desconto Irmão", breakdown.discounts[0].label)
         assertEquals(BigDecimal("25.50"), breakdown.totalMonthlyFee)
     }
 
     @Test
-    fun `Should return existing payments`() {
-        // Given
-        val parent = createParent()
-        val athlete = createAthlete(parent)
-        val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-        )
-        val settings = createSettings()
-
-        val payment = Payment(
-            enrollment = enrollment,
-            referenceMonth = YearMonth.of(2026, 10),
-            amount = BigDecimal("30.00"),
-            status = PaymentStatus.PAID,
-            paidAt = Instant.parse("2026-10-08T10:00:00Z"),
-        )
-        payment.id = UUID.randomUUID()
-        payment.createdAt = Instant.now()
-        payment.updatedAt = Instant.now()
-
-        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
-        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-        whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(listOf(payment))
-
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
-
-        // Then
-        val payments = result.enrollments[0].payments
-        assertEquals(1, payments.size)
-        assertEquals("2026-10", payments[0].referenceMonth)
-        assertEquals(BigDecimal("30.00"), payments[0].amount)
-        assertEquals("PAID", payments[0].status)
-        assertTrue(payments[0].paidAt != null)
-    }
-
-    @Test
     fun `Should throw NotFoundException for unknown athlete`() {
-        // Given
         val unknownId = UUID.randomUUID()
         whenever(athleteRepository.findById(unknownId)).thenReturn(Optional.empty())
 
-        // When / Then
         assertThrows(NotFoundException::class.java) {
-            paymentService.getAthletePayments(unknownId)
+            feeCalculationService.getAthletePayments(unknownId)
         }
     }
 
     @Test
     fun `Should filter out cancelled enrollments`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity(BigDecimal("30.00"))
         val activeEnrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-            status = EnrollmentStatus.ACTIVE,
+            athlete = athlete, parent = parent, activity = activity, status = EnrollmentStatus.ACTIVE,
         )
         val cancelledEnrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-            status = EnrollmentStatus.CANCELLED,
+            athlete = athlete, parent = parent, activity = activity, status = EnrollmentStatus.CANCELLED,
         )
         val settings = createSettings()
 
@@ -437,26 +315,18 @@ class PaymentServiceTest {
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!))
             .thenReturn(listOf(activeEnrollment, cancelledEnrollment))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(activeEnrollment.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         assertEquals(1, result.enrollments.size)
     }
 
     @Test
     fun `Should return overridden fee when enrollment has fee override`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-        )
+        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
         enrollment.feeOverrideAmount = BigDecimal("15.00")
         enrollment.feeOverrideNote = "Desconto especial"
         val settings = createSettings()
@@ -464,12 +334,9 @@ class PaymentServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         val breakdown = result.enrollments[0].feeBreakdown
         assertTrue(breakdown.isOverridden)
         assertEquals(BigDecimal("15.00"), breakdown.totalMonthlyFee)
@@ -478,28 +345,20 @@ class PaymentServiceTest {
 
     @Test
     fun `Should use athlete fee override as total monthly fee`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         athlete.feeOverrideAmount = BigDecimal("20.00")
         athlete.feeOverrideNote = "Acordo familiar"
         val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-        )
+        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
         val settings = createSettings()
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(settings)
-        whenever(paymentRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
-        // When
-        val result = paymentService.getAthletePayments(athlete.id!!)
+        val result = feeCalculationService.getAthletePayments(athlete.id!!)
 
-        // Then
         assertEquals(BigDecimal("20.00"), result.totalMonthlyFee)
         assertEquals(BigDecimal("20.00"), result.athleteFeeOverride?.amount)
         assertEquals("Acordo familiar", result.athleteFeeOverride?.note)
@@ -507,28 +366,24 @@ class PaymentServiceTest {
 
     @Test
     fun `Should set athlete fee override`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.save(athlete)).thenReturn(athlete)
 
-        // When
-        paymentService.setAthleteFeeOverride(
+        feeCalculationService.setAthleteFeeOverride(
             athleteId = athlete.id!!,
             amount = BigDecimal("25.00"),
             note = "Desconto especial",
         )
 
-        // Then
         assertEquals(BigDecimal("25.00"), athlete.feeOverrideAmount)
         assertEquals("Desconto especial", athlete.feeOverrideNote)
     }
 
     @Test
     fun `Should clear athlete fee override`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         athlete.feeOverrideAmount = BigDecimal("25.00")
@@ -537,37 +392,28 @@ class PaymentServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.save(athlete)).thenReturn(athlete)
 
-        // When
-        paymentService.clearAthleteFeeOverride(athleteId = athlete.id!!)
+        feeCalculationService.clearAthleteFeeOverride(athleteId = athlete.id!!)
 
-        // Then
         assertEquals(null, athlete.feeOverrideAmount)
         assertEquals(null, athlete.feeOverrideNote)
     }
 
     @Test
     fun `Should set enrollment fee override`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-        )
+        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
         whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
 
-        // When
-        val athleteId = paymentService.setEnrollmentFeeOverride(
+        val athleteId = feeCalculationService.setEnrollmentFeeOverride(
             enrollmentId = enrollment.id!!,
             amount = BigDecimal("10.00"),
             note = "Promocional",
         )
 
-        // Then
         assertEquals(athlete.id, athleteId)
         assertEquals(BigDecimal("10.00"), enrollment.feeOverrideAmount)
         assertEquals("Promocional", enrollment.feeOverrideNote)
@@ -575,25 +421,18 @@ class PaymentServiceTest {
 
     @Test
     fun `Should clear enrollment fee override`() {
-        // Given
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(
-            athlete = athlete,
-            parent = parent,
-            activity = activity,
-        )
+        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
         enrollment.feeOverrideAmount = BigDecimal("10.00")
         enrollment.feeOverrideNote = "Old"
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
         whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
 
-        // When
-        val athleteId = paymentService.clearEnrollmentFeeOverride(enrollmentId = enrollment.id!!)
+        val athleteId = feeCalculationService.clearEnrollmentFeeOverride(enrollmentId = enrollment.id!!)
 
-        // Then
         assertEquals(athlete.id, athleteId)
         assertEquals(null, enrollment.feeOverrideAmount)
         assertEquals(null, enrollment.feeOverrideNote)

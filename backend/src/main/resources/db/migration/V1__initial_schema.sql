@@ -104,16 +104,185 @@ CREATE TABLE enrollments (
     updated_at TIMESTAMPTZ NOT NULL
 );
 
--- Payments
-CREATE TABLE payments (
+-- Invoices (parent-level monthly aggregate)
+CREATE TABLE invoices (
     id UUID PRIMARY KEY,
-    enrollment_id UUID NOT NULL REFERENCES enrollments(id),
+    parent_id UUID NOT NULL REFERENCES parents(id),
     reference_month VARCHAR(7) NOT NULL,
-    amount DECIMAL(10,2) NOT NULL,
-    mb_reference VARCHAR(50),
-    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    gross_amount DECIMAL(10,2) NOT NULL,
+    credit_applied DECIMAL(10,2) NOT NULL DEFAULT 0,
+    net_amount DECIMAL(10,2) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    pay_link_url VARCHAR(500),
+    sent_at TIMESTAMPTZ,
     paid_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (parent_id, reference_month)
+);
+
+-- Invoice Line Items
+CREATE TABLE invoice_line_items (
+    id UUID PRIMARY KEY,
+    invoice_id UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+    enrollment_id UUID REFERENCES enrollments(id),
+    equipment_order_id UUID,
+    ferias_desportivas_enrollment_id UUID,
+    colonia_enrollment_id UUID,
+    description VARCHAR(500) NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    type VARCHAR(30) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL
+);
+
+-- Ifthenpay Transactions
+CREATE TABLE ifthenpay_transactions (
+    id UUID PRIMARY KEY,
+    invoice_id UUID NOT NULL REFERENCES invoices(id),
+    order_id VARCHAR(100) NOT NULL,
+    transaction_id VARCHAR(100),
+    pay_link_url VARCHAR(500),
+    method_used VARCHAR(30),
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Fee Suspensions
+CREATE TABLE fee_suspensions (
+    id UUID PRIMARY KEY,
+    parent_id UUID REFERENCES parents(id),
+    athlete_id UUID REFERENCES athletes(id),
+    enrollment_id UUID REFERENCES enrollments(id),
+    start_date DATE NOT NULL,
+    end_date DATE,
+    reason VARCHAR(500) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT fee_suspension_one_target CHECK (
+        (parent_id IS NOT NULL AND athlete_id IS NULL AND enrollment_id IS NULL) OR
+        (parent_id IS NULL AND athlete_id IS NOT NULL AND enrollment_id IS NULL) OR
+        (parent_id IS NULL AND athlete_id IS NULL AND enrollment_id IS NOT NULL)
+    )
+);
+
+-- Parent Credits
+CREATE TABLE parent_credits (
+    id UUID PRIMARY KEY,
+    parent_id UUID NOT NULL REFERENCES parents(id),
+    amount DECIMAL(10,2) NOT NULL,
+    remaining DECIMAL(10,2) NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    applied_invoice_id UUID REFERENCES invoices(id),
+    created_at TIMESTAMPTZ NOT NULL
+);
+
+-- Férias Desportivas Editions
+CREATE TABLE ferias_desportivas_editions (
+    id UUID PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    season VARCHAR(20) NOT NULL,
+    observations TEXT,
+    max_capacity INTEGER,
+    is_open BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Férias Desportivas Price Tiers
+CREATE TABLE ferias_desportivas_price_tiers (
+    id UUID PRIMARY KEY,
+    edition_id UUID NOT NULL REFERENCES ferias_desportivas_editions(id) ON DELETE CASCADE,
+    label VARCHAR(100) NOT NULL,
+    price_athlete DECIMAL(10,2) NOT NULL,
+    price_non_athlete DECIMAL(10,2) NOT NULL,
+    unit VARCHAR(20) NOT NULL
+);
+
+-- Férias Desportivas Enrollments
+CREATE TABLE ferias_desportivas_enrollments (
+    id UUID PRIMARY KEY,
+    edition_id UUID NOT NULL REFERENCES ferias_desportivas_editions(id),
+    athlete_id UUID REFERENCES athletes(id),
+    parent_id UUID NOT NULL REFERENCES parents(id),
+    child_name VARCHAR(255) NOT NULL,
+    child_birth_date DATE NOT NULL,
+    is_adcca_athlete BOOLEAN NOT NULL DEFAULT FALSE,
+    selected_tiers JSONB NOT NULL DEFAULT '[]',
+    total_amount DECIMAL(10,2) NOT NULL,
+    billing_month VARCHAR(7) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    observations TEXT,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Colónia Editions
+CREATE TABLE colonia_editions (
+    id UUID PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    season VARCHAR(20) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    max_capacity INTEGER NOT NULL,
+    observations TEXT,
+    is_open BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Colónia Enrollments
+CREATE TABLE colonia_enrollments (
+    id UUID PRIMARY KEY,
+    edition_id UUID NOT NULL REFERENCES colonia_editions(id),
+    athlete_id UUID REFERENCES athletes(id),
+    parent_id UUID NOT NULL REFERENCES parents(id),
+    child_name VARCHAR(255) NOT NULL,
+    child_birth_date DATE NOT NULL,
+    school_year VARCHAR(50),
+    amount DECIMAL(10,2) NOT NULL,
+    billing_month VARCHAR(7) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    observations TEXT,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Equipment Items (fixed catalog)
+CREATE TABLE equipment_items (
+    id UUID PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    sport VARCHAR(50),
+    level VARCHAR(50),
+    price DECIMAL(10,2) NOT NULL,
+    is_kit_item BOOLEAN NOT NULL DEFAULT FALSE,
+    kit_group VARCHAR(100),
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+-- Equipment Orders
+CREATE TABLE equipment_orders (
+    id UUID PRIMARY KEY,
+    athlete_id UUID NOT NULL REFERENCES athletes(id),
+    parent_id UUID NOT NULL REFERENCES parents(id),
+    items JSONB NOT NULL DEFAULT '[]',
+    total_amount DECIMAL(10,2) NOT NULL,
+    billing_month VARCHAR(7) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Email Templates
+CREATE TABLE email_templates (
+    id UUID PRIMARY KEY,
+    template_key VARCHAR(50) NOT NULL UNIQUE,
+    subject VARCHAR(255) NOT NULL,
+    body_html TEXT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
 
@@ -215,8 +384,35 @@ CREATE INDEX idx_enrollment_submissions_season ON enrollment_submissions(season)
 CREATE INDEX idx_enrollments_submission_id ON enrollments(submission_id);
 CREATE INDEX idx_enrollments_athlete_id ON enrollments(athlete_id);
 CREATE INDEX idx_enrollments_activity_id ON enrollments(activity_id);
-CREATE INDEX idx_payments_enrollment_id ON payments(enrollment_id);
-CREATE INDEX idx_payments_status ON payments(status);
+-- Invoice indexes
+CREATE INDEX idx_invoices_parent_id ON invoices(parent_id);
+CREATE INDEX idx_invoices_status ON invoices(status);
+CREATE INDEX idx_invoices_reference_month ON invoices(reference_month);
+CREATE INDEX idx_invoice_line_items_invoice_id ON invoice_line_items(invoice_id);
+
+-- Ifthenpay indexes
+CREATE INDEX idx_ifthenpay_transactions_invoice_id ON ifthenpay_transactions(invoice_id);
+CREATE INDEX idx_ifthenpay_transactions_order_id ON ifthenpay_transactions(order_id);
+
+-- Fee suspension indexes
+CREATE INDEX idx_fee_suspensions_parent_id ON fee_suspensions(parent_id);
+CREATE INDEX idx_fee_suspensions_athlete_id ON fee_suspensions(athlete_id);
+CREATE INDEX idx_fee_suspensions_enrollment_id ON fee_suspensions(enrollment_id);
+
+-- Parent credits indexes
+CREATE INDEX idx_parent_credits_parent_id ON parent_credits(parent_id);
+CREATE INDEX idx_parent_credits_remaining ON parent_credits(parent_id) WHERE remaining > 0;
+
+-- Férias Desportivas indexes
+CREATE INDEX idx_ferias_desportivas_enrollments_edition_id ON ferias_desportivas_enrollments(edition_id);
+CREATE INDEX idx_ferias_desportivas_enrollments_parent_id ON ferias_desportivas_enrollments(parent_id);
+
+-- Colónia indexes
+CREATE INDEX idx_colonia_enrollments_edition_id ON colonia_enrollments(edition_id);
+
+-- Equipment indexes
+CREATE INDEX idx_equipment_orders_parent_id ON equipment_orders(parent_id);
+CREATE INDEX idx_equipment_orders_billing_month ON equipment_orders(billing_month);
 CREATE INDEX idx_teams_activity_id ON teams(activity_id);
 CREATE INDEX idx_teams_coach_id ON teams(coach_id);
 CREATE INDEX idx_team_athletes_athlete_id ON team_athletes(athlete_id);
@@ -241,3 +437,27 @@ CREATE TABLE documents (
 );
 
 CREATE INDEX idx_documents_entity ON documents(entity_type, entity_id);
+
+-- Deferred FK constraints for invoice_line_items
+ALTER TABLE invoice_line_items
+    ADD CONSTRAINT fk_invoice_line_items_equipment_order
+    FOREIGN KEY (equipment_order_id) REFERENCES equipment_orders(id);
+
+ALTER TABLE invoice_line_items
+    ADD CONSTRAINT fk_invoice_line_items_ferias_desportivas_enrollment
+    FOREIGN KEY (ferias_desportivas_enrollment_id) REFERENCES ferias_desportivas_enrollments(id);
+
+ALTER TABLE invoice_line_items
+    ADD CONSTRAINT fk_invoice_line_items_colonia_enrollment
+    FOREIGN KEY (colonia_enrollment_id) REFERENCES colonia_enrollments(id);
+
+-- Seed email templates
+INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) VALUES
+    ('00000000-0000-0000-0000-000000000001', 'PAYMENT_NOTIFICATION',
+     'ADCCA - Pagamento mensal {{month}}',
+     '<h2>Olá {{parent_name}},</h2><p>Segue o resumo do pagamento referente ao mês de <strong>{{month}}</strong>:</p>{{line_items_table}}<p><strong>Total: {{net_amount}} EUR</strong></p>{{#credit_applied}}<p>Crédito aplicado: -{{credit_applied}} EUR</p>{{/credit_applied}}<p><a href="{{pay_link}}">Efetuar pagamento</a></p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000002', 'PAYMENT_RECEIPT',
+     'ADCCA - Confirmação de pagamento {{month}}',
+     '<h2>Olá {{parent_name}},</h2><p>Confirmamos a receção do pagamento referente ao mês de <strong>{{month}}</strong>.</p><p><strong>Valor pago: {{net_amount}} EUR</strong></p><p>Obrigado,<br/>ADCCA</p>',
+     NOW());

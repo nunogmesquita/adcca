@@ -21,7 +21,6 @@ data class EnrollmentPaymentResponse(
     val level: String,
     val activityId: String,
     val feeBreakdown: FeeBreakdownResponse,
-    val payments: List<MonthlyPaymentResponse>,
 )
 
 data class FeeBreakdownResponse(
@@ -36,14 +35,6 @@ data class DiscountLineResponse(
     val label: String,
     val percentage: BigDecimal,
     val amount: BigDecimal,
-)
-
-data class MonthlyPaymentResponse(
-    val paymentId: String?,
-    val referenceMonth: String,
-    val amount: BigDecimal,
-    val status: String,
-    val paidAt: String?,
 )
 
 // --- Fee Override Request DTOs ---

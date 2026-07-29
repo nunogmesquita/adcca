@@ -1,0 +1,56 @@
+package pt.adcca.model
+
+import jakarta.persistence.CascadeType
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.FetchType
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToMany
+import jakarta.persistence.Table
+import java.math.BigDecimal
+import java.time.Instant
+
+@Entity
+@Table(name = "invoices")
+class Invoice(
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id", nullable = false)
+    var parent: Parent,
+
+    @Column(name = "reference_month", nullable = false, length = 7)
+    var referenceMonth: String,
+
+    @Column(name = "gross_amount", nullable = false, precision = 10, scale = 2)
+    var grossAmount: BigDecimal,
+
+    @Column(name = "credit_applied", nullable = false, precision = 10, scale = 2)
+    var creditApplied: BigDecimal = BigDecimal.ZERO,
+
+    @Column(name = "net_amount", nullable = false, precision = 10, scale = 2)
+    var netAmount: BigDecimal,
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    var status: InvoiceStatus = InvoiceStatus.DRAFT,
+
+    @Column(name = "pay_link_url", length = 500)
+    var payLinkUrl: String? = null,
+
+    @Column(name = "sent_at")
+    var sentAt: Instant? = null,
+
+    @Column(name = "paid_at")
+    var paidAt: Instant? = null,
+
+    @OneToMany(mappedBy = "invoice", cascade = [CascadeType.ALL], orphanRemoval = true)
+    var lineItems: MutableList<InvoiceLineItem> = mutableListOf(),
+
+) : BaseEntity()
+
+enum class InvoiceStatus {
+    DRAFT, SENT, PAID, OVERDUE, CANCELLED, SUSPENDED
+}

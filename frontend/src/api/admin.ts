@@ -81,7 +81,6 @@ export type {
 	EnrollmentPayment,
 	FeeBreakdown,
 	FeeOverrideInfo,
-	MonthlyPayment,
 } from "./payments";
 export type { CreateSeasonRequest, Season } from "./seasons";
 export { activateSeason, createSeason, deleteSeason, fetchSeasons } from "./seasons";

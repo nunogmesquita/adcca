@@ -17,7 +17,6 @@ export interface EnrollmentPayment {
 	level: string;
 	activityId: string | null;
 	feeBreakdown: FeeBreakdown;
-	payments: MonthlyPayment[];
 }
 
 export interface FeeBreakdown {
@@ -32,12 +31,4 @@ export interface DiscountLine {
 	label: string;
 	percentage: number;
 	amount: number;
-}
-
-export interface MonthlyPayment {
-	paymentId: string | null;
-	referenceMonth: string;
-	amount: number;
-	status: string;
-	paidAt: string | null;
 }
