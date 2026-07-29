@@ -17,6 +17,7 @@ import { AdminSchedulesPage } from "./features/admin/schedules/SchedulesPage";
 import { ProfilePage } from "./features/admin/settings/ProfilePage";
 import { SettingsPage } from "./features/admin/settings/SettingsPage";
 import { TeamsPage } from "./features/admin/teams/TeamsPage";
+import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
 import { EnrollmentPage } from "./features/enrollment/EnrollmentPage";
 import { EnrollmentTypePage } from "./features/enrollment/EnrollmentTypePage";
 import { RenewalPage } from "./features/enrollment/RenewalPage";
@@ -55,6 +56,7 @@ export function App() {
 				<Route path="inscricoes/renovacao" element={<RenewalSearchPage />} />
 				<Route path="inscricoes/renovacao/:id" element={<RenewalPage />} />
 				<Route path="inscricoes/ferias-desportivas" element={<FeriasDesportivasEnrollmentPage />} />
+				<Route path="inscricoes/colonias" element={<ColoniasEnrollmentPage />} />
 				<Route path="hoopi" element={<HoopiPage />} />
 				<Route path="prolongamento" element={<ExtensionPage />} />
 				<Route path="ferias-desportivas" element={<HolidaysPage />} />

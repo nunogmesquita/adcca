@@ -1,0 +1,147 @@
+import { useEffect, useState } from "react";
+import {
+	type ColoniaEdition,
+	fetchOpenColoniaEditions,
+	submitColoniaEnrollment,
+} from "@/api/colonias";
+import { coloniasTexts as t } from "./colonias.texts";
+import { StepChildInfo } from "./steps/StepChildInfo";
+import { StepChildType } from "./steps/StepChildType";
+import { StepColoniaSummary } from "./steps/StepColoniaSummary";
+import { StepEditionSelect } from "./steps/StepEditionSelect";
+import { StepParentInfo } from "./steps/StepParentInfo";
+
+type Step = "childType" | "childInfo" | "parent" | "edition" | "summary" | "success";
+
+export function ColoniasEnrollmentPage() {
+	const [step, setStep] = useState<Step>("childType");
+
+	// Child data
+	const [childName, setChildName] = useState("");
+	const [childBirthDate, setChildBirthDate] = useState("");
+	const [schoolYear, setSchoolYear] = useState("");
+
+	// Parent data
+	const [parentName, setParentName] = useState("");
+	const [parentEmail, setParentEmail] = useState("");
+	const [parentPhone, setParentPhone] = useState("");
+
+	// Edition
+	const [editions, setEditions] = useState<ColoniaEdition[]>([]);
+	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
+	const [observations, setObservations] = useState("");
+
+	// Submission
+	const [submitting, setSubmitting] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	useEffect(() => {
+		fetchOpenColoniaEditions()
+			.then(setEditions)
+			.catch(() => setEditions([]));
+	}, []);
+
+	async function handleSubmit() {
+		if (!selectedEditionId) return;
+		setSubmitting(true);
+		setSubmitError(null);
+		try {
+			await submitColoniaEnrollment({
+				editionId: selectedEditionId,
+				parentId: "",
+				childName,
+				childBirthDate,
+				schoolYear: schoolYear || undefined,
+				observations: observations || undefined,
+			});
+			setStep("success");
+		} catch (err) {
+			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
+		} finally {
+			setSubmitting(false);
+		}
+	}
+
+	return (
+		<div>
+			<section className="bg-primary py-10 text-center">
+				<div className="container">
+					<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
+					<p className="mt-1 text-sm text-white/85">{t.pageSubtitle}</p>
+				</div>
+			</section>
+
+			<div className="container max-w-2xl py-10">
+				{step === "childType" && (
+					<StepChildType
+						onSelectExisting={() => setStep("childInfo")}
+						onSelectNew={() => setStep("childInfo")}
+					/>
+				)}
+
+				{step === "childInfo" && (
+					<StepChildInfo
+						childName={childName}
+						setChildName={setChildName}
+						childBirthDate={childBirthDate}
+						setChildBirthDate={setChildBirthDate}
+						schoolYear={schoolYear}
+						setSchoolYear={setSchoolYear}
+						onBack={() => setStep("childType")}
+						onNext={() => setStep("parent")}
+					/>
+				)}
+
+				{step === "parent" && (
+					<StepParentInfo
+						name={parentName}
+						setName={setParentName}
+						email={parentEmail}
+						setEmail={setParentEmail}
+						phone={parentPhone}
+						setPhone={setParentPhone}
+						onBack={() => setStep("childInfo")}
+						onNext={() => setStep("edition")}
+					/>
+				)}
+
+				{step === "edition" && (
+					<StepEditionSelect
+						editions={editions}
+						selectedEditionId={selectedEditionId}
+						setSelectedEditionId={setSelectedEditionId}
+						onBack={() => setStep("parent")}
+						onNext={() => setStep("summary")}
+					/>
+				)}
+
+				{step === "summary" && (
+					<StepColoniaSummary
+						childName={childName}
+						childBirthDate={childBirthDate}
+						schoolYear={schoolYear}
+						parentName={parentName}
+						parentEmail={parentEmail}
+						edition={editions.find((e) => e.id === selectedEditionId) ?? null}
+						observations={observations}
+						setObservations={setObservations}
+						submitting={submitting}
+						submitError={submitError}
+						onBack={() => setStep("edition")}
+						onSubmit={handleSubmit}
+					/>
+				)}
+
+				{step === "success" && (
+					<div className="text-center py-12 space-y-4">
+						<div className="text-4xl">✅</div>
+						<h2 className="font-heading text-2xl font-semibold text-gray-800">
+							{t.stepSummary.successTitle}
+						</h2>
+						<p className="text-sm text-text-light">{t.stepSummary.successMessage}</p>
+					</div>
+				)}
+			</div>
+		</div>
+	);
+}
