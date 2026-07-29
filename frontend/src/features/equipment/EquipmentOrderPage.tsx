@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
+import type { AthleteSearchResult } from "@/api/client";
 import {
 	type EquipmentItem,
 	fetchEquipmentItems,
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
+import { AthleteSearchStep } from "@/components/form";
 import { equipmentTexts as t } from "./equipment.texts";
-import { StepAthleteSearch } from "./steps/StepAthleteSearch";
 import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 type Step = "search" | "items" | "summary" | "success";
 
@@ -32,15 +31,7 @@ export function EquipmentOrderPage() {
 			.catch(() => setItems([]));
 	}, []);
 
-	async function searchAthletes(name: string) {
-		const response = await fetch(
-			`${API_BASE_URL}/api/v1/enrollments/athletes/search?name=${encodeURIComponent(name)}`,
-		);
-		if (!response.ok) return [];
-		return response.json();
-	}
-
-	function handleAthleteSelect(athlete: { id: string; name: string }) {
+	function handleAthleteSelect(athlete: AthleteSearchResult) {
 		setAthleteId(athlete.id);
 		setAthleteName(athlete.name);
 		setStep("items");
@@ -71,7 +62,11 @@ export function EquipmentOrderPage() {
 
 			<div className="container max-w-2xl py-10">
 				{step === "search" && (
-					<StepAthleteSearch onSelect={handleAthleteSelect} searchAthletes={searchAthletes} />
+					<AthleteSearchStep
+						title={t.stepSearch.title}
+						subtitle={t.stepSearch.subtitle}
+						onSelect={handleAthleteSelect}
+					/>
 				)}
 
 				{step === "items" && (

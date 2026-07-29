@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import type { AthleteSearchResult } from "@/api/client";
 import {
 	type FeriasDesportivasEdition,
 	fetchOpenFeriasDesportivasEditions,
 	submitFeriasDesportivasEnrollment,
 	type TierSelection,
 } from "@/api/feriasDesportivas";
+import { AthleteSearchStep } from "@/components/form";
 import { feriasTexts as t } from "./feriasDesportivas.texts";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -12,7 +14,14 @@ import { StepEditionSelect } from "./steps/StepEditionSelect";
 import { StepFeriasSummary } from "./steps/StepFeriasSummary";
 import { StepParentInfo } from "./steps/StepParentInfo";
 
-type Step = "childType" | "childInfo" | "parent" | "edition" | "summary" | "success";
+type Step =
+	| "childType"
+	| "athleteSearch"
+	| "childInfo"
+	| "parent"
+	| "edition"
+	| "summary"
+	| "success";
 
 export function FeriasDesportivasEnrollmentPage() {
 	const [step, setStep] = useState<Step>("childType");
@@ -45,7 +54,13 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	function handleChildTypeSelect(isExisting: boolean) {
 		setIsAdccaAthlete(isExisting);
-		setStep("childInfo");
+		setStep(isExisting ? "athleteSearch" : "childInfo");
+	}
+
+	function handleAthleteFound(athlete: AthleteSearchResult) {
+		setChildName(athlete.name);
+		setChildBirthDate(athlete.birthDate);
+		setStep("parent");
 	}
 
 	async function handleSubmit() {
@@ -86,6 +101,8 @@ export function FeriasDesportivasEnrollmentPage() {
 						onSelectNew={() => handleChildTypeSelect(false)}
 					/>
 				)}
+
+				{step === "athleteSearch" && <AthleteSearchStep onSelect={handleAthleteFound} />}
 
 				{step === "childInfo" && (
 					<StepChildInfo
