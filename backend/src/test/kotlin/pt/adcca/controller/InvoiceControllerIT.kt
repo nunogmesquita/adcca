@@ -1,0 +1,100 @@
+package pt.adcca.controller
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.LineItemType
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ParentRepository
+import java.math.BigDecimal
+
+class InvoiceControllerIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var mockMvc: MockMvc
+    @Autowired
+    private lateinit var objectMapper: ObjectMapper
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
+    @Autowired
+    private lateinit var invoiceRepository: InvoiceRepository
+
+    private fun createInvoice(): Invoice {
+        val parent = parentRepository.save(
+            Parent(name = "Inv Parent", email = "inv-${System.nanoTime()}@t.com", relation = ParentRelation.MAE),
+        )
+        val invoice = Invoice(
+            parent = parent, referenceMonth = "2026-10",
+            grossAmount = BigDecimal("50.00"), creditApplied = BigDecimal("5.00"),
+            netAmount = BigDecimal("45.00"), status = InvoiceStatus.SENT,
+        )
+        invoice.lineItems.add(InvoiceLineItem(
+            invoice = invoice, description = "Futsal (Tomás)", amount = BigDecimal("50.00"),
+            type = LineItemType.MONTHLY_FEE,
+        ))
+        return invoiceRepository.save(invoice)
+    }
+
+    @Test
+    fun `GET list returns invoices`() {
+        createInvoice()
+        mockMvc.get("/api/v1/admin/invoices")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)) }
+            }
+    }
+
+    @Test
+    fun `GET detail returns invoice with line items`() {
+        val invoice = createInvoice()
+        mockMvc.get("/api/v1/admin/invoices/${invoice.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(invoice.id.toString()) }
+                jsonPath("$.lineItems.length()") { value(1) }
+                jsonPath("$.netAmount") { value(45.00) }
+            }
+    }
+
+    @Test
+    fun `GET filter by parentId`() {
+        val invoice = createInvoice()
+        mockMvc.get("/api/v1/admin/invoices?parentId=${invoice.parent.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[0].parentId") { value(invoice.parent.id.toString()) }
+            }
+    }
+
+    @Test
+    fun `POST resend returns 204`() {
+        val invoice = createInvoice()
+        mockMvc.post("/api/v1/admin/invoices/${invoice.id}/resend")
+            .andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `GET dashboard returns financial data`() {
+        createInvoice()
+        mockMvc.get("/api/v1/admin/dashboard/financial")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.paymentRate") { exists() }
+                jsonPath("$.outstandingDebt") { exists() }
+                jsonPath("$.revenuePerMonth") { isArray() }
+                jsonPath("$.revenuePerSport") { isArray() }
+                jsonPath("$.topDebtors") { isArray() }
+            }
+    }
+}
