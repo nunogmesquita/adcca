@@ -4,10 +4,14 @@ import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { RELATIONS } from "@/data/constants.ts";
+import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { CreateParentForm } from "./CreateParentForm";
+import { ParentCreditSection } from "./ParentCreditSection";
+import { ParentInvoiceSection } from "./ParentInvoiceSection";
+import { ParentSuspensionSection } from "./ParentSuspensionSection";
 
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
@@ -211,6 +215,26 @@ export function ParentDetailPage() {
 						))}
 					</div>
 				)}
+			</DetailSection>
+
+			{/* Invoicing */}
+			<DetailSection title="Faturação">
+				<ParentInvoiceSection parentId={id as string} />
+			</DetailSection>
+
+			{/* Equipment */}
+			<DetailSection title="Equipamentos">
+				<EquipmentOrdersSection parentId={id as string} />
+			</DetailSection>
+
+			{/* Credits */}
+			<DetailSection title="Créditos">
+				<ParentCreditSection parentId={id as string} />
+			</DetailSection>
+
+			{/* Suspensions */}
+			<DetailSection title="Suspensões">
+				<ParentSuspensionSection parentId={id as string} />
 			</DetailSection>
 
 			{/* Documents */}

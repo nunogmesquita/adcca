@@ -1,0 +1,213 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.CreateFeriasDesportivasEditionRequest
+import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
+import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
+import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
+import pt.adcca.controller.dto.PriceTierResponse
+import pt.adcca.controller.dto.SelectedTierResponse
+import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
+import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasType
+import pt.adcca.model.PriceTierUnit
+import pt.adcca.service.FeriasDesportivasEditionService
+import pt.adcca.service.FeriasDesportivasEnrollmentService
+import pt.adcca.service.PriceTierInput
+import pt.adcca.service.TierSelection
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1")
+@Transactional(readOnly = true)
+class FeriasDesportivasController(
+    private val editionService: FeriasDesportivasEditionService,
+    private val enrollmentService: FeriasDesportivasEnrollmentService,
+) {
+
+    // --- Admin: Editions ---
+
+    @GetMapping("/admin/ferias-desportivas/editions")
+    fun listEditions(@RequestParam(required = false) season: String?): List<FeriasDesportivasEditionResponse> {
+        val editions = if (season != null) editionService.listBySeason(season) else editionService.listAll()
+        return editions.map { it.toResponse() }
+    }
+
+    @GetMapping("/admin/ferias-desportivas/editions/{id}")
+    fun getEdition(@PathVariable id: UUID): FeriasDesportivasEditionResponse {
+        return editionService.findById(id).toResponse()
+    }
+
+    @PostMapping("/admin/ferias-desportivas/editions")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createEdition(
+        @Valid @RequestBody request: CreateFeriasDesportivasEditionRequest,
+    ): FeriasDesportivasEditionResponse {
+        val edition = editionService.createEdition(
+            name = request.name,
+            type = FeriasDesportivasType.valueOf(request.type),
+            startDate = request.startDate,
+            endDate = request.endDate,
+            season = request.season,
+            observations = request.observations,
+            maxCapacity = request.maxCapacity,
+            tiers = request.tiers.map {
+                PriceTierInput(
+                    label = it.label,
+                    priceAthlete = it.priceAthlete,
+                    priceNonAthlete = it.priceNonAthlete,
+                    unit = PriceTierUnit.valueOf(it.unit),
+                )
+            },
+        )
+        return edition.toResponse()
+    }
+
+    @PutMapping("/admin/ferias-desportivas/editions/{id}")
+    @Transactional
+    fun updateEdition(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateFeriasDesportivasEditionRequest,
+    ): FeriasDesportivasEditionResponse {
+        val edition = editionService.updateEdition(
+            editionId = id,
+            name = request.name,
+            startDate = request.startDate,
+            endDate = request.endDate,
+            season = request.season,
+            observations = request.observations,
+            maxCapacity = request.maxCapacity,
+            tiers = request.tiers.map {
+                PriceTierInput(
+                    label = it.label,
+                    priceAthlete = it.priceAthlete,
+                    priceNonAthlete = it.priceNonAthlete,
+                    unit = PriceTierUnit.valueOf(it.unit),
+                )
+            },
+        )
+        return edition.toResponse()
+    }
+
+    @PutMapping("/admin/ferias-desportivas/editions/{id}/open")
+    @Transactional
+    fun openEdition(@PathVariable id: UUID): FeriasDesportivasEditionResponse {
+        return editionService.openEdition(id).toResponse()
+    }
+
+    @PutMapping("/admin/ferias-desportivas/editions/{id}/close")
+    @Transactional
+    fun closeEdition(@PathVariable id: UUID): FeriasDesportivasEditionResponse {
+        return editionService.closeEdition(id).toResponse()
+    }
+
+    @DeleteMapping("/admin/ferias-desportivas/editions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteEdition(@PathVariable id: UUID) {
+        editionService.deleteEdition(id)
+    }
+
+    // --- Admin: Enrollments ---
+
+    @GetMapping("/admin/ferias-desportivas/editions/{id}/enrollments")
+    fun listEnrollmentsByEdition(@PathVariable id: UUID): List<FeriasDesportivasEnrollmentResponse> {
+        return enrollmentService.listByEdition(id).map { it.toResponse() }
+    }
+
+    // --- Public: Enrollment ---
+
+    @PostMapping("/ferias-desportivas/enrollments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createEnrollment(
+        @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
+    ): FeriasDesportivasEnrollmentResponse {
+        val enrollment = enrollmentService.enroll(
+            editionId = UUID.fromString(request.editionId),
+            parentId = UUID.fromString(request.parentId),
+            athleteId = request.athleteId?.let { UUID.fromString(it) },
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            isAdccaAthlete = request.isAdccaAthlete,
+            selectedTiers = request.selectedTiers.map { TierSelection(it.tierId, it.quantity) },
+            observations = request.observations,
+        )
+        return enrollment.toResponse()
+    }
+
+    // --- Public: Open editions ---
+
+    @GetMapping("/ferias-desportivas/editions")
+    fun listOpenEditions(): List<FeriasDesportivasEditionResponse> {
+        return editionService.listOpen().map { it.toResponse() }
+    }
+
+    // --- Mappers ---
+
+    private fun FeriasDesportivasEdition.toResponse(): FeriasDesportivasEditionResponse {
+        val count = enrollmentService.countByEdition(id!!)
+        return FeriasDesportivasEditionResponse(
+            id = id.toString(),
+            name = name,
+            type = type.name,
+            startDate = startDate.toString(),
+            endDate = endDate.toString(),
+            season = season,
+            observations = observations,
+            maxCapacity = maxCapacity,
+            isOpen = isOpen,
+            enrollmentCount = count,
+            tiers = priceTiers.map {
+                PriceTierResponse(
+                    id = it.id.toString(),
+                    label = it.label,
+                    priceAthlete = it.priceAthlete,
+                    priceNonAthlete = it.priceNonAthlete,
+                    unit = it.unit.name,
+                )
+            },
+            createdAt = createdAt?.toString(),
+        )
+    }
+
+    private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
+        return FeriasDesportivasEnrollmentResponse(
+            id = id.toString(),
+            editionId = edition.id.toString(),
+            editionName = edition.name,
+            parentId = parent.id.toString(),
+            athleteId = athlete?.id?.toString(),
+            childName = childName,
+            childBirthDate = childBirthDate.toString(),
+            isAdccaAthlete = isAdccaAthlete,
+            selectedTiers = selectedTiers.map {
+                SelectedTierResponse(
+                    tierId = it.tierId,
+                    label = it.label,
+                    quantity = it.quantity,
+                    unitPrice = it.unitPrice,
+                )
+            },
+            totalAmount = totalAmount,
+            billingMonth = billingMonth,
+            status = status.name,
+            observations = observations,
+            createdAt = createdAt?.toString(),
+        )
+    }
+}

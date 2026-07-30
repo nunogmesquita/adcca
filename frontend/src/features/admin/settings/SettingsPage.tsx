@@ -9,6 +9,7 @@ import {
 } from "@/api/admin";
 import { AdminInviteSection } from "./components/AdminInviteSection";
 import { DiscountsSection } from "./components/DiscountsSection";
+import { EmailTemplatesSection } from "./components/EmailTemplatesSection";
 import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
 
@@ -64,6 +65,7 @@ export function SettingsPage() {
 			</div>
 
 			<SportsLocationsSection />
+			<EmailTemplatesSection />
 			<AdminInviteSection />
 		</div>
 	);

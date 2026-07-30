@@ -1,0 +1,267 @@
+import type { ActivityGroupResponse } from "@/api/client";
+import type { Step } from "../enrollment.constants";
+import { StepActivities } from "../steps/StepActivities";
+import { StepAthlete } from "../steps/StepAthlete";
+import { StepExtra } from "../steps/StepExtra";
+import { StepParent } from "../steps/StepParent";
+import { StepSummary } from "../steps/StepSummary";
+import { StepUploads } from "../steps/StepUploads";
+import { HoopiDialog } from "./HoopiDialog";
+import { StepIndicator } from "./StepIndicator";
+
+type EnrollmentStep = Exclude<Step, "type">;
+
+interface Props {
+	step: EnrollmentStep;
+	maxStepIdx: number;
+	onStepClick: (s: Step) => void;
+	showHoopiDialog: boolean;
+	onHoopiClose: () => void;
+	athlete: {
+		name: string;
+		setName: (v: string) => void;
+		birthDate: string;
+		setBirthDate: (v: string) => void;
+		schoolYear: string;
+		setSchoolYear: (v: string) => void;
+		gender: string;
+		setGender: (v: string) => void;
+		nif: string;
+		setNif: (v: string) => void;
+		cc: string;
+		setCc: (v: string) => void;
+		ccValidity: string;
+		setCcValidity: (v: string) => void;
+		niss: string;
+		setNiss: (v: string) => void;
+		utente: string;
+		setUtente: (v: string) => void;
+		address: string;
+		setAddress: (v: string) => void;
+		zipCode: string;
+		setZipCode: (v: string) => void;
+		city: string;
+		setCity: (v: string) => void;
+		height: string;
+		setHeight: (v: string) => void;
+		weight: string;
+		setWeight: (v: string) => void;
+		isColegioStudent: boolean | null;
+		setIsColegioStudent: (v: boolean | null) => void;
+		phone: string;
+		setPhone: (v: string) => void;
+		shortName: string;
+	};
+	activities: ActivityGroupResponse[];
+	activitiesLoading: boolean;
+	birthYear: number | null;
+	selections: { sport: string; level: string }[];
+	setSelections: (v: { sport: string; level: string }[]) => void;
+	hasSibling: boolean | null;
+	setHasSibling: (v: boolean | null) => void;
+	siblingName: string;
+	setSiblingName: (v: string) => void;
+	isCoachChild: boolean | null;
+	setIsCoachChild: (v: boolean | null) => void;
+	parent: {
+		name: string;
+		setName: (v: string) => void;
+		email: string;
+		setEmail: (v: string) => void;
+		phone: string;
+		setPhone: (v: string) => void;
+		nif: string;
+		setNif: (v: string) => void;
+		cc: string;
+		setCc: (v: string) => void;
+		ccValidity: string;
+		setCcValidity: (v: string) => void;
+		relation: string;
+		setRelation: (v: string) => void;
+		whatsApp: boolean | null;
+		setWhatsApp: (v: boolean | null) => void;
+	};
+	consentCancel: boolean;
+	setConsentCancel: (v: boolean) => void;
+	consentData: boolean;
+	setConsentData: (v: boolean) => void;
+	consentImage: boolean;
+	setConsentImage: (v: boolean) => void;
+	observations: string;
+	setObservations: (v: string) => void;
+	submitting: boolean;
+	submitError: string | null;
+	onSubmit: () => void;
+	onAthleteBack: () => void;
+	onStepBack: (s: EnrollmentStep) => void;
+	onStepNext: (s: EnrollmentStep) => void;
+	submissionResult: { athleteId: string; parentId: string } | null;
+}
+
+export function EnrollmentSteps({
+	step,
+	maxStepIdx,
+	onStepClick,
+	showHoopiDialog,
+	onHoopiClose,
+	athlete,
+	activities,
+	activitiesLoading,
+	birthYear,
+	selections,
+	setSelections,
+	hasSibling,
+	setHasSibling,
+	siblingName,
+	setSiblingName,
+	isCoachChild,
+	setIsCoachChild,
+	parent,
+	consentCancel,
+	setConsentCancel,
+	consentData,
+	setConsentData,
+	consentImage,
+	setConsentImage,
+	observations,
+	setObservations,
+	submitting,
+	submitError,
+	onSubmit,
+	onAthleteBack,
+	onStepBack,
+	onStepNext,
+	submissionResult,
+}: Readonly<Props>) {
+	return (
+		<>
+			<StepIndicator current={step} maxStepIdx={maxStepIdx} onStepClick={onStepClick} />
+
+			{step === "athlete" && (
+				<>
+					{showHoopiDialog && <HoopiDialog onClose={onHoopiClose} />}
+					{!showHoopiDialog && (
+						<StepAthlete
+							name={athlete.name}
+							setName={athlete.setName}
+							birthDate={athlete.birthDate}
+							setBirthDate={athlete.setBirthDate}
+							schoolYear={athlete.schoolYear}
+							setSchoolYear={athlete.setSchoolYear}
+							gender={athlete.gender}
+							setGender={athlete.setGender}
+							nif={athlete.nif}
+							setNif={athlete.setNif}
+							cc={athlete.cc}
+							setCc={athlete.setCc}
+							ccValidity={athlete.ccValidity}
+							setCcValidity={athlete.setCcValidity}
+							niss={athlete.niss}
+							setNiss={athlete.setNiss}
+							utente={athlete.utente}
+							setUtente={athlete.setUtente}
+							address={athlete.address}
+							setAddress={athlete.setAddress}
+							zipCode={athlete.zipCode}
+							setZipCode={athlete.setZipCode}
+							city={athlete.city}
+							setCity={athlete.setCity}
+							height={athlete.height}
+							setHeight={athlete.setHeight}
+							weight={athlete.weight}
+							setWeight={athlete.setWeight}
+							isColegioStudent={athlete.isColegioStudent}
+							setIsColegioStudent={athlete.setIsColegioStudent}
+							athletePhone={athlete.phone}
+							setAthletePhone={athlete.setPhone}
+							activities={activities}
+							onBack={onAthleteBack}
+							onNext={() => onStepNext("athlete")}
+						/>
+					)}
+				</>
+			)}
+
+			{step === "activities" && (
+				<StepActivities
+					activities={activities}
+					loading={activitiesLoading}
+					birthYear={birthYear}
+					schoolYear={athlete.schoolYear}
+					selections={selections}
+					setSelections={setSelections}
+					athleteName={athlete.shortName}
+					athleteGender={athlete.gender}
+					onBack={() => onStepBack("activities")}
+					onNext={() => onStepNext("activities")}
+				/>
+			)}
+
+			{step === "extra" && (
+				<StepExtra
+					hasSibling={hasSibling}
+					setHasSibling={setHasSibling}
+					siblingName={siblingName}
+					setSiblingName={setSiblingName}
+					isCoachChild={isCoachChild}
+					setIsCoachChild={setIsCoachChild}
+					athleteName={athlete.shortName}
+					athleteGender={athlete.gender}
+					onBack={() => onStepBack("extra")}
+					onNext={() => onStepNext("extra")}
+				/>
+			)}
+
+			{step === "parent" && (
+				<StepParent
+					name={parent.name}
+					setName={parent.setName}
+					email={parent.email}
+					setEmail={parent.setEmail}
+					phone={parent.phone}
+					setPhone={parent.setPhone}
+					nif={parent.nif}
+					setNif={parent.setNif}
+					cc={parent.cc}
+					setCc={parent.setCc}
+					ccValidity={parent.ccValidity}
+					setCcValidity={parent.setCcValidity}
+					relation={parent.relation}
+					setRelation={parent.setRelation}
+					whatsApp={parent.whatsApp}
+					setWhatsApp={parent.setWhatsApp}
+					athleteName={athlete.shortName}
+					athleteGender={athlete.gender}
+					onBack={() => onStepBack("parent")}
+					onNext={() => onStepNext("parent")}
+				/>
+			)}
+
+			{step === "summary" && (
+				<StepSummary
+					consentCancel={consentCancel}
+					setConsentCancel={setConsentCancel}
+					consentData={consentData}
+					setConsentData={setConsentData}
+					consentImage={consentImage}
+					setConsentImage={setConsentImage}
+					observations={observations}
+					setObservations={setObservations}
+					submitting={submitting}
+					submitError={submitError}
+					onSubmit={onSubmit}
+					onBack={() => onStepBack("summary")}
+				/>
+			)}
+
+			{step === "uploads" && submissionResult && (
+				<StepUploads
+					athleteId={submissionResult.athleteId}
+					parentId={submissionResult.parentId}
+					athleteName={athlete.shortName}
+					athleteGender={athlete.gender}
+				/>
+			)}
+		</>
+	);
+}

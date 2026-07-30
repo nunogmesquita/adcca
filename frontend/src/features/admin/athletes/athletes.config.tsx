@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
-type SortField =
+export type AthleteSortField =
 	| "name"
 	| "birthDate"
 	| "gender"
@@ -17,9 +17,8 @@ type SortField =
 	| "activeSports"
 	| "siblingCount"
 	| "totalMonthlyFee";
-export type AthleteSortField = SortField;
 
-export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, SortField>["columns"] = [
+export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField>["columns"] = [
 	{ key: "name", label: "Atleta", toggleable: false },
 	{ key: "birthDate", label: "Nascimento" },
 	{ key: "gender", label: "Género", defaultVisible: false },
@@ -34,7 +33,7 @@ export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, SortField>["colu
 	{ key: "totalMonthlyFee", label: "Mensalidade" },
 ];
 
-export const athletesConfig: AdminListConfig<AthleteListItem, SortField> = {
+export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> = {
 	fetchFn: fetchAthletes,
 	columns: ATHLETES_COLUMNS,
 	defaultSortField: "name",
@@ -146,7 +145,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, SortField> = {
 	}),
 };
 
-export function renderAthleteCell(a: AthleteListItem, field: SortField) {
+export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 	switch (field) {
 		case "name":
 			return <span className="font-medium text-gray-800">{a.name}</span>;

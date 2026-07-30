@@ -1,0 +1,37 @@
+package pt.adcca.model
+
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Table
+import java.math.BigDecimal
+import java.time.LocalDate
+
+@Entity
+@Table(name = "colonia_editions")
+class ColoniaEdition(
+
+    @Column(nullable = false)
+    var name: String,
+
+    @Column(name = "start_date", nullable = false)
+    var startDate: LocalDate,
+
+    @Column(name = "end_date", nullable = false)
+    var endDate: LocalDate,
+
+    @Column(nullable = false, length = 20)
+    var season: String,
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    var price: BigDecimal,
+
+    @Column(name = "max_capacity", nullable = false)
+    var maxCapacity: Int,
+
+    @Column(columnDefinition = "TEXT")
+    var observations: String? = null,
+
+    @Column(name = "is_open", nullable = false)
+    var isOpen: Boolean = true,
+
+) : BaseEntity()

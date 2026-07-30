@@ -1,0 +1,253 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasPriceTier
+import pt.adcca.model.FeriasDesportivasType
+import pt.adcca.model.Parent
+import pt.adcca.model.PriceTierUnit
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.FeriasDesportivasEditionRepository
+import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.ParentRepository
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
+
+@ExtendWith(MockitoExtension::class)
+class FeriasDesportivasEnrollmentServiceTest {
+
+    @InjectMocks
+    private lateinit var service: FeriasDesportivasEnrollmentService
+
+    @Mock
+    private lateinit var enrollmentRepository: FeriasDesportivasEnrollmentRepository
+
+    @Mock
+    private lateinit var editionRepository: FeriasDesportivasEditionRepository
+
+    @Mock
+    private lateinit var parentRepository: ParentRepository
+
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    private fun createParent(): Parent {
+        val parent = Parent(name = "Maria", email = "maria@test.com", relation = ParentRelation.MAE)
+        parent.id = UUID.randomUUID()
+        parent.createdAt = Instant.now()
+        parent.updatedAt = Instant.now()
+        return parent
+    }
+
+    private fun createEdition(open: Boolean = true, maxCapacity: Int? = null): FeriasDesportivasEdition {
+        val edition = FeriasDesportivasEdition(
+            name = "Férias Julho 2026",
+            type = FeriasDesportivasType.JULY,
+            startDate = LocalDate.of(2026, 7, 1),
+            endDate = LocalDate.of(2026, 7, 15),
+            season = "2025/2026",
+            isOpen = open,
+            maxCapacity = maxCapacity,
+        )
+        edition.id = UUID.randomUUID()
+        edition.createdAt = Instant.now()
+        edition.updatedAt = Instant.now()
+
+        val tier1 = FeriasDesportivasPriceTier(
+            edition = edition,
+            label = "1 Dia",
+            priceAthlete = BigDecimal("25.00"),
+            priceNonAthlete = BigDecimal("30.00"),
+            unit = PriceTierUnit.DAY,
+        )
+        tier1.id = UUID.randomUUID()
+        val tier2 = FeriasDesportivasPriceTier(
+            edition = edition,
+            label = "1 Semana",
+            priceAthlete = BigDecimal("90.00"),
+            priceNonAthlete = BigDecimal("110.00"),
+            unit = PriceTierUnit.WEEK,
+        )
+        tier2.id = UUID.randomUUID()
+        edition.priceTiers.addAll(listOf(tier1, tier2))
+        return edition
+    }
+
+    @Test
+    fun `enroll calculates total for ADCCA athlete`() {
+        val parent = createParent()
+        val edition = createEdition()
+        val tier = edition.priceTiers[0] // 1 Dia, 25 EUR athlete
+
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.enroll(
+            editionId = edition.id!!,
+            parentId = parent.id!!,
+            athleteId = null,
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = listOf(TierSelection(tier.id.toString(), 3)),
+            observations = null,
+        )
+
+        // 25 * 3 = 75
+        assertEquals(0, BigDecimal("75.00").compareTo(result.totalAmount))
+        assertEquals("2026-07", result.billingMonth)
+    }
+
+    @Test
+    fun `enroll calculates total for non-athlete`() {
+        val parent = createParent()
+        val edition = createEdition()
+        val weekTier = edition.priceTiers[1] // 1 Semana, 110 EUR non-athlete
+
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.enroll(
+            editionId = edition.id!!,
+            parentId = parent.id!!,
+            athleteId = null,
+            childName = "Ana",
+            childBirthDate = LocalDate.of(2014, 8, 20),
+            isAdccaAthlete = false,
+            selectedTiers = listOf(TierSelection(weekTier.id.toString(), 2)),
+            observations = null,
+        )
+
+        // 110 * 2 = 220
+        assertEquals(0, BigDecimal("220.00").compareTo(result.totalAmount))
+    }
+
+    @Test
+    fun `enroll throws when edition closed`() {
+        val edition = createEdition(open = false)
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+
+        assertThrows(BadRequestException::class.java) {
+            service.enroll(
+                editionId = edition.id!!,
+                parentId = UUID.randomUUID(),
+                athleteId = null,
+                childName = "Test",
+                childBirthDate = LocalDate.of(2015, 1, 1),
+                isAdccaAthlete = false,
+                selectedTiers = listOf(TierSelection("tier-id", 1)),
+                observations = null,
+            )
+        }
+    }
+
+    @Test
+    fun `enroll throws when capacity reached`() {
+        val edition = createEdition(maxCapacity = 5)
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(5L)
+        whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
+
+        assertThrows(BadRequestException::class.java) {
+            service.enroll(
+                editionId = edition.id!!,
+                parentId = UUID.randomUUID(),
+                athleteId = null,
+                childName = "Test",
+                childBirthDate = LocalDate.of(2015, 1, 1),
+                isAdccaAthlete = false,
+                selectedTiers = listOf(TierSelection("tier-id", 1)),
+                observations = null,
+            )
+        }
+
+        assertFalse(edition.isOpen)
+    }
+
+    @Test
+    fun `enroll throws when no tiers selected`() {
+        val parent = createParent()
+        val edition = createEdition()
+
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+
+        assertThrows(BadRequestException::class.java) {
+            service.enroll(
+                editionId = edition.id!!,
+                parentId = parent.id!!,
+                athleteId = null,
+                childName = "Test",
+                childBirthDate = LocalDate.of(2015, 1, 1),
+                isAdccaAthlete = false,
+                selectedTiers = emptyList(),
+                observations = null,
+            )
+        }
+    }
+
+    @Test
+    fun `enroll throws when edition not found`() {
+        val id = UUID.randomUUID()
+        whenever(editionRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.enroll(
+                editionId = id,
+                parentId = UUID.randomUUID(),
+                athleteId = null,
+                childName = "Test",
+                childBirthDate = LocalDate.of(2015, 1, 1),
+                isAdccaAthlete = false,
+                selectedTiers = listOf(TierSelection("tier-id", 1)),
+                observations = null,
+            )
+        }
+    }
+
+    @Test
+    fun `enroll auto-closes edition when capacity reached after save`() {
+        val parent = createParent()
+        val edition = createEdition(maxCapacity = 2)
+        val tier = edition.priceTiers[0]
+
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(1L, 2L)
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
+
+        service.enroll(
+            editionId = edition.id!!,
+            parentId = parent.id!!,
+            athleteId = null,
+            childName = "Last",
+            childBirthDate = LocalDate.of(2015, 1, 1),
+            isAdccaAthlete = true,
+            selectedTiers = listOf(TierSelection(tier.id.toString(), 1)),
+            observations = null,
+        )
+
+        assertFalse(edition.isOpen)
+        verify(editionRepository).save(edition)
+    }
+}

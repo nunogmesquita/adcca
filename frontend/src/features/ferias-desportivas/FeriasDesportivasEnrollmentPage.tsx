@@ -1,0 +1,179 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { AthleteSearchResult } from "@/api/client";
+import {
+	type FeriasDesportivasEdition,
+	fetchOpenFeriasDesportivasEditions,
+	submitFeriasDesportivasEnrollment,
+	type TierSelection,
+} from "@/api/feriasDesportivas";
+import { AthleteSearchStep } from "@/components/form";
+import { feriasTexts as t } from "./feriasDesportivas.texts";
+import { StepChildInfo } from "./steps/StepChildInfo";
+import { StepChildType } from "./steps/StepChildType";
+import { StepEditionSelect } from "./steps/StepEditionSelect";
+import { StepFeriasSummary } from "./steps/StepFeriasSummary";
+import { StepParentInfo } from "./steps/StepParentInfo";
+
+type Step =
+	| "childType"
+	| "athleteSearch"
+	| "childInfo"
+	| "parent"
+	| "edition"
+	| "summary"
+	| "success";
+
+export function FeriasDesportivasEnrollmentPage() {
+	const navigate = useNavigate();
+	const [step, setStep] = useState<Step>("childType");
+	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
+
+	// Child data
+	const [childName, setChildName] = useState("");
+	const [childBirthDate, setChildBirthDate] = useState("");
+
+	// Parent data
+	const [parentName, setParentName] = useState("");
+	const [parentEmail, setParentEmail] = useState("");
+	const [parentPhone, setParentPhone] = useState("");
+
+	// Edition + tiers
+	const [editions, setEditions] = useState<FeriasDesportivasEdition[]>([]);
+	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
+	const [tierSelections, setTierSelections] = useState<TierSelection[]>([]);
+	const [observations, setObservations] = useState("");
+
+	// Submission
+	const [submitting, setSubmitting] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	useEffect(() => {
+		fetchOpenFeriasDesportivasEditions()
+			.then(setEditions)
+			.catch(() => setEditions([]));
+	}, []);
+
+	function handleChildTypeSelect(isExisting: boolean) {
+		setIsAdccaAthlete(isExisting);
+		setStep(isExisting ? "athleteSearch" : "childInfo");
+	}
+
+	function handleAthleteFound(athlete: AthleteSearchResult) {
+		setChildName(athlete.name);
+		setChildBirthDate(athlete.birthDate);
+		setStep("parent");
+	}
+
+	async function handleSubmit() {
+		if (!selectedEditionId) return;
+		setSubmitting(true);
+		setSubmitError(null);
+		try {
+			await submitFeriasDesportivasEnrollment({
+				editionId: selectedEditionId,
+				parentId: "", // Will be resolved by backend via parent email lookup
+				childName,
+				childBirthDate,
+				isAdccaAthlete,
+				selectedTiers: tierSelections.filter((ts) => ts.quantity > 0),
+				observations: observations || undefined,
+			});
+			setStep("success");
+		} catch (err) {
+			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
+		} finally {
+			setSubmitting(false);
+		}
+	}
+
+	return (
+		<div>
+			<section className="bg-primary py-10 text-center">
+				<div className="container">
+					<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
+					<p className="mt-1 text-sm text-white/85">{t.pageSubtitle}</p>
+				</div>
+			</section>
+
+			<div className="container max-w-2xl py-10">
+				{step === "childType" && (
+					<StepChildType
+						onSelectExisting={() => handleChildTypeSelect(true)}
+						onSelectNew={() => handleChildTypeSelect(false)}
+						onBack={() => navigate("/inscricoes")}
+					/>
+				)}
+
+				{step === "athleteSearch" && (
+					<AthleteSearchStep onSelect={handleAthleteFound} onBack={() => setStep("childType")} />
+				)}
+
+				{step === "childInfo" && (
+					<StepChildInfo
+						childName={childName}
+						setChildName={setChildName}
+						childBirthDate={childBirthDate}
+						setChildBirthDate={setChildBirthDate}
+						onBack={() => setStep("childType")}
+						onNext={() => setStep("parent")}
+					/>
+				)}
+
+				{step === "parent" && (
+					<StepParentInfo
+						name={parentName}
+						setName={setParentName}
+						email={parentEmail}
+						setEmail={setParentEmail}
+						phone={parentPhone}
+						setPhone={setParentPhone}
+						onBack={() => setStep("childInfo")}
+						onNext={() => setStep("edition")}
+					/>
+				)}
+
+				{step === "edition" && (
+					<StepEditionSelect
+						editions={editions}
+						isAdccaAthlete={isAdccaAthlete}
+						selectedEditionId={selectedEditionId}
+						setSelectedEditionId={setSelectedEditionId}
+						tierSelections={tierSelections}
+						setTierSelections={setTierSelections}
+						onBack={() => setStep("parent")}
+						onNext={() => setStep("summary")}
+					/>
+				)}
+
+				{step === "summary" && (
+					<StepFeriasSummary
+						childName={childName}
+						childBirthDate={childBirthDate}
+						isAdccaAthlete={isAdccaAthlete}
+						parentName={parentName}
+						parentEmail={parentEmail}
+						edition={editions.find((e) => e.id === selectedEditionId) ?? null}
+						tierSelections={tierSelections}
+						observations={observations}
+						setObservations={setObservations}
+						submitting={submitting}
+						submitError={submitError}
+						onBack={() => setStep("edition")}
+						onSubmit={handleSubmit}
+					/>
+				)}
+
+				{step === "success" && (
+					<div className="text-center py-12 space-y-4">
+						<div className="text-4xl">✅</div>
+						<h2 className="font-heading text-2xl font-semibold text-gray-800">
+							{t.stepSummary.successTitle}
+						</h2>
+						<p className="text-sm text-text-light">{t.stepSummary.successMessage}</p>
+					</div>
+				)}
+			</div>
+		</div>
+	);
+}

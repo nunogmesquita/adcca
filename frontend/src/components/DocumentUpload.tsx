@@ -11,7 +11,7 @@ import {
 } from "@/api/documents";
 import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
 const MAX_SIZE_MB = 10;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 
@@ -46,7 +46,7 @@ export function DocumentUpload({
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	async function handleFile(file: File) {
-		if (!ALLOWED_TYPES.includes(file.type)) {
+		if (!ALLOWED_TYPES.has(file.type)) {
 			setError("Tipo de ficheiro não suportado. Use JPG, PNG ou PDF.");
 			return;
 		}

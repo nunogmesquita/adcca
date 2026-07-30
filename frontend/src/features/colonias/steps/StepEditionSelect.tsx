@@ -1,0 +1,70 @@
+import type { ColoniaEdition } from "@/api/colonias";
+import { NavButtons } from "@/components/form";
+import { coloniasTexts as t } from "../colonias.texts";
+
+interface StepEditionSelectProps {
+	editions: ColoniaEdition[];
+	selectedEditionId: string | null;
+	setSelectedEditionId: (v: string) => void;
+	onBack: () => void;
+	onNext: () => void;
+}
+
+export function StepEditionSelect({
+	editions,
+	selectedEditionId,
+	setSelectedEditionId,
+	onBack,
+	onNext,
+}: Readonly<StepEditionSelectProps>) {
+	return (
+		<div className="space-y-5">
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepEdition.title}</h2>
+			<p className="text-sm text-text-light">{t.stepEdition.subtitle}</p>
+
+			{editions.length === 0 && (
+				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
+					{t.stepEdition.closed}
+				</div>
+			)}
+
+			<div className="space-y-3">
+				{editions.map((edition) => {
+					const spotsLeft = edition.maxCapacity - edition.enrollmentCount;
+					return (
+						<button
+							key={edition.id}
+							type="button"
+							onClick={() => setSelectedEditionId(edition.id)}
+							className={`w-full rounded-lg border-2 p-4 text-left transition cursor-pointer ${
+								selectedEditionId === edition.id
+									? "border-primary bg-primary/5"
+									: "border-border bg-white hover:border-primary/50"
+							}`}
+						>
+							<div className="font-heading text-base font-semibold text-gray-800">
+								{edition.name}
+							</div>
+							<div className="mt-1 text-xs text-text-light">
+								{edition.startDate} — {edition.endDate}
+							</div>
+							<div className="mt-1 flex items-center gap-3">
+								<span className="text-sm font-semibold text-gray-800">
+									{edition.price.toFixed(2)} EUR
+								</span>
+								<span className={`text-xs ${spotsLeft > 0 ? "text-secondary" : "text-red-600"}`}>
+									{spotsLeft > 0 ? t.stepEdition.spotsRemaining(spotsLeft) : t.stepEdition.full}
+								</span>
+							</div>
+							{edition.observations && (
+								<p className="mt-2 text-xs text-text-light italic">{edition.observations}</p>
+							)}
+						</button>
+					);
+				})}
+			</div>
+
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={selectedEditionId !== null} />
+		</div>
+	);
+}

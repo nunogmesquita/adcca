@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
-type SortField =
+export type EnrollmentSortField =
 	| "athleteName"
 	| "birthDate"
 	| "gender"
@@ -26,34 +26,35 @@ type SortField =
 	| "hasSibling"
 	| "isCoachChild"
 	| "createdAt";
-export type EnrollmentSortField = SortField;
 
-export const ENROLLMENTS_COLUMNS: AdminListConfig<EnrollmentSubmissionAdmin, SortField>["columns"] =
-	[
-		{ key: "athleteName", label: "Atleta", toggleable: false },
-		{ key: "birthDate", label: "Nascimento" },
-		{ key: "gender", label: "Género", defaultVisible: false },
-		{ key: "schoolYear", label: "Ano escolar" },
-		{ key: "phone", label: "Contacto", defaultVisible: false },
-		{ key: "nif", label: "NIF", defaultVisible: false },
-		{ key: "cc", label: "CC", defaultVisible: false },
-		{ key: "niss", label: "NISS", defaultVisible: false },
-		{ key: "healthNumber", label: "Utente", defaultVisible: false },
-		{ key: "address", label: "Morada", defaultVisible: false },
-		{ key: "zipCode", label: "Código Postal", defaultVisible: false },
-		{ key: "city", label: "Localidade", defaultVisible: false },
-		{ key: "height", label: "Altura", defaultVisible: false },
-		{ key: "weight", label: "Peso", defaultVisible: false },
-		{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
-		{ key: "parentName", label: "EE" },
-		{ key: "parentEmail", label: "Email" },
-		{ key: "selections", label: "Atividades" },
-		{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
-		{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
-		{ key: "createdAt", label: "Data inscrição" },
-	];
+export const ENROLLMENTS_COLUMNS: AdminListConfig<
+	EnrollmentSubmissionAdmin,
+	EnrollmentSortField
+>["columns"] = [
+	{ key: "athleteName", label: "Atleta", toggleable: false },
+	{ key: "birthDate", label: "Nascimento" },
+	{ key: "gender", label: "Género", defaultVisible: false },
+	{ key: "schoolYear", label: "Ano escolar" },
+	{ key: "phone", label: "Contacto", defaultVisible: false },
+	{ key: "nif", label: "NIF", defaultVisible: false },
+	{ key: "cc", label: "CC", defaultVisible: false },
+	{ key: "niss", label: "NISS", defaultVisible: false },
+	{ key: "healthNumber", label: "Utente", defaultVisible: false },
+	{ key: "address", label: "Morada", defaultVisible: false },
+	{ key: "zipCode", label: "Código Postal", defaultVisible: false },
+	{ key: "city", label: "Localidade", defaultVisible: false },
+	{ key: "height", label: "Altura", defaultVisible: false },
+	{ key: "weight", label: "Peso", defaultVisible: false },
+	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
+	{ key: "parentName", label: "EE" },
+	{ key: "parentEmail", label: "Email" },
+	{ key: "selections", label: "Atividades" },
+	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
+	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
+	{ key: "createdAt", label: "Data inscrição" },
+];
 
-export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, SortField> = {
+export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, EnrollmentSortField> = {
 	fetchFn: fetchAdminEnrollments,
 	columns: ENROLLMENTS_COLUMNS,
 	defaultSortField: "createdAt",
@@ -204,7 +205,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, SortF
 	}),
 };
 
-export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: SortField) {
+export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: EnrollmentSortField) {
 	switch (field) {
 		case "athleteName":
 			return <span className="font-medium text-gray-800">{e.athlete.name}</span>;

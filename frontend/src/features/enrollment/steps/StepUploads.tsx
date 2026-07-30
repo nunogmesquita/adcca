@@ -8,7 +8,7 @@ import {
 } from "@/api/documents";
 import { enrollmentTexts as t } from "../enrollment.texts";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 interface StepUploadsProps {
@@ -87,7 +87,7 @@ function PublicUploadSlot({ entityType, entityId, docType, label }: Readonly<Upl
 	const [fileName, setFileName] = useState<string | null>(null);
 
 	async function handleFile(file: File) {
-		if (!ALLOWED_TYPES.includes(file.type)) {
+		if (!ALLOWED_TYPES.has(file.type)) {
 			setError("Use JPG, PNG ou PDF");
 			return;
 		}

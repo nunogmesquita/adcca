@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Typeahead } from "./Typeahead";
 
@@ -20,6 +21,16 @@ const mockResults = [
 	{ id: "2", label: "João Santos", sublabel: "10/03/2016" },
 ];
 
+function setup(props: Partial<React.ComponentProps<typeof Typeahead>> = {}) {
+	const onSearch = vi.fn().mockResolvedValue(mockResults);
+	const onSelect = vi.fn();
+	const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+	render(
+		<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} debounceMs={300} {...props} />,
+	);
+	return { onSearch, onSelect, user };
+}
+
 describe("Typeahead", () => {
 	it("should render input with placeholder", () => {
 		// Given / When
@@ -31,9 +42,7 @@ describe("Typeahead", () => {
 
 	it("should not search when input has fewer chars than minChars", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue([]);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} />);
+		const { onSearch, user } = setup({ onSearch: vi.fn().mockResolvedValue([]) });
 
 		// When
 		await user.type(screen.getByRole("combobox"), "Jo");
@@ -45,9 +54,7 @@ describe("Typeahead", () => {
 
 	it("should search after typing minChars and debounce", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue(mockResults);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+		const { onSearch, user } = setup();
 
 		// When
 		await user.type(screen.getByRole("combobox"), "Joã");
@@ -61,9 +68,7 @@ describe("Typeahead", () => {
 
 	it("should display results after search", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue(mockResults);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+		const { user } = setup();
 
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
@@ -78,9 +83,7 @@ describe("Typeahead", () => {
 
 	it("should display sublabel next to result", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue(mockResults);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+		const { user } = setup();
 
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
@@ -94,17 +97,10 @@ describe("Typeahead", () => {
 
 	it("should show no results text when search returns empty", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue([]);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(
-			<Typeahead
-				onSearch={onSearch}
-				onSelect={vi.fn()}
-				minChars={3}
-				debounceMs={300}
-				noResultsText="Nenhum encontrado"
-			/>,
-		);
+		const { user } = setup({
+			onSearch: vi.fn().mockResolvedValue([]),
+			noResultsText: "Nenhum encontrado",
+		});
 
 		// When
 		await user.type(screen.getByRole("combobox"), "xyz");
@@ -118,17 +114,12 @@ describe("Typeahead", () => {
 
 	it("should call onSelect when clicking a result", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue(mockResults);
-		const onSelect = vi.fn();
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} debounceMs={300} />);
+		const { onSelect, user } = setup();
 
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => {
-			expect(screen.getByText("João Silva")).toBeInTheDocument();
-		});
+		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
 		await user.click(screen.getByText("João Silva"));
 
 		// Then
@@ -137,17 +128,12 @@ describe("Typeahead", () => {
 
 	it("should navigate results with arrow keys and select with Enter", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue(mockResults);
-		const onSelect = vi.fn();
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={onSelect} minChars={3} debounceMs={300} />);
+		const { onSelect, user } = setup();
 
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => {
-			expect(screen.getByText("João Silva")).toBeInTheDocument();
-		});
+		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
 		await user.keyboard("{ArrowDown}");
 		await user.keyboard("{Enter}");
 
@@ -157,16 +143,12 @@ describe("Typeahead", () => {
 
 	it("should close dropdown on Escape", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue(mockResults);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+		const { user } = setup();
 
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => {
-			expect(screen.getByText("João Silva")).toBeInTheDocument();
-		});
+		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
 		await user.keyboard("{Escape}");
 
 		// Then
@@ -175,16 +157,12 @@ describe("Typeahead", () => {
 
 	it("should set input value to selected item label", async () => {
 		// Given
-		const onSearch = vi.fn().mockResolvedValue(mockResults);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+		const { user } = setup();
 
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => {
-			expect(screen.getByText("João Silva")).toBeInTheDocument();
-		});
+		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
 		await user.click(screen.getByText("João Silva"));
 
 		// Then

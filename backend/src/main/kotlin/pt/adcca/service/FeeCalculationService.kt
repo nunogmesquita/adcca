@@ -7,24 +7,20 @@ import pt.adcca.controller.dto.DiscountLineResponse
 import pt.adcca.controller.dto.EnrollmentPaymentResponse
 import pt.adcca.controller.dto.FeeBreakdownResponse
 import pt.adcca.controller.dto.FeeOverrideInfo
-import pt.adcca.controller.dto.MonthlyPaymentResponse
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.Payment
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.PaymentRepository
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.UUID
 
 @Service
-class PaymentService(
+class FeeCalculationService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
-    private val paymentRepository: PaymentRepository,
     private val settingsService: SettingsService,
 ) {
 
@@ -37,24 +33,16 @@ class PaymentService(
             .filter { it.status == EnrollmentStatus.ACTIVE }
 
         val settings = settingsService.getSettings()
-
-        val activeEnrollmentCount = enrollments.size
-        val hasSibling = enrollments.any { it.submission.hasSibling } ||
-            athlete.siblings.isNotEmpty() ||
-            athleteRepository.findByParentId(athlete.parent.id!!).size > 1
-        val isCoachChild = enrollments.any { it.submission.isCoachChild }
+        val context = resolveDiscountContext(athlete, enrollments)
 
         val enrollmentPayments = enrollments.map { enrollment ->
             val feeBreakdown = computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
-                hasSibling = hasSibling,
-                isCoachChild = isCoachChild,
-                activeEnrollmentCount = activeEnrollmentCount,
+                hasSibling = context.hasSibling,
+                isCoachChild = context.isCoachChild,
+                activeEnrollmentCount = context.activeEnrollmentCount,
             )
-
-            val payments = paymentRepository.findByEnrollmentId(enrollment.id!!)
-                .sortedBy { it.referenceMonth }
 
             EnrollmentPaymentResponse(
                 enrollmentId = enrollment.id.toString(),
@@ -62,7 +50,6 @@ class PaymentService(
                 level = enrollment.activity.level,
                 activityId = enrollment.activity.id.toString(),
                 feeBreakdown = feeBreakdown,
-                payments = payments.map { it.toResponse() },
             )
         }
 
@@ -97,7 +84,6 @@ class PaymentService(
         isCoachChild: Boolean,
         activeEnrollmentCount: Int,
     ): FeeBreakdownResponse {
-        // Check enrollment-level override first
         if (enrollment.feeOverrideAmount != null) {
             return FeeBreakdownResponse(
                 basePrice = enrollment.feeOverrideAmount!!,
@@ -111,10 +97,8 @@ class PaymentService(
         val activity = enrollment.activity
         val basePrice = activity.price
 
-        val discounts = mutableListOf<DiscountLineResponse>()
         var applicableDiscounts = mutableListOf<Pair<String, BigDecimal>>()
 
-        // Determine which discounts apply
         if (hasSibling) {
             applicableDiscounts.add("Desconto Irmão" to settings.siblingDiscount)
         }
@@ -125,12 +109,12 @@ class PaymentService(
             applicableDiscounts.add("Desconto Filho de Treinador" to settings.coachChildDiscount)
         }
 
-        // Apply cumulativeness rules
         applicableDiscounts = filterByCumulativeness(
             discounts = applicableDiscounts,
             settings = settings,
         )
 
+        val discounts = mutableListOf<DiscountLineResponse>()
         var totalDiscount = BigDecimal.ZERO
         for ((label, percentage) in applicableDiscounts) {
             val discountAmount = basePrice.multiply(percentage)
@@ -155,11 +139,6 @@ class PaymentService(
         )
     }
 
-    /**
-     * Filters discounts based on cumulativeness settings.
-     * If two discounts are NOT cumulative, only the highest one is applied.
-     * If they ARE cumulative, both apply.
-     */
     private fun filterByCumulativeness(
         discounts: MutableList<Pair<String, BigDecimal>>,
         settings: AssociationSettings,
@@ -179,9 +158,6 @@ class PaymentService(
         return discounts.filter { it.first !in excluded }.toMutableList()
     }
 
-    /**
-     * If two discounts are present and NOT cumulative, excludes the lower one.
-     */
     private fun excludeNonCumulative(
         a: Pair<String, BigDecimal>?,
         b: Pair<String, BigDecimal>?,
@@ -192,16 +168,6 @@ class PaymentService(
             val loser = if (a.second >= b.second) b.first else a.first
             excluded.add(loser)
         }
-    }
-
-    private fun Payment.toResponse(): MonthlyPaymentResponse {
-        return MonthlyPaymentResponse(
-            paymentId = id.toString(),
-            referenceMonth = referenceMonth.toString(),
-            amount = amount,
-            status = status.name,
-            paidAt = paidAt?.toString(),
-        )
     }
 
     // --- Fee Override Operations ---
@@ -243,4 +209,26 @@ class PaymentService(
         enrollmentRepository.save(enrollment)
         return enrollment.athlete.id!!
     }
+
+    /**
+     * Resolves discount eligibility context for an athlete's active enrollments.
+     */
+    fun resolveDiscountContext(
+        athlete: pt.adcca.model.Athlete,
+        enrollments: List<pt.adcca.model.Enrollment>,
+    ): DiscountContext {
+        return DiscountContext(
+            activeEnrollmentCount = enrollments.size,
+            hasSibling = enrollments.any { it.submission.hasSibling } ||
+                athlete.siblings.isNotEmpty() ||
+                athleteRepository.findByParentId(athlete.parent.id!!).size > 1,
+            isCoachChild = enrollments.any { it.submission.isCoachChild },
+        )
+    }
 }
+
+data class DiscountContext(
+    val activeEnrollmentCount: Int,
+    val hasSibling: Boolean,
+    val isCoachChild: Boolean,
+)

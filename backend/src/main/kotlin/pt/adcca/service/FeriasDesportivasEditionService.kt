@@ -1,0 +1,134 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.FeriasDesportivasPriceTier
+import pt.adcca.model.FeriasDesportivasType
+import pt.adcca.model.PriceTierUnit
+import pt.adcca.repository.FeriasDesportivasEditionRepository
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+
+@Service
+class FeriasDesportivasEditionService(
+    private val editionRepository: FeriasDesportivasEditionRepository,
+) {
+
+    @Transactional
+    fun createEdition(
+        name: String,
+        type: FeriasDesportivasType,
+        startDate: LocalDate,
+        endDate: LocalDate,
+        season: String,
+        observations: String?,
+        maxCapacity: Int?,
+        tiers: List<PriceTierInput>,
+    ): FeriasDesportivasEdition {
+        val edition = FeriasDesportivasEdition(
+            name = name.trim(),
+            type = type,
+            startDate = startDate,
+            endDate = endDate,
+            season = season,
+            observations = observations?.trim()?.ifBlank { null },
+            maxCapacity = maxCapacity,
+            isOpen = true,
+        )
+
+        tiers.forEach { tier ->
+            edition.priceTiers.add(
+                FeriasDesportivasPriceTier(
+                    edition = edition,
+                    label = tier.label.trim(),
+                    priceAthlete = tier.priceAthlete,
+                    priceNonAthlete = tier.priceNonAthlete,
+                    unit = tier.unit,
+                ),
+            )
+        }
+
+        return editionRepository.save(edition)
+    }
+
+    @Transactional
+    fun updateEdition(
+        editionId: UUID,
+        name: String,
+        startDate: LocalDate,
+        endDate: LocalDate,
+        season: String,
+        observations: String?,
+        maxCapacity: Int?,
+        tiers: List<PriceTierInput>,
+    ): FeriasDesportivasEdition {
+        val edition = findById(editionId)
+        edition.name = name.trim()
+        edition.startDate = startDate
+        edition.endDate = endDate
+        edition.season = season
+        edition.observations = observations?.trim()?.ifBlank { null }
+        edition.maxCapacity = maxCapacity
+
+        edition.priceTiers.clear()
+        tiers.forEach { tier ->
+            edition.priceTiers.add(
+                FeriasDesportivasPriceTier(
+                    edition = edition,
+                    label = tier.label.trim(),
+                    priceAthlete = tier.priceAthlete,
+                    priceNonAthlete = tier.priceNonAthlete,
+                    unit = tier.unit,
+                ),
+            )
+        }
+
+        return editionRepository.save(edition)
+    }
+
+    @Transactional(readOnly = true)
+    fun findById(editionId: UUID): FeriasDesportivasEdition =
+        editionRepository.findById(editionId)
+            .orElseThrow { NotFoundException("Edição de férias desportivas não encontrada: $editionId") }
+
+    @Transactional(readOnly = true)
+    fun listAll(): List<FeriasDesportivasEdition> = editionRepository.findAll()
+
+    @Transactional(readOnly = true)
+    fun listBySeason(season: String): List<FeriasDesportivasEdition> = editionRepository.findBySeason(season)
+
+    @Transactional(readOnly = true)
+    fun listOpen(): List<FeriasDesportivasEdition> = editionRepository.findByIsOpenTrue()
+
+    @Transactional
+    fun openEdition(editionId: UUID): FeriasDesportivasEdition {
+        val edition = findById(editionId)
+        edition.isOpen = true
+        return editionRepository.save(edition)
+    }
+
+    @Transactional
+    fun closeEdition(editionId: UUID): FeriasDesportivasEdition {
+        val edition = findById(editionId)
+        edition.isOpen = false
+        return editionRepository.save(edition)
+    }
+
+    @Transactional
+    fun deleteEdition(editionId: UUID) {
+        if (!editionRepository.existsById(editionId)) {
+            throw NotFoundException("Edição de férias desportivas não encontrada: $editionId")
+        }
+        editionRepository.deleteById(editionId)
+    }
+}
+
+data class PriceTierInput(
+    val label: String,
+    val priceAthlete: BigDecimal,
+    val priceNonAthlete: BigDecimal,
+    val unit: PriceTierUnit,
+)

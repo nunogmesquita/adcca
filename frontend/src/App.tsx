@@ -9,6 +9,9 @@ import { BirthdaysPage as AdminBirthdaysPage } from "./features/admin/birthdays/
 import { CoachDetailPage } from "./features/admin/coaches/CoachDetailPage";
 import { CoachesPage } from "./features/admin/coaches/CoachesPage";
 import { EnrollmentsPage } from "./features/admin/enrollments/EnrollmentsPage";
+import { EquipmentOrderDetailPage } from "./features/admin/equipment/EquipmentOrderDetailPage";
+import { EquipmentOrdersPage } from "./features/admin/equipment/EquipmentOrdersPage";
+import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
 import { ParentDetailPage } from "./features/admin/parents/ParentDetailPage";
@@ -17,10 +20,13 @@ import { AdminSchedulesPage } from "./features/admin/schedules/SchedulesPage";
 import { ProfilePage } from "./features/admin/settings/ProfilePage";
 import { SettingsPage } from "./features/admin/settings/SettingsPage";
 import { TeamsPage } from "./features/admin/teams/TeamsPage";
+import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
 import { EnrollmentPage } from "./features/enrollment/EnrollmentPage";
 import { EnrollmentTypePage } from "./features/enrollment/EnrollmentTypePage";
 import { RenewalPage } from "./features/enrollment/RenewalPage";
 import { RenewalSearchPage } from "./features/enrollment/RenewalSearchPage";
+import { EquipmentOrderPage } from "./features/equipment/EquipmentOrderPage";
+import { FeriasDesportivasEnrollmentPage } from "./features/ferias-desportivas/FeriasDesportivasEnrollmentPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -53,6 +59,9 @@ export function App() {
 				<Route path="inscricoes/novo" element={<EnrollmentPage />} />
 				<Route path="inscricoes/renovacao" element={<RenewalSearchPage />} />
 				<Route path="inscricoes/renovacao/:id" element={<RenewalPage />} />
+				<Route path="inscricoes/ferias-desportivas" element={<FeriasDesportivasEnrollmentPage />} />
+				<Route path="inscricoes/colonias" element={<ColoniasEnrollmentPage />} />
+				<Route path="inscricoes/equipamentos" element={<EquipmentOrderPage />} />
 				<Route path="hoopi" element={<HoopiPage />} />
 				<Route path="prolongamento" element={<ExtensionPage />} />
 				<Route path="ferias-desportivas" element={<HolidaysPage />} />
@@ -89,6 +98,9 @@ export function App() {
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
+				<Route path="financeiro" element={<FinancialDashboardPage />} />
+				<Route path="equipamentos" element={<EquipmentOrdersPage />} />
+				<Route path="equipamentos/:id" element={<EquipmentOrderDetailPage />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>

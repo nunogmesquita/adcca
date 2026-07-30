@@ -1,0 +1,46 @@
+import type { FinancialDashboard } from "@/api/dashboard";
+
+interface DashboardCardsProps {
+	data: FinancialDashboard;
+}
+
+export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
+	const paymentPct =
+		data.paymentRate.total > 0
+			? Math.round((data.paymentRate.paid / data.paymentRate.total) * 100)
+			: 0;
+
+	return (
+		<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+			<Card label="Receita este mês" value={`${data.revenueThisMonth.toFixed(2)} €`} />
+			<Card label="Dívida pendente" value={`${data.outstandingDebt.toFixed(2)} €`} accent="red" />
+			<Card
+				label="Taxa pagamento"
+				value={`${paymentPct}%`}
+				accent={paymentPct >= 80 ? "green" : "yellow"}
+			/>
+			<Card label="Atletas suspensos" value={String(data.suspendedAthleteCount)} />
+			<Card label="Crédito disponível" value={`${data.creditBalanceOutstanding.toFixed(2)} €`} />
+		</div>
+	);
+}
+
+function Card({
+	label,
+	value,
+	accent,
+}: Readonly<{ label: string; value: string; accent?: "red" | "green" | "yellow" }>) {
+	const colors: Record<string, string> = {
+		red: "text-red-600",
+		green: "text-green-600",
+		yellow: "text-yellow-600",
+	};
+	const accentColor = accent ? colors[accent] : "text-gray-800";
+
+	return (
+		<div className="rounded-lg border border-border bg-white p-4">
+			<p className="text-xs font-medium text-text-light">{label}</p>
+			<p className={`mt-1 text-lg font-semibold ${accentColor}`}>{value}</p>
+		</div>
+	);
+}

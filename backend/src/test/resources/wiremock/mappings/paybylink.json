@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/gateway/paybylink"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "paymentUrl": "https://ifthenpay.com/pay/mock-payment-url",
+      "pin": "123456",
+      "requestId": "mock-request-id-001",
+      "status": "0"
+    }
+  }
+}

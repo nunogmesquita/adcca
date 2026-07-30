@@ -30,6 +30,8 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
+const mockAthleteResult = { id: "abc-123", name: "João Silva", birthDate: "2017-05-15" };
+
 function renderPage() {
 	return render(
 		<MemoryRouter>
@@ -70,8 +72,7 @@ describe("RenewalSearchPage", () => {
 
 	it("should search athletes when typing 3+ chars", async () => {
 		// Given
-		const mockResults = [{ id: "abc-123", name: "João Silva", birthDate: "2017-05-15" }];
-		vi.mocked(searchAthletes).mockResolvedValue(mockResults);
+		vi.mocked(searchAthletes).mockResolvedValue([mockAthleteResult]);
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		renderPage();
 
@@ -87,8 +88,7 @@ describe("RenewalSearchPage", () => {
 
 	it("should display search results with name and formatted date", async () => {
 		// Given
-		const mockResults = [{ id: "abc-123", name: "João Silva", birthDate: "2017-05-15" }];
-		vi.mocked(searchAthletes).mockResolvedValue(mockResults);
+		vi.mocked(searchAthletes).mockResolvedValue([mockAthleteResult]);
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		renderPage();
 
@@ -105,8 +105,7 @@ describe("RenewalSearchPage", () => {
 
 	it("should navigate to renewal page on athlete select", async () => {
 		// Given
-		const mockResults = [{ id: "abc-123", name: "João Silva", birthDate: "2017-05-15" }];
-		vi.mocked(searchAthletes).mockResolvedValue(mockResults);
+		vi.mocked(searchAthletes).mockResolvedValue([mockAthleteResult]);
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		renderPage();
 

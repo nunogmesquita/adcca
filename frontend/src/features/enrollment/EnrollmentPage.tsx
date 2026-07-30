@@ -1,20 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { CreateEnrollmentRequest } from "@/api/client.ts";
-import { submitEnrollment } from "@/api/client.ts";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
-import { HoopiDialog } from "./components/HoopiDialog";
-import { StepIndicator } from "./components/StepIndicator";
+import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
+import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
 import { HOOPI_SCHOOL_KEYS } from "./enrollment.constants";
 import { enrollmentTexts as t } from "./enrollment.texts";
-import { StepActivities } from "./steps/StepActivities";
-import { StepAthlete } from "./steps/StepAthlete";
-import { StepExtra } from "./steps/StepExtra";
-import { StepParent } from "./steps/StepParent";
-import { StepSummary } from "./steps/StepSummary";
-import { StepUploads } from "./steps/StepUploads";
 
 type NewEnrollmentStep = Exclude<Step, "type">;
 
@@ -97,18 +89,19 @@ export function EnrollmentPage() {
 	const [consentData, setConsentData] = useState(false);
 	const [consentImage, setConsentImage] = useState(false);
 	const [observations, setObservations] = useState("");
-	const [submitting, setSubmitting] = useState(false);
-	const [submitError, setSubmitError] = useState<string | null>(null);
-	const [_submitted, setSubmitted] = useState(false);
 	const [submissionResult, setSubmissionResult] = useState<{
 		athleteId: string;
 		parentId: string;
 	} | null>(null);
 
 	const { activities, loading } = useActivityGroups();
-
 	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
+
+	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit((athleteId, parentId) => {
+		setSubmissionResult({ athleteId, parentId });
+		setStep("uploads");
+	});
 
 	function handleAthleteNext() {
 		if (isHoopiEligible && !showHoopiDialog) {
@@ -119,66 +112,19 @@ export function EnrollmentPage() {
 		}
 	}
 
-	async function handleSubmit() {
-		setSubmitting(true);
-		setSubmitError(null);
+	const STEP_BACK: Record<string, NewEnrollmentStep> = {
+		activities: "athlete",
+		extra: "activities",
+		parent: "extra",
+		summary: "parent",
+	};
 
-		const RELATION_MAP: Record<string, string> = {
-			pai: "PAI",
-			mae: "MAE",
-			tutor: "TUTOR",
-			outro: "OUTRO",
-		};
-
-		const request: CreateEnrollmentRequest = {
-			athlete: {
-				name: athleteName.trim(),
-				birthDate: birthDate,
-				gender: athleteGender,
-				schoolYear: schoolYear,
-				nif: athleteNif || undefined,
-				cc: athleteCc || undefined,
-				ccValidity: athleteCcValidity || undefined,
-				niss: athleteNiss || undefined,
-				healthNumber: athleteUtente || undefined,
-				address: athleteAddress || undefined,
-				zipCode: athleteZipCode || undefined,
-				city: athleteCity || undefined,
-				phone: athletePhone || undefined,
-				height: athleteHeight ? Number.parseInt(athleteHeight, 10) : undefined,
-				weight: athleteWeight ? Number.parseInt(athleteWeight, 10) : undefined,
-				isCaldinhasStudent: isColegioStudent === true,
-			},
-			parent: {
-				name: parentName.trim(),
-				email: parentEmail.trim().toLowerCase(),
-				phone: parentPhone,
-				nif: parentNif || undefined,
-				cc: parentCc || undefined,
-				ccValidity: parentCcValidity || undefined,
-				relation: RELATION_MAP[parentRelation] || "OUTRO",
-				whatsAppConsent: parentWhatsApp === true,
-			},
-			selections: selections,
-			hasSibling: hasSibling === true,
-			isCoachChild: isCoachChild === true,
-			consentCancel,
-			consentData,
-			consentImage: consentImage || undefined,
-			observations: observations.trim() || undefined,
-		};
-
-		try {
-			const result = await submitEnrollment(request);
-			setSubmissionResult({ athleteId: result.athleteId, parentId: result.parentId });
-			setSubmitted(true);
-			setStep("uploads");
-		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
-		} finally {
-			setSubmitting(false);
-		}
-	}
+	const STEP_NEXT: Record<string, NewEnrollmentStep> = {
+		athlete: "activities",
+		activities: "extra",
+		extra: "parent",
+		parent: "summary",
+	};
 
 	return (
 		<div>
@@ -190,144 +136,139 @@ export function EnrollmentPage() {
 			</section>
 
 			<div className="container max-w-2xl py-10">
-				<StepIndicator
-					current={step}
+				<EnrollmentSteps
+					step={step}
 					maxStepIdx={maxStepIdx}
 					onStepClick={setStep as (s: Step) => void}
+					showHoopiDialog={showHoopiDialog}
+					onHoopiClose={() => {
+						setShowHoopiDialog(false);
+						setStep("activities");
+					}}
+					athlete={{
+						name: athleteName,
+						setName: setAthleteName,
+						birthDate,
+						setBirthDate,
+						schoolYear,
+						setSchoolYear,
+						gender: athleteGender,
+						setGender: setAthleteGender,
+						nif: athleteNif,
+						setNif: setAthleteNif,
+						cc: athleteCc,
+						setCc: setAthleteCc,
+						ccValidity: athleteCcValidity,
+						setCcValidity: setAthleteCcValidity,
+						niss: athleteNiss,
+						setNiss: setAthleteNiss,
+						utente: athleteUtente,
+						setUtente: setAthleteUtente,
+						address: athleteAddress,
+						setAddress: setAthleteAddress,
+						zipCode: athleteZipCode,
+						setZipCode: setAthleteZipCode,
+						city: athleteCity,
+						setCity: setAthleteCity,
+						height: athleteHeight,
+						setHeight: setAthleteHeight,
+						weight: athleteWeight,
+						setWeight: setAthleteWeight,
+						isColegioStudent,
+						setIsColegioStudent,
+						phone: athletePhone,
+						setPhone: setAthletePhone,
+						shortName: athleteShortName,
+					}}
+					activities={activities}
+					activitiesLoading={loading}
+					birthYear={birthYear}
+					selections={selections}
+					setSelections={setSelections}
+					hasSibling={hasSibling}
+					setHasSibling={setHasSibling}
+					siblingName={siblingName}
+					setSiblingName={setSiblingName}
+					isCoachChild={isCoachChild}
+					setIsCoachChild={setIsCoachChild}
+					parent={{
+						name: parentName,
+						setName: setParentName,
+						email: parentEmail,
+						setEmail: setParentEmail,
+						phone: parentPhone,
+						setPhone: setParentPhone,
+						nif: parentNif,
+						setNif: setParentNif,
+						cc: parentCc,
+						setCc: setParentCc,
+						ccValidity: parentCcValidity,
+						setCcValidity: setParentCcValidity,
+						relation: parentRelation,
+						setRelation: setParentRelation,
+						whatsApp: parentWhatsApp,
+						setWhatsApp: setParentWhatsApp,
+					}}
+					consentCancel={consentCancel}
+					setConsentCancel={setConsentCancel}
+					consentData={consentData}
+					setConsentData={setConsentData}
+					consentImage={consentImage}
+					setConsentImage={setConsentImage}
+					observations={observations}
+					setObservations={setObservations}
+					submitting={submitting}
+					submitError={submitError}
+					onSubmit={() =>
+						handleSubmit({
+							athlete: {
+								name: athleteName,
+								birthDate,
+								gender: athleteGender,
+								schoolYear,
+								nif: athleteNif,
+								cc: athleteCc,
+								ccValidity: athleteCcValidity,
+								niss: athleteNiss,
+								healthNumber: athleteUtente,
+								address: athleteAddress,
+								zipCode: athleteZipCode,
+								city: athleteCity,
+								phone: athletePhone,
+								height: athleteHeight,
+								weight: athleteWeight,
+								isCaldinhasStudent: isColegioStudent,
+							},
+							parent: {
+								name: parentName,
+								email: parentEmail,
+								phone: parentPhone,
+								nif: parentNif,
+								cc: parentCc,
+								ccValidity: parentCcValidity,
+								relation: parentRelation,
+								whatsApp: parentWhatsApp,
+							},
+							selections,
+							hasSibling,
+							isCoachChild,
+							consentCancel,
+							consentData,
+							consentImage,
+							observations,
+						})
+					}
+					onAthleteBack={() => navigate("/inscricoes")}
+					onStepBack={(s) => setStep(STEP_BACK[s] ?? "athlete")}
+					onStepNext={(s) => {
+						if (s === "athlete") {
+							handleAthleteNext();
+							return;
+						}
+						setStep(STEP_NEXT[s] ?? "activities");
+					}}
+					submissionResult={submissionResult}
 				/>
-
-				{step === "athlete" && (
-					<>
-						{showHoopiDialog && (
-							<HoopiDialog
-								onClose={() => {
-									setShowHoopiDialog(false);
-									setStep("activities");
-								}}
-							/>
-						)}
-						{!showHoopiDialog && (
-							<StepAthlete
-								name={athleteName}
-								setName={setAthleteName}
-								birthDate={birthDate}
-								setBirthDate={setBirthDate}
-								schoolYear={schoolYear}
-								setSchoolYear={setSchoolYear}
-								gender={athleteGender}
-								setGender={setAthleteGender}
-								nif={athleteNif}
-								setNif={setAthleteNif}
-								cc={athleteCc}
-								setCc={setAthleteCc}
-								ccValidity={athleteCcValidity}
-								setCcValidity={setAthleteCcValidity}
-								niss={athleteNiss}
-								setNiss={setAthleteNiss}
-								utente={athleteUtente}
-								setUtente={setAthleteUtente}
-								address={athleteAddress}
-								setAddress={setAthleteAddress}
-								zipCode={athleteZipCode}
-								setZipCode={setAthleteZipCode}
-								city={athleteCity}
-								setCity={setAthleteCity}
-								height={athleteHeight}
-								setHeight={setAthleteHeight}
-								weight={athleteWeight}
-								setWeight={setAthleteWeight}
-								isColegioStudent={isColegioStudent}
-								setIsColegioStudent={setIsColegioStudent}
-								athletePhone={athletePhone}
-								setAthletePhone={setAthletePhone}
-								activities={activities}
-								onBack={() => navigate("/inscricoes")}
-								onNext={handleAthleteNext}
-							/>
-						)}
-					</>
-				)}
-
-				{step === "activities" && (
-					<StepActivities
-						activities={activities}
-						loading={loading}
-						birthYear={birthYear}
-						schoolYear={schoolYear}
-						selections={selections}
-						setSelections={setSelections}
-						athleteName={athleteShortName}
-						athleteGender={athleteGender}
-						onBack={() => setStep("athlete")}
-						onNext={() => setStep("extra")}
-					/>
-				)}
-
-				{step === "extra" && (
-					<StepExtra
-						hasSibling={hasSibling}
-						setHasSibling={setHasSibling}
-						siblingName={siblingName}
-						setSiblingName={setSiblingName}
-						isCoachChild={isCoachChild}
-						setIsCoachChild={setIsCoachChild}
-						athleteName={athleteShortName}
-						athleteGender={athleteGender}
-						onBack={() => setStep("activities")}
-						onNext={() => setStep("parent")}
-					/>
-				)}
-
-				{step === "parent" && (
-					<StepParent
-						name={parentName}
-						setName={setParentName}
-						email={parentEmail}
-						setEmail={setParentEmail}
-						phone={parentPhone}
-						setPhone={setParentPhone}
-						nif={parentNif}
-						setNif={setParentNif}
-						cc={parentCc}
-						setCc={setParentCc}
-						ccValidity={parentCcValidity}
-						setCcValidity={setParentCcValidity}
-						relation={parentRelation}
-						setRelation={setParentRelation}
-						whatsApp={parentWhatsApp}
-						setWhatsApp={setParentWhatsApp}
-						athleteName={athleteShortName}
-						athleteGender={athleteGender}
-						onBack={() => setStep("extra")}
-						onNext={() => setStep("summary")}
-					/>
-				)}
-
-				{step === "summary" && (
-					<StepSummary
-						consentCancel={consentCancel}
-						setConsentCancel={setConsentCancel}
-						consentData={consentData}
-						setConsentData={setConsentData}
-						consentImage={consentImage}
-						setConsentImage={setConsentImage}
-						observations={observations}
-						setObservations={setObservations}
-						submitting={submitting}
-						submitError={submitError}
-						onSubmit={handleSubmit}
-						onBack={() => setStep("parent")}
-					/>
-				)}
-
-				{step === "uploads" && submissionResult && (
-					<StepUploads
-						athleteId={submissionResult.athleteId}
-						parentId={submissionResult.parentId}
-						athleteName={athleteShortName}
-						athleteGender={athleteGender}
-					/>
-				)}
 			</div>
 		</div>
 	);

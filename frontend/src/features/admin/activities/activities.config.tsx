@@ -3,7 +3,7 @@ import { fetchAdminActivities } from "@/api/activities";
 import { weekdayLabel } from "@/data/constants";
 import type { AdminListConfig } from "../shared/useAdminList";
 
-type SortField =
+export type ActivitySortField =
 	| "sport"
 	| "level"
 	| "coach"
@@ -12,9 +12,8 @@ type SortField =
 	| "location"
 	| "schedule"
 	| "enrolledAthleteCount";
-export type ActivitySortField = SortField;
 
-export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, SortField>["columns"] = [
+export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, ActivitySortField>["columns"] = [
 	{ key: "sport", label: "Modalidade", toggleable: false },
 	{ key: "level", label: "Escalão" },
 	{ key: "schedule", label: "Horário" },
@@ -25,7 +24,7 @@ export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, SortField>["colu
 	{ key: "enrolledAthleteCount", label: "Atletas" },
 ];
 
-export const activitiesConfig: AdminListConfig<AdminActivity, SortField> = {
+export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField> = {
 	fetchFn: fetchAdminActivities,
 	columns: ACTIVITIES_COLUMNS,
 	defaultSortField: "sport",
@@ -125,7 +124,7 @@ export const activitiesConfig: AdminListConfig<AdminActivity, SortField> = {
 	}),
 };
 
-export function renderActivityCell(a: AdminActivity, field: SortField) {
+export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 	switch (field) {
 		case "sport":
 			return <span className="font-medium text-gray-800">{a.sport}</span>;

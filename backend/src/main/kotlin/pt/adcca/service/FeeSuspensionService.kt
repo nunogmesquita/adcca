@@ -1,0 +1,118 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.FeeSuspension
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.FeeSuspensionRepository
+import pt.adcca.repository.ParentRepository
+import java.time.LocalDate
+import java.util.UUID
+
+@Service
+class FeeSuspensionService(
+    private val feeSuspensionRepository: FeeSuspensionRepository,
+    private val parentRepository: ParentRepository,
+    private val athleteRepository: AthleteRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+) {
+
+    @Transactional
+    fun createForParent(parentId: UUID, startDate: LocalDate, endDate: LocalDate?, reason: String): FeeSuspension {
+        val parent = parentRepository.findById(parentId)
+            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+        validateDates(startDate, endDate)
+        val suspension = FeeSuspension(
+            parent = parent,
+            startDate = startDate,
+            endDate = endDate,
+            reason = reason.trim(),
+        )
+        return feeSuspensionRepository.save(suspension)
+    }
+
+    @Transactional
+    fun createForAthlete(athleteId: UUID, startDate: LocalDate, endDate: LocalDate?, reason: String): FeeSuspension {
+        val athlete = athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+        validateDates(startDate, endDate)
+        val suspension = FeeSuspension(
+            athlete = athlete,
+            startDate = startDate,
+            endDate = endDate,
+            reason = reason.trim(),
+        )
+        return feeSuspensionRepository.save(suspension)
+    }
+
+    @Transactional
+    fun createForEnrollment(
+        enrollmentId: UUID,
+        startDate: LocalDate,
+        endDate: LocalDate?,
+        reason: String,
+    ): FeeSuspension {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
+        validateDates(startDate, endDate)
+        val suspension = FeeSuspension(
+            enrollment = enrollment,
+            startDate = startDate,
+            endDate = endDate,
+            reason = reason.trim(),
+        )
+        return feeSuspensionRepository.save(suspension)
+    }
+
+    @Transactional
+    fun endSuspension(suspensionId: UUID, endDate: LocalDate = LocalDate.now()): FeeSuspension {
+        val suspension = feeSuspensionRepository.findById(suspensionId)
+            .orElseThrow { NotFoundException("Suspensão não encontrada: $suspensionId") }
+        suspension.endDate = endDate
+        return feeSuspensionRepository.save(suspension)
+    }
+
+    @Transactional
+    fun deleteSuspension(suspensionId: UUID) {
+        if (!feeSuspensionRepository.existsById(suspensionId)) {
+            throw NotFoundException("Suspensão não encontrada: $suspensionId")
+        }
+        feeSuspensionRepository.deleteById(suspensionId)
+    }
+
+    @Transactional(readOnly = true)
+    fun findById(suspensionId: UUID): FeeSuspension =
+        feeSuspensionRepository.findById(suspensionId)
+            .orElseThrow { NotFoundException("Suspensão não encontrada: $suspensionId") }
+
+    @Transactional(readOnly = true)
+    fun listByParent(parentId: UUID): List<FeeSuspension> = feeSuspensionRepository.findByParentId(parentId)
+
+    @Transactional(readOnly = true)
+    fun listByAthlete(athleteId: UUID): List<FeeSuspension> = feeSuspensionRepository.findByAthleteId(athleteId)
+
+    @Transactional(readOnly = true)
+    fun listByEnrollment(enrollmentId: UUID): List<FeeSuspension> =
+        feeSuspensionRepository.findByEnrollmentId(enrollmentId)
+
+    @Transactional(readOnly = true)
+    fun isParentSuspended(parentId: UUID, date: LocalDate = LocalDate.now()): Boolean =
+        feeSuspensionRepository.findActiveByParentId(parentId, date).isNotEmpty()
+
+    @Transactional(readOnly = true)
+    fun isAthleteSuspended(athleteId: UUID, date: LocalDate = LocalDate.now()): Boolean =
+        feeSuspensionRepository.findActiveByAthleteId(athleteId, date).isNotEmpty()
+
+    @Transactional(readOnly = true)
+    fun isEnrollmentSuspended(enrollmentId: UUID, date: LocalDate = LocalDate.now()): Boolean =
+        feeSuspensionRepository.findActiveByEnrollmentId(enrollmentId, date).isNotEmpty()
+
+    private fun validateDates(startDate: LocalDate, endDate: LocalDate?) {
+        if (endDate != null && endDate.isBefore(startDate)) {
+            throw BadRequestException("Data de fim não pode ser anterior à data de início")
+        }
+    }
+}

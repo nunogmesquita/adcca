@@ -5,7 +5,6 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.DocumentResponse
@@ -16,7 +15,6 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 
 @ExtendWith(MockitoExtension::class)
 class DocumentControllerTest {

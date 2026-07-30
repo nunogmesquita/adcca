@@ -1,0 +1,13 @@
+package pt.adcca.repository
+
+import org.springframework.data.jpa.repository.JpaRepository
+import pt.adcca.model.EquipmentItem
+import java.util.UUID
+
+interface EquipmentItemRepository : JpaRepository<EquipmentItem, UUID> {
+    fun findBySportAndLevel(sport: String, level: String): List<EquipmentItem>
+    fun findByKitGroup(kitGroup: String): List<EquipmentItem>
+    fun findAllByOrderBySortOrderAsc(): List<EquipmentItem>
+    fun findBySportInAndIsKitItemTrueOrderBySortOrderAsc(sports: Collection<String>): List<EquipmentItem>
+    fun findByIsKitItemFalseOrderBySortOrderAsc(): List<EquipmentItem>
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-PT">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -73,19 +73,9 @@
       transition: all 0.15s; background: #fff; color: #888;
     }
     .team-btn:active { transform: scale(0.97); }
-    .team-btn.active-us { border-color: #4caf50; background: #e8f5e9; color: #2e7d32; box-shadow: 0 2px 12px rgba(76,175,80,0.3); }
-    .team-btn.active-them { border-color: #f44336; background: #fce4ec; color: #c62828; box-shadow: 0 2px 12px rgba(244,67,54,0.3); }
     .events-section { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .events-section h3 { font-size: 11px; text-transform: uppercase; color: #999; letter-spacing: 1px; margin-bottom: 10px; }
     .events-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
-    .event-btn {
-      min-height: 64px; border: 2px solid #e8e8e8; border-radius: 12px; background: #fff;
-      font-size: 13px; font-weight: 600; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 3px; transition: all 0.12s; color: #444;
-    }
-    .event-btn:active { transform: scale(0.93); background: #f0f0f0; }
-    .event-btn .icon { font-size: 24px; }
     .event-btn .label { font-size: 10px; letter-spacing: 0.3px; }
     /* On-court section */
     .oncourt-section {
@@ -94,11 +84,6 @@
     }
     .oncourt-section h3 { font-size: 11px; text-transform: uppercase; color: #999; letter-spacing: 1px; margin-bottom: 8px; }
     .oncourt-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-    .oncourt-player {
-      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9;
-    }
-    .oncourt-player.bench { background: #f5f5f5; color: #888; border-color: #e0e0e0; }
     .sub-btn {
       min-height: 44px; border: 2px solid #ff9800; border-radius: 10px; background: #fff3e0;
       font-size: 13px; font-weight: 700; cursor: pointer; color: #e65100;
@@ -111,7 +96,6 @@
       background: rgba(0,0,0,0.5); z-index: 100;
       align-items: center; justify-content: center; padding: 20px;
     }
-    .outcome-overlay.visible, .player-overlay.visible, .squad-overlay.visible { display: flex; animation: fadeIn 0.15s ease-out; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     .outcome-panel, .player-panel, .squad-panel {
       background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 400px;
@@ -122,27 +106,8 @@
       font-size: 15px; color: #1976d2; margin-bottom: 14px; text-align: center;
     }
     .outcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .outcome-btn {
-      min-height: 52px; border: 2px solid #bbdefb; border-radius: 12px; background: #e3f2fd;
-      font-size: 14px; font-weight: 600; cursor: pointer; color: #1565c0;
-      transition: all 0.12s; padding: 8px;
-    }
-    .outcome-btn:active { background: #1976d2; color: #fff; border-color: #1976d2; transform: scale(0.96); }
-    .outcome-cancel { grid-column: 1 / -1; background: #f5f5f5; border-color: #ccc; color: #666; }
     /* Player picker grid */
     .player-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .player-pick-btn {
-      min-height: 48px; border: 2px solid #c8e6c9; border-radius: 10px; background: #e8f5e9;
-      font-size: 13px; font-weight: 600; cursor: pointer; color: #2e7d32;
-      padding: 8px; transition: all 0.12s;
-    }
-    .player-pick-btn:active { background: #4caf50; color: #fff; border-color: #4caf50; }
-    .player-pick-btn.bench-pick { border-color: #e0e0e0; background: #f5f5f5; color: #555; }
-    .player-pick-btn.bench-pick:active { background: #9e9e9e; color: #fff; }
-    .skip-player-btn {
-      grid-column: 1 / -1; min-height: 44px; border: 2px solid #ccc; border-radius: 10px;
-      background: #fafafa; font-size: 13px; font-weight: 600; cursor: pointer; color: #666;
-    }
     /* Squad selection (pre-game) */
     .squad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .squad-player-btn {
@@ -151,7 +116,6 @@
       padding: 6px 8px; transition: all 0.12s; text-align: left;
     }
     .squad-player-btn.selected { border-color: #4caf50; background: #e8f5e9; color: #2e7d32; }
-    .squad-player-btn.starter { border-color: #1976d2; background: #e3f2fd; color: #1565c0; }
     .squad-confirm-btn {
       width: 100%; min-height: 48px; border: none; border-radius: 10px;
       background: #4caf50; color: #fff; font-size: 15px; font-weight: 700;
@@ -166,7 +130,6 @@
       background: rgba(0,0,0,0.6); z-index: 150;
       align-items: center; justify-content: center; padding: 16px;
     }
-    .stats-modal.visible { display: flex; animation: fadeIn 0.2s ease-out; }
     .stats-modal-content {
       background: #fff; border-radius: 16px; padding: 24px; width: 100%; max-width: 480px;
       max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
@@ -176,8 +139,6 @@
     .stats-table th { background: #f5f5f5; padding: 8px 6px; text-align: center; font-weight: 600; border-bottom: 2px solid #ddd; }
     .stats-table td { padding: 7px 6px; text-align: center; border-bottom: 1px solid #eee; }
     .stats-table td:first-child { text-align: left; font-weight: 500; }
-    .stats-table .highlight-us { color: #2e7d32; font-weight: 700; }
-    .stats-table .highlight-them { color: #c62828; font-weight: 700; }
     .stats-close-btn {
       display: block; width: 100%; min-height: 44px; margin-top: 12px;
       border: none; border-radius: 10px; background: #333; color: #fff;
@@ -189,12 +150,6 @@
     .stats-panel .stats-table th { padding: 6px 4px; }
     .stats-panel .stats-table td { padding: 5px 4px; }
     /* Bottom Status Bar */
-    .status-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-      border-top: 1px solid #eee; padding: 10px 16px;
-      display: flex; justify-content: space-between; align-items: center;
-      z-index: 50; box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
-    }
     .event-count { font-size: 13px; color: #888; font-weight: 500; }
     .fouls-display { display: flex; gap: 8px; }
     .foul-badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 14px; }
@@ -215,8 +170,6 @@
       padding: 12px 24px; border-radius: 24px; font-size: 14px; font-weight: 600;
       opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 200; white-space: nowrap;
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .disabled { opacity: 0.4; pointer-events: none; }
     .loading { text-align: center; padding: 40px; color: #8892b0; }
     .loading-spinner {
       display: inline-block; width: 32px; height: 32px;
@@ -231,8 +184,6 @@
     }
     @media (min-width: 768px) {
       .events-grid { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
-      .event-btn { min-height: 72px; }
-      .event-btn .icon { font-size: 28px; }
       .team-btn { min-height: 60px; font-size: 18px; }
     }
   </style>
@@ -270,7 +221,7 @@
   <div class="toast" id="toast"></div>
   <script>
     // === State ===
-    var state = {
+    const state = {
       clockRunning: false, seconds: 0, half: 1, halfDuration: 25,
       interval: null, selectedTeam: null,
       ourTeamName: 'Nós', opponentName: 'Adversário',
@@ -337,7 +288,7 @@
     // === Squad Selection (Pre-game) ===
     function showSquadSelection() {
       document.getElementById('loadingState').style.display = 'none';
-      var overlay = document.getElementById('squadOverlay');
+      const overlay = document.getElementById('squadOverlay');
       overlay.classList.add('visible');
       renderSquadStep1();
     }
@@ -345,13 +296,13 @@
     // Step 1: Select convocados
     function renderSquadStep1() {
       document.getElementById('squadTitle').textContent = '📋 Selecionar Convocados';
-      var content = document.getElementById('squadContent');
-      var html = '<div class="squad-step-info">Selecione os jogadores convocados para este jogo</div>';
+      const content = document.getElementById('squadContent');
+      let html = '<div class="squad-step-info">Selecione os jogadores convocados para este jogo</div>';
       html += '<div class="squad-grid">';
-      for (var i = 0; i < state.squad.length; i++) {
-        var p = state.squad[i];
-        var label = (p.number ? p.number + ' - ' : '') + p.name;
-        var selected = state.convocados.indexOf(i) >= 0;
+      for (let i = 0; i < state.squad.length; i++) {
+        const p = state.squad[i];
+        const label = (p.number ? p.number + ' - ' : '') + p.name;
+        const selected = state.convocados.indexOf(i) >= 0;
         html += '<button class="squad-player-btn' + (selected ? ' selected' : '') + '" onclick="toggleConvocado(' + i + ')">' + esc(label) + '</button>';
       }
       html += '</div>';
@@ -361,7 +312,7 @@
     }
 
     function toggleConvocado(idx) {
-      var pos = state.convocados.indexOf(idx);
+      const pos = state.convocados.indexOf(idx);
       if (pos >= 0) {
         state.convocados.splice(pos, 1);
       } else {
@@ -378,14 +329,14 @@
     // Step 2: Select starting 5
     function renderSquadStep2() {
       document.getElementById('squadTitle').textContent = '⭐ Selecionar 5 Iniciais';
-      var content = document.getElementById('squadContent');
-      var html = '<div class="squad-step-info">Selecione os 5 jogadores titulares</div>';
+      const content = document.getElementById('squadContent');
+      let html = '<div class="squad-step-info">Selecione os 5 jogadores titulares</div>';
       html += '<div class="squad-grid">';
-      for (var i = 0; i < state.convocados.length; i++) {
-        var idx = state.convocados[i];
-        var p = state.squad[idx];
-        var label = (p.number ? p.number + ' - ' : '') + p.name;
-        var isStarter = state.starters.indexOf(idx) >= 0;
+      for (let i = 0; i < state.convocados.length; i++) {
+        const idx = state.convocados[i];
+        const p = state.squad[idx];
+        const label = (p.number ? p.number + ' - ' : '') + p.name;
+        const isStarter = state.starters.indexOf(idx) >= 0;
         html += '<button class="squad-player-btn' + (isStarter ? ' starter' : '') + '" onclick="toggleStarter(' + idx + ')">' + esc(label) + '</button>';
       }
       html += '</div>';
@@ -395,7 +346,7 @@
     }
 
     function toggleStarter(idx) {
-      var pos = state.starters.indexOf(idx);
+      const pos = state.starters.indexOf(idx);
       if (pos >= 0) {
         state.starters.splice(pos, 1);
       } else {
@@ -412,9 +363,9 @@
       document.getElementById('squadOverlay').classList.remove('visible');
 
       // Record starting lineup as event (for minutes calculation in history)
-      var starterNames = [];
-      for (var i = 0; i < state.starters.length; i++) {
-        var p = state.squad[state.starters[i]];
+      const starterNames = [];
+      for (let i = 0; i < state.starters.length; i++) {
+        const p = state.squad[state.starters[i]];
         starterNames.push((p.number ? p.number + ' ' : '') + p.name);
       }
       google.script.run.recordEvent(1, 0, state.ourTeamName, 'Titulares', starterNames.join(', '), '');
@@ -423,7 +374,7 @@
     }
     // === Render App ===
     function renderApp() {
-      var c = document.getElementById('appContainer');
+      const c = document.getElementById('appContainer');
       c.innerHTML = '';
 
       // Header
@@ -468,7 +419,7 @@
         '<div class="events-grid" id="eventsGrid"></div></div>';
 
       // Status bar
-      var sb = document.createElement('div');
+      const sb = document.createElement('div');
       sb.className = 'status-bar';
       sb.innerHTML = '<span class="event-count" id="eventCount">0 eventos</span>' +
         '<div class="fouls-display">' +
@@ -483,12 +434,12 @@
     }
 
     function renderOnCourt() {
-      var grid = document.getElementById('oncourtGrid');
+      const grid = document.getElementById('oncourtGrid');
       if (!grid) return;
       grid.innerHTML = '';
-      for (var i = 0; i < state.onCourt.length; i++) {
-        var p = state.squad[state.onCourt[i]];
-        var el = document.createElement('span');
+      for (let i = 0; i < state.onCourt.length; i++) {
+        const p = state.squad[state.onCourt[i]];
+        const el = document.createElement('span');
         el.className = 'oncourt-player';
         el.textContent = (p.number ? p.number + ' ' : '') + p.name;
         grid.appendChild(el);
@@ -497,15 +448,15 @@
 
     function expelPlayer(playerName) {
       // Find player index by name match
-      for (var i = 0; i < state.onCourt.length; i++) {
-        var idx = state.onCourt[i];
-        var p = state.squad[idx];
-        var pName = (p.number ? p.number + ' ' : '') + p.name;
+      for (let i = 0; i < state.onCourt.length; i++) {
+        const idx = state.onCourt[i];
+        const p = state.squad[idx];
+        const pName = (p.number ? p.number + ' ' : '') + p.name;
         if (pName === playerName) {
           state.onCourt.splice(i, 1);
           state.expelledPlayers.push(idx);
           // Remove from bench too (in case they were subbed earlier)
-          var benchPos = state.bench.indexOf(idx);
+          const benchPos = state.bench.indexOf(idx);
           if (benchPos >= 0) state.bench.splice(benchPos, 1);
           renderOnCourt();
           showToast('🔴 ' + playerName + ' expulso!');
@@ -548,7 +499,7 @@
       updateClockDisplay(); updateFoulDisplay();
     }
     function updateClockDisplay() {
-      var m = Math.floor(state.seconds / 60), s = state.seconds % 60;
+      const m = Math.floor(state.seconds / 60), s = state.seconds % 60;
       document.getElementById('clockDisplay').textContent =
         String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
     }
@@ -560,12 +511,12 @@
     }
     // === Event Buttons ===
     function renderEventButtons() {
-      var grid = document.getElementById('eventsGrid');
+      const grid = document.getElementById('eventsGrid');
       grid.innerHTML = '';
-      var names = Object.keys(state.eventTypes);
-      for (var i = 0; i < names.length; i++) {
-        var name = names[i], type = state.eventTypes[name];
-        var btn = document.createElement('button');
+      const names = Object.keys(state.eventTypes);
+      for (let i = 0; i < names.length; i++) {
+        const name = names[i], type = state.eventTypes[name];
+        const btn = document.createElement('button');
         btn.className = 'event-btn';
         btn.innerHTML = '<span class="icon">' + type.icon + '</span><span class="label">' + name + '</span>';
         btn.onclick = (function(n) { return function() { handleEventTap(n); }; })(name);
@@ -575,7 +526,7 @@
 
     function handleEventTap(eventName) {
       if (!state.selectedTeam) { showToast('Selecione uma equipa!'); return; }
-      var outcomes = state.eventTypes[eventName].outcomes || [];
+      const outcomes = state.eventTypes[eventName].outcomes || [];
       if (outcomes.length === 0) {
         // No outcomes - check if we need player picker
         checkPlayerPicker(eventName, '');
@@ -587,15 +538,15 @@
     function showOutcomePanel(eventName, outcomes) {
       state.pendingEvent = eventName;
       document.getElementById('outcomeTitle').textContent = state.eventTypes[eventName].icon + ' ' + eventName;
-      var grid = document.getElementById('outcomeGrid');
+      const grid = document.getElementById('outcomeGrid');
       grid.innerHTML = '';
-      for (var i = 0; i < outcomes.length; i++) {
-        var btn = document.createElement('button');
+      for (let i = 0; i < outcomes.length; i++) {
+        const btn = document.createElement('button');
         btn.className = 'outcome-btn'; btn.textContent = outcomes[i];
         btn.onclick = (function(o) { return function(e) { e.stopPropagation(); selectOutcome(o); }; })(outcomes[i]);
         grid.appendChild(btn);
       }
-      var cancel = document.createElement('button');
+      const cancel = document.createElement('button');
       cancel.className = 'outcome-btn outcome-cancel'; cancel.textContent = '✕ Cancelar';
       cancel.onclick = function(e) { e.stopPropagation(); hideOutcomePanel(); };
       grid.appendChild(cancel);
@@ -605,13 +556,13 @@
     function handleOverlayClick(e) { if (e.target === document.getElementById('outcomeOverlay')) hideOutcomePanel(); }
     function selectOutcome(outcome) {
       if (!state.pendingEvent) return;
-      var eventName = state.pendingEvent;
+      const eventName = state.pendingEvent;
       hideOutcomePanel();
       checkPlayerPicker(eventName, outcome);
     }
     // === Player Picker (for goals, fouls, cards) ===
     // Events that require player attribution when withPlayers is on and team is "us"
-    var PLAYER_EVENTS = ['Golo', 'Falta', 'Cartão Amarelo', 'Cartão Vermelho'];
+    const PLAYER_EVENTS = ['Golo', 'Falta', 'Cartão Amarelo', 'Cartão Vermelho'];
 
     function checkPlayerPicker(eventName, outcome) {
       // Only show player picker for our team events that need attribution
@@ -627,20 +578,20 @@
 
     function showPlayerPicker() {
       document.getElementById('playerTitle').textContent = '👤 Qual jogador?';
-      var grid = document.getElementById('playerGrid');
+      const grid = document.getElementById('playerGrid');
       grid.innerHTML = '';
       // Show on-court players
-      for (var i = 0; i < state.onCourt.length; i++) {
-        var idx = state.onCourt[i];
-        var p = state.squad[idx];
-        var btn = document.createElement('button');
+      for (let i = 0; i < state.onCourt.length; i++) {
+        const idx = state.onCourt[i];
+        const p = state.squad[idx];
+        const btn = document.createElement('button');
         btn.className = 'player-pick-btn';
         btn.textContent = (p.number ? p.number + ' - ' : '') + p.name;
         btn.onclick = (function(player) { return function(e) { e.stopPropagation(); selectPlayer(player); }; })((p.number ? p.number + ' ' : '') + p.name);
         grid.appendChild(btn);
       }
       // Skip button
-      var skip = document.createElement('button');
+      const skip = document.createElement('button');
       skip.className = 'skip-player-btn'; skip.textContent = 'Sem jogador / Cancelar';
       skip.onclick = function(e) { e.stopPropagation(); hidePlayerPicker(); submitEvent(state.pendingEvent, state.pendingOutcome, ''); };
       grid.appendChild(skip);
@@ -654,8 +605,8 @@
     function handlePlayerOverlayClick(e) { if (e.target === document.getElementById('playerOverlay')) hidePlayerPicker(); }
 
     function selectPlayer(playerName) {
-      var eventName = state.pendingEvent;
-      var outcome = state.pendingOutcome;
+      const eventName = state.pendingEvent;
+      const outcome = state.pendingOutcome;
       hidePlayerPicker();
       submitEvent(eventName, outcome, playerName);
     }
@@ -664,18 +615,18 @@
       if (state.bench.length === 0) { showToast('Sem jogadores no banco!'); return; }
       // Step 1: Pick player to come OUT
       document.getElementById('playerTitle').textContent = '🔄 Quem SAI?';
-      var grid = document.getElementById('playerGrid');
+      const grid = document.getElementById('playerGrid');
       grid.innerHTML = '';
-      for (var i = 0; i < state.onCourt.length; i++) {
-        var idx = state.onCourt[i];
-        var p = state.squad[idx];
-        var btn = document.createElement('button');
+      for (let i = 0; i < state.onCourt.length; i++) {
+        const idx = state.onCourt[i];
+        const p = state.squad[idx];
+        const btn = document.createElement('button');
         btn.className = 'player-pick-btn';
         btn.textContent = (p.number ? p.number + ' - ' : '') + p.name;
         btn.onclick = (function(outIdx) { return function(e) { e.stopPropagation(); pickSubIn(outIdx); }; })(idx);
         grid.appendChild(btn);
       }
-      var cancel = document.createElement('button');
+      const cancel = document.createElement('button');
       cancel.className = 'skip-player-btn'; cancel.textContent = '✕ Cancelar';
       cancel.onclick = function(e) { e.stopPropagation(); hidePlayerPicker(); };
       grid.appendChild(cancel);
@@ -685,18 +636,18 @@
     function pickSubIn(outIdx) {
       // Step 2: Pick player to come IN
       document.getElementById('playerTitle').textContent = '🔄 Quem ENTRA?';
-      var grid = document.getElementById('playerGrid');
+      const grid = document.getElementById('playerGrid');
       grid.innerHTML = '';
-      for (var i = 0; i < state.bench.length; i++) {
-        var idx = state.bench[i];
-        var p = state.squad[idx];
-        var btn = document.createElement('button');
+      for (let i = 0; i < state.bench.length; i++) {
+        const idx = state.bench[i];
+        const p = state.squad[idx];
+        const btn = document.createElement('button');
         btn.className = 'player-pick-btn bench-pick';
         btn.textContent = (p.number ? p.number + ' - ' : '') + p.name;
         btn.onclick = (function(inIdx) { return function(e) { e.stopPropagation(); executeSubstitution(outIdx, inIdx); }; })(idx);
         grid.appendChild(btn);
       }
-      var cancel = document.createElement('button');
+      const cancel = document.createElement('button');
       cancel.className = 'skip-player-btn'; cancel.textContent = '✕ Cancelar';
       cancel.onclick = function(e) { e.stopPropagation(); hidePlayerPicker(); };
       grid.appendChild(cancel);
@@ -704,21 +655,21 @@
 
     function executeSubstitution(outIdx, inIdx) {
       hidePlayerPicker();
-      var outPlayer = state.squad[outIdx];
-      var inPlayer = state.squad[inIdx];
+      const outPlayer = state.squad[outIdx];
+      const inPlayer = state.squad[inIdx];
       // Update on-court and bench
-      var courtPos = state.onCourt.indexOf(outIdx);
+      const courtPos = state.onCourt.indexOf(outIdx);
       if (courtPos >= 0) state.onCourt.splice(courtPos, 1);
       state.onCourt.push(inIdx);
-      var benchPos = state.bench.indexOf(inIdx);
+      const benchPos = state.bench.indexOf(inIdx);
       if (benchPos >= 0) state.bench.splice(benchPos, 1);
       state.bench.push(outIdx);
       // Record sub
-      var minute = Math.floor(state.seconds / 60);
+      const minute = Math.floor(state.seconds / 60);
       state.subHistory.push({ half: state.half, minute: minute, playerOut: outIdx, playerIn: inIdx });
       // Record as event
-      var outName = (outPlayer.number ? outPlayer.number + ' ' : '') + outPlayer.name;
-      var inName = (inPlayer.number ? inPlayer.number + ' ' : '') + inPlayer.name;
+      const outName = (outPlayer.number ? outPlayer.number + ' ' : '') + outPlayer.name;
+      const inName = (inPlayer.number ? inPlayer.number + ' ' : '') + inPlayer.name;
       submitEvent('Substituição', outName + ' → ' + inName, '');
       // Update UI
       renderOnCourt();
@@ -726,18 +677,18 @@
     }
     // === Submit Event ===
     function submitEvent(eventName, outcome, player) {
-      var minute = Math.floor(state.seconds / 60);
-      var teamKey = state.selectedTeam;
-      var teamName = (teamKey === 'us') ? state.ourTeamName : state.opponentName;
+      const minute = Math.floor(state.seconds / 60);
+      let teamKey = state.selectedTeam;
+      let teamName = (teamKey === 'us') ? state.ourTeamName : state.opponentName;
 
       // For substitution events, team is always us
       if (eventName === 'Substituição') { teamName = state.ourTeamName; teamKey = 'us'; }
 
-      var section = document.getElementById('eventsSection');
+      const section = document.getElementById('eventsSection');
       if (section) section.classList.add('disabled');
 
       google.script.run
-        .withSuccessHandler(function(result) {
+        .withSuccessHandler(function() {
           if (section) section.classList.remove('disabled');
           state.eventTotal++;
           document.getElementById('eventCount').textContent = state.eventTotal + ' eventos';
@@ -759,14 +710,14 @@
               expelPlayer(player);
             } else if (eventName === 'Cartão Amarelo') {
               // Count yellows for this player
-              var yellowCount = 0;
-              for (var ei = 0; ei < state.events.length; ei++) {
+              let yellowCount = 0;
+              for (let ei = 0; ei < state.events.length; ei++) {
                 if (state.events[ei].player === player && state.events[ei].eventType === 'Cartão Amarelo') yellowCount++;
               }
               if (yellowCount >= 2) expelPlayer(player);
             }
           }
-          var msg = (state.eventTypes[eventName] ? state.eventTypes[eventName].icon : '🔄') + ' ' + minute + '\' - ' + teamName;
+          let msg = (state.eventTypes[eventName] ? state.eventTypes[eventName].icon : '🔄') + ' ' + minute + '\' - ' + teamName;
           if (outcome) msg += ' (' + outcome + ')';
           if (player) msg += ' [' + player + ']';
           if (eventName !== 'Substituição') showToast(msg);
@@ -805,9 +756,9 @@
 
     // === Foul Count ===
     function recalcFouls() {
-      var us = 0, them = 0;
-      for (var i = 0; i < state.events.length; i++) {
-        var ev = state.events[i];
+      let us = 0, them = 0;
+      for (let i = 0; i < state.events.length; i++) {
+        const ev = state.events[i];
         if (ev.eventType === 'Falta' && ev.half === state.half) {
           if (ev.team === 'us') us++; else them++;
         }
@@ -816,8 +767,8 @@
       updateFoulDisplay();
     }
     function updateFoulDisplay() {
-      var elUs = document.getElementById('foulUs');
-      var elThem = document.getElementById('foulThem');
+      const elUs = document.getElementById('foulUs');
+      const elThem = document.getElementById('foulThem');
       if (!elUs) return;
       elUs.textContent = 'F: ' + state.foulCountUs;
       elThem.textContent = 'F: ' + state.foulCountThem;
@@ -826,7 +777,7 @@
     }
     // === Live Stats ===
     function getTimeoutMinute(evs, teamKey) {
-      for (var i = 0; i < evs.length; i++) {
+      for (let i = 0; i < evs.length; i++) {
         if (evs[i].eventType === 'Timeout' && evs[i].team === teamKey) {
           return evs[i].minute + '\'';
         }
@@ -835,17 +786,17 @@
     }
 
     function buildStatsHtml(filterHalf) {
-      var evs = state.events;
-      var title = 'Jogo Completo';
+      let evs = state.events;
+      let title = 'Jogo Completo';
       if (filterHalf === 1) title = '1ª Parte';
       else if (filterHalf === 2) title = '2ª Parte';
       if (filterHalf) evs = evs.filter(function(e) { return e.half === filterHalf; });
-      var us = {}, them = {};
+      const us = {}, them = {};
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i], bucket = (e.team === 'us') ? us : them;
         bucket[e.eventType] = (bucket[e.eventType] || 0) + 1;
       }
-      var onTargetUs = 0, onTargetThem = 0;
+      let onTargetUs = 0, onTargetThem = 0;
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i];
         if (e.eventType === 'Remate' && e.outcome === 'Enquadrado') {
@@ -854,14 +805,14 @@
       }
       onTargetUs += (us['Golo'] || 0);
       onTargetThem += (them['Golo'] || 0);
-      var totalShotsUs = (us['Remate'] || 0) + (us['Golo'] || 0);
-      var totalShotsThem = (them['Remate'] || 0) + (them['Golo'] || 0);
+      const totalShotsUs = (us['Remate'] || 0) + (us['Golo'] || 0);
+      const totalShotsThem = (them['Remate'] || 0) + (them['Golo'] || 0);
 
       // Timeout: show minute used or "—"
-      var timeoutUs = getTimeoutMinute(evs, 'us');
-      var timeoutThem = getTimeoutMinute(evs, 'them');
+      const timeoutUs = getTimeoutMinute(evs, 'us');
+      const timeoutThem = getTimeoutMinute(evs, 'them');
 
-      var rows = [
+      const rows = [
         ['Golos', us['Golo'] || 0, them['Golo'] || 0],
         ['Remates', totalShotsUs, totalShotsThem],
         ['Enquadrados', onTargetUs, onTargetThem],
@@ -876,7 +827,7 @@
         rows.push(['Transições', us['Transição'] || 0, them['Transição'] || 0]);
       }
 
-      var html = '<h4 style="font-size:12px;color:#666;margin:8px 0 4px;text-transform:uppercase">' + title + '</h4>';
+      let html = '<h4 style="font-size:12px;color:#666;margin:8px 0 4px;text-transform:uppercase">' + title + '</h4>';
       html += '<table class="stats-table"><tr><th></th><th>' + esc(state.ourTeamName) + '</th><th>' + esc(state.opponentName) + '</th></tr>';
       for (var i = 0; i < rows.length; i++) {
         html += '<tr><td>' + rows[i][0] + '</td><td class="highlight-us">' + rows[i][1] + '</td><td class="highlight-them">' + rows[i][2] + '</td></tr>';
@@ -885,7 +836,7 @@
       return html;
     }
     function buildFullStatsHtml() {
-      var html = '';
+      let html = '';
       if (state.half === 2 || state.events.some(function(e) { return e.half === 2; })) {
         html += buildStatsHtml(1);
         html += buildStatsHtml(2);
@@ -898,43 +849,45 @@
     }
 
     function refreshSideStats() {
-      var panel = document.getElementById('sideStatsContent');
+      const panel = document.getElementById('sideStatsContent');
       if (!panel) return;
       if (state.events.length === 0) { panel.innerHTML = '<p style="color:#999;font-size:13px">A aguardar eventos...</p>'; return; }
       panel.innerHTML = buildFullStatsHtml();
     }
 
     function buildIntervalHtml(filterHalf) {
-      var evs = state.events;
-      var halfDur = state.halfDuration;
-      var intervals = [];
-      for (var m = 0; m < halfDur; m += 5) {
-        var end = Math.min(m + 5, halfDur);
+      const evs = state.events;
+      const halfDur = state.halfDuration;
+      const intervals = [];
+      for (let m = 0; m < halfDur; m += 5) {
+        const end = Math.min(m + 5, halfDur);
         intervals.push({ start: m, end: end, label: m + '-' + end + '\'' });
       }
-      var halves = filterHalf ? [filterHalf] : [1, 2];
-      var html = '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Intervalos 5min</h4>';
-      for (var hi = 0; hi < halves.length; hi++) {
-        var h = halves[hi];
-        var halfEvents = evs.filter(function(e) { return e.half === h; });
+      const halves = filterHalf ? [filterHalf] : [1, 2];
+      let html = '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Intervalos 5min</h4>';
+      for (let hi = 0; hi < halves.length; hi++) {
+        const h = halves[hi];
+        const halfEvents = evs.filter(function (e) {
+          return e.half === h;
+        });
         if (halfEvents.length === 0) continue;
         html += '<div style="font-size:11px;font-weight:bold;color:#555;margin:6px 0 3px">Parte ' + h + '</div>';
         html += '<table class="stats-table" style="font-size:11px"><tr><th></th>';
-        for (var i = 0; i < intervals.length; i++) { html += '<th style="padding:3px 4px">' + intervals[i].label + '</th>'; }
+        for (let i = 0; i < intervals.length; i++) { html += '<th style="padding:3px 4px">' + intervals[i].label + '</th>'; }
         html += '</tr>';
-        var teams = [
-          { key: 'us', label: esc(state.ourTeamName), cls: 'highlight-us' },
-          { key: 'them', label: esc(state.opponentName), cls: 'highlight-them' }
+        const teams = [
+          {key: 'us', label: esc(state.ourTeamName), cls: 'highlight-us'},
+          {key: 'them', label: esc(state.opponentName), cls: 'highlight-them'}
         ];
-        var keyEvents = ['Golo', 'Remate', 'Falta'];
-        for (var t = 0; t < teams.length; t++) {
+        const keyEvents = ['Golo', 'Remate', 'Falta'];
+        for (let t = 0; t < teams.length; t++) {
           html += '<tr><td colspan="' + (intervals.length + 1) + '" style="font-weight:bold;font-style:italic;background:' + (t === 0 ? '#e8f5e9' : '#fce4ec') + ';padding:2px 4px">' + teams[t].label + '</td></tr>';
           for (var e = 0; e < keyEvents.length; e++) {
             html += '<tr><td style="padding:2px 4px;color:#666">' + keyEvents[e] + '</td>';
-            for (var iv = 0; iv < intervals.length; iv++) {
-              var cnt = 0;
-              for (var ei = 0; ei < halfEvents.length; ei++) {
-                var ev = halfEvents[ei];
+            for (let iv = 0; iv < intervals.length; iv++) {
+              let cnt = 0;
+              for (let ei = 0; ei < halfEvents.length; ei++) {
+                const ev = halfEvents[ei];
                 if (ev.eventType !== keyEvents[e]) continue;
                 if (ev.minute < intervals[iv].start || ev.minute >= intervals[iv].end) continue;
                 if (teams[t].key === 'us' && ev.team !== 'us') continue;
@@ -951,8 +904,8 @@
       return html;
     }
     function showHalftimeStats() {
-      var modal = document.getElementById('statsModal');
-      var content = document.getElementById('statsModalContent');
+      const modal = document.getElementById('statsModal');
+      const content = document.getElementById('statsModalContent');
       content.innerHTML = '<h3>📊 Resumo da 1ª Parte</h3>' +
         buildStatsHtml(1) + buildIntervalHtml(1) +
         '<button class="stats-close-btn" onclick="closeStatsModal()">Fechar</button>';
@@ -960,9 +913,9 @@
     }
 
     function showStatsModal() {
-      var modal = document.getElementById('statsModal');
-      var content = document.getElementById('statsModalContent');
-      var html = '<h3>📊 Estatísticas</h3>' + buildFullStatsHtml() + buildIntervalHtml(null);
+      const modal = document.getElementById('statsModal');
+      const content = document.getElementById('statsModalContent');
+      let html = '<h3>📊 Estatísticas</h3>' + buildFullStatsHtml() + buildIntervalHtml(null);
       // Advanced breakdown section
       if (state.analysisMode === 'Avançado' && state.events.length > 0) {
         html += buildAdvancedBreakdownHtml();
@@ -978,11 +931,11 @@
     }
 
     function buildAdvancedBreakdownHtml() {
-      var html = '';
-      var evs = state.events;
+      let html = '';
+      const evs = state.events;
       // Goal types breakdown (our team)
-      var goalTypes = {};
-      var transTypes = {};
+      const goalTypes = {};
+      const transTypes = {};
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i];
         if (e.eventType === 'Golo' && e.team === 'us' && e.outcome) {
@@ -993,8 +946,8 @@
         }
       }
       // Goal types for opponent
-      var goalTypesOpp = {};
-      var transTypesOpp = {};
+      const goalTypesOpp = {};
+      const transTypesOpp = {};
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i];
         if (e.eventType === 'Golo' && e.team === 'them' && e.outcome) {
@@ -1005,11 +958,11 @@
         }
       }
       // Goal types table
-      var allGoalTypes = ['Jogada', 'Bola Parada', 'Contra-ataque', 'Penálti', 'Autogolo', 'Transição'];
+      const allGoalTypes = ['Jogada', 'Bola Parada', 'Contra-ataque', 'Penálti', 'Autogolo', 'Transição'];
       html += '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Tipos de Golo</h4>';
       html += '<table class="stats-table" style="font-size:11px"><tr><th></th><th>' + esc(state.ourTeamName) + '</th><th>' + esc(state.opponentName) + '</th></tr>';
       for (var i = 0; i < allGoalTypes.length; i++) {
-        var g = allGoalTypes[i];
+        const g = allGoalTypes[i];
         var us = goalTypes[g] || 0, them = goalTypesOpp[g] || 0;
         if (us || them) {
           html += '<tr><td>' + g + '</td><td class="highlight-us">' + (us || '') + '</td><td class="highlight-them">' + (them || '') + '</td></tr>';
@@ -1017,11 +970,11 @@
       }
       html += '</table>';
       // Transition types table
-      var allTransTypes = ['1x0+GR', '2x0+GR', '3x0+GR', '2x1+GR', '3x1+GR', '3x2+GR'];
+      const allTransTypes = ['1x0+GR', '2x0+GR', '3x0+GR', '2x1+GR', '3x1+GR', '3x2+GR'];
       html += '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Transições (detalhe)</h4>';
       html += '<table class="stats-table" style="font-size:11px"><tr><th></th><th>' + esc(state.ourTeamName) + '</th><th>' + esc(state.opponentName) + '</th></tr>';
       for (var i = 0; i < allTransTypes.length; i++) {
-        var t = allTransTypes[i];
+        const t = allTransTypes[i];
         var us = transTypes[t] || 0, them = transTypesOpp[t] || 0;
         if (us || them) {
           html += '<tr><td>' + t + '</td><td class="highlight-us">' + (us || '') + '</td><td class="highlight-them">' + (them || '') + '</td></tr>';
@@ -1032,12 +985,12 @@
     }
 
     function buildPlayerStatsHtml() {
-      var html = '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Estatísticas por Jogador</h4>';
+      let html = '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Estatísticas por Jogador</h4>';
       html += '<table class="stats-table" style="font-size:11px"><tr><th>Jogador</th><th>Min</th><th>⚽</th><th>🚫</th><th>🟡</th><th>🔴</th></tr>';
       // Gather per-player stats from events
-      var playerStats = {};
+      const playerStats = {};
       for (var i = 0; i < state.events.length; i++) {
-        var ev = state.events[i];
+        const ev = state.events[i];
         if (!ev.player || ev.team !== 'us') continue;
         if (!playerStats[ev.player]) playerStats[ev.player] = { goals: 0, fouls: 0, yellows: 0, reds: 0 };
         if (ev.eventType === 'Golo') playerStats[ev.player].goals++;
@@ -1046,18 +999,18 @@
         if (ev.eventType === 'Cartão Vermelho') playerStats[ev.player].reds++;
       }
       // Calculate approximate minutes (starters = full time so far, subs by entry time)
-      var playerMinutes = calculateLiveMinutes();
+      const playerMinutes = calculateLiveMinutes();
       // Merge all known players
-      var allPlayers = {};
-      var pmNames = Object.keys(playerMinutes);
+      const allPlayers = {};
+      const pmNames = Object.keys(playerMinutes);
       for (var i = 0; i < pmNames.length; i++) allPlayers[pmNames[i]] = true;
-      var psNames = Object.keys(playerStats);
+      const psNames = Object.keys(playerStats);
       for (var i = 0; i < psNames.length; i++) allPlayers[psNames[i]] = true;
-      var names = Object.keys(allPlayers);
+      const names = Object.keys(allPlayers);
       names.sort(function(a, b) { return (playerMinutes[b] || 0) - (playerMinutes[a] || 0); });
       for (var i = 0; i < names.length; i++) {
-        var s = playerStats[names[i]] || { goals: 0, fouls: 0, yellows: 0, reds: 0 };
-        var mins = playerMinutes[names[i]] || 0;
+        const s = playerStats[names[i]] || {goals: 0, fouls: 0, yellows: 0, reds: 0};
+        const mins = playerMinutes[names[i]] || 0;
         html += '<tr><td>' + esc(names[i]) + '</td><td>' + mins + '</td><td>' + (s.goals || '') + '</td><td>' + (s.fouls || '') + '</td><td>' + (s.yellows || '') + '</td><td>' + (s.reds || '') + '</td></tr>';
       }
       html += '</table>';
@@ -1066,27 +1019,27 @@
 
     function calculateLiveMinutes() {
       // Simplified live minutes: track entry/exit per player
-      var minutes = {};
-      var currentMinute = Math.floor(state.seconds / 60);
-      var halfDur = state.halfDuration;
+      const minutes = {};
+      const currentMinute = Math.floor(state.seconds / 60);
+      const halfDur = state.halfDuration;
       // Get starters (first 5 on court at game start)
-      var starterNames = [];
+      const starterNames = [];
       for (var i = 0; i < state.starters.length; i++) {
-        var p = state.squad[state.starters[i]];
+        const p = state.squad[state.starters[i]];
         starterNames.push((p.number ? p.number + ' ' : '') + p.name);
       }
       // Process subs from events
-      var entryTimeH1 = {}, entryTimeH2 = {};
+      const entryTimeH1 = {}, entryTimeH2 = {};
       for (var i = 0; i < starterNames.length; i++) {
         entryTimeH1[starterNames[i]] = 0;
       }
       // Apply subs for each half
       for (var i = 0; i < state.subHistory.length; i++) {
-        var sub = state.subHistory[i];
-        var outP = state.squad[sub.playerOut];
-        var inP = state.squad[sub.playerIn];
-        var outName = (outP.number ? outP.number + ' ' : '') + outP.name;
-        var inName = (inP.number ? inP.number + ' ' : '') + inP.name;
+        const sub = state.subHistory[i];
+        const outP = state.squad[sub.playerOut];
+        const inP = state.squad[sub.playerIn];
+        const outName = (outP.number ? outP.number + ' ' : '') + outP.name;
+        const inName = (inP.number ? inP.number + ' ' : '') + inP.name;
         if (sub.half === 1) {
           if (entryTimeH1[outName] !== undefined) {
             if (!minutes[outName]) minutes[outName] = 0;
@@ -1105,8 +1058,8 @@
       }
       // Close out 1st half (if we're in 2nd half, everyone from H1 got full halfDur)
       if (state.half === 2 || state.half === 1) {
-        var endH1 = state.half === 1 ? currentMinute : halfDur;
-        var h1Remaining = Object.keys(entryTimeH1);
+        const endH1 = state.half === 1 ? currentMinute : halfDur;
+        const h1Remaining = Object.keys(entryTimeH1);
         for (var i = 0; i < h1Remaining.length; i++) {
           if (!minutes[h1Remaining[i]]) minutes[h1Remaining[i]] = 0;
           minutes[h1Remaining[i]] += endH1 - entryTimeH1[h1Remaining[i]];
@@ -1115,11 +1068,11 @@
       // Close out 2nd half
       if (state.half === 2) {
         // Initialize H2 entry times: players who ended H1 on court start H2 at 0
-        var h1End = Object.keys(entryTimeH1); // These were still on court
+        const h1End = Object.keys(entryTimeH1); // These were still on court
         for (var i = 0; i < h1End.length; i++) {
           if (entryTimeH2[h1End[i]] === undefined) entryTimeH2[h1End[i]] = 0;
         }
-        var h2Remaining = Object.keys(entryTimeH2);
+        const h2Remaining = Object.keys(entryTimeH2);
         for (var i = 0; i < h2Remaining.length; i++) {
           if (!minutes[h2Remaining[i]]) minutes[h2Remaining[i]] = 0;
           minutes[h2Remaining[i]] += currentMinute - entryTimeH2[h2Remaining[i]];
@@ -1148,12 +1101,13 @@
 
     // === Utils ===
     function showToast(msg) {
-      var t = document.getElementById('toast');
+      const t = document.getElementById('toast');
       t.textContent = msg; t.classList.add('show');
       setTimeout(function() { t.classList.remove('show'); }, 2500);
     }
     function esc(str) {
-      var d = document.createElement('div'); d.textContent = str; return d.innerHTML;
+      const d = document.createElement('div');
+      d.textContent = str; return d.innerHTML;
     }
   </script>
 </body>

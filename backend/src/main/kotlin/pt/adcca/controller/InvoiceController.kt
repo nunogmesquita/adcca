@@ -1,0 +1,118 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.GenerateInvoiceRequest
+import pt.adcca.controller.dto.InvoiceDetailResponse
+import pt.adcca.controller.dto.InvoiceLineItemResponse
+import pt.adcca.controller.dto.InvoiceResponse
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.repository.InvoiceRepository
+import pt.adcca.service.EmailService
+import pt.adcca.service.InvoiceGenerationService
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1/admin/invoices")
+@Transactional(readOnly = true)
+class InvoiceController(
+    private val invoiceRepository: InvoiceRepository,
+    private val invoiceGenerationService: InvoiceGenerationService,
+    private val emailService: EmailService,
+) {
+
+    @GetMapping
+    fun listInvoices(
+        @RequestParam(required = false) parentId: UUID?,
+        @RequestParam(required = false) month: String?,
+        @RequestParam(required = false) status: String?,
+    ): List<InvoiceResponse> {
+        val invoices = when {
+            parentId != null -> invoiceRepository.findByParentId(parentId)
+            month != null && status != null ->
+                invoiceRepository.findByStatusAndReferenceMonth(InvoiceStatus.valueOf(status), month)
+            month != null -> invoiceRepository.findByReferenceMonth(month)
+            status != null -> invoiceRepository.findByStatus(InvoiceStatus.valueOf(status))
+            else -> invoiceRepository.findAll()
+        }
+        return invoices.map { it.toResponse() }
+    }
+
+    @GetMapping("/{id}")
+    fun getInvoice(@PathVariable id: UUID): InvoiceDetailResponse {
+        val invoice = invoiceRepository.findById(id)
+            .orElseThrow { NotFoundException("Fatura não encontrada: $id") }
+        return invoice.toDetailResponse()
+    }
+
+    @PostMapping("/{id}/resend")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun resendEmail(@PathVariable id: UUID) {
+        val invoice = invoiceRepository.findById(id)
+            .orElseThrow { NotFoundException("Fatura não encontrada: $id") }
+        emailService.sendPaymentEmail(invoice, invoice.parent, invoice.payLinkUrl ?: "")
+    }
+
+    @PostMapping("/generate")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun generateInvoice(@Valid @RequestBody request: GenerateInvoiceRequest): InvoiceDetailResponse? {
+        val invoice = invoiceGenerationService.generateForParent(
+            parentId = UUID.fromString(request.parentId),
+            referenceMonth = request.referenceMonth,
+        )
+        return invoice?.toDetailResponse()
+    }
+
+    private fun Invoice.toResponse() = InvoiceResponse(
+        id = id.toString(),
+        parentId = parent.id.toString(),
+        parentName = parent.name,
+        parentEmail = parent.email,
+        referenceMonth = referenceMonth,
+        grossAmount = grossAmount,
+        creditApplied = creditApplied,
+        netAmount = netAmount,
+        status = status.name,
+        payLinkUrl = payLinkUrl,
+        sentAt = sentAt?.toString(),
+        paidAt = paidAt?.toString(),
+        createdAt = createdAt?.toString(),
+    )
+
+    private fun Invoice.toDetailResponse() = InvoiceDetailResponse(
+        id = id.toString(),
+        parentId = parent.id.toString(),
+        parentName = parent.name,
+        parentEmail = parent.email,
+        referenceMonth = referenceMonth,
+        grossAmount = grossAmount,
+        creditApplied = creditApplied,
+        netAmount = netAmount,
+        status = status.name,
+        payLinkUrl = payLinkUrl,
+        sentAt = sentAt?.toString(),
+        paidAt = paidAt?.toString(),
+        createdAt = createdAt?.toString(),
+        lineItems = lineItems.map {
+            InvoiceLineItemResponse(
+                id = it.id?.toString(),
+                description = it.description,
+                amount = it.amount,
+                type = it.type.name,
+            )
+        },
+    )
+}

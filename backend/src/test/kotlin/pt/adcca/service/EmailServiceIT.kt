@@ -1,0 +1,112 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import org.testcontainers.containers.GenericContainer
+import org.testcontainers.containers.wait.strategy.Wait
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.LineItemType
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ParentRepository
+import software.amazon.awssdk.services.ses.SesClient
+import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityRequest
+import java.math.BigDecimal
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+
+class EmailServiceIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var emailService: EmailService
+
+    @Autowired
+    private lateinit var sesClient: SesClient
+
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var invoiceRepository: InvoiceRepository
+
+    companion object {
+        @JvmStatic
+        val floci: GenericContainer<*> = GenericContainer("floci/floci:latest")
+            .withExposedPorts(4566)
+            .waitingFor(Wait.forHttp("/_floci/health").forPort(4566).forStatusCode(200))
+            .apply { start() }
+
+        @DynamicPropertySource
+        @JvmStatic
+        fun configureFloci(registry: DynamicPropertyRegistry) {
+            val endpoint = "http://${floci.host}:${floci.getMappedPort(4566)}"
+            registry.add("app.storage.endpoint") { endpoint }
+            registry.add("app.email.enabled") { "true" }
+        }
+    }
+
+    @BeforeEach
+    fun verifySender() {
+        // Verify sender identity in Floci SES (required even in mock mode)
+        sesClient.verifyEmailIdentity(
+            VerifyEmailIdentityRequest.builder().emailAddress("noreply@adcca.pt").build(),
+        )
+    }
+
+    private fun createInvoiceWithParent(): Pair<Invoice, Parent> {
+        val parent = parentRepository.save(
+            Parent(
+                name = "SES Test Parent",
+                email = "ses-test-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+        val invoice = Invoice(
+            parent = parent,
+            referenceMonth = "2026-10",
+            grossAmount = BigDecimal("50.00"),
+            creditApplied = BigDecimal("5.00"),
+            netAmount = BigDecimal("45.00"),
+            status = InvoiceStatus.SENT,
+        )
+        invoice.lineItems.add(
+            InvoiceLineItem(
+                invoice = invoice,
+                description = "Futsal - PETIZES (Tomás)",
+                amount = BigDecimal("50.00"),
+                type = LineItemType.MONTHLY_FEE,
+            ),
+        )
+        val saved = invoiceRepository.save(invoice)
+        return saved to parent
+    }
+
+    @Test
+    fun `sendPaymentEmail sends through Floci SES`() {
+        val (invoice, parent) = createInvoiceWithParent()
+
+        assertDoesNotThrow {
+            emailService.sendPaymentEmail(invoice, parent, "https://pay.link/test")
+        }
+    }
+
+    @Test
+    fun `sendReceiptEmail sends through Floci SES`() {
+        val (invoice, parent) = createInvoiceWithParent()
+
+        assertDoesNotThrow {
+            emailService.sendReceiptEmail(invoice, parent)
+        }
+    }
+}

@@ -53,7 +53,7 @@ class AthleteServiceTest {
     private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
 
     @Mock
-    private lateinit var paymentService: PaymentService
+    private lateinit var feeCalculationService: FeeCalculationService
 
     @Mock
     private lateinit var settingsService: SettingsService
