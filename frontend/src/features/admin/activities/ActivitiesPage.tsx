@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { AdminActivity } from "@/api/activities";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
@@ -13,10 +13,8 @@ import { ActivityForm } from "./ActivityForm";
 import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
 
 export function ActivitiesPage() {
-	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [editingActivity, setEditingActivity] = useState<AdminActivity | null>(null);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	const list = useAdminList<AdminActivity, ActivitySortField>(activitiesConfig);
@@ -30,35 +28,22 @@ export function ActivitiesPage() {
 		});
 	}, [list.setSelectedSeason]);
 
-	// Handle URL id param for editing
-	useEffect(() => {
-		if (id && list.items.length > 0) {
-			const match = list.items.find((a) => a.id === id);
-			if (match) setEditingActivity(match);
-		}
-	}, [id, list.items]);
-
-	if (showCreateForm || editingActivity) {
+	if (showCreateForm) {
 		return (
 			<ActivityForm
 				season={list.selectedSeason}
-				activity={editingActivity}
-				startEditing={!!editingActivity}
+				activity={null}
+				startEditing
 				onSave={() => {
 					setShowCreateForm(false);
-					const editId = editingActivity?.id;
-					setEditingActivity(null);
 					list.refresh();
-					navigate(editId ? `/admin/atividades/${editId}` : "/admin/atividades");
+					navigate("/admin/atividades");
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
-					const editId = editingActivity?.id;
-					setEditingActivity(null);
-					navigate(editId ? `/admin/atividades/${editId}` : "/admin/atividades");
+					navigate("/admin/atividades");
 				}}
 				onDelete={() => {
-					setEditingActivity(null);
 					list.refresh();
 					navigate("/admin/atividades");
 				}}

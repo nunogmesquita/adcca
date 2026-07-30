@@ -26,6 +26,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 	const [nif, setNif] = useState("");
 	const [cc, setCc] = useState("");
 	const [selectedSpecialities, setSelectedSpecialities] = useState<string[]>([]);
+	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +58,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 				specialities: selectedSpecialities,
 				phone: phone || undefined,
 				email: email || undefined,
+				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
 			onSave(coach.id);
 		} catch (err) {
@@ -121,6 +123,12 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 						errorMessage={msg.invalidNif}
 					/>
 					<Field label="CC" value={cc} onChange={setCc} maxLength={12} />
+					<Field
+						label="Honorário mensal (€)"
+						value={monthlyPayment}
+						type="number"
+						onChange={setMonthlyPayment}
+					/>
 				</div>
 
 				<div>

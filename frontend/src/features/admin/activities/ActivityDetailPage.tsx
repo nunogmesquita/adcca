@@ -1,11 +1,18 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
 	type ActivityEnrolledAthlete,
 	type AdminActivity,
+	type Coach,
+	deleteActivity,
 	fetchActivityAthletes,
 	fetchAdminActivities,
+	fetchCoaches,
+	fetchLocations,
+	fetchPrograms,
 	fetchSeasons,
+	fetchSports,
+	updateActivity,
 } from "@/api/admin.ts";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -13,6 +20,36 @@ import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
+import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
+import { ActivityFormFields } from "./components/ActivityFormFields";
+
+interface ScheduleEntry {
+	weekday: string;
+	startTime: string;
+	endTime: string;
+}
+
+function activityToForm(activity: AdminActivity) {
+	return {
+		level: activity.level,
+		schedule: activity.schedule.map((s) => ({
+			weekday: s.weekday,
+			startTime: s.startTime,
+			endTime: s.endTime,
+		})),
+		coachId: "",
+		price: String(activity.price),
+		location: activity.location,
+		program: activity.program,
+		birthYears: activity.birthYears.join(", "),
+		selectedSchoolYears: new Set(activity.schoolYears),
+		startDate: activity.startDate || "",
+		note: activity.note || "",
+		insuranceFee: activity.insuranceFee != null ? String(activity.insuranceFee) : "",
+		annualEnrollmentFee:
+			activity.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
+	};
+}
 
 export function ActivityDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -20,7 +57,47 @@ export function ActivityDetailPage() {
 	const [activity, setActivity] = useState<AdminActivity | null>(null);
 	const [athletes, setAthletes] = useState<ActivityEnrolledAthlete[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [editing, setEditing] = useState(false);
+	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
+
+	// Form state
+	const [level, setLevel] = useState("");
+	const [schedule, setSchedule] = useState<ScheduleEntry[]>([]);
+	const [coachId, setCoachId] = useState("");
+	const [price, setPrice] = useState("");
+	const [location, setLocation] = useState("");
+	const [program, setProgram] = useState("");
+	const [birthYears, setBirthYears] = useState("");
+	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(new Set());
+	const [startDate, setStartDate] = useState("");
+	const [note, setNote] = useState("");
+	const [insuranceFee, setInsuranceFee] = useState("");
+	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
+
+	// Reference data
+	const [sports, setSports] = useState<string[]>([]);
+	const [locations, setLocations] = useState<string[]>([]);
+	const [programs, setPrograms] = useState<string[]>([]);
+	const [coaches, setCoaches] = useState<Coach[]>([]);
+
+	const resetForm = useCallback((act: AdminActivity) => {
+		const f = activityToForm(act);
+		setLevel(f.level);
+		setSchedule(f.schedule);
+		setCoachId(f.coachId);
+		setPrice(f.price);
+		setLocation(f.location);
+		setProgram(f.program);
+		setBirthYears(f.birthYears);
+		setSelectedSchoolYears(f.selectedSchoolYears);
+		setStartDate(f.startDate);
+		setNote(f.note);
+		setInsuranceFee(f.insuranceFee);
+		setAnnualEnrollmentFee(f.annualEnrollmentFee);
+	}, []);
 
 	useEffect(() => {
 		if (!id) return;
@@ -37,14 +114,78 @@ export function ActivityDetailPage() {
 
 		Promise.all([load(), fetchActivityAthletes(id)])
 			.then(([act, enrolledAthletes]) => {
-				setActivity(act);
+				if (act) {
+					setActivity(act);
+					resetForm(act);
+				}
 				setAthletes(enrolledAthletes);
 			})
 			.catch((err) =>
 				setError(err.message || t("common.errorGeneric", { action: "carregar atividade" })),
 			)
 			.finally(() => setLoading(false));
-	}, [id]);
+	}, [id, resetForm]);
+
+	useEffect(() => {
+		if (!editing) return;
+		fetchSports()
+			.then(setSports)
+			.catch(() => {});
+		fetchLocations()
+			.then(setLocations)
+			.catch(() => {});
+		fetchPrograms()
+			.then(setPrograms)
+			.catch(() => {});
+		fetchCoaches()
+			.then(setCoaches)
+			.catch(() => {});
+	}, [editing]);
+
+	function handleCancelEdit() {
+		if (activity) resetForm(activity);
+		setEditing(false);
+		setError(null);
+	}
+
+	async function handleSave() {
+		if (!activity) return;
+		setSaving(true);
+		setError(null);
+		const parsedBirthYears = birthYears
+			.split(",")
+			.map((y) => Number.parseInt(y.trim(), 10))
+			.filter((y) => !Number.isNaN(y));
+		try {
+			const updated = await updateActivity(activity.id, {
+				level,
+				schedule,
+				coachId: coachId || undefined,
+				price: Number.parseFloat(price),
+				location,
+				program,
+				birthYears: parsedBirthYears,
+				schoolYears: [...selectedSchoolYears],
+				startDate: startDate || undefined,
+				note: note || undefined,
+				insuranceFee: insuranceFee ? Number.parseFloat(insuranceFee) : undefined,
+				annualEnrollmentFee: annualEnrollmentFee
+					? Number.parseFloat(annualEnrollmentFee)
+					: undefined,
+			});
+			setActivity(updated);
+			resetForm(updated);
+			setEditing(false);
+		} catch (err) {
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "guardar atividade" }),
+			);
+		} finally {
+			setSaving(false);
+		}
+	}
 
 	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
@@ -74,82 +215,160 @@ export function ActivityDetailPage() {
 		.join(" · ");
 
 	return (
-		<AdminDetailPage
-			backLabel={t("admin.activities.backToActivities")}
-			onBack={() => navigate("/admin/atividades")}
-			title={`${activity.sport} — ${activity.level}`}
-			subtitle={subtitle}
-			onEdit={() => navigate(`/admin/atividades/${id}/editar`)}
-		>
-			<DetailSection title={t("admin.activities.detail.title")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<DetailField label={t("admin.activities.detail.sport")} value={activity.sport} />
-					<DetailField label={t("admin.activities.detail.level")} value={activity.level} />
-					<DetailField
-						label={t("admin.activities.detail.price")}
-						value={t("admin.activities.priceEurMonth", { price: String(activity.price) })}
+		<>
+			<AdminDetailPage
+				backLabel={t("admin.activities.backToActivities")}
+				onBack={() => navigate("/admin/atividades")}
+				title={`${activity.sport} — ${activity.level}`}
+				subtitle={subtitle}
+				editing={editing}
+				onEdit={() => setEditing(true)}
+				onCancelEdit={handleCancelEdit}
+				onSave={handleSave}
+				onDelete={() => setShowDeleteDialog(true)}
+				saving={saving}
+				error={error}
+			>
+				{editing ? (
+					<ActivityFormFields
+						isEdit
+						sport={activity.sport}
+						setSport={() => {}}
+						level={level}
+						setLevel={setLevel}
+						schedule={schedule}
+						setSchedule={setSchedule}
+						coachId={coachId}
+						setCoachId={setCoachId}
+						price={price}
+						setPrice={setPrice}
+						location={location}
+						setLocation={setLocation}
+						program={program}
+						setProgram={setProgram}
+						birthYears={birthYears}
+						setBirthYears={setBirthYears}
+						selectedSchoolYears={selectedSchoolYears}
+						setSelectedSchoolYears={setSelectedSchoolYears}
+						startDate={startDate}
+						setStartDate={setStartDate}
+						note={note}
+						setNote={setNote}
+						insuranceFee={insuranceFee}
+						setInsuranceFee={setInsuranceFee}
+						annualEnrollmentFee={annualEnrollmentFee}
+						setAnnualEnrollmentFee={setAnnualEnrollmentFee}
+						sports={sports}
+						setSports={setSports}
+						locations={locations}
+						programs={programs}
+						coaches={coaches}
+						setCoaches={setCoaches}
 					/>
-					<DetailField label={t("admin.activities.detail.location")} value={activity.location} />
-					<DetailField label={t("admin.activities.detail.program")} value={activity.program} />
-					<DetailField
-						label={t("admin.activities.detail.coach")}
-						value={activity.coach ?? t("admin.activities.coachTbd")}
-					/>
-					{activity.insuranceFee != null && (
-						<DetailField
-							label={t("admin.activities.detail.insurance")}
-							value={t("admin.activities.priceEur", { price: String(activity.insuranceFee) })}
-						/>
-					)}
-					{activity.annualEnrollmentFee != null && (
-						<DetailField
-							label={t("admin.activities.detail.annualFee")}
-							value={t("admin.activities.priceEur", {
-								price: String(activity.annualEnrollmentFee),
-							})}
-						/>
-					)}
-				</div>
-			</DetailSection>
-
-			<DetailSection title={t("admin.activities.detail.enrolledAthletes")} count={athletes.length}>
-				{athletes.length === 0 ? (
-					<p className="text-sm text-text-light">
-						{t("admin.activities.detail.noEnrolledAthletes")}
-					</p>
 				) : (
-					<div className="overflow-x-auto">
-						<table className="w-full text-sm">
-							<thead>
-								<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
-									<th className="pb-2 pr-4">{t("admin.activities.detail.colName")}</th>
-									<th className="pb-2 pr-4">{t("admin.activities.detail.colBirth")}</th>
-									<th className="pb-2 pr-4">{t("admin.activities.detail.colGender")}</th>
-									<th className="pb-2 pr-4">{t("admin.activities.detail.colSchoolYear")}</th>
-									<th className="pb-2">{t("admin.activities.detail.colParent")}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{athletes.map((a) => (
-									<tr
-										key={a.athleteId}
-										className="border-b border-border/50 hover:bg-bg-light cursor-pointer"
-										onClick={() => navigate(`/admin/atletas/${a.athleteId}`)}
-									>
-										<td className="py-2 pr-4 font-medium text-primary hover:underline">
-											{a.athleteName}
-										</td>
-										<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
-										<td className="py-2 pr-4">{a.gender === "M" ? "Masculino" : "Feminino"}</td>
-										<td className="py-2 pr-4">{formatSchoolYear(a.schoolYear)}</td>
-										<td className="py-2">{a.parentName}</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
+					<>
+						<DetailSection title={t("admin.activities.detail.title")}>
+							<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+								<DetailField label={t("admin.activities.detail.sport")} value={activity.sport} />
+								<DetailField label={t("admin.activities.detail.level")} value={activity.level} />
+								<DetailField
+									label={t("admin.activities.detail.price")}
+									value={t("admin.activities.priceEurMonth", { price: String(activity.price) })}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.location")}
+									value={activity.location}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.program")}
+									value={activity.program}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.coach")}
+									value={activity.coach ?? t("admin.activities.coachTbd")}
+								/>
+								{activity.insuranceFee != null && (
+									<DetailField
+										label={t("admin.activities.detail.insurance")}
+										value={t("admin.activities.priceEur", { price: String(activity.insuranceFee) })}
+									/>
+								)}
+								{activity.annualEnrollmentFee != null && (
+									<DetailField
+										label={t("admin.activities.detail.annualFee")}
+										value={t("admin.activities.priceEur", {
+											price: String(activity.annualEnrollmentFee),
+										})}
+									/>
+								)}
+							</div>
+						</DetailSection>
+
+						<DetailSection
+							title={t("admin.activities.detail.enrolledAthletes")}
+							count={athletes.length}
+						>
+							{athletes.length === 0 ? (
+								<p className="text-sm text-text-light">
+									{t("admin.activities.detail.noEnrolledAthletes")}
+								</p>
+							) : (
+								<div className="overflow-x-auto">
+									<table className="w-full text-sm">
+										<thead>
+											<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
+												<th className="pb-2 pr-4">{t("admin.activities.detail.colName")}</th>
+												<th className="pb-2 pr-4">{t("admin.activities.detail.colBirth")}</th>
+												<th className="pb-2 pr-4">{t("admin.activities.detail.colGender")}</th>
+												<th className="pb-2 pr-4">{t("admin.activities.detail.colSchoolYear")}</th>
+												<th className="pb-2">{t("admin.activities.detail.colParent")}</th>
+											</tr>
+										</thead>
+										<tbody>
+											{athletes.map((a) => (
+												<tr
+													key={a.athleteId}
+													className="border-b border-border/50 hover:bg-bg-light cursor-pointer"
+													onClick={() => navigate(`/admin/atletas/${a.athleteId}`)}
+												>
+													<td className="py-2 pr-4 font-medium text-primary hover:underline">
+														{a.athleteName}
+													</td>
+													<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
+													<td className="py-2 pr-4">
+														{a.gender === "M" ? "Masculino" : "Feminino"}
+													</td>
+													<td className="py-2 pr-4">{formatSchoolYear(a.schoolYear)}</td>
+													<td className="py-2">{a.parentName}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							)}
+						</DetailSection>
+					</>
 				)}
-			</DetailSection>
-		</AdminDetailPage>
+			</AdminDetailPage>
+			{showDeleteDialog && (
+				<ActivityDeleteDialog
+					activity={activity}
+					warning={deleteWarning}
+					onConfirm={async () => {
+						const result = await deleteActivity(activity.id);
+						if (result.deleted) navigate("/admin/atividades");
+						else setDeleteWarning(result.message);
+					}}
+					onForceConfirm={async () => {
+						await deleteActivity(activity.id, true);
+						navigate("/admin/atividades");
+					}}
+					onCancel={() => {
+						setShowDeleteDialog(false);
+						setDeleteWarning(null);
+					}}
+				/>
+			)}
+		</>
 	);
 }

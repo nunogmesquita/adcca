@@ -94,7 +94,6 @@ export function App() {
 				<Route path="inscricoes/:id" element={<EnrollmentsPage />} />
 				<Route path="atividades" element={<ActivitiesPage />} />
 				<Route path="atividades/:id" element={<ActivityDetailPage />} />
-				<Route path="atividades/:id/editar" element={<ActivitiesPage />} />
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />

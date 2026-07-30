@@ -44,6 +44,7 @@ export async function createCoach(request: {
 	specialities?: string[];
 	phone?: string;
 	email?: string;
+	monthlyPayment?: number | null;
 }): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches`, {
 		method: "POST",
