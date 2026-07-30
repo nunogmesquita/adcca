@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
+import { t } from "@/i18n";
 import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
 
 const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string }> = {
@@ -111,30 +112,36 @@ export function AdminSchedulesPage() {
 	if (loading)
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">Horários</h1>
-				<p className="mt-4 text-sm text-text-light">A carregar...</p>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.schedules.title")}
+				</h1>
+				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
 			</div>
 		);
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">Horários</h1>
+			<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("admin.schedules.title")}
+			</h1>
 			<p className="mt-1 text-sm text-text-light">
-				Calendário semanal{activeSeason ? ` — Época ${activeSeason.name}` : ""}
+				{activeSeason
+					? t("admin.schedules.subtitleWithSeason", { season: activeSeason.name })
+					: t("admin.schedules.subtitle")}
 			</p>
 
 			{/* Filters */}
 			<div className="mt-5 flex flex-wrap items-end gap-4">
 				<MultiSelectFilter
 					id="filter-sport"
-					label="Modalidade"
+					label={t("admin.schedules.filterSport")}
 					options={allSports}
 					selected={filterSports}
 					onChange={setFilterSports}
 				/>
 				<MultiSelectFilter
 					id="filter-location"
-					label="Local"
+					label={t("admin.schedules.filterLocation")}
 					options={allLocations}
 					selected={filterLocations}
 					onChange={setFilterLocations}
@@ -148,7 +155,7 @@ export function AdminSchedulesPage() {
 						}}
 						className="rounded-lg bg-text px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 cursor-pointer"
 					>
-						Limpar filtros
+						{t("admin.schedules.clearFilters")}
 					</button>
 				)}
 			</div>
@@ -268,7 +275,10 @@ export function AdminSchedulesPage() {
 			</div>
 
 			<p className="mt-4 text-xs text-text-light">
-				{filteredActivities.length} atividade(s) · {scheduleBlocks.length} bloco(s) no horário
+				{t("admin.schedules.activitiesCount", {
+					count: String(filteredActivities.length),
+					blocks: String(scheduleBlocks.length),
+				})}
 			</p>
 		</div>
 	);
@@ -282,30 +292,36 @@ function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
 			</p>
 			<div className="mt-2 space-y-1 text-[11px] text-text">
 				<p>
-					<span className="font-medium">Horário:</span> {block.startTime}–{block.endTime}
+					<span className="font-medium">{t("admin.schedules.tooltipSchedule")}</span>{" "}
+					{block.startTime}–{block.endTime}
 				</p>
 				<p>
-					<span className="font-medium">Local:</span> {block.activity.location}
+					<span className="font-medium">{t("admin.schedules.tooltipLocation")}</span>{" "}
+					{block.activity.location}
 				</p>
 				<p>
-					<span className="font-medium">Treinador:</span> {block.activity.coach ?? "A definir"}
+					<span className="font-medium">{t("admin.schedules.tooltipCoach")}</span>{" "}
+					{block.activity.coach ?? t("admin.activities.coachTbd")}
 				</p>
 				<p>
-					<span className="font-medium">Programa:</span> {block.activity.program}
+					<span className="font-medium">{t("admin.schedules.tooltipProgram")}</span>{" "}
+					{block.activity.program}
 				</p>
 				{block.activity.birthYears.length > 0 && (
 					<p>
-						<span className="font-medium">Nascimento:</span> {block.activity.birthYears.join(", ")}
+						<span className="font-medium">{t("admin.schedules.tooltipBirth")}</span>{" "}
+						{block.activity.birthYears.join(", ")}
 					</p>
 				)}
 				{block.activity.schoolYears.length > 0 && (
 					<p>
-						<span className="font-medium">Escolaridade:</span>{" "}
+						<span className="font-medium">{t("admin.schedules.tooltipSchool")}</span>{" "}
 						{block.activity.schoolYears.map((sy) => schoolYearLabel(sy)).join(", ")}
 					</p>
 				)}
 				<p>
-					<span className="font-medium">Preço:</span> {block.activity.price} €/mês
+					<span className="font-medium">{t("admin.schedules.tooltipPrice")}</span>{" "}
+					{block.activity.price} €/mês
 				</p>
 				{block.activity.note && (
 					<p className="mt-1 italic text-amber-700">⚠️ {block.activity.note}</p>

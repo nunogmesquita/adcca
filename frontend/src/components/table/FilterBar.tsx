@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "@/i18n";
 
 interface FilterBarProps {
 	/** Search input value */
@@ -21,7 +22,7 @@ interface FilterBarProps {
 export function FilterBar({
 	search,
 	onSearchChange,
-	searchPlaceholder = "Pesquisar...",
+	searchPlaceholder = `${t("common.search")}...`,
 	hasActiveFilters,
 	onClearFilters,
 	children,
@@ -30,7 +31,7 @@ export function FilterBar({
 		<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
 			<div className="flex-1 min-w-50">
 				<label className="mb-1 block text-xs font-medium text-text-light" htmlFor="filter-search">
-					Pesquisa
+					{t("filter.searchLabel")}
 				</label>
 				<input
 					id="filter-search"
@@ -48,7 +49,7 @@ export function FilterBar({
 					onClick={onClearFilters}
 					className="text-xs text-primary hover:underline cursor-pointer whitespace-nowrap"
 				>
-					Limpar filtros
+					{t("filter.clearFilters")}
 				</button>
 			)}
 		</div>
@@ -71,7 +72,7 @@ export function FilterSelect({
 	value,
 	onChange,
 	options,
-	placeholder = "Todos",
+	placeholder = t("common.all"),
 	id,
 }: Readonly<FilterSelectProps>) {
 	return (

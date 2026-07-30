@@ -10,6 +10,7 @@ import {
 	uploadFileToS3,
 } from "@/api/documents";
 import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
 const MAX_SIZE_MB = 10;
@@ -47,11 +48,11 @@ export function DocumentUpload({
 
 	async function handleFile(file: File) {
 		if (!ALLOWED_TYPES.has(file.type)) {
-			setError("Tipo de ficheiro não suportado. Use JPG, PNG ou PDF.");
+			setError(t("components.documentUpload.unsupportedType"));
 			return;
 		}
 		if (file.size > MAX_SIZE_BYTES) {
-			setError(`Ficheiro excede ${MAX_SIZE_MB} MB.`);
+			setError(t("components.documentUpload.fileTooLarge", { maxSize: MAX_SIZE_MB }));
 			return;
 		}
 
@@ -75,7 +76,7 @@ export function DocumentUpload({
 			onUploadComplete?.(confirmed);
 		} catch (err) {
 			setState("error");
-			setError(err instanceof Error ? err.message : "Erro ao enviar ficheiro");
+			setError(err instanceof Error ? err.message : t("components.documentUpload.uploadError"));
 		}
 	}
 
@@ -94,7 +95,7 @@ export function DocumentUpload({
 			setShowImagePreview(false);
 			onDelete?.();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao eliminar");
+			setError(err instanceof Error ? err.message : t("components.documentUpload.deleteError"));
 		} finally {
 			setDeleting(false);
 		}
@@ -127,7 +128,9 @@ export function DocumentUpload({
 								alt={label}
 								className="h-24 w-24 rounded-lg object-cover border border-border hover:opacity-80 transition"
 							/>
-							<p className="mt-1 text-xs text-text-light">Clique para expandir</p>
+							<p className="mt-1 text-xs text-text-light">
+								{t("components.documentUpload.clickToExpand")}
+							</p>
 						</button>
 					) : (
 						<>
@@ -142,7 +145,7 @@ export function DocumentUpload({
 									rel="noopener noreferrer"
 									className="text-xs text-primary hover:underline"
 								>
-									Descarregar
+									{t("common.download")}
 								</a>
 								<button
 									type="button"
@@ -150,7 +153,7 @@ export function DocumentUpload({
 									disabled={disabled || state === "uploading"}
 									className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
 								>
-									Substituir
+									{t("common.replace")}
 								</button>
 								<button
 									type="button"
@@ -158,7 +161,7 @@ export function DocumentUpload({
 									disabled={disabled || deleting}
 									className="text-xs text-text-light hover:text-red-600 hover:underline cursor-pointer disabled:opacity-50"
 								>
-									Eliminar
+									{t("common.delete")}
 								</button>
 							</div>
 						</>
@@ -172,12 +175,14 @@ export function DocumentUpload({
 					className="w-full rounded-lg border-2 border-dashed border-border bg-bg-light p-6 text-center hover:border-primary/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					{state === "uploading" ? (
-						<p className="text-sm text-text-light">A enviar...</p>
+						<p className="text-sm text-text-light">{t("common.uploading")}</p>
 					) : (
 						<>
-							<p className="text-sm text-text-light">Clique para selecionar ficheiro</p>
+							<p className="text-sm text-text-light">
+								{t("components.documentUpload.clickToSelect")}
+							</p>
 							<p className="text-xs text-text-light mt-1">
-								JPG, PNG ou PDF (máx. {MAX_SIZE_MB} MB)
+								{t("components.documentUpload.allowedFormats", { maxSize: MAX_SIZE_MB })}
 							</p>
 						</>
 					)}
@@ -218,7 +223,7 @@ export function DocumentUpload({
 								window.open(currentDocument.downloadUrl ?? "", "_blank");
 							}}
 						>
-							Descarregar
+							{t("common.download")}
 						</Button>
 						<Button
 							variant="outline"
@@ -228,7 +233,7 @@ export function DocumentUpload({
 								inputRef.current?.click();
 							}}
 						>
-							Substituir
+							{t("common.replace")}
 						</Button>
 						<Button
 							variant="danger"
@@ -238,7 +243,7 @@ export function DocumentUpload({
 								setShowDeleteDialog(true);
 							}}
 						>
-							Eliminar
+							{t("common.delete")}
 						</Button>
 					</DialogFooter>
 				</Dialog>
@@ -247,10 +252,12 @@ export function DocumentUpload({
 			{/* Delete confirmation */}
 			<ConfirmDialog
 				open={showDeleteDialog}
-				title="Eliminar documento"
-				message={`Tem a certeza que pretende eliminar "${currentDocument?.fileName ?? label}"?`}
+				title={t("components.documentUpload.deleteTitle")}
+				message={t("components.documentUpload.deleteConfirm", {
+					name: currentDocument?.fileName ?? label,
+				})}
 				loading={deleting}
-				loadingText="A eliminar..."
+				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>

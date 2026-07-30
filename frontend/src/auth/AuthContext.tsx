@@ -6,6 +6,7 @@ import {
 } from "amazon-cognito-identity-js";
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
 
 const userPool = new CognitoUserPool({
@@ -70,7 +71,7 @@ function getValidSession(user: CognitoUser): Promise<CognitoUserSession> {
 	return new Promise((resolve, reject) => {
 		user.getSession((err: Error | null, session: CognitoUserSession | null) => {
 			if (err || !session?.isValid()) {
-				reject(new Error("Sessão inválida"));
+				reject(new Error(t("auth.errorInvalidSession")));
 				return;
 			}
 			resolve(session);
@@ -131,7 +132,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 						resolve({ status: "SUCCESS" });
 					},
 					onFailure: (err) => {
-						resolve({ status: "ERROR", message: err.message || "Erro ao iniciar sessão" });
+						resolve({ status: "ERROR", message: err.message || t("auth.login.errorLogin") });
 					},
 					newPasswordRequired: () => {
 						setCognitoUser(authUser);
@@ -159,7 +160,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 							resolve();
 						},
 						onFailure: (err) => {
-							reject(new Error(err.message || "Erro ao alterar palavra-passe"));
+							reject(new Error(err.message || t("auth.changePassword.errorChange")));
 						},
 					},
 				);

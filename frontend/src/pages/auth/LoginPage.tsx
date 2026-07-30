@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
 
 export function LoginPage() {
@@ -39,28 +40,30 @@ export function LoginPage() {
 			<div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
 				<div className="mb-6 text-center">
 					<img src="/images/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
-					<h1 className="mt-4 font-heading text-xl font-semibold text-gray-800">Iniciar sessão</h1>
-					<p className="mt-1 text-xs text-text-light">Área reservada ADCCA</p>
+					<h1 className="mt-4 font-heading text-xl font-semibold text-gray-800">
+						{t("auth.login.title")}
+					</h1>
+					<p className="mt-1 text-xs text-text-light">{t("auth.login.subtitle")}</p>
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="email">
-							Email
+							{t("auth.login.emailLabel")}
 						</label>
 						<input
 							id="email"
 							type="email"
 							value={email}
 							onChange={(e) => setEmail(e.target.value)}
-							placeholder="email@exemplo.pt"
+							placeholder={t("auth.login.emailPlaceholder")}
 							required
 							className="form-input"
 						/>
 					</div>
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="password">
-							Palavra-passe
+							{t("auth.login.passwordLabel")}
 						</label>
 						<input
 							id="password"
@@ -79,8 +82,13 @@ export function LoginPage() {
 						</div>
 					)}
 
-					<Button type="submit" loading={loading} loadingText="A entrar..." className="w-full">
-						Entrar
+					<Button
+						type="submit"
+						loading={loading}
+						loadingText={t("auth.login.submitting")}
+						className="w-full"
+					>
+						{t("auth.login.submitBtn")}
 					</Button>
 				</form>
 			</div>

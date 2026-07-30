@@ -1,6 +1,6 @@
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
 import { Button } from "@/components/ui";
-import { feriasTexts as t } from "../feriasDesportivas.texts";
+import { t } from "@/i18n";
 
 interface StepFeriasSummaryProps {
 	childName: string;
@@ -45,18 +45,26 @@ export function StepFeriasSummary({
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepSummary.title}</h2>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("ferias.stepSummary.title")}
+			</h2>
 
 			<div className="space-y-3 rounded-lg border border-border p-4">
-				<SummaryRow label="Criança" value={childName} />
-				<SummaryRow label="Data de nascimento" value={childBirthDate} />
-				<SummaryRow label="Atleta ADCCA" value={isAdccaAthlete ? "Sim" : "Não"} />
-				<SummaryRow label="Encarregado" value={`${parentName} (${parentEmail})`} />
-				<SummaryRow label="Edição" value={edition?.name ?? ""} />
+				<SummaryRow label={t("ferias.stepSummary.child")} value={childName} />
+				<SummaryRow label={t("ferias.stepSummary.birthDate")} value={childBirthDate} />
+				<SummaryRow
+					label={t("ferias.stepSummary.adccaAthlete")}
+					value={isAdccaAthlete ? t("common.yes") : t("common.no")}
+				/>
+				<SummaryRow
+					label={t("ferias.stepSummary.guardian")}
+					value={`${parentName} (${parentEmail})`}
+				/>
+				<SummaryRow label={t("ferias.stepSummary.edition")} value={edition?.name ?? ""} />
 
 				<div className="border-t border-border pt-3">
 					<p className="text-xs font-semibold text-gray-700 uppercase mb-2">
-						Períodos selecionados
+						{t("ferias.stepSummary.selectedPeriods")}
 					</p>
 					{selectedTiers.map((ts) => {
 						const tier = edition?.tiers.find((t) => t.id === ts.tierId);
@@ -78,14 +86,16 @@ export function StepFeriasSummary({
 				</div>
 
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
-					<span>{t.stepSummary.totalLabel}</span>
+					<span>{t("ferias.stepSummary.totalLabel")}</span>
 					<span>{totalPrice.toFixed(2)} EUR</span>
 				</div>
 			</div>
 
 			<div>
 				<label className="text-xs font-medium text-text-light block mb-1">
-					<span>Observações (opcional)</span>
+					<span>
+						{t("common.observations")} ({t("common.optional")})
+					</span>
 					<textarea
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}
@@ -99,10 +109,14 @@ export function StepFeriasSummary({
 
 			<div className="flex items-center justify-between pt-4">
 				<Button variant="ghost" onClick={onBack}>
-					{t.navigation.back}
+					{t("common.back")}
 				</Button>
-				<Button onClick={onSubmit} loading={submitting} loadingText="A submeter...">
-					{t.stepSummary.submitButton}
+				<Button
+					onClick={onSubmit}
+					loading={submitting}
+					loadingText={t("ferias.stepSummary.submitting")}
+				>
+					{t("ferias.stepSummary.submitButton")}
 				</Button>
 			</div>
 		</div>

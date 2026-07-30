@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { inviteAdmin } from "@/api/admin";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
 
 export function AdminInviteSection() {
@@ -15,18 +16,29 @@ export function AdminInviteSection() {
 		setMsg(null);
 		try {
 			await inviteAdmin(email.trim());
-			setMsg({ ok: true, text: `Convite enviado para ${email.trim()}.` });
+			setMsg({
+				ok: true,
+				text: t("admin.settings.adminInvite.successMsg", { email: email.trim() }),
+			});
 			setEmail("");
 		} catch (err) {
-			setMsg({ ok: false, text: err instanceof Error ? err.message : "Erro ao enviar convite." });
+			setMsg({
+				ok: false,
+				text:
+					err instanceof Error
+						? err.message
+						: t("common.errorGeneric", { action: "enviar convite" }),
+			});
 		}
 		setLoading(false);
 	}
 
 	return (
 		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-1 text-sm font-semibold text-gray-700">Administradores</h2>
-			<p className="mb-4 text-xs text-text-light">Introduza o e-mail da pessoa a convidar.</p>
+			<h2 className="mb-1 text-sm font-semibold text-gray-700">
+				{t("admin.settings.adminInvite.title")}
+			</h2>
+			<p className="mb-4 text-xs text-text-light">{t("admin.settings.adminInvite.subtitle")}</p>
 			<form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
 				<input
 					id="invite-email"
@@ -34,11 +46,16 @@ export function AdminInviteSection() {
 					required
 					value={email}
 					onChange={(e) => setEmail(e.target.value)}
-					placeholder="nome@exemplo.com"
+					placeholder={t("admin.settings.adminInvite.placeholder")}
 					className="form-input flex-1"
 				/>
-				<Button type="submit" loading={loading} loadingText="A enviar..." disabled={!email.trim()}>
-					Convidar administrador
+				<Button
+					type="submit"
+					loading={loading}
+					loadingText={t("admin.settings.adminInvite.sending")}
+					disabled={!email.trim()}
+				>
+					{t("admin.settings.adminInvite.inviteBtn")}
 				</Button>
 			</form>
 			{msg && (

@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { Button } from "./Button";
 import { Dialog, DialogFooter } from "./Dialog";
 
@@ -22,14 +23,15 @@ export function ConfirmDialog({
 	title,
 	message,
 	confirmLabel,
-	cancelLabel = "Cancelar",
+	cancelLabel = t("confirmDialog.cancel"),
 	variant = "danger",
 	loading = false,
 	loadingText,
 	onConfirm,
 	onCancel,
 }: Readonly<ConfirmDialogProps>) {
-	const defaultConfirmLabel = variant === "danger" ? "Eliminar" : "Confirmar";
+	const defaultConfirmLabel =
+		variant === "danger" ? t("confirmDialog.delete") : t("confirmDialog.confirm");
 
 	return (
 		<Dialog open={open} onClose={onCancel} title={title} maxWidth="max-w-md">
@@ -42,7 +44,7 @@ export function ConfirmDialog({
 					variant={variant === "danger" ? "destructive" : "primary"}
 					onClick={onConfirm}
 					loading={loading}
-					loadingText={loadingText ?? "A processar..."}
+					loadingText={loadingText ?? t("confirmDialog.processing")}
 				>
 					{confirmLabel ?? defaultConfirmLabel}
 				</Button>

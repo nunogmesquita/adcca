@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, ConfirmDialog } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface EditableListProps {
 	title: string;
@@ -71,7 +72,9 @@ export function EditableList({
 						</button>
 					</div>
 				))}
-				{items.length === 0 && <p className="text-xs text-text-light">Nenhum item registado.</p>}
+				{items.length === 0 && (
+					<p className="text-xs text-text-light">{t("admin.settings.sportsLocations.noItems")}</p>
+				)}
 			</div>
 			<form
 				onSubmit={(e) => {

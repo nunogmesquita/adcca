@@ -9,6 +9,7 @@ import {
 	setEnrollmentFeeOverride,
 } from "@/api/admin.ts";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
+import { t } from "@/i18n";
 
 interface AthletePaymentsSectionProps {
 	athleteId: string;
@@ -32,7 +33,9 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 		setError(null);
 		fetchAthletePayments(athleteId)
 			.then(setData)
-			.catch((err) => setError(err.message || "Erro ao carregar pagamentos"))
+			.catch((err) =>
+				setError(err.message || t("common.errorGeneric", { action: "carregar pagamentos" })),
+			)
 			.finally(() => setLoading(false));
 	}
 
@@ -59,7 +62,9 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 			setData(updated);
 			setOverrideDialog(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao aplicar override");
+			setError(
+				err instanceof Error ? err.message : t("admin.athletes.payments.errorApplyOverride"),
+			);
 		}
 	}
 
@@ -77,12 +82,16 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 			setData(updated);
 			setOverrideDialog(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao remover override");
+			setError(
+				err instanceof Error ? err.message : t("admin.athletes.payments.errorRemoveOverride"),
+			);
 		}
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">A carregar pagamentos...</p>;
+		return (
+			<p className="text-sm text-text-light">{t("admin.athletes.payments.loadingPayments")}</p>
+		);
 	}
 
 	if (error) {
@@ -90,21 +99,25 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 	}
 
 	if (!data || data.enrollments.length === 0) {
-		return <p className="text-sm text-text-light">Nenhuma inscrição ativa com pagamentos.</p>;
+		return (
+			<p className="text-sm text-text-light">{t("admin.athletes.payments.noActivePayments")}</p>
+		);
 	}
 
 	return (
 		<div className="space-y-4">
 			{/* Total monthly fee summary */}
 			<div className="flex items-center justify-between rounded-lg border border-border bg-bg-light px-4 py-3">
-				<span className="text-sm font-medium text-gray-700">Total mensal</span>
+				<span className="text-sm font-medium text-gray-700">
+					{t("admin.athletes.payments.totalMonthly")}
+				</span>
 				<div className="flex items-center gap-2">
 					<span className="text-base font-semibold text-gray-800">
 						{data.totalMonthlyFee.toFixed(2)} EUR
 					</span>
 					{data.athleteFeeOverride && (
 						<span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
-							Valor fixado
+							{t("admin.athletes.payments.fixedValue")}
 						</span>
 					)}
 					<button
@@ -112,14 +125,16 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 						onClick={() =>
 							setOverrideDialog({
 								type: "athlete",
-								title: "Fixar mensalidade total do atleta",
+								title: t("admin.athletes.payments.fixAthleteTitle"),
 								currentAmount: data.athleteFeeOverride?.amount ?? null,
 								currentNote: data.athleteFeeOverride?.note ?? null,
 							})
 						}
 						className="rounded border border-border px-2 py-1 text-xs font-medium text-text-light hover:bg-white cursor-pointer"
 					>
-						{data.athleteFeeOverride ? "Editar" : "Fixar"}
+						{data.athleteFeeOverride
+							? t("admin.athletes.payments.editFixBtn")
+							: t("admin.athletes.payments.fixBtn")}
 					</button>
 				</div>
 			</div>
@@ -193,12 +208,12 @@ function EnrollmentPaymentCard({
 					</span>
 					{!enrollment.activityId && feeBreakdown.basePrice === 0 && (
 						<span className="rounded bg-yellow-100 px-2 py-0.5 text-xs text-yellow-700">
-							Não atribuída
+							{t("admin.athletes.payments.notAssigned")}
 						</span>
 					)}
 					{feeBreakdown.isOverridden && (
 						<span className="rounded bg-purple-100 px-2 py-0.5 text-xs text-purple-700">
-							Valor fixado
+							{t("admin.athletes.payments.fixedValue")}
 						</span>
 					)}
 				</div>
@@ -216,12 +231,14 @@ function EnrollmentPaymentCard({
 					{/* Fee breakdown */}
 					<div>
 						<h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
-							Composição da mensalidade
+							{t("admin.athletes.payments.feeComposition")}
 						</h4>
 						{feeBreakdown.isOverridden ? (
 							<div className="space-y-1">
 								<div className="flex justify-between text-sm font-semibold">
-									<span className="text-purple-700">Valor fixado pelo administrador</span>
+									<span className="text-purple-700">
+										{t("admin.athletes.payments.fixedByAdmin")}
+									</span>
 									<span className="text-purple-700">
 										{feeBreakdown.totalMonthlyFee.toFixed(2)} EUR
 									</span>
@@ -235,7 +252,7 @@ function EnrollmentPaymentCard({
 						) : (
 							<div className="space-y-1">
 								<div className="flex justify-between text-sm">
-									<span className="text-gray-600">Valor base</span>
+									<span className="text-gray-600">{t("admin.athletes.payments.baseValue")}</span>
 									<span className="text-gray-800">{feeBreakdown.basePrice.toFixed(2)} EUR</span>
 								</div>
 								{feeBreakdown.discounts.map((d) => (
@@ -247,7 +264,9 @@ function EnrollmentPaymentCard({
 									</div>
 								))}
 								<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-1 mt-1">
-									<span className="text-gray-800">Total mensal</span>
+									<span className="text-gray-800">
+										{t("admin.athletes.payments.totalMonthlyLabel")}
+									</span>
 									<span className="text-gray-800">
 										{feeBreakdown.totalMonthlyFee.toFixed(2)} EUR
 									</span>
@@ -263,7 +282,9 @@ function EnrollmentPaymentCard({
 							onClick={onOverride}
 							className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
 						>
-							{feeBreakdown.isOverridden ? "Editar valor fixado" : "Fixar valor"}
+							{feeBreakdown.isOverridden
+								? t("admin.athletes.payments.editFixed")
+								: t("admin.athletes.payments.fixValue")}
 						</button>
 					</div>
 				</div>

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
+import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
-import { enrollmentTexts as t } from "./enrollment.texts";
 
 type NewEnrollmentStep = Exclude<Step, "type">;
 
@@ -139,8 +139,10 @@ export function EnrollmentPage() {
 		<div>
 			<section className="bg-primary py-10 text-center">
 				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
-					<p className="mt-1 text-sm text-white/85">{t.season}</p>
+					<h1 className="font-display text-5xl font-semibold text-white">
+						{t("enrollment.pageTitle")}
+					</h1>
+					<p className="mt-1 text-sm text-white/85">{t("enrollment.season")}</p>
 				</div>
 			</section>
 

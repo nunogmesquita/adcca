@@ -12,6 +12,7 @@ import {
 	updateActivity,
 } from "@/api/admin";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { ActivityReadView } from "./components/ActivityReadView";
@@ -162,7 +163,11 @@ export function ActivityForm({
 			else await createActivity({ season, sport, ...payload });
 			onSave();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao guardar atividade");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "guardar atividade" }),
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -173,19 +178,24 @@ export function ActivityForm({
 			{/* Header */}
 			<div className="flex items-center justify-between mb-6">
 				<Button variant="ghost" onClick={isEdit && editing ? handleCancelEdit : onCancel}>
-					← {isEdit && editing ? "Cancelar edição" : "Voltar às atividades"}
+					← {isEdit && editing ? t("common.cancelEdit") : t("admin.activities.backToActivities")}
 				</Button>
 				{isEdit && !editing && (
 					<div className="flex gap-2">
-						<Button onClick={() => setEditing(true)}>Editar</Button>
+						<Button onClick={() => setEditing(true)}>{t("common.edit")}</Button>
 						<Button variant="danger" onClick={() => setShowDeleteDialog(true)}>
-							Eliminar
+							{t("common.delete")}
 						</Button>
 					</div>
 				)}
 				{isEdit && editing && (
-					<Button type="submit" form="activity-form" loading={loading} loadingText="A guardar...">
-						Guardar
+					<Button
+						type="submit"
+						form="activity-form"
+						loading={loading}
+						loadingText={t("common.saving")}
+					>
+						{t("common.save")}
 					</Button>
 				)}
 			</div>
@@ -195,13 +205,15 @@ export function ActivityForm({
 					<h1 className="text-2xl font-semibold text-gray-800">
 						{activity.sport} — {activity.level}
 					</h1>
-					<p className="text-sm text-text-light mt-1">Época: {season}</p>
+					<p className="text-sm text-text-light mt-1">{t("admin.activities.season", { season })}</p>
 				</div>
 			)}
 			{!isEdit && (
 				<div className="mb-6">
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Criar atividade</h1>
-					<p className="mt-1 text-sm text-text-light">Época: {season}</p>
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">
+						{t("admin.activities.createTitle")}
+					</h1>
+					<p className="mt-1 text-sm text-text-light">{t("admin.activities.season", { season })}</p>
 				</div>
 			)}
 
@@ -253,11 +265,11 @@ export function ActivityForm({
 				/>
 				{!isEdit && (
 					<div className="flex gap-3 pt-4">
-						<Button type="submit" loading={loading} loadingText="A guardar...">
-							Criar atividade
+						<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+							{t("admin.activities.createLabel")}
 						</Button>
 						<Button variant="outline" onClick={onCancel} disabled={loading}>
-							Cancelar
+							{t("common.cancel")}
 						</Button>
 					</div>
 				)}

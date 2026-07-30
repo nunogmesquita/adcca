@@ -1,9 +1,9 @@
 import type { ActivityGroupResponse } from "@/api/client.ts";
-import { SCHOOL_YEARS } from "@/data/constants.ts";
-import { Field } from "../components/Field";
 import { NavButtons } from "@/components/form";
+import { SCHOOL_YEARS } from "@/data/constants.ts";
+import { t } from "@/i18n";
+import { Field } from "../components/Field";
 import { ToggleBtn } from "../components/ToggleBtn";
-import { enrollmentTexts as t } from "../enrollment.texts";
 import { validateCc, validateNif } from "../enrollment.utils";
 
 interface StepAthleteProps {
@@ -97,21 +97,23 @@ export function StepAthlete({
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepAthlete.title}</h2>
-			<p className="text-sm text-text-light">{t.stepAthlete.subtitle}</p>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("enrollment.stepAthlete.title")}
+			</h2>
+			<p className="text-sm text-text-light">{t("enrollment.stepAthlete.subtitle")}</p>
 
 			<div className="space-y-4">
-				<Field label={t.stepAthlete.fullName} required>
+				<Field label={t("enrollment.stepAthlete.fullName")} required>
 					<input
 						type="text"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						placeholder={t.stepAthlete.fullName}
+						placeholder={t("enrollment.stepAthlete.fullName")}
 						className="form-input"
 					/>
 				</Field>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t.stepAthlete.birthDate} required>
+					<Field label={t("enrollment.stepAthlete.birthDate")} required>
 						<input
 							type="date"
 							value={birthDate}
@@ -120,30 +122,30 @@ export function StepAthlete({
 						/>
 						{birthDate && !hasMatchingActivities && (
 							<span className="mt-1 block text-xs text-red-500">
-								{t.stepAthlete.noBirthYearActivities}
+								{t("enrollment.stepAthlete.noBirthYearActivities")}
 							</span>
 						)}
 					</Field>
-					<Field label={t.stepAthlete.gender} required>
+					<Field label={t("enrollment.stepAthlete.gender")} required>
 						<select
 							value={gender}
 							onChange={(e) => setGender(e.target.value)}
 							className="form-input"
 						>
-							<option value="">{t.stepAthlete.genderPlaceholder}</option>
-							<option value="M">{t.stepAthlete.genderMale}</option>
-							<option value="F">{t.stepAthlete.genderFemale}</option>
+							<option value="">{t("enrollment.stepAthlete.genderPlaceholder")}</option>
+							<option value="M">{t("enrollment.stepAthlete.genderMale")}</option>
+							<option value="F">{t("enrollment.stepAthlete.genderFemale")}</option>
 						</select>
 					</Field>
 				</div>
 
-				<Field label={t.stepAthlete.schoolYear} required>
+				<Field label={t("enrollment.stepAthlete.schoolYear")} required>
 					<select
 						value={schoolYear}
 						onChange={(e) => setSchoolYear(e.target.value)}
 						className="form-input"
 					>
-						<option value="">{t.stepAthlete.schoolYearPlaceholder}</option>
+						<option value="">{t("enrollment.stepAthlete.schoolYearPlaceholder")}</option>
 						{SCHOOL_YEARS.map((sy) => (
 							<option key={sy.key} value={sy.key}>
 								{sy.label}
@@ -153,7 +155,7 @@ export function StepAthlete({
 				</Field>
 
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-					<Field label={t.stepAthlete.nif}>
+					<Field label={t("enrollment.stepAthlete.nif")}>
 						<input
 							type="text"
 							value={nif}
@@ -163,10 +165,12 @@ export function StepAthlete({
 							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}
 						/>
 						{nif && !nifValid && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidNif}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidNif")}
+							</span>
 						)}
 					</Field>
-					<Field label={t.stepAthlete.cc}>
+					<Field label={t("enrollment.stepAthlete.cc")}>
 						<input
 							type="text"
 							value={cc}
@@ -176,10 +180,12 @@ export function StepAthlete({
 							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
 						/>
 						{cc && !ccValid && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidCc}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidCc")}
+							</span>
 						)}
 					</Field>
-					<Field label={t.stepAthlete.ccValidity}>
+					<Field label={t("enrollment.stepAthlete.ccValidity")}>
 						<input
 							type="date"
 							value={ccValidity}
@@ -189,7 +195,7 @@ export function StepAthlete({
 					</Field>
 				</div>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t.stepAthlete.niss}>
+					<Field label={t("enrollment.stepAthlete.niss")}>
 						<input
 							type="text"
 							value={niss}
@@ -199,7 +205,7 @@ export function StepAthlete({
 							className="form-input"
 						/>
 					</Field>
-					<Field label={t.stepAthlete.utente}>
+					<Field label={t("enrollment.stepAthlete.utente")}>
 						<input
 							type="text"
 							value={utente}
@@ -210,42 +216,44 @@ export function StepAthlete({
 						/>
 					</Field>
 				</div>
-				<Field label={t.stepAthlete.address}>
+				<Field label={t("enrollment.stepAthlete.address")}>
 					<input
 						type="text"
 						value={address}
 						onChange={(e) => setAddress(e.target.value)}
-						placeholder={t.stepAthlete.addressPlaceholder}
+						placeholder={t("enrollment.stepAthlete.addressPlaceholder")}
 						className="form-input"
 					/>
 				</Field>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t.stepAthlete.zipCode}>
+					<Field label={t("enrollment.stepAthlete.zipCode")}>
 						<input
 							type="text"
 							value={zipCode}
 							onChange={(e) => setZipCode(e.target.value)}
-							placeholder={t.stepAthlete.zipCodePlaceholder}
+							placeholder={t("enrollment.stepAthlete.zipCodePlaceholder")}
 							maxLength={8}
 							className={`form-input ${zipCode && !/^\d{4}-\d{3}$/.test(zipCode) ? "border-red-400" : ""}`}
 						/>
 						{zipCode && !/^\d{4}-\d{3}$/.test(zipCode) && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidZipCode}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidZipCode")}
+							</span>
 						)}
 					</Field>
-					<Field label={t.stepAthlete.city}>
+					<Field label={t("enrollment.stepAthlete.city")}>
 						<input
 							type="text"
 							value={city}
 							onChange={(e) => setCity(e.target.value)}
-							placeholder={t.stepAthlete.cityPlaceholder}
+							placeholder={t("enrollment.stepAthlete.cityPlaceholder")}
 							className="form-input"
 						/>
 					</Field>
 				</div>
 
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-					<Field label={t.stepAthlete.phone}>
+					<Field label={t("enrollment.stepAthlete.phone")}>
 						<input
 							type="tel"
 							value={athletePhone}
@@ -255,10 +263,12 @@ export function StepAthlete({
 							className={`form-input ${athletePhone && !/^9\d{8}$/.test(athletePhone) ? "border-red-400" : ""}`}
 						/>
 						{athletePhone && !/^9\d{8}$/.test(athletePhone) && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidPhone}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidPhone")}
+							</span>
 						)}
 					</Field>
-					<Field label={t.stepAthlete.height}>
+					<Field label={t("enrollment.stepAthlete.height")}>
 						<input
 							type="number"
 							value={height}
@@ -267,7 +277,7 @@ export function StepAthlete({
 							className="form-input"
 						/>
 					</Field>
-					<Field label={t.stepAthlete.weight}>
+					<Field label={t("enrollment.stepAthlete.weight")}>
 						<input
 							type="number"
 							value={weight}
@@ -280,21 +290,21 @@ export function StepAthlete({
 
 				<div>
 					<p className="mb-2 text-sm font-medium text-gray-800">
-						{t.stepAthlete.colegioQuestion}{" "}
-						<span className="text-primary">{t.common.required}</span>
+						{t("enrollment.stepAthlete.colegioQuestion")}{" "}
+						<span className="text-primary">{t("common.required")}</span>
 					</p>
 					<div className="flex gap-3">
 						<ToggleBtn
 							selected={isColegioStudent === true}
 							onClick={() => setIsColegioStudent(true)}
 						>
-							{t.common.yes}
+							{t("common.yes")}
 						</ToggleBtn>
 						<ToggleBtn
 							selected={isColegioStudent === false}
 							onClick={() => setIsColegioStudent(false)}
 						>
-							{t.common.no}
+							{t("common.no")}
 						</ToggleBtn>
 					</div>
 				</div>

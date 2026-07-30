@@ -14,6 +14,7 @@ import { Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { t } from "@/i18n";
 import { validateCc, validateNif } from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
@@ -66,7 +67,7 @@ export function CoachDetailPage() {
 				setCoach(data);
 				setForm(buildFormFromCoach(data));
 			})
-			.catch(() => setError("Treinador não encontrado."))
+			.catch(() => setError(t("admin.coaches.notFound")))
 			.finally(() => setLoading(false));
 	}, [id]);
 
@@ -93,7 +94,7 @@ export function CoachDetailPage() {
 	async function handleSave() {
 		if (!id || !form) return;
 		if (hasValidationErrors()) {
-			setError("Existem campos com erros de validação.");
+			setError(t("admin.coaches.validationErrors"));
 			return;
 		}
 		setSaving(true);
@@ -113,7 +114,9 @@ export function CoachDetailPage() {
 			setForm(buildFormFromCoach(updated));
 			setEditing(false);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao guardar.");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -132,7 +135,9 @@ export function CoachDetailPage() {
 			await deleteCoach(id);
 			navigate("/admin/equipa-tecnica");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+			);
 			setDeleting(false);
 			setShowDeleteDialog(false);
 		}
@@ -150,7 +155,7 @@ export function CoachDetailPage() {
 		setForm({ ...form, specialities: (form.specialities ?? []).filter((x) => x !== s) });
 	}
 
-	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
+	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	if (error && !coach) {
 		return (
@@ -160,7 +165,7 @@ export function CoachDetailPage() {
 					onClick={() => navigate("/admin/equipa-tecnica")}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
-					← Voltar à equipa técnica
+					← {t("admin.coaches.backToList")}
 				</button>
 				<p className="text-sm text-red-600">{error}</p>
 			</div>
@@ -171,7 +176,9 @@ export function CoachDetailPage() {
 
 	function renderSpecialitiesReadOnly() {
 		if ((form?.specialities ?? []).length === 0) {
-			return <p className="text-sm text-text-light">Sem modalidades registadas.</p>;
+			return (
+				<p className="text-sm text-text-light">{t("admin.coaches.specialities.noSpecialities")}</p>
+			);
 		}
 		return (
 			<div className="flex flex-wrap gap-2">
@@ -189,7 +196,7 @@ export function CoachDetailPage() {
 
 	return (
 		<AdminDetailPage
-			backLabel="Voltar à equipa técnica"
+			backLabel={t("admin.coaches.backToList")}
 			onBack={() => navigate("/admin/equipa-tecnica")}
 			title={coach.name}
 			avatarContent={
@@ -212,7 +219,7 @@ export function CoachDetailPage() {
 			error={error}
 		>
 			{/* Personal Info */}
-			<DetailSection title="Dados pessoais">
+			<DetailSection title={t("admin.coaches.sections.personalData")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label="Nome"
@@ -270,7 +277,7 @@ export function CoachDetailPage() {
 			</DetailSection>
 
 			{/* Pagamento */}
-			<DetailSection title="Pagamento mensal">
+			<DetailSection title={t("admin.coaches.sections.monthlyPayment")}>
 				{!editing ? (
 					<div className="flex items-center gap-2">
 						<span className="text-sm font-medium text-gray-700">
@@ -280,7 +287,11 @@ export function CoachDetailPage() {
 							type="button"
 							onClick={() => setShowPayment(!showPayment)}
 							className="text-gray-400 cursor-pointer hover:text-gray-600"
-							aria-label={showPayment ? "Ocultar valor" : "Mostrar valor"}
+							aria-label={
+								showPayment
+									? t("admin.coaches.payment.hideValue")
+									: t("admin.coaches.payment.showValue")
+							}
 						>
 							{showPayment ? (
 								<svg
@@ -320,7 +331,7 @@ export function CoachDetailPage() {
 				) : (
 					<div className="max-w-xs">
 						<label className="block text-xs font-medium text-gray-600 mb-1">
-							<span>Valor mensal (€)</span>
+							<span>{t("admin.coaches.payment.monthlyValue")}</span>
 							<input
 								type="number"
 								step="0.01"
@@ -333,7 +344,7 @@ export function CoachDetailPage() {
 										monthlyPayment: e.target.value ? Number(e.target.value) : null,
 									})
 								}
-								placeholder="Ex: 150.00"
+								placeholder={t("admin.coaches.payment.placeholder")}
 							/>
 						</label>
 					</div>
@@ -341,7 +352,7 @@ export function CoachDetailPage() {
 			</DetailSection>
 
 			{/* Specialities */}
-			<DetailSection title="Modalidades">
+			<DetailSection title={t("admin.coaches.sections.specialities")}>
 				{!editing ? (
 					renderSpecialitiesReadOnly()
 				) : (
@@ -372,8 +383,8 @@ export function CoachDetailPage() {
 							>
 								<option value="">
 									{availableToAdd.length === 0
-										? "Sem mais modalidades"
-										: "Adicionar modalidades..."}
+										? t("admin.coaches.specialities.noMoreSpecialities")
+										: t("admin.coaches.specialities.addSpecialities")}
 								</option>
 								{availableToAdd.map((s) => (
 									<option key={s} value={s}>
@@ -386,13 +397,13 @@ export function CoachDetailPage() {
 				)}
 			</DetailSection>
 
-			<DetailSection title="Documentos">
+			<DetailSection title={t("admin.coaches.sections.documents")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<DocumentUpload
 						entityType="COACH"
 						entityId={id as string}
 						docType="CITIZEN_CARD"
-						label="Cartão de Cidadão"
+						label={t("admin.coaches.sections.citizenCard")}
 						currentDocument={
 							coach.documents?.find((d) => d.docType === "CITIZEN_CARD") as DocumentInfo | undefined
 						}
@@ -404,10 +415,10 @@ export function CoachDetailPage() {
 
 			<ConfirmDialog
 				open={showDeleteDialog}
-				title="Eliminar treinador"
-				message={`Tem a certeza que pretende eliminar o treinador ${coach.name}?`}
+				title={t("admin.coaches.deleteTitle")}
+				message={t("admin.coaches.deleteMessage", { name: coach.name })}
 				loading={deleting}
-				loadingText="A eliminar..."
+				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>
@@ -421,5 +432,5 @@ function getPaymentDisplayValue(
 ): string {
 	if (!showPayment) return "€****";
 	if (monthlyPayment != null) return `€${monthlyPayment.toFixed(2)}`;
-	return "Não definido";
+	return t("admin.coaches.payment.notDefined");
 }

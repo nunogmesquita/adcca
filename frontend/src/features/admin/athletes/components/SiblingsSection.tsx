@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
 import { Avatar, ConfirmDialog } from "@/components/ui";
+import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
 
 interface SiblingsSectionProps {
@@ -46,7 +47,7 @@ export function SiblingsSection({
 				setSiblingSearch("");
 			}
 		} catch (err) {
-			onError(err instanceof Error ? err.message : "Erro ao atualizar irmão.");
+			onError(err instanceof Error ? err.message : t("admin.athletes.siblings.errorUpdate"));
 		} finally {
 			setLinkingId(null);
 		}
@@ -57,7 +58,7 @@ export function SiblingsSection({
 	return (
 		<div className="space-y-3">
 			{(athlete.siblings ?? []).length === 0 ? (
-				<p className="text-sm text-text-light">Sem irmãos registados.</p>
+				<p className="text-sm text-text-light">{t("admin.athletes.siblings.noSiblings")}</p>
 			) : (
 				<div className="flex flex-wrap gap-3">
 					{athlete.siblings.map((sibling) => (
@@ -92,7 +93,9 @@ export function SiblingsSection({
 				}}
 				className="text-sm text-primary hover:underline cursor-pointer"
 			>
-				{showLinkSibling ? "Cancelar" : "+ Ligar irmão/ã"}
+				{showLinkSibling
+					? t("admin.athletes.siblings.cancelLink")
+					: t("admin.athletes.siblings.linkSibling")}
 			</button>
 
 			{showLinkSibling && (
@@ -100,7 +103,7 @@ export function SiblingsSection({
 					<input
 						ref={siblingSearchRef}
 						type="text"
-						placeholder="Pesquisar atleta por nome..."
+						placeholder={t("admin.athletes.siblings.searchPlaceholder")}
 						value={siblingSearch}
 						onChange={(e) => setSiblingSearch(e.target.value)}
 						className="w-full rounded border border-border px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
@@ -137,7 +140,9 @@ export function SiblingsSection({
 									!athlete.siblings.some((s) => s.id === a.id) &&
 									a.name.toLowerCase().includes(siblingSearch.toLowerCase()),
 							).length === 0 && (
-								<p className="text-xs text-text-light px-3 py-2">Nenhum atleta encontrado.</p>
+								<p className="text-xs text-text-light px-3 py-2">
+									{t("admin.athletes.siblings.noResults")}
+								</p>
 							)}
 					</div>
 				</div>
@@ -145,13 +150,22 @@ export function SiblingsSection({
 
 			<ConfirmDialog
 				open={siblingConfirm !== null}
-				title={isLink ? "Ligar irmão/ã" : "Remover ligação"}
+				title={
+					isLink ? t("admin.athletes.siblings.linkTitle") : t("admin.athletes.siblings.unlinkTitle")
+				}
 				message={
 					isLink
-						? `Tem a certeza que pretende ligar ${siblingConfirm?.siblingName} como irmão/ã de ${athlete.name}?`
-						: `Tem a certeza que pretende remover a ligação de irmão/ã com ${siblingConfirm?.siblingName}?`
+						? t("admin.athletes.siblings.linkMessage", {
+								siblingName: siblingConfirm?.siblingName ?? "",
+								athleteName: athlete.name,
+							})
+						: t("admin.athletes.siblings.unlinkMessage", {
+								siblingName: siblingConfirm?.siblingName ?? "",
+							})
 				}
-				confirmLabel={isLink ? "Ligar" : "Remover"}
+				confirmLabel={
+					isLink ? t("admin.athletes.siblings.linkBtn") : t("admin.athletes.siblings.unlinkBtn")
+				}
 				variant={isLink ? "primary" : "danger"}
 				onConfirm={confirmSiblingAction}
 				onCancel={() => setSiblingConfirm(null)}

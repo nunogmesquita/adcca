@@ -6,6 +6,7 @@ import {
 	fetchAdminActivities,
 	fetchAdminEnrollments,
 } from "@/api/admin.ts";
+import { t } from "@/i18n";
 
 interface DashboardStats {
 	totalEnrollments: number;
@@ -84,8 +85,10 @@ export function AdminDashboard() {
 	if (loading) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">Dashboard</h1>
-				<p className="mt-4 text-sm text-text-light">A carregar...</p>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.dashboard.title")}
+				</h1>
+				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
 			</div>
 		);
 	}
@@ -93,30 +96,42 @@ export function AdminDashboard() {
 	if (!stats) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">Dashboard</h1>
-				<p className="mt-4 text-sm text-text-light">Erro ao carregar dados.</p>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.dashboard.title")}
+				</h1>
+				<p className="mt-4 text-sm text-text-light">{t("admin.dashboard.errorLoading")}</p>
 			</div>
 		);
 	}
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">Dashboard</h1>
-			<p className="mt-1 text-sm text-text-light">Visão geral da época ativa</p>
+			<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("admin.dashboard.title")}
+			</h1>
+			<p className="mt-1 text-sm text-text-light">{t("admin.dashboard.subtitle")}</p>
 
 			{/* Primary stats */}
 			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				<StatCard
-					label="Inscrições"
+					label={t("admin.dashboard.enrollments")}
 					value={String(stats.totalEnrollments)}
 					to="/admin/inscricoes"
 				/>
-				<StatCard label="Atletas" value={String(stats.totalAthletes)} to="/admin/atletas" />
-				<StatCard label="Atividades" value={String(stats.totalActivities)} to="/admin/atividades" />
 				<StatCard
-					label="Últimos 7 dias"
+					label={t("admin.dashboard.athletes")}
+					value={String(stats.totalAthletes)}
+					to="/admin/atletas"
+				/>
+				<StatCard
+					label={t("admin.dashboard.activities")}
+					value={String(stats.totalActivities)}
+					to="/admin/atividades"
+				/>
+				<StatCard
+					label={t("admin.dashboard.last7Days")}
 					value={String(stats.recentEnrollments)}
-					subtitle="novas inscrições"
+					subtitle={t("admin.dashboard.newEnrollments")}
 					to="/admin/inscricoes"
 				/>
 			</div>
@@ -124,15 +139,19 @@ export function AdminDashboard() {
 			{/* Secondary stats */}
 			<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				<StatCard
-					label="Sem treinador"
+					label={t("admin.dashboard.noCoach")}
 					value={String(stats.activitiesWithoutCoach)}
-					subtitle="atividades"
+					subtitle={t("admin.dashboard.activitiesLabel")}
 					to="/admin/atividades"
 					variant={stats.activitiesWithoutCoach > 0 ? "warning" : "default"}
 				/>
-				<StatCard label="Rapazes" value={String(stats.genderBreakdown.male)} to="/admin/atletas" />
 				<StatCard
-					label="Raparigas"
+					label={t("admin.dashboard.boys")}
+					value={String(stats.genderBreakdown.male)}
+					to="/admin/atletas"
+				/>
+				<StatCard
+					label={t("admin.dashboard.girls")}
 					value={String(stats.genderBreakdown.female)}
 					to="/admin/atletas"
 				/>
@@ -142,7 +161,7 @@ export function AdminDashboard() {
 			{stats.sportBreakdown.length > 0 && (
 				<div className="mt-6">
 					<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-						Inscrições por modalidade
+						{t("admin.dashboard.enrollmentsBySport")}
 					</h2>
 					<div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 						{stats.sportBreakdown.map(({ sport, count }) => (

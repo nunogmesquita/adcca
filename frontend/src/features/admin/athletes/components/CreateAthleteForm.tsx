@@ -5,6 +5,7 @@ import { CheckboxField, Field, FormSection, SelectField } from "@/components/for
 import { Button } from "@/components/ui";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
+import { t } from "@/i18n";
 import {
 	validationMessages as msg,
 	validateCc,
@@ -122,7 +123,9 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			});
 			onSave(athlete.id);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao criar atleta");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "criar atleta" }),
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -136,12 +139,14 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 					onClick={onCancel}
 					className="text-sm text-primary hover:underline cursor-pointer"
 				>
-					← Voltar aos atletas
+					← {t("admin.athletes.backToList")}
 				</button>
 			</div>
 
 			<div className="mb-6">
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">Novo atleta</h1>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.athletes.form.title")}
+				</h1>
 			</div>
 
 			{error && (
@@ -290,11 +295,11 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				</FormSection>
 
 				<div className="flex gap-3">
-					<Button type="submit" loading={loading} loadingText="A guardar...">
-						Criar atleta
+					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+						{t("admin.athletes.form.createBtn")}
 					</Button>
 					<Button variant="outline" onClick={onCancel}>
-						Cancelar
+						{t("common.cancel")}
 					</Button>
 				</div>
 			</form>

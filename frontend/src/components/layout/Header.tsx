@@ -1,6 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
+import { t } from "@/i18n";
 
 export function Header() {
 	const [menuOpen, setMenuOpen] = useState(false);
@@ -18,34 +19,66 @@ export function Header() {
 						menuOpen ? "flex" : "hidden"
 					} absolute left-0 right-0 top-full flex-col gap-3 border-b-2 border-border bg-white p-5 md:relative md:top-auto md:flex md:flex-row md:items-center md:gap-6 md:border-0 md:p-0`}
 				>
-					<NavItem to="/" label="Home" onClick={() => setMenuOpen(false)} />
-					<NavItem to="/quem-somos" label="Quem somos" onClick={() => setMenuOpen(false)} />
+					<NavItem to="/" label={t("navigation.home")} onClick={() => setMenuOpen(false)} />
+					<NavItem
+						to="/quem-somos"
+						label={t("navigation.about")}
+						onClick={() => setMenuOpen(false)}
+					/>
 
-					<Dropdown label="Modalidades">
-						<NavItem to="/futsal" label="Futsal" onClick={() => setMenuOpen(false)} />
-						<NavItem to="/voleibol" label="Voleibol" onClick={() => setMenuOpen(false)} />
-						<NavItem to="/xadrez" label="Xadrez" onClick={() => setMenuOpen(false)} />
-						<NavItem to="/danca" label="Dança" onClick={() => setMenuOpen(false)} />
+					<Dropdown label={t("navigation.sports")}>
+						<NavItem
+							to="/futsal"
+							label={t("navigation.futsal")}
+							onClick={() => setMenuOpen(false)}
+						/>
+						<NavItem
+							to="/voleibol"
+							label={t("navigation.volleyball")}
+							onClick={() => setMenuOpen(false)}
+						/>
+						<NavItem
+							to="/xadrez"
+							label={t("navigation.chess")}
+							onClick={() => setMenuOpen(false)}
+						/>
+						<NavItem to="/danca" label={t("navigation.dance")} onClick={() => setMenuOpen(false)} />
 					</Dropdown>
 
-					<Dropdown label="Outras atividades">
+					<Dropdown label={t("navigation.otherActivities")}>
 						<NavItem
 							to="/ferias-desportivas"
-							label="Férias desportivas"
+							label={t("navigation.feriasDesportivas")}
 							onClick={() => setMenuOpen(false)}
 						/>
-						<NavItem to="/hoopi" label="Hoopi" onClick={() => setMenuOpen(false)} />
-						<NavItem to="/prolongamento" label="Prolongamento" onClick={() => setMenuOpen(false)} />
+						<NavItem to="/hoopi" label={t("navigation.hoopi")} onClick={() => setMenuOpen(false)} />
+						<NavItem
+							to="/prolongamento"
+							label={t("navigation.prolongamento")}
+							onClick={() => setMenuOpen(false)}
+						/>
 						<NavItem
 							to="/festas-de-aniversario"
-							label="Festas de aniversário"
+							label={t("navigation.birthdayParties")}
 							onClick={() => setMenuOpen(false)}
 						/>
 					</Dropdown>
 
-					<NavItem to="/horarios" label="Horários" onClick={() => setMenuOpen(false)} />
-					<NavItem to="/inscricoes" label="Inscrições" onClick={() => setMenuOpen(false)} />
-					<NavItem to="/contactos" label="Contactos" onClick={() => setMenuOpen(false)} />
+					<NavItem
+						to="/horarios"
+						label={t("navigation.schedules")}
+						onClick={() => setMenuOpen(false)}
+					/>
+					<NavItem
+						to="/inscricoes"
+						label={t("navigation.enrollments")}
+						onClick={() => setMenuOpen(false)}
+					/>
+					<NavItem
+						to="/contactos"
+						label={t("navigation.contacts")}
+						onClick={() => setMenuOpen(false)}
+					/>
 				</nav>
 
 				<div className="flex items-center gap-3">
@@ -54,7 +87,7 @@ export function Header() {
 						to="/login"
 						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark"
 					>
-						Área Reservada
+						{t("navigation.login")}
 					</Link>
 
 					{/* Mobile toggle */}
@@ -62,7 +95,7 @@ export function Header() {
 						type="button"
 						className="flex flex-col gap-1 p-2 md:hidden"
 						onClick={() => setMenuOpen(!menuOpen)}
-						aria-label="Abrir menu"
+						aria-label={t("navigation.openMenu")}
 						aria-expanded={menuOpen}
 					>
 						<span className="block h-0.5 w-6 rounded bg-text transition" />

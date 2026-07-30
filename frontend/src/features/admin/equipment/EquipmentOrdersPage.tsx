@@ -6,6 +6,7 @@ import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 import {
 	type EquipmentOrderSortField,
 	equipmentOrdersConfig,
@@ -20,9 +21,9 @@ export function EquipmentOrdersPage() {
 
 	let content: ReactNode;
 	if (list.loading) {
-		content = <EmptyState message="A carregar..." className="mt-6" />;
+		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (list.items.length === 0) {
-		content = <EmptyState message="Nenhuma encomenda registada." className="mt-6" />;
+		content = <EmptyState message={t("admin.equipment.emptyState")} className="mt-6" />;
 	} else {
 		content = (
 			<div className="mt-6">
@@ -47,7 +48,10 @@ export function EquipmentOrdersPage() {
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} encomendas
+						{t("admin.equipment.countFiltered", {
+							filtered: String(list.filtered.length),
+							total: String(list.items.length),
+						})}
 					</p>
 				)}
 
@@ -70,7 +74,7 @@ export function EquipmentOrdersPage() {
 	}
 
 	return (
-		<AdminListPage title="Equipamentos" subtitle="Gestão de encomendas de equipamentos">
+		<AdminListPage title={t("admin.equipment.title")} subtitle={t("admin.equipment.subtitle")}>
 			{content}
 		</AdminListPage>
 	);

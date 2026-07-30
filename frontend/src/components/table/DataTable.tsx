@@ -1,6 +1,7 @@
 import type React from "react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import { BulkDeleteDialog } from "./BulkDeleteDialog";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
@@ -156,7 +157,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 							handlePrint();
 						}}
 					>
-						Imprimir{selectedIds.size > 0 && ` (${selectedIds.size})`}
+						{t("table.print")}
+						{selectedIds.size > 0 && ` (${selectedIds.size})`}
 					</Button>
 					<Button
 						variant="outline"
@@ -166,7 +168,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 							setShowExport(true);
 						}}
 					>
-						Exportar{selectedIds.size > 0 && ` (${selectedIds.size})`}
+						{t("table.export")}
+						{selectedIds.size > 0 && ` (${selectedIds.size})`}
 					</Button>
 				</div>
 				{showColFilter && (
@@ -175,7 +178,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							type="button"
 							className="fixed inset-0 z-0 cursor-default"
 							onClick={() => setShowColFilter(false)}
-							aria-label="Fechar menu"
+							aria-label={t("table.closeMenu")}
 							tabIndex={-1}
 						/>
 						<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
@@ -202,14 +205,16 @@ export function DataTable<K extends string, R extends { id: string }>({
 			</div>
 
 			{rows.length === 0 ? (
-				<p className="mt-4 text-sm text-text-light">Nenhum resultado com os filtros aplicados.</p>
+				<p className="mt-4 text-sm text-text-light">{t("table.noResults")}</p>
 			) : (
 				<>
 					{selectedIds.size > 0 && (
 						<div className="mb-2 flex items-center gap-2">
-							<span className="text-xs text-text-light">{selectedIds.size} selecionado(s)</span>
+							<span className="text-xs text-text-light">
+								{t("table.selectedCount", { count: String(selectedIds.size) })}
+							</span>
 							<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
-								🗑 Eliminar selecionados
+								🗑 {t("table.deleteSelected")}
 							</Button>
 						</div>
 					)}
@@ -300,7 +305,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 														setShowBulkDelete(true);
 													}}
 													className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
-													title="Eliminar"
+													title={t("table.deleteTitle")}
 												>
 													🗑
 												</button>

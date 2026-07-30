@@ -11,6 +11,7 @@ import {
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { GENDERS, RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
+import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
 	validationMessages as msg,
@@ -106,7 +107,11 @@ export function EnrollmentForm({
 			await deleteAdminEnrollment(enrollment.id);
 			onSave();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao eliminar inscrição");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "eliminar inscrição" }),
+			);
 			setShowDeleteDialog(false);
 		}
 	}
@@ -214,7 +219,11 @@ export function EnrollmentForm({
 			}
 			onSave();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao guardar inscrição");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "guardar inscrição" }),
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -224,13 +233,13 @@ export function EnrollmentForm({
 		if (isEdit && editing) {
 			return (
 				<Button variant="ghost" onClick={handleCancelEdit}>
-					← Cancelar edição
+					← {t("common.cancelEdit")}
 				</Button>
 			);
 		}
 		return (
 			<Button variant="ghost" onClick={onCancel}>
-				← Voltar às inscrições
+				← {t("admin.enrollments.backToEnrollments")}
 			</Button>
 		);
 	}
@@ -239,9 +248,9 @@ export function EnrollmentForm({
 		if (isEdit && !editing) {
 			return (
 				<div className="flex gap-2">
-					<Button onClick={() => setEditing(true)}>Editar</Button>
+					<Button onClick={() => setEditing(true)}>{t("common.edit")}</Button>
 					<Button variant="danger" onClick={() => setShowDeleteDialog(true)}>
-						Eliminar
+						{t("common.delete")}
 					</Button>
 				</div>
 			);
@@ -249,8 +258,13 @@ export function EnrollmentForm({
 		if (isEdit && editing) {
 			return (
 				<div className="flex gap-2">
-					<Button type="submit" form="enrollment-form" loading={loading} loadingText="A guardar...">
-						Guardar
+					<Button
+						type="submit"
+						form="enrollment-form"
+						loading={loading}
+						loadingText={t("common.saving")}
+					>
+						{t("common.save")}
 					</Button>
 				</div>
 			);
@@ -272,7 +286,7 @@ export function EnrollmentForm({
 					<p className="text-sm text-text-light mt-1">
 						{enrollment.athlete.gender === "M" ? "Masculino" : "Feminino"} ·{" "}
 						{new Date(enrollment.athlete.birthDate).toLocaleDateString("pt-PT")} ·{" "}
-						{formatSchoolYear(enrollment.athlete.schoolYear) || "Sem ano escolar"}
+						{formatSchoolYear(enrollment.athlete.schoolYear) || t("admin.enrollments.noSchoolYear")}
 					</p>
 					<p className="text-xs text-text-light mt-1">
 						Inscrito em {new Date(enrollment.createdAt).toLocaleDateString("pt-PT")} · Época:{" "}
@@ -283,8 +297,10 @@ export function EnrollmentForm({
 
 			{!isEdit && (
 				<div className="mb-6">
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Criar inscrição</h1>
-					<p className="mt-1 text-sm text-text-light">Época: {season}</p>
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">
+						{t("admin.enrollments.createTitle")}
+					</h1>
+					<p className="mt-1 text-sm text-text-light">{t("admin.activities.season", { season })}</p>
 				</div>
 			)}
 
@@ -296,7 +312,7 @@ export function EnrollmentForm({
 
 			<form id="enrollment-form" onSubmit={handleSubmit} className="space-y-8">
 				{/* Athlete section */}
-				<FormSection title="Atleta">
+				<FormSection title={t("admin.enrollments.form.sectionAthlete")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field
 							label="Nome"
@@ -417,7 +433,7 @@ export function EnrollmentForm({
 				</FormSection>
 
 				{/* Parent section */}
-				<FormSection title="Encarregado de Educação">
+				<FormSection title={t("admin.enrollments.form.sectionParent")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field
 							label="Nome"
@@ -489,7 +505,7 @@ export function EnrollmentForm({
 				</FormSection>
 
 				{/* Selections section */}
-				<FormSection title="Atividades">
+				<FormSection title={t("admin.enrollments.form.sectionActivities")}>
 					{!editing ? (
 						<div className="flex flex-wrap gap-2">
 							{selections.map((sel) => (
@@ -510,7 +526,7 @@ export function EnrollmentForm({
 											className="mb-1 block text-sm font-medium text-gray-800"
 											htmlFor={`sport-${index}`}
 										>
-											Modalidade *
+											{t("admin.enrollments.form.sportLabel")}
 										</label>
 										<select
 											id={`sport-${index}`}
@@ -522,7 +538,7 @@ export function EnrollmentForm({
 											className="form-input"
 											required
 										>
-											<option value="">Selecionar...</option>
+											<option value="">{t("common.select")}</option>
 											{sports.map((s) => (
 												<option key={s} value={s}>
 													{s}
@@ -535,14 +551,14 @@ export function EnrollmentForm({
 											className="mb-1 block text-sm font-medium text-gray-800"
 											htmlFor={`level-${index}`}
 										>
-											Escalão *
+											{t("admin.enrollments.form.levelLabel")}
 										</label>
 										<input
 											id={`level-${index}`}
 											type="text"
 											value={sel.level}
 											onChange={(e) => updateSelection(index, "level", e.target.value)}
-											placeholder="Ex: Benjamins"
+											placeholder={t("admin.enrollments.form.levelPlaceholder")}
 											className="form-input"
 											required
 										/>
@@ -564,23 +580,23 @@ export function EnrollmentForm({
 								onClick={addSelection}
 								className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-bg-light cursor-pointer"
 							>
-								+ Adicionar atividade
+								{t("admin.enrollments.form.addActivity")}
 							</button>
 						</div>
 					)}
 				</FormSection>
 
 				{/* Flags */}
-				<FormSection title="Informações adicionais">
+				<FormSection title={t("admin.enrollments.form.sectionExtra")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<CheckboxField
-							label="Irmão inscrito"
+							label={t("admin.enrollments.form.hasSibling")}
 							checked={hasSibling}
 							editing={editing}
 							onChange={setHasSibling}
 						/>
 						<CheckboxField
-							label="Filho de treinador"
+							label={t("admin.enrollments.form.isCoachChild")}
 							checked={isCoachChild}
 							editing={editing}
 							onChange={setIsCoachChild}
@@ -592,7 +608,7 @@ export function EnrollmentForm({
 								className="mb-1 block text-sm font-medium text-gray-800"
 								htmlFor="observations"
 							>
-								Observações
+								{t("common.observations")}
 							</label>
 							<textarea
 								id="observations"
@@ -608,11 +624,11 @@ export function EnrollmentForm({
 				{/* Actions for create mode */}
 				{!isEdit && (
 					<div className="flex gap-3">
-						<Button type="submit" loading={loading} loadingText="A guardar...">
-							Criar inscrição
+						<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+							{t("admin.enrollments.createLabel")}
 						</Button>
 						<Button variant="outline" onClick={onCancel}>
-							Cancelar
+							{t("common.cancel")}
 						</Button>
 					</div>
 				)}

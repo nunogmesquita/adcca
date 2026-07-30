@@ -1,7 +1,8 @@
 import type React from "react";
 import { useMemo, useState } from "react";
-import type { ActivityResponse } from "../api/client";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
+import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
 
@@ -66,7 +67,7 @@ export function SchedulesPage() {
 	}
 
 	if (loading) {
-		return <div className="py-20 text-center text-text-light">A carregar atividades...</div>;
+		return <div className="py-20 text-center text-text-light">{t("common.loading")}</div>;
 	}
 
 	return (
@@ -74,34 +75,40 @@ export function SchedulesPage() {
 			<section className="bg-primary py-10 text-center">
 				<div className="container">
 					<h1 className="font-display text-5xl font-semibold text-white">
-						Horários e Atividades 2026/2027
+						{t("pages.schedules.title")}
 					</h1>
-					<p className="mt-1 text-sm text-white/85">
-						Encontre a atividade ideal para o seu filho(a)
-					</p>
+					<p className="mt-1 text-sm text-white/85">{t("pages.schedules.subtitle")}</p>
 				</div>
 			</section>
 
 			<section className="sticky top-0 z-50 border-b-[3px] border-secondary bg-bg-light py-6">
 				<div className="container flex flex-wrap items-end gap-4">
-					<FilterSelect label="Ano de Nascimento" value={birthYear} onChange={setBirthYear}>
-						<option value="">Todos</option>
+					<FilterSelect
+						label={t("pages.schedules.filterBirthYear")}
+						value={birthYear}
+						onChange={setBirthYear}
+					>
+						<option value="">{t("common.all")}</option>
 						{allBirthYears.map((y) => (
 							<option key={y} value={y}>
 								{y}
 							</option>
 						))}
 					</FilterSelect>
-					<FilterSelect label="Ano Escolar" value={schoolYear} onChange={setSchoolYear}>
-						<option value="">Todos</option>
+					<FilterSelect
+						label={t("pages.schedules.filterSchoolYear")}
+						value={schoolYear}
+						onChange={setSchoolYear}
+					>
+						<option value="">{t("common.all")}</option>
 						{allSchoolYears.map((y) => (
 							<option key={y} value={y}>
 								{schoolYearLabel(y)}
 							</option>
 						))}
 					</FilterSelect>
-					<FilterSelect label="Modalidade" value={sport} onChange={setSport}>
-						<option value="">Todas</option>
+					<FilterSelect label={t("pages.schedules.filterSport")} value={sport} onChange={setSport}>
+						<option value="">{t("common.allFeminine")}</option>
 						{allSports.map((s) => (
 							<option key={s} value={s}>
 								{s}
@@ -109,7 +116,7 @@ export function SchedulesPage() {
 						))}
 					</FilterSelect>
 					<Button variant="secondary" onClick={resetFilters}>
-						Limpar filtros
+						{t("common.clearFilters")}
 					</Button>
 				</div>
 			</section>
@@ -117,28 +124,20 @@ export function SchedulesPage() {
 			<div className="container">
 				<div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-gradient-to-br from-primary to-primary-dark p-4 px-6">
 					<span className="font-heading text-base font-semibold text-white">
-						Inscrições abertas para a Época 2026/2027!
+						{t("pages.schedules.enrollBanner")}
 					</span>
 					<a
 						href="/inscricoes"
 						className="rounded-md bg-secondary px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark"
 					>
-						Inscrever agora
+						{t("pages.schedules.enrollNow")}
 					</a>
 				</div>
 
 				<p className="py-4 text-sm text-text-light">
-					{hasFilters ? (
-						<>
-							A mostrar <strong className="text-primary">{filtered.length}</strong> atividade(s)
-							compatível(eis).
-						</>
-					) : (
-						<>
-							A mostrar <strong className="text-primary">todas as {filtered.length}</strong>{" "}
-							atividades disponíveis.
-						</>
-					)}
+					{hasFilters
+						? t("pages.schedules.showingFiltered", { count: filtered.length })
+						: t("pages.schedules.showingAll", { count: filtered.length })}
 				</p>
 
 				{regularActivities.length > 0 && (
@@ -151,28 +150,26 @@ export function SchedulesPage() {
 
 				{filtered.length === 0 && (
 					<div className="py-16 text-center text-text-light">
-						Nenhuma atividade encontrada para os filtros selecionados.
+						{t("pages.schedules.noActivities")}
 					</div>
 				)}
 
 				<div className="my-8 rounded-xl bg-bg-light p-6">
-					<h3 className="mb-3 font-display text-3xl text-primary">Informações Importantes</h3>
+					<h3 className="mb-3 font-display text-3xl text-primary">
+						{t("pages.schedules.importantInfo")}
+					</h3>
 					<ul className="space-y-2 text-xs text-text">
 						<li className="border-b border-border pb-2">
-							<strong>Desconto de 20%</strong> para irmãos e/ou atletas que frequentem mais do que
-							uma modalidade.
+							<strong>{t("pages.schedules.discount")}</strong>
 						</li>
 						<li className="border-b border-border pb-2">
-							<strong>Taxa de inscrição (Futsal, Voleibol):</strong> 30 €/ano — inclui exame médico
-							e seguro desportivo.
+							<strong>{t("pages.schedules.feeTeamSports")}</strong>
 						</li>
 						<li className="border-b border-border pb-2">
-							<strong>Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi):</strong> 20
-							€/ano — inclui seguro desportivo.
+							<strong>{t("pages.schedules.feeIndividualSports")}</strong>
 						</li>
 						<li>
-							<strong>Adapt. Meio Aquático — Bebés:</strong> Obrigatória a presença de um adulto na
-							piscina.
+							<strong>{t("pages.schedules.feeBabies")}</strong>
 						</li>
 					</ul>
 				</div>
@@ -223,7 +220,10 @@ function ActivityGrid({
 				if (showSubtitle) currentSport = activity.sport;
 				const subtitleColor =
 					variant === "hoopi" ? "text-secondary border-secondary" : "text-primary border-primary";
-				const prefix = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+				const prefix =
+					variant === "hoopi"
+						? t("pages.schedules.hoopiPrefix", { sport: activity.sport })
+						: activity.sport;
 				return (
 					<>
 						{showSubtitle && (
@@ -251,7 +251,10 @@ function ActivityCard({
 }>) {
 	const borderColor = variant === "hoopi" ? "border-l-secondary" : "border-l-primary";
 	const priceColor = variant === "hoopi" ? "bg-secondary" : "bg-primary";
-	const label = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+	const label =
+		variant === "hoopi"
+			? t("pages.schedules.hoopiPrefix", { sport: activity.sport })
+			: activity.sport;
 
 	const scheduleDisplay = activity.schedule
 		.map((s) => {
@@ -268,10 +271,16 @@ function ActivityCard({
 			<div className="text-[11px] font-bold uppercase tracking-wider text-secondary">{label}</div>
 			<div className="mt-1 font-heading text-lg font-semibold text-gray-800">{activity.level}</div>
 			<div className="mt-3 flex-1 space-y-1 text-xs leading-relaxed">
-				<Row label="Horário" value={scheduleDisplay} />
-				<Row label="Treinador" value={activity.coach ?? "A definir"} />
-				<Row label="Local" value={activity.location} />
-				<Row label="Nascimento" value={formatBirthYears(activity.birthYears)} />
+				<Row label={t("pages.schedules.cardSchedule")} value={scheduleDisplay} />
+				<Row
+					label={t("pages.schedules.cardCoach")}
+					value={activity.coach ?? t("pages.schedules.cardCoachTbd")}
+				/>
+				<Row label={t("pages.schedules.cardLocation")} value={activity.location} />
+				<Row
+					label={t("pages.schedules.cardBirthYears")}
+					value={formatBirthYears(activity.birthYears)}
+				/>
 				{activity.note && (
 					<div className="mt-2 flex gap-1.5 rounded-md border border-secondary bg-orange-50 p-2 text-[11px] text-amber-800">
 						<span>⚠️</span>
@@ -282,7 +291,7 @@ function ActivityCard({
 			<span
 				className={`mt-4 self-center rounded-full ${priceColor} px-3 py-1 text-xs font-semibold text-white`}
 			>
-				{activity.price} €/mês
+				{t("pages.schedules.cardPrice", { price: activity.price })}
 			</span>
 		</a>
 	);

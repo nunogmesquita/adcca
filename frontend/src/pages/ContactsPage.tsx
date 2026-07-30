@@ -1,10 +1,16 @@
+import { t } from "@/i18n";
+
 export function ContactsPage() {
 	return (
 		<div>
 			<section className="bg-primary py-12 text-center">
 				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">Contactos</h1>
-					<p className="mt-2 font-heading text-base text-white/80">Entre em contacto connosco</p>
+					<h1 className="font-display text-5xl font-semibold text-white">
+						{t("pages.contacts.title")}
+					</h1>
+					<p className="mt-2 font-heading text-base text-white/80">
+						{t("pages.contacts.subtitle")}
+					</p>
 				</div>
 			</section>
 
@@ -12,14 +18,14 @@ export function ContactsPage() {
 				<div className="container">
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<ContactCard
-							title="Local de atividade"
+							title={t("pages.contacts.activityLocation")}
 							mapSrc="https://maps.google.com/maps?q=Col%C3%A9gio%20das%20Caldinhas&t=m&z=15&output=embed&iwloc=near"
 							address="Rua do Instituto Nun'Alvres, 54, 4780-035 Areias"
 							email="info@adcca.pt"
 							phones={["+351 915 448 873", "+351 252 830 900"]}
 						/>
 						<ContactCard
-							title="Sede"
+							title={t("pages.contacts.headquarters")}
 							mapSrc="https://maps.google.com/maps?q=Rua%20Adriano%20Pinto%20Basto%20Famalicao&t=m&z=15&output=embed&iwloc=near"
 							address="Rua Adriano Pinto Basto, 161 2.º Trás, 4760-901 V.N. Famalicão"
 							email="info@adcca.pt"

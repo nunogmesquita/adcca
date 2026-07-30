@@ -1,6 +1,7 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
 import { CheckboxField, Field, SelectField } from "@/components/form";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {
 	validationMessages as msg,
@@ -51,7 +52,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 
 	return (
 		<>
-			<DetailSection title="Dados pessoais">
+			<DetailSection title={t("admin.athletes.form.personalData")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label="Nome"
@@ -84,7 +85,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						value={form.schoolYear ?? ""}
 						options={SCHOOL_YEAR_OPTIONS}
 						nullable
-						nullLabel="— Sem ano escolar —"
+						nullLabel={t("admin.athletes.form.noSchoolYear")}
 						displayValue={formatSchoolYear(form.schoolYear)}
 						editing={editing}
 						onChange={(v) => set({ schoolYear: v || null })}
@@ -181,7 +182,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						onChange={(v) => set({ weight: v ? Number(v) : null })}
 					/>
 					<CheckboxField
-						label="Aluno das Caldinhas"
+						label={t("admin.athletes.form.caldinhasStudent")}
 						checked={form.isCaldinhasStudent}
 						editing={editing}
 						onChange={(v) => set({ isCaldinhasStudent: v })}
@@ -189,7 +190,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 				</div>
 			</DetailSection>
 
-			<DetailSection title="Encarregado de Educação">
+			<DetailSection title={t("admin.athletes.form.parent")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label="Nome"
@@ -258,7 +259,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						onChange={(v) => setParent({ relation: v })}
 					/>
 					<CheckboxField
-						label="Consentimento WhatsApp"
+						label={t("admin.athletes.form.whatsAppConsent")}
 						checked={form.parent.whatsAppConsent}
 						editing={editing}
 						onChange={(v) => setParent({ whatsAppConsent: v })}

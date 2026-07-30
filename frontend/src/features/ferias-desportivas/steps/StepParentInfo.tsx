@@ -1,5 +1,5 @@
 import { StepParentInfo as SharedStepParentInfo } from "@/features/shared/steps/StepParentInfo";
-import { feriasTexts as t } from "../feriasDesportivas.texts";
+import { t } from "@/i18n";
 
 interface StepParentInfoProps {
 	name: string;
@@ -13,5 +13,5 @@ interface StepParentInfoProps {
 }
 
 export function StepParentInfo(props: Readonly<StepParentInfoProps>) {
-	return <SharedStepParentInfo title={t.stepParent.title} {...props} />;
+	return <SharedStepParentInfo title={t("ferias.stepParent.title")} {...props} />;
 }

@@ -7,6 +7,7 @@ import {
 	resendInvoiceEmail,
 } from "@/api/invoices";
 import { Badge } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface ParentInvoiceSectionProps {
 	parentId: string;
@@ -37,11 +38,11 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">A carregar faturas...</p>;
+		return <p className="text-sm text-text-light">{t("admin.parents.invoices.loadingInvoices")}</p>;
 	}
 
 	if (invoices.length === 0) {
-		return <p className="text-sm text-text-light">Nenhuma fatura registada.</p>;
+		return <p className="text-sm text-text-light">{t("admin.parents.invoices.noInvoices")}</p>;
 	}
 
 	return (
@@ -79,12 +80,12 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 							</div>
 							{detail.creditApplied > 0 && (
 								<div className="flex justify-between text-sm text-green-700">
-									<span>Crédito aplicado</span>
+									<span>{t("admin.parents.invoices.creditApplied")}</span>
 									<span>-{detail.creditApplied.toFixed(2)} EUR</span>
 								</div>
 							)}
 							<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-2">
-								<span>Total</span>
+								<span>{t("common.total")}</span>
 								<span>{detail.netAmount.toFixed(2)} EUR</span>
 							</div>
 							<div className="flex items-center gap-2 pt-2">
@@ -95,7 +96,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 										rel="noopener noreferrer"
 										className="text-xs text-primary hover:underline"
 									>
-										Link de pagamento
+										{t("admin.parents.invoices.paymentLink")}
 									</a>
 								)}
 								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
@@ -104,12 +105,14 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 										onClick={() => void resendInvoiceEmail(inv.id)}
 										className="text-xs text-text-light hover:text-primary cursor-pointer"
 									>
-										Reenviar email
+										{t("admin.parents.invoices.resendEmail")}
 									</button>
 								)}
 								{inv.paidAt && (
 									<span className="text-xs text-text-light">
-										Pago em {new Date(inv.paidAt).toLocaleDateString("pt-PT")}
+										{t("admin.parents.invoices.paidAt", {
+											date: new Date(inv.paidAt).toLocaleDateString("pt-PT"),
+										})}
 									</span>
 								)}
 							</div>
@@ -131,12 +134,12 @@ function InvoiceStatusBadge({ status }: Readonly<{ status: string }>) {
 		SUSPENDED: "gray",
 	};
 	const labels: Record<string, string> = {
-		PAID: "Pago",
-		SENT: "Enviado",
-		OVERDUE: "Em atraso",
-		DRAFT: "Rascunho",
-		CANCELLED: "Cancelado",
-		SUSPENDED: "Suspenso",
+		PAID: t("admin.parents.invoices.statusPaid"),
+		SENT: t("admin.parents.invoices.statusSent"),
+		OVERDUE: t("admin.parents.invoices.statusOverdue"),
+		DRAFT: t("admin.parents.invoices.statusDraft"),
+		CANCELLED: t("admin.parents.invoices.statusCancelled"),
+		SUSPENDED: t("admin.parents.invoices.statusSuspended"),
 	};
 	return <Badge variant={variants[status] ?? "gray"}>{labels[status] ?? status}</Badge>;
 }

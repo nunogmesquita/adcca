@@ -1,5 +1,5 @@
 import { StepChildType as SharedStepChildType } from "@/features/shared/steps/StepChildType";
-import { feriasTexts as t } from "../feriasDesportivas.texts";
+import { pt, t } from "@/i18n";
 
 interface StepChildTypeProps {
 	onSelectExisting: () => void;
@@ -8,5 +8,7 @@ interface StepChildTypeProps {
 }
 
 export function StepChildType(props: Readonly<StepChildTypeProps>) {
-	return <SharedStepChildType texts={t.stepChildType} backLabel={t.navigation.back} {...props} />;
+	return (
+		<SharedStepChildType texts={pt.ferias.stepChildType} backLabel={t("common.back")} {...props} />
+	);
 }

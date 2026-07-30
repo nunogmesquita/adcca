@@ -7,6 +7,7 @@ import {
 	fetchSuspensionsByParent,
 } from "@/api/suspensions";
 import { Badge, Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface ParentSuspensionSectionProps {
 	parentId: string;
@@ -50,7 +51,7 @@ export function ParentSuspensionSection({ parentId }: Readonly<ParentSuspensionS
 		reload();
 	}
 
-	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
+	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	const active = suspensions.filter((s) => s.isActive);
 	const inactive = suspensions.filter((s) => !s.isActive);
@@ -59,10 +60,12 @@ export function ParentSuspensionSection({ parentId }: Readonly<ParentSuspensionS
 		<div className="space-y-3">
 			<div className="flex items-center justify-between">
 				<span className="text-xs text-text-light">
-					{active.length > 0 ? `${active.length} suspensão(ões) ativa(s)` : "Sem suspensões ativas"}
+					{active.length > 0
+						? t("admin.parents.suspensions.activeSuspensions", { count: String(active.length) })
+						: t("admin.parents.suspensions.noActiveSuspensions")}
 				</span>
 				<Button size="sm" variant="outline" onClick={() => setShowCreate(true)}>
-					Suspender
+					{t("admin.parents.suspensions.suspendBtn")}
 				</Button>
 			</div>
 
@@ -78,7 +81,7 @@ export function ParentSuspensionSection({ parentId }: Readonly<ParentSuspensionS
 			{inactive.length > 0 && (
 				<details className="text-xs">
 					<summary className="cursor-pointer text-text-light hover:text-text">
-						Histórico ({inactive.length})
+						{t("admin.parents.suspensions.historyLabel", { count: String(inactive.length) })}
 					</summary>
 					<div className="mt-2 space-y-2">
 						{inactive.map((s) => (
@@ -105,11 +108,15 @@ function SuspensionCard({
 			<div>
 				<div className="flex items-center gap-2">
 					<Badge variant={suspension.isActive ? "red" : "gray"}>
-						{suspension.isActive ? "Ativa" : "Terminada"}
+						{suspension.isActive
+							? t("admin.parents.suspensions.active")
+							: t("admin.parents.suspensions.ended")}
 					</Badge>
 					<span className="text-xs text-text-light">
 						{suspension.startDate}
-						{suspension.endDate ? ` — ${suspension.endDate}` : " — sem fim"}
+						{suspension.endDate
+							? ` — ${suspension.endDate}`
+							: ` — ${t("admin.parents.suspensions.noEnd")}`}
 					</span>
 				</div>
 				<p className="mt-1 text-xs text-gray-700">{suspension.reason}</p>
@@ -118,12 +125,12 @@ function SuspensionCard({
 				<div className="flex gap-1">
 					{onEnd && (
 						<Button variant="ghost" size="sm" onClick={onEnd}>
-							Terminar
+							{t("admin.parents.suspensions.endBtn")}
 						</Button>
 					)}
 					{onDelete && (
 						<Button variant="danger" size="sm" onClick={onDelete}>
-							Eliminar
+							{t("common.delete")}
 						</Button>
 					)}
 				</div>
@@ -144,10 +151,15 @@ function CreateSuspensionDialog({
 	const [reason, setReason] = useState("");
 
 	return (
-		<Dialog open onClose={onCancel} title="Criar suspensão" maxWidth="max-w-md">
+		<Dialog
+			open
+			onClose={onCancel}
+			title={t("admin.parents.suspensions.createTitle")}
+			maxWidth="max-w-md"
+		>
 			<div className="space-y-3">
 				<label className="block text-xs font-medium text-text-light">
-					<span>Data início *</span>
+					<span>{t("admin.parents.suspensions.startDate")}</span>
 					<input
 						type="date"
 						value={startDate}
@@ -156,7 +168,7 @@ function CreateSuspensionDialog({
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
-					<span>Data fim (opcional)</span>
+					<span>{t("admin.parents.suspensions.endDate")}</span>
 					<input
 						type="date"
 						value={endDate}
@@ -165,7 +177,7 @@ function CreateSuspensionDialog({
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
-					<span>Motivo *</span>
+					<span>{t("admin.parents.suspensions.reason")}</span>
 					<input
 						type="text"
 						value={reason}
@@ -176,10 +188,10 @@ function CreateSuspensionDialog({
 			</div>
 			<DialogFooter>
 				<Button variant="ghost" onClick={onCancel}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
 				<Button onClick={() => onConfirm(startDate, endDate, reason)} disabled={!reason.trim()}>
-					Criar
+					{t("admin.parents.suspensions.createBtn")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

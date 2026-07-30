@@ -1,5 +1,5 @@
 import { StepChildType as SharedStepChildType } from "@/features/shared/steps/StepChildType";
-import { coloniasTexts as t } from "../colonias.texts";
+import { t } from "@/i18n";
 
 interface StepChildTypeProps {
 	onSelectExisting: () => void;
@@ -8,5 +8,18 @@ interface StepChildTypeProps {
 }
 
 export function StepChildType(props: Readonly<StepChildTypeProps>) {
-	return <SharedStepChildType texts={t.stepChildType} backLabel={t.navigation.back} {...props} />;
+	return (
+		<SharedStepChildType
+			texts={{
+				title: t("colonias.stepChildType.title"),
+				subtitle: t("colonias.stepChildType.subtitle"),
+				existingAthlete: t("colonias.stepChildType.existingAthlete"),
+				existingAthleteDesc: t("colonias.stepChildType.existingAthleteDesc"),
+				newChild: t("colonias.stepChildType.newChild"),
+				newChildDesc: t("colonias.stepChildType.newChildDesc"),
+			}}
+			backLabel={t("common.back")}
+			{...props}
+		/>
+	);
 }

@@ -11,6 +11,7 @@ import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 
 export function ActivityDetailPage() {
@@ -39,11 +40,13 @@ export function ActivityDetailPage() {
 				setActivity(act);
 				setAthletes(enrolledAthletes);
 			})
-			.catch((err) => setError(err.message || "Erro ao carregar atividade"))
+			.catch((err) =>
+				setError(err.message || t("common.errorGeneric", { action: "carregar atividade" })),
+			)
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
+	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	if (error || !activity) {
 		return (
@@ -53,15 +56,15 @@ export function ActivityDetailPage() {
 					onClick={() => navigate("/admin/atividades")}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
-					← Voltar às atividades
+					← {t("admin.activities.backToActivities")}
 				</button>
-				<p className="text-sm text-red-600">{error ?? "Atividade não encontrada."}</p>
+				<p className="text-sm text-red-600">{error ?? t("admin.activities.notFound")}</p>
 			</div>
 		);
 	}
 
 	const subtitle = [
-		`Época ${activity.season}`,
+		t("admin.activities.seasonPrefix", { season: activity.season }),
 		activity.schedule
 			.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 			.join(", "),
@@ -72,42 +75,58 @@ export function ActivityDetailPage() {
 
 	return (
 		<AdminDetailPage
-			backLabel="Voltar às atividades"
+			backLabel={t("admin.activities.backToActivities")}
 			onBack={() => navigate("/admin/atividades")}
 			title={`${activity.sport} — ${activity.level}`}
 			subtitle={subtitle}
 			onEdit={() => navigate(`/admin/atividades/${id}/editar`)}
 		>
-			<DetailSection title="Informações da atividade">
+			<DetailSection title={t("admin.activities.detail.title")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<DetailField label="Modalidade" value={activity.sport} />
-					<DetailField label="Escalão" value={activity.level} />
-					<DetailField label="Preço" value={`${activity.price} EUR/mês`} />
-					<DetailField label="Local" value={activity.location} />
-					<DetailField label="Programa" value={activity.program} />
-					<DetailField label="Treinador" value={activity.coach ?? "A definir"} />
+					<DetailField label={t("admin.activities.detail.sport")} value={activity.sport} />
+					<DetailField label={t("admin.activities.detail.level")} value={activity.level} />
+					<DetailField
+						label={t("admin.activities.detail.price")}
+						value={t("admin.activities.priceEurMonth", { price: String(activity.price) })}
+					/>
+					<DetailField label={t("admin.activities.detail.location")} value={activity.location} />
+					<DetailField label={t("admin.activities.detail.program")} value={activity.program} />
+					<DetailField
+						label={t("admin.activities.detail.coach")}
+						value={activity.coach ?? t("admin.activities.coachTbd")}
+					/>
 					{activity.insuranceFee != null && (
-						<DetailField label="Seguro" value={`${activity.insuranceFee} EUR`} />
+						<DetailField
+							label={t("admin.activities.detail.insurance")}
+							value={t("admin.activities.priceEur", { price: String(activity.insuranceFee) })}
+						/>
 					)}
 					{activity.annualEnrollmentFee != null && (
-						<DetailField label="Inscrição anual" value={`${activity.annualEnrollmentFee} EUR`} />
+						<DetailField
+							label={t("admin.activities.detail.annualFee")}
+							value={t("admin.activities.priceEur", {
+								price: String(activity.annualEnrollmentFee),
+							})}
+						/>
 					)}
 				</div>
 			</DetailSection>
 
-			<DetailSection title="Atletas inscritos" count={athletes.length}>
+			<DetailSection title={t("admin.activities.detail.enrolledAthletes")} count={athletes.length}>
 				{athletes.length === 0 ? (
-					<p className="text-sm text-text-light">Nenhum atleta inscrito nesta atividade.</p>
+					<p className="text-sm text-text-light">
+						{t("admin.activities.detail.noEnrolledAthletes")}
+					</p>
 				) : (
 					<div className="overflow-x-auto">
 						<table className="w-full text-sm">
 							<thead>
 								<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
-									<th className="pb-2 pr-4">Nome</th>
-									<th className="pb-2 pr-4">Nascimento</th>
-									<th className="pb-2 pr-4">Género</th>
-									<th className="pb-2 pr-4">Ano escolar</th>
-									<th className="pb-2">Encarregado de Educação</th>
+									<th className="pb-2 pr-4">{t("admin.activities.detail.colName")}</th>
+									<th className="pb-2 pr-4">{t("admin.activities.detail.colBirth")}</th>
+									<th className="pb-2 pr-4">{t("admin.activities.detail.colGender")}</th>
+									<th className="pb-2 pr-4">{t("admin.activities.detail.colSchoolYear")}</th>
+									<th className="pb-2">{t("admin.activities.detail.colParent")}</th>
 								</tr>
 							</thead>
 							<tbody>

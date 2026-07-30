@@ -182,7 +182,6 @@ export function CreateTeamDialog({
 							onChange={(e) => setName(e.target.value)}
 							placeholder="Ex: Equipa A"
 							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
-							// biome-ignore lint/a11y/noAutofocus: intentional UX for dialog focus
 							autoFocus
 							required
 						/>

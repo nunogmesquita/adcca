@@ -1,6 +1,7 @@
 import type React from "react";
 import type { AdminActivity } from "@/api/activities";
 import { schoolYearLabel, weekdayLabel } from "@/data/constants";
+import { t } from "@/i18n";
 
 interface ActivityReadViewProps {
 	activity: AdminActivity;
@@ -9,34 +10,37 @@ interface ActivityReadViewProps {
 export function ActivityReadView({ activity }: Readonly<ActivityReadViewProps>) {
 	return (
 		<div className="space-y-8">
-			<ReadSection title="Atividade">
+			<ReadSection title={t("admin.activities.readView.activity")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<ReadField label="Modalidade" value={activity.sport} />
-					<ReadField label="Escalão" value={activity.level} />
-					<ReadField label="Preço" value={`${activity.price} EUR`} />
-					<ReadField label="Local" value={activity.location} />
-					<ReadField label="Programa" value={activity.program} />
-					<ReadField label="Treinador" value={activity.coach ?? "A definir"} />
+					<ReadField label={t("admin.activities.detail.sport")} value={activity.sport} />
+					<ReadField label={t("admin.activities.detail.level")} value={activity.level} />
+					<ReadField label={t("admin.activities.detail.price")} value={`${activity.price} EUR`} />
+					<ReadField label={t("admin.activities.detail.location")} value={activity.location} />
+					<ReadField label={t("admin.activities.detail.program")} value={activity.program} />
 					<ReadField
-						label="Data de início"
+						label={t("admin.activities.detail.coach")}
+						value={activity.coach ?? t("admin.activities.coachTbd")}
+					/>
+					<ReadField
+						label={t("admin.activities.readView.startDate")}
 						value={
 							activity.startDate ? new Date(activity.startDate).toLocaleDateString("pt-PT") : ""
 						}
 					/>
-					<ReadField label="Nota" value={activity.note ?? ""} />
+					<ReadField label={t("admin.activities.readView.note")} value={activity.note ?? ""} />
 					<ReadField
-						label="Seguro"
+						label={t("admin.activities.detail.insurance")}
 						value={activity.insuranceFee != null ? `${activity.insuranceFee} EUR` : ""}
 					/>
 					<ReadField
-						label="Inscrição Anual"
+						label={t("admin.activities.detail.annualFee")}
 						value={
 							activity.annualEnrollmentFee != null ? `${activity.annualEnrollmentFee} EUR` : ""
 						}
 					/>
 				</div>
 			</ReadSection>
-			<ReadSection title="Horário">
+			<ReadSection title={t("admin.activities.readView.schedule")}>
 				<div className="space-y-1">
 					{activity.schedule.map((s) => (
 						<p key={`${s.weekday}-${s.startTime}`} className="text-sm text-gray-800">
@@ -46,12 +50,12 @@ export function ActivityReadView({ activity }: Readonly<ActivityReadViewProps>) 
 					))}
 				</div>
 			</ReadSection>
-			<ReadSection title="Anos de nascimento">
+			<ReadSection title={t("admin.activities.readView.birthYears")}>
 				<p className="text-sm text-gray-800">
 					{activity.birthYears.length > 0 ? activity.birthYears.join(", ") : "—"}
 				</p>
 			</ReadSection>
-			<ReadSection title="Anos escolares">
+			<ReadSection title={t("admin.activities.readView.schoolYears")}>
 				{activity.schoolYears.length > 0 ? (
 					<div className="flex flex-wrap gap-2">
 						{activity.schoolYears.map((sy) => (

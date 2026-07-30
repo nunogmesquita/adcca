@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 import { ActivityForm } from "./ActivityForm";
 import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
 
@@ -69,9 +70,9 @@ export function ActivitiesPage() {
 
 	let content: ReactNode;
 	if (list.loading) {
-		content = <EmptyState message="A carregar..." className="mt-6" />;
+		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (list.items.length === 0) {
-		content = <EmptyState message="Nenhuma atividade nesta época." className="mt-6" />;
+		content = <EmptyState message={t("admin.activities.emptyState")} className="mt-6" />;
 	} else {
 		content = (
 			<div className="mt-6">
@@ -96,7 +97,10 @@ export function ActivitiesPage() {
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} atividades
+						{t("admin.activities.countFiltered", {
+							filtered: String(list.filtered.length),
+							total: String(list.items.length),
+						})}
 					</p>
 				)}
 
@@ -120,9 +124,9 @@ export function ActivitiesPage() {
 
 	return (
 		<AdminListPage
-			title="Atividades"
-			subtitle="Gestão de atividades por época"
-			createLabel="Criar atividade"
+			title={t("admin.activities.title")}
+			subtitle={t("admin.activities.subtitle")}
+			createLabel={t("admin.activities.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			seasonSelector={
 				<SeasonSelector

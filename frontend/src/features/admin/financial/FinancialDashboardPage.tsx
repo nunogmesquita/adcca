@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type FinancialDashboard, fetchFinancialDashboard } from "@/api/dashboard";
+import { t } from "@/i18n";
 import { DashboardCards } from "./components/DashboardCards";
 import { RevenueChart } from "./components/RevenueChart";
 import { SportBreakdown } from "./components/SportBreakdown";
@@ -18,7 +19,7 @@ export function FinancialDashboardPage() {
 	}, []);
 
 	if (loading) {
-		return <p className="text-sm text-text-light p-6">A carregar dados financeiros...</p>;
+		return <p className="text-sm text-text-light p-6">{t("admin.financial.loadingFinancial")}</p>;
 	}
 
 	if (error) {
@@ -29,7 +30,7 @@ export function FinancialDashboardPage() {
 
 	return (
 		<div className="space-y-6 p-6">
-			<h1 className="text-2xl font-semibold text-gray-800">Painel Financeiro</h1>
+			<h1 className="text-2xl font-semibold text-gray-800">{t("admin.financial.title")}</h1>
 			<DashboardCards data={data} />
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
 				<RevenueChart data={data.revenuePerMonth} />

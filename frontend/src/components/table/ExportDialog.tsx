@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui";
+import { t } from "@/i18n";
 
 export interface ExportColumn {
 	key: string;
@@ -99,13 +100,21 @@ export function ExportDialog({
 			doc.setFontSize(14);
 			doc.text(title, 38, 18);
 			doc.setFontSize(9);
-			doc.text(`Exportado em ${new Date().toLocaleDateString("pt-PT")}`, 38, 25);
+			doc.text(
+				t("table.exportExportedAt", { date: new Date().toLocaleDateString("pt-PT") }),
+				38,
+				25,
+			);
 			startY = 35;
 		} catch {
 			doc.setFontSize(14);
 			doc.text(title, 14, 15);
 			doc.setFontSize(9);
-			doc.text(`Exportado em ${new Date().toLocaleDateString("pt-PT")}`, 14, 22);
+			doc.text(
+				t("table.exportExportedAt", { date: new Date().toLocaleDateString("pt-PT") }),
+				14,
+				22,
+			);
 		}
 
 		autoTable(doc, {
@@ -120,7 +129,13 @@ export function ExportDialog({
 	}
 
 	return (
-		<Dialog open={true} onClose={onClose} title="Exportar dados" description={title} maxWidth="max-w-lg">
+		<Dialog
+			open={true}
+			onClose={onClose}
+			title={t("table.exportTitle")}
+			description={title}
+			maxWidth="max-w-lg"
+		>
 			{/* Format selection */}
 			<div className="flex gap-3">
 				<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
@@ -150,13 +165,13 @@ export function ExportDialog({
 			{/* Column selection */}
 			<div className="mt-4">
 				<div className="flex items-center justify-between">
-					<p className="text-xs font-medium text-text-light">Campos a exportar:</p>
+					<p className="text-xs font-medium text-text-light">{t("table.exportFieldsLabel")}</p>
 					<div className="flex gap-2">
 						<Button variant="ghost" size="sm" onClick={selectAll}>
-							Todos
+							{t("table.exportAll")}
 						</Button>
 						<Button variant="ghost" size="sm" onClick={clearSelection}>
-							Limpar
+							{t("table.exportClear")}
 						</Button>
 					</div>
 				</div>
@@ -184,15 +199,20 @@ export function ExportDialog({
 
 			{/* Info */}
 			<p className="mt-3 text-xs text-text-light">
-				{data.length} registos · {selectedCols.size} campos selecionados
+				{t("table.exportRecordsInfo", {
+					count: String(data.length),
+					fields: String(selectedCols.size),
+				})}
 			</p>
 
 			{/* Actions */}
 			<div className="mt-5 flex justify-end gap-3">
 				<Button variant="outline" onClick={onClose}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
-				<Button onClick={handleExport}>Exportar {format.toUpperCase()}</Button>
+				<Button onClick={handleExport}>
+					{t("table.exportBtn", { format: format.toUpperCase() })}
+				</Button>
 			</div>
 		</Dialog>
 	);
@@ -232,7 +252,7 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 		</head>
 		<body>
 			<h1>${title}</h1>
-			<p class="subtitle">Impresso em ${printDate} · ${data.length} registos</p>
+			<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
 			<table>
 				<thead>
 					<tr>${headerCells}</tr>

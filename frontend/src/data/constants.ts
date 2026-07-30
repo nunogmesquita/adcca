@@ -1,43 +1,53 @@
+import { pt } from "@/i18n";
+
 export const SCHOOL_YEARS = [
-	{ key: "VERDINHOS", label: "Verdinhos" },
-	{ key: "VERDES", label: "Verdes" },
-	{ key: "LARANJAS", label: "Laranjas" },
-	{ key: "AMARELOS", label: "Amarelos" },
-	{ key: "AZUIS", label: "Azuis" },
-	{ key: "VERMELHOS", label: "Vermelhos" },
-	{ key: "ANO_1", label: "1.º Ano" },
-	{ key: "ANO_2", label: "2.º Ano" },
-	{ key: "ANO_3", label: "3.º Ano" },
-	{ key: "ANO_4", label: "4.º Ano" },
-	{ key: "ANO_5", label: "5.º Ano" },
-	{ key: "ANO_6", label: "6.º Ano" },
-	{ key: "ANO_7", label: "7.º Ano" },
-	{ key: "ANO_8", label: "8.º Ano" },
-	{ key: "ANO_9", label: "9.º Ano" },
-	{ key: "ANO_10", label: "10.º Ano" },
-	{ key: "ANO_11", label: "11.º Ano" },
-	{ key: "ANO_12", label: "12.º Ano" },
-	{ key: "ANO_FAC_1", label: "1.º Ano Faculdade" },
+	{ key: "VERDINHOS", label: pt.data.schoolYears.VERDINHOS },
+	{ key: "VERDES", label: pt.data.schoolYears.VERDES },
+	{ key: "LARANJAS", label: pt.data.schoolYears.LARANJAS },
+	{ key: "AMARELOS", label: pt.data.schoolYears.AMARELOS },
+	{ key: "AZUIS", label: pt.data.schoolYears.AZUIS },
+	{ key: "VERMELHOS", label: pt.data.schoolYears.VERMELHOS },
+	{ key: "ANO_1", label: pt.data.schoolYears.ANO_1 },
+	{ key: "ANO_2", label: pt.data.schoolYears.ANO_2 },
+	{ key: "ANO_3", label: pt.data.schoolYears.ANO_3 },
+	{ key: "ANO_4", label: pt.data.schoolYears.ANO_4 },
+	{ key: "ANO_5", label: pt.data.schoolYears.ANO_5 },
+	{ key: "ANO_6", label: pt.data.schoolYears.ANO_6 },
+	{ key: "ANO_7", label: pt.data.schoolYears.ANO_7 },
+	{ key: "ANO_8", label: pt.data.schoolYears.ANO_8 },
+	{ key: "ANO_9", label: pt.data.schoolYears.ANO_9 },
+	{ key: "ANO_10", label: pt.data.schoolYears.ANO_10 },
+	{ key: "ANO_11", label: pt.data.schoolYears.ANO_11 },
+	{ key: "ANO_12", label: pt.data.schoolYears.ANO_12 },
+	{ key: "ANO_FAC_1", label: pt.data.schoolYears.ANO_FAC_1 },
 ] as const;
 
 export const RELATIONS = [
-	{ key: "PAI", label: "Pai" },
-	{ key: "MAE", label: "Mãe" },
-	{ key: "TUTOR", label: "Tutor/a legal" },
-	{ key: "OUTRO", label: "Outro" },
+	{ key: "PAI", label: pt.data.relations.PAI },
+	{ key: "MAE", label: pt.data.relations.MAE },
+	{ key: "TUTOR", label: pt.data.relations.TUTOR },
+	{ key: "OUTRO", label: pt.data.relations.OUTRO },
 ] as const;
 
 export const GENDERS = [
-	{ key: "M", label: "Masculino" },
-	{ key: "F", label: "Feminino" },
+	{ key: "M", label: pt.data.genders.M },
+	{ key: "F", label: pt.data.genders.F },
 ] as const;
 
 export const WEEKDAYS = [
-	{ key: "MONDAY", label: "Segunda-feira", shortLabel: "Segunda" },
-	{ key: "TUESDAY", label: "Terça-feira", shortLabel: "Terça" },
-	{ key: "WEDNESDAY", label: "Quarta-feira", shortLabel: "Quarta" },
-	{ key: "THURSDAY", label: "Quinta-feira", shortLabel: "Quinta" },
-	{ key: "FRIDAY", label: "Sexta-feira", shortLabel: "Sexta" },
+	{ key: "MONDAY", label: pt.data.weekdays.MONDAY, shortLabel: pt.data.weekdaysShort.MONDAY },
+	{ key: "TUESDAY", label: pt.data.weekdays.TUESDAY, shortLabel: pt.data.weekdaysShort.TUESDAY },
+	{
+		key: "WEDNESDAY",
+		label: pt.data.weekdays.WEDNESDAY,
+		shortLabel: pt.data.weekdaysShort.WEDNESDAY,
+	},
+	{
+		key: "THURSDAY",
+		label: pt.data.weekdays.THURSDAY,
+		shortLabel: pt.data.weekdaysShort.THURSDAY,
+	},
+	{ key: "FRIDAY", label: pt.data.weekdays.FRIDAY, shortLabel: pt.data.weekdaysShort.FRIDAY },
 ] as const;
 
 // --- Label lookup helpers ---

@@ -14,6 +14,7 @@ import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { t } from "@/i18n";
 import {
 	downloadExameMedico,
 	isEligibleForExameMedico,
@@ -133,7 +134,7 @@ export function AthleteDetailPage() {
 				setAthlete(data);
 				setForm(buildFormFromAthlete(data));
 			})
-			.catch(() => setError("Atleta não encontrado."))
+			.catch(() => setError(t("admin.athletes.notFound")))
 			.finally(() => setLoading(false));
 	}, [id]);
 
@@ -215,7 +216,9 @@ export function AthleteDetailPage() {
 			setForm(buildFormFromAthlete(updated));
 			setEditing(false);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao guardar.");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -234,7 +237,9 @@ export function AthleteDetailPage() {
 			await deleteAthlete(id);
 			navigate("/admin/atletas");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+			);
 			setDeleting(false);
 			setShowDeleteDialog(false);
 		}
@@ -303,7 +308,7 @@ export function AthleteDetailPage() {
 	}
 
 	// --- Render ---
-	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
+	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 	if (error && !athlete) {
 		return (
 			<div>
@@ -312,7 +317,7 @@ export function AthleteDetailPage() {
 					onClick={() => navigate("/admin/atletas")}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
-					← Voltar aos atletas
+					← {t("admin.athletes.backToList")}
 				</button>
 				<p className="text-sm text-red-600">{error}</p>
 			</div>
@@ -330,9 +335,9 @@ export function AthleteDetailPage() {
 					disabled={pdfAction !== null}
 					onClick={() => setShowModelo2Picker(true)}
 					loading={pdfAction !== null}
-					loadingText="A processar..."
+					loadingText={t("admin.athletes.processing")}
 				>
-					Modelo 2
+					{t("admin.athletes.modelo2")}
 				</Button>
 			)}
 			{hasExameMedicoEligibility && (
@@ -341,9 +346,9 @@ export function AthleteDetailPage() {
 					disabled={pdfAction !== null}
 					onClick={() => setShowExameMedicoPicker(true)}
 					loading={pdfAction !== null}
-					loadingText="A processar..."
+					loadingText={t("admin.athletes.processing")}
 				>
-					Exame Médico
+					{t("admin.athletes.exameMedico")}
 				</Button>
 			)}
 		</>
@@ -351,10 +356,10 @@ export function AthleteDetailPage() {
 
 	return (
 		<AdminDetailPage
-			backLabel="Voltar aos atletas"
+			backLabel={t("admin.athletes.backToList")}
 			onBack={() => navigate("/admin/atletas")}
 			title={athlete.name}
-			subtitle={`${athlete.gender === "M" ? "Masculino" : "Feminino"} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || "Sem ano escolar"}`}
+			subtitle={`${athlete.gender === "M" ? "Masculino" : "Feminino"} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarContent={
 				<PhotoAvatar
 					photoUrl={athlete.photoUrl}
@@ -376,7 +381,7 @@ export function AthleteDetailPage() {
 		>
 			<AthleteForm form={form} editing={editing} onChange={setForm} />
 
-			<DetailSection title="Irmãos">
+			<DetailSection title={t("admin.athletes.sections.siblings")}>
 				<SiblingsSection
 					athlete={athlete}
 					athleteId={athleteId}
@@ -385,7 +390,7 @@ export function AthleteDetailPage() {
 				/>
 			</DetailSection>
 
-			<DetailSection title="Equipas">
+			<DetailSection title={t("admin.athletes.sections.teams")}>
 				<TeamsSection
 					athlete={athlete}
 					athleteId={athleteId}
@@ -398,17 +403,17 @@ export function AthleteDetailPage() {
 				/>
 			</DetailSection>
 
-			<DetailSection title="Histórico de inscrições">
+			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
 			</DetailSection>
 
-			<DetailSection title="Documentos">
+			<DetailSection title={t("admin.athletes.sections.documents")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<DocumentUpload
 						entityType="ATHLETE"
 						entityId={athleteId}
 						docType="CITIZEN_CARD"
-						label="Cartão de Cidadão"
+						label={t("admin.athletes.sections.citizenCard")}
 						currentDocument={
 							athlete.documents.find((d) => d.docType === "CITIZEN_CARD") as
 								| DocumentInfo
@@ -420,26 +425,26 @@ export function AthleteDetailPage() {
 				</div>
 			</DetailSection>
 
-			<DetailSection title="Pagamentos">
+			<DetailSection title={t("admin.athletes.sections.payments")}>
 				<AthletePaymentsSection athleteId={athleteId} />
 			</DetailSection>
 
-			<DetailSection title="Equipamentos">
+			<DetailSection title={t("admin.athletes.sections.equipment")}>
 				<EquipmentOrdersSection athleteId={athleteId} />
 			</DetailSection>
 
 			<ConfirmDialog
 				open={showDeleteDialog}
-				title="Eliminar atleta"
-				message={`Tem a certeza que pretende eliminar o atleta ${athlete.name}?`}
+				title={t("admin.athletes.deleteTitle")}
+				message={t("admin.athletes.deleteMessage", { name: athlete.name })}
 				loading={deleting}
-				loadingText="A eliminar..."
+				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>
 			{showModelo2Picker && (
 				<PdfPickerDialog
-					title="Modelo 2"
+					title={t("admin.athletes.modelo2")}
 					onPrint={() => handleModelo2("print")}
 					onDownload={() => handleModelo2("download")}
 					onClose={() => setShowModelo2Picker(false)}
@@ -447,7 +452,7 @@ export function AthleteDetailPage() {
 			)}
 			{showExameMedicoPicker && (
 				<PdfPickerDialog
-					title="Exame Médico"
+					title={t("admin.athletes.exameMedico")}
 					onPrint={() => handleExameMedico("print")}
 					onDownload={() => handleExameMedico("download")}
 					onClose={() => setShowExameMedicoPicker(false)}

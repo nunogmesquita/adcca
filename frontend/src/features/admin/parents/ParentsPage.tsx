@@ -6,6 +6,7 @@ import { FilterBar } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 import { CreateParentForm } from "./CreateParentForm";
 import { type ParentSortField, parentsConfig, renderParentCell } from "./parents.config";
 
@@ -29,9 +30,9 @@ export function ParentsPage() {
 
 	let content: ReactNode;
 	if (list.loading) {
-		content = <EmptyState message="A carregar..." />;
+		content = <EmptyState message={t("common.loading")} />;
 	} else if (list.items.length === 0) {
-		content = <EmptyState message="Nenhum encarregado de educação registado." />;
+		content = <EmptyState message={t("admin.parents.emptyState")} />;
 	} else {
 		content = (
 			<>
@@ -51,10 +52,10 @@ export function ParentsPage() {
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
 					onRowClick={(row) => navigate(`/admin/encarregados-educacao/${row.id}`)}
-					exportTitle="Encarregados de Educação"
+					exportTitle={t("admin.parents.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel="encarregado"
+					entityLabel={t("admin.parents.countLabel")}
 					onBulkDelete={list.handleBulkDelete}
 				/>
 			</>
@@ -63,9 +64,9 @@ export function ParentsPage() {
 
 	return (
 		<AdminListPage
-			title="Encarregados de Educação"
-			subtitle="Lista de todos os encarregados de educação"
-			createLabel="Novo Encarregado de Educação"
+			title={t("admin.parents.title")}
+			subtitle={t("admin.parents.subtitle")}
+			createLabel={t("admin.parents.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 		>
 			{content}

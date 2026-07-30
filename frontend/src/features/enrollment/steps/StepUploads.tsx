@@ -6,7 +6,7 @@ import {
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { enrollmentTexts as t } from "../enrollment.texts";
+import { t } from "@/i18n";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
@@ -38,19 +38,19 @@ export function StepUploads({
 			entityType: "ATHLETE",
 			entityId: athleteId,
 			docType: "PHOTO",
-			label: `Fotografia ${article} ${athleteName}`,
+			label: t("enrollment.stepUploads.photoDoc", { article, name: athleteName }),
 		},
 		{
 			entityType: "ATHLETE",
 			entityId: athleteId,
 			docType: "CITIZEN_CARD",
-			label: `${t.stepUploads.athleteDoc(athleteGender, athleteName)}`,
+			label: t("enrollment.stepUploads.athleteDoc", { article, name: athleteName }),
 		},
 		{
 			entityType: "PARENT",
 			entityId: parentId,
 			docType: "CITIZEN_CARD",
-			label: `${t.stepUploads.parentDoc(athleteGender)}`,
+			label: t("enrollment.stepUploads.parentDoc", { article }),
 		},
 	];
 
@@ -59,18 +59,14 @@ export function StepUploads({
 			<div className="text-center space-y-3">
 				<div className="text-5xl">✅</div>
 				<h2 className="font-heading text-2xl font-semibold text-gray-800">
-					Inscrição submetida com sucesso!
+					{t("enrollment.stepUploads.successTitle")}
 				</h2>
-				<p className="text-sm text-text-light">
-					A sua inscrição foi recebida. Receberá um email de confirmação em breve.
-				</p>
+				<p className="text-sm text-text-light">{t("enrollment.stepUploads.successSubtitle")}</p>
 			</div>
 
 			<div className="rounded-xl border border-border bg-bg-light p-6 space-y-4">
-				<h3 className="text-sm font-semibold text-gray-800">{t.stepUploads.title}</h3>
-				<p className="text-xs text-text-light">
-					Pode carregar os documentos agora ou mais tarde através do portal. O envio é opcional.
-				</p>
+				<h3 className="text-sm font-semibold text-gray-800">{t("enrollment.stepUploads.title")}</h3>
+				<p className="text-xs text-text-light">{t("enrollment.stepUploads.uploadNote")}</p>
 				<div className="space-y-3">
 					{slots.map((slot) => (
 						<PublicUploadSlot key={`${slot.entityType}-${slot.docType}`} {...slot} />
@@ -88,11 +84,11 @@ function PublicUploadSlot({ entityType, entityId, docType, label }: Readonly<Upl
 
 	async function handleFile(file: File) {
 		if (!ALLOWED_TYPES.has(file.type)) {
-			setError("Use JPG, PNG ou PDF");
+			setError(t("enrollment.stepUploads.uploadUseJpgPngPdf"));
 			return;
 		}
 		if (file.size > MAX_SIZE_BYTES) {
-			setError("Máx. 10 MB");
+			setError(t("enrollment.stepUploads.uploadMaxSize"));
 			return;
 		}
 
@@ -114,7 +110,7 @@ function PublicUploadSlot({ entityType, entityId, docType, label }: Readonly<Upl
 			setFileName(file.name);
 		} catch (err) {
 			setState("error");
-			setError(err instanceof Error ? err.message : "Erro ao enviar");
+			setError(err instanceof Error ? err.message : t("enrollment.stepUploads.uploadError"));
 		}
 	}
 
@@ -130,7 +126,7 @@ function PublicUploadSlot({ entityType, entityId, docType, label }: Readonly<Upl
 						</div>
 					</div>
 					<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
-						<span>Substituir</span>
+						<span>{t("common.replace")}</span>
 						<input
 							type="file"
 							accept="image/jpeg,image/png,application/pdf"
@@ -152,7 +148,7 @@ function PublicUploadSlot({ entityType, entityId, docType, label }: Readonly<Upl
 			<div className="flex items-center justify-between">
 				<p className="text-sm font-medium text-gray-800">{label}</p>
 				<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
-					{state === "uploading" ? "A enviar..." : "Selecionar"}
+					{state === "uploading" ? t("common.uploading") : t("enrollment.stepUploads.uploadSelect")}
 					<input
 						type="file"
 						accept="image/jpeg,image/png,application/pdf"

@@ -1,6 +1,6 @@
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
 import { NavButtons } from "@/components/form";
-import { feriasTexts as t } from "../feriasDesportivas.texts";
+import { t } from "@/i18n";
 
 interface StepEditionSelectProps {
 	editions: FeriasDesportivasEdition[];
@@ -51,12 +51,14 @@ export function StepEditionSelect({
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepEdition.title}</h2>
-			<p className="text-sm text-text-light">{t.stepEdition.subtitle}</p>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("ferias.stepEdition.title")}
+			</h2>
+			<p className="text-sm text-text-light">{t("ferias.stepEdition.subtitle")}</p>
 
 			{editions.length === 0 && (
 				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					{t.stepEdition.closed}
+					{t("ferias.stepEdition.closed")}
 				</div>
 			)}
 
@@ -78,7 +80,9 @@ export function StepEditionSelect({
 						</div>
 						{edition.maxCapacity && (
 							<div className="mt-1 text-xs text-secondary">
-								{t.stepEdition.spotsRemaining(edition.maxCapacity - edition.enrollmentCount)}
+								{t("ferias.stepEdition.spotsRemaining", {
+									count: edition.maxCapacity - edition.enrollmentCount,
+								})}
 							</div>
 						)}
 					</button>
@@ -87,7 +91,9 @@ export function StepEditionSelect({
 
 			{selectedEdition && (
 				<div className="mt-4 space-y-3 rounded-lg border border-border p-4">
-					<h3 className="text-sm font-semibold text-gray-700">Períodos disponíveis</h3>
+					<h3 className="text-sm font-semibold text-gray-700">
+						{t("ferias.stepEdition.availablePeriods")}
+					</h3>
 					{selectedEdition.tiers.map((tier) => {
 						const price = isAdccaAthlete ? tier.priceAthlete : tier.priceNonAthlete;
 						const selection = tierSelections.find((ts) => ts.tierId === tier.id);
@@ -110,7 +116,7 @@ export function StepEditionSelect({
 					})}
 					{totalPrice > 0 && (
 						<div className="border-t border-border pt-3 text-right text-sm font-semibold text-gray-800">
-							Total: {totalPrice.toFixed(2)} EUR
+							{t("common.total")}: {totalPrice.toFixed(2)} EUR
 						</div>
 					)}
 				</div>

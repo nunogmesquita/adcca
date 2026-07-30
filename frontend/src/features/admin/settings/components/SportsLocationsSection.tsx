@@ -10,6 +10,7 @@ import {
 	fetchPrograms,
 	fetchSports,
 } from "@/api/admin";
+import { t } from "@/i18n";
 import { EditableList } from "./EditableList";
 
 export function SportsLocationsSection() {
@@ -25,10 +26,12 @@ export function SportsLocationsSection() {
 
 	return (
 		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">Modalidades, Locais e Programas</h2>
+			<h2 className="mb-4 text-sm font-semibold text-gray-700">
+				{t("admin.settings.sportsLocations.title")}
+			</h2>
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
 				<EditableList
-					title="Modalidades"
+					title={t("admin.settings.sportsLocations.sports")}
 					items={sports}
 					onAdd={async (n) => {
 						await createSport(n);
@@ -38,11 +41,11 @@ export function SportsLocationsSection() {
 						await deleteSport(n);
 						setSports(await fetchSports());
 					}}
-					placeholder="Ex: Futsal"
-					deleteWarning="Todas as atividades e inscrições associadas serão eliminadas."
+					placeholder={t("admin.settings.sportsLocations.sportPlaceholder")}
+					deleteWarning={t("admin.settings.sportsLocations.deleteWarningSport")}
 				/>
 				<EditableList
-					title="Locais"
+					title={t("admin.settings.sportsLocations.locations")}
 					items={locations}
 					onAdd={async (n) => {
 						await createLocation(n);
@@ -52,10 +55,10 @@ export function SportsLocationsSection() {
 						await deleteLocation(n);
 						setLocations(await fetchLocations());
 					}}
-					placeholder="Ex: Pavilhão"
+					placeholder={t("admin.settings.sportsLocations.locationPlaceholder")}
 				/>
 				<EditableList
-					title="Programas"
+					title={t("admin.settings.sportsLocations.programs")}
 					items={programs}
 					onAdd={async (n) => {
 						await createProgram(n);
@@ -65,7 +68,7 @@ export function SportsLocationsSection() {
 						await deleteProgram(n);
 						setPrograms(await fetchPrograms());
 					}}
-					placeholder="Ex: Regular"
+					placeholder={t("admin.settings.sportsLocations.programPlaceholder")}
 				/>
 			</div>
 		</section>

@@ -11,6 +11,7 @@ import {
 	type BulkPdfGroup,
 } from "@/features/admin/shared/BulkPdfDialog";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
 	downloadExameMedicoZip,
@@ -73,7 +74,7 @@ export function AthletesPage() {
 		}
 		return [...map.entries()].map(([key, ids]) => ({
 			key,
-			label: `${formatLevel(key) || "Sem escalão"} (${ids.length})`,
+			label: `${formatLevel(key) || t("admin.athletes.noEscalao")} (${ids.length})`,
 			athleteIds: ids,
 			zipName: `modelo2_${(formatLevel(key) || "escalao").toLowerCase()}.zip`,
 		}));
@@ -156,9 +157,9 @@ export function AthletesPage() {
 
 	let tableContent: ReactNode;
 	if (list.loading) {
-		tableContent = <EmptyState message="A carregar..." />;
+		tableContent = <EmptyState message={t("common.loading")} />;
 	} else if (list.items.length === 0) {
-		tableContent = <EmptyState message="Nenhum atleta registado." />;
+		tableContent = <EmptyState message={t("admin.athletes.emptyState")} />;
 	} else {
 		tableContent = (
 			<>
@@ -196,10 +197,10 @@ export function AthletesPage() {
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
 					onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
-					exportTitle="Atletas"
+					exportTitle={t("admin.athletes.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel="atletas"
+					entityLabel={t("admin.athletes.countLabel")}
 					onBulkDelete={list.handleBulkDelete}
 				/>
 			</>
@@ -208,9 +209,9 @@ export function AthletesPage() {
 
 	return (
 		<AdminListPage
-			title="Atletas"
-			subtitle="Lista de todos os atletas registados"
-			createLabel="Novo atleta"
+			title={t("admin.athletes.title")}
+			subtitle={t("admin.athletes.subtitle")}
+			createLabel={t("admin.athletes.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
 		>
@@ -218,8 +219,8 @@ export function AthletesPage() {
 
 			{showModelo2Dialog && (
 				<BulkPdfDialog<Modelo2Data>
-					title="Modelo 2 — Atletas Futsal"
-					subtitle="Selecione os atletas e gere por escalão ou em conjunto."
+					title={t("admin.athletes.modelo2FutsalTitle")}
+					subtitle={t("admin.athletes.modelo2FutsalSubtitle")}
 					athletes={futsalAthletes}
 					onBuildEntry={buildModelo2Entry}
 					onPrint={(entries) => printModelo2Bulk(entries.map((e) => e.data))}
@@ -231,8 +232,8 @@ export function AthletesPage() {
 			)}
 			{showExameMedicoDialog && (
 				<BulkPdfDialog<ExameMedicoData>
-					title="Exame Médico — Atletas"
-					subtitle="Selecione os atletas (≥ 6 anos) e gere os Exames Médicos."
+					title={t("admin.athletes.exameMedicoTitle")}
+					subtitle={t("admin.athletes.exameMedicoSubtitle")}
 					athletes={athletesForExameMedico}
 					onBuildEntry={buildExameMedicoEntry}
 					onPrint={(entries) => printExameMedicoBulk(entries.map((e) => e.data))}

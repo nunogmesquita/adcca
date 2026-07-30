@@ -7,6 +7,7 @@ import {
 	type Season,
 	updateSettings,
 } from "@/api/admin";
+import { t } from "@/i18n";
 import { AdminInviteSection } from "./components/AdminInviteSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EmailTemplatesSection } from "./components/EmailTemplatesSection";
@@ -39,17 +40,20 @@ export function SettingsPage() {
 		setSettingsLoading(false);
 	}
 
-	if (!form) return <p className="text-sm text-text-light">A carregar...</p>;
+	if (!form) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	const activeSeason = seasons.find((s) => s.active);
 
 	return (
 		<div className="space-y-6">
-			<h1 className="font-heading text-xl font-semibold text-gray-800">Configurações</h1>
+			<h1 className="font-heading text-xl font-semibold text-gray-800">
+				{t("admin.settings.title")}
+			</h1>
 
 			{activeSeason && (
 				<div className="rounded-lg border border-border bg-white px-4 py-3 text-sm text-text-light">
-					Época ativa: <strong className="text-gray-800">{activeSeason.name}</strong>
+					{t("admin.settings.activeSeason")}{" "}
+					<strong className="text-gray-800">{activeSeason.name}</strong>
 				</div>
 			)}
 

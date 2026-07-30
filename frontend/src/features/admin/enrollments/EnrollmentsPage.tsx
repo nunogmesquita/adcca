@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 import { EnrollmentForm } from "./EnrollmentForm";
 import {
 	type EnrollmentSortField,
@@ -69,9 +70,9 @@ export function EnrollmentsPage() {
 
 	let content: ReactNode;
 	if (list.loading) {
-		content = <EmptyState message="A carregar..." className="mt-6" />;
+		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (list.items.length === 0) {
-		content = <EmptyState message="Nenhuma inscrição nesta época." className="mt-6" />;
+		content = <EmptyState message={t("admin.enrollments.emptyState")} className="mt-6" />;
 	} else {
 		content = (
 			<div className="mt-6">
@@ -96,7 +97,10 @@ export function EnrollmentsPage() {
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} inscrições
+						{t("admin.enrollments.countFiltered", {
+							filtered: String(list.filtered.length),
+							total: String(list.items.length),
+						})}
 					</p>
 				)}
 
@@ -120,9 +124,9 @@ export function EnrollmentsPage() {
 
 	return (
 		<AdminListPage
-			title="Inscrições"
-			subtitle="Gestão de inscrições por época"
-			createLabel="Criar inscrição"
+			title={t("admin.enrollments.title")}
+			subtitle={t("admin.enrollments.subtitle")}
+			createLabel={t("admin.enrollments.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			seasonSelector={
 				<SeasonSelector

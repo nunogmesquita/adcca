@@ -1,6 +1,6 @@
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { Button } from "@/components/ui";
-import { equipmentTexts as t } from "../equipment.texts";
+import { t } from "@/i18n";
 
 interface StepOrderSummaryProps {
 	athleteName: string;
@@ -29,11 +29,13 @@ export function StepOrderSummary({
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepSummary.title}</h2>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("equipment.stepSummary.title")}
+			</h2>
 
 			<div className="space-y-3 rounded-lg border border-border p-4">
 				<div className="flex justify-between text-sm">
-					<span className="text-text-light">Atleta</span>
+					<span className="text-text-light">{t("equipment.stepSummary.athlete")}</span>
 					<span className="text-gray-800 font-medium">{athleteName}</span>
 				</div>
 
@@ -54,7 +56,7 @@ export function StepOrderSummary({
 				</div>
 
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
-					<span>{t.stepSummary.totalLabel}</span>
+					<span>{t("equipment.stepSummary.totalLabel")}</span>
 					<span>{totalPrice.toFixed(2)} EUR</span>
 				</div>
 			</div>
@@ -67,10 +69,14 @@ export function StepOrderSummary({
 					onClick={onBack}
 					className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
 				>
-					{t.navigation.back}
+					{t("common.back")}
 				</button>
-				<Button onClick={onSubmit} loading={submitting} loadingText="A submeter...">
-					{t.stepSummary.submitButton}
+				<Button
+					onClick={onSubmit}
+					loading={submitting}
+					loadingText={t("equipment.stepSummary.submitting")}
+				>
+					{t("equipment.stepSummary.submitButton")}
 				</Button>
 			</div>
 		</div>

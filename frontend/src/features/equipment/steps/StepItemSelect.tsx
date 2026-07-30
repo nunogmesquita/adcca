@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { NavButtons } from "@/components/form";
-import { equipmentTexts as t } from "../equipment.texts";
+import { t } from "@/i18n";
 
 interface StepItemSelectProps {
 	kits: Record<string, EquipmentItem[]>;
@@ -52,13 +52,17 @@ export function StepItemSelect({
 
 	return (
 		<div className="space-y-6">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepItems.title}</h2>
-			<p className="text-sm text-text-light">{t.stepItems.subtitle}</p>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("equipment.stepItems.title")}
+			</h2>
+			<p className="text-sm text-text-light">{t("equipment.stepItems.subtitle")}</p>
 
 			{/* Sport kit tabs */}
 			{sports.length > 0 && (
 				<div className="space-y-4">
-					<h3 className="text-sm font-semibold text-gray-700">{t.stepItems.kitsTitle}</h3>
+					<h3 className="text-sm font-semibold text-gray-700">
+						{t("equipment.stepItems.kitsTitle")}
+					</h3>
 					<div className="flex flex-wrap gap-2">
 						{sports.map((sport) => (
 							<button
@@ -90,7 +94,9 @@ export function StepItemSelect({
 			{/* Extras */}
 			{extras.length > 0 && (
 				<div className="space-y-3">
-					<h3 className="text-sm font-semibold text-gray-700">{t.stepItems.extrasTitle}</h3>
+					<h3 className="text-sm font-semibold text-gray-700">
+						{t("equipment.stepItems.extrasTitle")}
+					</h3>
 					<ItemGrid
 						items={extras}
 						selections={selections}
@@ -102,7 +108,7 @@ export function StepItemSelect({
 
 			{totalPrice > 0 && (
 				<div className="text-right text-sm font-semibold text-gray-800">
-					Total: {totalPrice.toFixed(2)} EUR
+					{t("equipment.stepItems.totalLabel", { price: totalPrice.toFixed(2) })}
 				</div>
 			)}
 
@@ -122,7 +128,6 @@ function ItemGrid({
 	onQuantityChange: (itemId: string, qty: number) => void;
 	onSizeChange: (itemId: string, size: string) => void;
 }>) {
-	const sizePlaceholder = "Tamanho";
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			{items.map((item) => {
@@ -161,9 +166,9 @@ function ItemGrid({
 										className={`rounded border px-2 py-1 text-xs ${
 											needsSize ? "border-amber-400 bg-amber-50" : "border-border"
 										}`}
-										aria-label={`Tamanho para ${item.name}`}
+										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
 									>
-										<option value="">{sizePlaceholder}</option>
+										<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
 										{item.availableSizes?.map((s) => (
 											<option key={s} value={s}>
 												{s}
@@ -178,7 +183,7 @@ function ItemGrid({
 									value={qty}
 									onChange={(e) => onQuantityChange(item.id, Math.max(0, Number(e.target.value)))}
 									className="w-14 rounded border border-border px-2 py-1 text-center text-sm"
-									aria-label={`Quantidade para ${item.name}`}
+									aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
 								/>
 							</div>
 						</div>

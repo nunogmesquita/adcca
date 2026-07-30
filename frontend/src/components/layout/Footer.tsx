@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { t } from "@/i18n";
 
 export function Footer() {
 	return (
@@ -35,13 +36,13 @@ export function Footer() {
 
 				<div className="flex gap-4">
 					<Link to="/quem-somos" className="text-xs text-white/70 transition hover:text-white">
-						Quem somos
+						{t("navigation.about")}
 					</Link>
 					<Link to="/horarios" className="text-xs text-white/70 transition hover:text-white">
-						Horários
+						{t("navigation.schedules")}
 					</Link>
 					<Link to="/contactos" className="text-xs text-white/70 transition hover:text-white">
-						Contactos
+						{t("navigation.contacts")}
 					</Link>
 				</div>
 			</div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
@@ -42,23 +43,26 @@ export function TablePaginationFooter({
 			<div>
 				{hasMore && (
 					<Button variant="outline" size="sm" onClick={onLoadMore}>
-						Carregar mais ({Math.min(pageSize, total - visibleCount)})
+						{t("table.loadMore", { count: String(Math.min(pageSize, total - visibleCount)) })}
 					</Button>
 				)}
 			</div>
 			<div className="flex items-center gap-2 text-xs text-text-light">
 				<span>
-					{Math.min(visibleCount, total)} de {total}
+					{t("table.ofTotal", {
+						visible: String(Math.min(visibleCount, total)),
+						total: String(total),
+					})}
 				</span>
 				<select
 					value={pageSize}
 					onChange={(e) => onPageSizeChange(Number(e.target.value) as PageSize)}
 					className="rounded border border-border bg-white px-2 py-1 text-xs"
-					aria-label="Entradas por página"
+					aria-label={t("table.entriesPerPage")}
 				>
 					{PAGE_SIZE_OPTIONS.map((s) => (
 						<option key={s} value={s}>
-							{s} por página
+							{t("table.perPage", { size: String(s) })}
 						</option>
 					))}
 				</select>

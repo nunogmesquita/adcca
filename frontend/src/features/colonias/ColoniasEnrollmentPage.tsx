@@ -7,7 +7,7 @@ import {
 	submitColoniaEnrollment,
 } from "@/api/colonias";
 import { AthleteSearchStep } from "@/components/form";
-import { coloniasTexts as t } from "./colonias.texts";
+import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepColoniaSummary } from "./steps/StepColoniaSummary";
@@ -67,7 +67,7 @@ export function ColoniasEnrollmentPage() {
 			});
 			setStep("success");
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
+			setSubmitError(err instanceof Error ? err.message : t("colonias.stepSummary.submitError"));
 		} finally {
 			setSubmitting(false);
 		}
@@ -83,8 +83,10 @@ export function ColoniasEnrollmentPage() {
 		<div>
 			<section className="bg-primary py-10 text-center">
 				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
-					<p className="mt-1 text-sm text-white/85">{t.pageSubtitle}</p>
+					<h1 className="font-display text-5xl font-semibold text-white">
+						{t("colonias.pageTitle")}
+					</h1>
+					<p className="mt-1 text-sm text-white/85">{t("colonias.pageSubtitle")}</p>
 				</div>
 			</section>
 
@@ -158,9 +160,9 @@ export function ColoniasEnrollmentPage() {
 					<div className="text-center py-12 space-y-4">
 						<div className="text-4xl">✅</div>
 						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t.stepSummary.successTitle}
+							{t("colonias.stepSummary.successTitle")}
 						</h2>
-						<p className="text-sm text-text-light">{t.stepSummary.successMessage}</p>
+						<p className="text-sm text-text-light">{t("colonias.stepSummary.successMessage")}</p>
 					</div>
 				)}
 			</div>

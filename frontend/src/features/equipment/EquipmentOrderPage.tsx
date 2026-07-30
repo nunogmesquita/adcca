@@ -9,7 +9,7 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { AthleteSearchStep } from "@/components/form";
-import { equipmentTexts as t } from "./equipment.texts";
+import { t } from "@/i18n";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
@@ -39,7 +39,7 @@ export function EquipmentOrderPage() {
 				setStep("info");
 			})
 			.catch((err) => {
-				setLoadError(err instanceof Error ? err.message : "Erro ao carregar equipamentos");
+				setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
 			});
 	}
 
@@ -56,7 +56,7 @@ export function EquipmentOrderPage() {
 			await submitEquipmentOrder({ athleteId, items: selectedItems });
 			setStep("success");
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter encomenda");
+			setSubmitError(err instanceof Error ? err.message : t("equipment.stepSummary.submitError"));
 		} finally {
 			setSubmitting(false);
 		}
@@ -66,8 +66,10 @@ export function EquipmentOrderPage() {
 		<div>
 			<section className="bg-primary py-10 text-center">
 				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
-					<p className="mt-1 text-sm text-white/85">{t.pageSubtitle}</p>
+					<h1 className="font-display text-5xl font-semibold text-white">
+						{t("equipment.pageTitle")}
+					</h1>
+					<p className="mt-1 text-sm text-white/85">{t("equipment.pageSubtitle")}</p>
 				</div>
 			</section>
 
@@ -75,8 +77,8 @@ export function EquipmentOrderPage() {
 				{step === "search" && (
 					<>
 						<AthleteSearchStep
-							title={t.stepSearch.title}
-							subtitle={t.stepSearch.subtitle}
+							title={t("equipment.stepSearch.title")}
+							subtitle={t("equipment.stepSearch.subtitle")}
 							onSelect={handleAthleteSelect}
 							onBack={() => navigate("/inscricoes")}
 						/>
@@ -115,9 +117,9 @@ export function EquipmentOrderPage() {
 					<div className="text-center py-12 space-y-4">
 						<div className="text-4xl">✅</div>
 						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t.stepSummary.successTitle}
+							{t("equipment.stepSummary.successTitle")}
 						</h2>
-						<p className="text-sm text-text-light">{t.stepSummary.successMessage}</p>
+						<p className="text-sm text-text-light">{t("equipment.stepSummary.successMessage")}</p>
 					</div>
 				)}
 			</div>

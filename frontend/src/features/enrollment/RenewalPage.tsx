@@ -4,9 +4,9 @@ import { fetchAthleteRenewalData } from "@/api/client";
 import { Button } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
+import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
-import { enrollmentTexts as t } from "./enrollment.texts";
 
 type RenewalStep = Exclude<Step, "type">;
 
@@ -194,8 +194,10 @@ export function RenewalPage() {
 	const pageHeader = (
 		<section className="bg-primary py-10 text-center">
 			<div className="container">
-				<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
-				<p className="mt-1 text-sm text-white/85">{t.season}</p>
+				<h1 className="font-display text-5xl font-semibold text-white">
+					{t("enrollment.pageTitle")}
+				</h1>
+				<p className="mt-1 text-sm text-white/85">{t("enrollment.season")}</p>
 			</div>
 		</section>
 	);
@@ -205,7 +207,7 @@ export function RenewalPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center">
-					<p className="text-sm text-text-light">{t.renewal.loadingAthlete}</p>
+					<p className="text-sm text-text-light">{t("enrollment.renewal.loadingAthlete")}</p>
 				</div>
 			</div>
 		);
@@ -218,7 +220,7 @@ export function RenewalPage() {
 				<div className="container max-w-2xl py-10 text-center space-y-4">
 					<p className="text-sm text-red-500">{loadError}</p>
 					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
-						{t.navigation.back}
+						{t("common.back")}
 					</Button>
 				</div>
 			</div>

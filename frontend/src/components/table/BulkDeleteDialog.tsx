@@ -1,4 +1,5 @@
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface BulkDeleteDialogProps {
 	count: number;
@@ -14,20 +15,21 @@ export function BulkDeleteDialog({
 	onCancel,
 }: Readonly<BulkDeleteDialogProps>) {
 	return (
-		<Dialog open onClose={onCancel} title={`Eliminar ${entityLabel}`} maxWidth="max-w-md">
+		<Dialog
+			open
+			onClose={onCancel}
+			title={t("table.bulkDeleteTitle", { entity: entityLabel })}
+			maxWidth="max-w-md"
+		>
 			<p className="text-sm text-text-light">
-				Tem a certeza que pretende eliminar{" "}
-				<strong>
-					{count} {entityLabel}
-				</strong>
-				<span>? Esta ação não pode ser desfeita.</span>
+				{t("table.bulkDeleteMessage", { count: String(count), entity: entityLabel })}
 			</p>
 			<DialogFooter>
 				<Button variant="outline" onClick={onCancel}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
 				<Button variant="destructive" onClick={onConfirm}>
-					Eliminar
+					{t("common.delete")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

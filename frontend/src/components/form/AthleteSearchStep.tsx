@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { type AthleteSearchResult, searchAthletes } from "@/api/client";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
+import { t } from "@/i18n";
 
 interface AthleteSearchStepProps {
 	title?: string;
@@ -10,8 +11,8 @@ interface AthleteSearchStepProps {
 }
 
 export function AthleteSearchStep({
-	title = "Procurar atleta",
-	subtitle = "Introduza o nome do atleta inscrito na ADCCA",
+	title = t("athleteSearch.title"),
+	subtitle = t("athleteSearch.subtitle"),
 	onSelect,
 	onBack,
 }: Readonly<AthleteSearchStepProps>) {
@@ -33,11 +34,11 @@ export function AthleteSearchStep({
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">{title}</h2>
 			<p className="text-sm text-text-light">{subtitle}</p>
 			<Typeahead
-				placeholder="Nome do atleta..."
+				placeholder={t("athleteSearch.placeholder")}
 				onSearch={handleSearch}
 				onSelect={handleSelect}
-				noResultsText="Nenhum atleta encontrado"
-				loadingText="A procurar..."
+				noResultsText={t("athleteSearch.noResults")}
+				loadingText={t("athleteSearch.loading")}
 				minChars={3}
 			/>
 			{onBack && (
@@ -47,7 +48,7 @@ export function AthleteSearchStep({
 						onClick={onBack}
 						className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
 					>
-						← Voltar
+						{t("common.back")}
 					</button>
 				</div>
 			)}

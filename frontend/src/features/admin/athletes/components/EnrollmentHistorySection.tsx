@@ -1,4 +1,5 @@
 import type { AthleteEnrollmentHistoryEntry } from "@/api/athletes";
+import { t } from "@/i18n";
 
 interface EnrollmentHistorySectionProps {
 	history: AthleteEnrollmentHistoryEntry[];
@@ -6,7 +7,7 @@ interface EnrollmentHistorySectionProps {
 
 export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistorySectionProps>) {
 	if (history.length === 0) {
-		return <p className="text-sm text-text-light">Sem inscrições registadas.</p>;
+		return <p className="text-sm text-text-light">{t("admin.athletes.history.noHistory")}</p>;
 	}
 
 	return (
@@ -14,7 +15,9 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 			{history.map((entry) => (
 				<div key={entry.submissionId} className="rounded-lg border border-border p-4">
 					<div className="flex items-center justify-between mb-2">
-						<span className="text-sm font-semibold text-gray-800">Época {entry.season}</span>
+						<span className="text-sm font-semibold text-gray-800">
+							{t("admin.athletes.history.season", { season: entry.season })}
+						</span>
 						<span className="text-xs text-text-light">
 							{new Date(entry.createdAt).toLocaleDateString("pt-PT")}
 						</span>
@@ -31,8 +34,8 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 					</div>
 					{(entry.hasSibling || entry.isCoachChild) && (
 						<div className="mt-2 flex gap-3 text-xs text-text-light">
-							{entry.hasSibling && <span>Irmão inscrito</span>}
-							{entry.isCoachChild && <span>Filho de treinador</span>}
+							{entry.hasSibling && <span>{t("admin.athletes.history.hasSibling")}</span>}
+							{entry.isCoachChild && <span>{t("admin.athletes.history.isCoachChild")}</span>}
 						</div>
 					)}
 				</div>

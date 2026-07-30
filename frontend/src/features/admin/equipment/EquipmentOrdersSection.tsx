@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
 import { Badge } from "@/components/ui";
+import { t } from "@/i18n";
 import {
 	formatDate,
 	PAYMENT_STATUS_LABELS,
@@ -32,7 +33,7 @@ export function EquipmentOrdersSection({
 	}, [athleteId, parentId]);
 
 	if (loading) {
-		return <p className="text-sm text-text-light">A carregar encomendas...</p>;
+		return <p className="text-sm text-text-light">{t("admin.equipment.loadingOrders")}</p>;
 	}
 
 	if (error) {
@@ -40,7 +41,7 @@ export function EquipmentOrdersSection({
 	}
 
 	if (orders.length === 0) {
-		return <p className="text-sm text-text-light">Nenhuma encomenda de equipamento.</p>;
+		return <p className="text-sm text-text-light">{t("admin.equipment.noOrders")}</p>;
 	}
 
 	return (

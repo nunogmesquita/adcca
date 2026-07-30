@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
 import { Field } from "@/components/form";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import {
 	validationMessages as msg,
 	validateEmail,
@@ -59,7 +60,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 			});
 			onSave(coach.id);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao criar treinador");
+			setError(err instanceof Error ? err.message : t("admin.coaches.form.errorCreate"));
 		} finally {
 			setLoading(false);
 		}
@@ -73,12 +74,14 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 					onClick={onCancel}
 					className="text-sm text-primary hover:underline cursor-pointer"
 				>
-					← Voltar à equipa técnica
+					← {t("admin.coaches.backToList")}
 				</button>
 			</div>
 
 			<div className="mb-6">
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">Novo treinador</h1>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.coaches.form.title")}
+				</h1>
 			</div>
 
 			{error && (
@@ -121,7 +124,9 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 				</div>
 
 				<div>
-					<p className="text-xs font-medium text-text-light mb-2">Modalidades</p>
+					<p className="text-xs font-medium text-text-light mb-2">
+						{t("admin.coaches.form.specialitiesLabel")}
+					</p>
 					<div className="flex flex-wrap gap-2">
 						{SPECIALITIES.map((s) => (
 							<button
@@ -141,11 +146,11 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 				</div>
 
 				<div className="flex gap-3">
-					<Button type="submit" loading={loading} loadingText="A guardar...">
-						Criar treinador
+					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+						{t("admin.coaches.form.createBtn")}
 					</Button>
 					<Button variant="outline" onClick={onCancel}>
-						Cancelar
+						{t("common.cancel")}
 					</Button>
 				</div>
 			</form>
