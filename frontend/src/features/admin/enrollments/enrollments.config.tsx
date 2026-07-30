@@ -1,7 +1,7 @@
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchAdminEnrollments } from "@/api/enrollments";
 import { Badge } from "@/components/ui";
-import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
+import { formatDate, formatDateTime, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type EnrollmentSortField =
@@ -201,7 +201,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		selections: e.selections.map((s) => s.sport).join(", "),
 		hasSibling: e.hasSibling ? "Sim" : "Não",
 		isCoachChild: e.isCoachChild ? "Sim" : "Não",
-		createdAt: formatDate(e.createdAt),
+		createdAt: formatDateTime(e.createdAt),
 	}),
 };
 
@@ -275,6 +275,6 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 		case "isCoachChild":
 			return e.isCoachChild ? "Sim" : "Não";
 		case "createdAt":
-			return <span className="text-text-light">{formatDate(e.createdAt)}</span>;
+			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}
 }

@@ -16,3 +16,11 @@ export function formatDate(value: string | null | undefined): string {
 	if (d.length !== 3) return value;
 	return `${d[2]}/${d[1]}/${d[0]}`;
 }
+
+// Converts ISO datetime strings to DD/MM/YYYY HH:mm
+export function formatDateTime(value: string | null | undefined): string {
+	if (!value) return "";
+	const date = formatDate(value);
+	const time = value.length >= 16 ? value.slice(11, 16) : "";
+	return time ? `${date} ${time}` : date;
+}
