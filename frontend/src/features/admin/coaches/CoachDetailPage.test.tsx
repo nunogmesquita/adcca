@@ -165,22 +165,23 @@ describe("CoachDetailPage", () => {
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/equipa-tecnica");
 	});
 
+	async function openDeleteDialog(user: ReturnType<typeof userEvent.setup>) {
+		await waitFor(() => {
+			expect(screen.getAllByText("Eliminar").length).toBeGreaterThanOrEqual(1);
+		});
+		await user.click(screen.getAllByText("Eliminar")[0] as HTMLElement);
+		await waitFor(() => {
+			expect(screen.getAllByText("Eliminar treinador").length).toBeGreaterThanOrEqual(1);
+		});
+	}
+
 	it("should call deleteCoach and navigate back on delete confirm", async () => {
 		const user = userEvent.setup();
 		mockDeleteCoach.mockResolvedValue(undefined);
 
 		render(<CoachDetailPage />);
+		await openDeleteDialog(user);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("Eliminar").length).toBeGreaterThanOrEqual(1);
-		});
-
-		await user.click(screen.getAllByText("Eliminar")[0] as HTMLElement);
-
-		// Dialog appears — click the confirm Eliminar button
-		await waitFor(() => {
-			expect(screen.getAllByText("Eliminar treinador").length).toBeGreaterThanOrEqual(1);
-		});
 		await user.click(
 			screen.getAllByText("Eliminar")[screen.getAllByText("Eliminar").length - 1] as HTMLElement,
 		);
@@ -195,17 +196,8 @@ describe("CoachDetailPage", () => {
 		const user = userEvent.setup();
 
 		render(<CoachDetailPage />);
+		await openDeleteDialog(user);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("Eliminar").length).toBeGreaterThanOrEqual(1);
-		});
-
-		await user.click(screen.getAllByText("Eliminar")[0] as HTMLElement);
-
-		// Dialog appears — click Cancelar
-		await waitFor(() => {
-			expect(screen.getAllByText("Eliminar treinador").length).toBeGreaterThanOrEqual(1);
-		});
 		await user.click(screen.getByText("Cancelar"));
 
 		expect(mockDeleteCoach).not.toHaveBeenCalled();
