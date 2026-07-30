@@ -51,15 +51,6 @@ export function StepExtra({
 							{t("common.no")}
 						</ToggleBtn>
 					</div>
-					{hasSibling && (
-						<input
-							type="text"
-							value={siblingName}
-							onChange={(e) => setSiblingName(e.target.value)}
-							placeholder={t("enrollment.stepExtra.siblingNamePlaceholder")}
-							className="form-input mt-3"
-						/>
-					)}
 				</div>
 				<div>
 					<p className="mb-2 text-sm font-medium text-gray-800">

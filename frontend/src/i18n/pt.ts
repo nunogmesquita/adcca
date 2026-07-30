@@ -387,7 +387,6 @@ export const pt = {
 			siblingQuestion:
 				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA? *",
 			siblingDiscountNote: "* Desconto de 20% aplicável para irmãos.",
-			siblingNamePlaceholder: "Nome do/a irmão/ã",
 			coachChildQuestion: "{{article}} {{name}} é filho/a de um/a treinador/a da ADCCA?",
 		},
 

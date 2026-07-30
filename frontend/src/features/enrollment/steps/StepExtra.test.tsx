@@ -92,30 +92,6 @@ describe("StepExtra", () => {
 		expect(setIsCoachChild).toHaveBeenCalledWith(true);
 	});
 
-	it("should show sibling name input when hasSibling is true", () => {
-		// Given / When
-		renderStepExtra({ hasSibling: true });
-
-		// Then
-		expect(screen.getByPlaceholderText("Nome do/a irmão/ã")).toBeInTheDocument();
-	});
-
-	it("should not show sibling name input when hasSibling is false", () => {
-		// Given / When
-		renderStepExtra({ hasSibling: false });
-
-		// Then
-		expect(screen.queryByPlaceholderText("Nome do/a irmão/ã")).not.toBeInTheDocument();
-	});
-
-	it("should not show sibling name input when hasSibling is null", () => {
-		// Given / When
-		renderStepExtra({ hasSibling: null });
-
-		// Then
-		expect(screen.queryByPlaceholderText("Nome do/a irmão/ã")).not.toBeInTheDocument();
-	});
-
 	it("should use male article for male athlete", () => {
 		// Given / When
 		renderStepExtra({ athleteName: "Pedro", athleteGender: "M" });
