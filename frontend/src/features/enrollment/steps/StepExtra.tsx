@@ -18,8 +18,6 @@ interface StepExtraProps {
 export function StepExtra({
 	hasSibling,
 	setHasSibling,
-	siblingName,
-	setSiblingName,
 	isCoachChild,
 	setIsCoachChild,
 	athleteName,

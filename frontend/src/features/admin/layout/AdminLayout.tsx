@@ -11,7 +11,7 @@ export function AdminLayout() {
 		<div className="flex min-h-screen">
 			{/* Sidebar */}
 			<aside
-				className={`top-0 h-screen relative flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}
+				className={`sticky top-0 h-screen flex flex-col border-r border-border bg-white transition-all duration-200 ${collapsed ? "w-12" : "w-56"}`}
 			>
 				{/* Toggle button */}
 				<button
@@ -22,7 +22,7 @@ export function AdminLayout() {
 					{collapsed ? "›" : "‹"}
 				</button>
 
-				<div className={`flex-1 overflow-hidden p-5 ${collapsed ? "hidden" : ""}`}>
+				<div className={`flex-1 overflow-y-auto p-5 ${collapsed ? "hidden" : ""}`}>
 					<div className="mb-6 flex items-center gap-3">
 						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto shrink-0" />
 						<div>
@@ -52,7 +52,7 @@ export function AdminLayout() {
 					</nav>
 				</div>
 
-				<div className={`border-t border-border p-4 ${collapsed ? "hidden" : ""}`}>
+				<div className={`mt-auto border-t border-border p-4 ${collapsed ? "hidden" : ""}`}>
 					<p className="text-xs text-text-light truncate">{user?.email}</p>
 					<Link
 						to="/admin/configuracoes"

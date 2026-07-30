@@ -9,6 +9,7 @@ import pt.adcca.controller.dto.FeeBreakdownResponse
 import pt.adcca.controller.dto.FeeOverrideInfo
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.AthleteRepository
@@ -16,7 +17,6 @@ import pt.adcca.repository.EnrollmentRepository
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.UUID
-import pt.adcca.model.Athlete
 
 @Service
 class FeeCalculationService(
