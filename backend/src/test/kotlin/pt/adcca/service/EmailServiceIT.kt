@@ -1,7 +1,6 @@
 package pt.adcca.service
 
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -21,10 +20,6 @@ import pt.adcca.repository.ParentRepository
 import software.amazon.awssdk.services.ses.SesClient
 import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityRequest
 import java.math.BigDecimal
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 
 class EmailServiceIT : IntegrationTestBase() {
 

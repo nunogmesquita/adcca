@@ -16,6 +16,7 @@ import pt.adcca.repository.EnrollmentRepository
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.UUID
+import pt.adcca.model.Athlete
 
 @Service
 class FeeCalculationService(
@@ -214,8 +215,8 @@ class FeeCalculationService(
      * Resolves discount eligibility context for an athlete's active enrollments.
      */
     fun resolveDiscountContext(
-        athlete: pt.adcca.model.Athlete,
-        enrollments: List<pt.adcca.model.Enrollment>,
+        athlete: Athlete,
+        enrollments: List<Enrollment>,
     ): DiscountContext {
         return DiscountContext(
             activeEnrollmentCount = enrollments.size,
