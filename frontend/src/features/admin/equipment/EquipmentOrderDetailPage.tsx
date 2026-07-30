@@ -8,57 +8,13 @@ import {
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
-
-const STATUS_LABELS: Record<string, string> = {
-	PENDING: "Pendente",
-	AWAITING: "A Aguardar",
-	COMPLETED: "Concluído",
-	CANCELLED: "Cancelado",
-};
-
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-	NOT_INVOICED: "Não faturado",
-	INVOICED: "Faturado",
-	PAID: "Pago",
-};
-
-function statusVariant(status: string) {
-	switch (status) {
-		case "PENDING":
-			return "amber";
-		case "AWAITING":
-			return "primary";
-		case "COMPLETED":
-			return "green";
-		case "CANCELLED":
-			return "red";
-		default:
-			return "gray";
-	}
-}
-
-function paymentVariant(status: string | null) {
-	switch (status) {
-		case "PAID":
-			return "green";
-		case "INVOICED":
-			return "primary";
-		default:
-			return "gray";
-	}
-}
-
-function formatDate(isoString: string | null): string {
-	if (!isoString) return "—";
-	const date = new Date(isoString);
-	return date.toLocaleDateString("pt-PT", {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
-}
+import {
+	formatDateTime,
+	PAYMENT_STATUS_LABELS,
+	paymentVariant,
+	STATUS_LABELS,
+	statusVariant,
+} from "./equipmentOrders.utils";
 
 export function EquipmentOrderDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -121,7 +77,7 @@ export function EquipmentOrderDetailPage() {
 			backLabel="Equipamentos"
 			onBack={() => navigate("/admin/equipamentos")}
 			title={`Encomenda — ${order.athleteName}`}
-			subtitle={`Criada em ${formatDate(order.createdAt)}`}
+			subtitle={`Criada em ${formatDateTime(order.createdAt)}`}
 			extraActions={<StatusActions order={order} onAction={setConfirmAction} />}
 		>
 			{/* Status badges */}
