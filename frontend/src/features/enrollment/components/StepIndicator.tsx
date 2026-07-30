@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
+import { pt } from "@/i18n";
 import type { Step } from "../enrollment.constants";
 import { STEPS } from "../enrollment.constants";
-import { enrollmentTexts as t } from "../enrollment.texts";
 
 interface StepIndicatorProps {
 	current: Step;
@@ -11,7 +11,7 @@ interface StepIndicatorProps {
 
 const STEP_LABELS: { key: Step; label: string }[] = STEPS.map((key) => ({
 	key,
-	label: t.steps[key],
+	label: pt.enrollment.steps[key],
 }));
 
 export function StepIndicator({ current, maxStepIdx, onStepClick }: Readonly<StepIndicatorProps>) {

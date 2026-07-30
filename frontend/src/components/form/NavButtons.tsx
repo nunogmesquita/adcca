@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+
 interface NavButtonsProps {
 	onBack: () => void;
 	onNext: () => void;
@@ -10,8 +12,8 @@ export function NavButtons({
 	onBack,
 	onNext,
 	canProceed,
-	backLabel = "← Voltar",
-	nextLabel = "Continuar →",
+	backLabel = t("common.back"),
+	nextLabel = t("common.continue"),
 }: Readonly<NavButtonsProps>) {
 	return (
 		<div className="flex items-center justify-between pt-6">

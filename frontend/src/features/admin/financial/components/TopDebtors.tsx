@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { Debtor } from "@/api/dashboard";
+import { t } from "@/i18n";
 
 interface TopDebtorsProps {
 	debtors: Debtor[];
@@ -12,13 +13,15 @@ export function TopDebtors({ debtors }: Readonly<TopDebtorsProps>) {
 
 	return (
 		<div className="rounded-lg border border-border bg-white p-4">
-			<h3 className="text-sm font-semibold text-gray-700 mb-3">Maiores devedores</h3>
+			<h3 className="text-sm font-semibold text-gray-700 mb-3">
+				{t("admin.financial.topDebtors")}
+			</h3>
 			<div className="overflow-x-auto">
 				<table className="w-full text-sm">
 					<thead>
 						<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
-							<th className="pb-2 pr-4">Encarregado</th>
-							<th className="pb-2 text-right">Valor em dívida</th>
+							<th className="pb-2 pr-4">{t("admin.financial.colParent")}</th>
+							<th className="pb-2 text-right">{t("admin.financial.colAmountOwed")}</th>
 						</tr>
 					</thead>
 					<tbody>

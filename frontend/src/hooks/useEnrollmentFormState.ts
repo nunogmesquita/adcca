@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { HOOPI_SCHOOL_KEYS } from "@/features/enrollment/enrollment.constants";
+import { useActivityGroups } from "@/hooks/useActivityGroups";
+import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
+
+interface UseEnrollmentFormStateOptions {
+	schoolYear: string;
+	athleteName: string;
+	birthDate: string;
+	onSubmitSuccess: (athleteId: string, parentId: string) => void;
+}
+
+export function useEnrollmentFormState({
+	schoolYear,
+	athleteName,
+	birthDate,
+	onSubmitSuccess,
+}: UseEnrollmentFormStateOptions) {
+	const [selections, setSelections] = useState<{ sport: string; level: string }[]>([]);
+
+	const athleteShortName = (() => {
+		const parts = athleteName.trim().split(/\s+/);
+		return parts.length > 1 ? `${parts[0]} ${parts.at(-1)}` : athleteName;
+	})();
+
+	const [hasSibling, setHasSibling] = useState<boolean | null>(null);
+	const [siblingName, setSiblingName] = useState("");
+	const [isCoachChild, setIsCoachChild] = useState<boolean | null>(null);
+
+	const [parentName, setParentName] = useState("");
+	const [parentEmail, setParentEmail] = useState("");
+	const [parentPhone, setParentPhone] = useState("");
+	const [parentNif, setParentNif] = useState("");
+	const [parentCc, setParentCc] = useState("");
+	const [parentCcValidity, setParentCcValidity] = useState("");
+	const [parentRelation, setParentRelation] = useState("");
+	const [parentWhatsApp, setParentWhatsApp] = useState<boolean | null>(null);
+
+	const [consentCancel, setConsentCancel] = useState(false);
+	const [consentData, setConsentData] = useState(false);
+	const [consentImage, setConsentImage] = useState(false);
+	const [observations, setObservations] = useState("");
+	const [submissionResult, setSubmissionResult] = useState<{
+		athleteId: string;
+		parentId: string;
+	} | null>(null);
+
+	const { activities, loading: activitiesLoading } = useActivityGroups();
+	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
+	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
+
+	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit((athleteId, parentId) => {
+		setSubmissionResult({ athleteId, parentId });
+		onSubmitSuccess(athleteId, parentId);
+	});
+
+	return {
+		selections,
+		setSelections,
+		athleteShortName,
+
+		hasSibling,
+		setHasSibling,
+		siblingName,
+		setSiblingName,
+		isCoachChild,
+		setIsCoachChild,
+
+		parentName,
+		setParentName,
+		parentEmail,
+		setParentEmail,
+		parentPhone,
+		setParentPhone,
+		parentNif,
+		setParentNif,
+		parentCc,
+		setParentCc,
+		parentCcValidity,
+		setParentCcValidity,
+		parentRelation,
+		setParentRelation,
+		parentWhatsApp,
+		setParentWhatsApp,
+
+		consentCancel,
+		setConsentCancel,
+		consentData,
+		setConsentData,
+		consentImage,
+		setConsentImage,
+		observations,
+		setObservations,
+		submissionResult,
+
+		activities,
+		activitiesLoading,
+		birthYear,
+		isHoopiEligible,
+
+		submitting,
+		submitError,
+		handleSubmit,
+	};
+}

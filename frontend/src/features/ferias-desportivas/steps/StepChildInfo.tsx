@@ -1,5 +1,5 @@
 import { Field, NavButtons } from "@/components/form";
-import { feriasTexts as t } from "../feriasDesportivas.texts";
+import { t } from "@/i18n";
 
 interface StepChildInfoProps {
 	childName: string;
@@ -22,17 +22,19 @@ export function StepChildInfo({
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepChildInfo.title}</h2>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("ferias.stepChildInfo.title")}
+			</h2>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
-					label="Nome completo"
+					label={t("ferias.stepChildInfo.fullName")}
 					value={childName}
 					onChange={setChildName}
 					required
 					colSpan={2}
 				/>
 				<Field
-					label="Data de nascimento"
+					label={t("ferias.stepChildInfo.birthDate")}
 					value={childBirthDate}
 					type="date"
 					onChange={setChildBirthDate}

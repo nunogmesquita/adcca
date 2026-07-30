@@ -1,5 +1,6 @@
 import type React from "react";
 import { Navigate } from "react-router-dom";
+import { t } from "@/i18n";
 import { useAuth } from "./AuthContext";
 
 interface ProtectedRouteProps {
@@ -18,7 +19,7 @@ export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRou
 	if (loading) {
 		return (
 			<div className="flex min-h-screen items-center justify-center">
-				<div className="text-sm text-text-light">A carregar...</div>
+				<div className="text-sm text-text-light">{t("common.loading")}</div>
 			</div>
 		);
 	}

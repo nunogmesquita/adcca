@@ -21,6 +21,7 @@ import {
 	updateTeam,
 } from "@/api/teams.ts";
 import { Button, ConfirmDialog } from "@/components/ui";
+import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
 export function TeamsPage() {
@@ -66,7 +67,9 @@ export function TeamsPage() {
 			setActivities(activitiesData);
 			setCoaches(coachesData);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao carregar dados");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "carregar dados" }),
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -111,11 +114,11 @@ export function TeamsPage() {
 	// --- Handlers ---
 
 	function removeAthleteFromTeamState(teamId: string, athleteId: string) {
-		setTeams((prev) =>
-			prev.map((t) =>
-				t.id === teamId ? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) } : t,
-			),
-		);
+		const removeAthlete = (t: Team) => ({
+			...t,
+			athletes: t.athletes.filter((a) => a.id !== athleteId),
+		});
+		setTeams((prev) => prev.map((t) => (t.id === teamId ? removeAthlete(t) : t)));
 	}
 
 	function replaceTeamInState(teamId: string, updated: Team) {
@@ -142,7 +145,9 @@ export function TeamsPage() {
 			replaceTeamInState(targetTeamId, updated);
 			refreshAvailableAthletes();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao mover atleta");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "mover atleta" }),
+			);
 		}
 	};
 
@@ -152,7 +157,9 @@ export function TeamsPage() {
 			removeAthleteFromTeamState(teamId, athleteId);
 			refreshAvailableAthletes();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao remover atleta");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "remover atleta" }),
+			);
 		}
 	};
 
@@ -161,7 +168,11 @@ export function TeamsPage() {
 			const updated = await updateJerseyNumber(teamId, athleteId, { jerseyNumber: jersey });
 			setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao atualizar número");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "atualizar número" }),
+			);
 		}
 	};
 
@@ -176,7 +187,9 @@ export function TeamsPage() {
 			setTeams((prev) => [...prev, created]);
 			setShowCreateDialog(false);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao criar equipa");
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "criar equipa" }),
+			);
 		}
 	};
 
@@ -196,7 +209,11 @@ export function TeamsPage() {
 			setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
 			setEditingTeam(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao atualizar equipa");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "atualizar equipa" }),
+			);
 		}
 	};
 
@@ -207,7 +224,11 @@ export function TeamsPage() {
 			setTeams((prev) => prev.filter((t) => t.id !== deletingTeam.id));
 			setDeletingTeam(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao eliminar equipa");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "eliminar equipa" }),
+			);
 		}
 	};
 
@@ -219,27 +240,42 @@ export function TeamsPage() {
 			setAddAthleteTeamId(null);
 			refreshAvailableAthletes();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao adicionar atletas");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "adicionar atletas" }),
+			);
 		}
 	};
 
 	// --- Render ---
 
+	function buildDeleteMessage(team: Team | null): string {
+		if (!team) return "";
+		const base = t("admin.teams.deleteMessage", { name: team.name });
+		const count = team.athletes.length;
+		if (count === 0) return base;
+		const plural = count !== 1 ? "s" : "";
+		return t("admin.teams.deleteMessageWithAthletes", { base, count: String(count), plural });
+	}
+
 	return (
 		<div>
 			<div className="flex items-center justify-between">
 				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Equipas</h1>
-					<p className="mt-1 text-sm text-text-light">Gestão de equipas por modalidade e escalão</p>
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">
+						{t("admin.teams.title")}
+					</h1>
+					<p className="mt-1 text-sm text-text-light">{t("admin.teams.subtitle")}</p>
 				</div>
-				<Button onClick={() => setShowCreateDialog(true)}>+ Nova equipa</Button>
+				<Button onClick={() => setShowCreateDialog(true)}>{t("admin.teams.createBtn")}</Button>
 			</div>
 
 			{/* Filters */}
 			<div className="mt-5 flex flex-wrap items-center gap-4">
 				<div>
 					<label htmlFor="sport-filter" className="block text-xs font-medium text-text-light">
-						Modalidade
+						{t("admin.teams.filterSport")}
 					</label>
 					<select
 						id="sport-filter"
@@ -260,7 +296,7 @@ export function TeamsPage() {
 
 				<div>
 					<label htmlFor="level-filter" className="block text-xs font-medium text-text-light">
-						Escalão / Atividade
+						{t("admin.teams.filterLevel")}
 					</label>
 					<select
 						id="level-filter"
@@ -268,7 +304,7 @@ export function TeamsPage() {
 						onChange={(e) => setLevelFilter(e.target.value)}
 						className="mt-1 min-w-[180px] rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
 					>
-						<option value="all">Todos</option>
+						<option value="all">{t("admin.teams.filterLevelAll")}</option>
 						{sportLevels.map((level) => (
 							<option key={level} value={level}>
 								{level}
@@ -293,7 +329,7 @@ export function TeamsPage() {
 			)}
 
 			{/* Loading */}
-			{loading && <p className="mt-6 text-sm text-text-light">A carregar...</p>}
+			{loading && <p className="mt-6 text-sm text-text-light">{t("common.loading")}</p>}
 
 			{/* Teams grid with DnD */}
 			{!loading && (
@@ -301,15 +337,13 @@ export function TeamsPage() {
 					<div className="mt-6">
 						{teams.length === 0 ? (
 							<div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
-								<p className="text-sm text-text-light">
-									Nenhuma equipa criada para esta modalidade.
-								</p>
+								<p className="text-sm text-text-light">{t("admin.teams.emptyState")}</p>
 								<button
 									type="button"
 									onClick={() => setShowCreateDialog(true)}
 									className="mt-3 text-sm font-medium text-primary hover:underline cursor-pointer"
 								>
-									Criar primeira equipa
+									{t("admin.teams.createFirst")}
 								</button>
 							</div>
 						) : (
@@ -333,11 +367,9 @@ export function TeamsPage() {
 						{availableAthletes.length > 0 && (
 							<div className="mt-8">
 								<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-									Atletas disponíveis ({availableAthletes.length})
+									{t("admin.teams.availableAthletes", { count: String(availableAthletes.length) })}
 								</h2>
-								<p className="mt-1 text-xs text-text-light">
-									Arraste para uma equipa ou use o botão "+" na equipa
-								</p>
+								<p className="mt-1 text-xs text-text-light">{t("admin.teams.dragHint")}</p>
 								<div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 									{availableAthletes.map((athlete) => (
 										<DraggableAthlete key={athlete.id} athlete={athlete} />
@@ -376,7 +408,7 @@ export function TeamsPage() {
 						startTime: s.startTime,
 						endTime: s.endTime,
 					}))}
-					title="Editar equipa"
+					title={t("admin.teams.editTitle")}
 					editMode
 				/>
 			)}
@@ -384,12 +416,8 @@ export function TeamsPage() {
 			{/* Delete Team Confirmation */}
 			<ConfirmDialog
 				open={deletingTeam !== null}
-				title="Eliminar equipa"
-				message={
-					deletingTeam
-						? `Tem a certeza que pretende eliminar a equipa "${deletingTeam.name}"?${deletingTeam.athletes.length > 0 ? ` Esta equipa tem ${deletingTeam.athletes.length} atleta${deletingTeam.athletes.length !== 1 ? "s" : ""} atribuído${deletingTeam.athletes.length !== 1 ? "s" : ""}.` : ""}`
-						: ""
-				}
+				title={t("admin.teams.deleteTitle")}
+				message={buildDeleteMessage(deletingTeam)}
 				onConfirm={handleDeleteTeam}
 				onCancel={() => setDeletingTeam(null)}
 			/>

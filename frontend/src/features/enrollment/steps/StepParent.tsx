@@ -1,7 +1,7 @@
+import { NavButtons } from "@/components/form";
+import { t } from "@/i18n";
 import { Field } from "../components/Field";
-import { NavButtons } from "../components/NavButtons";
 import { ToggleBtn } from "../components/ToggleBtn";
-import { enrollmentTexts as t } from "../enrollment.texts";
 import { validateCc, validateNif } from "../enrollment.utils";
 
 interface StepParentProps {
@@ -62,59 +62,65 @@ export function StepParent({
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepParent.title}</h2>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("enrollment.stepParent.title")}
+			</h2>
 			<div className="space-y-4">
-				<Field label={t.stepParent.fullName} required>
+				<Field label={t("enrollment.stepParent.fullName")} required>
 					<input
 						type="text"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						placeholder={t.stepParent.fullName}
+						placeholder={t("enrollment.stepParent.fullName")}
 						className="form-input"
 					/>
 				</Field>
-				<Field label={t.stepParent.relation} required>
+				<Field label={t("enrollment.stepParent.relation")} required>
 					<select
 						value={relation}
 						onChange={(e) => setRelation(e.target.value)}
 						className="form-input"
 					>
-						<option value="">{t.stepParent.relationPlaceholder}</option>
-						<option value="pai">{t.stepParent.relationFather}</option>
-						<option value="mae">{t.stepParent.relationMother}</option>
-						<option value="tutor">{t.stepParent.relationTutor}</option>
-						<option value="outro">{t.stepParent.relationOther}</option>
+						<option value="">{t("enrollment.stepParent.relationPlaceholder")}</option>
+						<option value="pai">{t("enrollment.stepParent.relationFather")}</option>
+						<option value="mae">{t("enrollment.stepParent.relationMother")}</option>
+						<option value="tutor">{t("enrollment.stepParent.relationTutor")}</option>
+						<option value="outro">{t("enrollment.stepParent.relationOther")}</option>
 					</select>
 				</Field>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t.stepParent.email} required>
+					<Field label={t("enrollment.stepParent.email")} required>
 						<input
 							type="email"
 							value={email}
 							onChange={(e) => setEmail(e.target.value)}
-							placeholder={t.stepParent.emailPlaceholder}
+							placeholder={t("enrollment.stepParent.emailPlaceholder")}
 							className={`form-input ${email && !emailValid ? "border-red-400" : ""}`}
 						/>
 						{email && !emailValid && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidEmail}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidEmail")}
+							</span>
 						)}
 					</Field>
-					<Field label={t.stepParent.phone} required>
+					<Field label={t("enrollment.stepParent.phone")} required>
 						<input
 							type="tel"
 							value={phone}
 							onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-							placeholder={t.stepParent.phonePlaceholder}
+							placeholder={t("enrollment.stepParent.phonePlaceholder")}
 							maxLength={9}
 							className={`form-input ${phone && !phoneValid ? "border-red-400" : ""}`}
 						/>
 						{phone && !phoneValid && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidPhone}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidPhone")}
+							</span>
 						)}
 					</Field>
 				</div>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t.stepParent.nif}>
+					<Field label={t("enrollment.stepParent.nif")}>
 						<input
 							type="text"
 							value={nif}
@@ -124,10 +130,12 @@ export function StepParent({
 							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}
 						/>
 						{nif && !nifValid && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidNif}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidNif")}
+							</span>
 						)}
 					</Field>
-					<Field label={t.stepParent.cc}>
+					<Field label={t("enrollment.stepParent.cc")}>
 						<input
 							type="text"
 							value={cc}
@@ -137,12 +145,14 @@ export function StepParent({
 							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
 						/>
 						{cc && !ccValid && (
-							<span className="mt-1 block text-xs text-red-500">{t.validation.invalidCc}</span>
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidCc")}
+							</span>
 						)}
 					</Field>
 				</div>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t.stepParent.ccValidity}>
+					<Field label={t("enrollment.stepParent.ccValidity")}>
 						<input
 							type="date"
 							value={ccValidity}
@@ -153,14 +163,15 @@ export function StepParent({
 				</div>
 				<div>
 					<p className="mb-2 text-sm font-medium text-gray-800">
-						{t.stepParent.whatsAppConsent} <span className="text-primary">{t.common.required}</span>
+						{t("enrollment.stepParent.whatsAppConsent")}{" "}
+						<span className="text-primary">{t("common.required")}</span>
 					</p>
 					<div className="flex gap-3">
 						<ToggleBtn selected={whatsApp === true} onClick={() => setWhatsApp(true)}>
-							{t.common.yes}
+							{t("common.yes")}
 						</ToggleBtn>
 						<ToggleBtn selected={whatsApp === false} onClick={() => setWhatsApp(false)}>
-							{t.common.no}
+							{t("common.no")}
 						</ToggleBtn>
 					</div>
 				</div>

@@ -6,6 +6,7 @@ import {
 	type Season,
 } from "@/api/admin.ts";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
+import { t } from "@/i18n";
 
 interface AthleteBirthday {
 	id: string;
@@ -196,8 +197,10 @@ export function BirthdaysPage() {
 	if (loading && !enrollments.length) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">Aniversários</h1>
-				<p className="mt-4 text-sm text-text-light">A carregar...</p>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.birthdays.title")}
+				</h1>
+				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
 			</div>
 		);
 	}
@@ -209,23 +212,23 @@ export function BirthdaysPage() {
 		<div>
 			<div>
 				<div className="flex items-baseline gap-3">
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Aniversários</h1>
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">
+						{t("admin.birthdays.title")}
+					</h1>
 					<SeasonSelector
 						seasons={seasons}
 						selected={selectedSeason}
 						onSelect={setSelectedSeason}
 					/>
 				</div>
-				<p className="mt-1 text-sm text-text-light">
-					Aniversários dos atletas inscritos na época selecionada
-				</p>
+				<p className="mt-1 text-sm text-text-light">{t("admin.birthdays.subtitle")}</p>
 			</div>
 
 			{/* Today's birthdays banner */}
 			{todayBirthdays.length > 0 && (
 				<div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
 					<p className="text-sm font-semibold text-amber-800">
-						🎂 Hoje fazem anos ({todayBirthdays.length}):
+						🎂 {t("admin.birthdays.todayBanner", { count: String(todayBirthdays.length) })}
 					</p>
 					<div className="mt-2 flex flex-wrap gap-2">
 						{todayBirthdays.map((a) => (
@@ -233,7 +236,7 @@ export function BirthdaysPage() {
 								key={a.id}
 								className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900"
 							>
-								{a.name} ({getAge(a.birthDate)} anos)
+								{a.name} ({t("admin.birthdays.ageYears", { age: String(getAge(a.birthDate)) })})
 							</span>
 						))}
 					</div>
@@ -250,7 +253,7 @@ export function BirthdaysPage() {
 								type="button"
 								onClick={prevMonth}
 								className="rounded p-1.5 text-text-light hover:bg-bg-light"
-								aria-label="Mês anterior"
+								aria-label={t("admin.birthdays.prevMonth")}
 							>
 								<svg
 									className="h-5 w-5"
@@ -277,7 +280,7 @@ export function BirthdaysPage() {
 										onClick={goToToday}
 										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20"
 									>
-										Hoje
+										{t("admin.birthdays.todayBtn")}
 									</button>
 								)}
 							</div>
@@ -285,7 +288,7 @@ export function BirthdaysPage() {
 								type="button"
 								onClick={nextMonth}
 								className="rounded p-1.5 text-text-light hover:bg-bg-light"
-								aria-label="Mês seguinte"
+								aria-label={t("admin.birthdays.nextMonth")}
 							>
 								<svg
 									className="h-5 w-5"
@@ -359,7 +362,7 @@ export function BirthdaysPage() {
 						{birthdaysInMonth.size > 0 && (
 							<div className="mt-4 border-t border-border pt-3">
 								<p className="text-xs font-semibold uppercase tracking-wider text-text-light">
-									Aniversários em {MONTH_NAMES[calendarMonth]}
+									{t("admin.birthdays.birthdaysIn", { month: MONTH_NAMES[calendarMonth] ?? "" })}
 								</p>
 								<div className="mt-2 space-y-1">
 									{Array.from(birthdaysInMonth.entries())
@@ -391,10 +394,10 @@ export function BirthdaysPage() {
 				<div>
 					<div className="rounded-xl border border-border bg-white p-5">
 						<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-							Próximos 30 dias
+							{t("admin.birthdays.next30Days")}
 						</h2>
 						{upcoming.length === 0 ? (
-							<p className="mt-3 text-sm text-text-light">Sem aniversários nos próximos 30 dias.</p>
+							<p className="mt-3 text-sm text-text-light">{t("admin.birthdays.noUpcoming")}</p>
 						) : (
 							<div className="mt-3 space-y-2">
 								{upcoming.map((a) => (
@@ -428,15 +431,15 @@ export function BirthdaysPage() {
 					{/* Stats */}
 					<div className="mt-4 rounded-xl border border-border bg-white p-5">
 						<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-							Resumo
+							{t("admin.birthdays.summary")}
 						</h2>
 						<div className="mt-3 space-y-2 text-sm">
 							<div className="flex justify-between">
-								<span className="text-text-light">Total atletas</span>
+								<span className="text-text-light">{t("admin.birthdays.totalAthletes")}</span>
 								<span className="font-semibold text-gray-800">{athletes.length}</span>
 							</div>
 							<div className="flex justify-between">
-								<span className="text-text-light">Este mês</span>
+								<span className="text-text-light">{t("admin.birthdays.thisMonth")}</span>
 								<span className="font-semibold text-gray-800">
 									{
 										athletes.filter((a) => {
@@ -447,7 +450,7 @@ export function BirthdaysPage() {
 								</span>
 							</div>
 							<div className="flex justify-between">
-								<span className="text-text-light">Próximos 7 dias</span>
+								<span className="text-text-light">{t("admin.birthdays.next7Days")}</span>
 								<span className="font-semibold text-gray-800">
 									{upcoming.filter((a) => a.daysUntil <= 7).length}
 								</span>
@@ -460,7 +463,7 @@ export function BirthdaysPage() {
 			{/* Full year breakdown */}
 			<div className="mt-6">
 				<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-					Todos os aniversários por mês
+					{t("admin.birthdays.allByMonth")}
 				</h2>
 				<div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 					{Array.from({ length: 12 }).map((_, monthIdx) => {
@@ -488,7 +491,7 @@ export function BirthdaysPage() {
 										))}
 									</ul>
 								) : (
-									<p className="mt-2 text-xs text-text-light">Sem aniversários</p>
+									<p className="mt-2 text-xs text-text-light">{t("admin.birthdays.noBirthdays")}</p>
 								)}
 							</div>
 						);
@@ -512,7 +515,7 @@ function getBadgeClass(daysUntil: number): string {
 }
 
 function getBadgeLabel(daysUntil: number): string {
-	if (daysUntil === 0) return "Hoje!";
-	if (daysUntil === 1) return "Amanhã";
-	return `${daysUntil} dias`;
+	if (daysUntil === 0) return t("admin.birthdays.today");
+	if (daysUntil === 1) return t("admin.birthdays.tomorrow");
+	return t("admin.birthdays.daysAway", { days: String(daysUntil) });
 }

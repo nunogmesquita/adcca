@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { AthleteDetail } from "@/api/athletes";
 import { addAthletesToTeam, removeAthleteFromTeam, type Team } from "@/api/teams";
+import { t } from "@/i18n";
 
 interface TeamsSectionProps {
 	athlete: AthleteDetail;
@@ -29,7 +30,13 @@ export function TeamsSection({
 		.filter((s) => s.status === "ACTIVE" && !seen.has(s.sport) && seen.add(s.sport));
 
 	if (activeSelections.length === 0) {
-		return <p className="text-sm text-text-light">Sem inscrições ativas.</p>;
+		return (
+			<p className="text-sm text-text-light">{t("admin.athletes.teams.noActiveEnrollments")}</p>
+		);
+	}
+
+	function isInTeamList(teams: Team[], teamId: string) {
+		return teams.some((team) => team.id === teamId);
 	}
 
 	async function handleTeamChange(
@@ -38,6 +45,9 @@ export function TeamsSection({
 		newTeamId: string,
 		teams: Team[],
 	) {
+		const withoutOld = (prev: { team: Team; jerseyNumber: number | null }[]) =>
+			prev.filter((t) => !isInTeamList(teams, t.team.id));
+
 		setAssigningTeam(selEnrollmentId);
 		try {
 			if (currentTeamId) {
@@ -47,14 +57,18 @@ export function TeamsSection({
 				const updated = await addAthletesToTeam(newTeamId, { athleteIds: [athleteId] });
 				const membership = updated.athletes.find((a) => a.id === athleteId);
 				setAthleteTeams((prev) => [
-					...prev.filter((t) => !teams.some((team) => team.id === t.team.id)),
+					...withoutOld(prev),
 					{ team: updated, jerseyNumber: membership?.jerseyNumber ?? null },
 				]);
 			} else {
-				setAthleteTeams((prev) => prev.filter((t) => !teams.some((team) => team.id === t.team.id)));
+				setAthleteTeams(withoutOld);
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao atribuir equipa.");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "atribuir equipa" }),
+			);
 		} finally {
 			setAssigningTeam(null);
 		}
@@ -78,7 +92,7 @@ export function TeamsSection({
 								{sel.sport} — {sel.level}
 							</p>
 							{teams.length === 0 ? (
-								<p className="text-sm text-text-light">Sem equipas criadas para esta atividade.</p>
+								<p className="text-sm text-text-light">{t("admin.athletes.teams.noTeams")}</p>
 							) : (
 								<select
 									value={currentTeamId}
@@ -88,7 +102,7 @@ export function TeamsSection({
 									}
 									className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm text-gray-800 focus:border-primary focus:outline-none disabled:opacity-50"
 								>
-									<option value="">— Sem equipa —</option>
+									<option value="">{t("admin.athletes.teams.noTeam")}</option>
 									{teams.map((team) => (
 										<option key={team.id} value={team.id}>
 											{team.name}
@@ -98,7 +112,7 @@ export function TeamsSection({
 							)}
 						</div>
 						{assigningTeam === sel.enrollmentId && (
-							<span className="text-xs text-text-light shrink-0">A guardar...</span>
+							<span className="text-xs text-text-light shrink-0">{t("common.saving")}</span>
 						)}
 					</div>
 				);

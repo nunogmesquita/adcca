@@ -102,7 +102,8 @@ export async function fetchAllEquipmentOrders(params?: {
 	if (params?.athleteId) searchParams.set("athleteId", params.athleteId);
 	if (params?.parentId) searchParams.set("parentId", params.parentId);
 	const qs = searchParams.toString();
-	const url = `${API_BASE_URL}/api/v1/admin/equipment/orders${qs ? `?${qs}` : ""}`;
+	const suffix = qs ? `?${qs}` : "";
+	const url = `${API_BASE_URL}/api/v1/admin/equipment/orders${suffix}`;
 	const response = await fetch(url);
 	if (!response.ok) {
 		throw new Error(`Erro ao carregar encomendas: ${response.status}`);

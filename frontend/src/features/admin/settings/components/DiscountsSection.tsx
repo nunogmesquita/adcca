@@ -2,12 +2,13 @@ import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
-	{ key: "siblingMultiActivityCumulative", label: "Irmãos + Múltiplas atividades" },
-	{ key: "siblingCoachChildCumulative", label: "Irmãos + Filho de treinador" },
-	{ key: "multiActivityCoachChildCumulative", label: "Múltiplas atividades + Filho de treinador" },
+	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
+	{ key: "siblingCoachChildCumulative", label: t("admin.settings.discounts.pairSiblingCoach") },
+	{ key: "multiActivityCoachChildCumulative", label: t("admin.settings.discounts.pairMultiCoach") },
 ];
 
 interface DiscountsSectionProps {
@@ -50,23 +51,25 @@ export function DiscountsSection({
 
 	return (
 		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">Descontos</h2>
+			<h2 className="mb-4 text-sm font-semibold text-gray-700">
+				{t("admin.settings.discounts.title")}
+			</h2>
 			<form onSubmit={onSave} className="space-y-4">
 				<PercentField
 					id="sibling-discount"
-					label="Desconto irmãos (%)"
+					label={t("admin.settings.discounts.siblingDiscount")}
 					value={form.siblingDiscount}
 					onChange={(v) => setField("siblingDiscount", v)}
 				/>
 				<PercentField
 					id="multi-activity-discount"
-					label="Desconto múltiplas atividades (%)"
+					label={t("admin.settings.discounts.multiActivityDiscount")}
 					value={form.multiActivityDiscount}
 					onChange={(v) => setField("multiActivityDiscount", v)}
 				/>
 				<PercentField
 					id="coach-child-discount"
-					label="Desconto filho de treinador (%)"
+					label={t("admin.settings.discounts.coachChildDiscount")}
 					value={form.coachChildDiscount}
 					onChange={(v) => setField("coachChildDiscount", v)}
 				/>
@@ -80,7 +83,9 @@ export function DiscountsSection({
 							onChange={handleCumulativeToggle}
 							className="h-4 w-4 accent-primary"
 						/>
-						<span className="text-sm text-gray-800">Descontos cumulativos</span>
+						<span className="text-sm text-gray-800">
+							{t("admin.settings.discounts.cumulative")}
+						</span>
 					</label>
 					{anyPairActive() && (
 						<button
@@ -88,14 +93,14 @@ export function DiscountsSection({
 							onClick={() => setShowCumulativeDialog(true)}
 							className="text-xs text-primary hover:underline cursor-pointer"
 						>
-							Configurar
+							{t("admin.settings.discounts.cumulativeConfig")}
 						</button>
 					)}
 				</div>
 
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="payment-day">
-						Dia do mês para envio de pagamentos
+						{t("admin.settings.discounts.paymentDayLabel")}
 					</label>
 					<input
 						id="payment-day"
@@ -109,8 +114,8 @@ export function DiscountsSection({
 				</div>
 
 				{message && <Feedback ok={message.ok} text={message.text} />}
-				<Button type="submit" loading={loading} loadingText="A guardar...">
-					Guardar
+				<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+					{t("common.save")}
 				</Button>
 			</form>
 
@@ -172,8 +177,8 @@ function CumulativeDialog({
 		<Dialog
 			open={open}
 			onClose={onClose}
-			title="Descontos cumulativos"
-			description="Seleciona quais os descontos que se acumulam entre si."
+			title={t("admin.settings.discounts.cumulativeDialogTitle")}
+			description={t("admin.settings.discounts.cumulativeDialogDesc")}
 			maxWidth="max-w-sm"
 		>
 			<div className="space-y-3">
@@ -191,9 +196,9 @@ function CumulativeDialog({
 			</div>
 			<DialogFooter>
 				<Button variant="outline" onClick={onClose}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
-				<Button onClick={() => onConfirm(local)}>Confirmar</Button>
+				<Button onClick={() => onConfirm(local)}>{t("common.confirm")}</Button>
 			</DialogFooter>
 		</Dialog>
 	);

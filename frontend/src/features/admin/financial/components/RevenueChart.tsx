@@ -1,4 +1,5 @@
 import type { MonthlyRevenue } from "@/api/dashboard";
+import { t } from "@/i18n";
 
 interface RevenueChartProps {
 	data: MonthlyRevenue[];
@@ -8,8 +9,10 @@ export function RevenueChart({ data }: Readonly<RevenueChartProps>) {
 	if (data.length === 0) {
 		return (
 			<div className="rounded-lg border border-border bg-white p-4">
-				<h3 className="text-sm font-semibold text-gray-700 mb-3">Receita mensal</h3>
-				<p className="text-sm text-text-light">Sem dados disponíveis</p>
+				<h3 className="text-sm font-semibold text-gray-700 mb-3">
+					{t("admin.financial.revenueMonthly")}
+				</h3>
+				<p className="text-sm text-text-light">{t("admin.financial.noData")}</p>
 			</div>
 		);
 	}
@@ -18,7 +21,9 @@ export function RevenueChart({ data }: Readonly<RevenueChartProps>) {
 
 	return (
 		<div className="rounded-lg border border-border bg-white p-4">
-			<h3 className="text-sm font-semibold text-gray-700 mb-3">Receita mensal</h3>
+			<h3 className="text-sm font-semibold text-gray-700 mb-3">
+				{t("admin.financial.revenueMonthly")}
+			</h3>
 			<div className="flex items-end gap-1 h-40">
 				{data.map((item) => {
 					const height = Math.max((item.revenue / maxRevenue) * 100, 4);

@@ -1,5 +1,6 @@
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface EnrollmentDeleteDialogProps {
 	enrollment: EnrollmentSubmissionAdmin;
@@ -13,20 +14,22 @@ export function EnrollmentDeleteDialog({
 	onCancel,
 }: Readonly<EnrollmentDeleteDialogProps>) {
 	return (
-		<Dialog open onClose={onCancel} title="Eliminar inscrição" maxWidth="max-w-md">
+		<Dialog
+			open
+			onClose={onCancel}
+			title={t("admin.enrollments.deleteDialogTitle")}
+			maxWidth="max-w-md"
+		>
 			<p className="text-sm text-text-light">
-				Tem a certeza que pretende eliminar a inscrição de{" "}
-				<strong>{enrollment.athlete.name}</strong>?
+				{t("admin.enrollments.deleteConfirm")} <strong>{enrollment.athlete.name}</strong>?
 			</p>
-			<p className="mt-1 text-xs text-text-light">
-				Esta ação irá remover todas as atividades associadas a esta inscrição.
-			</p>
+			<p className="mt-1 text-xs text-text-light">{t("admin.enrollments.deleteWarning")}</p>
 			<DialogFooter>
 				<Button variant="outline" onClick={onCancel}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
 				<Button variant="destructive" onClick={onConfirm}>
-					Eliminar
+					{t("common.delete")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

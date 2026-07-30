@@ -1,6 +1,6 @@
 import type { ColoniaEdition } from "@/api/colonias";
 import { Button } from "@/components/ui";
-import { coloniasTexts as t } from "../colonias.texts";
+import { t } from "@/i18n";
 
 interface StepColoniaSummaryProps {
 	childName: string;
@@ -33,27 +33,34 @@ export function StepColoniaSummary({
 }: Readonly<StepColoniaSummaryProps>) {
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepSummary.title}</h2>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("colonias.stepSummary.title")}
+			</h2>
 
 			<div className="space-y-3 rounded-lg border border-border p-4">
-				<SummaryRow label="Criança" value={childName} />
-				<SummaryRow label="Data de nascimento" value={childBirthDate} />
-				{schoolYear && <SummaryRow label="Ano escolar" value={schoolYear} />}
-				<SummaryRow label="Encarregado" value={`${parentName} (${parentEmail})`} />
-				<SummaryRow label="Colónia" value={edition?.name ?? ""} />
+				<SummaryRow label={t("colonias.stepSummary.child")} value={childName} />
+				<SummaryRow label={t("colonias.stepSummary.birthDate")} value={childBirthDate} />
+				{schoolYear && (
+					<SummaryRow label={t("colonias.stepSummary.schoolYear")} value={schoolYear} />
+				)}
 				<SummaryRow
-					label="Datas"
+					label={t("colonias.stepSummary.guardian")}
+					value={`${parentName} (${parentEmail})`}
+				/>
+				<SummaryRow label={t("colonias.stepSummary.edition")} value={edition?.name ?? ""} />
+				<SummaryRow
+					label={t("colonias.stepSummary.dates")}
 					value={edition ? `${edition.startDate} — ${edition.endDate}` : ""}
 				/>
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
-					<span>Total</span>
+					<span>{t("colonias.stepSummary.total")}</span>
 					<span>{edition?.price.toFixed(2) ?? "0.00"} EUR</span>
 				</div>
 			</div>
 
 			<div>
 				<label className="text-xs font-medium text-text-light block mb-1">
-					Observações (opcional)
+					<span>{t("colonias.stepSummary.observationsLabel")}</span>
 					<textarea
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}
@@ -66,15 +73,15 @@ export function StepColoniaSummary({
 			{submitError && <p className="text-sm text-red-600">{submitError}</p>}
 
 			<div className="flex items-center justify-between pt-4">
-				<button
-					type="button"
-					onClick={onBack}
-					className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
+				<Button variant="ghost" onClick={onBack}>
+					{t("common.back")}
+				</Button>
+				<Button
+					onClick={onSubmit}
+					loading={submitting}
+					loadingText={t("colonias.stepSummary.submitting")}
 				>
-					{t.navigation.back}
-				</button>
-				<Button onClick={onSubmit} loading={submitting} loadingText="A submeter...">
-					{t.stepSummary.submitButton}
+					{t("colonias.stepSummary.submitButton")}
 				</Button>
 			</div>
 		</div>

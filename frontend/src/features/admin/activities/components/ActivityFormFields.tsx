@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { createCoach, createSport } from "@/api/admin";
 import type { Coach } from "@/api/coaches";
+import { Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
+import { t } from "@/i18n";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
 
 interface ScheduleEntry {
@@ -122,7 +124,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="sport">
-						Modalidade *
+						{t("admin.activities.form.sportLabel")}
 					</label>
 					<div className="flex gap-2">
 						<select
@@ -136,7 +138,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							className={isEdit ? dc : fc}
 							required
 						>
-							<option value="">Selecionar...</option>
+							<option value="">{t("common.select")}</option>
 							{sports.map((s) => (
 								<option key={s} value={s}>
 									{s}
@@ -144,14 +146,14 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							))}
 						</select>
 						{!isEdit && (
-							<button
-								type="button"
+							<Button
+								variant="outline"
+								size="sm"
 								onClick={() => setShowCreateSport(true)}
-								className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
-								title="Criar modalidade"
+								className="shrink-0"
 							>
 								+
-							</button>
+							</Button>
 						)}
 					</div>
 					{showCreateSport && (
@@ -160,38 +162,30 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 								type="text"
 								value={newSportLabel}
 								onChange={(e) => setNewSportLabel(e.target.value)}
-								placeholder="Nome (ex: Basquetebol)"
+								placeholder={t("admin.activities.form.createSportPlaceholder")}
 								className="form-input text-xs"
 							/>
 							<div className="flex gap-2">
-								<button
-									type="button"
-									onClick={handleCreateSport}
-									className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
-								>
-									Criar
-								</button>
-								<button
-									type="button"
-									onClick={() => setShowCreateSport(false)}
-									className="text-xs text-text-light cursor-pointer"
-								>
-									Cancelar
-								</button>
+								<Button size="sm" onClick={handleCreateSport}>
+									{t("admin.activities.form.createBtn")}
+								</Button>
+								<Button variant="ghost" size="sm" onClick={() => setShowCreateSport(false)}>
+									{t("common.cancel")}
+								</Button>
 							</div>
 						</div>
 					)}
 				</div>
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="level">
-						Escalão *
+						{t("admin.activities.form.levelLabel")}
 					</label>
 					<input
 						id="level"
 						type="text"
 						value={level}
 						onChange={(e) => setLevel(e.target.value)}
-						placeholder="Ex: Benjamins"
+						placeholder={t("admin.activities.form.levelPlaceholder")}
 						className={fc}
 						required
 					/>
@@ -202,7 +196,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="price">
-						Preço (EUR) *
+						{t("admin.activities.form.priceLabel")}
 					</label>
 					<input
 						id="price"
@@ -216,7 +210,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				</div>
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="location">
-						Local *
+						{t("admin.activities.form.locationLabel")}
 					</label>
 					<select
 						id="location"
@@ -225,7 +219,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 						className={fc}
 						required
 					>
-						<option value="">Selecionar...</option>
+						<option value="">{t("common.select")}</option>
 						{locations.map((l) => (
 							<option key={l} value={l}>
 								{l}
@@ -235,7 +229,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				</div>
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="program">
-						Programa *
+						{t("admin.activities.form.programLabel")}
 					</label>
 					<select
 						id="program"
@@ -256,7 +250,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			{/* Coach */}
 			<div>
 				<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="coach">
-					Treinador
+					{t("admin.activities.form.coachLabel")}
 				</label>
 				<div className="flex gap-2">
 					<select
@@ -265,21 +259,21 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 						onChange={(e) => setCoachId(e.target.value)}
 						className={fc}
 					>
-						<option value="">Sem treinador atribuído</option>
+						<option value="">{t("admin.activities.form.noCoach")}</option>
 						{coaches.map((c) => (
 							<option key={c.id} value={c.id}>
 								{c.name}
 							</option>
 						))}
 					</select>
-					<button
-						type="button"
+					<Button
+						variant="outline"
+						size="sm"
 						onClick={() => setShowCreateCoach(true)}
-						className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
-						title="Criar treinador"
+						className="shrink-0"
 					>
 						+
-					</button>
+					</Button>
 				</div>
 				{showCreateCoach && (
 					<div className="mt-2 rounded border border-border bg-bg-light p-2 space-y-2">
@@ -287,24 +281,16 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							type="text"
 							value={newCoachName}
 							onChange={(e) => setNewCoachName(e.target.value)}
-							placeholder="Nome do treinador"
+							placeholder={t("admin.activities.form.createCoachPlaceholder")}
 							className="form-input text-xs"
 						/>
 						<div className="flex gap-2">
-							<button
-								type="button"
-								onClick={handleCreateCoach}
-								className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
-							>
-								Criar
-							</button>
-							<button
-								type="button"
-								onClick={() => setShowCreateCoach(false)}
-								className="text-xs text-text-light cursor-pointer"
-							>
-								Cancelar
-							</button>
+							<Button size="sm" onClick={handleCreateCoach}>
+								{t("admin.activities.form.createBtn")}
+							</Button>
+							<Button variant="ghost" size="sm" onClick={() => setShowCreateCoach(false)}>
+								{t("common.cancel")}
+							</Button>
 						</div>
 					</div>
 				)}
@@ -316,21 +302,23 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			{/* Birth years */}
 			<div>
 				<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="birthYears">
-					Anos de nascimento (vírgulas)
+					{t("admin.activities.form.birthYearsLabel")}
 				</label>
 				<input
 					id="birthYears"
 					type="text"
 					value={birthYears}
 					onChange={(e) => setBirthYears(e.target.value.replace(/[^\d, ]/g, ""))}
-					placeholder="2016, 2017, 2018"
+					placeholder={t("admin.activities.form.birthYearsPlaceholder")}
 					className={fc}
 				/>
 			</div>
 
 			{/* School years */}
 			<div>
-				<span className="mb-2 block text-sm font-medium text-gray-800">Anos escolares</span>
+				<span className="mb-2 block text-sm font-medium text-gray-800">
+					{t("admin.activities.form.schoolYearsLabel")}
+				</span>
 				<div className="flex flex-wrap gap-2 rounded border border-border bg-white p-3">
 					{SCHOOL_YEARS.map((sy) => (
 						<button
@@ -349,7 +337,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="startDate">
-						Data de início
+						{t("admin.activities.form.startDateLabel")}
 					</label>
 					<input
 						id="startDate"
@@ -361,14 +349,14 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				</div>
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="note">
-						Nota
+						{t("admin.activities.form.noteLabel")}
 					</label>
 					<input
 						id="note"
 						type="text"
 						value={note}
 						onChange={(e) => setNote(e.target.value)}
-						placeholder="Nota adicional..."
+						placeholder={t("admin.activities.form.notePlaceholder")}
 						className={fc}
 					/>
 				</div>
@@ -378,7 +366,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="insuranceFee">
-						Seguro (EUR)
+						{t("admin.activities.form.insuranceLabel")}
 					</label>
 					<input
 						id="insuranceFee"
@@ -387,7 +375,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 						min="0"
 						value={insuranceFee}
 						onChange={(e) => setInsuranceFee(e.target.value)}
-						placeholder="Ex: 25.00"
+						placeholder={t("admin.activities.form.insurancePlaceholder")}
 						className={fc}
 					/>
 				</div>
@@ -396,7 +384,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 						className="mb-1 block text-sm font-medium text-gray-800"
 						htmlFor="annualEnrollmentFee"
 					>
-						Inscrição Anual (EUR)
+						{t("admin.activities.form.annualFeeLabel")}
 					</label>
 					<input
 						id="annualEnrollmentFee"
@@ -405,7 +393,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 						min="0"
 						value={annualEnrollmentFee}
 						onChange={(e) => setAnnualEnrollmentFee(e.target.value)}
-						placeholder="Ex: 40.00"
+						placeholder={t("admin.activities.form.annualFeePlaceholder")}
 						className={fc}
 					/>
 				</div>

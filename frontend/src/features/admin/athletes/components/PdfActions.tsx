@@ -1,4 +1,5 @@
 import { Button, Dialog } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface PdfPickerDialogProps {
 	title: string;
@@ -23,7 +24,7 @@ export function PdfPickerDialog({
 						onPrint();
 					}}
 				>
-					Imprimir
+					{t("admin.athletes.pdf.print")}
 				</Button>
 				<Button
 					variant="primary"
@@ -32,14 +33,14 @@ export function PdfPickerDialog({
 						onDownload();
 					}}
 				>
-					Descarregar PDF
+					{t("admin.athletes.pdf.downloadPdf")}
 				</Button>
 				<button
 					type="button"
 					onClick={onClose}
 					className="mt-1 text-sm text-text-light hover:text-text cursor-pointer"
 				>
-					Cancelar
+					{t("common.cancel")}
 				</button>
 			</div>
 		</Dialog>

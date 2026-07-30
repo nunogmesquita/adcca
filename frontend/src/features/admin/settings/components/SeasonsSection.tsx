@@ -9,6 +9,7 @@ import {
 	type Season,
 } from "@/api/admin";
 import { Button, ConfirmDialog } from "@/components/ui";
+import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
 
 export function SeasonsSection() {
@@ -93,7 +94,9 @@ export function SeasonsSection() {
 
 	return (
 		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">Épocas</h2>
+			<h2 className="mb-4 text-sm font-semibold text-gray-700">
+				{t("admin.settings.seasons.title")}
+			</h2>
 			{msg && <Feedback ok={msg.ok} text={msg.text} />}
 
 			{seasons.length > 0 && (
@@ -107,7 +110,7 @@ export function SeasonsSection() {
 								<span className="text-sm font-medium text-gray-800">{s.name}</span>
 								{s.active && (
 									<span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">
-										Ativa
+										{t("admin.settings.seasons.active")}
 									</span>
 								)}
 							</div>
@@ -118,14 +121,14 @@ export function SeasonsSection() {
 										onClick={() => handleActivate(s)}
 										className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer"
 									>
-										Definir como ativa
+										{t("admin.settings.seasons.setActive")}
 									</button>
 									<button
 										type="button"
 										onClick={() => setConfirmDelete(s)}
 										className="rounded bg-red-50 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
 									>
-										Eliminar
+										{t("common.delete")}
 									</button>
 								</div>
 							)}
@@ -135,25 +138,25 @@ export function SeasonsSection() {
 			)}
 
 			<h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-light">
-				Criar nova época
+				{t("admin.settings.seasons.createTitle")}
 			</h3>
 			<div className="space-y-4">
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="season-name">
-						Nome
+						{t("admin.settings.seasons.nameLabel")}
 					</label>
 					<input
 						id="season-name"
 						type="text"
 						value={seasonName}
 						onChange={(e) => setSeasonName(e.target.value)}
-						placeholder="2027/2028"
+						placeholder={t("admin.settings.seasons.namePlaceholder")}
 						className="form-input"
 					/>
 				</div>
 				<div>
 					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="copy-from">
-						Copiar de (opcional)
+						{t("admin.settings.seasons.copyFrom")}
 					</label>
 					<select
 						id="copy-from"
@@ -164,7 +167,7 @@ export function SeasonsSection() {
 						}}
 						className="form-input"
 					>
-						<option value="">Não copiar</option>
+						<option value="">{t("admin.settings.seasons.noCopy")}</option>
 						{seasons.map((s) => (
 							<option key={s.id} value={s.name}>
 								{s.name}
@@ -175,21 +178,23 @@ export function SeasonsSection() {
 				{copyFrom && activities.length > 0 && (
 					<div>
 						<div className="mb-2 flex items-center justify-between">
-							<span className="text-sm font-medium text-gray-800">Atividades a copiar</span>
+							<span className="text-sm font-medium text-gray-800">
+								{t("admin.settings.seasons.activitiesToCopy")}
+							</span>
 							<div className="flex gap-2">
 								<button
 									type="button"
 									onClick={() => setSelectedIds(new Set(activities.map((a) => a.id)))}
 									className="text-xs text-primary hover:underline"
 								>
-									Todas
+									{t("admin.settings.seasons.selectAll")}
 								</button>
 								<button
 									type="button"
 									onClick={() => setSelectedIds(new Set())}
 									className="text-xs text-text-light hover:underline"
 								>
-									Nenhuma
+									{t("admin.settings.seasons.selectNone")}
 								</button>
 							</div>
 						</div>
@@ -213,18 +218,18 @@ export function SeasonsSection() {
 				<Button
 					onClick={() => setConfirmCreate(true)}
 					loading={loading}
-					loadingText="A criar..."
+					loadingText={t("admin.settings.seasons.creating")}
 					disabled={!seasonName}
 				>
-					Criar época
+					{t("admin.settings.seasons.createBtn")}
 				</Button>
 			</div>
 
 			<ConfirmDialog
 				open={confirmCreate}
-				title="Criar época"
-				message={`Criar a época "${seasonName}"?`}
-				confirmLabel="Criar"
+				title={t("admin.settings.seasons.createConfirmTitle")}
+				message={t("admin.settings.seasons.createConfirmMsg", { name: seasonName })}
+				confirmLabel={t("admin.settings.seasons.createBtn")}
 				variant="primary"
 				loading={loading}
 				onConfirm={handleCreate}
@@ -232,9 +237,9 @@ export function SeasonsSection() {
 			/>
 			<ConfirmDialog
 				open={confirmDelete !== null}
-				title="Eliminar época"
-				message={`Eliminar "${confirmDelete?.name}"? Não pode ser revertida.`}
-				confirmLabel="Eliminar"
+				title={t("admin.settings.seasons.deleteTitle")}
+				message={t("admin.settings.seasons.deleteConfirmMsg", { name: confirmDelete?.name ?? "" })}
+				confirmLabel={t("common.delete")}
 				variant="danger"
 				loading={deleteLoading}
 				onConfirm={handleDelete}

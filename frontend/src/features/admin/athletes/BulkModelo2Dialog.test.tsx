@@ -2,10 +2,16 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
+import {
+	makeDetail,
+	makeListItem,
+	mockFetchAthleteById,
+	mockFetchAthletes,
+	mockNavigate,
+} from "./bulkDialog.test-utils";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-const mockNavigate = vi.fn();
 vi.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }));
 
 const mockPrintModelo2Bulk = vi.fn().mockResolvedValue(undefined);
@@ -21,8 +27,6 @@ vi.mock("@/utils/fillExameMedico", () => ({
 	isEligibleForExameMedico: () => true,
 }));
 
-const mockFetchAthleteById = vi.fn();
-const mockFetchAthletes = vi.fn();
 vi.mock("@/api/admin", () => ({
 	fetchAthletes: (...args: unknown[]) => mockFetchAthletes(...args),
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
@@ -35,70 +39,30 @@ vi.mock("@/api/athletes", async () => {
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
-function makeListItem(overrides: {
-	id: string;
-	name: string;
-	futsalLevel: string | null;
-	activeSports?: string[];
-}) {
-	return {
-		birthDate: "2015-01-01",
-		gender: "M",
-		schoolYear: null,
-		phone: null,
-		isCaldinhasStudent: false,
-		parentName: "Parent",
-		parentEmail: "parent@email.com",
-		enrollmentCount: 1,
-		siblingCount: 0,
-		activeSports: ["Futsal"],
-		futsalLevel: null,
-		totalMonthlyFee: null,
-		...overrides,
-	};
-}
-
-function makeDetail(id: string, name: string) {
-	return {
-		id,
-		name,
-		birthDate: "2015-01-01",
-		gender: "M",
-		schoolYear: null,
-		phone: null,
-		nif: null,
-		cc: null,
-		ccValidity: null,
-		niss: null,
-		healthNumber: null,
-		address: null,
-		zipCode: null,
-		city: null,
-		height: null,
-		weight: null,
-		isCaldinhasStudent: false,
-		parent: {
-			id: "p1",
-			name: "Parent Name",
-			email: "parent@email.com",
-			phone: null,
-			nif: null,
-			cc: null,
-			relation: "PAI",
-			whatsAppConsent: false,
-		},
-		siblings: [],
-		enrollmentHistory: [],
-		documents: [],
-		photoUrl: null,
-		createdAt: "2024-01-01T00:00:00",
-	};
-}
-
-const PETIZ = makeListItem({ id: "a1", name: "Atleta Petiz", futsalLevel: "Petizes" });
-const BENJAMIM = makeListItem({ id: "a2", name: "Atleta Benjamim", futsalLevel: "Benjamins" });
-const INICIADO = makeListItem({ id: "a3", name: "Atleta Iniciado", futsalLevel: "Iniciados" });
-const NO_LEVEL = makeListItem({ id: "a4", name: "Atleta Sem Nível", futsalLevel: null });
+const PETIZ = makeListItem({
+	id: "a1",
+	name: "Atleta Petiz",
+	futsalLevel: "Petizes",
+	activeSports: ["Futsal"],
+});
+const BENJAMIM = makeListItem({
+	id: "a2",
+	name: "Atleta Benjamim",
+	futsalLevel: "Benjamins",
+	activeSports: ["Futsal"],
+});
+const INICIADO = makeListItem({
+	id: "a3",
+	name: "Atleta Iniciado",
+	futsalLevel: "Iniciados",
+	activeSports: ["Futsal"],
+});
+const NO_LEVEL = makeListItem({
+	id: "a4",
+	name: "Atleta Sem Nível",
+	futsalLevel: null,
+	activeSports: ["Futsal"],
+});
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

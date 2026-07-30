@@ -19,16 +19,14 @@ const mockData: FinancialDashboard = {
 };
 
 describe("DashboardCards", () => {
-	it("should render revenue card", () => {
+	it.each([
+		{ label: "Receita este mês", value: "1500.50 €" },
+		{ label: "Dívida pendente", value: "320.00 €" },
+		{ label: "Crédito disponível", value: "45.00 €" },
+	])("should render card '$label' with value '$value'", ({ label, value }) => {
 		render(<DashboardCards data={mockData} />);
-		expect(screen.getByText("Receita este mês")).toBeInTheDocument();
-		expect(screen.getByText("1500.50 €")).toBeInTheDocument();
-	});
-
-	it("should render debt card", () => {
-		render(<DashboardCards data={mockData} />);
-		expect(screen.getByText("Dívida pendente")).toBeInTheDocument();
-		expect(screen.getByText("320.00 €")).toBeInTheDocument();
+		expect(screen.getByText(label)).toBeInTheDocument();
+		expect(screen.getByText(value)).toBeInTheDocument();
 	});
 
 	it("should render payment rate percentage", () => {
@@ -39,10 +37,5 @@ describe("DashboardCards", () => {
 	it("should render suspended count", () => {
 		render(<DashboardCards data={mockData} />);
 		expect(screen.getByText("2")).toBeInTheDocument();
-	});
-
-	it("should render credit balance", () => {
-		render(<DashboardCards data={mockData} />);
-		expect(screen.getByText("45.00 €")).toBeInTheDocument();
 	});
 });

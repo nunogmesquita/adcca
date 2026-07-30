@@ -1,4 +1,5 @@
 import type { SportRevenue } from "@/api/dashboard";
+import { t } from "@/i18n";
 
 interface SportBreakdownProps {
 	data: SportRevenue[];
@@ -8,8 +9,10 @@ export function SportBreakdown({ data }: Readonly<SportBreakdownProps>) {
 	if (data.length === 0) {
 		return (
 			<div className="rounded-lg border border-border bg-white p-4">
-				<h3 className="text-sm font-semibold text-gray-700 mb-3">Receita por modalidade</h3>
-				<p className="text-sm text-text-light">Sem dados disponíveis</p>
+				<h3 className="text-sm font-semibold text-gray-700 mb-3">
+					{t("admin.financial.revenueBySport")}
+				</h3>
+				<p className="text-sm text-text-light">{t("admin.financial.noData")}</p>
 			</div>
 		);
 	}
@@ -18,7 +21,9 @@ export function SportBreakdown({ data }: Readonly<SportBreakdownProps>) {
 
 	return (
 		<div className="rounded-lg border border-border bg-white p-4">
-			<h3 className="text-sm font-semibold text-gray-700 mb-3">Receita por modalidade</h3>
+			<h3 className="text-sm font-semibold text-gray-700 mb-3">
+				{t("admin.financial.revenueBySport")}
+			</h3>
 			<div className="space-y-2">
 				{data.map((item) => {
 					const pct = Math.round((item.revenue / maxRevenue) * 100);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ParentListItem } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
@@ -6,6 +6,7 @@ import { FilterBar } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 import { CreateParentForm } from "./CreateParentForm";
 import { type ParentSortField, parentsConfig, renderParentCell } from "./parents.config";
 
@@ -27,43 +28,48 @@ export function ParentsPage() {
 		);
 	}
 
+	let content: ReactNode;
+	if (list.loading) {
+		content = <EmptyState message={t("common.loading")} />;
+	} else if (list.items.length === 0) {
+		content = <EmptyState message={t("admin.parents.emptyState")} />;
+	} else {
+		content = (
+			<>
+				<FilterBar
+					search={list.search}
+					onSearchChange={list.setSearch}
+					searchPlaceholder={parentsConfig.searchPlaceholder}
+					hasActiveFilters={list.hasActiveFilters}
+					onClearFilters={list.clearFilters}
+				/>
+
+				<DataTable
+					columns={parentsConfig.columns}
+					rows={list.sorted}
+					renderCell={renderParentCell}
+					sortField={list.sortField}
+					sortDir={list.sortDir}
+					onSort={list.handleSort}
+					onRowClick={(row) => navigate(`/admin/encarregados-educacao/${row.id}`)}
+					exportTitle={t("admin.parents.title")}
+					exportColumns={list.exportColumns}
+					exportData={list.exportData}
+					entityLabel={t("admin.parents.countLabel")}
+					onBulkDelete={list.handleBulkDelete}
+				/>
+			</>
+		);
+	}
+
 	return (
 		<AdminListPage
-			title="Encarregados de Educação"
-			subtitle="Lista de todos os encarregados de educação"
-			createLabel="Novo Encarregado de Educação"
+			title={t("admin.parents.title")}
+			subtitle={t("admin.parents.subtitle")}
+			createLabel={t("admin.parents.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 		>
-			{list.loading ? (
-				<EmptyState message="A carregar..." />
-			) : list.items.length === 0 ? (
-				<EmptyState message="Nenhum encarregado de educação registado." />
-			) : (
-				<>
-					<FilterBar
-						search={list.search}
-						onSearchChange={list.setSearch}
-						searchPlaceholder={parentsConfig.searchPlaceholder}
-						hasActiveFilters={list.hasActiveFilters}
-						onClearFilters={list.clearFilters}
-					/>
-
-					<DataTable
-						columns={parentsConfig.columns}
-						rows={list.sorted}
-						renderCell={renderParentCell}
-						sortField={list.sortField}
-						sortDir={list.sortDir}
-						onSort={list.handleSort}
-						onRowClick={(row) => navigate(`/admin/encarregados-educacao/${row.id}`)}
-						exportTitle="Encarregados de Educação"
-						exportColumns={list.exportColumns}
-						exportData={list.exportData}
-						entityLabel="encarregado"
-						onBulkDelete={list.handleBulkDelete}
-					/>
-				</>
-			)}
+			{content}
 		</AdminListPage>
 	);
 }

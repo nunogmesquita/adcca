@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { fetchAthleteRenewalData } from "@/api/client";
-import { useActivityGroups } from "@/hooks/useActivityGroups";
+import { Button } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";
-import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
+import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
+import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
-import { HOOPI_SCHOOL_KEYS } from "./enrollment.constants";
-import { enrollmentTexts as t } from "./enrollment.texts";
 
 type RenewalStep = Exclude<Step, "type">;
 
@@ -70,42 +69,53 @@ export function RenewalPage() {
 		setForm,
 	} = useAthleteForm();
 
-	const [selections, setSelections] = useState<{ sport: string; level: string }[]>([]);
-
-	const athleteShortName = (() => {
-		const parts = athleteName.trim().split(/\s+/);
-		return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : athleteName;
-	})();
-
-	const [hasSibling, setHasSibling] = useState<boolean | null>(null);
-	const [siblingName, setSiblingName] = useState("");
-	const [isCoachChild, setIsCoachChild] = useState<boolean | null>(null);
-
-	const [parentName, setParentName] = useState("");
-	const [parentEmail, setParentEmail] = useState("");
-	const [parentPhone, setParentPhone] = useState("");
-	const [parentNif, setParentNif] = useState("");
-	const [parentCc, setParentCc] = useState("");
-	const [parentCcValidity, setParentCcValidity] = useState("");
-	const [parentRelation, setParentRelation] = useState("");
-	const [parentWhatsApp, setParentWhatsApp] = useState<boolean | null>(null);
-
-	const [consentCancel, setConsentCancel] = useState(false);
-	const [consentData, setConsentData] = useState(false);
-	const [consentImage, setConsentImage] = useState(false);
-	const [observations, setObservations] = useState("");
-	const [submissionResult, setSubmissionResult] = useState<{
-		athleteId: string;
-		parentId: string;
-	} | null>(null);
-
-	const { activities, loading } = useActivityGroups();
-	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
-	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
-
-	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit((athleteId, parentId) => {
-		setSubmissionResult({ athleteId, parentId });
-		setStep("uploads");
+	const {
+		selections,
+		setSelections,
+		athleteShortName,
+		hasSibling,
+		setHasSibling,
+		siblingName,
+		setSiblingName,
+		isCoachChild,
+		setIsCoachChild,
+		parentName,
+		setParentName,
+		parentEmail,
+		setParentEmail,
+		parentPhone,
+		setParentPhone,
+		parentNif,
+		setParentNif,
+		parentCc,
+		setParentCc,
+		parentCcValidity,
+		setParentCcValidity,
+		parentRelation,
+		setParentRelation,
+		parentWhatsApp,
+		setParentWhatsApp,
+		consentCancel,
+		setConsentCancel,
+		consentData,
+		setConsentData,
+		consentImage,
+		setConsentImage,
+		observations,
+		setObservations,
+		submissionResult,
+		activities,
+		activitiesLoading,
+		birthYear,
+		isHoopiEligible,
+		submitting,
+		submitError,
+		handleSubmit,
+	} = useEnrollmentFormState({
+		schoolYear,
+		athleteName,
+		birthDate,
+		onSubmitSuccess: () => setStep("uploads"),
 	});
 
 	useEffect(() => {
@@ -145,7 +155,18 @@ export function RenewalPage() {
 				setLoadError(err instanceof Error ? err.message : "Erro ao carregar dados do atleta");
 			})
 			.finally(() => setLoadingData(false));
-	}, [id, setForm]);
+	}, [
+		id,
+		setForm,
+		setParentName,
+		setParentEmail,
+		setParentPhone,
+		setParentNif,
+		setParentCc,
+		setParentCcValidity,
+		setParentRelation,
+		setParentWhatsApp,
+	]);
 
 	function handleAthleteNext() {
 		if (isHoopiEligible && !showHoopiDialog) {
@@ -173,8 +194,10 @@ export function RenewalPage() {
 	const pageHeader = (
 		<section className="bg-primary py-10 text-center">
 			<div className="container">
-				<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
-				<p className="mt-1 text-sm text-white/85">{t.season}</p>
+				<h1 className="font-display text-5xl font-semibold text-white">
+					{t("enrollment.pageTitle")}
+				</h1>
+				<p className="mt-1 text-sm text-white/85">{t("enrollment.season")}</p>
 			</div>
 		</section>
 	);
@@ -184,7 +207,7 @@ export function RenewalPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center">
-					<p className="text-sm text-text-light">{t.renewal.loadingAthlete}</p>
+					<p className="text-sm text-text-light">{t("enrollment.renewal.loadingAthlete")}</p>
 				</div>
 			</div>
 		);
@@ -196,13 +219,9 @@ export function RenewalPage() {
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center space-y-4">
 					<p className="text-sm text-red-500">{loadError}</p>
-					<button
-						type="button"
-						onClick={() => navigate("/inscricoes/renovacao")}
-						className="text-sm font-medium text-primary hover:underline cursor-pointer"
-					>
-						{t.navigation.back}
-					</button>
+					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
+						{t("common.back")}
+					</Button>
 				</div>
 			</div>
 		);
@@ -258,7 +277,7 @@ export function RenewalPage() {
 						shortName: athleteShortName,
 					}}
 					activities={activities}
-					activitiesLoading={loading}
+					activitiesLoading={activitiesLoading}
 					birthYear={birthYear}
 					selections={selections}
 					setSelections={setSelections}

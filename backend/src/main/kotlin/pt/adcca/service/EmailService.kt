@@ -24,8 +24,8 @@ import software.amazon.awssdk.services.ses.model.SendEmailRequest
 class EmailService(
     private val sesClient: SesClient,
     private val emailTemplateRepository: EmailTemplateRepository,
-    @Value("\${app.email.sender:noreply@adcca.pt}") private val senderEmail: String,
-    @Value("\${app.email.enabled:false}") private val enabled: Boolean,
+    @Value($$"${app.email.sender:noreply@adcca.pt}") private val senderEmail: String,
+    @Value($$"${app.email.enabled:false}") private val enabled: Boolean,
 ) {
 
     private val log = LoggerFactory.getLogger(EmailService::class.java)

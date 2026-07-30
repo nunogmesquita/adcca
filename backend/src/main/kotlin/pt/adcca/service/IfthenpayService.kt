@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
+import org.springframework.web.client.body
 import pt.adcca.config.IfthenpayProperties
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.IfthenpayTransaction
@@ -102,7 +103,7 @@ class IfthenpayService(
                 .uri(url)
                 .body(body)
                 .retrieve()
-                .body(PayByLinkResponse::class.java)
+                .body<PayByLinkResponse>()
         } catch (e: RestClientException) {
             log.error("ifthenpay API call failed: {}", e.message, e)
             null

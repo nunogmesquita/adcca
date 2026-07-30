@@ -2,51 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
 import { Badge } from "@/components/ui";
-
-const STATUS_LABELS: Record<string, string> = {
-	PENDING: "Pendente",
-	AWAITING: "A Aguardar",
-	COMPLETED: "Concluído",
-	CANCELLED: "Cancelado",
-};
-
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-	NOT_INVOICED: "Não faturado",
-	INVOICED: "Faturado",
-	PAID: "Pago",
-};
-
-function statusVariant(status: string) {
-	switch (status) {
-		case "PENDING":
-			return "amber";
-		case "AWAITING":
-			return "primary";
-		case "COMPLETED":
-			return "green";
-		case "CANCELLED":
-			return "red";
-		default:
-			return "gray";
-	}
-}
-
-function paymentVariant(status: string | null) {
-	switch (status) {
-		case "PAID":
-			return "green";
-		case "INVOICED":
-			return "primary";
-		default:
-			return "gray";
-	}
-}
-
-function formatDate(isoString: string | null): string {
-	if (!isoString) return "—";
-	const date = new Date(isoString);
-	return date.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
+import { t } from "@/i18n";
+import {
+	formatDate,
+	PAYMENT_STATUS_LABELS,
+	paymentVariant,
+	STATUS_LABELS,
+	statusVariant,
+} from "./equipmentOrders.utils";
 
 interface EquipmentOrdersSectionProps {
 	athleteId?: string;
@@ -70,7 +33,7 @@ export function EquipmentOrdersSection({
 	}, [athleteId, parentId]);
 
 	if (loading) {
-		return <p className="text-sm text-text-light">A carregar encomendas...</p>;
+		return <p className="text-sm text-text-light">{t("admin.equipment.loadingOrders")}</p>;
 	}
 
 	if (error) {
@@ -78,7 +41,7 @@ export function EquipmentOrdersSection({
 	}
 
 	if (orders.length === 0) {
-		return <p className="text-sm text-text-light">Nenhuma encomenda de equipamento.</p>;
+		return <p className="text-sm text-text-light">{t("admin.equipment.noOrders")}</p>;
 	}
 
 	return (
@@ -97,7 +60,10 @@ export function EquipmentOrdersSection({
 							</div>
 							<div className="text-xs text-text-light">
 								{order.items
-									.map((i) => `${i.name}${i.size ? ` (${i.size})` : ""} ×${i.quantity}`)
+									.map((i) => {
+										const size = i.size ? ` (${i.size})` : "";
+										return `${i.name}${size} ×${i.quantity}`;
+									})
 									.join(", ")}
 							</div>
 						</div>

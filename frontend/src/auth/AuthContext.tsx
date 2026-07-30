@@ -6,6 +6,7 @@ import {
 } from "amazon-cognito-identity-js";
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
 
 const userPool = new CognitoUserPool({
@@ -66,6 +67,18 @@ function performChangePassword(
 	});
 }
 
+function getValidSession(user: CognitoUser): Promise<CognitoUserSession> {
+	return new Promise((resolve, reject) => {
+		user.getSession((err: Error | null, session: CognitoUserSession | null) => {
+			if (err || !session?.isValid()) {
+				reject(new Error(t("auth.errorInvalidSession")));
+				return;
+			}
+			resolve(session);
+		});
+	});
+}
+
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -119,7 +132,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 						resolve({ status: "SUCCESS" });
 					},
 					onFailure: (err) => {
-						resolve({ status: "ERROR", message: err.message || "Erro ao iniciar sessão" });
+						resolve({ status: "ERROR", message: err.message || t("auth.login.errorLogin") });
 					},
 					newPasswordRequired: () => {
 						setCognitoUser(authUser);
@@ -147,7 +160,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 							resolve();
 						},
 						onFailure: (err) => {
-							reject(new Error(err.message || "Erro ao alterar palavra-passe"));
+							reject(new Error(err.message || t("auth.changePassword.errorChange")));
 						},
 					},
 				);
@@ -156,44 +169,23 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		[cognitoUser, extractUser],
 	);
 
-	const updateProfile = useCallback(({ name }: { name: string }): Promise<void> => {
-		return new Promise((resolve, reject) => {
-			const currentUser = userPool.getCurrentUser();
-			if (!currentUser) {
-				reject(new Error("No active session"));
-				return;
-			}
-			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
-				if (err || !session?.isValid()) {
-					reject(new Error("Sessão inválida"));
-					return;
-				}
-				performUpdateAttributes(currentUser, name)
-					.then(() => {
-						setUser((prev) => (prev ? { ...prev, name } : prev));
-						resolve();
-					})
-					.catch(reject);
-			});
-		});
+	const updateProfile = useCallback(async ({ name }: { name: string }): Promise<void> => {
+		const currentUser = userPool.getCurrentUser();
+		if (!currentUser) throw new Error("No active session");
+		await getValidSession(currentUser);
+		await performUpdateAttributes(currentUser, name);
+		setUser((prev) => (prev ? { ...prev, name } : prev));
 	}, []);
 
-	const changePassword = useCallback((oldPassword: string, newPassword: string): Promise<void> => {
-		return new Promise((resolve, reject) => {
+	const changePassword = useCallback(
+		async (oldPassword: string, newPassword: string): Promise<void> => {
 			const currentUser = userPool.getCurrentUser();
-			if (!currentUser) {
-				reject(new Error("No active session"));
-				return;
-			}
-			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
-				if (err || !session?.isValid()) {
-					reject(new Error("Sessão inválida"));
-					return;
-				}
-				performChangePassword(currentUser, oldPassword, newPassword).then(resolve).catch(reject);
-			});
-		});
-	}, []);
+			if (!currentUser) throw new Error("No active session");
+			await getValidSession(currentUser);
+			await performChangePassword(currentUser, oldPassword, newPassword);
+		},
+		[],
+	);
 
 	const logout = useCallback(() => {
 		const currentUser = userPool.getCurrentUser();
@@ -204,21 +196,15 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		setCognitoUser(null);
 	}, []);
 
-	const getToken = useCallback((): Promise<string | null> => {
-		return new Promise((resolve) => {
-			const currentUser = userPool.getCurrentUser();
-			if (!currentUser) {
-				resolve(null);
-				return;
-			}
-			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
-				if (err || !session?.isValid()) {
-					resolve(null);
-					return;
-				}
-				resolve(session.getIdToken().getJwtToken());
-			});
-		});
+	const getToken = useCallback(async (): Promise<string | null> => {
+		const currentUser = userPool.getCurrentUser();
+		if (!currentUser) return null;
+		try {
+			const session = await getValidSession(currentUser);
+			return session.getIdToken().getJwtToken();
+		} catch {
+			return null;
+		}
 	}, []);
 
 	const value = useMemo(

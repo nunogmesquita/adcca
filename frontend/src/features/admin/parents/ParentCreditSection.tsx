@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { addParentCredit, fetchParentBalance, type ParentBalance } from "@/api/credits";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface ParentCreditSectionProps {
 	parentId: string;
@@ -29,19 +30,20 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 		reload();
 	}
 
-	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
-	if (!balance) return <p className="text-sm text-text-light">Erro ao carregar créditos.</p>;
+	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (!balance)
+		return <p className="text-sm text-text-light">{t("admin.parents.credits.errorLoading")}</p>;
 
 	return (
 		<div className="space-y-3">
 			<div className="flex items-center justify-between">
 				<div>
 					<span className="text-sm font-semibold text-gray-800">
-						Saldo: {balance.availableBalance.toFixed(2)} EUR
+						{t("admin.parents.credits.balance", { amount: balance.availableBalance.toFixed(2) })}
 					</span>
 				</div>
 				<Button size="sm" variant="outline" onClick={() => setShowAdd(true)}>
-					Adicionar crédito
+					{t("admin.parents.credits.addCredit")}
 				</Button>
 			</div>
 
@@ -81,10 +83,15 @@ function AddCreditDialog({
 	const valid = Number(amount) > 0 && reason.trim().length > 0;
 
 	return (
-		<Dialog open onClose={onCancel} title="Adicionar crédito" maxWidth="max-w-md">
+		<Dialog
+			open
+			onClose={onCancel}
+			title={t("admin.parents.credits.addCreditTitle")}
+			maxWidth="max-w-md"
+		>
 			<div className="space-y-3">
 				<label className="block text-xs font-medium text-text-light">
-					Valor (EUR) *
+					<span>{t("admin.parents.credits.amountLabel")}</span>
 					<input
 						type="number"
 						step="0.01"
@@ -95,7 +102,7 @@ function AddCreditDialog({
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
-					Motivo *
+					<span>{t("admin.parents.credits.reasonLabel")}</span>
 					<input
 						type="text"
 						value={reason}
@@ -106,10 +113,10 @@ function AddCreditDialog({
 			</div>
 			<DialogFooter>
 				<Button variant="ghost" onClick={onCancel}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
 				<Button onClick={() => onConfirm(Number(amount), reason)} disabled={!valid}>
-					Adicionar
+					{t("admin.parents.credits.addBtn")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

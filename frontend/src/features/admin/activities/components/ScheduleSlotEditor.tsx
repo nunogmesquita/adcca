@@ -1,4 +1,5 @@
 import { WEEKDAYS } from "@/data/constants";
+import { t } from "@/i18n";
 
 interface ScheduleEntry {
 	weekday: string;
@@ -30,13 +31,15 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 	return (
 		<div>
 			<div className="mb-2 flex items-center justify-between">
-				<span className="text-sm font-medium text-gray-800">Horário *</span>
+				<span className="text-sm font-medium text-gray-800">
+					{t("admin.activities.form.scheduleLabel")}
+				</span>
 				<button
 					type="button"
 					onClick={add}
 					className="text-xs font-medium text-primary hover:underline cursor-pointer"
 				>
-					+ Adicionar
+					{t("admin.activities.form.scheduleAdd")}
 				</button>
 			</div>
 			<div className="space-y-2">

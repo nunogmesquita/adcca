@@ -1,5 +1,6 @@
 import type { AdminActivity } from "@/api/activities";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface ActivityDeleteDialogProps {
 	activity: AdminActivity;
@@ -12,12 +13,17 @@ interface ActivityDeleteDialogProps {
 export function ActivityDeleteDialog({
 	activity,
 	warning,
-	onConfirm,
 	onForceConfirm,
+	onConfirm,
 	onCancel,
 }: Readonly<ActivityDeleteDialogProps>) {
 	return (
-		<Dialog open onClose={onCancel} title="Eliminar atividade" maxWidth="max-w-md">
+		<Dialog
+			open
+			onClose={onCancel}
+			title={t("admin.activities.deleteDialogTitle")}
+			maxWidth="max-w-md"
+		>
 			{warning ? (
 				<>
 					<div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
@@ -25,17 +31,17 @@ export function ActivityDeleteDialog({
 					</div>
 					<DialogFooter>
 						<Button variant="outline" onClick={onCancel}>
-							Cancelar
+							{t("common.cancel")}
 						</Button>
 						<Button variant="destructive" onClick={onForceConfirm}>
-							Eliminar mesmo assim
+							{t("admin.activities.deleteForce")}
 						</Button>
 					</DialogFooter>
 				</>
 			) : (
 				<>
 					<p className="text-sm text-text-light">
-						Tem a certeza que pretende eliminar a atividade{" "}
+						{t("admin.activities.deleteConfirm")}{" "}
 						<strong>
 							{activity.sport} — {activity.level}
 						</strong>
@@ -43,10 +49,10 @@ export function ActivityDeleteDialog({
 					</p>
 					<DialogFooter>
 						<Button variant="outline" onClick={onCancel}>
-							Cancelar
+							{t("common.cancel")}
 						</Button>
 						<Button variant="destructive" onClick={onConfirm}>
-							Eliminar
+							{t("common.delete")}
 						</Button>
 					</DialogFooter>
 				</>

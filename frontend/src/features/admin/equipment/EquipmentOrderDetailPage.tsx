@@ -8,57 +8,14 @@ import {
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
-
-const STATUS_LABELS: Record<string, string> = {
-	PENDING: "Pendente",
-	AWAITING: "A Aguardar",
-	COMPLETED: "Concluído",
-	CANCELLED: "Cancelado",
-};
-
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-	NOT_INVOICED: "Não faturado",
-	INVOICED: "Faturado",
-	PAID: "Pago",
-};
-
-function statusVariant(status: string) {
-	switch (status) {
-		case "PENDING":
-			return "amber";
-		case "AWAITING":
-			return "primary";
-		case "COMPLETED":
-			return "green";
-		case "CANCELLED":
-			return "red";
-		default:
-			return "gray";
-	}
-}
-
-function paymentVariant(status: string | null) {
-	switch (status) {
-		case "PAID":
-			return "green";
-		case "INVOICED":
-			return "primary";
-		default:
-			return "gray";
-	}
-}
-
-function formatDate(isoString: string | null): string {
-	if (!isoString) return "—";
-	const date = new Date(isoString);
-	return date.toLocaleDateString("pt-PT", {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
-}
+import { t } from "@/i18n";
+import {
+	formatDateTime,
+	PAYMENT_STATUS_LABELS,
+	paymentVariant,
+	STATUS_LABELS,
+	statusVariant,
+} from "./equipmentOrders.utils";
 
 export function EquipmentOrderDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -91,7 +48,11 @@ export function EquipmentOrderDetailPage() {
 			setOrder(updated);
 			setConfirmAction(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao atualizar estado");
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "atualizar estado" }),
+			);
 		} finally {
 			setUpdating(false);
 		}
@@ -100,7 +61,7 @@ export function EquipmentOrderDetailPage() {
 	if (loading) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">A carregar...</p>
+				<p className="text-sm text-text-light">{t("common.loading")}</p>
 			</div>
 		);
 	}
@@ -109,26 +70,26 @@ export function EquipmentOrderDetailPage() {
 		return (
 			<div className="max-w-4xl">
 				<Button variant="ghost" onClick={() => navigate("/admin/equipamentos")}>
-					← Equipamentos
+					← {t("admin.equipment.backLabel")}
 				</Button>
-				<p className="mt-4 text-sm text-red-600">{error ?? "Encomenda não encontrada"}</p>
+				<p className="mt-4 text-sm text-red-600">{error ?? t("admin.equipment.notFound")}</p>
 			</div>
 		);
 	}
 
 	return (
 		<AdminDetailPage
-			backLabel="Equipamentos"
+			backLabel={t("admin.equipment.backLabel")}
 			onBack={() => navigate("/admin/equipamentos")}
-			title={`Encomenda — ${order.athleteName}`}
-			subtitle={`Criada em ${formatDate(order.createdAt)}`}
+			title={t("admin.equipment.orderTitle", { name: order.athleteName })}
+			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt) })}
 			extraActions={<StatusActions order={order} onAction={setConfirmAction} />}
 		>
 			{/* Status badges */}
-			<DetailSection title="Estado">
+			<DetailSection title={t("admin.equipment.sectionStatus")}>
 				<div className="flex items-center gap-4">
 					<div className="flex items-center gap-2">
-						<span className="text-sm text-text-light">Encomenda:</span>
+						<span className="text-sm text-text-light">{t("admin.equipment.orderLabel")}</span>
 						<Badge
 							variant={
 								statusVariant(order.status) as "primary" | "amber" | "green" | "red" | "gray"
@@ -138,7 +99,7 @@ export function EquipmentOrderDetailPage() {
 						</Badge>
 					</div>
 					<div className="flex items-center gap-2">
-						<span className="text-sm text-text-light">Pagamento:</span>
+						<span className="text-sm text-text-light">{t("admin.equipment.paymentLabel")}</span>
 						<Badge
 							variant={
 								paymentVariant(order.paymentStatus) as
@@ -156,10 +117,10 @@ export function EquipmentOrderDetailPage() {
 			</DetailSection>
 
 			{/* Info */}
-			<DetailSection title="Informação">
+			<DetailSection title={t("admin.equipment.sectionInfo")}>
 				<div className="grid grid-cols-2 gap-4 text-sm">
 					<div>
-						<span className="text-text-light">Atleta</span>
+						<span className="text-text-light">{t("admin.equipment.athlete")}</span>
 						<p className="font-medium">
 							<Link
 								to={`/admin/atletas/${order.athleteId}`}
@@ -170,7 +131,7 @@ export function EquipmentOrderDetailPage() {
 						</p>
 					</div>
 					<div>
-						<span className="text-text-light">Encarregado de Educação</span>
+						<span className="text-text-light">{t("admin.equipment.parent")}</span>
 						<p className="font-medium">
 							<Link
 								to={`/admin/encarregados-educacao/${order.parentId}`}
@@ -181,7 +142,7 @@ export function EquipmentOrderDetailPage() {
 						</p>
 					</div>
 					<div>
-						<span className="text-text-light">Mês de faturação</span>
+						<span className="text-text-light">{t("admin.equipment.billingMonth")}</span>
 						<p className="font-medium">{order.billingMonth}</p>
 					</div>
 					<div>
@@ -192,15 +153,15 @@ export function EquipmentOrderDetailPage() {
 			</DetailSection>
 
 			{/* Items table */}
-			<DetailSection title="Artigos" count={order.items.length}>
+			<DetailSection title={t("admin.equipment.sectionItems")} count={order.items.length}>
 				<div className="overflow-x-auto">
 					<table className="w-full text-sm">
 						<thead>
 							<tr className="border-b border-border text-left text-xs text-text-light uppercase">
-								<th className="pb-2 pr-4">Artigo</th>
-								<th className="pb-2 pr-4">Tamanho</th>
-								<th className="pb-2 pr-4 text-center">Qtd</th>
-								<th className="pb-2 text-right">Preço</th>
+								<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
+								<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
+								<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
+								<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -236,7 +197,7 @@ export function EquipmentOrderDetailPage() {
 					confirmLabel={confirmAction.label}
 					variant={confirmAction.variant}
 					loading={updating}
-					loadingText="A atualizar..."
+					loadingText={t("admin.equipment.updating")}
 					onConfirm={handleStatusUpdate}
 					onCancel={() => setConfirmAction(null)}
 				/>
@@ -265,27 +226,26 @@ function StatusActions({
 						onClick={() =>
 							onAction({
 								status: "AWAITING",
-								label: "Marcar como Encomendado",
-								message: "Confirma que esta encomenda foi feita ao fabricante?",
+								label: t("admin.equipment.markOrdered"),
+								message: t("admin.equipment.markOrderedConfirm"),
 								variant: "primary",
 							})
 						}
 					>
-						Marcar como Encomendado
+						{t("admin.equipment.markOrdered")}
 					</Button>
 					<Button
 						variant="outline"
 						onClick={() =>
 							onAction({
 								status: "CANCELLED",
-								label: "Cancelar Encomenda",
-								message:
-									"Tem a certeza que pretende cancelar esta encomenda? Esta ação não pode ser revertida.",
+								label: t("admin.equipment.cancelOrder"),
+								message: t("admin.equipment.cancelOrderConfirm"),
 								variant: "danger",
 							})
 						}
 					>
-						Cancelar
+						{t("common.cancel")}
 					</Button>
 				</div>
 			);
@@ -296,27 +256,26 @@ function StatusActions({
 						onClick={() =>
 							onAction({
 								status: "COMPLETED",
-								label: "Marcar como Recebido",
-								message: "Confirma que esta encomenda foi recebida?",
+								label: t("admin.equipment.markReceived"),
+								message: t("admin.equipment.markReceivedConfirm"),
 								variant: "primary",
 							})
 						}
 					>
-						Marcar como Recebido
+						{t("admin.equipment.markReceived")}
 					</Button>
 					<Button
 						variant="outline"
 						onClick={() =>
 							onAction({
 								status: "CANCELLED",
-								label: "Cancelar Encomenda",
-								message:
-									"Tem a certeza que pretende cancelar esta encomenda? Esta ação não pode ser revertida.",
+								label: t("admin.equipment.cancelOrder"),
+								message: t("admin.equipment.cancelOrderConfirm"),
 								variant: "danger",
 							})
 						}
 					>
-						Cancelar
+						{t("common.cancel")}
 					</Button>
 				</div>
 			);

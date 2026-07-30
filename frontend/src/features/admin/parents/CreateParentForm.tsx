@@ -8,6 +8,7 @@ import {
 } from "@/api/admin.ts";
 import { Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
+import { t } from "@/i18n";
 
 interface CreateParentFormProps {
 	initial?: ParentDetail;
@@ -48,7 +49,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 			const saved = isEdit ? await updateParent(initial.id, request) : await createParent(request);
 			onSave(saved);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao guardar");
+			setError(err instanceof Error ? err.message : t("admin.parents.form.errorSave"));
 		} finally {
 			setLoading(false);
 		}
@@ -61,11 +62,11 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 				onClick={onCancel}
 				className="text-sm text-primary hover:underline cursor-pointer mb-6"
 			>
-				← {isEdit ? "Cancelar edição" : "Voltar à lista"}
+				← {isEdit ? t("admin.parents.form.backCancel") : t("admin.parents.form.backToList")}
 			</button>
 
 			<h1 className="font-heading text-2xl font-semibold text-gray-800 mb-6">
-				{isEdit ? "Editar encarregado" : "Novo encarregado de educação"}
+				{isEdit ? t("admin.parents.form.titleEdit") : t("admin.parents.form.titleCreate")}
 			</h1>
 
 			{error && (
@@ -78,7 +79,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-name">
-							Nome *
+							{t("admin.parents.form.nameLabel")}
 						</label>
 						<input
 							id="parent-name"
@@ -91,7 +92,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 					</div>
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-email">
-							Email *
+							{t("admin.parents.form.emailLabel")}
 						</label>
 						<input
 							id="parent-email"
@@ -107,21 +108,21 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-phone">
-							Contacto
+							{t("admin.parents.form.phoneLabel")}
 						</label>
 						<input
 							id="parent-phone"
 							type="text"
 							value={phone}
 							onChange={(e) => setPhone(e.target.value)}
-							placeholder="9XXXXXXXX"
+							placeholder={t("admin.parents.form.phonePlaceholder")}
 							maxLength={9}
 							className="form-input"
 						/>
 					</div>
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-nif">
-							NIF
+							{t("admin.parents.form.nifLabel")}
 						</label>
 						<input
 							id="parent-nif"
@@ -134,7 +135,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 					</div>
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-cc">
-							CC
+							{t("admin.parents.form.ccLabel")}
 						</label>
 						<input
 							id="parent-cc"
@@ -153,7 +154,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 							className="mb-1 block text-sm font-medium text-gray-800"
 							htmlFor="parent-cc-validity"
 						>
-							Validade do CC
+							{t("admin.parents.form.ccValidityLabel")}
 						</label>
 						<input
 							id="parent-cc-validity"
@@ -171,7 +172,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 							className="mb-1 block text-sm font-medium text-gray-800"
 							htmlFor="parent-relation"
 						>
-							Parentesco *
+							{t("admin.parents.form.relationLabel")}
 						</label>
 						<select
 							id="parent-relation"
@@ -180,7 +181,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 							className="form-input"
 							required
 						>
-							<option value="">Selecionar...</option>
+							<option value="">{t("admin.parents.form.relationPlaceholder")}</option>
 							{RELATIONS.map((r) => (
 								<option key={r.key} value={r.key}>
 									{r.label}
@@ -196,17 +197,17 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 								onChange={(e) => setWhatsAppConsent(e.target.checked)}
 								className="h-4 w-4 rounded border-border text-primary"
 							/>
-							<span>Consentimento WhatsApp</span>
+							<span>{t("admin.parents.form.whatsAppConsent")}</span>
 						</label>
 					</div>
 				</div>
 
 				<div className="flex gap-3 pt-4">
-					<Button type="submit" loading={loading} loadingText="A guardar...">
-						{isEdit ? "Guardar alterações" : "Criar encarregado"}
+					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+						{isEdit ? t("admin.parents.form.saveEdit") : t("admin.parents.form.saveCreate")}
 					</Button>
 					<Button variant="outline" onClick={onCancel} disabled={loading}>
-						Cancelar
+						{t("common.cancel")}
 					</Button>
 				</div>
 			</form>

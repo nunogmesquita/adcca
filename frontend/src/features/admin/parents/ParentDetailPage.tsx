@@ -8,6 +8,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { t } from "@/i18n";
 import { CreateParentForm } from "./CreateParentForm";
 import { ParentCreditSection } from "./ParentCreditSection";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
@@ -39,7 +40,7 @@ export function ParentDetailPage() {
 			.catch(() => {});
 	}
 
-	if (loading) return <p className="text-sm text-text-light">A carregar...</p>;
+	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 	if (!detail) {
 		return (
 			<div>
@@ -48,9 +49,9 @@ export function ParentDetailPage() {
 					onClick={() => navigate("/admin/encarregados-educacao")}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
-					← Voltar à lista
+					← {t("admin.parents.backToList")}
 				</button>
-				<p className="text-sm text-red-600">Encarregado não encontrado.</p>
+				<p className="text-sm text-red-600">{t("admin.parents.notFound")}</p>
 			</div>
 		);
 	}
@@ -70,7 +71,7 @@ export function ParentDetailPage() {
 
 	return (
 		<AdminDetailPage
-			backLabel="Voltar à lista"
+			backLabel={t("admin.parents.backToList")}
 			onBack={() => navigate("/admin/encarregados-educacao")}
 			title={detail.name}
 			subtitle={detail.email}
@@ -78,7 +79,7 @@ export function ParentDetailPage() {
 			onEdit={() => setEditing(true)}
 		>
 			{/* Personal Info */}
-			<DetailSection title="Informações pessoais">
+			<DetailSection title={t("admin.parents.sections.personalInfo")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<DetailField label="Nome" value={detail.name} />
 					<DetailField label="Email" value={detail.email} />
@@ -104,9 +105,9 @@ export function ParentDetailPage() {
 			</DetailSection>
 
 			{/* Athletes */}
-			<DetailSection title="Atletas" count={detail.athletes.length}>
+			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>
 				{detail.athletes.length === 0 ? (
-					<p className="text-sm text-text-light">Nenhum atleta associado.</p>
+					<p className="text-sm text-text-light">{t("admin.parents.detail.noAthletes")}</p>
 				) : (
 					<div className="space-y-2">
 						{detail.athletes.map((a) => (
@@ -128,7 +129,7 @@ export function ParentDetailPage() {
 										</span>
 										{a.hasAthleteOverride && (
 											<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-700">
-												Fixado
+												{t("admin.parents.detail.fixed")}
 											</span>
 										)}
 										<button
@@ -145,7 +146,9 @@ export function ParentDetailPage() {
 								{expandedAthlete === a.id && (
 									<div className="border-t border-border px-4 py-3 bg-bg-light/50">
 										{a.enrollmentFees.length === 0 ? (
-											<p className="text-xs text-text-light">Sem inscrições ativas.</p>
+											<p className="text-xs text-text-light">
+												{t("admin.parents.detail.noActiveEnrollments")}
+											</p>
 										) : (
 											<div className="space-y-3">
 												{a.enrollmentFees.map((ef) => (
@@ -163,14 +166,14 @@ export function ParentDetailPage() {
 																</span>
 																{ef.isOverridden && (
 																	<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs text-purple-700">
-																		Fixado
+																		{t("admin.parents.detail.fixed")}
 																	</span>
 																)}
 															</div>
 														</div>
 														{ef.isOverridden ? (
 															<p className="text-xs text-purple-600">
-																Valor fixado pelo administrador
+																{t("admin.parents.detail.fixedByAdmin")}
 																{ef.overrideNote && (
 																	<span className="text-text-light italic">
 																		{" "}
@@ -181,7 +184,9 @@ export function ParentDetailPage() {
 														) : (
 															<div className="space-y-0.5">
 																<div className="flex justify-between text-xs">
-																	<span className="text-text-light">Base</span>
+																	<span className="text-text-light">
+																		{t("admin.parents.detail.baseLabel")}
+																	</span>
 																	<span>{ef.basePrice.toFixed(2)} EUR</span>
 																</div>
 																{ef.discounts.map((d) => (
@@ -200,7 +205,9 @@ export function ParentDetailPage() {
 													</div>
 												))}
 												<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-2">
-													<span className="text-gray-700">Total {a.name}</span>
+													<span className="text-gray-700">
+														{t("admin.parents.detail.totalLabel", { name: a.name })}
+													</span>
 													<span className="text-gray-800">
 														{a.totalMonthlyFee != null
 															? `${a.totalMonthlyFee.toFixed(2)} EUR/mês`
@@ -218,33 +225,33 @@ export function ParentDetailPage() {
 			</DetailSection>
 
 			{/* Invoicing */}
-			<DetailSection title="Faturação">
+			<DetailSection title={t("admin.parents.sections.invoicing")}>
 				<ParentInvoiceSection parentId={id as string} />
 			</DetailSection>
 
 			{/* Equipment */}
-			<DetailSection title="Equipamentos">
+			<DetailSection title={t("admin.parents.sections.equipment")}>
 				<EquipmentOrdersSection parentId={id as string} />
 			</DetailSection>
 
 			{/* Credits */}
-			<DetailSection title="Créditos">
+			<DetailSection title={t("admin.parents.sections.credits")}>
 				<ParentCreditSection parentId={id as string} />
 			</DetailSection>
 
 			{/* Suspensions */}
-			<DetailSection title="Suspensões">
+			<DetailSection title={t("admin.parents.sections.suspensions")}>
 				<ParentSuspensionSection parentId={id as string} />
 			</DetailSection>
 
 			{/* Documents */}
-			<DetailSection title="Documentos">
+			<DetailSection title={t("admin.parents.sections.documents")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<DocumentUpload
 						entityType="PARENT"
 						entityId={id as string}
 						docType="CITIZEN_CARD"
-						label="Cartão de Cidadão"
+						label={t("admin.parents.sections.citizenCard")}
 						currentDocument={
 							detail.documents?.find((d) => d.docType === "CITIZEN_CARD") as
 								| DocumentInfo

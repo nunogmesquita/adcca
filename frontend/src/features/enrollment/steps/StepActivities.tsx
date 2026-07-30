@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
+import { NavButtons } from "@/components/form";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { weekdayLabel } from "@/data/constants.ts";
+import { t } from "@/i18n";
 import { timesOverlap } from "@/utils/validation.ts";
-import { NavButtons } from "../components/NavButtons";
-import { enrollmentTexts as t } from "../enrollment.texts";
 
 // --- Types ---
 
@@ -131,7 +131,7 @@ function ConflictDialog({
 		<Dialog
 			open={conflict !== null}
 			onClose={onCancel}
-			title={t.stepActivities.conflictTitle}
+			title={t("enrollment.stepActivities.conflictTitle")}
 			maxWidth="max-w-md"
 		>
 			{conflict && (
@@ -221,18 +221,22 @@ export function StepActivities({
 	}
 
 	if (loading)
-		return <div className="py-10 text-center text-text-light">{t.stepActivities.loading}</div>;
+		return <div className="py-10 text-center text-text-light">{t("common.loading")}</div>;
 
 	return (
 		<div className="space-y-5">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t.stepActivities.title}
+				{t("enrollment.stepActivities.title")}
 			</h2>
 			<p className="text-sm text-text-light">
-				{t.stepActivities.subtitle(athleteGender, athleteName, available.length)}
+				{t("enrollment.stepActivities.subtitle", {
+					article: athleteGender === "M" ? "o" : "a",
+					name: athleteName,
+					count: available.length,
+				})}
 			</p>
 			<p className="mb-3 text-xs italic font-semibold text-text-light">
-				{t.stepActivities.discountNote}
+				{t("enrollment.stepActivities.discountNote")}
 			</p>
 
 			<div className="max-h-100 space-y-3 overflow-y-auto pr-2">
@@ -248,7 +252,7 @@ export function StepActivities({
 
 			{available.length === 0 && (
 				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					{t.stepActivities.noActivities}
+					{t("enrollment.stepActivities.noActivities")}
 				</div>
 			)}
 

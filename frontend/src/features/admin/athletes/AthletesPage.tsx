@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
@@ -11,6 +11,7 @@ import {
 	type BulkPdfGroup,
 } from "@/features/admin/shared/BulkPdfDialog";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
 	downloadExameMedicoZip,
@@ -73,7 +74,7 @@ export function AthletesPage() {
 		}
 		return [...map.entries()].map(([key, ids]) => ({
 			key,
-			label: `${formatLevel(key) || "Sem escalão"} (${ids.length})`,
+			label: `${formatLevel(key) || t("admin.athletes.noEscalao")} (${ids.length})`,
 			athleteIds: ids,
 			zipName: `modelo2_${(formatLevel(key) || "escalao").toLowerCase()}.zip`,
 		}));
@@ -154,67 +155,72 @@ export function AthletesPage() {
 
 	const filters = athletesConfig.filters ?? [];
 
+	let tableContent: ReactNode;
+	if (list.loading) {
+		tableContent = <EmptyState message={t("common.loading")} />;
+	} else if (list.items.length === 0) {
+		tableContent = <EmptyState message={t("admin.athletes.emptyState")} />;
+	} else {
+		tableContent = (
+			<>
+				<FilterBar
+					search={list.search}
+					onSearchChange={list.setSearch}
+					searchPlaceholder={athletesConfig.searchPlaceholder}
+					hasActiveFilters={list.hasActiveFilters}
+					onClearFilters={list.clearFilters}
+				>
+					{filters.map((f) => (
+						<FilterSelect
+							key={f.key}
+							label={f.label}
+							value={list.filterValues[f.key] ?? ""}
+							onChange={(v) => list.setFilterValue(f.key, v)}
+							options={list.filterOptions[f.key] ?? f.options ?? []}
+							placeholder={f.placeholder}
+							id={f.id}
+						/>
+					))}
+				</FilterBar>
+
+				{list.hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{list.filtered.length} de {list.items.length} atletas
+					</p>
+				)}
+
+				<DataTable
+					columns={athletesConfig.columns}
+					rows={list.sorted}
+					renderCell={renderAthleteCell}
+					sortField={list.sortField}
+					sortDir={list.sortDir}
+					onSort={list.handleSort}
+					onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
+					exportTitle={t("admin.athletes.title")}
+					exportColumns={list.exportColumns}
+					exportData={list.exportData}
+					entityLabel={t("admin.athletes.countLabel")}
+					onBulkDelete={list.handleBulkDelete}
+				/>
+			</>
+		);
+	}
+
 	return (
 		<AdminListPage
-			title="Atletas"
-			subtitle="Lista de todos os atletas registados"
-			createLabel="Novo atleta"
+			title={t("admin.athletes.title")}
+			subtitle={t("admin.athletes.subtitle")}
+			createLabel={t("admin.athletes.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
 		>
-			{list.loading ? (
-				<EmptyState message="A carregar..." />
-			) : list.items.length === 0 ? (
-				<EmptyState message="Nenhum atleta registado." />
-			) : (
-				<>
-					<FilterBar
-						search={list.search}
-						onSearchChange={list.setSearch}
-						searchPlaceholder={athletesConfig.searchPlaceholder}
-						hasActiveFilters={list.hasActiveFilters}
-						onClearFilters={list.clearFilters}
-					>
-						{filters.map((f) => (
-							<FilterSelect
-								key={f.key}
-								label={f.label}
-								value={list.filterValues[f.key] ?? ""}
-								onChange={(v) => list.setFilterValue(f.key, v)}
-								options={list.filterOptions[f.key] ?? f.options ?? []}
-								placeholder={f.placeholder}
-								id={f.id}
-							/>
-						))}
-					</FilterBar>
-
-					{list.hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{list.filtered.length} de {list.items.length} atletas
-						</p>
-					)}
-
-					<DataTable
-						columns={athletesConfig.columns}
-						rows={list.sorted}
-						renderCell={renderAthleteCell}
-						sortField={list.sortField}
-						sortDir={list.sortDir}
-						onSort={list.handleSort}
-						onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
-						exportTitle="Atletas"
-						exportColumns={list.exportColumns}
-						exportData={list.exportData}
-						entityLabel="atletas"
-						onBulkDelete={list.handleBulkDelete}
-					/>
-				</>
-			)}
+			{tableContent}
 
 			{showModelo2Dialog && (
 				<BulkPdfDialog<Modelo2Data>
-					title="Modelo 2 — Atletas Futsal"
-					subtitle="Selecione os atletas e gere por escalão ou em conjunto."
+					title={t("admin.athletes.modelo2FutsalTitle")}
+					subtitle={t("admin.athletes.modelo2FutsalSubtitle")}
 					athletes={futsalAthletes}
 					onBuildEntry={buildModelo2Entry}
 					onPrint={(entries) => printModelo2Bulk(entries.map((e) => e.data))}
@@ -226,8 +232,8 @@ export function AthletesPage() {
 			)}
 			{showExameMedicoDialog && (
 				<BulkPdfDialog<ExameMedicoData>
-					title="Exame Médico — Atletas"
-					subtitle="Selecione os atletas (≥ 6 anos) e gere os Exames Médicos."
+					title={t("admin.athletes.exameMedicoTitle")}
+					subtitle={t("admin.athletes.exameMedicoSubtitle")}
 					athletes={athletesForExameMedico}
 					onBuildEntry={buildExameMedicoEntry}
 					onPrint={(entries) => printExameMedicoBulk(entries.map((e) => e.data))}

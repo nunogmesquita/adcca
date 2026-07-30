@@ -1,4 +1,5 @@
 import type { FinancialDashboard } from "@/api/dashboard";
+import { t } from "@/i18n";
 
 interface DashboardCardsProps {
 	data: FinancialDashboard;
@@ -12,15 +13,28 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 
 	return (
 		<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-			<Card label="Receita este mês" value={`${data.revenueThisMonth.toFixed(2)} €`} />
-			<Card label="Dívida pendente" value={`${data.outstandingDebt.toFixed(2)} €`} accent="red" />
 			<Card
-				label="Taxa pagamento"
+				label={t("admin.financial.revenueThisMonth")}
+				value={`${data.revenueThisMonth.toFixed(2)} €`}
+			/>
+			<Card
+				label={t("admin.financial.outstandingDebt")}
+				value={`${data.outstandingDebt.toFixed(2)} €`}
+				accent="red"
+			/>
+			<Card
+				label={t("admin.financial.paymentRate")}
 				value={`${paymentPct}%`}
 				accent={paymentPct >= 80 ? "green" : "yellow"}
 			/>
-			<Card label="Atletas suspensos" value={String(data.suspendedAthleteCount)} />
-			<Card label="Crédito disponível" value={`${data.creditBalanceOutstanding.toFixed(2)} €`} />
+			<Card
+				label={t("admin.financial.suspendedAthletes")}
+				value={String(data.suspendedAthleteCount)}
+			/>
+			<Card
+				label={t("admin.financial.creditAvailable")}
+				value={`${data.creditBalanceOutstanding.toFixed(2)} €`}
+			/>
 		</div>
 	);
 }

@@ -1,6 +1,6 @@
 import type { ColoniaEdition } from "@/api/colonias";
 import { NavButtons } from "@/components/form";
-import { coloniasTexts as t } from "../colonias.texts";
+import { t } from "@/i18n";
 
 interface StepEditionSelectProps {
 	editions: ColoniaEdition[];
@@ -19,12 +19,14 @@ export function StepEditionSelect({
 }: Readonly<StepEditionSelectProps>) {
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepEdition.title}</h2>
-			<p className="text-sm text-text-light">{t.stepEdition.subtitle}</p>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("colonias.stepEdition.title")}
+			</h2>
+			<p className="text-sm text-text-light">{t("colonias.stepEdition.subtitle")}</p>
 
 			{editions.length === 0 && (
 				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					{t.stepEdition.closed}
+					{t("colonias.stepEdition.closed")}
 				</div>
 			)}
 
@@ -53,7 +55,9 @@ export function StepEditionSelect({
 									{edition.price.toFixed(2)} EUR
 								</span>
 								<span className={`text-xs ${spotsLeft > 0 ? "text-secondary" : "text-red-600"}`}>
-									{spotsLeft > 0 ? t.stepEdition.spotsRemaining(spotsLeft) : t.stepEdition.full}
+									{spotsLeft > 0
+										? t("colonias.stepEdition.spotsRemaining", { count: String(spotsLeft) })
+										: t("colonias.stepEdition.full")}
 								</span>
 							</div>
 							{edition.observations && (

@@ -1,5 +1,6 @@
+import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import { Field } from "../components/Field";
-import { enrollmentTexts as t } from "../enrollment.texts";
 
 interface StepSummaryProps {
 	consentCancel: boolean;
@@ -34,8 +35,10 @@ export function StepSummary({
 
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{t.stepSummary.title}</h2>
-			<p className="text-sm text-text-light">{t.stepSummary.subtitle}</p>
+			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+				{t("enrollment.stepSummary.title")}
+			</h2>
+			<p className="text-sm text-text-light">{t("enrollment.stepSummary.subtitle")}</p>
 
 			<div className="space-y-4 rounded-xl border border-border bg-bg-light p-5">
 				<label className="flex items-start gap-3 cursor-pointer">
@@ -46,7 +49,8 @@ export function StepSummary({
 						className="mt-0.5 h-4 w-4 accent-primary"
 					/>
 					<span className="text-xs leading-relaxed text-text">
-						{t.stepSummary.consentCancel} <span className="text-primary">{t.common.required}</span>
+						{t("enrollment.stepSummary.consentCancel")}{" "}
+						<span className="text-primary">{t("common.required")}</span>
 					</span>
 				</label>
 				<label className="flex items-start gap-3 cursor-pointer">
@@ -57,7 +61,8 @@ export function StepSummary({
 						className="mt-0.5 h-4 w-4 accent-primary"
 					/>
 					<span className="text-xs leading-relaxed text-text">
-						{t.stepSummary.consentData} <span className="text-primary">{t.common.required}</span>
+						{t("enrollment.stepSummary.consentData")}{" "}
+						<span className="text-primary">{t("common.required")}</span>
 					</span>
 				</label>
 				<label className="flex items-start gap-3 cursor-pointer">
@@ -67,16 +72,18 @@ export function StepSummary({
 						onChange={(e) => setConsentImage(e.target.checked)}
 						className="mt-0.5 h-4 w-4 accent-primary"
 					/>
-					<span className="text-xs leading-relaxed text-text">{t.stepSummary.consentImage}</span>
+					<span className="text-xs leading-relaxed text-text">
+						{t("enrollment.stepSummary.consentImage")}
+					</span>
 				</label>
 			</div>
 
-			<Field label={t.stepSummary.observations}>
+			<Field label={t("enrollment.stepSummary.observations")}>
 				<textarea
 					value={observations}
 					onChange={(e) => setObservations(e.target.value)}
 					rows={3}
-					placeholder={t.stepSummary.observationsPlaceholder}
+					placeholder={t("enrollment.stepSummary.observationsPlaceholder")}
 					className="form-input resize-none"
 				/>
 			</Field>
@@ -88,22 +95,18 @@ export function StepSummary({
 			)}
 
 			<div className="flex items-center justify-between pt-4">
-				<button
-					type="button"
-					onClick={onBack}
-					disabled={submitting}
-					className="text-sm font-medium text-text-light hover:text-text disabled:opacity-50"
-				>
-					{t.navigation.back}
-				</button>
-				<button
-					type="button"
+				<Button variant="ghost" onClick={onBack} disabled={submitting}>
+					{t("common.back")}
+				</Button>
+				<Button
+					size="lg"
 					disabled={!allConsented || submitting}
 					onClick={onSubmit}
-					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer"
+					loading={submitting}
+					loadingText={t("enrollment.stepSummary.submitting")}
 				>
-					{submitting ? "A submeter..." : t.stepSummary.submitBtn}
-				</button>
+					{t("enrollment.stepSummary.submitBtn")}
+				</Button>
 			</div>
 		</div>
 	);

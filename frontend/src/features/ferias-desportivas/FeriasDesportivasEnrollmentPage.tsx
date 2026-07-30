@@ -8,7 +8,7 @@ import {
 	type TierSelection,
 } from "@/api/feriasDesportivas";
 import { AthleteSearchStep } from "@/components/form";
-import { feriasTexts as t } from "./feriasDesportivas.texts";
+import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepEditionSelect } from "./steps/StepEditionSelect";
@@ -72,7 +72,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		try {
 			await submitFeriasDesportivasEnrollment({
 				editionId: selectedEditionId,
-				parentId: "", // Will be resolved by backend via parent email lookup
+				parentId: "",
 				childName,
 				childBirthDate,
 				isAdccaAthlete,
@@ -81,7 +81,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			});
 			setStep("success");
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
+			setSubmitError(err instanceof Error ? err.message : t("ferias.stepSummary.submitError"));
 		} finally {
 			setSubmitting(false);
 		}
@@ -91,8 +91,10 @@ export function FeriasDesportivasEnrollmentPage() {
 		<div>
 			<section className="bg-primary py-10 text-center">
 				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">{t.pageTitle}</h1>
-					<p className="mt-1 text-sm text-white/85">{t.pageSubtitle}</p>
+					<h1 className="font-display text-5xl font-semibold text-white">
+						{t("ferias.pageTitle")}
+					</h1>
+					<p className="mt-1 text-sm text-white/85">{t("ferias.pageSubtitle")}</p>
 				</div>
 			</section>
 
@@ -168,9 +170,9 @@ export function FeriasDesportivasEnrollmentPage() {
 					<div className="text-center py-12 space-y-4">
 						<div className="text-4xl">✅</div>
 						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t.stepSummary.successTitle}
+							{t("ferias.stepSummary.successTitle")}
 						</h2>
-						<p className="text-sm text-text-light">{t.stepSummary.successMessage}</p>
+						<p className="text-sm text-text-light">{t("ferias.stepSummary.successMessage")}</p>
 					</div>
 				)}
 			</div>

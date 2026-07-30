@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 
 export function ProfilePage() {
 	const { user, updateProfile, changePassword } = useAuth();
@@ -22,11 +23,14 @@ export function ProfilePage() {
 		setProfileLoading(true);
 		try {
 			await updateProfile({ name });
-			setProfileMsg({ ok: true, text: "Perfil atualizado com sucesso." });
+			setProfileMsg({ ok: true, text: t("admin.settings.profile.profileSuccess") });
 		} catch (err) {
 			setProfileMsg({
 				ok: false,
-				text: err instanceof Error ? err.message : "Erro ao atualizar perfil.",
+				text:
+					err instanceof Error
+						? err.message
+						: t("common.errorGeneric", { action: "atualizar perfil" }),
 			});
 		}
 		setProfileLoading(false);
@@ -36,24 +40,27 @@ export function ProfilePage() {
 		e.preventDefault();
 		setPasswordMsg(null);
 		if (newPassword !== confirmPassword) {
-			setPasswordMsg({ ok: false, text: "As palavras-passe não coincidem." });
+			setPasswordMsg({ ok: false, text: t("admin.settings.profile.passwordMismatch") });
 			return;
 		}
 		if (newPassword.length < 8) {
-			setPasswordMsg({ ok: false, text: "A palavra-passe deve ter pelo menos 8 caracteres." });
+			setPasswordMsg({ ok: false, text: t("admin.settings.profile.passwordMinLength") });
 			return;
 		}
 		setPasswordLoading(true);
 		try {
 			await changePassword(currentPassword, newPassword);
-			setPasswordMsg({ ok: true, text: "Palavra-passe alterada com sucesso." });
+			setPasswordMsg({ ok: true, text: t("admin.settings.profile.passwordSuccess") });
 			setCurrentPassword("");
 			setNewPassword("");
 			setConfirmPassword("");
 		} catch (err) {
 			setPasswordMsg({
 				ok: false,
-				text: err instanceof Error ? err.message : "Erro ao alterar palavra-passe.",
+				text:
+					err instanceof Error
+						? err.message
+						: t("common.errorGeneric", { action: "alterar palavra-passe" }),
 			});
 		}
 		setPasswordLoading(false);
@@ -61,15 +68,19 @@ export function ProfilePage() {
 
 	return (
 		<div className="max-w-md space-y-8">
-			<h1 className="font-heading text-xl font-semibold text-gray-800">O meu perfil</h1>
+			<h1 className="font-heading text-xl font-semibold text-gray-800">
+				{t("admin.settings.profile.title")}
+			</h1>
 
 			{/* Profile info */}
 			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-				<h2 className="mb-4 text-sm font-semibold text-gray-700">Informação pessoal</h2>
+				<h2 className="mb-4 text-sm font-semibold text-gray-700">
+					{t("admin.settings.profile.personalInfo")}
+				</h2>
 				<form onSubmit={handleProfileSubmit} className="space-y-4">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="profile-name">
-							Nome
+							{t("admin.settings.profile.nameLabel")}
 						</label>
 						<input
 							id="profile-name"
@@ -81,22 +92,24 @@ export function ProfilePage() {
 						/>
 					</div>
 					{profileMsg && <Feedback ok={profileMsg.ok} text={profileMsg.text} />}
-					<Button type="submit" loading={profileLoading} loadingText="A guardar...">
-						Guardar
+					<Button type="submit" loading={profileLoading} loadingText={t("common.saving")}>
+						{t("common.save")}
 					</Button>
 				</form>
 			</section>
 
 			{/* Change password */}
 			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-				<h2 className="mb-4 text-sm font-semibold text-gray-700">Alterar palavra-passe</h2>
+				<h2 className="mb-4 text-sm font-semibold text-gray-700">
+					{t("admin.settings.profile.changePassword")}
+				</h2>
 				<form onSubmit={handlePasswordSubmit} className="space-y-4">
 					<div>
 						<label
 							className="mb-1 block text-sm font-medium text-gray-800"
 							htmlFor="current-password"
 						>
-							Palavra-passe atual
+							{t("admin.settings.profile.currentPassword")}
 						</label>
 						<input
 							id="current-password"
@@ -109,7 +122,7 @@ export function ProfilePage() {
 					</div>
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="new-password">
-							Nova palavra-passe
+							{t("admin.settings.profile.newPassword")}
 						</label>
 						<input
 							id="new-password"
@@ -126,7 +139,7 @@ export function ProfilePage() {
 							className="mb-1 block text-sm font-medium text-gray-800"
 							htmlFor="confirm-new-password"
 						>
-							Confirmar nova palavra-passe
+							{t("admin.settings.profile.confirmPassword")}
 						</label>
 						<input
 							id="confirm-new-password"
@@ -139,8 +152,8 @@ export function ProfilePage() {
 						/>
 					</div>
 					{passwordMsg && <Feedback ok={passwordMsg.ok} text={passwordMsg.text} />}
-					<Button type="submit" loading={passwordLoading} loadingText="A guardar...">
-						Alterar palavra-passe
+					<Button type="submit" loading={passwordLoading} loadingText={t("common.saving")}>
+						{t("admin.settings.profile.changeBtn")}
 					</Button>
 				</form>
 			</section>

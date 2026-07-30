@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
 
 export function ChangePasswordPage() {
@@ -17,12 +18,12 @@ export function ChangePasswordPage() {
 		setError(null);
 
 		if (password !== confirmPassword) {
-			setError("As palavras-passe não coincidem");
+			setError(t("auth.changePassword.errorMismatch"));
 			return;
 		}
 
 		if (password.length < 8) {
-			setError("A palavra-passe deve ter pelo menos 8 caracteres");
+			setError(t("auth.changePassword.errorMinLength"));
 			return;
 		}
 
@@ -31,7 +32,7 @@ export function ChangePasswordPage() {
 			await completeNewPassword(password);
 			navigate("/admin");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao alterar palavra-passe");
+			setError(err instanceof Error ? err.message : t("auth.changePassword.errorChange"));
 		}
 		setLoading(false);
 	}
@@ -41,17 +42,15 @@ export function ChangePasswordPage() {
 			<div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
 				<div className="mb-6 text-center">
 					<h1 className="font-heading text-xl font-semibold text-gray-800">
-						Alterar palavra-passe
+						{t("auth.changePassword.title")}
 					</h1>
-					<p className="mt-1 text-xs text-text-light">
-						É necessário definir uma nova palavra-passe no primeiro acesso.
-					</p>
+					<p className="mt-1 text-xs text-text-light">{t("auth.changePassword.subtitle")}</p>
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="new-password">
-							Nova palavra-passe
+							{t("auth.changePassword.newPasswordLabel")}
 						</label>
 						<input
 							id="new-password"
@@ -69,7 +68,7 @@ export function ChangePasswordPage() {
 							className="mb-1 block text-sm font-medium text-gray-800"
 							htmlFor="confirm-password"
 						>
-							Confirmar palavra-passe
+							{t("auth.changePassword.confirmPasswordLabel")}
 						</label>
 						<input
 							id="confirm-password"
@@ -89,8 +88,13 @@ export function ChangePasswordPage() {
 						</div>
 					)}
 
-					<Button type="submit" loading={loading} loadingText="A guardar..." className="w-full">
-						Definir palavra-passe
+					<Button
+						type="submit"
+						loading={loading}
+						loadingText={t("auth.changePassword.submitting")}
+						className="w-full"
+					>
+						{t("auth.changePassword.submitBtn")}
 					</Button>
 				</form>
 			</div>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { type EmailTemplate, fetchEmailTemplates, updateEmailTemplate } from "@/api/emailTemplates";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 
 const TEMPLATE_LABELS: Record<string, string> = {
-	PAYMENT_NOTIFICATION: "Email de pagamento",
-	PAYMENT_RECEIPT: "Email de confirmação (recibo)",
+	PAYMENT_NOTIFICATION: t("admin.settings.emailTemplates.paymentNotification"),
+	PAYMENT_RECEIPT: t("admin.settings.emailTemplates.paymentReceipt"),
 };
 
 const PLACEHOLDERS = [
@@ -51,23 +52,33 @@ export function EmailTemplatesSection() {
 		setMessage(null);
 		try {
 			const updated = await updateEmailTemplate(editingId, subject, bodyHtml);
-			setTemplates((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+			setTemplates((prev) => prev.map((t_) => (t_.id === updated.id ? updated : t_)));
 			setEditingId(null);
-			setMessage({ ok: true, text: "Template guardado com sucesso." });
+			setMessage({ ok: true, text: t("admin.settings.emailTemplates.savedSuccess") });
 		} catch (err) {
-			setMessage({ ok: false, text: err instanceof Error ? err.message : "Erro ao guardar." });
+			setMessage({
+				ok: false,
+				text: err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+			});
 		} finally {
 			setSaving(false);
 		}
 	}
 
-	if (loading) return <p className="text-sm text-text-light">A carregar templates...</p>;
+	if (loading)
+		return (
+			<p className="text-sm text-text-light">
+				{t("admin.settings.emailTemplates.loadingTemplates")}
+			</p>
+		);
 
 	return (
 		<div className="rounded-lg border border-border bg-white p-4 space-y-4">
-			<h2 className="text-base font-semibold text-gray-800">Templates de email</h2>
+			<h2 className="text-base font-semibold text-gray-800">
+				{t("admin.settings.emailTemplates.title")}
+			</h2>
 			<p className="text-xs text-text-light">
-				Placeholders disponíveis:{" "}
+				{t("admin.settings.emailTemplates.placeholdersAvailable")}{" "}
 				{PLACEHOLDERS.map((p) => (
 					<code key={p} className="bg-bg-light px-1 rounded text-[10px] mr-1">
 						{p}
@@ -89,7 +100,7 @@ export function EmailTemplatesSection() {
 						</span>
 						{editingId !== template.id && (
 							<Button size="sm" variant="outline" onClick={() => handleEdit(template)}>
-								Editar
+								{t("common.edit")}
 							</Button>
 						)}
 					</div>
@@ -97,7 +108,7 @@ export function EmailTemplatesSection() {
 					{editingId === template.id ? (
 						<div className="space-y-3">
 							<label className="block text-xs font-medium text-text-light">
-								Assunto
+								<span>{t("admin.settings.emailTemplates.subjectLabel")}</span>
 								<input
 									type="text"
 									value={subject}
@@ -106,7 +117,7 @@ export function EmailTemplatesSection() {
 								/>
 							</label>
 							<label className="block text-xs font-medium text-text-light">
-								Corpo (HTML)
+								<span>{t("admin.settings.emailTemplates.bodyLabel")}</span>
 								<textarea
 									value={bodyHtml}
 									onChange={(e) => setBodyHtml(e.target.value)}
@@ -116,21 +127,23 @@ export function EmailTemplatesSection() {
 							</label>
 							<div className="flex gap-2">
 								<Button size="sm" onClick={handleSave} loading={saving}>
-									Guardar
+									{t("common.save")}
 								</Button>
 								<Button size="sm" variant="ghost" onClick={handleCancel}>
-									Cancelar
+									{t("common.cancel")}
 								</Button>
 							</div>
 						</div>
 					) : (
 						<div className="text-xs text-text-light">
 							<p>
-								<strong>Assunto:</strong> {template.subject}
+								<strong>{t("admin.settings.emailTemplates.subjectLabel")}:</strong>{" "}
+								{template.subject}
 							</p>
 							{template.updatedAt && (
 								<p className="mt-1">
-									Última atualização: {new Date(template.updatedAt).toLocaleDateString("pt-PT")}
+									{t("admin.settings.emailTemplates.lastUpdated")}{" "}
+									{new Date(template.updatedAt).toLocaleDateString("pt-PT")}
 								</p>
 							)}
 						</div>
