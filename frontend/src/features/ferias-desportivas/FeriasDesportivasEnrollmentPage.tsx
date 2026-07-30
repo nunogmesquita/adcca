@@ -62,7 +62,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	function handleAthleteFound(athlete: AthleteSearchResult) {
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
-		setStep("parent");
+		setStep("edition");
 	}
 
 	async function handleSubmit() {
@@ -143,7 +143,7 @@ export function FeriasDesportivasEnrollmentPage() {
 						setSelectedEditionId={setSelectedEditionId}
 						tierSelections={tierSelections}
 						setTierSelections={setTierSelections}
-						onBack={() => setStep("parent")}
+						onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
 						onNext={() => setStep("summary")}
 					/>
 				)}

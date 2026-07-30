@@ -1,5 +1,10 @@
-import { Field, NavButtons } from "@/components/form";
+import { Field, NavButtons, SelectField } from "@/components/form";
 import { t } from "@/i18n";
+
+const COLONIA_SCHOOL_YEARS = [
+	{ value: "ANO_3", label: "3.º Ano" },
+	{ value: "ANO_4", label: "4.º Ano" },
+];
 
 interface StepChildInfoProps {
 	childName: string;
@@ -44,10 +49,12 @@ export function StepChildInfo({
 					onChange={setChildBirthDate}
 					required
 				/>
-				<Field
+				<SelectField
 					label={t("colonias.stepChildInfo.schoolYear")}
 					value={schoolYear}
 					onChange={setSchoolYear}
+					options={COLONIA_SCHOOL_YEARS}
+					placeholder="Selecionar..."
 				/>
 			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />

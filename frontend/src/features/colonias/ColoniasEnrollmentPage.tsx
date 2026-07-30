@@ -26,6 +26,7 @@ type Step =
 export function ColoniasEnrollmentPage() {
 	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("childType");
+	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 
 	// Child data
 	const [childName, setChildName] = useState("");
@@ -76,7 +77,7 @@ export function ColoniasEnrollmentPage() {
 	function handleAthleteFound(athlete: AthleteSearchResult) {
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
-		setStep("parent");
+		setStep("edition");
 	}
 
 	return (
@@ -93,8 +94,14 @@ export function ColoniasEnrollmentPage() {
 			<div className="container max-w-2xl py-10">
 				{step === "childType" && (
 					<StepChildType
-						onSelectExisting={() => setStep("athleteSearch")}
-						onSelectNew={() => setStep("childInfo")}
+						onSelectExisting={() => {
+							setIsAdccaAthlete(true);
+							setStep("athleteSearch");
+						}}
+						onSelectNew={() => {
+							setIsAdccaAthlete(false);
+							setStep("childInfo");
+						}}
 						onBack={() => navigate("/inscricoes")}
 					/>
 				)}
@@ -134,7 +141,7 @@ export function ColoniasEnrollmentPage() {
 						editions={editions}
 						selectedEditionId={selectedEditionId}
 						setSelectedEditionId={setSelectedEditionId}
-						onBack={() => setStep("parent")}
+						onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
 						onNext={() => setStep("summary")}
 					/>
 				)}

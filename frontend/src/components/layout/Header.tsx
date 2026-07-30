@@ -69,11 +69,23 @@ export function Header() {
 						label={t("navigation.schedules")}
 						onClick={() => setMenuOpen(false)}
 					/>
-					<NavItem
-						to="/inscricoes"
-						label={t("navigation.enrollments")}
-						onClick={() => setMenuOpen(false)}
-					/>
+					<Dropdown label={t("navigation.enrollments")}>
+						<NavItem
+							to="/inscricoes"
+							label={t("navigation.enrollmentsSeason")}
+							onClick={() => setMenuOpen(false)}
+						/>
+						<NavItem
+							to="/inscricoes/ferias-desportivas"
+							label={t("navigation.enrollmentsFeriasDesportivas")}
+							onClick={() => setMenuOpen(false)}
+						/>
+						<NavItem
+							to="/inscricoes/colonias"
+							label={t("navigation.enrollmentsColonias")}
+							onClick={() => setMenuOpen(false)}
+						/>
+					</Dropdown>
 					<NavItem
 						to="/contactos"
 						label={t("navigation.contacts")}

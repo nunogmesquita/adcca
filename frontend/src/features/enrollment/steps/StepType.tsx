@@ -25,18 +25,6 @@ export function StepType() {
 					onClick={() => navigate("/inscricoes/renovacao")}
 				/>
 				<EnrollmentCard
-					emoji="☀️"
-					title={t("enrollment.stepType.feriasTitle")}
-					description={t("enrollment.stepType.feriasDesc")}
-					onClick={() => navigate("/inscricoes/ferias-desportivas")}
-				/>
-				<EnrollmentCard
-					emoji="🏕️"
-					title={t("enrollment.stepType.coloniasTitle")}
-					description={t("enrollment.stepType.coloniasDesc")}
-					onClick={() => navigate("/inscricoes/colonias")}
-				/>
-				<EnrollmentCard
 					emoji="👕"
 					title={t("enrollment.stepType.equipmentTitle")}
 					description={t("enrollment.stepType.equipmentDesc")}
