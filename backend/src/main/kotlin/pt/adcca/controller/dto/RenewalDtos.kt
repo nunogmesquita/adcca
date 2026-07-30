@@ -25,7 +25,7 @@ data class AthleteRenewalResponse(
     val phone: String?,
     val height: Int?,
     val weight: Int?,
-    val isCaldinhasStudent: Boolean,
+    val caldinhasStudent: Boolean,
     val parent: ParentRenewalResponse,
 )
 

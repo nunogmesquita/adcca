@@ -155,7 +155,7 @@ export interface AthleteRenewalData {
 	phone: string | null;
 	height: number | null;
 	weight: number | null;
-	isCaldinhasStudent: boolean;
+	caldinhasStudent: boolean;
 	parent: ParentRenewalData;
 }
 
