@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchSeasons, type Season } from "@/api/seasons";
@@ -67,6 +67,57 @@ export function EnrollmentsPage() {
 
 	const filters = enrollmentsConfig.filters ?? [];
 
+	let content: ReactNode;
+	if (list.loading) {
+		content = <EmptyState message="A carregar..." className="mt-6" />;
+	} else if (list.items.length === 0) {
+		content = <EmptyState message="Nenhuma inscrição nesta época." className="mt-6" />;
+	} else {
+		content = (
+			<div className="mt-6">
+				<FilterBar
+					search={list.search}
+					onSearchChange={list.setSearch}
+					searchPlaceholder={enrollmentsConfig.searchPlaceholder}
+					hasActiveFilters={list.hasActiveFilters}
+					onClearFilters={list.clearFilters}
+				>
+					{filters.map((f) => (
+						<FilterSelect
+							key={f.key}
+							label={f.label}
+							value={list.filterValues[f.key] ?? ""}
+							onChange={(v) => list.setFilterValue(f.key, v)}
+							options={list.filterOptions[f.key] ?? f.options ?? []}
+							placeholder={f.placeholder}
+						/>
+					))}
+				</FilterBar>
+
+				{list.hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{list.filtered.length} de {list.items.length} inscrições
+					</p>
+				)}
+
+				<DataTable
+					columns={enrollmentsConfig.columns}
+					rows={list.sorted}
+					renderCell={renderEnrollmentCell}
+					sortField={list.sortField}
+					sortDir={list.sortDir}
+					onSort={list.handleSort}
+					onRowClick={(e) => navigate(`/admin/inscricoes/${e.id}`)}
+					exportTitle={`Inscrições - ${list.selectedSeason}`}
+					exportColumns={list.exportColumns}
+					exportData={list.exportData}
+					entityLabel="inscrições"
+					onBulkDelete={list.handleBulkDelete}
+				/>
+			</div>
+		);
+	}
+
 	return (
 		<AdminListPage
 			title="Inscrições"
@@ -81,53 +132,7 @@ export function EnrollmentsPage() {
 				/>
 			}
 		>
-			{list.loading ? (
-				<EmptyState message="A carregar..." className="mt-6" />
-			) : list.items.length === 0 ? (
-				<EmptyState message="Nenhuma inscrição nesta época." className="mt-6" />
-			) : (
-				<div className="mt-6">
-					<FilterBar
-						search={list.search}
-						onSearchChange={list.setSearch}
-						searchPlaceholder={enrollmentsConfig.searchPlaceholder}
-						hasActiveFilters={list.hasActiveFilters}
-						onClearFilters={list.clearFilters}
-					>
-						{filters.map((f) => (
-							<FilterSelect
-								key={f.key}
-								label={f.label}
-								value={list.filterValues[f.key] ?? ""}
-								onChange={(v) => list.setFilterValue(f.key, v)}
-								options={list.filterOptions[f.key] ?? f.options ?? []}
-								placeholder={f.placeholder}
-							/>
-						))}
-					</FilterBar>
-
-					{list.hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{list.filtered.length} de {list.items.length} inscrições
-						</p>
-					)}
-
-					<DataTable
-						columns={enrollmentsConfig.columns}
-						rows={list.sorted}
-						renderCell={renderEnrollmentCell}
-						sortField={list.sortField}
-						sortDir={list.sortDir}
-						onSort={list.handleSort}
-						onRowClick={(e) => navigate(`/admin/inscricoes/${e.id}`)}
-						exportTitle={`Inscrições - ${list.selectedSeason}`}
-						exportColumns={list.exportColumns}
-						exportData={list.exportData}
-						entityLabel="inscrições"
-						onBulkDelete={list.handleBulkDelete}
-					/>
-				</div>
-			)}
+			{content}
 		</AdminListPage>
 	);
 }

@@ -84,7 +84,7 @@ function AddCreditDialog({
 		<Dialog open onClose={onCancel} title="Adicionar crédito" maxWidth="max-w-md">
 			<div className="space-y-3">
 				<label className="block text-xs font-medium text-text-light">
-					Valor (EUR) *
+					<span>Valor (EUR) *</span>
 					<input
 						type="number"
 						step="0.01"
@@ -95,7 +95,7 @@ function AddCreditDialog({
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
-					Motivo *
+					<span>Motivo *</span>
 					<input
 						type="text"
 						value={reason}

@@ -20,7 +20,7 @@ export function useEnrollmentFormState({
 
 	const athleteShortName = (() => {
 		const parts = athleteName.trim().split(/\s+/);
-		return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : athleteName;
+		return parts.length > 1 ? `${parts[0]} ${parts.at(-1)}` : athleteName;
 	})();
 
 	const [hasSibling, setHasSibling] = useState<boolean | null>(null);

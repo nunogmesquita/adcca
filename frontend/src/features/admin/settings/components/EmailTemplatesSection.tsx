@@ -97,7 +97,7 @@ export function EmailTemplatesSection() {
 					{editingId === template.id ? (
 						<div className="space-y-3">
 							<label className="block text-xs font-medium text-text-light">
-								Assunto
+								<span>Assunto</span>
 								<input
 									type="text"
 									value={subject}
@@ -106,7 +106,7 @@ export function EmailTemplatesSection() {
 								/>
 							</label>
 							<label className="block text-xs font-medium text-text-light">
-								Corpo (HTML)
+								<span>Corpo (HTML)</span>
 								<textarea
 									value={bodyHtml}
 									onChange={(e) => setBodyHtml(e.target.value)}

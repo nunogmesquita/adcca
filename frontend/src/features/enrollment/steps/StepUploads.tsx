@@ -130,7 +130,7 @@ function PublicUploadSlot({ entityType, entityId, docType, label }: Readonly<Upl
 						</div>
 					</div>
 					<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
-						Substituir
+						<span>Substituir</span>
 						<input
 							type="file"
 							accept="image/jpeg,image/png,application/pdf"

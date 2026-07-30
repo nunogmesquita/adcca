@@ -155,7 +155,7 @@ function CreateSuspensionDialog({
 		<Dialog open onClose={onCancel} title="Criar suspensão" maxWidth="max-w-md">
 			<div className="space-y-3">
 				<label className="block text-xs font-medium text-text-light">
-					Data início *
+					<span>Data início *</span>
 					<input
 						type="date"
 						value={startDate}
@@ -164,7 +164,7 @@ function CreateSuspensionDialog({
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
-					Data fim (opcional)
+					<span>Data fim (opcional)</span>
 					<input
 						type="date"
 						value={endDate}
@@ -173,7 +173,7 @@ function CreateSuspensionDialog({
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
-					Motivo *
+					<span>Motivo *</span>
 					<input
 						type="text"
 						value={reason}

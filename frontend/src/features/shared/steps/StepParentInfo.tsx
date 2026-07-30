@@ -23,7 +23,7 @@ export function StepParentInfo({
 	onBack,
 	onNext,
 }: Readonly<StepParentInfoProps>) {
-	const emailValid = email === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+	const emailValid = email === "" || /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email);
 	const phoneValid = phone === "" || /^9\d{8}$/.test(phone);
 	const canProceed =
 		name.trim().length > 0 && emailValid && email.length > 0 && phoneValid && phone.length > 0;
@@ -39,7 +39,7 @@ export function StepParentInfo({
 					type="email"
 					onChange={setEmail}
 					required
-					validate={(v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)}
+					validate={(v) => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(v)}
 					errorMessage="Email inválido"
 				/>
 				<Field

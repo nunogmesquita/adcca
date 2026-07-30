@@ -41,7 +41,7 @@ export function SchedulesPage() {
 		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
 	}, [activities]);
 	const allSports = useMemo(
-		() => [...new Set(activities.map((a) => a.sport))].sort((a, b) => a.localeCompare(b)),
+		() => [...new Set(activities.map((a) => a.sport))].sort((a, b) => a.localeCompare(b, "pt")),
 		[activities],
 	);
 
@@ -257,7 +257,10 @@ function ActivityCard({
 	const label = variant === "hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
 
 	const scheduleDisplay = activity.schedule
-		.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+		.map((s) => {
+			const time = `${s.startTime}-${s.endTime}`;
+			return `${weekdayLabel(s.weekday)} ${time}`;
+		})
 		.join(" / ");
 
 	return (
@@ -304,7 +307,7 @@ function formatBirthYears(years: number[]): string {
 
 	// Check if it's a consecutive range
 	const isConsecutive = sorted.every((y, i) => i === 0 || y === (sorted[i - 1] ?? 0) + 1);
-	if (isConsecutive) return `${sorted[0]}-${sorted[sorted.length - 1]}`;
+	if (isConsecutive) return `${sorted[0]}-${sorted.at(-1)}`;
 
 	// Group into consecutive ranges
 	const ranges: string[] = [];

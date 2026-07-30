@@ -36,10 +36,6 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 		setDetail(data);
 	}
 
-	async function handleResend(invoiceId: string) {
-		await resendInvoiceEmail(invoiceId);
-	}
-
 	if (loading) {
 		return <p className="text-sm text-text-light">A carregar faturas...</p>;
 	}
@@ -105,7 +101,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
 									<button
 										type="button"
-										onClick={() => handleResend(inv.id)}
+										onClick={() => void resendInvoiceEmail(inv.id)}
 										className="text-xs text-text-light hover:text-primary cursor-pointer"
 									>
 										Reenviar email

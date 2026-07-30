@@ -90,7 +90,10 @@ export const equipmentOrdersConfig: AdminListConfig<
 		athleteName: order.athleteName,
 		parentName: order.parentName,
 		items: order.items
-			.map((i) => `${i.name}${i.size ? ` (${i.size})` : ""} x${i.quantity}`)
+			.map((i) => {
+				const size = i.size ? ` (${i.size})` : "";
+				return `${i.name}${size} x${i.quantity}`;
+			})
 			.join(", "),
 		totalAmount: `${order.totalAmount.toFixed(2)} EUR`,
 		status: STATUS_LABELS[order.status] ?? order.status,

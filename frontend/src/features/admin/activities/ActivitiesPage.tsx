@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AdminActivity } from "@/api/activities";
 import { fetchSeasons, type Season } from "@/api/seasons";
@@ -67,6 +67,57 @@ export function ActivitiesPage() {
 
 	const filters = activitiesConfig.filters ?? [];
 
+	let content: ReactNode;
+	if (list.loading) {
+		content = <EmptyState message="A carregar..." className="mt-6" />;
+	} else if (list.items.length === 0) {
+		content = <EmptyState message="Nenhuma atividade nesta época." className="mt-6" />;
+	} else {
+		content = (
+			<div className="mt-6">
+				<FilterBar
+					search={list.search}
+					onSearchChange={list.setSearch}
+					searchPlaceholder={activitiesConfig.searchPlaceholder}
+					hasActiveFilters={list.hasActiveFilters}
+					onClearFilters={list.clearFilters}
+				>
+					{filters.map((f) => (
+						<FilterSelect
+							key={f.key}
+							label={f.label}
+							value={list.filterValues[f.key] ?? ""}
+							onChange={(v) => list.setFilterValue(f.key, v)}
+							options={list.filterOptions[f.key] ?? f.options ?? []}
+							placeholder={f.placeholder}
+						/>
+					))}
+				</FilterBar>
+
+				{list.hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{list.filtered.length} de {list.items.length} atividades
+					</p>
+				)}
+
+				<DataTable
+					columns={activitiesConfig.columns}
+					rows={list.sorted}
+					renderCell={renderActivityCell}
+					sortField={list.sortField}
+					sortDir={list.sortDir}
+					onSort={list.handleSort}
+					onRowClick={(a) => navigate(`/admin/atividades/${a.id}`)}
+					exportTitle={`Atividades - ${list.selectedSeason}`}
+					exportColumns={list.exportColumns}
+					exportData={list.exportData}
+					entityLabel="atividades"
+					onBulkDelete={() => {}}
+				/>
+			</div>
+		);
+	}
+
 	return (
 		<AdminListPage
 			title="Atividades"
@@ -81,53 +132,7 @@ export function ActivitiesPage() {
 				/>
 			}
 		>
-			{list.loading ? (
-				<EmptyState message="A carregar..." className="mt-6" />
-			) : list.items.length === 0 ? (
-				<EmptyState message="Nenhuma atividade nesta época." className="mt-6" />
-			) : (
-				<div className="mt-6">
-					<FilterBar
-						search={list.search}
-						onSearchChange={list.setSearch}
-						searchPlaceholder={activitiesConfig.searchPlaceholder}
-						hasActiveFilters={list.hasActiveFilters}
-						onClearFilters={list.clearFilters}
-					>
-						{filters.map((f) => (
-							<FilterSelect
-								key={f.key}
-								label={f.label}
-								value={list.filterValues[f.key] ?? ""}
-								onChange={(v) => list.setFilterValue(f.key, v)}
-								options={list.filterOptions[f.key] ?? f.options ?? []}
-								placeholder={f.placeholder}
-							/>
-						))}
-					</FilterBar>
-
-					{list.hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{list.filtered.length} de {list.items.length} atividades
-						</p>
-					)}
-
-					<DataTable
-						columns={activitiesConfig.columns}
-						rows={list.sorted}
-						renderCell={renderActivityCell}
-						sortField={list.sortField}
-						sortDir={list.sortDir}
-						onSort={list.handleSort}
-						onRowClick={(a) => navigate(`/admin/atividades/${a.id}`)}
-						exportTitle={`Atividades - ${list.selectedSeason}`}
-						exportColumns={list.exportColumns}
-						exportData={list.exportData}
-						entityLabel="atividades"
-						onBulkDelete={() => {}}
-					/>
-				</div>
-			)}
+			{content}
 		</AdminListPage>
 	);
 }

@@ -79,11 +79,17 @@ export function AdminSchedulesPage() {
 	}, [scheduleBlocks]);
 
 	const allSports = useMemo(
-		() => [...new Set(activities.map((a) => a.sport))].sort().map((k) => ({ key: k, label: k })),
+		() =>
+			[...new Set(activities.map((a) => a.sport))]
+				.sort((a, b) => a.localeCompare(b, "pt"))
+				.map((k) => ({ key: k, label: k })),
 		[activities],
 	);
 	const allLocations = useMemo(
-		() => [...new Set(activities.map((a) => a.location))].sort().map((k) => ({ key: k, label: k })),
+		() =>
+			[...new Set(activities.map((a) => a.location))]
+				.sort((a, b) => a.localeCompare(b, "pt"))
+				.map((k) => ({ key: k, label: k })),
 		[activities],
 	);
 
@@ -239,6 +245,9 @@ export function AdminSchedulesPage() {
 					const colors = LOCATION_COLORS[loc.key];
 					if (!colors) return null;
 					const isActive = filterLocations.size === 0 || filterLocations.has(loc.key);
+					const activeClass = isActive
+						? `${colors.border} ${colors.bg}`
+						: "border-gray-300 bg-gray-100";
 					return (
 						<button
 							type="button"
@@ -248,7 +257,7 @@ export function AdminSchedulesPage() {
 								n.has(loc.key) ? n.delete(loc.key) : n.add(loc.key);
 								setFilterLocations(n);
 							}}
-							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${isActive ? `${colors.border} ${colors.bg}` : "border-gray-300 bg-gray-100"}`}
+							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${activeClass}`}
 						>
 							<span className={`text-xs font-medium ${isActive ? colors.text : "text-gray-400"}`}>
 								{loc.label}

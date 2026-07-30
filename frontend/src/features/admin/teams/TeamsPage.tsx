@@ -111,11 +111,11 @@ export function TeamsPage() {
 	// --- Handlers ---
 
 	function removeAthleteFromTeamState(teamId: string, athleteId: string) {
-		setTeams((prev) =>
-			prev.map((t) =>
-				t.id === teamId ? { ...t, athletes: t.athletes.filter((a) => a.id !== athleteId) } : t,
-			),
-		);
+		const removeAthlete = (t: Team) => ({
+			...t,
+			athletes: t.athletes.filter((a) => a.id !== athleteId),
+		});
+		setTeams((prev) => prev.map((t) => (t.id === teamId ? removeAthlete(t) : t)));
 	}
 
 	function replaceTeamInState(teamId: string, updated: Team) {
@@ -224,6 +224,15 @@ export function TeamsPage() {
 	};
 
 	// --- Render ---
+
+	function buildDeleteMessage(team: Team | null): string {
+		if (!team) return "";
+		const base = `Tem a certeza que pretende eliminar a equipa "${team.name}"?`;
+		const count = team.athletes.length;
+		if (count === 0) return base;
+		const plural = count !== 1 ? "s" : "";
+		return `${base} Esta equipa tem ${count} atleta${plural} atribuído${plural}.`;
+	}
 
 	return (
 		<div>
@@ -385,11 +394,7 @@ export function TeamsPage() {
 			<ConfirmDialog
 				open={deletingTeam !== null}
 				title="Eliminar equipa"
-				message={
-					deletingTeam
-						? `Tem a certeza que pretende eliminar a equipa "${deletingTeam.name}"?${deletingTeam.athletes.length > 0 ? ` Esta equipa tem ${deletingTeam.athletes.length} atleta${deletingTeam.athletes.length !== 1 ? "s" : ""} atribuído${deletingTeam.athletes.length !== 1 ? "s" : ""}.` : ""}`
-						: ""
-				}
+				message={buildDeleteMessage(deletingTeam)}
 				onConfirm={handleDeleteTeam}
 				onCancel={() => setDeletingTeam(null)}
 			/>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
@@ -154,6 +154,58 @@ export function AthletesPage() {
 
 	const filters = athletesConfig.filters ?? [];
 
+	let tableContent: ReactNode;
+	if (list.loading) {
+		tableContent = <EmptyState message="A carregar..." />;
+	} else if (list.items.length === 0) {
+		tableContent = <EmptyState message="Nenhum atleta registado." />;
+	} else {
+		tableContent = (
+			<>
+				<FilterBar
+					search={list.search}
+					onSearchChange={list.setSearch}
+					searchPlaceholder={athletesConfig.searchPlaceholder}
+					hasActiveFilters={list.hasActiveFilters}
+					onClearFilters={list.clearFilters}
+				>
+					{filters.map((f) => (
+						<FilterSelect
+							key={f.key}
+							label={f.label}
+							value={list.filterValues[f.key] ?? ""}
+							onChange={(v) => list.setFilterValue(f.key, v)}
+							options={list.filterOptions[f.key] ?? f.options ?? []}
+							placeholder={f.placeholder}
+							id={f.id}
+						/>
+					))}
+				</FilterBar>
+
+				{list.hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{list.filtered.length} de {list.items.length} atletas
+					</p>
+				)}
+
+				<DataTable
+					columns={athletesConfig.columns}
+					rows={list.sorted}
+					renderCell={renderAthleteCell}
+					sortField={list.sortField}
+					sortDir={list.sortDir}
+					onSort={list.handleSort}
+					onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
+					exportTitle="Atletas"
+					exportColumns={list.exportColumns}
+					exportData={list.exportData}
+					entityLabel="atletas"
+					onBulkDelete={list.handleBulkDelete}
+				/>
+			</>
+		);
+	}
+
 	return (
 		<AdminListPage
 			title="Atletas"
@@ -162,54 +214,7 @@ export function AthletesPage() {
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
 		>
-			{list.loading ? (
-				<EmptyState message="A carregar..." />
-			) : list.items.length === 0 ? (
-				<EmptyState message="Nenhum atleta registado." />
-			) : (
-				<>
-					<FilterBar
-						search={list.search}
-						onSearchChange={list.setSearch}
-						searchPlaceholder={athletesConfig.searchPlaceholder}
-						hasActiveFilters={list.hasActiveFilters}
-						onClearFilters={list.clearFilters}
-					>
-						{filters.map((f) => (
-							<FilterSelect
-								key={f.key}
-								label={f.label}
-								value={list.filterValues[f.key] ?? ""}
-								onChange={(v) => list.setFilterValue(f.key, v)}
-								options={list.filterOptions[f.key] ?? f.options ?? []}
-								placeholder={f.placeholder}
-								id={f.id}
-							/>
-						))}
-					</FilterBar>
-
-					{list.hasActiveFilters && (
-						<p className="mb-2 text-xs text-text-light">
-							{list.filtered.length} de {list.items.length} atletas
-						</p>
-					)}
-
-					<DataTable
-						columns={athletesConfig.columns}
-						rows={list.sorted}
-						renderCell={renderAthleteCell}
-						sortField={list.sortField}
-						sortDir={list.sortDir}
-						onSort={list.handleSort}
-						onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
-						exportTitle="Atletas"
-						exportColumns={list.exportColumns}
-						exportData={list.exportData}
-						entityLabel="atletas"
-						onBulkDelete={list.handleBulkDelete}
-					/>
-				</>
-			)}
+			{tableContent}
 
 			{showModelo2Dialog && (
 				<BulkPdfDialog<Modelo2Data>

@@ -288,13 +288,13 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 
 function escapeCsvField(value: string): string {
 	if (value.includes(";") || value.includes('"') || value.includes("\n")) {
-		return `"${value.replace(/"/g, '""')}"`;
+		return `"${value.replaceAll('"', '""')}"`;
 	}
 	return value;
 }
 
 function escapeHtml(str: string): string {
-	return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+	return str.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 function downloadBlob(blob: Blob, filename: string) {

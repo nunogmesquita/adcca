@@ -59,7 +59,10 @@ export function EquipmentOrdersSection({
 							</div>
 							<div className="text-xs text-text-light">
 								{order.items
-									.map((i) => `${i.name}${i.size ? ` (${i.size})` : ""} ×${i.quantity}`)
+									.map((i) => {
+										const size = i.size ? ` (${i.size})` : "";
+										return `${i.name}${size} ×${i.quantity}`;
+									})
 									.join(", ")}
 							</div>
 						</div>

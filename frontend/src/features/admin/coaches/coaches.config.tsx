@@ -1,4 +1,5 @@
 import type { Coach } from "@/api/coaches";
+import { fetchCoaches } from "@/api/coaches";
 import { Badge } from "@/components/ui";
 import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -14,10 +15,7 @@ export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] 
 ];
 
 export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
-	fetchFn: async () => {
-		const { fetchCoaches } = await import("@/api/coaches");
-		return fetchCoaches();
-	},
+	fetchFn: () => fetchCoaches(),
 	columns: COACHES_COLUMNS,
 	defaultSortField: "name",
 	searchPlaceholder: "Nome ou email...",

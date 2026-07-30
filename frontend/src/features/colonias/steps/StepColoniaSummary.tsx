@@ -53,7 +53,7 @@ export function StepColoniaSummary({
 
 			<div>
 				<label className="text-xs font-medium text-text-light block mb-1">
-					Observações (opcional)
+					<span>Observações (opcional)</span>
 					<textarea
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}

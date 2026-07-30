@@ -32,12 +32,19 @@ export function TeamsSection({
 		return <p className="text-sm text-text-light">Sem inscrições ativas.</p>;
 	}
 
+	function isInTeamList(teams: Team[], teamId: string) {
+		return teams.some((team) => team.id === teamId);
+	}
+
 	async function handleTeamChange(
 		selEnrollmentId: string,
 		currentTeamId: string,
 		newTeamId: string,
 		teams: Team[],
 	) {
+		const withoutOld = (prev: { team: Team; jerseyNumber: number | null }[]) =>
+			prev.filter((t) => !isInTeamList(teams, t.team.id));
+
 		setAssigningTeam(selEnrollmentId);
 		try {
 			if (currentTeamId) {
@@ -47,11 +54,11 @@ export function TeamsSection({
 				const updated = await addAthletesToTeam(newTeamId, { athleteIds: [athleteId] });
 				const membership = updated.athletes.find((a) => a.id === athleteId);
 				setAthleteTeams((prev) => [
-					...prev.filter((t) => !teams.some((team) => team.id === t.team.id)),
+					...withoutOld(prev),
 					{ team: updated, jerseyNumber: membership?.jerseyNumber ?? null },
 				]);
 			} else {
-				setAthleteTeams((prev) => prev.filter((t) => !teams.some((team) => team.id === t.team.id)));
+				setAthleteTeams(withoutOld);
 			}
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Erro ao atribuir equipa.");
