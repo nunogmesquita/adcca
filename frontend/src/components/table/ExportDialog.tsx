@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, Dialog } from "@/components/ui";
 
 export interface ExportColumn {
 	key: string;
@@ -120,94 +120,81 @@ export function ExportDialog({
 	}
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-			<div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-lg">
-				<h3 className="font-heading text-lg font-semibold text-gray-800">Exportar dados</h3>
-				<p className="mt-1 text-sm text-text-light">{title}</p>
+		<Dialog open={true} onClose={onClose} title="Exportar dados" description={title} maxWidth="max-w-lg">
+			{/* Format selection */}
+			<div className="flex gap-3">
+				<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
+					<input
+						type="radio"
+						name="format"
+						value="csv"
+						checked={format === "csv"}
+						onChange={() => setFormat("csv")}
+						className="h-4 w-4 text-primary"
+					/>
+					<span>CSV</span>
+				</label>
+				<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
+					<input
+						type="radio"
+						name="format"
+						value="pdf"
+						checked={format === "pdf"}
+						onChange={() => setFormat("pdf")}
+						className="h-4 w-4 text-primary"
+					/>
+					<span>PDF</span>
+				</label>
+			</div>
 
-				{/* Format selection */}
-				<div className="mt-4 flex gap-3">
-					<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
-						<input
-							type="radio"
-							name="format"
-							value="csv"
-							checked={format === "csv"}
-							onChange={() => setFormat("csv")}
-							className="h-4 w-4 text-primary"
-						/>
-						<span>CSV</span>
-					</label>
-					<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
-						<input
-							type="radio"
-							name="format"
-							value="pdf"
-							checked={format === "pdf"}
-							onChange={() => setFormat("pdf")}
-							className="h-4 w-4 text-primary"
-						/>
-						<span>PDF</span>
-					</label>
-				</div>
-
-				{/* Column selection */}
-				<div className="mt-4">
-					<div className="flex items-center justify-between">
-						<p className="text-xs font-medium text-text-light">Campos a exportar:</p>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								onClick={selectAll}
-								className="text-xs text-primary hover:underline cursor-pointer"
-							>
-								Todos
-							</button>
-							<button
-								type="button"
-								onClick={clearSelection}
-								className="text-xs text-text-light hover:underline cursor-pointer"
-							>
-								Limpar
-							</button>
-						</div>
-					</div>
-					<div className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-3 max-h-[240px] overflow-y-auto rounded border border-border p-2">
-						{columns.map((col) => {
-							const isPinned = pinnedColumns.includes(col.key);
-							return (
-								<label
-									key={col.key}
-									className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs ${isPinned ? "opacity-60" : "cursor-pointer hover:bg-bg-light"}`}
-								>
-									<input
-										type="checkbox"
-										checked={selectedCols.has(col.key)}
-										onChange={() => toggleCol(col.key)}
-										disabled={isPinned}
-										className="h-3.5 w-3.5 rounded border-border text-primary"
-									/>
-									{col.label}
-								</label>
-							);
-						})}
+			{/* Column selection */}
+			<div className="mt-4">
+				<div className="flex items-center justify-between">
+					<p className="text-xs font-medium text-text-light">Campos a exportar:</p>
+					<div className="flex gap-2">
+						<Button variant="ghost" size="sm" onClick={selectAll}>
+							Todos
+						</Button>
+						<Button variant="ghost" size="sm" onClick={clearSelection}>
+							Limpar
+						</Button>
 					</div>
 				</div>
-
-				{/* Info */}
-				<p className="mt-3 text-xs text-text-light">
-					{data.length} registos · {selectedCols.size} campos selecionados
-				</p>
-
-				{/* Actions */}
-				<div className="mt-5 flex justify-end gap-3">
-					<Button variant="outline" onClick={onClose}>
-						Cancelar
-					</Button>
-					<Button onClick={handleExport}>Exportar {format.toUpperCase()}</Button>
+				<div className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-3 max-h-[240px] overflow-y-auto rounded border border-border p-2">
+					{columns.map((col) => {
+						const isPinned = pinnedColumns.includes(col.key);
+						return (
+							<label
+								key={col.key}
+								className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs ${isPinned ? "opacity-60" : "cursor-pointer hover:bg-bg-light"}`}
+							>
+								<input
+									type="checkbox"
+									checked={selectedCols.has(col.key)}
+									onChange={() => toggleCol(col.key)}
+									disabled={isPinned}
+									className="h-3.5 w-3.5 rounded border-border text-primary"
+								/>
+								{col.label}
+							</label>
+						);
+					})}
 				</div>
 			</div>
-		</div>
+
+			{/* Info */}
+			<p className="mt-3 text-xs text-text-light">
+				{data.length} registos · {selectedCols.size} campos selecionados
+			</p>
+
+			{/* Actions */}
+			<div className="mt-5 flex justify-end gap-3">
+				<Button variant="outline" onClick={onClose}>
+					Cancelar
+				</Button>
+				<Button onClick={handleExport}>Exportar {format.toUpperCase()}</Button>
+			</div>
+		</Dialog>
 	);
 }
 

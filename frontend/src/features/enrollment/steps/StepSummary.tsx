@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui";
 import { Field } from "../components/Field";
 import { enrollmentTexts as t } from "../enrollment.texts";
 
@@ -88,22 +89,18 @@ export function StepSummary({
 			)}
 
 			<div className="flex items-center justify-between pt-4">
-				<button
-					type="button"
-					onClick={onBack}
-					disabled={submitting}
-					className="text-sm font-medium text-text-light hover:text-text disabled:opacity-50"
-				>
+				<Button variant="ghost" onClick={onBack} disabled={submitting}>
 					{t.navigation.back}
-				</button>
-				<button
-					type="button"
+				</Button>
+				<Button
+					size="lg"
 					disabled={!allConsented || submitting}
 					onClick={onSubmit}
-					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer"
+					loading={submitting}
+					loadingText="A submeter..."
 				>
-					{submitting ? "A submeter..." : t.stepSummary.submitBtn}
-				</button>
+					{t.stepSummary.submitBtn}
+				</Button>
 			</div>
 		</div>
 	);

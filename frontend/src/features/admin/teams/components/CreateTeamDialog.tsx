@@ -2,7 +2,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import type { AdminActivity, Coach } from "@/api/admin.ts";
 import type { ScheduleSlotRequest } from "@/api/teams.ts";
-import { Button } from "@/components/ui";
+import { Button, Dialog, DialogFooter } from "@/components/ui";
 
 interface CreateTeamDialogProps {
 	sports: string[];
@@ -113,14 +113,9 @@ export function CreateTeamDialog({
 	const canSubmit = name.trim() && (editMode || activityId || sportActivities.length > 0);
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-			<form
-				onSubmit={handleSubmit}
-				className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto"
-			>
-				<h3 className="font-heading text-lg font-semibold text-gray-800">{title}</h3>
-
-				<div className="mt-4 space-y-4">
+		<Dialog open={true} onClose={onCancel} title={title} maxWidth="max-w-md">
+			<form onSubmit={handleSubmit} className="max-h-[70vh] overflow-y-auto">
+				<div className="space-y-4">
 					{/* Sport & Activity selection — only in create mode */}
 					{!editMode && (
 						<>
@@ -255,15 +250,15 @@ export function CreateTeamDialog({
 					)}
 				</div>
 
-				<div className="mt-6 flex justify-end gap-3">
+				<DialogFooter>
 					<Button variant="outline" onClick={onCancel}>
 						Cancelar
 					</Button>
 					<Button type="submit" disabled={!canSubmit}>
 						{initialName ? "Guardar" : "Criar"}
 					</Button>
-				</div>
+				</DialogFooter>
 			</form>
-		</div>
+		</Dialog>
 	);
 }

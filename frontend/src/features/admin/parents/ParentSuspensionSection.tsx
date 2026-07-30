@@ -117,22 +117,14 @@ function SuspensionCard({
 			{suspension.isActive && (
 				<div className="flex gap-1">
 					{onEnd && (
-						<button
-							type="button"
-							onClick={onEnd}
-							className="text-xs text-primary hover:underline cursor-pointer"
-						>
+						<Button variant="ghost" size="sm" onClick={onEnd}>
 							Terminar
-						</button>
+						</Button>
 					)}
 					{onDelete && (
-						<button
-							type="button"
-							onClick={onDelete}
-							className="text-xs text-red-600 hover:underline cursor-pointer"
-						>
+						<Button variant="danger" size="sm" onClick={onDelete}>
 							Eliminar
-						</button>
+						</Button>
 					)}
 				</div>
 			)}

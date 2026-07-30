@@ -1,4 +1,4 @@
-import { render, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { AdminActivity } from "@/api/admin";
@@ -77,8 +77,8 @@ function renderDialog(overrides = {}) {
 		onCancel: vi.fn(),
 		...overrides,
 	};
-	const { container } = render(<CreateTeamDialog {...props} />);
-	const dialog = container.querySelector(".fixed") as HTMLElement;
+	render(<CreateTeamDialog {...props} />);
+	const dialog = screen.getByRole("dialog");
 	return { ...props, dialog };
 }
 

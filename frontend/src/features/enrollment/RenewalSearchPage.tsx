@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { searchAthletes } from "@/api/client";
+import { Button } from "@/components/ui";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { enrollmentTexts as t } from "./enrollment.texts";
 
@@ -46,13 +47,9 @@ export function RenewalSearchPage() {
 					/>
 
 					<div className="pt-4">
-						<button
-							type="button"
-							onClick={() => navigate("/inscricoes")}
-							className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
-						>
+						<Button variant="ghost" onClick={() => navigate("/inscricoes")}>
 							{t.navigation.back}
-						</button>
+						</Button>
 					</div>
 				</div>
 			</div>

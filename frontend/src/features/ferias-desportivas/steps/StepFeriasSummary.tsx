@@ -98,13 +98,9 @@ export function StepFeriasSummary({
 			{submitError && <p className="text-sm text-red-600">{submitError}</p>}
 
 			<div className="flex items-center justify-between pt-4">
-				<button
-					type="button"
-					onClick={onBack}
-					className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
-				>
+				<Button variant="ghost" onClick={onBack}>
 					{t.navigation.back}
-				</button>
+				</Button>
 				<Button onClick={onSubmit} loading={submitting} loadingText="A submeter...">
 					{t.stepSummary.submitButton}
 				</Button>

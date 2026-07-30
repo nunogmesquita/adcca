@@ -1,4 +1,4 @@
-import { NavButtons } from "../components/NavButtons";
+import { NavButtons } from "@/components/form";
 import { ToggleBtn } from "../components/ToggleBtn";
 import { enrollmentTexts as t } from "../enrollment.texts";
 

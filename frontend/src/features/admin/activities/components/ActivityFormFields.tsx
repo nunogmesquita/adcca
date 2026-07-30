@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createCoach, createSport } from "@/api/admin";
 import type { Coach } from "@/api/coaches";
+import { Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
 
@@ -144,14 +145,14 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							))}
 						</select>
 						{!isEdit && (
-							<button
-								type="button"
+							<Button
+								variant="outline"
+								size="sm"
 								onClick={() => setShowCreateSport(true)}
-								className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
-								title="Criar modalidade"
+								className="shrink-0"
 							>
 								+
-							</button>
+							</Button>
 						)}
 					</div>
 					{showCreateSport && (
@@ -164,20 +165,12 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 								className="form-input text-xs"
 							/>
 							<div className="flex gap-2">
-								<button
-									type="button"
-									onClick={handleCreateSport}
-									className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
-								>
+								<Button size="sm" onClick={handleCreateSport}>
 									Criar
-								</button>
-								<button
-									type="button"
-									onClick={() => setShowCreateSport(false)}
-									className="text-xs text-text-light cursor-pointer"
-								>
+								</Button>
+								<Button variant="ghost" size="sm" onClick={() => setShowCreateSport(false)}>
 									Cancelar
-								</button>
+								</Button>
 							</div>
 						</div>
 					)}
@@ -272,14 +265,14 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							</option>
 						))}
 					</select>
-					<button
-						type="button"
+					<Button
+						variant="outline"
+						size="sm"
 						onClick={() => setShowCreateCoach(true)}
-						className="shrink-0 rounded border border-border px-2 text-xs text-primary hover:bg-bg-light cursor-pointer"
-						title="Criar treinador"
+						className="shrink-0"
 					>
 						+
-					</button>
+					</Button>
 				</div>
 				{showCreateCoach && (
 					<div className="mt-2 rounded border border-border bg-bg-light p-2 space-y-2">
@@ -291,20 +284,12 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							className="form-input text-xs"
 						/>
 						<div className="flex gap-2">
-							<button
-								type="button"
-								onClick={handleCreateCoach}
-								className="rounded bg-primary px-2 py-1 text-xs text-white cursor-pointer"
-							>
+							<Button size="sm" onClick={handleCreateCoach}>
 								Criar
-							</button>
-							<button
-								type="button"
-								onClick={() => setShowCreateCoach(false)}
-								className="text-xs text-text-light cursor-pointer"
-							>
+							</Button>
+							<Button variant="ghost" size="sm" onClick={() => setShowCreateCoach(false)}>
 								Cancelar
-							</button>
+							</Button>
 						</div>
 					</div>
 				)}

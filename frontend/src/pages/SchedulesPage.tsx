@@ -1,6 +1,7 @@
 import type React from "react";
 import { useMemo, useState } from "react";
 import type { ActivityResponse } from "../api/client";
+import { Button } from "@/components/ui";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
 
@@ -107,13 +108,9 @@ export function SchedulesPage() {
 							</option>
 						))}
 					</FilterSelect>
-					<button
-						type="button"
-						onClick={resetFilters}
-						className="shrink-0 rounded-md bg-text px-5 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
-					>
+					<Button variant="secondary" onClick={resetFilters}>
 						Limpar filtros
-					</button>
+					</Button>
 				</div>
 			</section>
 

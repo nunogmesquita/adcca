@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { fetchAthleteRenewalData } from "@/api/client";
+import { Button } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
@@ -216,13 +217,9 @@ export function RenewalPage() {
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center space-y-4">
 					<p className="text-sm text-red-500">{loadError}</p>
-					<button
-						type="button"
-						onClick={() => navigate("/inscricoes/renovacao")}
-						className="text-sm font-medium text-primary hover:underline cursor-pointer"
-					>
+					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
 						{t.navigation.back}
-					</button>
+					</Button>
 				</div>
 			</div>
 		);

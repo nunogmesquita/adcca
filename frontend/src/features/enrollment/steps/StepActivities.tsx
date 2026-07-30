@@ -3,7 +3,7 @@ import type { ActivityGroupResponse } from "@/api/client.ts";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { weekdayLabel } from "@/data/constants.ts";
 import { timesOverlap } from "@/utils/validation.ts";
-import { NavButtons } from "../components/NavButtons";
+import { NavButtons } from "@/components/form";
 import { enrollmentTexts as t } from "../enrollment.texts";
 
 // --- Types ---

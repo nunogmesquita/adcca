@@ -223,23 +223,15 @@ export function EnrollmentForm({
 	function renderBackButton() {
 		if (isEdit && editing) {
 			return (
-				<button
-					type="button"
-					onClick={handleCancelEdit}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
+				<Button variant="ghost" onClick={handleCancelEdit}>
 					← Cancelar edição
-				</button>
+				</Button>
 			);
 		}
 		return (
-			<button
-				type="button"
-				onClick={onCancel}
-				className="text-sm text-primary hover:underline cursor-pointer"
-			>
+			<Button variant="ghost" onClick={onCancel}>
 				← Voltar às inscrições
-			</button>
+			</Button>
 		);
 	}
 
