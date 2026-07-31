@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 
 interface StepItemSelectProps {
 	kits: Record<string, EquipmentItem[]>;
+	kitPrices: Record<string, number>;
 	extras: EquipmentItem[];
 	selections: OrderItemDto[];
 	setSelections: (v: OrderItemDto[]) => void;
@@ -15,6 +16,7 @@ interface StepItemSelectProps {
 
 export function StepItemSelect({
 	kits,
+	kitPrices,
 	extras,
 	selections,
 	setSelections,
@@ -22,7 +24,6 @@ export function StepItemSelect({
 	onNext,
 }: Readonly<StepItemSelectProps>) {
 	const sports = Object.keys(kits);
-	const [activeSport, setActiveSport] = useState<string | null>(sports[0] ?? null);
 	const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
 
 	const allItems = [...Object.values(kits).flat(), ...extras];
@@ -64,10 +65,22 @@ export function StepItemSelect({
 			return true;
 		});
 
-	const totalPrice = selections.reduce((sum, sel) => {
-		const item = allItems.find((i) => i.id === sel.itemId);
-		return sum + (item?.price ?? 0) * sel.quantity;
-	}, 0);
+	// Total: kit price (not sum of items) + extras sum
+	const totalPrice = (() => {
+		let sum = 0;
+		for (const sport of sports) {
+			if (isKitSelected(sport)) {
+				sum += kitPrices[sport] ?? 0;
+			}
+		}
+		for (const sel of selections) {
+			const item = extras.find((i) => i.id === sel.itemId);
+			if (item && sel.quantity > 0) {
+				sum += item.price * sel.quantity;
+			}
+		}
+		return sum;
+	})();
 
 	function handleQuantityChange(itemId: string, quantity: number) {
 		setSelections(selections.map((s) => (s.itemId === itemId ? { ...s, quantity } : s)));
@@ -84,55 +97,51 @@ export function StepItemSelect({
 			</h2>
 			<p className="text-sm text-text-light">{t("equipment.stepItems.subtitle")}</p>
 
-			{/* Sport kit tabs */}
+			{/* Kit sections — one toggle per sport, no tabs */}
 			{sports.length > 0 && (
-				<div className="space-y-4">
+				<div className="space-y-6">
 					<h3 className="text-sm font-semibold text-gray-700">
 						{t("equipment.stepItems.kitsTitle")}
 					</h3>
-					<div className="flex flex-wrap gap-2">
-						{sports.map((sport) => (
-							<button
-								key={sport}
-								type="button"
-								onClick={() => setActiveSport(activeSport === sport ? null : sport)}
-								className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-									activeSport === sport
-										? "border-primary bg-primary text-white"
-										: "border-border bg-white text-gray-700 hover:border-primary hover:text-primary"
-								}`}
-							>
-								Kit {sport}
-							</button>
-						))}
-					</div>
+					{sports.map((sport) => {
+						const kitPrice = kitPrices[sport];
+						const selected = isKitSelected(sport);
+						return (
+							<div key={sport} className="space-y-3">
+								{/* Kit toggle with price */}
+								<button
+									type="button"
+									onClick={() => toggleKit(sport)}
+									className={`w-full rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${
+										selected
+											? "border-primary bg-primary/10 text-primary"
+											: "border-border bg-white text-gray-700 hover:border-primary/50"
+									}`}
+								>
+									<span>
+										{selected
+											? t("equipment.stepItems.kitDeselect", { sport })
+											: t("equipment.stepItems.kitSelect", { sport })}
+									</span>
+									{kitPrice != null && (
+										<span className="ml-2 text-xs font-normal opacity-75">
+											({kitPrice.toFixed(2)} EUR)
+										</span>
+									)}
+								</button>
 
-					{activeSport && kits[activeSport] && (
-						<div className="space-y-3">
-							{/* Kit toggle button */}
-							<button
-								type="button"
-								onClick={() => toggleKit(activeSport)}
-								className={`w-full rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors ${
-									isKitSelected(activeSport)
-										? "border-primary bg-primary/10 text-primary"
-										: "border-border bg-white text-gray-700 hover:border-primary/50"
-								}`}
-							>
-								{isKitSelected(activeSport)
-									? t("equipment.stepItems.kitDeselect", { sport: activeSport })
-									: t("equipment.stepItems.kitSelect", { sport: activeSport })}
-							</button>
-
-							{/* Kit items — size only, no qty */}
-							<KitItemGrid
-								items={kits[activeSport]}
-								selections={selections}
-								onSizeChange={handleSizeChange}
-								onImageClick={(src, alt) => setLightboxImage({ src, alt })}
-							/>
-						</div>
-					)}
+								{/* Kit items — size only, no price */}
+								{selected && (
+									<KitItemGrid
+										items={kits[sport] ?? []}
+										selections={selections}
+										onSizeChange={handleSizeChange}
+										onImageClick={(src, alt) => setLightboxImage({ src, alt })}
+									/>
+								)}
+							</div>
+						);
+					})}
 				</div>
 			)}
 
@@ -172,7 +181,7 @@ export function StepItemSelect({
 	);
 }
 
-/** Kit items: no qty input, only size picker. Shown dimmed when kit not selected. */
+/** Kit items: no qty input, no price, only size picker. Only shown when kit selected. */
 function KitItemGrid({
 	items,
 	selections,
@@ -188,18 +197,16 @@ function KitItemGrid({
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			{items.map((item) => {
 				const sel = selections.find((s) => s.itemId === item.id);
-				const qty = sel?.quantity ?? 0;
 				const size = sel?.size ?? "";
 				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
-				const needsSize = hasSizes && qty > 0 && !size;
-				const isActive = qty > 0;
+				const needsSize = hasSizes && !size;
 
 				return (
 					<div
 						key={item.id}
-						className={`flex gap-3 rounded-lg border p-3 transition-opacity ${
+						className={`flex gap-3 rounded-lg border p-3 ${
 							needsSize ? "border-amber-300" : "border-border"
-						} ${!isActive ? "opacity-50" : ""}`}
+						}`}
 					>
 						{item.imageUrl && (
 							<button
@@ -215,18 +222,13 @@ function KitItemGrid({
 							</button>
 						)}
 						<div className="flex flex-1 flex-col justify-between">
-							<div>
-								<span className="text-sm font-medium text-gray-800">{item.name}</span>
-								<div className="text-xs font-medium text-secondary">
-									{item.price.toFixed(2)} EUR
-								</div>
-							</div>
+							<span className="text-sm font-medium text-gray-800">{item.name}</span>
 							<div className="mt-1 flex items-center gap-2">
-								{hasSizes && isActive && (
+								{hasSizes && (
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`rounded border px-2 py-1 text-xs ${
+										className={`rounded border bg-white px-2 py-1 text-xs ${
 											needsSize ? "border-amber-400 bg-amber-50" : "border-border"
 										}`}
 										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
@@ -239,11 +241,6 @@ function KitItemGrid({
 										))}
 									</select>
 								)}
-								{isActive && (
-									<span className="text-xs text-text-light">
-										{t("equipment.stepItems.kitQtyFixed")}
-									</span>
-								)}
 							</div>
 						</div>
 					</div>
@@ -253,7 +250,7 @@ function KitItemGrid({
 	);
 }
 
-/** Extra items: qty input + size picker */
+/** Extra items: qty input + size picker + price */
 function ExtraItemGrid({
 	items,
 	selections,
@@ -308,7 +305,7 @@ function ExtraItemGrid({
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`rounded border px-2 py-1 text-xs ${
+										className={`rounded border bg-white px-2 py-1 text-xs ${
 											needsSize ? "border-amber-400 bg-amber-50" : "border-border"
 										}`}
 										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
@@ -327,7 +324,7 @@ function ExtraItemGrid({
 									max={10}
 									value={qty}
 									onChange={(e) => onQuantityChange(item.id, Math.max(0, Number(e.target.value)))}
-									className="w-14 rounded border border-border px-2 py-1 text-center text-sm"
+									className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
 									aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
 								/>
 							</div>

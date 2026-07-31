@@ -110,6 +110,7 @@ export function EquipmentOrderPage() {
 				{step === "items" && itemsData && (
 					<StepItemSelect
 						kits={itemsData.kits}
+						kitPrices={itemsData.kitPrices}
 						extras={itemsData.extras}
 						selections={selections}
 						setSelections={setSelections}
