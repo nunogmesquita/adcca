@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
 	type EquipmentOrderResponse,
+	type OrderItemDto,
 	fetchEquipmentOrderById,
 	overrideEquipmentOrderAmount,
+	updateEquipmentOrderItems,
 	updateEquipmentOrderPaymentStatus,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
@@ -216,38 +218,7 @@ export function EquipmentOrderDetailPage() {
 
 			{/* Items table */}
 			<DetailSection title={t("admin.equipment.sectionItems")} count={order.items.length}>
-				<div className="overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="border-b border-border text-left text-xs text-text-light uppercase">
-								<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
-								<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
-								<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
-								<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{order.items.map((item) => (
-								<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
-									<td className="py-2 pr-4 font-medium">{item.name}</td>
-									<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
-									<td className="py-2 pr-4 text-center">{item.quantity}</td>
-									<td className="py-2 text-right">{(item.price * item.quantity).toFixed(2)} EUR</td>
-								</tr>
-							))}
-						</tbody>
-						<tfoot>
-							<tr>
-								<td colSpan={3} className="pt-3 font-semibold">
-									Total
-								</td>
-								<td className="pt-3 text-right font-semibold">
-									{order.totalAmount.toFixed(2)} EUR
-								</td>
-							</tr>
-						</tfoot>
-					</table>
-				</div>
+				<EditableItemsSection order={order} onUpdate={setOrder} />
 			</DetailSection>
 
 			{/* Override section */}
@@ -255,6 +226,169 @@ export function EquipmentOrderDetailPage() {
 				<OverrideSection order={order} onUpdate={setOrder} />
 			</DetailSection>
 		</AdminDetailPage>
+	);
+}
+
+function EditableItemsSection({
+	order,
+	onUpdate,
+}: Readonly<{
+	order: EquipmentOrderResponse;
+	onUpdate: (o: EquipmentOrderResponse) => void;
+}>) {
+	const [editing, setEditing] = useState(false);
+	const [editItems, setEditItems] = useState<OrderItemDto[]>([]);
+	const [saving, setSaving] = useState(false);
+
+	function startEdit() {
+		setEditItems(
+			order.items.map((i) => ({ itemId: i.itemId, quantity: i.quantity, size: i.size })),
+		);
+		setEditing(true);
+	}
+
+	function handleSizeChange(itemId: string, size: string) {
+		setEditItems((prev) =>
+			prev.map((i) => (i.itemId === itemId ? { ...i, size: size || null } : i)),
+		);
+	}
+
+	function handleQtyChange(itemId: string, qty: number) {
+		setEditItems((prev) => prev.map((i) => (i.itemId === itemId ? { ...i, quantity: qty } : i)));
+	}
+
+	function handleRemoveItem(itemId: string) {
+		setEditItems((prev) => prev.filter((i) => i.itemId !== itemId));
+	}
+
+	async function handleSave() {
+		const filtered = editItems.filter((i) => i.quantity > 0);
+		if (filtered.length === 0) return;
+		setSaving(true);
+		try {
+			const updated = await updateEquipmentOrderItems(order.id, filtered);
+			onUpdate(updated);
+			setEditing(false);
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	if (editing) {
+		return (
+			<div className="space-y-3">
+				<table className="w-full text-sm">
+					<thead>
+						<tr className="border-b border-border text-left text-xs text-text-light uppercase">
+							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
+							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
+							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
+							<th className="pb-2 text-right" />
+						</tr>
+					</thead>
+					<tbody>
+						{editItems.map((item) => {
+							const original = order.items.find((i) => i.itemId === item.itemId);
+							return (
+								<tr key={item.itemId} className="border-b border-border/50">
+									<td className="py-2 pr-4 font-medium">{original?.name ?? item.itemId}</td>
+									<td className="py-2 pr-4">
+										<input
+											type="text"
+											value={item.size ?? ""}
+											onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
+											className="w-20 rounded border border-border bg-white px-2 py-1 text-xs"
+											placeholder="—"
+										/>
+									</td>
+									<td className="py-2 pr-4 text-center">
+										<input
+											type="number"
+											min={0}
+											max={99}
+											value={item.quantity}
+											onChange={(e) =>
+												handleQtyChange(item.itemId, Math.max(0, Number(e.target.value)))
+											}
+											className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
+										/>
+									</td>
+									<td className="py-2 text-right">
+										<Button
+											size="sm"
+											variant="ghost"
+											onClick={() => handleRemoveItem(item.itemId)}
+											className="text-red-500 hover:text-red-600"
+										>
+											{t("common.remove")}
+										</Button>
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+				<div className="flex justify-end gap-2">
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={() => setEditing(false)}
+						disabled={saving}
+					>
+						{t("common.cancel")}
+					</Button>
+					<Button size="sm" onClick={handleSave} disabled={saving}>
+						{saving ? t("common.saving") : t("common.save")}
+					</Button>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className="space-y-3">
+			<div className="overflow-x-auto">
+				<table className="w-full text-sm">
+					<thead>
+						<tr className="border-b border-border text-left text-xs text-text-light uppercase">
+							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
+							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
+							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
+							<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{order.items.map((item) => (
+							<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
+								<td className="py-2 pr-4 font-medium">{item.name}</td>
+								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
+								<td className="py-2 pr-4 text-center">{item.quantity}</td>
+								<td className="py-2 text-right">
+									{(item.price * item.quantity).toFixed(2)} EUR
+								</td>
+							</tr>
+						))}
+					</tbody>
+					<tfoot>
+						<tr>
+							<td colSpan={3} className="pt-3 font-semibold">
+								Total
+							</td>
+							<td className="pt-3 text-right font-semibold">
+								{order.totalAmount.toFixed(2)} EUR
+							</td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+			<div className="flex justify-end">
+				<Button variant="outline" size="sm" onClick={startEdit}>
+					{t("common.edit")}
+				</Button>
+			</div>
+		</div>
 	);
 }
 

@@ -95,6 +95,11 @@ data class OverrideEquipmentOrderAmountRequest(
     val reason: String? = null,
 )
 
+data class UpdateEquipmentOrderItemsRequest(
+    @field:NotEmpty(message = "Deve selecionar pelo menos um artigo")
+    val items: List<OrderItemDto>,
+)
+
 data class EquipmentItemsBySportResponse(
     val kits: Map<String, List<EquipmentItemResponse>>,
     val kitPrices: Map<String, BigDecimal>,

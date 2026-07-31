@@ -238,3 +238,23 @@ export async function updateKitGroupPrice(
 	}
 	return response.json();
 }
+
+/** Update equipment order items (admin) */
+export async function updateEquipmentOrderItems(
+	id: string,
+	items: OrderItemDto[],
+): Promise<EquipmentOrderResponse> {
+	const response = await fetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ items }),
+		},
+	);
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao atualizar artigos: ${response.status}`);
+	}
+	return response.json();
+}

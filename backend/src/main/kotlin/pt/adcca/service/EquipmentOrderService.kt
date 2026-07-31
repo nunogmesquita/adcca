@@ -125,6 +125,19 @@ class EquipmentOrderService(
     }
 
     @Transactional
+    fun updateItems(orderId: UUID, items: List<OrderItemRequest>): EquipmentOrder {
+        if (items.isEmpty()) {
+            throw BadRequestException("Deve selecionar pelo menos um artigo")
+        }
+        val order = findById(orderId)
+        val orderItems = items.map { req -> buildOrderItem(req) }
+        val totalAmount = orderItems.sumOf { it.price.multiply(BigDecimal(it.quantity)) }
+        order.items = orderItems
+        order.totalAmount = totalAmount
+        return equipmentOrderRepository.save(order)
+    }
+
+    @Transactional
     fun bulkUpdate(
         ids: List<UUID>,
         status: EquipmentOrderStatus?,
