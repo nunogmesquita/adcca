@@ -26,6 +26,7 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	exportData: Record<string, string>[];
 	entityLabel: string;
 	onBulkDelete: (ids: Set<string>) => void;
+	renderBulkActions?: (selectedIds: Set<string>, clearSelection: () => void) => React.ReactNode;
 }
 
 export function DataTable<K extends string, R extends { id: string }>({
@@ -41,6 +42,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	exportData,
 	entityLabel,
 	onBulkDelete,
+	renderBulkActions,
 }: Readonly<DataTableProps<K, R>>) {
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
@@ -213,6 +215,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							<span className="text-xs text-text-light">
 								{t("table.selectedCount", { count: String(selectedIds.size) })}
 							</span>
+							{renderBulkActions?.(selectedIds, () => setSelectedIds(new Set()))}
 							<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
 								🗑 {t("table.deleteSelected")}
 							</Button>

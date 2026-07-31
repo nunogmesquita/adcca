@@ -12,17 +12,18 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentPriceRequest
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
-import pt.adcca.model.InvoiceStatus
-import pt.adcca.repository.InvoiceLineItemRepository
+import pt.adcca.model.PaymentStatus
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.OrderItemRequest
@@ -34,7 +35,6 @@ import java.util.UUID
 class EquipmentController(
     private val equipmentService: EquipmentService,
     private val equipmentOrderService: EquipmentOrderService,
-    private val invoiceLineItemRepository: InvoiceLineItemRepository,
 ) {
 
     // --- Catalog ---
@@ -68,10 +68,12 @@ class EquipmentController(
     @Transactional
     fun createOrder(@Valid @RequestBody request: CreateEquipmentOrderRequest): EquipmentOrderResponse {
         val order = equipmentOrderService.createOrder(
-            athleteId = UUID.fromString(request.athleteId),
+            athleteId = request.athleteId?.let { UUID.fromString(it) },
+            coachId = request.coachId?.let { UUID.fromString(it) },
+            recipientName = request.recipientName,
             items = request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
         )
-        return order.toResponse(derivePaymentStatus(order))
+        return order.toResponse()
     }
 
     @GetMapping("/orders")
@@ -84,13 +86,13 @@ class EquipmentController(
             parentId != null -> equipmentOrderService.listByParent(parentId)
             else -> equipmentOrderService.listAll()
         }
-        return orders.map { it.toResponse(derivePaymentStatus(it)) }
+        return orders.map { it.toResponse() }
     }
 
     @GetMapping("/orders/{id}")
     fun getOrder(@PathVariable id: UUID): EquipmentOrderResponse {
         val order = equipmentOrderService.findById(id)
-        return order.toResponse(derivePaymentStatus(order))
+        return order.toResponse()
     }
 
     @PutMapping("/orders/{id}/status")
@@ -105,22 +107,46 @@ class EquipmentController(
             throw pt.adcca.error.BadRequestException("Estado inválido: ${request.status}")
         }
         val order = equipmentOrderService.updateStatus(id, newStatus)
-        return order.toResponse(derivePaymentStatus(order))
+        return order.toResponse()
     }
 
-    // --- Payment status derivation ---
-
-    private fun derivePaymentStatus(order: EquipmentOrder): String {
-        val orderId = order.id ?: return "NOT_INVOICED"
-        val lineItems = invoiceLineItemRepository.findByEquipmentOrderId(orderId)
-        if (lineItems.isEmpty()) return "NOT_INVOICED"
-
-        val invoiceStatus = lineItems.first().invoice.status
-        return when (invoiceStatus) {
-            InvoiceStatus.PAID -> "PAID"
-            InvoiceStatus.CANCELLED -> "NOT_INVOICED"
-            else -> "INVOICED"
+    @PutMapping("/orders/{id}/payment-status")
+    @Transactional
+    fun updateOrderPaymentStatus(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateEquipmentOrderPaymentStatusRequest,
+    ): EquipmentOrderResponse {
+        val newStatus = try {
+            PaymentStatus.valueOf(request.paymentStatus)
+        } catch (_: IllegalArgumentException) {
+            throw pt.adcca.error.BadRequestException("Estado de pagamento inválido: ${request.paymentStatus}")
         }
+        val order = equipmentOrderService.updatePaymentStatus(id, newStatus)
+        return order.toResponse()
+    }
+
+    @PutMapping("/orders/bulk-update")
+    @Transactional
+    fun bulkUpdateOrders(
+        @Valid @RequestBody request: BulkUpdateEquipmentOrdersRequest,
+    ): List<EquipmentOrderResponse> {
+        val ids = request.ids.map { UUID.fromString(it) }
+        val status = request.status?.let {
+            try {
+                EquipmentOrderStatus.valueOf(it)
+            } catch (_: IllegalArgumentException) {
+                throw pt.adcca.error.BadRequestException("Estado inválido: $it")
+            }
+        }
+        val paymentStatus = request.paymentStatus?.let {
+            try {
+                PaymentStatus.valueOf(it)
+            } catch (_: IllegalArgumentException) {
+                throw pt.adcca.error.BadRequestException("Estado de pagamento inválido: $it")
+            }
+        }
+        val orders = equipmentOrderService.bulkUpdate(ids, status, paymentStatus)
+        return orders.map { it.toResponse() }
     }
 }
 
@@ -138,16 +164,19 @@ private fun EquipmentItem.toResponse() = EquipmentItemResponse(
     availableSizes = availableSizes,
 )
 
-private fun EquipmentOrder.toResponse(paymentStatus: String? = null) = EquipmentOrderResponse(
+private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(
     id = id.toString(),
-    athleteId = athlete.id.toString(),
-    athleteName = athlete.name,
-    parentId = parent.id.toString(),
-    parentName = parent.name,
+    athleteId = athlete?.id?.toString(),
+    athleteName = athlete?.name,
+    parentId = parent?.id?.toString(),
+    parentName = parent?.name,
+    coachId = coach?.id?.toString(),
+    coachName = coach?.name,
+    recipientName = recipientName,
     items = items.map { OrderItemResponseDto(it.itemId, it.name, it.quantity, it.price, it.size) },
     totalAmount = totalAmount,
     billingMonth = billingMonth,
     status = status.name,
-    paymentStatus = paymentStatus,
+    paymentStatus = paymentStatus.name,
     createdAt = createdAt?.toString(),
 )

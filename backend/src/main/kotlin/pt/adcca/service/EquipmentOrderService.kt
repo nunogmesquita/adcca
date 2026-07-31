@@ -4,13 +4,13 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.OrderItem
+import pt.adcca.model.PaymentStatus
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentOrderRepository
 import java.math.BigDecimal
@@ -23,19 +23,36 @@ class EquipmentOrderService(
     private val equipmentOrderRepository: EquipmentOrderRepository,
     private val equipmentItemRepository: EquipmentItemRepository,
     private val athleteRepository: AthleteRepository,
-    private val enrollmentRepository: EnrollmentRepository,
+    private val coachRepository: CoachRepository,
 ) {
 
     @Transactional
-    fun createOrder(athleteId: UUID, items: List<OrderItemRequest>): EquipmentOrder {
-        val athlete = athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
-
-        validateAthleteHasActiveEnrollments(athleteId)
+    fun createOrder(
+        athleteId: UUID?,
+        coachId: UUID?,
+        recipientName: String?,
+        items: List<OrderItemRequest>,
+    ): EquipmentOrder {
+        // At least one recipient must be specified
+        if (athleteId == null && coachId == null && recipientName.isNullOrBlank()) {
+            throw BadRequestException("Deve indicar um atleta, treinador ou nome do destinatário")
+        }
 
         if (items.isEmpty()) {
             throw BadRequestException("Deve selecionar pelo menos um artigo")
         }
+
+        val athlete = athleteId?.let {
+            athleteRepository.findById(it)
+                .orElseThrow { NotFoundException("Atleta não encontrado: $it") }
+        }
+
+        val coach = coachId?.let {
+            coachRepository.findById(it)
+                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
+        }
+
+        val parent = athlete?.parent
 
         val orderItems = items.map { req -> buildOrderItem(req) }
         val totalAmount = orderItems.sumOf { it.price.multiply(BigDecimal(it.quantity)) }
@@ -43,16 +60,20 @@ class EquipmentOrderService(
 
         val order = EquipmentOrder(
             athlete = athlete,
-            parent = athlete.parent,
+            parent = parent,
+            coach = coach,
+            recipientName = recipientName,
             items = orderItems,
             totalAmount = totalAmount,
             billingMonth = billingMonth,
             status = EquipmentOrderStatus.PENDING,
+            paymentStatus = PaymentStatus.NOT_INVOICED,
         )
         val saved = equipmentOrderRepository.save(order)
         // Force lazy proxy initialization for response mapping
-        saved.athlete.name
-        saved.parent.name
+        saved.athlete?.name
+        saved.parent?.name
+        saved.coach?.name
         return saved
     }
 
@@ -80,28 +101,35 @@ class EquipmentOrderService(
     @Transactional
     fun updateStatus(orderId: UUID, newStatus: EquipmentOrderStatus): EquipmentOrder {
         val order = findById(orderId)
-        validateStatusTransition(order.status, newStatus)
         order.status = newStatus
         return equipmentOrderRepository.save(order)
     }
 
-    private fun validateStatusTransition(current: EquipmentOrderStatus, target: EquipmentOrderStatus) {
-        val allowed = when (current) {
-            EquipmentOrderStatus.PENDING -> setOf(EquipmentOrderStatus.AWAITING, EquipmentOrderStatus.CANCELLED)
-            EquipmentOrderStatus.AWAITING -> setOf(EquipmentOrderStatus.COMPLETED, EquipmentOrderStatus.CANCELLED)
-            EquipmentOrderStatus.COMPLETED, EquipmentOrderStatus.CANCELLED -> emptySet()
-        }
-        if (target !in allowed) {
-            throw BadRequestException("Transição de estado inválida: ${current.name} → ${target.name}")
-        }
+    @Transactional
+    fun updatePaymentStatus(orderId: UUID, newPaymentStatus: PaymentStatus): EquipmentOrder {
+        val order = findById(orderId)
+        order.paymentStatus = newPaymentStatus
+        return equipmentOrderRepository.save(order)
     }
 
-    private fun validateAthleteHasActiveEnrollments(athleteId: UUID) {
-        val activeEnrollments = enrollmentRepository.findByAthleteId(athleteId)
-            .filter { it.status == EnrollmentStatus.ACTIVE }
-        if (activeEnrollments.isEmpty()) {
-            throw BadRequestException("Atleta não tem inscrições ativas na ADCCA")
+    @Transactional
+    fun bulkUpdate(
+        ids: List<UUID>,
+        status: EquipmentOrderStatus?,
+        paymentStatus: PaymentStatus?,
+    ): List<EquipmentOrder> {
+        if (status == null && paymentStatus == null) {
+            throw BadRequestException("Deve indicar pelo menos um campo para atualizar")
         }
+        val orders = equipmentOrderRepository.findAllById(ids)
+        if (orders.size != ids.size) {
+            throw NotFoundException("Algumas encomendas não foram encontradas")
+        }
+        for (order in orders) {
+            status?.let { order.status = it }
+            paymentStatus?.let { order.paymentStatus = it }
+        }
+        return equipmentOrderRepository.saveAll(orders)
     }
 
     private fun buildOrderItem(req: OrderItemRequest): OrderItem {

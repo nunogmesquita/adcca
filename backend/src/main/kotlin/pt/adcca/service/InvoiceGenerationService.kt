@@ -245,7 +245,7 @@ class InvoiceGenerationService(
                 InvoiceLineItem(
                     invoice = invoice,
                     equipmentOrder = order,
-                    description = "Equipamento (${order.athlete.name})",
+                    description = "Equipamento (${order.athlete?.name ?: order.recipientName ?: "—"})",
                     amount = order.totalAmount,
                     type = LineItemType.EQUIPMENT,
                 ),

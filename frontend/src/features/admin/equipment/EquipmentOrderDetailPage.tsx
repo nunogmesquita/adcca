@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
 	type EquipmentOrderResponse,
 	fetchEquipmentOrderById,
+	updateEquipmentOrderPaymentStatus,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
-import { Badge, Button, ConfirmDialog } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -23,12 +24,6 @@ export function EquipmentOrderDetailPage() {
 	const [order, setOrder] = useState<EquipmentOrderResponse | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [confirmAction, setConfirmAction] = useState<{
-		status: string;
-		label: string;
-		message: string;
-		variant: "primary" | "danger";
-	} | null>(null);
 	const [updating, setUpdating] = useState(false);
 
 	useEffect(() => {
@@ -40,18 +35,34 @@ export function EquipmentOrderDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	async function handleStatusUpdate() {
-		if (!confirmAction || !id) return;
+	async function handleStatusChange(newStatus: string) {
+		if (!id || !order || newStatus === order.status) return;
 		setUpdating(true);
 		try {
-			const updated = await updateEquipmentOrderStatus(id, confirmAction.status);
+			const updated = await updateEquipmentOrderStatus(id, newStatus);
 			setOrder(updated);
-			setConfirmAction(null);
 		} catch (err) {
 			setError(
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: "atualizar estado" }),
+			);
+		} finally {
+			setUpdating(false);
+		}
+	}
+
+	async function handlePaymentStatusChange(newStatus: string) {
+		if (!id || !order || newStatus === order.paymentStatus) return;
+		setUpdating(true);
+		try {
+			const updated = await updateEquipmentOrderPaymentStatus(id, newStatus);
+			setOrder(updated);
+		} catch (err) {
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "atualizar pagamento" }),
 			);
 		} finally {
 			setUpdating(false);
@@ -77,19 +88,33 @@ export function EquipmentOrderDetailPage() {
 		);
 	}
 
+	const recipientName = order.athleteName ?? order.coachName ?? order.recipientName ?? "—";
+
 	return (
 		<AdminDetailPage
 			backLabel={t("admin.equipment.backLabel")}
 			onBack={() => navigate("/admin/equipamentos")}
-			title={t("admin.equipment.orderTitle", { name: order.athleteName })}
+			title={t("admin.equipment.orderTitle", { name: recipientName })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt) })}
-			extraActions={<StatusActions order={order} onAction={setConfirmAction} />}
 		>
-			{/* Status badges */}
+			{/* Status section with free dropdowns */}
 			<DetailSection title={t("admin.equipment.sectionStatus")}>
-				<div className="flex items-center gap-4">
+				<div className="flex flex-wrap items-center gap-4">
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.orderLabel")}</span>
+						<select
+							value={order.status}
+							onChange={(e) => handleStatusChange(e.target.value)}
+							disabled={updating}
+							className="rounded border border-border px-2 py-1 text-sm font-medium"
+							aria-label={t("admin.equipment.orderLabel")}
+						>
+							{Object.entries(STATUS_LABELS).map(([value, label]) => (
+								<option key={value} value={value}>
+									{label}
+								</option>
+							))}
+						</select>
 						<Badge
 							variant={
 								statusVariant(order.status) as "primary" | "amber" | "green" | "red" | "gray"
@@ -100,6 +125,19 @@ export function EquipmentOrderDetailPage() {
 					</div>
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.paymentLabel")}</span>
+						<select
+							value={order.paymentStatus ?? "NOT_INVOICED"}
+							onChange={(e) => handlePaymentStatusChange(e.target.value)}
+							disabled={updating}
+							className="rounded border border-border px-2 py-1 text-sm font-medium"
+							aria-label={t("admin.equipment.paymentLabel")}
+						>
+							{Object.entries(PAYMENT_STATUS_LABELS).map(([value, label]) => (
+								<option key={value} value={value}>
+									{label}
+								</option>
+							))}
+						</select>
 						<Badge
 							variant={
 								paymentVariant(order.paymentStatus) as
@@ -119,28 +157,51 @@ export function EquipmentOrderDetailPage() {
 			{/* Info */}
 			<DetailSection title={t("admin.equipment.sectionInfo")}>
 				<div className="grid grid-cols-2 gap-4 text-sm">
-					<div>
-						<span className="text-text-light">{t("admin.equipment.athlete")}</span>
-						<p className="font-medium">
-							<Link
-								to={`/admin/atletas/${order.athleteId}`}
-								className="text-primary hover:underline"
-							>
-								{order.athleteName}
-							</Link>
-						</p>
-					</div>
-					<div>
-						<span className="text-text-light">{t("admin.equipment.parent")}</span>
-						<p className="font-medium">
-							<Link
-								to={`/admin/encarregados-educacao/${order.parentId}`}
-								className="text-primary hover:underline"
-							>
-								{order.parentName}
-							</Link>
-						</p>
-					</div>
+					{order.athleteId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.athlete")}</span>
+							<p className="font-medium">
+								<Link
+									to={`/admin/atletas/${order.athleteId}`}
+									className="text-primary hover:underline"
+								>
+									{order.athleteName ?? "—"}
+								</Link>
+							</p>
+						</div>
+					)}
+					{order.coachId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.coach")}</span>
+							<p className="font-medium">
+								<Link
+									to={`/admin/equipa-tecnica/${order.coachId}`}
+									className="text-primary hover:underline"
+								>
+									{order.coachName ?? "—"}
+								</Link>
+							</p>
+						</div>
+					)}
+					{order.recipientName && !order.athleteId && !order.coachId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.recipient")}</span>
+							<p className="font-medium">{order.recipientName}</p>
+						</div>
+					)}
+					{order.parentId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.parent")}</span>
+							<p className="font-medium">
+								<Link
+									to={`/admin/encarregados-educacao/${order.parentId}`}
+									className="text-primary hover:underline"
+								>
+									{order.parentName ?? "—"}
+								</Link>
+							</p>
+						</div>
+					)}
 					<div>
 						<span className="text-text-light">{t("admin.equipment.billingMonth")}</span>
 						<p className="font-medium">{order.billingMonth}</p>
@@ -187,99 +248,6 @@ export function EquipmentOrderDetailPage() {
 					</table>
 				</div>
 			</DetailSection>
-
-			{/* Confirm dialog */}
-			{confirmAction && (
-				<ConfirmDialog
-					open
-					title={confirmAction.label}
-					message={confirmAction.message}
-					confirmLabel={confirmAction.label}
-					variant={confirmAction.variant}
-					loading={updating}
-					loadingText={t("admin.equipment.updating")}
-					onConfirm={handleStatusUpdate}
-					onCancel={() => setConfirmAction(null)}
-				/>
-			)}
 		</AdminDetailPage>
 	);
-}
-
-function StatusActions({
-	order,
-	onAction,
-}: Readonly<{
-	order: EquipmentOrderResponse;
-	onAction: (action: {
-		status: string;
-		label: string;
-		message: string;
-		variant: "primary" | "danger";
-	}) => void;
-}>) {
-	switch (order.status) {
-		case "PENDING":
-			return (
-				<div className="flex gap-2">
-					<Button
-						onClick={() =>
-							onAction({
-								status: "AWAITING",
-								label: t("admin.equipment.markOrdered"),
-								message: t("admin.equipment.markOrderedConfirm"),
-								variant: "primary",
-							})
-						}
-					>
-						{t("admin.equipment.markOrdered")}
-					</Button>
-					<Button
-						variant="outline"
-						onClick={() =>
-							onAction({
-								status: "CANCELLED",
-								label: t("admin.equipment.cancelOrder"),
-								message: t("admin.equipment.cancelOrderConfirm"),
-								variant: "danger",
-							})
-						}
-					>
-						{t("common.cancel")}
-					</Button>
-				</div>
-			);
-		case "AWAITING":
-			return (
-				<div className="flex gap-2">
-					<Button
-						onClick={() =>
-							onAction({
-								status: "COMPLETED",
-								label: t("admin.equipment.markReceived"),
-								message: t("admin.equipment.markReceivedConfirm"),
-								variant: "primary",
-							})
-						}
-					>
-						{t("admin.equipment.markReceived")}
-					</Button>
-					<Button
-						variant="outline"
-						onClick={() =>
-							onAction({
-								status: "CANCELLED",
-								label: t("admin.equipment.cancelOrder"),
-								message: t("admin.equipment.cancelOrderConfirm"),
-								variant: "danger",
-							})
-						}
-					>
-						{t("common.cancel")}
-					</Button>
-				</div>
-			);
-		default:
-			return null;
-	}
 }

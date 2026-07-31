@@ -18,13 +18,18 @@ export type EquipmentOrderSortField =
 	| "paymentStatus"
 	| "createdAt";
 
+/** Display name for an order recipient (athlete > coach > recipientName) */
+function getRecipientName(order: EquipmentOrderResponse): string {
+	return order.athleteName ?? order.coachName ?? order.recipientName ?? "—";
+}
+
 export const equipmentOrdersConfig: AdminListConfig<
 	EquipmentOrderResponse,
 	EquipmentOrderSortField
 > = {
 	fetchFn: () => fetchAllEquipmentOrders(),
 	columns: [
-		{ key: "athleteName", label: "Atleta", toggleable: false },
+		{ key: "athleteName", label: "Destinatário", toggleable: false },
 		{ key: "parentName", label: "EE" },
 		{ key: "totalAmount", label: "Total" },
 		{ key: "status", label: "Estado" },
@@ -33,7 +38,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 	],
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
-	searchPlaceholder: "Nome do atleta ou EE...",
+	searchPlaceholder: "Nome do atleta, treinador ou EE...",
 	useSeasons: false,
 	filters: [
 		{
@@ -59,7 +64,8 @@ export const equipmentOrdersConfig: AdminListConfig<
 		},
 	],
 	matchesSearch: (order, q) =>
-		order.athleteName.toLowerCase().includes(q) || order.parentName.toLowerCase().includes(q),
+		getRecipientName(order).toLowerCase().includes(q) ||
+		(order.parentName ?? "").toLowerCase().includes(q),
 	matchesFilter: (order, key, value) => {
 		switch (key) {
 			case "status":
@@ -73,9 +79,9 @@ export const equipmentOrdersConfig: AdminListConfig<
 	getSortValue: (order, field) => {
 		switch (field) {
 			case "athleteName":
-				return order.athleteName;
+				return getRecipientName(order);
 			case "parentName":
-				return order.parentName;
+				return order.parentName ?? "";
 			case "totalAmount":
 				return String(order.totalAmount).padStart(10, "0");
 			case "status":
@@ -87,8 +93,8 @@ export const equipmentOrdersConfig: AdminListConfig<
 		}
 	},
 	exportMapper: (order) => ({
-		athleteName: order.athleteName,
-		parentName: order.parentName,
+		athleteName: getRecipientName(order),
+		parentName: order.parentName ?? "—",
 		items: order.items
 			.map((i) => {
 				const size = i.size ? ` (${i.size})` : "";
@@ -108,9 +114,9 @@ export function renderEquipmentOrderCell(
 ) {
 	switch (field) {
 		case "athleteName":
-			return <span className="font-medium text-gray-800">{order.athleteName}</span>;
+			return <span className="font-medium text-gray-800">{getRecipientName(order)}</span>;
 		case "parentName":
-			return order.parentName;
+			return order.parentName ?? "—";
 		case "totalAmount":
 			return <span className="font-medium">{order.totalAmount.toFixed(2)} EUR</span>;
 		case "status":

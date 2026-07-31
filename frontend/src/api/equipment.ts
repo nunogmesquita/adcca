@@ -23,16 +23,21 @@ export interface OrderItemDto {
 }
 
 export interface CreateEquipmentOrderRequest {
-	athleteId: string;
+	athleteId?: string;
+	coachId?: string;
+	recipientName?: string;
 	items: OrderItemDto[];
 }
 
 export interface EquipmentOrderResponse {
 	id: string;
-	athleteId: string;
-	athleteName: string;
-	parentId: string;
-	parentName: string;
+	athleteId: string | null;
+	athleteName: string | null;
+	parentId: string | null;
+	parentName: string | null;
+	coachId: string | null;
+	coachName: string | null;
+	recipientName: string | null;
 	items: OrderItemResponseDto[];
 	totalAmount: number;
 	billingMonth: string;
@@ -133,6 +138,44 @@ export async function updateEquipmentOrderStatus(
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
 		throw new Error(error?.detail || `Erro ao atualizar estado: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Update equipment order payment status (admin) */
+export async function updateEquipmentOrderPaymentStatus(
+	id: string,
+	paymentStatus: string,
+): Promise<EquipmentOrderResponse> {
+	const response = await fetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/payment-status`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ paymentStatus }),
+		},
+	);
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao atualizar pagamento: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Bulk update equipment orders status/payment (admin) */
+export async function bulkUpdateEquipmentOrders(request: {
+	ids: string[];
+	status?: string;
+	paymentStatus?: string;
+}): Promise<EquipmentOrderResponse[]> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao atualizar encomendas: ${response.status}`);
 	}
 	return response.json();
 }

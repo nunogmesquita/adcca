@@ -55,7 +55,9 @@ export function EquipmentOrdersSection({
 					<div className="flex items-center justify-between">
 						<div className="space-y-1">
 							<div className="flex items-center gap-2">
-								<span className="text-sm font-medium text-gray-800">{order.athleteName}</span>
+								<span className="text-sm font-medium text-gray-800">
+									{order.athleteName ?? order.coachName ?? order.recipientName ?? "—"}
+								</span>
 								<span className="text-xs text-text-light">{formatDate(order.createdAt)}</span>
 							</div>
 							<div className="text-xs text-text-light">

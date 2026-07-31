@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import type { AthleteSearchResult } from "@/api/client";
 import {
 	type EquipmentItem,
@@ -18,14 +18,31 @@ type Step = "search" | "info" | "items" | "summary" | "success";
 
 export function EquipmentOrderPage() {
 	const navigate = useNavigate();
-	const [step, setStep] = useState<Step>("search");
-	const [athleteId, setAthleteId] = useState("");
+	const { athleteId: urlAthleteId } = useParams<{ athleteId?: string }>();
+	const [step, setStep] = useState<Step>(urlAthleteId ? "info" : "search");
+	const [athleteId, setAthleteId] = useState(urlAthleteId ?? "");
 	const [athleteName, setAthleteName] = useState("");
 	const [itemsData, setItemsData] = useState<EquipmentItemsBySportResponse | null>(null);
 	const [selections, setSelections] = useState<OrderItemDto[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	// Auto-load when athleteId comes from URL
+	useEffect(() => {
+		if (!urlAthleteId) return;
+		setLoadError(null);
+		fetchEquipmentItemsForAthlete(urlAthleteId)
+			.then((data) => {
+				setItemsData(data);
+				const allItems = [...Object.values(data.kits).flat(), ...data.extras];
+				setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+			})
+			.catch((err) => {
+				setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
+				setStep("search");
+			});
+	}, [urlAthleteId]);
 
 	function handleAthleteSelect(athlete: AthleteSearchResult) {
 		setAthleteId(athlete.id);

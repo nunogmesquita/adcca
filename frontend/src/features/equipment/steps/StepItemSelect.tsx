@@ -25,7 +25,32 @@ export function StepItemSelect({
 
 	const allItems = [...Object.values(kits).flat(), ...extras];
 
-	// Check if user can proceed: at least 1 item selected, and all selected sized items have a size
+	// Check if a kit is selected (all items qty=1)
+	function isKitSelected(sport: string): boolean {
+		const kitItems = kits[sport] ?? [];
+		return (
+			kitItems.length > 0 &&
+			kitItems.every((item) => {
+				const sel = selections.find((s) => s.itemId === item.id);
+				return sel && sel.quantity > 0;
+			})
+		);
+	}
+
+	// Toggle entire kit on/off
+	function toggleKit(sport: string) {
+		const kitItems = kits[sport] ?? [];
+		const selected = isKitSelected(sport);
+		setSelections(
+			selections.map((s) => {
+				const isKitItem = kitItems.some((ki) => ki.id === s.itemId);
+				if (!isKitItem) return s;
+				return { ...s, quantity: selected ? 0 : 1 };
+			}),
+		);
+	}
+
+	// Proceed validation: at least 1 item selected, all selected sized items have size
 	const selectedItems = selections.filter((s) => s.quantity > 0);
 	const canProceed =
 		selectedItems.length > 0 &&
@@ -81,12 +106,29 @@ export function StepItemSelect({
 					</div>
 
 					{activeSport && kits[activeSport] && (
-						<ItemGrid
-							items={kits[activeSport]}
-							selections={selections}
-							onQuantityChange={handleQuantityChange}
-							onSizeChange={handleSizeChange}
-						/>
+						<div className="space-y-3">
+							{/* Kit toggle button */}
+							<button
+								type="button"
+								onClick={() => toggleKit(activeSport)}
+								className={`w-full rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors ${
+									isKitSelected(activeSport)
+										? "border-primary bg-primary/10 text-primary"
+										: "border-border bg-white text-gray-700 hover:border-primary/50"
+								}`}
+							>
+								{isKitSelected(activeSport)
+									? t("equipment.stepItems.kitDeselect", { sport: activeSport })
+									: t("equipment.stepItems.kitSelect", { sport: activeSport })}
+							</button>
+
+							{/* Kit items — size only, no qty */}
+							<KitItemGrid
+								items={kits[activeSport]}
+								selections={selections}
+								onSizeChange={handleSizeChange}
+							/>
+						</div>
 					)}
 				</div>
 			)}
@@ -97,7 +139,7 @@ export function StepItemSelect({
 					<h3 className="text-sm font-semibold text-gray-700">
 						{t("equipment.stepItems.extrasTitle")}
 					</h3>
-					<ItemGrid
+					<ExtraItemGrid
 						items={extras}
 						selections={selections}
 						onQuantityChange={handleQuantityChange}
@@ -117,7 +159,81 @@ export function StepItemSelect({
 	);
 }
 
-function ItemGrid({
+/** Kit items: no qty input, only size picker. Shown dimmed when kit not selected. */
+function KitItemGrid({
+	items,
+	selections,
+	onSizeChange,
+}: Readonly<{
+	items: EquipmentItem[];
+	selections: OrderItemDto[];
+	onSizeChange: (itemId: string, size: string) => void;
+}>) {
+	return (
+		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+			{items.map((item) => {
+				const sel = selections.find((s) => s.itemId === item.id);
+				const qty = sel?.quantity ?? 0;
+				const size = sel?.size ?? "";
+				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
+				const needsSize = hasSizes && qty > 0 && !size;
+				const isActive = qty > 0;
+
+				return (
+					<div
+						key={item.id}
+						className={`flex gap-3 rounded-lg border p-3 transition-opacity ${
+							needsSize ? "border-amber-300" : "border-border"
+						} ${!isActive ? "opacity-50" : ""}`}
+					>
+						{item.imageUrl && (
+							<img
+								src={item.imageUrl}
+								alt={item.name}
+								className="h-20 w-20 flex-shrink-0 rounded-md object-cover"
+							/>
+						)}
+						<div className="flex flex-1 flex-col justify-between">
+							<div>
+								<span className="text-sm font-medium text-gray-800">{item.name}</span>
+								<div className="text-xs font-medium text-secondary">
+									{item.price.toFixed(2)} EUR
+								</div>
+							</div>
+							<div className="mt-1 flex items-center gap-2">
+								{hasSizes && isActive && (
+									<select
+										value={size}
+										onChange={(e) => onSizeChange(item.id, e.target.value)}
+										className={`rounded border px-2 py-1 text-xs ${
+											needsSize ? "border-amber-400 bg-amber-50" : "border-border"
+										}`}
+										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
+									>
+										<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
+										{item.availableSizes?.map((s) => (
+											<option key={s} value={s}>
+												{s}
+											</option>
+										))}
+									</select>
+								)}
+								{isActive && (
+									<span className="text-xs text-text-light">
+										{t("equipment.stepItems.kitQtyFixed")}
+									</span>
+								)}
+							</div>
+						</div>
+					</div>
+				);
+			})}
+		</div>
+	);
+}
+
+/** Extra items: qty input + size picker */
+function ExtraItemGrid({
 	items,
 	selections,
 	onQuantityChange,
