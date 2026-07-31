@@ -9,6 +9,7 @@ import {
 } from "@/api/equipment";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { t } from "@/i18n";
 
@@ -37,6 +38,7 @@ export function CreateEquipmentOrderForm({
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [showConfirm, setShowConfirm] = useState(false);
+	const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
 
 	// Load full catalog
 	useEffect(() => {
@@ -225,11 +227,19 @@ export function CreateEquipmentOrderForm({
 									className="flex items-center gap-3 rounded-lg border border-border p-2"
 								>
 									{item.imageUrl && (
-										<img
-											src={item.imageUrl}
-											alt={item.name}
-											className="h-12 w-12 rounded object-cover"
-										/>
+										<button
+											type="button"
+											onClick={() =>
+												setLightboxImage({ src: item.imageUrl as string, alt: item.name })
+											}
+											className="cursor-pointer flex-shrink-0"
+										>
+											<img
+												src={item.imageUrl}
+												alt={item.name}
+												className="h-12 w-12 rounded object-cover hover:opacity-80 transition"
+											/>
+										</button>
 									)}
 									<div className="flex-1 min-w-0">
 										<span className="text-sm font-medium text-gray-800 truncate block">
@@ -338,6 +348,15 @@ export function CreateEquipmentOrderForm({
 					</Button>
 				</DialogFooter>
 			</Dialog>
+
+			{lightboxImage && (
+				<ImageLightbox
+					open
+					src={lightboxImage.src}
+					alt={lightboxImage.alt}
+					onClose={() => setLightboxImage(null)}
+				/>
+			)}
 		</div>
 	);
 }

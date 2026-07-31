@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { NavButtons } from "@/components/form";
+import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
 
 interface StepItemSelectProps {
@@ -22,6 +23,7 @@ export function StepItemSelect({
 }: Readonly<StepItemSelectProps>) {
 	const sports = Object.keys(kits);
 	const [activeSport, setActiveSport] = useState<string | null>(sports[0] ?? null);
+	const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
 
 	const allItems = [...Object.values(kits).flat(), ...extras];
 
@@ -127,6 +129,7 @@ export function StepItemSelect({
 								items={kits[activeSport]}
 								selections={selections}
 								onSizeChange={handleSizeChange}
+								onImageClick={(src, alt) => setLightboxImage({ src, alt })}
 							/>
 						</div>
 					)}
@@ -144,6 +147,7 @@ export function StepItemSelect({
 						selections={selections}
 						onQuantityChange={handleQuantityChange}
 						onSizeChange={handleSizeChange}
+						onImageClick={(src, alt) => setLightboxImage({ src, alt })}
 					/>
 				</div>
 			)}
@@ -155,6 +159,15 @@ export function StepItemSelect({
 			)}
 
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
+
+			{lightboxImage && (
+				<ImageLightbox
+					open
+					src={lightboxImage.src}
+					alt={lightboxImage.alt}
+					onClose={() => setLightboxImage(null)}
+				/>
+			)}
 		</div>
 	);
 }
@@ -164,10 +177,12 @@ function KitItemGrid({
 	items,
 	selections,
 	onSizeChange,
+	onImageClick,
 }: Readonly<{
 	items: EquipmentItem[];
 	selections: OrderItemDto[];
 	onSizeChange: (itemId: string, size: string) => void;
+	onImageClick: (src: string, alt: string) => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -187,11 +202,17 @@ function KitItemGrid({
 						} ${!isActive ? "opacity-50" : ""}`}
 					>
 						{item.imageUrl && (
-							<img
-								src={item.imageUrl}
-								alt={item.name}
-								className="h-20 w-20 flex-shrink-0 rounded-md object-cover"
-							/>
+							<button
+								type="button"
+								onClick={() => onImageClick(item.imageUrl as string, item.name)}
+								className="cursor-pointer flex-shrink-0"
+							>
+								<img
+									src={item.imageUrl}
+									alt={item.name}
+									className="h-20 w-20 rounded-md object-cover hover:opacity-80 transition"
+								/>
+							</button>
 						)}
 						<div className="flex flex-1 flex-col justify-between">
 							<div>
@@ -238,11 +259,13 @@ function ExtraItemGrid({
 	selections,
 	onQuantityChange,
 	onSizeChange,
+	onImageClick,
 }: Readonly<{
 	items: EquipmentItem[];
 	selections: OrderItemDto[];
 	onQuantityChange: (itemId: string, qty: number) => void;
 	onSizeChange: (itemId: string, size: string) => void;
+	onImageClick: (src: string, alt: string) => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -261,11 +284,17 @@ function ExtraItemGrid({
 						}`}
 					>
 						{item.imageUrl && (
-							<img
-								src={item.imageUrl}
-								alt={item.name}
-								className="h-20 w-20 flex-shrink-0 rounded-md object-cover"
-							/>
+							<button
+								type="button"
+								onClick={() => onImageClick(item.imageUrl as string, item.name)}
+								className="cursor-pointer flex-shrink-0"
+							>
+								<img
+									src={item.imageUrl}
+									alt={item.name}
+									className="h-20 w-20 rounded-md object-cover hover:opacity-80 transition"
+								/>
+							</button>
 						)}
 						<div className="flex flex-1 flex-col justify-between">
 							<div>
