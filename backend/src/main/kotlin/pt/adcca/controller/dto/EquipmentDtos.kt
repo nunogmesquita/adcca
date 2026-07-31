@@ -97,5 +97,11 @@ data class OverrideEquipmentOrderAmountRequest(
 
 data class EquipmentItemsBySportResponse(
     val kits: Map<String, List<EquipmentItemResponse>>,
+    val kitPrices: Map<String, BigDecimal>,
     val extras: List<EquipmentItemResponse>,
+)
+
+data class KitGroupResponse(
+    val name: String,
+    val price: BigDecimal,
 )

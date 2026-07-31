@@ -16,6 +16,7 @@ import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
+import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
@@ -60,6 +61,23 @@ class EquipmentController(
         @Valid @RequestBody request: UpdateEquipmentPriceRequest,
     ): EquipmentItemResponse {
         return equipmentService.updatePrice(id, request.price).toResponse()
+    }
+
+    // --- Kit Groups ---
+
+    @GetMapping("/kit-groups")
+    fun listKitGroups(): List<KitGroupResponse> {
+        return equipmentService.listKitGroups().map { KitGroupResponse(it.name, it.price) }
+    }
+
+    @PutMapping("/kit-groups/{name}/price")
+    @Transactional
+    fun updateKitGroupPrice(
+        @PathVariable name: String,
+        @Valid @RequestBody request: UpdateEquipmentPriceRequest,
+    ): KitGroupResponse {
+        val group = equipmentService.updateKitGroupPrice(name, request.price)
+        return KitGroupResponse(group.name, group.price)
     }
 
     // --- Orders ---

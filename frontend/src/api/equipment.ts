@@ -58,6 +58,7 @@ export interface OrderItemResponseDto {
 
 export interface EquipmentItemsBySportResponse {
 	kits: Record<string, EquipmentItem[]>;
+	kitPrices: Record<string, number>;
 	extras: EquipmentItem[];
 }
 
@@ -198,6 +199,42 @@ export async function overrideEquipmentOrderAmount(
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
 		throw new Error(error?.detail || `Erro ao atualizar valor: ${response.status}`);
+	}
+	return response.json();
+}
+
+// --- Kit Groups ---
+
+export interface KitGroupResponse {
+	name: string;
+	price: number;
+}
+
+/** Fetch all kit groups with prices (admin) */
+export async function fetchKitGroups(): Promise<KitGroupResponse[]> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/kit-groups`);
+	if (!response.ok) {
+		throw new Error(`Erro ao carregar kits: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Update kit group price (admin) */
+export async function updateKitGroupPrice(
+	name: string,
+	price: number,
+): Promise<KitGroupResponse> {
+	const response = await fetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/kit-groups/${encodeURIComponent(name)}/price`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ price }),
+		},
+	);
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao atualizar preço: ${response.status}`);
 	}
 	return response.json();
 }

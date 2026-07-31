@@ -284,6 +284,12 @@ CREATE TABLE equipment_orders (
     updated_at TIMESTAMPTZ NOT NULL
 );
 
+-- Equipment Kit Groups (discounted kit prices)
+CREATE TABLE equipment_kit_groups (
+    name VARCHAR(100) PRIMARY KEY,
+    price DECIMAL(10,2) NOT NULL
+);
+
 -- Email Templates
 CREATE TABLE email_templates (
     id UUID PRIMARY KEY,
@@ -510,3 +516,8 @@ CREATE TABLE shedlock (
     locked_at TIMESTAMPTZ NOT NULL,
     locked_by VARCHAR(255) NOT NULL
 );
+
+-- Seed kit group prices
+INSERT INTO equipment_kit_groups (name, price) VALUES
+    ('Futsal', 70.00),
+    ('Voleibol', 55.00);
