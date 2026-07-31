@@ -1,6 +1,7 @@
 import type { ParentListItem } from "@/api/parents";
 import { fetchParents } from "@/api/parents";
 import { RELATIONS } from "@/data/constants";
+import { t } from "@/i18n";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ParentSortField =
@@ -28,7 +29,7 @@ export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 	fetchFn: fetchParents,
 	columns: PARENTS_COLUMNS,
 	defaultSortField: "name",
-	searchPlaceholder: "Pesquisar por nome, email ou atleta...",
+	searchPlaceholder: t("admin.parents.searchPlaceholder"),
 	matchesSearch: (p, q) =>
 		p.name.toLowerCase().includes(q) ||
 		p.email.toLowerCase().includes(q) ||

@@ -33,7 +33,7 @@ export function EditableList({
 			await onAdd(newItem.trim());
 			setNewItem("");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao adicionar.");
+			setError(err instanceof Error ? err.message : t("admin.settings.errorAdd"));
 		}
 		setLoading(false);
 	}
@@ -46,7 +46,7 @@ export function EditableList({
 		try {
 			await onDelete(name);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao eliminar.");
+			setError(err instanceof Error ? err.message : t("admin.settings.errorDelete"));
 		}
 	}
 
@@ -66,7 +66,7 @@ export function EditableList({
 							type="button"
 							onClick={() => setConfirmDeleteItem(item)}
 							className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
-							title="Eliminar"
+							title={t("common.delete")}
 						>
 							✕
 						</button>
@@ -98,9 +98,11 @@ export function EditableList({
 
 			<ConfirmDialog
 				open={confirmAdd}
-				title={`Adicionar ${title.toLowerCase().slice(0, -1)}`}
-				message={`Tem a certeza que pretende adicionar "${newItem.trim()}"?`}
-				confirmLabel="Adicionar"
+				title={t("admin.shared.editableList.addConfirmTitle", {
+					item: title.toLowerCase().slice(0, -1),
+				})}
+				message={t("admin.shared.editableList.addConfirmMsg", { name: newItem.trim() })}
+				confirmLabel={t("common.add")}
 				variant="primary"
 				loading={loading}
 				onConfirm={handleAddConfirmed}
@@ -108,13 +110,15 @@ export function EditableList({
 			/>
 			<ConfirmDialog
 				open={confirmDeleteItem !== null}
-				title={`Eliminar ${title.toLowerCase().slice(0, -1)}`}
+				title={t("admin.shared.editableList.deleteConfirmTitle", {
+					item: title.toLowerCase().slice(0, -1),
+				})}
 				message={
 					deleteWarning
-						? `Tem a certeza que pretende eliminar "${confirmDeleteItem}"? ${deleteWarning}`
-						: `Tem a certeza que pretende eliminar "${confirmDeleteItem}"?`
+						? `${t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })} ${deleteWarning}`
+						: t("admin.shared.editableList.deleteConfirmMsg", { name: confirmDeleteItem ?? "" })
 				}
-				confirmLabel="Eliminar"
+				confirmLabel={t("common.delete")}
 				variant="danger"
 				onConfirm={handleDeleteConfirmed}
 				onCancel={() => setConfirmDeleteItem(null)}

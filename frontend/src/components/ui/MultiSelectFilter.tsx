@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "@/i18n";
 
 interface MultiSelectFilterProps {
 	id: string;
@@ -44,7 +45,7 @@ export function MultiSelectFilter({
 						type="button"
 						className="fixed inset-0 z-40 cursor-default"
 						onClick={() => setOpen(false)}
-						aria-label="Fechar"
+						aria-label={t("common.close")}
 					/>
 					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-45 overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg">
 						{options.map((opt) => {
@@ -73,8 +74,12 @@ export function MultiSelectFilter({
 }
 
 function getDisplayLabel(selected: Set<string>, options: { key: string; label: string }[]): string {
-	if (selected.size === 0) return `Todos (${options.length})`;
+	if (selected.size === 0)
+		return t("components.multiSelectFilter.allCount", { count: options.length });
 	if (selected.size === 1)
-		return options.find((o) => o.key === [...selected][0])?.label ?? "1 selecionado";
-	return `${selected.size} selecionados`;
+		return (
+			options.find((o) => o.key === [...selected][0])?.label ??
+			t("components.multiSelectFilter.oneSelected", { count: 1 })
+		);
+	return t("components.multiSelectFilter.multipleSelected", { count: selected.size });
 }

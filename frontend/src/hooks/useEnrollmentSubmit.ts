@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CreateEnrollmentRequest } from "@/api/client";
 import { submitEnrollment } from "@/api/client";
+import { t } from "@/i18n";
 
 const RELATION_MAP: Record<string, string> = {
 	pai: "PAI",
@@ -103,7 +104,7 @@ export function useEnrollmentSubmit(onSuccess: (athleteId: string, parentId: str
 			const result = await submitEnrollment(request);
 			onSuccess(result.athleteId, result.parentId);
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : "Erro ao submeter inscrição");
+			setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
 		} finally {
 			setSubmitting(false);
 		}

@@ -1,5 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "@/i18n";
 
 export interface TypeaheadItem {
 	id: string;
@@ -18,13 +19,13 @@ interface TypeaheadProps {
 }
 
 export function Typeahead({
-	placeholder = "Pesquisar...",
+	placeholder = t("common.searchPlaceholder"),
 	minChars = 3,
 	debounceMs = 300,
 	onSearch,
 	onSelect,
-	noResultsText = "Sem resultados",
-	loadingText = "A pesquisar...",
+	noResultsText = t("common.noResultsShort"),
+	loadingText = t("common.searching"),
 }: Readonly<TypeaheadProps>) {
 	const [query, setQuery] = useState("");
 	const [results, setResults] = useState<TypeaheadItem[]>([]);

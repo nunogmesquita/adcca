@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { AdminActivity, Coach } from "@/api/admin.ts";
 import type { ScheduleSlotRequest } from "@/api/teams.ts";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface CreateTeamDialogProps {
 	sports: string[];
@@ -49,7 +50,7 @@ export function CreateTeamDialog({
 	initialCoachId = null,
 	initialActivityId = "",
 	initialSchedule,
-	title = "Criar equipa",
+	title = t("admin.teams.createTeam"),
 	editMode = false,
 }: Readonly<CreateTeamDialogProps>) {
 	const [name, setName] = useState(initialName);
@@ -121,7 +122,7 @@ export function CreateTeamDialog({
 						<>
 							<div>
 								<label htmlFor="team-sport" className="block text-xs font-medium text-text-light">
-									Modalidade
+									{t("admin.teams.sport")}
 								</label>
 								<select
 									id="team-sport"
@@ -132,7 +133,7 @@ export function CreateTeamDialog({
 										setSelectedSlots(new Set());
 									}}
 									className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
-									aria-label="Modalidade"
+									aria-label={t("admin.teams.sport")}
 								>
 									{sports.map((s) => (
 										<option key={s} value={s}>
@@ -147,7 +148,7 @@ export function CreateTeamDialog({
 									htmlFor="team-activity"
 									className="block text-xs font-medium text-text-light"
 								>
-									Escalão / Atividade
+									{t("admin.teams.levelActivity")}
 								</label>
 								<select
 									id="team-activity"
@@ -157,10 +158,10 @@ export function CreateTeamDialog({
 										setSelectedSlots(new Set());
 									}}
 									className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
-									aria-label="Escalão / Atividade"
+									aria-label={t("admin.teams.levelActivity")}
 									required
 								>
-									<option value="">Selecionar...</option>
+									<option value="">{t("admin.teams.selectPlaceholder")}</option>
 									{sportActivities.map((a) => (
 										<option key={a.id} value={a.id}>
 											{a.level}
@@ -173,14 +174,14 @@ export function CreateTeamDialog({
 
 					<div>
 						<label htmlFor="team-name" className="block text-xs font-medium text-text-light">
-							Nome da equipa
+							{t("admin.teams.teamName")}
 						</label>
 						<input
 							id="team-name"
 							type="text"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
-							placeholder="Ex: Equipa A"
+							placeholder={t("admin.teams.teamNamePlaceholder")}
 							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
 							autoFocus
 							required
@@ -189,16 +190,16 @@ export function CreateTeamDialog({
 
 					<div>
 						<label htmlFor="team-coach" className="block text-xs font-medium text-text-light">
-							Treinador (opcional)
+							{t("admin.teams.coachOptional")}
 						</label>
 						<select
 							id="team-coach"
 							value={coachId}
 							onChange={(e) => setCoachId(e.target.value)}
 							className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
-							aria-label="Treinador (opcional)"
+							aria-label={t("admin.teams.coachOptional")}
 						>
-							<option value="">Sem treinador</option>
+							<option value="">{t("common.noCoach")}</option>
 							{coaches.map((coach) => (
 								<option key={coach.id} value={coach.id}>
 									{coach.name}
@@ -211,11 +212,9 @@ export function CreateTeamDialog({
 					{activitySchedule.length > 0 && (
 						<div>
 							<p className="block text-xs font-medium text-text-light">
-								Horários (selecione os desta equipa)
+								{t("admin.teams.scheduleLabel")}
 							</p>
-							<p className="mt-0.5 text-[10px] text-text-light">
-								Se nenhum for selecionado, herda todos os horários da atividade
-							</p>
+							<p className="mt-0.5 text-[10px] text-text-light">{t("admin.teams.scheduleHint")}</p>
 							<div className="mt-2 space-y-1.5">
 								{activitySchedule.map((slot) => {
 									const key = slotKey(slot);
@@ -251,10 +250,10 @@ export function CreateTeamDialog({
 
 				<DialogFooter>
 					<Button variant="outline" onClick={onCancel}>
-						Cancelar
+						{t("common.cancel")}
 					</Button>
 					<Button type="submit" disabled={!canSubmit}>
-						{initialName ? "Guardar" : "Criar"}
+						{initialName ? t("common.save") : t("common.create")}
 					</Button>
 				</DialogFooter>
 			</form>

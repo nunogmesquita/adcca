@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface AvailableAthlete {
 	id: string;
@@ -39,13 +40,13 @@ export function AddAthleteModal({
 		<Dialog
 			open
 			onClose={onCancel}
-			title="Adicionar atletas"
-			description="Selecione os atletas para adicionar à equipa"
+			title={t("admin.teams.addAthletesTitle")}
+			description={t("admin.teams.addAthletesSubtitle")}
 			maxWidth="max-w-md"
 		>
 			<input
 				type="text"
-				placeholder="Pesquisar atleta..."
+				placeholder={t("admin.teams.searchAthlete")}
 				value={search}
 				onChange={(e) => setSearch(e.target.value)}
 				className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
@@ -53,7 +54,7 @@ export function AddAthleteModal({
 			<div className="mt-3 max-h-64 overflow-y-auto space-y-1">
 				{filtered.length === 0 && (
 					<p className="py-4 text-center text-xs text-text-light italic">
-						Nenhum atleta disponível
+						{t("admin.teams.noAvailableAthletes")}
 					</p>
 				)}
 				{filtered.map((athlete) => (
@@ -78,13 +79,13 @@ export function AddAthleteModal({
 			</div>
 			<DialogFooter>
 				<span className="text-xs text-text-light mr-auto">
-					{selected.size} selecionado{selected.size !== 1 ? "s" : ""}
+					{t("common.selected", { count: selected.size })}
 				</span>
 				<Button variant="outline" onClick={onCancel}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
 				<Button onClick={() => onConfirm(Array.from(selected))} disabled={selected.size === 0}>
-					Adicionar
+					{t("common.add")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

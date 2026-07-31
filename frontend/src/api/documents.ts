@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { API_BASE_URL, authFetch } from "./authFetch";
 
 export type EntityType = "ATHLETE" | "PARENT" | "COACH";
@@ -48,7 +49,7 @@ export async function requestPublicUploadUrl(
 	});
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || "Erro ao obter URL de upload");
+		throw new Error(error?.detail || t("components.documentUpload.errorUploadUrl"));
 	}
 	return response.json();
 }
@@ -60,7 +61,7 @@ export async function uploadFileToS3(uploadUrl: string, file: File): Promise<voi
 		body: file,
 	});
 	if (!response.ok) {
-		throw new Error("Erro ao enviar ficheiro");
+		throw new Error(t("components.documentUpload.errorUploadFile"));
 	}
 }
 
@@ -78,7 +79,7 @@ export async function confirmPublicUpload(documentId: string): Promise<DocumentI
 	});
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || "Erro ao confirmar upload");
+		throw new Error(error?.detail || t("components.documentUpload.errorConfirmUpload"));
 	}
 	return response.json();
 }

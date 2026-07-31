@@ -61,7 +61,10 @@ export function SeasonsSection() {
 			setCopyFrom("");
 			setSelectedIds(new Set());
 		} catch (e) {
-			setMsg({ ok: false, text: e instanceof Error ? e.message : "Erro ao criar época." });
+			setMsg({
+				ok: false,
+				text: e instanceof Error ? e.message : t("admin.settings.errorCreateSeason"),
+			});
 		}
 		setLoading(false);
 	}
@@ -75,7 +78,7 @@ export function SeasonsSection() {
 			setSeasons(await fetchSeasons());
 			setMsg({ ok: true, text: `Época "${confirmDelete.name}" eliminada.` });
 		} catch (e) {
-			setMsg({ ok: false, text: e instanceof Error ? e.message : "Erro ao eliminar." });
+			setMsg({ ok: false, text: e instanceof Error ? e.message : t("admin.settings.errorDelete") });
 		}
 		setDeleteLoading(false);
 		setConfirmDelete(null);
@@ -88,7 +91,10 @@ export function SeasonsSection() {
 			setSeasons(await fetchSeasons());
 			setMsg({ ok: true, text: `Época "${season.name}" ativa.` });
 		} catch (e) {
-			setMsg({ ok: false, text: e instanceof Error ? e.message : "Erro." });
+			setMsg({
+				ok: false,
+				text: e instanceof Error ? e.message : t("admin.settings.errorGeneric"),
+			});
 		}
 	}
 

@@ -48,9 +48,9 @@ describe("AddAthleteModal", () => {
 		const checkboxes = screen.getAllByRole("checkbox");
 		await user.click(checkboxes[0]);
 		await user.click(checkboxes[1]);
-		expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+		expect(screen.getByText("2 selecionado(s)")).toBeInTheDocument();
 		await user.click(checkboxes[0]);
-		expect(screen.getByText("1 selecionado")).toBeInTheDocument();
+		expect(screen.getByText("1 selecionado(s)")).toBeInTheDocument();
 	});
 
 	it("should call onConfirm with selected athlete IDs", async () => {

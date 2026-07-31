@@ -152,7 +152,7 @@ export function RenewalPage() {
 				setLoadError(null);
 			})
 			.catch((err) => {
-				setLoadError(err instanceof Error ? err.message : "Erro ao carregar dados do atleta");
+				setLoadError(err instanceof Error ? err.message : t("enrollment.renewal.errorLoadAthlete"));
 			})
 			.finally(() => setLoadingData(false));
 	}, [

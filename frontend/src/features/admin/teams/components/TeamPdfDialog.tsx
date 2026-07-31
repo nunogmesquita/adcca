@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { TeamAthlete } from "@/api/teams.ts";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { useCheckboxSet } from "@/features/admin/shared/useCheckboxSet";
+import { t } from "@/i18n";
 
 export interface TeamPdfEntry<TData = Record<string, unknown>> {
 	filename: string;
@@ -34,7 +35,7 @@ export function TeamPdfDialog<TData>({
 }: Readonly<TeamPdfDialogProps<TData>>) {
 	const { selected, toggle, toggleAll } = useCheckboxSet(athletes.map((a) => a.id));
 	const [loading, setLoading] = useState(false);
-	const downloadLabel = selected.size > 1 ? "Descarregar ZIP" : "Descarregar PDF";
+	const downloadLabel = selected.size > 1 ? t("common.downloadZip") : t("common.downloadPdf");
 
 	const buildEntries = async () => {
 		const chosen = athletes.filter((a) => selected.has(a.id));
@@ -68,7 +69,7 @@ export function TeamPdfDialog<TData>({
 	return (
 		<Dialog open onClose={onClose} title={title} description={subtitle} maxWidth="max-w-md">
 			{athletes.length === 0 ? (
-				<p className="text-sm text-text-light">Nenhum atleta elegível.</p>
+				<p className="text-sm text-text-light">{t("admin.teams.noEligibleAthletes")}</p>
 			) : (
 				<div className="space-y-1 max-h-64 overflow-y-auto">
 					<label className="flex items-center gap-2 rounded px-2 py-1.5 text-xs font-semibold text-text-light hover:bg-bg-light cursor-pointer">
@@ -78,7 +79,7 @@ export function TeamPdfDialog<TData>({
 							onChange={() => toggleAll(athletes.map((a) => a.id))}
 							className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
 						/>
-						<span>Selecionar todos</span>
+						<span>{t("admin.teams.selectAll")}</span>
 					</label>
 					<div className="border-t border-border pt-1">
 						{athletes.map((a) => (
@@ -101,21 +102,21 @@ export function TeamPdfDialog<TData>({
 			)}
 			<DialogFooter>
 				<Button variant="outline" onClick={onClose} disabled={loading}>
-					Cancelar
+					{t("common.cancel")}
 				</Button>
 				<Button
 					variant="outline"
 					onClick={handlePrint}
 					loading={loading}
-					loadingText="A processar..."
+					loadingText={t("common.processing")}
 					disabled={selected.size === 0}
 				>
-					Imprimir
+					{t("common.print")}
 				</Button>
 				<Button
 					onClick={handleDownload}
 					loading={loading}
-					loadingText="A processar..."
+					loadingText={t("common.processing")}
 					disabled={selected.size === 0}
 				>
 					{downloadLabel}

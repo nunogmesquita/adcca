@@ -1,6 +1,7 @@
 import type { AdminActivity } from "@/api/activities";
 import { fetchAdminActivities } from "@/api/activities";
 import { weekdayLabel } from "@/data/constants";
+import { t } from "@/i18n";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ActivitySortField =
@@ -48,7 +49,7 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 				const coaches = new Set<string>();
 				for (const a of items as AdminActivity[]) if (a.coach) coaches.add(a.coach);
 				return [
-					{ value: "__none__", label: "Sem treinador" },
+					{ value: "__none__", label: t("common.noCoach") },
 					...[...coaches]
 						.sort((a, b) => a.localeCompare(b, "pt"))
 						.map((c) => ({ value: c, label: c })),

@@ -8,6 +8,7 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
+import { t } from "@/i18n";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog, DialogFooter } from "./Dialog";
@@ -53,11 +54,11 @@ export function PhotoAvatar({
 
 	async function handleFile(file: File) {
 		if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-			setError("Use JPG ou PNG");
+			setError(t("components.photoAvatar.invalidType"));
 			return;
 		}
 		if (file.size > MAX_SIZE_BYTES) {
-			setError("Máx. 10 MB");
+			setError(t("components.photoAvatar.maxSize"));
 			return;
 		}
 
@@ -79,7 +80,7 @@ export function PhotoAvatar({
 			setShowPreview(false);
 			onPhotoChange?.(confirmed);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro");
+			setError(err instanceof Error ? err.message : t("components.photoAvatar.errorUpload"));
 		} finally {
 			setUploading(false);
 		}
@@ -94,7 +95,7 @@ export function PhotoAvatar({
 			setShowPreview(false);
 			onPhotoChange?.(null);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao eliminar");
+			setError(err instanceof Error ? err.message : t("components.photoAvatar.errorDelete"));
 		} finally {
 			setDeleting(false);
 		}
@@ -121,8 +122,12 @@ export function PhotoAvatar({
 				onClick={handleAvatarClick}
 				disabled={disabled || uploading}
 				className="relative rounded-full overflow-hidden cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-				title={photoUrl ? "Ver fotografia" : "Adicionar fotografia"}
-				aria-label={photoUrl ? "Ver fotografia" : "Adicionar fotografia"}
+				title={
+					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
+				}
+				aria-label={
+					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
+				}
 			>
 				{photoUrl ? (
 					<img
@@ -154,7 +159,7 @@ export function PhotoAvatar({
 				accept="image/jpeg,image/png"
 				onChange={handleInputChange}
 				className="hidden"
-				aria-label="Upload fotografia"
+				aria-label={t("components.photoAvatar.uploadLabel")}
 			/>
 
 			{/* Expanded preview dialog */}
@@ -162,11 +167,15 @@ export function PhotoAvatar({
 				<Dialog
 					open={showPreview}
 					onClose={() => setShowPreview(false)}
-					title="Fotografia"
+					title={t("components.photoAvatar.dialogTitle")}
 					maxWidth="max-w-md"
 				>
 					<div className="flex justify-center">
-						<img src={photoUrl} alt="Fotografia" className="max-h-80 rounded-lg object-contain" />
+						<img
+							src={photoUrl}
+							alt={t("components.photoAvatar.dialogTitle")}
+							className="max-h-80 rounded-lg object-contain"
+						/>
 					</div>
 					<DialogFooter>
 						<Button
@@ -187,7 +196,7 @@ export function PhotoAvatar({
 								}
 							}}
 						>
-							Descarregar
+							{t("common.download")}
 						</Button>
 						<Button
 							variant="outline"
@@ -197,7 +206,7 @@ export function PhotoAvatar({
 								inputRef.current?.click();
 							}}
 						>
-							Substituir
+							{t("common.replace")}
 						</Button>
 						{photoDocumentId && (
 							<Button
@@ -208,7 +217,7 @@ export function PhotoAvatar({
 									setShowDeleteDialog(true);
 								}}
 							>
-								Eliminar
+								{t("common.delete")}
 							</Button>
 						)}
 					</DialogFooter>
@@ -218,10 +227,10 @@ export function PhotoAvatar({
 			{/* Delete confirmation */}
 			<ConfirmDialog
 				open={showDeleteDialog}
-				title="Eliminar fotografia"
-				message="Tem a certeza que pretende eliminar a fotografia?"
+				title={t("components.photoAvatar.deleteTitle")}
+				message={t("components.photoAvatar.deleteMessage")}
 				loading={deleting}
-				loadingText="A eliminar..."
+				loadingText={t("common.deleting")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>

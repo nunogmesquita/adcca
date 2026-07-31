@@ -1,6 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
 import type { Team, TeamAthlete } from "@/api/teams.ts";
+import { t } from "@/i18n";
 import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { AthleteChip } from "./AthleteChip";
 import { ExameMedicoDialog } from "./ExameMedicoDialog";
@@ -47,7 +48,7 @@ export function TeamCard({
 				<div>
 					<h3 className="text-sm font-semibold text-gray-800">{team.name}</h3>
 					<p className="text-xs text-text-light">
-						{team.coach ? team.coach.name : "Sem treinador"}
+						{team.coach ? team.coach.name : t("common.noCoach")}
 					</p>
 				</div>
 				<div className="flex items-center gap-1">
@@ -55,7 +56,7 @@ export function TeamCard({
 						type="button"
 						onClick={() => onEditTeam(team)}
 						className="rounded-md p-1.5 text-text-light hover:bg-bg-light hover:text-primary cursor-pointer"
-						title="Editar equipa"
+						title={t("admin.teams.editTitle")}
 					>
 						<EditIcon />
 					</button>
@@ -63,7 +64,7 @@ export function TeamCard({
 						type="button"
 						onClick={() => onDeleteTeam(team)}
 						className="rounded-md p-1.5 text-text-light hover:bg-red-50 hover:text-red-600 cursor-pointer"
-						title="Eliminar equipa"
+						title={t("admin.teams.deleteTitle")}
 					>
 						<TrashIcon />
 					</button>
@@ -88,7 +89,7 @@ export function TeamCard({
 			<div className="mt-3 space-y-1.5">
 				{team.athletes.length === 0 && (
 					<p className="py-4 text-center text-xs text-text-light italic">
-						{isOver ? "Soltar aqui..." : "Arraste atletas para esta equipa"}
+						{isOver ? t("admin.teams.dropHere") : t("admin.teams.dragToTeam")}
 					</p>
 				)}
 				{team.athletes.map((athlete: TeamAthlete) => (
@@ -114,17 +115,17 @@ export function TeamCard({
 					className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
 				>
 					<PlusIcon />
-					Adicionar atleta
+					{t("admin.teams.addAthlete")}
 				</button>
 				{isFutsal && team.athletes.length > 0 && (
 					<button
 						type="button"
 						onClick={() => setShowModelo2Dialog(true)}
 						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
-						title="Gerar Modelo 2 para atletas desta equipa"
+						title={t("admin.teams.generateModelo2")}
 					>
 						<DownloadIcon />
-						Modelo 2
+						{t("admin.teams.modelo2")}
 					</button>
 				)}
 				{eligibleForExameMedico.length > 0 && (
@@ -132,10 +133,10 @@ export function TeamCard({
 						type="button"
 						onClick={() => setShowExameMedicoDialog(true)}
 						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
-						title="Gerar Exame Médico para atletas desta equipa"
+						title={t("admin.teams.generateExameMedico")}
 					>
 						<DownloadIcon />
-						Exame Médico
+						{t("admin.teams.exameMedico")}
 					</button>
 				)}
 			</div>

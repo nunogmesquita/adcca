@@ -33,9 +33,12 @@ export function SettingsPage() {
 		try {
 			const saved = await updateSettings(form);
 			setForm(saved);
-			setSettingsMsg({ ok: true, text: "Configurações guardadas com sucesso." });
+			setSettingsMsg({ ok: true, text: t("admin.settings.savedSuccess") });
 		} catch (err) {
-			setSettingsMsg({ ok: false, text: err instanceof Error ? err.message : "Erro ao guardar." });
+			setSettingsMsg({
+				ok: false,
+				text: err instanceof Error ? err.message : t("admin.settings.errorSave"),
+			});
 		}
 		setSettingsLoading(false);
 	}

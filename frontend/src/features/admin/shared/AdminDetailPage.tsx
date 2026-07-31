@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Avatar, Button } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface AdminDetailPageProps {
 	backLabel: string;
@@ -50,24 +51,24 @@ export function AdminDetailPage({
 					</Button>
 				) : (
 					<Button variant="ghost" onClick={onCancelEdit}>
-						← Cancelar edição
+						← {t("common.cancelEdit")}
 					</Button>
 				)}
 				{!editing ? (
 					<div className="flex gap-2">
 						{extraActions}
-						{onEdit && <Button onClick={onEdit}>Editar</Button>}
+						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}
 						{onDelete && (
 							<Button variant="danger" onClick={onDelete}>
-								Eliminar
+								{t("common.delete")}
 							</Button>
 						)}
 					</div>
 				) : (
 					<div className="flex gap-2">
 						{onSave && (
-							<Button onClick={onSave} loading={saving} loadingText="A guardar...">
-								Guardar
+							<Button onClick={onSave} loading={saving} loadingText={t("common.saving")}>
+								{t("common.save")}
 							</Button>
 						)}
 					</div>

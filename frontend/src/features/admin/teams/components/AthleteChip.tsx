@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { TeamAthlete } from "@/api/teams.ts";
+import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
 import { JerseyNumberDialog } from "./JerseyNumberDialog";
@@ -106,8 +107,8 @@ export function AthleteChip({
 				{...listeners}
 				{...attributes}
 				className="cursor-grab active:cursor-grabbing text-text-light hover:text-gray-500 shrink-0 border-0 bg-transparent p-0"
-				title="Arrastar"
-				aria-label="Arrastar atleta"
+				title={t("admin.teams.drag")}
+				aria-label={t("admin.teams.dragAthlete")}
 			>
 				<svg className="h-3 w-3" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
 					<circle cx="2" cy="2" r="1.5" />
@@ -123,7 +124,7 @@ export function AthleteChip({
 				type="button"
 				onClick={() => setEditingJersey(true)}
 				className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20"
-				title="Editar número"
+				title={t("admin.teams.editNumber")}
 			>
 				{athlete.jerseyNumber ?? "–"}
 			</button>
@@ -151,7 +152,7 @@ export function AthleteChip({
 					onClick={handleDownloadModelo2}
 					disabled={downloadingPdf}
 					className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer disabled:opacity-50"
-					title="Descarregar Modelo 2"
+					title={t("admin.teams.downloadModelo2")}
 				>
 					<svg
 						className="h-3.5 w-3.5"
@@ -177,7 +178,7 @@ export function AthleteChip({
 					onClick={handleDownloadExameMedicoClick}
 					disabled={downloadingExameMedico}
 					className="invisible rounded p-0.5 text-text-light hover:text-green-600 group-hover:visible cursor-pointer disabled:opacity-50"
-					title="Descarregar Exame Médico"
+					title={t("admin.teams.downloadExameMedico")}
 				>
 					<svg
 						className="h-3.5 w-3.5"
@@ -201,7 +202,7 @@ export function AthleteChip({
 				type="button"
 				onClick={() => onRemove(teamId, athlete.id)}
 				className="invisible rounded p-0.5 text-text-light hover:text-red-600 group-hover:visible cursor-pointer"
-				title="Remover da equipa"
+				title={t("admin.teams.removeFromTeam")}
 			>
 				<svg
 					className="h-3.5 w-3.5"
