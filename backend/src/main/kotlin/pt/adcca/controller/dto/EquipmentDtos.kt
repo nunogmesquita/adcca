@@ -71,6 +71,8 @@ data class OrderItemResponseDto(
     val quantity: Int,
     val price: BigDecimal,
     val size: String?,
+    val isKitItem: Boolean = false,
+    val kitGroup: String? = null,
 )
 
 data class UpdateEquipmentOrderStatusRequest(

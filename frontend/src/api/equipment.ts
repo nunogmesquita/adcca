@@ -54,6 +54,8 @@ export interface OrderItemResponseDto {
 	quantity: number;
 	price: number;
 	size: string | null;
+	isKitItem: boolean;
+	kitGroup: string | null;
 }
 
 export interface EquipmentItemsBySportResponse {

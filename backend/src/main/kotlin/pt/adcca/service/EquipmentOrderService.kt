@@ -170,6 +170,8 @@ class EquipmentOrderService(
             quantity = req.quantity,
             price = item.price,
             size = req.size,
+            isKitItem = item.isKitItem,
+            kitGroup = item.kitGroup,
         )
     }
 

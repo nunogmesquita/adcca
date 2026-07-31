@@ -291,6 +291,7 @@ function EditableItemsSection({
 					<tbody>
 						{editItems.map((item) => {
 							const original = order.items.find((i) => i.itemId === item.itemId);
+							const isKit = original?.isKitItem ?? false;
 							return (
 								<tr key={item.itemId} className="border-b border-border/50">
 									<td className="py-2 pr-4 font-medium">{original?.name ?? item.itemId}</td>
@@ -304,16 +305,20 @@ function EditableItemsSection({
 										/>
 									</td>
 									<td className="py-2 pr-4 text-center">
-										<input
-											type="number"
-											min={0}
-											max={99}
-											value={item.quantity}
-											onChange={(e) =>
-												handleQtyChange(item.itemId, Math.max(0, Number(e.target.value)))
-											}
-											className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
-										/>
+										{isKit ? (
+											<span className="text-xs text-text-light">1</span>
+										) : (
+											<input
+												type="number"
+												min={0}
+												max={99}
+												value={item.quantity}
+												onChange={(e) =>
+													handleQtyChange(item.itemId, Math.max(0, Number(e.target.value)))
+												}
+												className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
+											/>
+										)}
 									</td>
 									<td className="py-2 text-right">
 										<Button
@@ -347,6 +352,11 @@ function EditableItemsSection({
 		);
 	}
 
+	// Group items by kit/extra
+	const kitItems = order.items.filter((i) => i.isKitItem);
+	const extraItems = order.items.filter((i) => !i.isKitItem);
+	const kitGroups = [...new Set(kitItems.map((i) => i.kitGroup ?? "Kit"))];
+
 	return (
 		<div className="space-y-3">
 			<div className="overflow-x-auto">
@@ -360,7 +370,43 @@ function EditableItemsSection({
 						</tr>
 					</thead>
 					<tbody>
-						{order.items.map((item) => (
+						{kitGroups.map((group) => {
+							const groupItems = kitItems.filter((i) => (i.kitGroup ?? "Kit") === group);
+							return (
+								<>
+									<tr key={`header-${group}`}>
+										<td
+											colSpan={4}
+											className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
+										>
+											Kit {group}
+										</td>
+									</tr>
+									{groupItems.map((item) => (
+										<tr
+											key={`${item.itemId}-${item.size}`}
+											className="border-b border-border/50"
+										>
+											<td className="py-2 pr-4 pl-3 font-medium">{item.name}</td>
+											<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
+											<td className="py-2 pr-4 text-center">{item.quantity}</td>
+											<td className="py-2 text-right">—</td>
+										</tr>
+									))}
+								</>
+							);
+						})}
+						{extraItems.length > 0 && kitGroups.length > 0 && (
+							<tr>
+								<td
+									colSpan={4}
+									className="pt-3 pb-1 text-xs font-semibold text-gray-600 uppercase"
+								>
+									{t("admin.equipment.extrasLabel")}
+								</td>
+							</tr>
+						)}
+						{extraItems.map((item) => (
 							<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
 								<td className="py-2 pr-4 font-medium">{item.name}</td>
 								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>

@@ -218,7 +218,9 @@ private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(
     coachId = coach?.id?.toString(),
     coachName = coach?.name,
     recipientName = recipientName,
-    items = items.map { OrderItemResponseDto(it.itemId, it.name, it.quantity, it.price, it.size) },
+    items = items.map {
+        OrderItemResponseDto(it.itemId, it.name, it.quantity, it.price, it.size, it.isKitItem, it.kitGroup)
+    },
     totalAmount = totalAmount,
     billingMonth = billingMonth,
     status = status.name,

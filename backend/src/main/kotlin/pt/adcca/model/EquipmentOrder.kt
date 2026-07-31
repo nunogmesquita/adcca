@@ -63,6 +63,8 @@ data class OrderItem(
     val quantity: Int = 1,
     val price: BigDecimal = BigDecimal.ZERO,
     val size: String? = null,
+    val isKitItem: Boolean = false,
+    val kitGroup: String? = null,
 )
 
 enum class EquipmentOrderStatus {
