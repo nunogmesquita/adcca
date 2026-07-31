@@ -11,6 +11,7 @@ import { t } from "@/i18n";
 import { AdminInviteSection } from "./components/AdminInviteSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EmailTemplatesSection } from "./components/EmailTemplatesSection";
+import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
 
@@ -72,6 +73,7 @@ export function SettingsPage() {
 			</div>
 
 			<SportsLocationsSection />
+			<EquipmentPricesSection />
 			<EmailTemplatesSection />
 			<AdminInviteSection />
 		</div>

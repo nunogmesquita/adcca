@@ -1143,6 +1143,12 @@ export const pt = {
 				deleteWarningSport: "Todas as atividades e inscrições associadas serão eliminadas.",
 				noItems: "Nenhum item registado.",
 			},
+			equipment: {
+				title: "Equipamentos — Preços",
+				kitPrices: "Preços de kits",
+				itemPrices: "Preços de artigos individuais",
+				priceLabel: "Preço {{name}}",
+			},
 			emailTemplates: {
 				title: "Templates de email",
 				placeholdersAvailable: "Placeholders disponíveis:",
