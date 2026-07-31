@@ -665,6 +665,7 @@ export const pt = {
 				sports: "Modalidades",
 				documents: "Documentos",
 				citizenCard: "Cartão de Cidadão",
+				equipment: "Equipamentos",
 			},
 			payment: {
 				monthlyValue: "Valor mensal (€)",

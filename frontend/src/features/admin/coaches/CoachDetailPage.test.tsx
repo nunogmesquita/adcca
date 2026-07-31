@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CoachDetailPage } from "./CoachDetailPage";
 
@@ -8,6 +9,11 @@ const mockNavigate = vi.fn();
 vi.mock("react-router-dom", () => ({
 	useParams: () => ({ id: "cc000001-0000-0000-0000-000000000005" }),
 	useNavigate: () => mockNavigate,
+	Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+}));
+
+vi.mock("@/api/equipment", () => ({
+	fetchAllEquipmentOrders: vi.fn().mockResolvedValue([]),
 }));
 
 const mockUpdateCoach = vi.fn();

@@ -14,11 +14,13 @@ import {
 interface EquipmentOrdersSectionProps {
 	athleteId?: string;
 	parentId?: string;
+	coachId?: string;
 }
 
 export function EquipmentOrdersSection({
 	athleteId,
 	parentId,
+	coachId,
 }: Readonly<EquipmentOrdersSectionProps>) {
 	const [orders, setOrders] = useState<EquipmentOrderResponse[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -26,11 +28,11 @@ export function EquipmentOrdersSection({
 
 	useEffect(() => {
 		setLoading(true);
-		fetchAllEquipmentOrders({ athleteId, parentId })
+		fetchAllEquipmentOrders({ athleteId, parentId, coachId })
 			.then(setOrders)
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
-	}, [athleteId, parentId]);
+	}, [athleteId, parentId, coachId]);
 
 	if (loading) {
 		return <p className="text-sm text-text-light">{t("admin.equipment.loadingOrders")}</p>;

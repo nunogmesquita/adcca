@@ -102,10 +102,12 @@ export async function submitEquipmentOrder(
 export async function fetchAllEquipmentOrders(params?: {
 	athleteId?: string;
 	parentId?: string;
+	coachId?: string;
 }): Promise<EquipmentOrderResponse[]> {
 	const searchParams = new URLSearchParams();
 	if (params?.athleteId) searchParams.set("athleteId", params.athleteId);
 	if (params?.parentId) searchParams.set("parentId", params.parentId);
+	if (params?.coachId) searchParams.set("coachId", params.coachId);
 	const qs = searchParams.toString();
 	const suffix = qs ? `?${qs}` : "";
 	const url = `${API_BASE_URL}/api/v1/admin/equipment/orders${suffix}`;

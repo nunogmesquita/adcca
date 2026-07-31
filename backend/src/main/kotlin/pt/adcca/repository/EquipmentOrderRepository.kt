@@ -15,6 +15,9 @@ interface EquipmentOrderRepository : JpaRepository<EquipmentOrder, UUID> {
     fun findByParentId(parentId: UUID): List<EquipmentOrder>
 
     @EntityGraph(attributePaths = ["athlete", "parent", "coach"])
+    fun findByCoachId(coachId: UUID): List<EquipmentOrder>
+
+    @EntityGraph(attributePaths = ["athlete", "parent", "coach"])
     fun findByParentIdAndBillingMonth(parentId: UUID, billingMonth: String): List<EquipmentOrder>
 
     @EntityGraph(attributePaths = ["athlete", "parent", "coach"])

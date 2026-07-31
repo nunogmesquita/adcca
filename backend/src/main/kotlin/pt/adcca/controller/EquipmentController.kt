@@ -80,10 +80,12 @@ class EquipmentController(
     fun listOrders(
         @RequestParam(required = false) athleteId: UUID?,
         @RequestParam(required = false) parentId: UUID?,
+        @RequestParam(required = false) coachId: UUID?,
     ): List<EquipmentOrderResponse> {
         val orders = when {
             athleteId != null -> equipmentOrderService.listByAthlete(athleteId)
             parentId != null -> equipmentOrderService.listByParent(parentId)
+            coachId != null -> equipmentOrderService.listByCoach(coachId)
             else -> equipmentOrderService.listAll()
         }
         return orders.map { it.toResponse() }
