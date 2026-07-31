@@ -204,6 +204,7 @@ export function CoachDetailPage() {
 					photoUrl={coach.photoUrl}
 					photoDocumentId={coach.documents?.find((d) => d.docType === "PHOTO")?.id}
 					initial={coach.name.charAt(0)}
+					name={coach.name}
 					entityType="COACH"
 					entityId={id as string}
 					onPhotoChange={() => refreshCoach()}

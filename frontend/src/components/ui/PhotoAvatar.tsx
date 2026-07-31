@@ -25,6 +25,7 @@ interface PhotoAvatarProps {
 	photoUrl?: string | null;
 	photoDocumentId?: string | null;
 	initial: string;
+	name?: string;
 	entityType: EntityType;
 	entityId: string;
 	onPhotoChange?: (doc: DocumentInfo | null) => void;
@@ -36,6 +37,7 @@ export function PhotoAvatar({
 	photoUrl,
 	photoDocumentId,
 	initial,
+	name,
 	entityType,
 	entityId,
 	onPhotoChange,
@@ -167,6 +169,26 @@ export function PhotoAvatar({
 						<img src={photoUrl} alt="Fotografia" className="max-h-80 rounded-lg object-contain" />
 					</div>
 					<DialogFooter>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={async () => {
+								try {
+									const response = await fetch(photoUrl);
+									const blob = await response.blob();
+									const url = URL.createObjectURL(blob);
+									const a = document.createElement("a");
+									a.href = url;
+									a.download = name || "fotografia";
+									a.click();
+									URL.revokeObjectURL(url);
+								} catch {
+									window.open(photoUrl, "_blank");
+								}
+							}}
+						>
+							Descarregar
+						</Button>
 						<Button
 							variant="outline"
 							size="sm"
