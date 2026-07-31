@@ -339,7 +339,6 @@ CREATE TABLE teams (
     name VARCHAR(100) NOT NULL,
     schedule JSONB DEFAULT NULL,
     activity_id UUID NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
-    coach_id UUID REFERENCES coaches(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
     UNIQUE (activity_id, name)
@@ -372,6 +371,13 @@ CREATE TABLE team_athletes (
     athlete_id UUID NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
     jersey_number INTEGER,
     PRIMARY KEY (team_id, athlete_id)
+);
+
+-- Join table: team ↔ coach (many-to-many)
+CREATE TABLE team_coaches (
+    team_id  UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    coach_id UUID NOT NULL REFERENCES coaches(id) ON DELETE CASCADE,
+    PRIMARY KEY (team_id, coach_id)
 );
 
 -- Indexes
@@ -416,7 +422,6 @@ CREATE INDEX idx_colonia_enrollments_edition_id ON colonia_enrollments(edition_i
 CREATE INDEX idx_equipment_orders_parent_id ON equipment_orders(parent_id);
 CREATE INDEX idx_equipment_orders_billing_month ON equipment_orders(billing_month);
 CREATE INDEX idx_teams_activity_id ON teams(activity_id);
-CREATE INDEX idx_teams_coach_id ON teams(coach_id);
 CREATE INDEX idx_team_athletes_athlete_id ON team_athletes(athlete_id);
 CREATE INDEX idx_athlete_siblings_athlete_id ON athlete_siblings(athlete_id);
 CREATE INDEX idx_athlete_siblings_sibling_id ON athlete_siblings(sibling_id);

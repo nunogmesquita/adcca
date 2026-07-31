@@ -12,13 +12,13 @@ interface CreateTeamDialogProps {
 	onConfirm: (
 		name: string,
 		activityId: string,
-		coachId: string | undefined,
+		coachIds: string[] | undefined,
 		schedule: ScheduleSlotRequest[] | undefined,
 	) => void;
 	onCancel: () => void;
 	/** If provided, pre-fills the form for editing */
 	initialName?: string;
-	initialCoachId?: string | null;
+	initialCoachIds?: string[];
 	initialActivityId?: string;
 	initialSchedule?: ScheduleSlotRequest[];
 	title?: string;
@@ -47,14 +47,16 @@ export function CreateTeamDialog({
 	onConfirm,
 	onCancel,
 	initialName = "",
-	initialCoachId = null,
+	initialCoachIds = [],
 	initialActivityId = "",
 	initialSchedule,
 	title = t("admin.teams.createTeam"),
 	editMode = false,
 }: Readonly<CreateTeamDialogProps>) {
 	const [name, setName] = useState(initialName);
-	const [coachId, setCoachId] = useState(initialCoachId ?? "");
+	const [selectedCoachIds, setSelectedCoachIds] = useState<Set<string>>(
+		() => new Set(initialCoachIds),
+	);
 	const [selectedSport, setSelectedSport] = useState(
 		() => activities.find((a) => a.id === initialActivityId)?.sport ?? sports[0] ?? "",
 	);
@@ -108,7 +110,12 @@ export function CreateTeamDialog({
 			schedule = undefined;
 		}
 
-		onConfirm(name.trim(), targetActivity || initialActivityId, coachId || undefined, schedule);
+		onConfirm(
+			name.trim(),
+			targetActivity || initialActivityId,
+			selectedCoachIds.size > 0 ? [...selectedCoachIds] : undefined,
+			schedule,
+		);
 	};
 
 	const canSubmit = name.trim() && (editMode || activityId || sportActivities.length > 0);
@@ -192,20 +199,36 @@ export function CreateTeamDialog({
 						<label htmlFor="team-coach" className="block text-xs font-medium text-text-light">
 							{t("admin.teams.coachOptional")}
 						</label>
-						<select
-							id="team-coach"
-							value={coachId}
-							onChange={(e) => setCoachId(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
-							aria-label={t("admin.teams.coachOptional")}
-						>
-							<option value="">{t("common.noCoach")}</option>
+						<div className="mt-1 max-h-32 overflow-y-auto rounded-lg border border-border p-2 space-y-1">
 							{coaches.map((coach) => (
-								<option key={coach.id} value={coach.id}>
-									{coach.name}
-								</option>
+								<label
+									key={coach.id}
+									className={`flex items-center gap-2 rounded px-2 py-1 cursor-pointer transition ${
+										selectedCoachIds.has(coach.id)
+											? "bg-primary/5 border border-primary"
+											: "hover:bg-bg-light border border-transparent"
+									}`}
+								>
+									<input
+										type="checkbox"
+										checked={selectedCoachIds.has(coach.id)}
+										onChange={() => {
+											setSelectedCoachIds((prev) => {
+												const next = new Set(prev);
+												if (next.has(coach.id)) next.delete(coach.id);
+												else next.add(coach.id);
+												return next;
+											});
+										}}
+										className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
+									/>
+									<span className="text-sm text-gray-800">{coach.name}</span>
+								</label>
 							))}
-						</select>
+							{coaches.length === 0 && (
+								<p className="text-xs text-text-light italic">{t("common.noCoach")}</p>
+							)}
+						</div>
 					</div>
 
 					{/* Schedule slot selection */}

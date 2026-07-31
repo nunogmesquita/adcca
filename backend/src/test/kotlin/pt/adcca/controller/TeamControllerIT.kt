@@ -131,7 +131,7 @@ class TeamControllerIT : IntegrationTestBase() {
         val request = mapOf(
             "activityId" to activity.id.toString(),
             "name" to "Equipa A",
-            "coachId" to coach.id.toString(),
+            "coachIds" to listOf(coach.id.toString()),
         )
 
         // When / Then
@@ -142,7 +142,7 @@ class TeamControllerIT : IntegrationTestBase() {
             status { isCreated() }
             jsonPath("$.name") { value("Equipa A") }
             jsonPath("$.sport") { value("Futsal") }
-            jsonPath("$.coach.name") { value(coach.name) }
+            jsonPath("$.coaches[0].name") { value(coach.name) }
             jsonPath("$.athletes") { isArray() }
         }
     }
@@ -168,7 +168,7 @@ class TeamControllerIT : IntegrationTestBase() {
     @Test
     fun `Should list teams by sport and season`() {
         // Given
-        teamRepository.save(Team(name = "Equipa A", activity = activity, coach = coach))
+        teamRepository.save(Team(name = "Equipa A", activity = activity, coaches = mutableSetOf(coach)))
         teamRepository.save(Team(name = "Equipa B", activity = activity))
 
         // When / Then
@@ -221,14 +221,14 @@ class TeamControllerIT : IntegrationTestBase() {
     @Test
     fun `Should get team by ID`() {
         // Given
-        val team = teamRepository.save(Team(name = "Equipa Z", activity = activity, coach = coach))
+        val team = teamRepository.save(Team(name = "Equipa Z", activity = activity, coaches = mutableSetOf(coach)))
 
         // When / Then
         mockMvc.get("/api/v1/admin/teams/${team.id}")
             .andExpect {
                 status { isOk() }
                 jsonPath("$.name") { value("Equipa Z") }
-                jsonPath("$.coach.name") { value(coach.name) }
+                jsonPath("$.coaches[0].name") { value(coach.name) }
             }
     }
 
@@ -247,7 +247,7 @@ class TeamControllerIT : IntegrationTestBase() {
         val team = teamRepository.save(Team(name = "Old Name", activity = activity))
         val request = mapOf(
             "name" to "New Name",
-            "coachId" to coach.id.toString(),
+            "coachIds" to listOf(coach.id.toString()),
         )
 
         // When / Then
@@ -257,7 +257,7 @@ class TeamControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.name") { value("New Name") }
-            jsonPath("$.coach.name") { value(coach.name) }
+            jsonPath("$.coaches[0].name") { value(coach.name) }
         }
     }
 
@@ -348,34 +348,34 @@ class TeamControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should assign coach to team`() {
+    fun `Should assign coaches to team`() {
         // Given
         val team = teamRepository.save(Team(name = "Team Coach", activity = activity))
-        val request = mapOf("coachId" to coach.id.toString())
+        val request = mapOf("coachIds" to listOf(coach.id.toString()))
 
         // When / Then
-        mockMvc.put("/api/v1/admin/teams/${team.id}/coach") {
+        mockMvc.put("/api/v1/admin/teams/${team.id}/coaches") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
         }.andExpect {
             status { isOk() }
-            jsonPath("$.coach.name") { value(coach.name) }
+            jsonPath("$.coaches[0].name") { value(coach.name) }
         }
     }
 
     @Test
-    fun `Should unassign coach from team`() {
+    fun `Should clear coaches from team`() {
         // Given
-        val team = teamRepository.save(Team(name = "Team Uncoach", activity = activity, coach = coach))
-        val request = mapOf("coachId" to null)
+        val team = teamRepository.save(Team(name = "Team Uncoach", activity = activity, coaches = mutableSetOf(coach)))
+        val request = mapOf("coachIds" to emptyList<String>())
 
         // When / Then
-        mockMvc.put("/api/v1/admin/teams/${team.id}/coach") {
+        mockMvc.put("/api/v1/admin/teams/${team.id}/coaches") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
         }.andExpect {
             status { isOk() }
-            jsonPath("$.coach") { doesNotExist() }
+            jsonPath("$.coaches.length()") { value(0) }
         }
     }
 

@@ -27,7 +27,7 @@ export interface Team {
 	activityId: string;
 	sport: string;
 	level: string;
-	coach: TeamCoach | null;
+	coaches: TeamCoach[];
 	athletes: TeamAthlete[];
 	schedule: TeamScheduleSlot[];
 }
@@ -41,13 +41,13 @@ export interface ScheduleSlotRequest {
 export interface CreateTeamRequest {
 	activityId: string;
 	name: string;
-	coachId?: string;
+	coachIds?: string[];
 	schedule?: ScheduleSlotRequest[];
 }
 
 export interface UpdateTeamRequest {
 	name: string;
-	coachId?: string | null;
+	coachIds?: string[];
 	schedule?: ScheduleSlotRequest[];
 }
 
@@ -60,8 +60,8 @@ export interface UpdateJerseyNumberRequest {
 	jerseyNumber: number | null;
 }
 
-export interface AssignCoachRequest {
-	coachId: string | null;
+export interface AssignCoachesRequest {
+	coachIds: string[];
 }
 
 // --- API functions ---
@@ -159,11 +159,11 @@ export async function updateJerseyNumber(
 	return response.json();
 }
 
-export async function assignCoachToTeam(
+export async function assignCoachesToTeam(
 	teamId: string,
-	request: AssignCoachRequest,
+	request: AssignCoachesRequest,
 ): Promise<Team> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams/${teamId}/coach`, {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams/${teamId}/coaches`, {
 		method: "PUT",
 		body: JSON.stringify(request),
 	});

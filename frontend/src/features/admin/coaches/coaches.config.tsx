@@ -27,7 +27,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 			id: "filter-sport",
 			getOptions: (items) => {
 				const s = new Set<string>();
-				for (const c of items as Coach[]) for (const sp of c.sports) s.add(sp);
+				for (const c of items as Coach[]) for (const sp of c.sports ?? []) s.add(sp);
 				return [...s].sort((a, b) => a.localeCompare(b, "pt")).map((v) => ({ value: v, label: v }));
 			},
 		},
@@ -35,7 +35,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	matchesSearch: (c, q) =>
 		c.name.toLowerCase().includes(q) || (c.email ?? "").toLowerCase().includes(q),
 	matchesFilter: (c, key, value) => {
-		if (key === "sport") return c.sports.includes(value);
+		if (key === "sport") return (c.sports ?? []).includes(value);
 		return true;
 	},
 	getSortValue: (c, field) => {
@@ -49,12 +49,12 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 			case "email":
 				return c.email ?? "";
 			case "sports":
-				return c.sports.join(", ");
+				return (c.sports ?? []).join(", ");
 		}
 	},
 	exportMapper: (c) => ({
 		name: c.name,
-		sports: c.sports.join(", "),
+		sports: (c.sports ?? []).join(", "),
 		birthDate: formatDate(c.birthDate),
 		phone: c.phone ?? "",
 		email: c.email ?? "",
@@ -80,9 +80,9 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 				<span className="text-text-light">—</span>
 			);
 		case "sports":
-			return c.sports.length > 0 ? (
+			return (c.sports ?? []).length > 0 ? (
 				<div className="flex flex-wrap gap-1">
-					{c.sports.map((s) => (
+					{(c.sports ?? []).map((s) => (
 						<Badge key={s}>{s}</Badge>
 					))}
 				</div>

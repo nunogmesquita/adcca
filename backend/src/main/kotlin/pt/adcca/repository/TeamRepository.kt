@@ -11,7 +11,7 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        LEFT JOIN FETCH t.coach
+        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE a.season = :season AND a.sport = :sport
@@ -23,7 +23,7 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        LEFT JOIN FETCH t.coach
+        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE a.season = :season AND a.sport = :sport AND a.level = :level
@@ -35,7 +35,7 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        LEFT JOIN FETCH t.coach
+        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE t.id = :id
@@ -47,7 +47,7 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        LEFT JOIN FETCH t.coach
+        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE a.id = :activityId

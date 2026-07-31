@@ -794,9 +794,9 @@ paths:
         "404":
           description: Team or athlete not found
 
-  /api/v1/admin/teams/{id}/coach:
+  /api/v1/admin/teams/{id}/coaches:
     put:
-      summary: Assign or unassign a coach to a team
+      summary: Assign coaches to a team
       tags: [Admin - Teams]
       parameters:
         - name: id
@@ -810,10 +810,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AssignCoachRequest"
+              $ref: "#/components/schemas/AssignCoachesRequest"
       responses:
         "200":
-          description: Coach assigned
+          description: Coaches assigned
           content:
             application/json:
               schema:
@@ -2363,8 +2363,10 @@ components:
           $ref: "#/components/schemas/Sport"
         level:
           type: string
-        coach:
-          $ref: "#/components/schemas/TeamCoachResponse"
+        coaches:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamCoachResponse"
         athletes:
           type: array
           items:
@@ -2409,9 +2411,11 @@ components:
         name:
           type: string
           maxLength: 100
-        coachId:
-          type: [string, "null"]
-          format: uuid
+        coachIds:
+          type: array
+          items:
+            type: string
+            format: uuid
 
     UpdateTeamRequest:
       type: object
@@ -2420,9 +2424,11 @@ components:
         name:
           type: string
           maxLength: 100
-        coachId:
-          type: [string, "null"]
-          format: uuid
+        coachIds:
+          type: array
+          items:
+            type: string
+            format: uuid
 
     AddAthletesRequest:
       type: object
@@ -2446,12 +2452,14 @@ components:
         jerseyNumber:
           type: [integer, "null"]
 
-    AssignCoachRequest:
+    AssignCoachesRequest:
       type: object
       properties:
-        coachId:
-          type: [string, "null"]
-          format: uuid
+        coachIds:
+          type: array
+          items:
+            type: string
+            format: uuid
 
     # ─── Error ───────────────────────────────────────────────────────────
 

@@ -179,11 +179,11 @@ export function TeamsPage() {
 	const handleCreateTeam = async (
 		name: string,
 		activityId: string,
-		coachId: string | undefined,
+		coachIds: string[] | undefined,
 		schedule: ScheduleSlotRequest[] | undefined,
 	) => {
 		try {
-			const created = await createTeam({ activityId, name, coachId, schedule });
+			const created = await createTeam({ activityId, name, coachIds, schedule });
 			setTeams((prev) => [...prev, created]);
 			setShowCreateDialog(false);
 		} catch (err) {
@@ -196,14 +196,14 @@ export function TeamsPage() {
 	const handleEditTeam = async (
 		name: string,
 		_activityId: string,
-		coachId: string | undefined,
+		coachIds: string[] | undefined,
 		schedule: ScheduleSlotRequest[] | undefined,
 	) => {
 		if (!editingTeam) return;
 		try {
 			const updated = await updateTeam(editingTeam.id, {
 				name,
-				coachId: coachId ?? null,
+				coachIds,
 				schedule,
 			});
 			setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
@@ -401,7 +401,7 @@ export function TeamsPage() {
 					onConfirm={handleEditTeam}
 					onCancel={() => setEditingTeam(null)}
 					initialName={editingTeam.name}
-					initialCoachId={editingTeam.coach?.id}
+					initialCoachIds={editingTeam.coaches.map((c) => c.id)}
 					initialActivityId={editingTeam.activityId}
 					initialSchedule={editingTeam.schedule.map((s) => ({
 						weekday: s.weekday,

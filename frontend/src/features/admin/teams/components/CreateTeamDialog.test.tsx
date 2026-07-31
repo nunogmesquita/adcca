@@ -90,16 +90,14 @@ describe("CreateTeamDialog", () => {
 		expect(within(dialog).getByText("Nome da equipa")).toBeInTheDocument();
 		expect(within(dialog).getByLabelText("Modalidade")).toBeInTheDocument();
 		expect(within(dialog).getByLabelText("Escalão / Atividade")).toBeInTheDocument();
-		expect(within(dialog).getByLabelText("Treinador (opcional)")).toBeInTheDocument();
+		expect(within(dialog).getByText("Treinador (opcional)")).toBeInTheDocument();
 	});
 
-	it("should show coaches in dropdown", () => {
+	it("should show coaches as checkboxes", () => {
 		const { dialog } = renderDialog();
 
-		const select = within(dialog).getByLabelText("Treinador (opcional)");
-		expect(select).toContainHTML("Ricardo Pinto");
-		expect(select).toContainHTML("Filipa Sousa");
-		expect(select).toContainHTML("Sem treinador");
+		expect(within(dialog).getByText("Ricardo Pinto")).toBeInTheDocument();
+		expect(within(dialog).getByText("Filipa Sousa")).toBeInTheDocument();
 	});
 
 	it("should show activities filtered by sport", async () => {
@@ -115,19 +113,21 @@ describe("CreateTeamDialog", () => {
 		expect(activitySelect).toContainHTML("Minis A");
 	});
 
-	it("should call onConfirm with name, activityId, and coachId", async () => {
+	it("should call onConfirm with name, activityId, and coachIds", async () => {
 		const user = userEvent.setup();
 		const { dialog, onConfirm } = renderDialog();
 
 		await user.type(within(dialog).getByPlaceholderText("Ex: Equipa A"), "Equipa C");
 		await user.selectOptions(within(dialog).getByLabelText("Escalão / Atividade"), "act-1");
-		await user.selectOptions(within(dialog).getByLabelText("Treinador (opcional)"), "c1");
+		// Click the checkbox for coach c1
+		const coachCheckboxes = within(dialog).getAllByRole("checkbox");
+		await user.click(coachCheckboxes[0]); // Ricardo Pinto
 		await user.click(within(dialog).getByRole("button", { name: "Criar" }));
 
-		expect(onConfirm).toHaveBeenCalledWith("Equipa C", "act-1", "c1", undefined);
+		expect(onConfirm).toHaveBeenCalledWith("Equipa C", "act-1", ["c1"], undefined);
 	});
 
-	it("should call onConfirm without coachId when none selected", async () => {
+	it("should call onConfirm without coachIds when none selected", async () => {
 		const user = userEvent.setup();
 		const { dialog, onConfirm } = renderDialog();
 
@@ -149,7 +149,7 @@ describe("CreateTeamDialog", () => {
 	it("should hide sport/activity fields when in edit mode", () => {
 		const { dialog } = renderDialog({
 			initialName: "Equipa A",
-			initialCoachId: "c2",
+			initialCoachIds: ["c2"],
 			initialActivityId: "act-1",
 			title: "Editar equipa",
 			editMode: true,

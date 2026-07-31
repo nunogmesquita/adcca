@@ -91,7 +91,7 @@ class TeamService(
     fun createTeam(
         activityId: UUID,
         name: String,
-        coachId: UUID?,
+        coachIds: List<UUID>?,
         schedule: List<ScheduleSlotRequest>? = null,
     ): Team {
         val activity = activityRepository.findByIdWithLevel(activityId)
@@ -101,15 +101,12 @@ class TeamService(
             throw BadRequestException("Já existe uma equipa com o nome '$name' nesta atividade")
         }
 
-        val coach = coachId?.let {
-            coachRepository.findById(it)
-                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
-        }
+        val coaches = resolveCoaches(coachIds)
 
         val team = Team(
             name = name,
             activity = activity,
-            coach = coach,
+            coaches = coaches.toMutableSet(),
             schedule = schedule?.map { it.toScheduleSlot() },
         )
         return teamRepository.save(team)
@@ -119,7 +116,7 @@ class TeamService(
     fun updateTeam(
         id: UUID,
         name: String,
-        coachId: UUID?,
+        coachIds: List<UUID>?,
         schedule: List<ScheduleSlotRequest>? = null,
     ): Team {
         val team = teamRepository.findByIdWithDetails(id)
@@ -134,13 +131,10 @@ class TeamService(
             throw BadRequestException("Já existe uma equipa com o nome '$name' nesta atividade")
         }
 
-        val coach = coachId?.let {
-            coachRepository.findById(it)
-                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
-        }
+        val coaches = resolveCoaches(coachIds)
 
         team.name = name
-        team.coach = coach
+        team.coaches = coaches.toMutableSet()
         team.schedule = schedule?.map { it.toScheduleSlot() }
         return teamRepository.save(team)
     }
@@ -205,16 +199,12 @@ class TeamService(
     }
 
     @Transactional
-    fun assignCoach(teamId: UUID, coachId: UUID?): Team {
+    fun assignCoaches(teamId: UUID, coachIds: List<UUID>): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada: $teamId")
 
-        val coach = coachId?.let {
-            coachRepository.findById(it)
-                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
-        }
-
-        team.coach = coach
+        val coaches = resolveCoaches(coachIds)
+        team.coaches = coaches.toMutableSet()
         return teamRepository.save(team)
     }
 
@@ -242,7 +232,7 @@ class TeamService(
         val team = Team(
             name = defaultName,
             activity = activity,
-            coach = activity.coach,
+            coaches = listOfNotNull(activity.coach).toMutableSet(),
             schedule = null, // null = inherits activity schedule
         )
         return teamRepository.save(team)
@@ -281,6 +271,14 @@ class TeamService(
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { NotFoundException("Nenhuma época ativa definida") }
         return activeSeason.name
+    }
+
+    private fun resolveCoaches(coachIds: List<UUID>?): List<pt.adcca.model.Coach> {
+        if (coachIds.isNullOrEmpty()) return emptyList()
+        return coachIds.map { id ->
+            coachRepository.findById(id)
+                .orElseThrow { NotFoundException("Treinador não encontrado: $id") }
+        }
     }
 
     private fun ScheduleSlotRequest.toScheduleSlot(): ScheduleSlot {

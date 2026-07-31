@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AddAthletesRequest
-import pt.adcca.controller.dto.AssignCoachRequest
+import pt.adcca.controller.dto.AssignCoachesRequest
 import pt.adcca.controller.dto.AvailableAthleteResponse
 import pt.adcca.controller.dto.CreateTeamRequest
 import pt.adcca.controller.dto.TeamResponse
@@ -67,7 +67,7 @@ class TeamController(
         val team = teamService.createTeam(
             activityId = request.activityId,
             name = request.name,
-            coachId = request.coachId,
+            coachIds = request.coachIds,
             schedule = request.schedule,
         )
         return teamService.getTeamById(team.id!!).toResponse()
@@ -81,7 +81,7 @@ class TeamController(
         teamService.updateTeam(
             id = id,
             name = request.name,
-            coachId = request.coachId,
+            coachIds = request.coachIds,
             schedule = request.schedule,
         )
         return teamService.getTeamById(id).toResponse()
@@ -129,12 +129,12 @@ class TeamController(
         return teamService.getTeamById(id).toResponse()
     }
 
-    @PutMapping("/{id}/coach")
-    fun assignCoach(
+    @PutMapping("/{id}/coaches")
+    fun assignCoaches(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: AssignCoachRequest,
+        @Valid @RequestBody request: AssignCoachesRequest,
     ): TeamResponse {
-        teamService.assignCoach(teamId = id, coachId = request.coachId)
+        teamService.assignCoaches(teamId = id, coachIds = request.coachIds)
         return teamService.getTeamById(id).toResponse()
     }
 }

@@ -22,7 +22,7 @@ data class TeamResponse(
     val activityId: UUID,
     val sport: String,
     val level: String,
-    val coach: TeamCoachResponse?,
+    val coaches: List<TeamCoachResponse>,
     val athletes: List<TeamAthleteResponse>,
     /** Team-specific schedule, or activity schedule as fallback */
     val schedule: List<TeamScheduleSlotResponse>,
@@ -50,7 +50,7 @@ data class CreateTeamRequest(
     @field:NotBlank
     val name: String,
 
-    val coachId: UUID? = null,
+    val coachIds: List<UUID>? = null,
 
     /** Optional schedule slots assigned to this team (subset of activity's schedule) */
     val schedule: List<ScheduleSlotRequest>? = null,
@@ -60,7 +60,7 @@ data class UpdateTeamRequest(
     @field:NotBlank
     val name: String,
 
-    val coachId: UUID? = null,
+    val coachIds: List<UUID>? = null,
 
     /** Optional schedule slots — null means inherit from activity */
     val schedule: List<ScheduleSlotRequest>? = null,
@@ -78,8 +78,8 @@ data class UpdateJerseyNumberRequest(
     val jerseyNumber: Int? = null,
 )
 
-data class AssignCoachRequest(
-    val coachId: UUID? = null,
+data class AssignCoachesRequest(
+    val coachIds: List<UUID> = emptyList(),
 )
 
 data class AvailableAthleteResponse(
@@ -101,7 +101,7 @@ fun Team.toResponse(): TeamResponse {
         activityId = this.activity.id!!,
         sport = this.activity.sport,
         level = this.activity.level,
-        coach = this.coach?.let { TeamCoachResponse(id = it.id!!, name = it.name) },
+        coaches = this.coaches.map { TeamCoachResponse(id = it.id!!, name = it.name) },
         athletes = this.teamAthletes.map { it.toResponse() },
         schedule = effectiveSchedule
             .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))

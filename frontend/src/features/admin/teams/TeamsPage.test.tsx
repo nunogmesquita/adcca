@@ -86,7 +86,7 @@ vi.mock("@/api/teams", () => ({
 			activityId: "act-1",
 			sport: "Futsal",
 			level: "Benjamins",
-			coach: { id: "coach-1", name: "Ricardo Pinto" },
+			coaches: [{ id: "coach-1", name: "Ricardo Pinto" }],
 			athletes: [
 				{
 					id: "ath-1",
@@ -111,7 +111,7 @@ vi.mock("@/api/teams", () => ({
 			activityId: "act-1",
 			sport: "Futsal",
 			level: "Benjamins",
-			coach: null,
+			coaches: [],
 			athletes: [],
 			schedule: [],
 		},
@@ -130,7 +130,7 @@ vi.mock("@/api/teams", () => ({
 		activityId: "act-1",
 		sport: "Futsal",
 		level: "Benjamins",
-		coach: null,
+		coaches: [],
 		athletes: [],
 		schedule: [],
 	}),
@@ -144,7 +144,7 @@ vi.mock("@/api/teams", () => ({
 				activityId: "act-1",
 				sport: "Futsal",
 				level: "Benjamins",
-				coach: { id: "coach-1", name: "Ricardo Pinto" },
+				coaches: [{ id: "coach-1", name: "Ricardo Pinto" }],
 				athletes: [
 					{
 						id: "ath-1",
@@ -177,7 +177,7 @@ vi.mock("@/api/teams", () => ({
 			activityId: "act-1",
 			sport: "Futsal",
 			level: "Benjamins",
-			coach: null,
+			coaches: [],
 			athletes: [
 				{
 					id: "ath-3",

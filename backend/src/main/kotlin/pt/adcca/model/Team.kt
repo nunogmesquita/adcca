@@ -5,6 +5,8 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
+import jakarta.persistence.JoinTable
+import jakarta.persistence.ManyToMany
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
@@ -26,9 +28,13 @@ class Team(
     @JoinColumn(name = "activity_id", nullable = false)
     var activity: Activity,
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "coach_id")
-    var coach: Coach? = null,
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "team_coaches",
+        joinColumns = [JoinColumn(name = "team_id")],
+        inverseJoinColumns = [JoinColumn(name = "coach_id")],
+    )
+    var coaches: MutableSet<Coach> = mutableSetOf(),
 
     /** Team-specific schedule. If null, inherits the activity's schedule. */
     @JdbcTypeCode(SqlTypes.JSON)

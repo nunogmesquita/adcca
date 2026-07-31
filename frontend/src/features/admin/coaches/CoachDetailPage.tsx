@@ -48,7 +48,7 @@ export function CoachDetailPage() {
 		fetchCoaches()
 			.then((coaches) => {
 				const set = new Set<string>();
-				for (const c of coaches) for (const s of c.sports) set.add(s);
+				for (const c of coaches) for (const s of c.sports ?? []) set.add(s);
 				setAllSports([...set].sort((a, b) => a.localeCompare(b, "pt")));
 			})
 			.catch(() => {});
@@ -208,7 +208,7 @@ export function CoachDetailPage() {
 					onPhotoChange={() => refreshCoach()}
 				/>
 			}
-			subtitle={coach.sports.length > 0 ? coach.sports.join(", ") : undefined}
+			subtitle={(coach.sports ?? []).length > 0 ? (coach.sports ?? []).join(", ") : undefined}
 			editing={editing}
 			onEdit={() => setEditing(true)}
 			onCancelEdit={handleCancel}

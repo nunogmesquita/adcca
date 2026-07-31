@@ -48,7 +48,9 @@ export function TeamCard({
 				<div>
 					<h3 className="text-sm font-semibold text-gray-800">{team.name}</h3>
 					<p className="text-xs text-text-light">
-						{team.coach ? team.coach.name : t("common.noCoach")}
+						{team.coaches.length > 0
+							? team.coaches.map((c) => c.name).join(", ")
+							: t("common.noCoach")}
 					</p>
 				</div>
 				<div className="flex items-center gap-1">

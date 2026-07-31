@@ -116,9 +116,9 @@ class TeamServiceTest {
     private fun createTeam(
         name: String = "Equipa A",
         activity: Activity = createActivity(),
-        coach: Coach? = null,
+        coaches: List<Coach> = emptyList(),
     ): Team {
-        val team = Team(name = name, activity = activity, coach = coach)
+        val team = Team(name = name, activity = activity, coaches = coaches.toMutableSet())
         team.id = UUID.randomUUID()
         return team
     }
@@ -252,13 +252,14 @@ class TeamServiceTest {
         val result = teamService.createTeam(
             activityId = activity.id!!,
             name = "Equipa A",
-            coachId = coach.id,
+            coachIds = listOf(coach.id!!),
         )
 
         // Then
         assertNotNull(result.id)
         assertEquals("Equipa A", result.name)
-        assertEquals(coach, result.coach)
+        assertEquals(1, result.coaches.size)
+        assertEquals(coach, result.coaches.first())
         verify(teamRepository).save(any<Team>())
     }
 
@@ -278,12 +279,12 @@ class TeamServiceTest {
         val result = teamService.createTeam(
             activityId = activity.id!!,
             name = "Equipa B",
-            coachId = null,
+            coachIds = null,
         )
 
         // Then
         assertNotNull(result.id)
-        assertNull(result.coach)
+        assertEquals(0, result.coaches.size)
     }
 
     @Test
@@ -297,7 +298,7 @@ class TeamServiceTest {
             teamService.createTeam(
                 activityId = unknownActivityId,
                 name = "Equipa A",
-                coachId = null,
+                coachIds = null,
             )
         }
     }
@@ -314,13 +315,13 @@ class TeamServiceTest {
             teamService.createTeam(
                 activityId = activity.id!!,
                 name = "Equipa A",
-                coachId = null,
+                coachIds = null,
             )
         }
     }
 
     @Test
-    fun `Should update team name and coach`() {
+    fun `Should update team name and coaches`() {
         // Given
         val activity = createActivity()
         val team = createTeam(name = "Equipa A", activity = activity)
@@ -334,12 +335,13 @@ class TeamServiceTest {
         val result = teamService.updateTeam(
             id = team.id!!,
             name = "Equipa X",
-            coachId = newCoach.id,
+            coachIds = listOf(newCoach.id!!),
         )
 
         // Then
         assertEquals("Equipa X", result.name)
-        assertEquals(newCoach, result.coach)
+        assertEquals(1, result.coaches.size)
+        assertEquals(newCoach, result.coaches.first())
     }
 
     @Test
@@ -354,12 +356,12 @@ class TeamServiceTest {
         val result = teamService.updateTeam(
             id = team.id!!,
             name = "Equipa A",
-            coachId = null,
+            coachIds = null,
         )
 
         // Then
         assertEquals("Equipa A", result.name)
-        assertNull(result.coach)
+        assertEquals(0, result.coaches.size)
     }
 
     @Test
@@ -375,7 +377,7 @@ class TeamServiceTest {
             teamService.updateTeam(
                 id = team.id!!,
                 name = "Equipa B",
-                coachId = null,
+                coachIds = null,
             )
         }
     }
@@ -557,7 +559,7 @@ class TeamServiceTest {
     }
 
     @Test
-    fun `Should assign coach to team`() {
+    fun `Should assign coaches to team`() {
         // Given
         val team = createTeam()
         val coach = createCoach()
@@ -566,25 +568,26 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = teamService.assignCoach(teamId = team.id!!, coachId = coach.id)
+        val result = teamService.assignCoaches(teamId = team.id!!, coachIds = listOf(coach.id!!))
 
         // Then
-        assertEquals(coach, result.coach)
+        assertEquals(1, result.coaches.size)
+        assertEquals(coach, result.coaches.first())
     }
 
     @Test
-    fun `Should unassign coach from team`() {
+    fun `Should clear coaches from team`() {
         // Given
         val coach = createCoach()
-        val team = createTeam(coach = coach)
+        val team = createTeam(coaches = listOf(coach))
         whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = teamService.assignCoach(teamId = team.id!!, coachId = null)
+        val result = teamService.assignCoaches(teamId = team.id!!, coachIds = emptyList())
 
         // Then
-        assertNull(result.coach)
+        assertEquals(0, result.coaches.size)
     }
 
     @Test
@@ -597,7 +600,7 @@ class TeamServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            teamService.assignCoach(teamId = team.id!!, coachId = unknownCoachId)
+            teamService.assignCoaches(teamId = team.id!!, coachIds = listOf(unknownCoachId))
         }
     }
 
@@ -624,7 +627,7 @@ class TeamServiceTest {
         val result = teamService.createTeam(
             activityId = activity.id!!,
             name = "Infantis B",
-            coachId = null,
+            coachIds = null,
             schedule = schedule,
         )
 
@@ -651,7 +654,7 @@ class TeamServiceTest {
         val result = teamService.updateTeam(
             id = team.id!!,
             name = "Infantis A",
-            coachId = null,
+            coachIds = null,
             schedule = newSchedule,
         )
 
