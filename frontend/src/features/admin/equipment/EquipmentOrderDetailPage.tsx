@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
 	type EquipmentItem,
 	type EquipmentOrderResponse,
-	type OrderItemDto,
 	fetchEquipmentItems,
 	fetchEquipmentOrderById,
+	type OrderItemDto,
 	overrideEquipmentOrderAmount,
 	updateEquipmentOrderItems,
 	updateEquipmentOrderPaymentStatus,
@@ -421,12 +421,7 @@ function EditableItemsSection({
 							</>
 						)}
 						{availableKitGroups.map((group) => (
-							<Button
-								key={group}
-								size="sm"
-								variant="outline"
-								onClick={() => handleAddKit(group)}
-							>
+							<Button key={group} size="sm" variant="outline" onClick={() => handleAddKit(group)}>
 								+ Kit {group}
 							</Button>
 						))}
@@ -434,12 +429,7 @@ function EditableItemsSection({
 				)}
 
 				<div className="flex justify-end gap-2">
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => setEditing(false)}
-						disabled={saving}
-					>
+					<Button variant="outline" size="sm" onClick={() => setEditing(false)} disabled={saving}>
 						{t("common.cancel")}
 					</Button>
 					<Button size="sm" onClick={handleSave} disabled={saving}>
@@ -481,10 +471,7 @@ function EditableItemsSection({
 										</td>
 									</tr>
 									{groupItems.map((item) => (
-										<tr
-											key={`${item.itemId}-${item.size}`}
-											className="border-b border-border/50"
-										>
+										<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
 											<td className="py-2 pr-4 pl-3 font-medium">{item.name}</td>
 											<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
 											<td className="py-2 pr-4 text-center">{item.quantity}</td>
@@ -496,10 +483,7 @@ function EditableItemsSection({
 						})}
 						{extraItems.length > 0 && displayKitGroups.length > 0 && (
 							<tr>
-								<td
-									colSpan={4}
-									className="pt-3 pb-1 text-xs font-semibold text-gray-600 uppercase"
-								>
+								<td colSpan={4} className="pt-3 pb-1 text-xs font-semibold text-gray-600 uppercase">
 									{t("admin.equipment.extrasLabel")}
 								</td>
 							</tr>
@@ -509,9 +493,7 @@ function EditableItemsSection({
 								<td className="py-2 pr-4 font-medium">{item.name}</td>
 								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
 								<td className="py-2 pr-4 text-center">{item.quantity}</td>
-								<td className="py-2 text-right">
-									{(item.price * item.quantity).toFixed(2)} EUR
-								</td>
+								<td className="py-2 text-right">{(item.price * item.quantity).toFixed(2)} EUR</td>
 							</tr>
 						))}
 					</tbody>
@@ -520,9 +502,7 @@ function EditableItemsSection({
 							<td colSpan={3} className="pt-3 font-semibold">
 								Total
 							</td>
-							<td className="pt-3 text-right font-semibold">
-								{order.totalAmount.toFixed(2)} EUR
-							</td>
+							<td className="pt-3 text-right font-semibold">{order.totalAmount.toFixed(2)} EUR</td>
 						</tr>
 					</tfoot>
 				</table>
@@ -591,7 +571,7 @@ function OverrideSection({
 				<div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
 					<p className="font-medium text-amber-800">
 						{t("admin.equipment.overrideActive", {
-							amount: order.overrideAmount!.toFixed(2),
+							amount: order.overrideAmount?.toFixed(2),
 						})}
 					</p>
 					{order.overrideReason && (

@@ -222,10 +222,7 @@ export async function fetchKitGroups(): Promise<KitGroupResponse[]> {
 }
 
 /** Update kit group price (admin) */
-export async function updateKitGroupPrice(
-	name: string,
-	price: number,
-): Promise<KitGroupResponse> {
+export async function updateKitGroupPrice(name: string, price: number): Promise<KitGroupResponse> {
 	const response = await fetch(
 		`${API_BASE_URL}/api/v1/admin/equipment/kit-groups/${encodeURIComponent(name)}/price`,
 		{
@@ -246,14 +243,11 @@ export async function updateEquipmentOrderItems(
 	id: string,
 	items: OrderItemDto[],
 ): Promise<EquipmentOrderResponse> {
-	const response = await fetch(
-		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`,
-		{
-			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ items }),
-		},
-	);
+	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ items }),
+	});
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
 		throw new Error(error?.detail || `Erro ao atualizar artigos: ${response.status}`);

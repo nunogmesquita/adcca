@@ -104,7 +104,7 @@ export function EquipmentExportDialog({
 			columns.map((c) => `"${(row[c.key] ?? "").replace(/"/g, '""')}"`).join(";"),
 		);
 		const csv = [header, ...rows].join("\n");
-		const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+		const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement("a");
 		a.href = url;

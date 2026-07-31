@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import {
 	type EquipmentItem,
-	type KitGroupResponse,
 	fetchEquipmentItems,
 	fetchKitGroups,
+	type KitGroupResponse,
 	updateKitGroupPrice,
 } from "@/api/equipment";
 import { Button } from "@/components/ui";
@@ -76,11 +76,7 @@ export function EquipmentPricesSection() {
 									aria-label={t("admin.settings.equipment.priceLabel", { name: group.name })}
 								/>
 								<span className="text-xs text-text-light">EUR</span>
-								<Button
-									size="sm"
-									onClick={() => handleSaveKitPrice(group.name)}
-									disabled={saving}
-								>
+								<Button size="sm" onClick={() => handleSaveKitPrice(group.name)} disabled={saving}>
 									{t("common.save")}
 								</Button>
 								<Button
@@ -158,7 +154,9 @@ function ExtraItemPriceRow({
 			);
 			if (response.ok) {
 				const updated = await response.json();
-				onUpdate((prev) => prev.map((i) => (i.id === item.id ? { ...i, price: updated.price } : i)));
+				onUpdate((prev) =>
+					prev.map((i) => (i.id === item.id ? { ...i, price: updated.price } : i)),
+				);
 				setEditing(false);
 			}
 		} catch {
