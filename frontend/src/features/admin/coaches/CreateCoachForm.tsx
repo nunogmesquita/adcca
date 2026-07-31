@@ -11,7 +11,7 @@ import {
 	validatePhone,
 } from "@/utils/validation";
 
-const SPECIALITIES = ["Futsal", "Voleibol", "Xadrez", "Dança", "Hoopi", "Prolongamento"];
+const SPORTS = ["Futsal", "Voleibol", "Xadrez", "Dança", "Hoopi", "Prolongamento"];
 
 interface CreateCoachFormProps {
 	onSave: (id: string) => void;
@@ -25,15 +25,13 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 	const [email, setEmail] = useState("");
 	const [nif, setNif] = useState("");
 	const [cc, setCc] = useState("");
-	const [selectedSpecialities, setSelectedSpecialities] = useState<string[]>([]);
+	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	function toggleSpeciality(s: string) {
-		setSelectedSpecialities((prev) =>
-			prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s],
-		);
+	function toggleSport(s: string) {
+		setSelectedSports((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
 	}
 
 	function hasValidationErrors(): boolean {
@@ -55,7 +53,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 			const coach = await createCoach({
 				name,
 				birthDate: birthDate || undefined,
-				specialities: selectedSpecialities,
+				sports: selectedSports,
 				phone: phone || undefined,
 				email: email || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
@@ -133,16 +131,16 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 
 				<div>
 					<p className="text-xs font-medium text-text-light mb-2">
-						{t("admin.coaches.form.specialitiesLabel")}
+						{t("admin.coaches.form.sportsLabel")}
 					</p>
 					<div className="flex flex-wrap gap-2">
-						{SPECIALITIES.map((s) => (
+						{SPORTS.map((s) => (
 							<button
 								key={s}
 								type="button"
-								onClick={() => toggleSpeciality(s)}
+								onClick={() => toggleSport(s)}
 								className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition ${
-									selectedSpecialities.includes(s)
+									selectedSports.includes(s)
 										? "border-primary bg-primary/10 text-primary"
 										: "border-border text-text-light hover:bg-bg-light"
 								}`}

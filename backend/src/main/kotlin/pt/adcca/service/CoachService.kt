@@ -30,7 +30,7 @@ class CoachService(
             .orElseThrow { NotFoundException("Treinador não encontrado: $id") }
         coach.name = request.name.trim()
         coach.birthDate = request.birthDate
-        coach.specialities = request.specialities ?: emptyList()
+        coach.sports = request.sports ?: emptyList()
         coach.phone = request.phone?.ifBlank { null }
         coach.email = request.email?.ifBlank { null }
         coach.nif = request.nif?.ifBlank { null }
@@ -52,7 +52,7 @@ private fun pt.adcca.model.Coach.toResponse(documentService: DocumentService): C
         id = id.toString(),
         name = name,
         birthDate = birthDate?.toString(),
-        specialities = specialities,
+        sports = sports,
         phone = phone,
         email = email,
         nif = nif,

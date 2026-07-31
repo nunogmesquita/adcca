@@ -44,7 +44,7 @@ CREATE TABLE coaches (
     id UUID PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     birth_date DATE,
-    specialities JSONB DEFAULT '[]',
+    sports JSONB DEFAULT '[]',
     phone VARCHAR(9),
     email VARCHAR(255),
     nif VARCHAR(9),

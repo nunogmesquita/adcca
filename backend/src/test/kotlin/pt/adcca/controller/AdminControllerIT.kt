@@ -1142,7 +1142,7 @@ class AdminControllerIT : IntegrationTestBase() {
     @Test
     fun `Should list coaches`() {
         // Given
-        coachRepository.save(Coach(name = "IT Coach List", specialities = listOf("Futsal")))
+        coachRepository.save(Coach(name = "IT Coach List", sports = listOf("Futsal")))
 
         // When / Then
         mockMvc.get("/api/v1/admin/coaches")
@@ -1159,7 +1159,7 @@ class AdminControllerIT : IntegrationTestBase() {
         val body = mapOf(
             "name" to "IT New Coach",
             "birthDate" to "1988-03-15",
-            "specialities" to listOf("Voleibol"),
+            "sports" to listOf("Voleibol"),
             "phone" to "912111222",
             "email" to "it-coach-${System.nanoTime()}@adcca.pt",
         )
@@ -1173,7 +1173,7 @@ class AdminControllerIT : IntegrationTestBase() {
             jsonPath("$.id") { exists() }
             jsonPath("$.name") { value("IT New Coach") }
             jsonPath("$.birthDate") { value("1988-03-15") }
-            jsonPath("$.specialities[0]") { value("Voleibol") }
+            jsonPath("$.sports[0]") { value("Voleibol") }
             jsonPath("$.phone") { value("912111222") }
         }
     }
@@ -1194,7 +1194,7 @@ class AdminControllerIT : IntegrationTestBase() {
         // Given
         val coach = coachRepository.save(Coach(
             name = "IT Coach Detail",
-            specialities = listOf("Xadrez"),
+            sports = listOf("Xadrez"),
             phone = "913222333",
             email = "it-detail-coach@adcca.pt",
             nif = "111222333",
@@ -1206,7 +1206,7 @@ class AdminControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.id") { value(coach.id.toString()) }
                 jsonPath("$.name") { value("IT Coach Detail") }
-                jsonPath("$.specialities[0]") { value("Xadrez") }
+                jsonPath("$.sports[0]") { value("Xadrez") }
                 jsonPath("$.phone") { value("913222333") }
                 jsonPath("$.nif") { value("111222333") }
             }
@@ -1226,11 +1226,11 @@ class AdminControllerIT : IntegrationTestBase() {
         // Given
         val coach = coachRepository.save(Coach(
             name = "IT Coach Before",
-            specialities = listOf("Futsal"),
+            sports = listOf("Futsal"),
         ))
         val body = mapOf(
             "name" to "IT Coach After",
-            "specialities" to listOf("Futsal", "Voleibol"),
+            "sports" to listOf("Futsal", "Voleibol"),
             "phone" to "914333444",
             "email" to "updated@adcca.pt",
         )
@@ -1242,7 +1242,7 @@ class AdminControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.name") { value("IT Coach After") }
-            jsonPath("$.specialities.length()") { value(2) }
+            jsonPath("$.sports.length()") { value(2) }
             jsonPath("$.phone") { value("914333444") }
             jsonPath("$.email") { value("updated@adcca.pt") }
         }
@@ -1262,7 +1262,7 @@ class AdminControllerIT : IntegrationTestBase() {
     @Test
     fun `Should delete a coach`() {
         // Given
-        val coach = coachRepository.save(Coach(name = "IT Coach Delete", specialities = emptyList()))
+        val coach = coachRepository.save(Coach(name = "IT Coach Delete", sports = emptyList()))
 
         // When / Then
         mockMvc.delete("/api/v1/admin/coaches/${coach.id}")

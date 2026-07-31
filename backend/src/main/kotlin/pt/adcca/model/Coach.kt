@@ -19,7 +19,7 @@ class Coach(
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
-    var specialities: List<String> = emptyList(),
+    var sports: List<String> = emptyList(),
 
     @Column(length = 9)
     var phone: String? = null,

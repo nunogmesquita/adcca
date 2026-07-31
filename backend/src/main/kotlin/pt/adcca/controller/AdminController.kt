@@ -373,7 +373,7 @@ class AdminController(
             Coach(
                 name = request.name.trim(),
                 birthDate = request.birthDate,
-                specialities = request.specialities ?: emptyList(),
+                sports = request.sports ?: emptyList(),
                 phone = request.phone?.ifBlank { null },
                 email = request.email?.ifBlank { null },
                 nif = request.nif?.ifBlank { null },
@@ -594,7 +594,7 @@ private fun Coach.toResponse() = CoachResponse(
     id = id.toString(),
     name = name,
     birthDate = birthDate?.toString(),
-    specialities = specialities,
+    sports = sports,
     phone = phone,
     email = email,
     nif = nif,

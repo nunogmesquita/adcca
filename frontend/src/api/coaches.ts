@@ -5,7 +5,7 @@ export interface Coach {
 	id: string;
 	name: string;
 	birthDate: string | null;
-	specialities: string[];
+	sports: string[];
 	phone: string | null;
 	email: string | null;
 	nif: string | null;
@@ -20,7 +20,7 @@ export type CoachDetail = Coach;
 export interface UpdateCoachRequest {
 	name: string;
 	birthDate?: string | null;
-	specialities?: string[];
+	sports?: string[];
 	phone?: string | null;
 	email?: string | null;
 	nif?: string | null;
@@ -41,7 +41,7 @@ export async function fetchCoachById(id: string): Promise<CoachDetail> {
 export async function createCoach(request: {
 	name: string;
 	birthDate?: string;
-	specialities?: string[];
+	sports?: string[];
 	phone?: string;
 	email?: string;
 	monthlyPayment?: number | null;

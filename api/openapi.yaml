@@ -1347,7 +1347,7 @@ components:
         birthDate:
           type: [string, "null"]
           format: date
-        specialities:
+        sports:
           type: array
           items:
             type: string
@@ -1656,7 +1656,7 @@ components:
         birthDate:
           type: [string, "null"]
           format: date
-        specialities:
+        sports:
           type: [array, "null"]
           items:
             type: string
@@ -1682,7 +1682,7 @@ components:
         birthDate:
           type: [string, "null"]
           format: date
-        specialities:
+        sports:
           type: [array, "null"]
           items:
             type: string

@@ -42,7 +42,7 @@ class CoachServiceTest {
         id: UUID = UUID.randomUUID(),
         name: String = "João Silva",
         birthDate: LocalDate? = LocalDate.of(1985, 4, 20),
-        specialities: List<String> = listOf("Futsal"),
+        sports: List<String> = listOf("Futsal"),
         phone: String? = "912345678",
         email: String? = "joao@adcca.pt",
         nif: String? = "123456789",
@@ -51,7 +51,7 @@ class CoachServiceTest {
         val coach = Coach(
             name = name,
             birthDate = birthDate,
-            specialities = specialities,
+            sports = sports,
             phone = phone,
             email = email,
             nif = nif,
@@ -79,7 +79,7 @@ class CoachServiceTest {
         assertEquals(id.toString(), result.id)
         assertEquals("João Silva", result.name)
         assertEquals("1985-04-20", result.birthDate)
-        assertEquals(listOf("Futsal"), result.specialities)
+        assertEquals(listOf("Futsal"), result.sports)
         assertEquals("912345678", result.phone)
         assertEquals("joao@adcca.pt", result.email)
         assertEquals("123456789", result.nif)
@@ -110,7 +110,7 @@ class CoachServiceTest {
         val request = UpdateCoachRequest(
             name = "New Name",
             birthDate = LocalDate.of(1990, 6, 15),
-            specialities = listOf("Voleibol", "Futsal"),
+            sports = listOf("Voleibol", "Futsal"),
             phone = "919876543",
             email = "new@adcca.pt",
             nif = "987654321",
@@ -123,7 +123,7 @@ class CoachServiceTest {
         // Then
         assertEquals("New Name", result.name)
         assertEquals("1990-06-15", result.birthDate)
-        assertEquals(listOf("Voleibol", "Futsal"), result.specialities)
+        assertEquals(listOf("Voleibol", "Futsal"), result.sports)
         assertEquals("919876543", result.phone)
         assertEquals("new@adcca.pt", result.email)
         assertEquals("987654321", result.nif)

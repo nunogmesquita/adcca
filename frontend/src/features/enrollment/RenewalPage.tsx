@@ -139,7 +139,7 @@ export function RenewalPage() {
 					phone: data.phone ?? "",
 					height: data.height?.toString() ?? "",
 					weight: data.weight?.toString() ?? "",
-					isCaldinhasStudent: data.isCaldinhasStudent,
+					isCaldinhasStudent: data.caldinhasStudent,
 				});
 				setParentName(data.parent.name);
 				setParentEmail(data.parent.email);

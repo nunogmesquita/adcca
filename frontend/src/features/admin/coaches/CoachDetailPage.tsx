@@ -21,7 +21,7 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
 		name: c.name,
 		birthDate: c.birthDate,
-		specialities: c.specialities,
+		sports: c.sports,
 		phone: c.phone,
 		email: c.email,
 		nif: c.nif,
@@ -41,22 +41,22 @@ export function CoachDetailPage() {
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
-	const [allSpecialities, setAllSpecialities] = useState<string[]>([]);
+	const [allSports, setAllSports] = useState<string[]>([]);
 	const [showPayment, setShowPayment] = useState(false);
 
 	useEffect(() => {
 		fetchCoaches()
 			.then((coaches) => {
 				const set = new Set<string>();
-				for (const c of coaches) for (const s of c.specialities) set.add(s);
-				setAllSpecialities([...set].sort((a, b) => a.localeCompare(b, "pt")));
+				for (const c of coaches) for (const s of c.sports) set.add(s);
+				setAllSports([...set].sort((a, b) => a.localeCompare(b, "pt")));
 			})
 			.catch(() => {});
 	}, []);
 
 	const availableToAdd = useMemo(
-		() => allSpecialities.filter((s) => !(form?.specialities ?? []).includes(s)),
-		[allSpecialities, form?.specialities],
+		() => allSports.filter((s) => !(form?.sports ?? []).includes(s)),
+		[allSports, form?.sports],
 	);
 
 	useEffect(() => {
@@ -143,16 +143,16 @@ export function CoachDetailPage() {
 		}
 	}
 
-	function addSpeciality(s: string) {
+	function addSport(s: string) {
 		if (!s || !form) return;
-		if (!(form.specialities ?? []).includes(s)) {
-			setForm({ ...form, specialities: [...(form.specialities ?? []), s] });
+		if (!(form.sports ?? []).includes(s)) {
+			setForm({ ...form, sports: [...(form.sports ?? []), s] });
 		}
 	}
 
-	function removeSpeciality(s: string) {
+	function removeSport(s: string) {
 		if (!form) return;
-		setForm({ ...form, specialities: (form.specialities ?? []).filter((x) => x !== s) });
+		setForm({ ...form, sports: (form.sports ?? []).filter((x) => x !== s) });
 	}
 
 	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
@@ -174,15 +174,13 @@ export function CoachDetailPage() {
 
 	if (!coach || !form) return null;
 
-	function renderSpecialitiesReadOnly() {
-		if ((form?.specialities ?? []).length === 0) {
-			return (
-				<p className="text-sm text-text-light">{t("admin.coaches.specialities.noSpecialities")}</p>
-			);
+	function renderSportsReadOnly() {
+		if ((form?.sports ?? []).length === 0) {
+			return <p className="text-sm text-text-light">{t("admin.coaches.sports.noSports")}</p>;
 		}
 		return (
 			<div className="flex flex-wrap gap-2">
-				{(form?.specialities ?? []).map((s) => (
+				{(form?.sports ?? []).map((s) => (
 					<span
 						key={s}
 						className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
@@ -210,7 +208,7 @@ export function CoachDetailPage() {
 					onPhotoChange={() => refreshCoach()}
 				/>
 			}
-			subtitle={coach.specialities.length > 0 ? coach.specialities.join(", ") : undefined}
+			subtitle={coach.sports.length > 0 ? coach.sports.join(", ") : undefined}
 			editing={editing}
 			onEdit={() => setEditing(true)}
 			onCancelEdit={handleCancel}
@@ -352,14 +350,14 @@ export function CoachDetailPage() {
 				)}
 			</DetailSection>
 
-			{/* Specialities */}
-			<DetailSection title={t("admin.coaches.sections.specialities")}>
+			{/* Sports */}
+			<DetailSection title={t("admin.coaches.sections.sports")}>
 				{!editing ? (
-					renderSpecialitiesReadOnly()
+					renderSportsReadOnly()
 				) : (
 					<div className="space-y-3">
 						<div className="flex flex-wrap gap-2">
-							{(form.specialities ?? []).map((s) => (
+							{(form.sports ?? []).map((s) => (
 								<span
 									key={s}
 									className="flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
@@ -367,7 +365,7 @@ export function CoachDetailPage() {
 									{s}
 									<button
 										type="button"
-										onClick={() => removeSpeciality(s)}
+										onClick={() => removeSport(s)}
 										className="ml-1 text-primary/60 hover:text-red-500 cursor-pointer"
 									>
 										×
@@ -378,14 +376,14 @@ export function CoachDetailPage() {
 						<div className="flex gap-2">
 							<select
 								value=""
-								onChange={(e) => addSpeciality(e.target.value)}
+								onChange={(e) => addSport(e.target.value)}
 								className="rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
 								disabled={availableToAdd.length === 0}
 							>
 								<option value="">
 									{availableToAdd.length === 0
-										? t("admin.coaches.specialities.noMoreSpecialities")
-										: t("admin.coaches.specialities.addSpecialities")}
+										? t("admin.coaches.sports.noMoreSports")
+										: t("admin.coaches.sports.addSports")}
 								</option>
 								{availableToAdd.map((s) => (
 									<option key={s} value={s}>

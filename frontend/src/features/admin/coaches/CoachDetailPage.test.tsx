@@ -18,7 +18,7 @@ vi.mock("@/api/admin", () => ({
 		id: "cc000001-0000-0000-0000-000000000005",
 		name: "Tiago Ferreira",
 		birthDate: "1985-07-19",
-		specialities: ["Futsal", "Voleibol"],
+		sports: ["Futsal", "Voleibol"],
 		phone: "912100005",
 		email: "tiago.ferreira@adcca.pt",
 		nif: "999888773",
@@ -28,7 +28,7 @@ vi.mock("@/api/admin", () => ({
 		{
 			id: "cc000001-0000-0000-0000-000000000001",
 			name: "Ricardo Pinto",
-			specialities: ["Futsal"],
+			sports: ["Futsal"],
 			birthDate: null,
 			phone: null,
 			email: null,
@@ -38,7 +38,7 @@ vi.mock("@/api/admin", () => ({
 		{
 			id: "cc000001-0000-0000-0000-000000000002",
 			name: "Filipa Sousa",
-			specialities: ["Voleibol"],
+			sports: ["Voleibol"],
 			birthDate: null,
 			phone: null,
 			email: null,
@@ -48,7 +48,7 @@ vi.mock("@/api/admin", () => ({
 		{
 			id: "cc000001-0000-0000-0000-000000000003",
 			name: "Bruno Carvalho",
-			specialities: ["Xadrez"],
+			sports: ["Xadrez"],
 			birthDate: null,
 			phone: null,
 			email: null,
@@ -73,7 +73,7 @@ describe("CoachDetailPage", () => {
 			id: "cc000001-0000-0000-0000-000000000005",
 			name: "Tiago Ferreira",
 			birthDate: "1985-07-19",
-			specialities: ["Futsal", "Voleibol"],
+			sports: ["Futsal", "Voleibol"],
 			phone: "912100005",
 			email: "tiago.ferreira@adcca.pt",
 			nif: "999888773",
@@ -94,7 +94,7 @@ describe("CoachDetailPage", () => {
 		expect(screen.getAllByText("11100005ZZ20").length).toBeGreaterThanOrEqual(1);
 	});
 
-	it("should render specialities as badges", async () => {
+	it("should render sports as badges", async () => {
 		render(<CoachDetailPage />);
 
 		await waitFor(() => {

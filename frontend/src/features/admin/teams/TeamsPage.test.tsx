@@ -66,7 +66,7 @@ vi.mock("@/api/admin", () => ({
 			id: "coach-1",
 			name: "Ricardo Pinto",
 			birthDate: null,
-			specialities: ["Futsal"],
+			sports: ["Futsal"],
 			phone: null,
 			email: null,
 			nif: null,

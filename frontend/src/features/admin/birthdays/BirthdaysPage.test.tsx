@@ -41,13 +41,13 @@ function makeCoach(overrides: {
 	id: string;
 	name: string;
 	birthDate: string | null;
-	specialities: string[];
+	sports: string[];
 }) {
 	return {
 		id: overrides.id,
 		name: overrides.name,
 		birthDate: overrides.birthDate,
-		specialities: overrides.specialities,
+		sports: overrides.sports,
 		phone: null,
 		email: null,
 		nif: null,
@@ -78,19 +78,19 @@ const defaultCoaches = [
 		id: "coach-1",
 		name: "Carlos Treinador",
 		birthDate: birthdayInDays(0),
-		specialities: ["Futsal"],
+		sports: ["Futsal"],
 	}),
 	makeCoach({
 		id: "coach-2",
 		name: "Ana Coach",
 		birthDate: birthdayInDays(10),
-		specialities: ["Voleibol"],
+		sports: ["Voleibol"],
 	}),
 	makeCoach({
 		id: "coach-3",
 		name: "Sem Data",
 		birthDate: null,
-		specialities: ["Xadrez"],
+		sports: ["Xadrez"],
 	}),
 ];
 

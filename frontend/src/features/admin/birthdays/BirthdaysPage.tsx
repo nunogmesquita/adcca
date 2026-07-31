@@ -12,7 +12,7 @@ interface BirthdayEntry {
 	name: string;
 	birthDate: string; // YYYY-MM-DD
 	type: PersonType;
-	detail: string; // sports for athletes, specialities for coaches
+	detail: string; // sports for athletes, sports for coaches
 	linkTo: string;
 }
 
@@ -83,7 +83,7 @@ export function BirthdaysPage() {
 				name: a.name,
 				birthDate: a.birthDate,
 				type: "A",
-				detail: a.activeSports.join(", "),
+				detail: (a.activeSports ?? []).join(", "),
 				linkTo: `/admin/atletas/${a.id}`,
 			});
 		}
@@ -94,7 +94,7 @@ export function BirthdaysPage() {
 				name: c.name,
 				birthDate: c.birthDate,
 				type: "T",
-				detail: c.specialities.join(", "),
+				detail: (c.sports ?? []).join(", "),
 				linkTo: `/admin/equipa-tecnica/${c.id}`,
 			});
 		}

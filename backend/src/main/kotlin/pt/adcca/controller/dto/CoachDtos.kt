@@ -11,7 +11,7 @@ data class CreateCoachRequest(
     val name: String,
 
     val birthDate: LocalDate? = null,
-    val specialities: List<String>? = null,
+    val sports: List<String>? = null,
 
     @field:Size(max = 9)
     val phone: String? = null,
@@ -33,7 +33,7 @@ data class UpdateCoachRequest(
     val name: String,
 
     val birthDate: LocalDate? = null,
-    val specialities: List<String>? = null,
+    val sports: List<String>? = null,
 
     @field:Size(max = 9)
     val phone: String? = null,
@@ -53,7 +53,7 @@ data class CoachResponse(
     val id: String,
     val name: String,
     val birthDate: String?,
-    val specialities: List<String>,
+    val sports: List<String>,
     val phone: String?,
     val email: String?,
     val nif: String?,

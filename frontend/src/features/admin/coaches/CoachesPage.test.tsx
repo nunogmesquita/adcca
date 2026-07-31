@@ -14,7 +14,7 @@ vi.mock("@/api/admin", () => ({
 		id: "new-coach-id",
 		name: "Novo Treinador",
 		birthDate: null,
-		specialities: [],
+		sports: [],
 		phone: null,
 		email: null,
 		nif: null,
@@ -25,7 +25,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000001",
 			name: "Ricardo Pinto",
 			birthDate: "1982-05-14",
-			specialities: ["Futsal"],
+			sports: ["Futsal"],
 			phone: "912100001",
 			email: "ricardo.pinto@adcca.pt",
 			nif: "111000001",
@@ -35,7 +35,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000002",
 			name: "Filipa Sousa",
 			birthDate: "1990-09-22",
-			specialities: ["Voleibol"],
+			sports: ["Voleibol"],
 			phone: "912100002",
 			email: "filipa.sousa@adcca.pt",
 			nif: "111000002",
@@ -45,7 +45,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000003",
 			name: "Bruno Carvalho",
 			birthDate: "1987-03-08",
-			specialities: ["Xadrez"],
+			sports: ["Xadrez"],
 			phone: "912100003",
 			email: "bruno.carvalho@adcca.pt",
 			nif: "111000003",
@@ -55,7 +55,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000004",
 			name: "Mariana Lopes",
 			birthDate: "1995-11-30",
-			specialities: ["Danca Criativa", "Ginastica"],
+			sports: ["Danca Criativa", "Ginastica"],
 			phone: "912100004",
 			email: "mariana.lopes@adcca.pt",
 			nif: "111000004",
@@ -65,7 +65,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000005",
 			name: "Tiago Ferreira",
 			birthDate: "1985-07-19",
-			specialities: ["Futsal", "Voleibol"],
+			sports: ["Futsal", "Voleibol"],
 			phone: "912100005",
 			email: "tiago.ferreira@adcca.pt",
 			nif: "111000005",
@@ -75,7 +75,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000006",
 			name: "Catarina Neves",
 			birthDate: "1993-02-04",
-			specialities: ["Ginastica", "Danca Criativa"],
+			sports: ["Ginastica", "Danca Criativa"],
 			phone: null,
 			email: "catarina.neves@adcca.pt",
 			nif: null,
@@ -85,7 +85,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000007",
 			name: "Andre Monteiro",
 			birthDate: "1979-12-25",
-			specialities: ["Futsal"],
+			sports: ["Futsal"],
 			phone: "912100007",
 			email: null,
 			nif: "111000007",
@@ -95,7 +95,7 @@ vi.mock("@/api/admin", () => ({
 			id: "cc000001-0000-0000-0000-000000000008",
 			name: "Joana Ribeiro",
 			birthDate: null,
-			specialities: ["Adapt. Meio Aquatico"],
+			sports: ["Adapt. Meio Aquatico"],
 			phone: "912100008",
 			email: "joana.ribeiro@adcca.pt",
 			nif: null,
@@ -128,10 +128,10 @@ describe("AdminCoaches", () => {
 		expect(screen.getAllByText("Joana Ribeiro").length).toBeGreaterThanOrEqual(1);
 	});
 
-	it("should display specialities as badges", async () => {
+	it("should display sports as badges", async () => {
 		await renderAndWait();
 
-		// Specialities appear in filter dropdown AND as table badges
+		// Sports appear in filter dropdown AND as table badges
 		expect(screen.getAllByText("Futsal").length).toBeGreaterThanOrEqual(2);
 		expect(screen.getAllByText("Xadrez").length).toBeGreaterThanOrEqual(2);
 	});
@@ -149,15 +149,15 @@ describe("AdminCoaches", () => {
 		});
 	});
 
-	it("should filter coaches by speciality", async () => {
+	it("should filter coaches by sport", async () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
 		const selects = screen.getAllByRole("combobox");
-		const specialitySelect = selects.find(
-			(s) => (s as HTMLSelectElement).id === "filter-speciality",
+		const sportSelect = selects.find(
+			(s) => (s as HTMLSelectElement).id === "filter-sport",
 		) as HTMLSelectElement;
-		await user.selectOptions(specialitySelect, "Xadrez");
+		await user.selectOptions(sportSelect, "Xadrez");
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Bruno Carvalho").length).toBeGreaterThanOrEqual(1);

@@ -44,12 +44,12 @@ export function CoachesPage() {
 					onClearFilters={list.clearFilters}
 				>
 					<FilterSelect
-						label={t("admin.coaches.filterSpeciality")}
-						value={list.filterValues.speciality ?? ""}
-						onChange={(v) => list.setFilterValue("speciality", v)}
-						options={list.filterOptions.speciality ?? []}
-						placeholder={t("admin.coaches.filterSpecialityAll")}
-						id="filter-speciality"
+						label={t("admin.coaches.filterSport")}
+						value={list.filterValues.sport ?? ""}
+						onChange={(v) => list.setFilterValue("sport", v)}
+						options={list.filterOptions.sport ?? []}
+						placeholder={t("admin.coaches.filterSportAll")}
+						id="filter-sport"
 					/>
 				</FilterBar>
 
