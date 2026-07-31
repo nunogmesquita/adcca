@@ -401,6 +401,12 @@ class AdminController(
         return athleteService.getAthletes()
     }
 
+    @PostMapping("/athletes")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createAthlete(@Valid @RequestBody request: UpdateAthleteRequest): AthleteDetailResponse {
+        return athleteService.createAthlete(request)
+    }
+
     @GetMapping("/athletes/{id}")
     fun getAthlete(@PathVariable id: UUID): AthleteDetailResponse {
         return athleteService.getAthleteById(id)
