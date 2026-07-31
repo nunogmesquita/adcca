@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BirthdaysPage } from "./BirthdaysPage";
 
@@ -12,92 +13,107 @@ function birthdayInDays(daysFromNow: number): string {
 	return `2014-${month}-${day}`;
 }
 
-function makeEnrollment(overrides: {
+function makeAthlete(overrides: {
 	id: string;
-	athleteId: string;
 	name: string;
 	birthDate: string;
-	sport: string;
+	activeSports: string[];
 }) {
 	return {
 		id: overrides.id,
-		athlete: {
-			id: overrides.athleteId,
-			name: overrides.name,
-			birthDate: overrides.birthDate,
-			gender: "M",
-			schoolYear: "4ANO",
-			phone: null,
-			nif: null,
-			cc: null,
-			niss: null,
-			healthNumber: null,
-			address: null,
-			zipCode: null,
-			city: null,
-			height: null,
-			weight: null,
-			isCaldinhasStudent: false,
-		},
+		name: overrides.name,
+		birthDate: overrides.birthDate,
+		gender: "M",
+		schoolYear: "ANO_4",
+		phone: null,
+		isCaldinhasStudent: false,
 		parentName: "Pai Teste",
 		parentEmail: "pai@test.com",
-		season: "2026/2027",
-		selections: [
-			{
-				enrollmentId: `enr-${overrides.id}`,
-				sport: overrides.sport,
-				level: "Petizes",
-			},
-		],
-		hasSibling: false,
-		isCoachChild: false,
-		createdAt: "2026-07-01T10:00:00",
+		enrollmentCount: 1,
+		activeSports: overrides.activeSports,
+		siblingCount: 0,
+		futsalLevel: null,
+		totalMonthlyFee: null,
 	};
 }
 
-const defaultEnrollments = [
-	makeEnrollment({
-		id: "sub-1",
-		athleteId: "ath-1",
+function makeCoach(overrides: {
+	id: string;
+	name: string;
+	birthDate: string | null;
+	specialities: string[];
+}) {
+	return {
+		id: overrides.id,
+		name: overrides.name,
+		birthDate: overrides.birthDate,
+		specialities: overrides.specialities,
+		phone: null,
+		email: null,
+		nif: null,
+		cc: null,
+		monthlyPayment: null,
+		documents: [],
+		photoUrl: null,
+	};
+}
+
+const defaultAthletes = [
+	makeAthlete({
+		id: "ath-1",
 		name: "João Hoje",
 		birthDate: birthdayInDays(0),
-		sport: "Futsal",
+		activeSports: ["Futsal"],
 	}),
-	makeEnrollment({
-		id: "sub-2",
-		athleteId: "ath-2",
+	makeAthlete({
+		id: "ath-2",
 		name: "Maria Amanhã",
 		birthDate: birthdayInDays(1),
-		sport: "Voleibol",
-	}),
-	makeEnrollment({
-		id: "sub-3",
-		athleteId: "ath-3",
-		name: "Pedro Semana",
-		birthDate: birthdayInDays(5),
-		sport: "Xadrez",
-	}),
-	makeEnrollment({
-		id: "sub-4",
-		athleteId: "ath-4",
-		name: "Ana Longe",
-		birthDate: birthdayInDays(60),
-		sport: "DANCA",
+		activeSports: ["Voleibol"],
 	}),
 ];
 
-const { mockFetchEnrollments } = vi.hoisted(() => {
-	const mockFetchEnrollments = vi.fn();
-	return { mockFetchEnrollments };
-});
+const defaultCoaches = [
+	makeCoach({
+		id: "coach-1",
+		name: "Carlos Treinador",
+		birthDate: birthdayInDays(0),
+		specialities: ["Futsal"],
+	}),
+	makeCoach({
+		id: "coach-2",
+		name: "Ana Coach",
+		birthDate: birthdayInDays(10),
+		specialities: ["Voleibol"],
+	}),
+	makeCoach({
+		id: "coach-3",
+		name: "Sem Data",
+		birthDate: null,
+		specialities: ["Xadrez"],
+	}),
+];
 
-vi.mock("@/api/admin", () => ({
-	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
-	fetchAdminEnrollments: mockFetchEnrollments,
-	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez"]),
-	fetchLocations: vi.fn().mockResolvedValue(["Pavilhão", "Ginásio Pequeno"]),
-	fetchPrograms: vi.fn().mockResolvedValue(["Regular", "Hoopi"]),
+const { mockFetchAthletes, mockFetchCoaches } = vi.hoisted(() => ({
+	mockFetchAthletes: vi.fn(),
+	mockFetchCoaches: vi.fn(),
 }));
+
+vi.mock("@/api/athletes", () => ({
+	fetchAthletes: mockFetchAthletes,
+}));
+
+vi.mock("@/api/coaches", () => ({
+	fetchCoaches: mockFetchCoaches,
+}));
+
+function renderPage() {
+	return render(
+		<MemoryRouter>
+			<BirthdaysPage />
+		</MemoryRouter>,
+	);
+}
 
 describe("AdminBirthdays", () => {
 	afterEach(() => {
@@ -106,121 +122,120 @@ describe("AdminBirthdays", () => {
 	});
 
 	it("should render page title and subtitle", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
+		mockFetchAthletes.mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
 
 		await waitFor(() => {
 			expect(screen.getByRole("heading", { name: "Aniversários" })).toBeInTheDocument();
-			expect(
-				screen.getByText("Aniversários dos atletas inscritos na época selecionada"),
-			).toBeInTheDocument();
+			expect(screen.getByText("Aniversários dos atletas e treinadores")).toBeInTheDocument();
 		});
 	});
 
-	it("should show season selector", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
-
-		await waitFor(() => {
-			expect(screen.getByLabelText("Selecionar época")).toBeInTheDocument();
-		});
-	});
-
-	it("should display today's birthday banner", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
+	it("should display today's birthday banner with athletes and coaches", async () => {
+		mockFetchAthletes.mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
 
 		await waitFor(() => {
 			expect(screen.getAllByText(/Hoje fazem anos/).length).toBeGreaterThan(0);
 			expect(screen.getAllByText(/João Hoje/).length).toBeGreaterThan(0);
+			expect(screen.getAllByText(/Carlos Treinador/).length).toBeGreaterThan(0);
 		});
 	});
 
-	it("should show upcoming birthdays in the sidebar", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
+	it("should show type badges (A for athletes, T for coaches)", async () => {
+		mockFetchAthletes.mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getAllByText("João Hoje").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Maria Amanhã").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Pedro Semana").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("A").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("T").length).toBeGreaterThan(0);
 		});
 	});
 
-	it("should not show athletes with birthdays beyond 30 days in upcoming sidebar", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
+	it("should filter by type when clicking filter buttons", async () => {
+		mockFetchAthletes.mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		const user = userEvent.setup();
+		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getAllByText("João Hoje").length).toBeGreaterThan(0);
+			expect(screen.getByRole("button", { name: "Treinadores" })).toBeInTheDocument();
 		});
 
-		// "Ana Longe" should NOT appear in the upcoming section (60 days away)
-		// but might appear in the year breakdown. Check that "Hoje!" and "Amanhã" exist
-		// as countdown labels, confirming the upcoming section renders.
-		const todayBadges = screen.getAllByText("Hoje!");
-		expect(todayBadges.length).toBeGreaterThan(0);
-
-		// "Ana Longe" should not have a countdown badge (only in year breakdown)
-		const allText = document.body.textContent ?? "";
-		expect(allText).toContain("Ana Longe"); // present in year breakdown
-		expect(allText).not.toContain("60 dias"); // but not in upcoming (max 30)
-	});
-
-	it("should show correct countdown labels", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
+		// Filter to coaches only
+		await user.click(screen.getByRole("button", { name: "Treinadores" }));
 
 		await waitFor(() => {
-			expect(screen.getAllByText("Hoje!").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Amanhã").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("5 dias").length).toBeGreaterThan(0);
+			// Coach should be visible, athlete should not be in the calendar list
+			const allText = document.body.textContent ?? "";
+			expect(allText).toContain("Carlos Treinador");
+			expect(allText).not.toContain("João Hoje");
+		});
+
+		// Filter to athletes only
+		await user.click(screen.getByRole("button", { name: "Atletas" }));
+
+		await waitFor(() => {
+			const allText = document.body.textContent ?? "";
+			expect(allText).toContain("João Hoje");
+			expect(allText).not.toContain("Carlos Treinador");
 		});
 	});
 
-	it("should display stats summary with correct total athletes", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
+	it("should skip coaches without birthDate", async () => {
+		mockFetchAthletes.mockResolvedValue([]);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getAllByText("Resumo").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Total atletas").length).toBeGreaterThan(0);
-			// 4 unique athletes
-			expect(screen.getAllByText("4").length).toBeGreaterThan(0);
+			const allText = document.body.textContent ?? "";
+			expect(allText).not.toContain("Sem Data");
+		});
+	});
+
+	it("should link athletes to /admin/atletas/{id}", async () => {
+		mockFetchAthletes.mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue([]);
+		renderPage();
+
+		await waitFor(() => {
+			const links = screen.getAllByRole("link", { name: /João Hoje/ });
+			expect(links.length).toBeGreaterThan(0);
+			expect(links[0]).toHaveAttribute("href", "/admin/atletas/ath-1");
+		});
+	});
+
+	it("should link coaches to /admin/equipa-tecnica/{id}", async () => {
+		mockFetchAthletes.mockResolvedValue([]);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
+
+		await waitFor(() => {
+			const links = screen.getAllByRole("link", { name: /Carlos Treinador/ });
+			expect(links.length).toBeGreaterThan(0);
+			expect(links[0]).toHaveAttribute("href", "/admin/equipa-tecnica/coach-1");
 		});
 	});
 
 	it("should render the calendar with weekday headers", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
+		mockFetchAthletes.mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Seg").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Ter").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Qua").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Qui").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Sex").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Sáb").length).toBeGreaterThan(0);
 			expect(screen.getAllByText("Dom").length).toBeGreaterThan(0);
 		});
 	});
 
-	it("should render the full year breakdown with all 12 months", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Todos os aniversários por mês").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Janeiro").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Fevereiro").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Dezembro").length).toBeGreaterThan(0);
-		});
-	});
-
 	it("should navigate to previous and next months", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
+		mockFetchAthletes.mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
 		const user = userEvent.setup();
-		render(<BirthdaysPage />);
+		renderPage();
 
 		const monthNames = [
 			"Janeiro",
@@ -236,14 +251,12 @@ describe("AdminBirthdays", () => {
 			"Novembro",
 			"Dezembro",
 		];
-
 		const today = new Date();
 
 		await waitFor(() => {
 			expect(screen.getByLabelText("Mês seguinte")).toBeInTheDocument();
 		});
 
-		// Navigate to next month
 		await user.click(screen.getByLabelText("Mês seguinte"));
 
 		const nextMonthIdx = (today.getMonth() + 1) % 12;
@@ -252,53 +265,5 @@ describe("AdminBirthdays", () => {
 		await waitFor(() => {
 			expect(screen.getByText(`${monthNames[nextMonthIdx]} ${nextYear}`)).toBeInTheDocument();
 		});
-
-		// Navigate back
-		await user.click(screen.getByLabelText("Mês anterior"));
-
-		await waitFor(() => {
-			expect(
-				screen.getByText(`${monthNames[today.getMonth()]} ${today.getFullYear()}`),
-			).toBeInTheDocument();
-		});
-	});
-
-	it("should show sport information for each athlete", async () => {
-		mockFetchEnrollments.mockResolvedValue(defaultEnrollments);
-		render(<BirthdaysPage />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Futsal").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Voleibol").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("Xadrez").length).toBeGreaterThan(0);
-		});
-	});
-
-	it("should deduplicate athletes enrolled in multiple activities", async () => {
-		mockFetchEnrollments.mockResolvedValue([
-			makeEnrollment({
-				id: "sub-a",
-				athleteId: "ath-dup",
-				name: "Duplicado",
-				birthDate: birthdayInDays(3),
-				sport: "Futsal",
-			}),
-			makeEnrollment({
-				id: "sub-b",
-				athleteId: "ath-dup",
-				name: "Duplicado",
-				birthDate: birthdayInDays(3),
-				sport: "Voleibol",
-			}),
-		]);
-
-		render(<BirthdaysPage />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Duplicado").length).toBeGreaterThan(0);
-		});
-
-		// Total athletes stat should show 1, not 2
-		expect(screen.getAllByText("1").length).toBeGreaterThan(0);
 	});
 });

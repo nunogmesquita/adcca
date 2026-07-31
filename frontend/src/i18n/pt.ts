@@ -1026,8 +1026,8 @@ export const pt = {
 		},
 		birthdays: {
 			title: "Aniversários",
-			subtitle: "Aniversários dos atletas inscritos na época selecionada",
-			todayBanner: "🎂 Hoje fazem anos ({{count}}):",
+			subtitle: "Aniversários dos atletas e treinadores",
+			todayBanner: "Hoje fazem anos ({{count}}):",
 			ageYears: "{{age}} anos",
 			next30Days: "Próximos 30 dias",
 			noUpcoming: "Sem aniversários nos próximos 30 dias.",

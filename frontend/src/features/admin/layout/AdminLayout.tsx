@@ -38,7 +38,6 @@ export function AdminLayout() {
 					<nav className="space-y-1">
 						<SidebarLink to="/admin" end label="Dashboard" />
 						<SidebarSection label="Atletas" to="/admin/atletas">
-							<SidebarLink to="/admin/aniversarios" label="Aniversários" />
 							<SidebarLink to="/admin/encarregados-educacao" label="EE" />
 							<SidebarLink to="/admin/equipamentos" label="Equipamentos" />
 						</SidebarSection>
@@ -47,6 +46,7 @@ export function AdminLayout() {
 							<SidebarLink to="/admin/horarios" label="Horários" />
 							<SidebarLink to="/admin/inscricoes" label="Inscrições" />
 						</SidebarSection>
+						<SidebarLink to="/admin/aniversarios" label="Aniversários" />
 						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
 						<SidebarLink to="/admin/financeiro" label="Financeiro" />
 					</nav>

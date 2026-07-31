@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-	type EnrollmentSubmissionAdmin,
-	fetchAdminEnrollments,
-	fetchSeasons,
-	type Season,
-} from "@/api/admin.ts";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
+import { Link } from "react-router-dom";
+import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
+import { type Coach, fetchCoaches } from "@/api/coaches";
+import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 
-interface AthleteBirthday {
+type PersonType = "A" | "T";
+
+interface BirthdayEntry {
 	id: string;
 	name: string;
 	birthDate: string; // YYYY-MM-DD
-	sports: string[];
+	type: PersonType;
+	detail: string; // sports for athletes, specialities for coaches
+	linkTo: string;
 }
+
+const TYPE_LABELS: Record<PersonType, string> = { A: "Atleta", T: "Treinador" };
 
 const MONTH_NAMES = [
 	"Janeiro",
@@ -43,102 +46,81 @@ function getAge(birthDate: string): number {
 	return age;
 }
 
-function getNextBirthday(birthDate: string): Date {
+function isBirthdayToday(birthDate: string): boolean {
 	const today = new Date();
-	today.setHours(0, 0, 0, 0);
 	const birth = new Date(birthDate);
-	const next = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
-	if (next < today) {
-		next.setFullYear(next.getFullYear() + 1);
-	}
-	return next;
+	return today.getMonth() === birth.getMonth() && today.getDate() === birth.getDate();
 }
 
-function getDaysUntilBirthday(birthDate: string): number {
-	const today = new Date();
-	today.setHours(0, 0, 0, 0);
-	const next = getNextBirthday(birthDate);
-	return Math.round((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-}
-
-function formatDate(dateStr: string): string {
-	const [, month, day] = dateStr.split("-");
-	return `${day}/${month}`;
+function typeBadgeClass(type: PersonType): string {
+	if (type === "T") return "bg-green-100 text-green-700";
+	return "bg-blue-100 text-blue-700";
 }
 
 export function BirthdaysPage() {
-	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [selectedSeason, setSelectedSeason] = useState<string>("");
-	const [enrollments, setEnrollments] = useState<EnrollmentSubmissionAdmin[]>([]);
+	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
+	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [calendarDate, setCalendarDate] = useState(new Date());
+	const [typeFilter, setTypeFilter] = useState<PersonType | "ALL">("ALL");
 
 	useEffect(() => {
-		fetchSeasons()
-			.then((data) => {
-				setSeasons(data);
-				const active = data.find((s) => s.active);
-				if (active) setSelectedSeason(active.name);
+		Promise.all([fetchAthletes(), fetchCoaches()])
+			.then(([a, c]) => {
+				setAthletes(a);
+				setCoaches(c);
 			})
-			.catch(() => {});
+			.catch(() => {})
+			.finally(() => setLoading(false));
 	}, []);
 
-	useEffect(() => {
-		if (!selectedSeason) return;
-		setLoading(true);
-		fetchAdminEnrollments(selectedSeason)
-			.then(setEnrollments)
-			.catch(() => setEnrollments([]))
-			.finally(() => setLoading(false));
-	}, [selectedSeason]);
-
-	// Extract unique athletes with their sports
-	const athletes: AthleteBirthday[] = useMemo(() => {
-		const map = new Map<string, AthleteBirthday>();
-		for (const enrollment of enrollments) {
-			const existing = map.get(enrollment.athlete.id);
-			const sports = enrollment.selections.map((s) => s.sport);
-			if (existing) {
-				for (const sport of sports) {
-					if (!existing.sports.includes(sport)) {
-						existing.sports.push(sport);
-					}
-				}
-			} else {
-				map.set(enrollment.athlete.id, {
-					id: enrollment.athlete.id,
-					name: enrollment.athlete.name,
-					birthDate: enrollment.athlete.birthDate,
-					sports,
-				});
-			}
+	// Build unified birthday entries
+	const allEntries: BirthdayEntry[] = useMemo(() => {
+		const entries: BirthdayEntry[] = [];
+		for (const a of athletes) {
+			entries.push({
+				id: `a-${a.id}`,
+				name: a.name,
+				birthDate: a.birthDate,
+				type: "A",
+				detail: a.activeSports.join(", "),
+				linkTo: `/admin/atletas/${a.id}`,
+			});
 		}
-		return Array.from(map.values());
-	}, [enrollments]);
+		for (const c of coaches) {
+			if (!c.birthDate) continue;
+			entries.push({
+				id: `t-${c.id}`,
+				name: c.name,
+				birthDate: c.birthDate,
+				type: "T",
+				detail: c.specialities.join(", "),
+				linkTo: `/admin/equipa-tecnica/${c.id}`,
+			});
+		}
+		return entries;
+	}, [athletes, coaches]);
 
-	// Upcoming birthdays (next 30 days)
-	const upcoming = useMemo(() => {
-		return athletes
-			.map((a) => ({ ...a, daysUntil: getDaysUntilBirthday(a.birthDate) }))
-			.filter((a) => a.daysUntil <= 30)
-			.sort((a, b) => a.daysUntil - b.daysUntil);
-	}, [athletes]);
+	// Filtered entries
+	const entries = useMemo(() => {
+		if (typeFilter === "ALL") return allEntries;
+		return allEntries.filter((e) => e.type === typeFilter);
+	}, [allEntries, typeFilter]);
 
 	// Today's birthdays
 	const todayBirthdays = useMemo(() => {
-		return upcoming.filter((a) => a.daysUntil === 0);
-	}, [upcoming]);
+		return entries.filter((e) => isBirthdayToday(e.birthDate));
+	}, [entries]);
 
 	// Birthdays by month (all months)
 	const byMonth = useMemo(() => {
-		const grouped: Record<number, AthleteBirthday[]> = {};
-		for (const a of athletes) {
-			const parts = a.birthDate.split("-");
+		const grouped: Record<number, BirthdayEntry[]> = {};
+		for (const e of entries) {
+			const parts = e.birthDate.split("-");
 			const month = Number.parseInt(parts[1] ?? "0", 10) - 1;
 			grouped[month] ??= [];
-			grouped[month].push(a);
+			grouped[month].push(e);
 		}
-		// Sort each month by day
 		for (const month of Object.keys(grouped)) {
 			grouped[Number(month)]?.sort((a, b) => {
 				const dayA = Number.parseInt(a.birthDate.split("-")[2] ?? "0", 10);
@@ -147,7 +129,7 @@ export function BirthdaysPage() {
 			});
 		}
 		return grouped;
-	}, [athletes]);
+	}, [entries]);
 
 	// Calendar helpers
 	const calendarYear = calendarDate.getFullYear();
@@ -156,7 +138,6 @@ export function BirthdaysPage() {
 	const calendarDays = useMemo(() => {
 		const firstDay = new Date(calendarYear, calendarMonth, 1);
 		const lastDay = new Date(calendarYear, calendarMonth + 1, 0);
-		// Monday = 0 based offset
 		let startOffset = firstDay.getDay() - 1;
 		if (startOffset < 0) startOffset = 6;
 
@@ -166,21 +147,21 @@ export function BirthdaysPage() {
 		return days;
 	}, [calendarYear, calendarMonth]);
 
-	// Birthdays that fall in the calendar month (by month/day, regardless of year)
+	// Birthdays that fall in the calendar month
 	const birthdaysInMonth = useMemo(() => {
-		const map = new Map<number, AthleteBirthday[]>();
-		for (const a of athletes) {
-			const parts = a.birthDate.split("-");
+		const map = new Map<number, BirthdayEntry[]>();
+		for (const e of entries) {
+			const parts = e.birthDate.split("-");
 			const month = Number.parseInt(parts[1] ?? "0", 10) - 1;
 			const day = Number.parseInt(parts[2] ?? "0", 10);
 			if (month === calendarMonth) {
 				const existing = map.get(day) ?? [];
-				existing.push(a);
+				existing.push(e);
 				map.set(day, existing);
 			}
 		}
 		return map;
-	}, [athletes, calendarMonth]);
+	}, [entries, calendarMonth]);
 
 	function prevMonth() {
 		setCalendarDate(new Date(calendarYear, calendarMonth - 1, 1));
@@ -194,7 +175,7 @@ export function BirthdaysPage() {
 		setCalendarDate(new Date());
 	}
 
-	if (loading && !enrollments.length) {
+	if (loading) {
 		return (
 			<div>
 				<h1 className="font-heading text-2xl font-semibold text-gray-800">
@@ -211,48 +192,72 @@ export function BirthdaysPage() {
 	return (
 		<div>
 			<div>
-				<div className="flex items-baseline gap-3">
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">
-						{t("admin.birthdays.title")}
-					</h1>
-					<SeasonSelector
-						seasons={seasons}
-						selected={selectedSeason}
-						onSelect={setSelectedSeason}
-					/>
-				</div>
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.birthdays.title")}
+				</h1>
 				<p className="mt-1 text-sm text-text-light">{t("admin.birthdays.subtitle")}</p>
+			</div>
+
+			{/* Type filter */}
+			<div className="mt-4 flex gap-2">
+				<Button
+					variant={typeFilter === "ALL" ? "primary" : "ghost"}
+					size="sm"
+					onClick={() => setTypeFilter("ALL")}
+				>
+					Todos
+				</Button>
+				<Button
+					variant={typeFilter === "A" ? "primary" : "ghost"}
+					size="sm"
+					onClick={() => setTypeFilter("A")}
+				>
+					Atletas
+				</Button>
+				<Button
+					variant={typeFilter === "T" ? "primary" : "ghost"}
+					size="sm"
+					onClick={() => setTypeFilter("T")}
+				>
+					Treinadores
+				</Button>
 			</div>
 
 			{/* Today's birthdays banner */}
 			{todayBirthdays.length > 0 && (
 				<div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
 					<p className="text-sm font-semibold text-amber-800">
-						🎂 {t("admin.birthdays.todayBanner", { count: String(todayBirthdays.length) })}
+						{t("admin.birthdays.todayBanner", { count: String(todayBirthdays.length) })}
 					</p>
 					<div className="mt-2 flex flex-wrap gap-2">
-						{todayBirthdays.map((a) => (
-							<span
-								key={a.id}
-								className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900"
+						{todayBirthdays.map((e) => (
+							<Link
+								key={e.id}
+								to={e.linkTo}
+								className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900 hover:bg-amber-200 transition"
 							>
-								{a.name} ({t("admin.birthdays.ageYears", { age: String(getAge(a.birthDate)) })})
-							</span>
+								<span
+									className={`inline-flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold leading-none ${typeBadgeClass(e.type)}`}
+								>
+									{e.type}
+								</span>
+								{e.name} ({t("admin.birthdays.ageYears", { age: String(getAge(e.birthDate)) })})
+							</Link>
 						))}
 					</div>
 				</div>
 			)}
 
-			<div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+			<div>
 				{/* Calendar */}
 				<div className="lg:col-span-2">
-					<div className="rounded-xl border border-border bg-white p-5">
+					<div className="mt-4 rounded-xl border border-border bg-white p-5">
 						{/* Calendar header */}
 						<div className="flex items-center justify-between">
 							<button
 								type="button"
 								onClick={prevMonth}
-								className="rounded p-1.5 text-text-light hover:bg-bg-light"
+								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
 								aria-label={t("admin.birthdays.prevMonth")}
 							>
 								<svg
@@ -278,7 +283,7 @@ export function BirthdaysPage() {
 									<button
 										type="button"
 										onClick={goToToday}
-										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20"
+										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer"
 									>
 										{t("admin.birthdays.todayBtn")}
 									</button>
@@ -287,7 +292,7 @@ export function BirthdaysPage() {
 							<button
 								type="button"
 								onClick={nextMonth}
-								className="rounded p-1.5 text-text-light hover:bg-bg-light"
+								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
 								aria-label={t("admin.birthdays.nextMonth")}
 							>
 								<svg
@@ -332,7 +337,7 @@ export function BirthdaysPage() {
 										className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-sm transition ${getCalendarDayClass(isToday, !!hasBirthday)}`}
 										title={
 											hasBirthday
-												? birthdays.map((a) => `${a.name} (${getAge(a.birthDate)} anos)`).join(", ")
+												? birthdays.map((e) => `${e.name} (${TYPE_LABELS[e.type]})`).join(", ")
 												: undefined
 										}
 									>
@@ -368,94 +373,31 @@ export function BirthdaysPage() {
 									{Array.from(birthdaysInMonth.entries())
 										.sort(([a], [b]) => a - b)
 										.map(([day, list]) =>
-											list.map((a) => (
-												<div
-													key={a.id}
+											list.map((e) => (
+												<Link
+													key={e.id}
+													to={e.linkTo}
 													className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-bg-light"
 												>
 													<span className="w-6 text-center font-semibold text-amber-700">
 														{day}
 													</span>
-													<span className="font-medium text-gray-800">{a.name}</span>
-													<span className="text-text-light">{getAge(a.birthDate)} anos</span>
-													<span className="ml-auto text-xs text-text-light">
-														{a.sports.map((s) => s).join(", ")}
+													<span
+														className={`inline-flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold ${typeBadgeClass(e.type)}`}
+													>
+														{e.type}
 													</span>
-												</div>
+													<span className="font-medium text-gray-800">{e.name}</span>
+													<span className="text-text-light">{getAge(e.birthDate)} anos</span>
+													{e.detail && (
+														<span className="ml-auto text-xs text-text-light">{e.detail}</span>
+													)}
+												</Link>
 											)),
 										)}
 								</div>
 							</div>
 						)}
-					</div>
-				</div>
-
-				{/* Upcoming sidebar */}
-				<div>
-					<div className="rounded-xl border border-border bg-white p-5">
-						<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-							{t("admin.birthdays.next30Days")}
-						</h2>
-						{upcoming.length === 0 ? (
-							<p className="mt-3 text-sm text-text-light">{t("admin.birthdays.noUpcoming")}</p>
-						) : (
-							<div className="mt-3 space-y-2">
-								{upcoming.map((a) => (
-									<div
-										key={a.id}
-										className={`rounded-lg border px-3 py-2 ${
-											a.daysUntil === 0 ? "border-amber-200 bg-amber-50" : "border-border"
-										}`}
-									>
-										<div className="flex items-center justify-between">
-											<span className="text-sm font-medium text-gray-800">{a.name}</span>
-											<span
-												className={`rounded-full px-2 py-0.5 text-xs font-semibold ${getBadgeClass(a.daysUntil)}`}
-											>
-												{getBadgeLabel(a.daysUntil)}
-											</span>
-										</div>
-										<div className="mt-1 flex items-center gap-2 text-xs text-text-light">
-											<span>{formatDate(a.birthDate)}</span>
-											<span>·</span>
-											<span>{getAge(a.birthDate)} anos</span>
-											<span>·</span>
-											<span>{a.sports.map((s) => s).join(", ")}</span>
-										</div>
-									</div>
-								))}
-							</div>
-						)}
-					</div>
-
-					{/* Stats */}
-					<div className="mt-4 rounded-xl border border-border bg-white p-5">
-						<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-							{t("admin.birthdays.summary")}
-						</h2>
-						<div className="mt-3 space-y-2 text-sm">
-							<div className="flex justify-between">
-								<span className="text-text-light">{t("admin.birthdays.totalAthletes")}</span>
-								<span className="font-semibold text-gray-800">{athletes.length}</span>
-							</div>
-							<div className="flex justify-between">
-								<span className="text-text-light">{t("admin.birthdays.thisMonth")}</span>
-								<span className="font-semibold text-gray-800">
-									{
-										athletes.filter((a) => {
-											const month = Number.parseInt(a.birthDate.split("-")[1] ?? "0", 10) - 1;
-											return month === today.getMonth();
-										}).length
-									}
-								</span>
-							</div>
-							<div className="flex justify-between">
-								<span className="text-text-light">{t("admin.birthdays.next7Days")}</span>
-								<span className="font-semibold text-gray-800">
-									{upcoming.filter((a) => a.daysUntil <= 7).length}
-								</span>
-							</div>
-						</div>
 					</div>
 				</div>
 			</div>
@@ -481,12 +423,19 @@ export function BirthdaysPage() {
 								</div>
 								{list.length > 0 ? (
 									<ul className="mt-2 space-y-1">
-										{list.map((a) => (
-											<li key={a.id} className="flex items-center gap-2 text-xs text-gray-700">
-												<span className="font-medium text-amber-700">
-													{a.birthDate.split("-")[2]}
-												</span>
-												<span className="truncate">{a.name}</span>
+										{list.map((e) => (
+											<li key={e.id} className="text-xs text-gray-700">
+												<Link to={e.linkTo} className="flex items-center gap-2 hover:text-primary">
+													<span className="font-medium text-amber-700">
+														{e.birthDate.split("-")[2]}
+													</span>
+													<span
+														className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded text-[8px] font-bold ${typeBadgeClass(e.type)}`}
+													>
+														{e.type}
+													</span>
+													<span className="truncate">{e.name}</span>
+												</Link>
 											</li>
 										))}
 									</ul>
@@ -506,16 +455,4 @@ function getCalendarDayClass(isToday: boolean, hasBirthday: boolean): string {
 	if (isToday) return "bg-primary/10 font-bold text-primary ring-1 ring-primary/30";
 	if (hasBirthday) return "bg-amber-50 font-medium text-amber-800";
 	return "text-gray-700 hover:bg-bg-light";
-}
-
-function getBadgeClass(daysUntil: number): string {
-	if (daysUntil === 0) return "bg-amber-200 text-amber-900";
-	if (daysUntil <= 7) return "bg-primary/10 text-primary";
-	return "bg-bg-light text-text-light";
-}
-
-function getBadgeLabel(daysUntil: number): string {
-	if (daysUntil === 0) return t("admin.birthdays.today");
-	if (daysUntil === 1) return t("admin.birthdays.tomorrow");
-	return t("admin.birthdays.daysAway", { days: String(daysUntil) });
 }
