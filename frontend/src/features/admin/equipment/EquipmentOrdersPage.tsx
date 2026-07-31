@@ -9,6 +9,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
+import { EquipmentExportDialog } from "./EquipmentExportDialog";
 import {
 	type EquipmentOrderSortField,
 	equipmentOrdersConfig,
@@ -20,6 +21,7 @@ export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
 	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
 	const [showCreateForm, setShowCreateForm] = useState(false);
+	const [showExportDialog, setShowExportDialog] = useState(false);
 
 	const filters = equipmentOrdersConfig.filters ?? [];
 
@@ -148,8 +150,18 @@ export function EquipmentOrdersPage() {
 			subtitle={t("admin.equipment.subtitle")}
 			createLabel={t("admin.equipment.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
+			actions={
+				<Button variant="outline" onClick={() => setShowExportDialog(true)}>
+					{t("admin.equipment.exportAdvanced")}
+				</Button>
+			}
 		>
 			{content}
+			<EquipmentExportDialog
+				open={showExportDialog}
+				onClose={() => setShowExportDialog(false)}
+				orders={list.filtered}
+			/>
 		</AdminListPage>
 	);
 }
