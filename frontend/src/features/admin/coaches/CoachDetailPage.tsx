@@ -4,7 +4,7 @@ import {
 	type CoachDetail,
 	deleteCoach,
 	fetchCoachById,
-	fetchCoaches,
+	fetchSports,
 	type UpdateCoachRequest,
 	updateCoach,
 } from "@/api/admin.ts";
@@ -45,12 +45,8 @@ export function CoachDetailPage() {
 	const [showPayment, setShowPayment] = useState(false);
 
 	useEffect(() => {
-		fetchCoaches()
-			.then((coaches) => {
-				const set = new Set<string>();
-				for (const c of coaches) for (const s of c.sports ?? []) set.add(s);
-				setAllSports([...set].sort((a, b) => a.localeCompare(b, "pt")));
-			})
+		fetchSports()
+			.then((sports) => setAllSports(sports.sort((a, b) => a.localeCompare(b, "pt"))))
 			.catch(() => {});
 	}, []);
 

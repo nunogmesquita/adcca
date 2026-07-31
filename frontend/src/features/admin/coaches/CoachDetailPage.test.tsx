@@ -24,6 +24,7 @@ vi.mock("@/api/admin", () => ({
 		nif: "999888773",
 		cc: "11100005ZZ20",
 	}),
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol", "Xadrez", "Dança"]),
 	fetchCoaches: vi.fn().mockResolvedValue([
 		{
 			id: "cc000001-0000-0000-0000-000000000001",
