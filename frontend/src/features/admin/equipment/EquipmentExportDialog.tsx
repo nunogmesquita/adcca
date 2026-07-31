@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import type { EquipmentOrderResponse } from "@/api/equipment";
+import { type ExportColumn, printTable } from "@/components/table/ExportDialog";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
-import { printTable, type ExportColumn } from "@/components/table/ExportDialog";
 import { t } from "@/i18n";
 import { PAYMENT_STATUS_LABELS, STATUS_LABELS } from "./equipmentOrders.utils";
 
@@ -39,8 +39,7 @@ export function EquipmentExportDialog({
 	const perOrderData = useMemo(
 		() =>
 			filteredOrders.map((order) => ({
-				recipient:
-					order.athleteName ?? order.coachName ?? order.recipientName ?? "—",
+				recipient: order.athleteName ?? order.coachName ?? order.recipientName ?? "—",
 				items: order.items
 					.map((i) => {
 						const size = i.size ? ` (${i.size})` : "";
@@ -48,8 +47,7 @@ export function EquipmentExportDialog({
 					})
 					.join(", "),
 				status: STATUS_LABELS[order.status] ?? order.status,
-				paymentStatus:
-					PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
+				paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
 				total: `${order.totalAmount.toFixed(2)} EUR`,
 			})),
 		[filteredOrders],
@@ -126,9 +124,9 @@ export function EquipmentExportDialog({
 			<div className="space-y-4">
 				{/* Mode selection */}
 				<div className="space-y-2">
-					<label className="text-sm font-medium text-gray-700">
+					<span className="text-sm font-medium text-gray-700">
 						{t("admin.equipment.exportMode")}
-					</label>
+					</span>
 					<div className="flex gap-2">
 						<Button
 							size="sm"
@@ -149,10 +147,7 @@ export function EquipmentExportDialog({
 
 				{/* Status filter */}
 				<div className="space-y-2">
-					<label
-						htmlFor="export-status-filter"
-						className="text-sm font-medium text-gray-700"
-					>
+					<label htmlFor="export-status-filter" className="text-sm font-medium text-gray-700">
 						{t("admin.equipment.exportStatusFilter")}
 					</label>
 					<select
@@ -188,9 +183,7 @@ export function EquipmentExportDialog({
 				<Button variant="outline" onClick={handleCsv}>
 					{t("admin.equipment.exportCsv")}
 				</Button>
-				<Button onClick={handleExport}>
-					{t("common.print")}
-				</Button>
+				<Button onClick={handleExport}>{t("common.print")}</Button>
 			</DialogFooter>
 		</Dialog>
 	);
