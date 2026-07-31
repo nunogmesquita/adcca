@@ -943,6 +943,7 @@ export const pt = {
 			colQty: "Qtd",
 			colPrice: "Preço",
 			extrasLabel: "Artigos extra",
+			addItemPlaceholder: "Adicionar artigo...",
 			markOrdered: "Marcar como Encomendado",
 			markOrderedConfirm: "Confirma que esta encomenda foi feita ao fabricante?",
 			markReceived: "Marcar como Recebido",

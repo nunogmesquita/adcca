@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+	type EquipmentItem,
 	type EquipmentOrderResponse,
 	type OrderItemDto,
+	fetchEquipmentItems,
 	fetchEquipmentOrderById,
 	overrideEquipmentOrderAmount,
 	updateEquipmentOrderItems,
@@ -238,13 +240,26 @@ function EditableItemsSection({
 }>) {
 	const [editing, setEditing] = useState(false);
 	const [editItems, setEditItems] = useState<OrderItemDto[]>([]);
+	const [catalog, setCatalog] = useState<EquipmentItem[]>([]);
+	const [loadingCatalog, setLoadingCatalog] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [addItemId, setAddItemId] = useState("");
 
 	function startEdit() {
 		setEditItems(
 			order.items.map((i) => ({ itemId: i.itemId, quantity: i.quantity, size: i.size })),
 		);
 		setEditing(true);
+		if (catalog.length === 0) {
+			setLoadingCatalog(true);
+			fetchEquipmentItems()
+				.then(setCatalog)
+				.finally(() => setLoadingCatalog(false));
+		}
+	}
+
+	function getCatalogItem(itemId: string): EquipmentItem | undefined {
+		return catalog.find((c) => c.id === itemId);
 	}
 
 	function handleSizeChange(itemId: string, size: string) {
@@ -259,6 +274,26 @@ function EditableItemsSection({
 
 	function handleRemoveItem(itemId: string) {
 		setEditItems((prev) => prev.filter((i) => i.itemId !== itemId));
+	}
+
+	function handleAddItem() {
+		if (!addItemId) return;
+		const catalogItem = getCatalogItem(addItemId);
+		if (!catalogItem) return;
+		// Don't add duplicates
+		if (editItems.some((i) => i.itemId === addItemId)) return;
+		setEditItems((prev) => [...prev, { itemId: addItemId, quantity: 1, size: null }]);
+		setAddItemId("");
+	}
+
+	function handleAddKit(kitGroup: string) {
+		const kitItems = catalog.filter((c) => c.isKitItem && c.kitGroup === kitGroup);
+		const newItems = kitItems
+			.filter((ki) => !editItems.some((ei) => ei.itemId === ki.id))
+			.map((ki) => ({ itemId: ki.id, quantity: 1, size: null }));
+		if (newItems.length > 0) {
+			setEditItems((prev) => [...prev, ...newItems]);
+		}
 	}
 
 	async function handleSave() {
@@ -276,6 +311,20 @@ function EditableItemsSection({
 		}
 	}
 
+	// Available items not yet in the order
+	const availableItems = catalog.filter(
+		(c) => !c.isKitItem && !editItems.some((ei) => ei.itemId === c.id),
+	);
+
+	// Available kit groups not fully in the order
+	const kitGroups = [...new Set(catalog.filter((c) => c.isKitItem).map((c) => c.kitGroup))].filter(
+		(g): g is string => !!g,
+	);
+	const availableKitGroups = kitGroups.filter((group) => {
+		const groupItems = catalog.filter((c) => c.isKitItem && c.kitGroup === group);
+		return groupItems.some((gi) => !editItems.some((ei) => ei.itemId === gi.id));
+	});
+
 	if (editing) {
 		return (
 			<div className="space-y-3">
@@ -291,18 +340,31 @@ function EditableItemsSection({
 					<tbody>
 						{editItems.map((item) => {
 							const original = order.items.find((i) => i.itemId === item.itemId);
-							const isKit = original?.isKitItem ?? false;
+							const catalogItem = getCatalogItem(item.itemId);
+							const isKit = original?.isKitItem ?? catalogItem?.isKitItem ?? false;
+							const sizes = catalogItem?.availableSizes ?? [];
+							const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
+
 							return (
 								<tr key={item.itemId} className="border-b border-border/50">
-									<td className="py-2 pr-4 font-medium">{original?.name ?? item.itemId}</td>
+									<td className="py-2 pr-4 font-medium">{itemName}</td>
 									<td className="py-2 pr-4">
-										<input
-											type="text"
-											value={item.size ?? ""}
-											onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
-											className="w-20 rounded border border-border bg-white px-2 py-1 text-xs"
-											placeholder="—"
-										/>
+										{sizes.length > 0 ? (
+											<select
+												value={item.size ?? ""}
+												onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
+												className="rounded border border-border bg-white px-2 py-1 text-xs"
+											>
+												<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
+												{sizes.map((s) => (
+													<option key={s} value={s}>
+														{s}
+													</option>
+												))}
+											</select>
+										) : (
+											<span className="text-xs text-text-light">—</span>
+										)}
 									</td>
 									<td className="py-2 pr-4 text-center">
 										{isKit ? (
@@ -335,6 +397,42 @@ function EditableItemsSection({
 						})}
 					</tbody>
 				</table>
+
+				{/* Add item / kit */}
+				{!loadingCatalog && catalog.length > 0 && (
+					<div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+						{availableItems.length > 0 && (
+							<>
+								<select
+									value={addItemId}
+									onChange={(e) => setAddItemId(e.target.value)}
+									className="rounded border border-border bg-white px-2 py-1 text-xs"
+								>
+									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
+									{availableItems.map((item) => (
+										<option key={item.id} value={item.id}>
+											{item.name} ({item.price.toFixed(2)} EUR)
+										</option>
+									))}
+								</select>
+								<Button size="sm" variant="outline" onClick={handleAddItem} disabled={!addItemId}>
+									{t("common.add")}
+								</Button>
+							</>
+						)}
+						{availableKitGroups.map((group) => (
+							<Button
+								key={group}
+								size="sm"
+								variant="outline"
+								onClick={() => handleAddKit(group)}
+							>
+								+ Kit {group}
+							</Button>
+						))}
+					</div>
+				)}
+
 				<div className="flex justify-end gap-2">
 					<Button
 						variant="outline"
@@ -355,7 +453,7 @@ function EditableItemsSection({
 	// Group items by kit/extra
 	const kitItems = order.items.filter((i) => i.isKitItem);
 	const extraItems = order.items.filter((i) => !i.isKitItem);
-	const kitGroups = [...new Set(kitItems.map((i) => i.kitGroup ?? "Kit"))];
+	const displayKitGroups = [...new Set(kitItems.map((i) => i.kitGroup ?? "Kit"))];
 
 	return (
 		<div className="space-y-3">
@@ -370,7 +468,7 @@ function EditableItemsSection({
 						</tr>
 					</thead>
 					<tbody>
-						{kitGroups.map((group) => {
+						{displayKitGroups.map((group) => {
 							const groupItems = kitItems.filter((i) => (i.kitGroup ?? "Kit") === group);
 							return (
 								<>
@@ -396,7 +494,7 @@ function EditableItemsSection({
 								</>
 							);
 						})}
-						{extraItems.length > 0 && kitGroups.length > 0 && (
+						{extraItems.length > 0 && displayKitGroups.length > 0 && (
 							<tr>
 								<td
 									colSpan={4}
