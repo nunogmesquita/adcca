@@ -109,15 +109,6 @@ export function CreateEquipmentOrderForm({
 
 	return (
 		<div className="max-w-3xl space-y-6">
-			<div className="flex items-center justify-between">
-				<h2 className="font-heading text-xl font-semibold text-gray-800">
-					{t("admin.equipment.createTitle")}
-				</h2>
-				<Button variant="ghost" onClick={onCancel}>
-					{t("common.cancel")}
-				</Button>
-			</div>
-
 			{/* Recipient type */}
 			<div className="space-y-3">
 				<h3 className="text-sm font-semibold text-gray-700">
@@ -125,9 +116,10 @@ export function CreateEquipmentOrderForm({
 				</h3>
 				<div className="flex gap-2">
 					{(["athlete", "coach", "other"] as const).map((type) => (
-						<button
+						<Button
 							key={type}
-							type="button"
+							variant={recipientType === type ? "primary" : "outline"}
+							size="sm"
 							onClick={() => {
 								setRecipientType(type);
 								setAthleteId(null);
@@ -135,14 +127,9 @@ export function CreateEquipmentOrderForm({
 								setCoachId(null);
 								setRecipientName("");
 							}}
-							className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
-								recipientType === type
-									? "border-primary bg-primary text-white"
-									: "border-border bg-white text-gray-700 hover:border-primary"
-							}`}
 						>
 							{t(`admin.equipment.recipientType.${type}`)}
-						</button>
+						</Button>
 					))}
 				</div>
 
@@ -152,16 +139,17 @@ export function CreateEquipmentOrderForm({
 						{athleteName ? (
 							<div className="flex items-center gap-2">
 								<span className="text-sm font-medium">{athleteName}</span>
-								<button
-									type="button"
+								<Button
+									variant="ghost"
+									size="sm"
 									onClick={() => {
 										setAthleteId(null);
 										setAthleteName("");
 									}}
-									className="text-xs text-red-500 hover:underline"
+									className="text-red-500 hover:text-red-600"
 								>
 									{t("common.remove")}
-								</button>
+								</Button>
 							</div>
 						) : (
 							<Typeahead
@@ -182,7 +170,7 @@ export function CreateEquipmentOrderForm({
 						onChange={(e) => {
 							setCoachId(e.target.value || null);
 						}}
-						className="w-full rounded border border-border px-3 py-2 text-sm"
+						className="w-full rounded border border-border bg-white px-3 py-2 text-sm"
 					>
 						<option value="">{t("common.select")}</option>
 						{coaches.map((c) => (
@@ -204,7 +192,7 @@ export function CreateEquipmentOrderForm({
 							value={recipientName}
 							onChange={(e) => setRecipientName(e.target.value)}
 							placeholder={t("admin.equipment.recipientNamePlaceholder")}
-							className="w-full rounded border border-border px-3 py-2 text-sm"
+							className="w-full rounded border border-border bg-white px-3 py-2 text-sm"
 						/>
 					</div>
 				)}
