@@ -960,6 +960,7 @@ export const pt = {
 			createRecipient: "Destinatário",
 			createItems: "Artigos",
 			createSubmit: "Criar encomenda",
+			confirmTitle: "Confirmar encomenda",
 			recipientType: {
 				athlete: "Atleta",
 				coach: "Treinador",

@@ -8,6 +8,7 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { Button } from "@/components/ui";
+import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { t } from "@/i18n";
 
@@ -35,6 +36,7 @@ export function CreateEquipmentOrderForm({
 
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [showConfirm, setShowConfirm] = useState(false);
 
 	// Load full catalog
 	useEffect(() => {
@@ -82,6 +84,12 @@ export function CreateEquipmentOrderForm({
 		(recipientType === "other" && recipientName.trim().length > 0);
 
 	const canSubmit = hasRecipient && selectedItems.length > 0 && !submitting;
+
+	function getRecipientDisplay(): string {
+		if (recipientType === "athlete") return athleteName;
+		if (recipientType === "coach") return coaches.find((c) => c.id === coachId)?.name ?? "";
+		return recipientName.trim();
+	}
 
 	async function handleSubmit() {
 		if (!canSubmit) return;
@@ -278,10 +286,58 @@ export function CreateEquipmentOrderForm({
 				<Button variant="outline" onClick={onCancel}>
 					{t("common.cancel")}
 				</Button>
-				<Button onClick={handleSubmit} disabled={!canSubmit}>
-					{submitting ? t("common.processing") : t("admin.equipment.createSubmit")}
+				<Button onClick={() => setShowConfirm(true)} disabled={!canSubmit}>
+					{t("admin.equipment.createSubmit")}
 				</Button>
 			</div>
+
+			{/* Confirm dialog with order summary */}
+			<Dialog
+				open={showConfirm}
+				onClose={() => setShowConfirm(false)}
+				title={t("admin.equipment.confirmTitle")}
+				maxWidth="max-w-md"
+			>
+				<div className="space-y-4">
+					<div className="text-sm">
+						<span className="text-text-light">{t("admin.equipment.createRecipient")}:</span>{" "}
+						<span className="font-medium">{getRecipientDisplay()}</span>
+					</div>
+					<div className="space-y-1">
+						<span className="text-sm text-text-light">{t("admin.equipment.createItems")}:</span>
+						<ul className="text-sm space-y-1">
+							{selectedItems.map((sel) => {
+								const item = items.find((i) => i.id === sel.itemId);
+								if (!item) return null;
+								const size = sel.size ? ` (${sel.size})` : "";
+								return (
+									<li key={sel.itemId} className="flex justify-between">
+										<span>
+											{item.name}
+											{size} ×{sel.quantity}
+										</span>
+										<span className="font-medium">
+											{(item.price * sel.quantity).toFixed(2)} EUR
+										</span>
+									</li>
+								);
+							})}
+						</ul>
+					</div>
+					<div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
+						<span>{t("common.total")}</span>
+						<span>{totalPrice.toFixed(2)} EUR</span>
+					</div>
+				</div>
+				<DialogFooter>
+					<Button variant="outline" onClick={() => setShowConfirm(false)} disabled={submitting}>
+						{t("common.cancel")}
+					</Button>
+					<Button onClick={handleSubmit} loading={submitting} loadingText={t("common.processing")}>
+						{t("common.confirm")}
+					</Button>
+				</DialogFooter>
+			</Dialog>
 		</div>
 	);
 }
