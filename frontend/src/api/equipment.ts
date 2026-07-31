@@ -43,6 +43,8 @@ export interface EquipmentOrderResponse {
 	billingMonth: string;
 	status: string;
 	paymentStatus: string | null;
+	overrideAmount: number | null;
+	overrideReason: string | null;
 	createdAt: string | null;
 }
 
@@ -178,6 +180,24 @@ export async function bulkUpdateEquipmentOrders(request: {
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
 		throw new Error(error?.detail || `Erro ao atualizar encomendas: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Override equipment order amount (admin) */
+export async function overrideEquipmentOrderAmount(
+	id: string,
+	amount: number | null,
+	reason: string | null,
+): Promise<EquipmentOrderResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/override`, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ amount, reason }),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao atualizar valor: ${response.status}`);
 	}
 	return response.json();
 }

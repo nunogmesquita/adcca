@@ -12,9 +12,9 @@ import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
-import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { t } from "@/i18n";
 import { validateCc, validateNif } from "@/utils/validation.ts";
 

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
 	type EquipmentOrderResponse,
 	fetchEquipmentOrderById,
+	overrideEquipmentOrderAmount,
 	updateEquipmentOrderPaymentStatus,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
@@ -248,6 +249,125 @@ export function EquipmentOrderDetailPage() {
 					</table>
 				</div>
 			</DetailSection>
+
+			{/* Override section */}
+			<DetailSection title={t("admin.equipment.sectionOverride")}>
+				<OverrideSection order={order} onUpdate={setOrder} />
+			</DetailSection>
 		</AdminDetailPage>
+	);
+}
+
+function OverrideSection({
+	order,
+	onUpdate,
+}: Readonly<{
+	order: EquipmentOrderResponse;
+	onUpdate: (o: EquipmentOrderResponse) => void;
+}>) {
+	const [amount, setAmount] = useState(
+		order.overrideAmount != null ? String(order.overrideAmount) : "",
+	);
+	const [reason, setReason] = useState(order.overrideReason ?? "");
+	const [saving, setSaving] = useState(false);
+
+	const hasOverride = order.overrideAmount != null;
+	const isDirty =
+		amount !== (order.overrideAmount != null ? String(order.overrideAmount) : "") ||
+		reason !== (order.overrideReason ?? "");
+
+	async function handleSave() {
+		setSaving(true);
+		try {
+			const numAmount = amount.trim() ? Number(amount) : null;
+			const updated = await overrideEquipmentOrderAmount(
+				order.id,
+				numAmount,
+				reason.trim() || null,
+			);
+			onUpdate(updated);
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	async function handleRemove() {
+		setSaving(true);
+		try {
+			const updated = await overrideEquipmentOrderAmount(order.id, null, null);
+			onUpdate(updated);
+			setAmount("");
+			setReason("");
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<div className="space-y-3">
+			{hasOverride && (
+				<div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+					<p className="font-medium text-amber-800">
+						{t("admin.equipment.overrideActive", {
+							amount: order.overrideAmount!.toFixed(2),
+						})}
+					</p>
+					{order.overrideReason && (
+						<p className="text-amber-700 mt-1">
+							{t("admin.equipment.overrideReasonLabel")}: {order.overrideReason}
+						</p>
+					)}
+					{order.overrideAmount !== order.totalAmount && (
+						<p className="text-xs text-amber-600 mt-1">
+							{t("admin.equipment.overrideOriginal", {
+								amount: order.totalAmount.toFixed(2),
+							})}
+						</p>
+					)}
+				</div>
+			)}
+			<div className="flex items-end gap-3">
+				<div className="space-y-1">
+					<label htmlFor="override-amount" className="text-xs font-medium text-gray-600">
+						{t("admin.equipment.overrideAmountLabel")}
+					</label>
+					<input
+						id="override-amount"
+						type="number"
+						step="0.01"
+						min="0"
+						value={amount}
+						onChange={(e) => setAmount(e.target.value)}
+						placeholder="0.00"
+						className="w-32 rounded border border-border bg-white px-3 py-1.5 text-sm"
+					/>
+				</div>
+				<div className="flex-1 space-y-1">
+					<label htmlFor="override-reason" className="text-xs font-medium text-gray-600">
+						{t("admin.equipment.overrideReasonInput")}
+					</label>
+					<input
+						id="override-reason"
+						type="text"
+						value={reason}
+						onChange={(e) => setReason(e.target.value)}
+						placeholder={t("admin.equipment.overrideReasonPlaceholder")}
+						className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm"
+					/>
+				</div>
+				<Button size="sm" onClick={handleSave} disabled={!isDirty || saving}>
+					{saving ? t("common.saving") : t("common.save")}
+				</Button>
+				{hasOverride && (
+					<Button size="sm" variant="ghost" onClick={handleRemove} disabled={saving}>
+						{t("common.remove")}
+					</Button>
+				)}
+			</div>
+		</div>
 	);
 }

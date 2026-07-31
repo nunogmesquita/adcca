@@ -27,6 +27,12 @@ export function EquipmentOrdersSection({
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
+		// Must have at least one filter — never fetch all orders
+		if (!athleteId && !parentId && !coachId) {
+			setOrders([]);
+			setLoading(false);
+			return;
+		}
 		setLoading(true);
 		fetchAllEquipmentOrders({ athleteId, parentId, coachId })
 			.then(setOrders)

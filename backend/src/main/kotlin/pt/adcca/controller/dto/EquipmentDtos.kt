@@ -60,6 +60,8 @@ data class EquipmentOrderResponse(
     val billingMonth: String,
     val status: String,
     val paymentStatus: String?,
+    val overrideAmount: BigDecimal?,
+    val overrideReason: String?,
     val createdAt: String?,
 )
 
@@ -86,6 +88,11 @@ data class BulkUpdateEquipmentOrdersRequest(
     val ids: List<String>,
     val status: String? = null,
     val paymentStatus: String? = null,
+)
+
+data class OverrideEquipmentOrderAmountRequest(
+    val amount: BigDecimal?,
+    val reason: String? = null,
 )
 
 data class EquipmentItemsBySportResponse(

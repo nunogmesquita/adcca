@@ -117,6 +117,14 @@ class EquipmentOrderService(
     }
 
     @Transactional
+    fun overrideAmount(orderId: UUID, amount: BigDecimal?, reason: String?): EquipmentOrder {
+        val order = findById(orderId)
+        order.overrideAmount = amount
+        order.overrideReason = reason?.trim()?.ifBlank { null }
+        return equipmentOrderRepository.save(order)
+    }
+
+    @Transactional
     fun bulkUpdate(
         ids: List<UUID>,
         status: EquipmentOrderStatus?,

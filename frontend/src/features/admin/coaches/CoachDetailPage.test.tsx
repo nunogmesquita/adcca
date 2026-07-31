@@ -9,7 +9,9 @@ const mockNavigate = vi.fn();
 vi.mock("react-router-dom", () => ({
 	useParams: () => ({ id: "cc000001-0000-0000-0000-000000000005" }),
 	useNavigate: () => mockNavigate,
-	Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+	Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+		<a href={to}>{children}</a>
+	),
 }));
 
 vi.mock("@/api/equipment", () => ({

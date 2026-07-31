@@ -49,6 +49,12 @@ class EquipmentOrder(
     @Column(name = "payment_status", nullable = false, length = 20)
     var paymentStatus: PaymentStatus = PaymentStatus.NOT_INVOICED,
 
+    @Column(name = "override_amount", precision = 10, scale = 2)
+    var overrideAmount: BigDecimal? = null,
+
+    @Column(name = "override_reason")
+    var overrideReason: String? = null,
+
 ) : BaseEntity()
 
 data class OrderItem(

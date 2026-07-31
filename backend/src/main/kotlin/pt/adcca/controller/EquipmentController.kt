@@ -17,6 +17,7 @@ import pt.adcca.controller.dto.CreateEquipmentOrderRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentPriceRequest
@@ -150,6 +151,16 @@ class EquipmentController(
         val orders = equipmentOrderService.bulkUpdate(ids, status, paymentStatus)
         return orders.map { it.toResponse() }
     }
+
+    @PutMapping("/orders/{id}/override")
+    @Transactional
+    fun overrideOrderAmount(
+        @PathVariable id: UUID,
+        @RequestBody request: OverrideEquipmentOrderAmountRequest,
+    ): EquipmentOrderResponse {
+        val order = equipmentOrderService.overrideAmount(id, request.amount, request.reason)
+        return order.toResponse()
+    }
 }
 
 private fun EquipmentItem.toResponse() = EquipmentItemResponse(
@@ -180,5 +191,7 @@ private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(
     billingMonth = billingMonth,
     status = status.name,
     paymentStatus = paymentStatus.name,
+    overrideAmount = overrideAmount,
+    overrideReason = overrideReason,
     createdAt = createdAt?.toString(),
 )

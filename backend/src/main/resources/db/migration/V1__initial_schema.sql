@@ -278,6 +278,8 @@ CREATE TABLE equipment_orders (
     billing_month VARCHAR(7) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     payment_status VARCHAR(20) NOT NULL DEFAULT 'NOT_INVOICED',
+    override_amount DECIMAL(10,2) DEFAULT NULL,
+    override_reason VARCHAR(255) DEFAULT NULL,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
