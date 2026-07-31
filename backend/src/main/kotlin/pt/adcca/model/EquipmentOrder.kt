@@ -17,12 +17,19 @@ import java.math.BigDecimal
 class EquipmentOrder(
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "athlete_id", nullable = false)
-    var athlete: Athlete,
+    @JoinColumn(name = "athlete_id")
+    var athlete: Athlete? = null,
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id", nullable = false)
-    var parent: Parent,
+    @JoinColumn(name = "parent_id")
+    var parent: Parent? = null,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "coach_id")
+    var coach: Coach? = null,
+
+    @Column(name = "recipient_name")
+    var recipientName: String? = null,
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "items", columnDefinition = "jsonb", nullable = false)
@@ -38,6 +45,16 @@ class EquipmentOrder(
     @Column(nullable = false, length = 20)
     var status: EquipmentOrderStatus = EquipmentOrderStatus.PENDING,
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false, length = 20)
+    var paymentStatus: PaymentStatus = PaymentStatus.NOT_INVOICED,
+
+    @Column(name = "override_amount", precision = 10, scale = 2)
+    var overrideAmount: BigDecimal? = null,
+
+    @Column(name = "override_reason")
+    var overrideReason: String? = null,
+
 ) : BaseEntity()
 
 data class OrderItem(
@@ -46,8 +63,14 @@ data class OrderItem(
     val quantity: Int = 1,
     val price: BigDecimal = BigDecimal.ZERO,
     val size: String? = null,
+    val isKitItem: Boolean = false,
+    val kitGroup: String? = null,
 )
 
 enum class EquipmentOrderStatus {
     PENDING, AWAITING, COMPLETED, CANCELLED
+}
+
+enum class PaymentStatus {
+    NOT_INVOICED, INVOICED, PAID
 }

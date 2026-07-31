@@ -44,6 +44,9 @@ class EquipmentServiceTest {
     @Mock
     private lateinit var athleteRepository: AthleteRepository
 
+    @Mock
+    private lateinit var kitGroupRepository: pt.adcca.repository.EquipmentKitGroupRepository
+
     private fun createItem(name: String, price: BigDecimal, sport: String? = "Futsal", isKit: Boolean = true): EquipmentItem {
         val item = EquipmentItem(
             name = name,

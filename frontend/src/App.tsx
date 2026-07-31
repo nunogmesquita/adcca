@@ -62,6 +62,7 @@ export function App() {
 				<Route path="inscricoes/ferias-desportivas" element={<FeriasDesportivasEnrollmentPage />} />
 				<Route path="inscricoes/colonias" element={<ColoniasEnrollmentPage />} />
 				<Route path="inscricoes/equipamentos" element={<EquipmentOrderPage />} />
+				<Route path="inscricoes/equipamentos/:athleteId" element={<EquipmentOrderPage />} />
 				<Route path="hoopi" element={<HoopiPage />} />
 				<Route path="prolongamento" element={<ExtensionPage />} />
 				<Route path="ferias-desportivas" element={<HolidaysPage />} />

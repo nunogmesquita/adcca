@@ -307,4 +307,44 @@ class AthleteService(
 
         return getAthleteById(id)
     }
+
+    @Transactional
+    fun createAthlete(request: UpdateAthleteRequest): AthleteDetailResponse {
+        // Create parent first
+        val parent = Parent(
+            name = request.parent.name.trim(),
+            email = request.parent.email.trim().lowercase(),
+            phone = request.parent.phone?.ifBlank { null },
+            nif = request.parent.nif?.ifBlank { null },
+            cc = request.parent.cc?.ifBlank { null },
+            ccValidity = request.parent.ccValidity,
+            relation = ParentRelation.valueOf(request.parent.relation),
+            whatsAppConsent = request.parent.whatsAppConsent,
+        )
+        val savedParent = parentRepository.save(parent)
+
+        // Create athlete
+        val athlete = Athlete(
+            name = request.name.trim(),
+            birthDate = request.birthDate,
+            gender = Gender.valueOf(request.gender),
+            isCaldinhasStudent = request.isCaldinhasStudent,
+            parent = savedParent,
+        )
+        athlete.schoolYear = request.schoolYear
+        athlete.nif = request.nif?.ifBlank { null }
+        athlete.cc = request.cc?.ifBlank { null }
+        athlete.ccValidity = request.ccValidity
+        athlete.niss = request.niss?.ifBlank { null }
+        athlete.healthNumber = request.healthNumber?.ifBlank { null }
+        athlete.address = request.address?.trim()?.ifBlank { null }
+        athlete.zipCode = request.zipCode?.trim()?.ifBlank { null }
+        athlete.city = request.city?.trim()?.ifBlank { null }
+        athlete.phone = request.phone?.ifBlank { null }
+        athlete.height = request.height
+        athlete.weight = request.weight
+        val savedAthlete = athleteRepository.save(athlete)
+
+        return getAthleteById(savedAthlete.id!!)
+    }
 }

@@ -17,6 +17,7 @@ class EquipmentService(
     private val equipmentItemRepository: EquipmentItemRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val athleteRepository: AthleteRepository,
+    private val kitGroupRepository: pt.adcca.repository.EquipmentKitGroupRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -61,6 +62,22 @@ class EquipmentService(
             .orElseThrow { NotFoundException("Artigo não encontrado: $itemId") }
         item.price = price
         return equipmentItemRepository.save(item)
+    }
+
+    @Transactional(readOnly = true)
+    fun listKitGroups(): List<pt.adcca.model.EquipmentKitGroup> = kitGroupRepository.findAll()
+
+    @Transactional
+    fun updateKitGroupPrice(name: String, price: BigDecimal): pt.adcca.model.EquipmentKitGroup {
+        val group = kitGroupRepository.findById(name)
+            .orElseThrow { NotFoundException("Kit não encontrado: $name") }
+        group.price = price
+        return kitGroupRepository.save(group)
+    }
+
+    @Transactional(readOnly = true)
+    fun getKitGroupPrices(): Map<String, BigDecimal> {
+        return kitGroupRepository.findAll().associate { it.name to it.price }
     }
 }
 

@@ -28,8 +28,9 @@ data class UpdateEquipmentPriceRequest(
 )
 
 data class CreateEquipmentOrderRequest(
-    @field:NotBlank(message = "ID do atleta é obrigatório")
-    val athleteId: String,
+    val athleteId: String? = null,
+    val coachId: String? = null,
+    val recipientName: String? = null,
 
     @field:NotEmpty(message = "Deve selecionar pelo menos um artigo")
     val items: List<OrderItemDto>,
@@ -47,15 +48,20 @@ data class OrderItemDto(
 
 data class EquipmentOrderResponse(
     val id: String,
-    val athleteId: String,
-    val athleteName: String,
-    val parentId: String,
-    val parentName: String,
+    val athleteId: String?,
+    val athleteName: String?,
+    val parentId: String?,
+    val parentName: String?,
+    val coachId: String?,
+    val coachName: String?,
+    val recipientName: String?,
     val items: List<OrderItemResponseDto>,
     val totalAmount: BigDecimal,
     val billingMonth: String,
     val status: String,
     val paymentStatus: String?,
+    val overrideAmount: BigDecimal?,
+    val overrideReason: String?,
     val createdAt: String?,
 )
 
@@ -65,6 +71,8 @@ data class OrderItemResponseDto(
     val quantity: Int,
     val price: BigDecimal,
     val size: String?,
+    val isKitItem: Boolean = false,
+    val kitGroup: String? = null,
 )
 
 data class UpdateEquipmentOrderStatusRequest(
@@ -72,7 +80,35 @@ data class UpdateEquipmentOrderStatusRequest(
     val status: String,
 )
 
+data class UpdateEquipmentOrderPaymentStatusRequest(
+    @field:NotBlank(message = "Estado de pagamento é obrigatório")
+    val paymentStatus: String,
+)
+
+data class BulkUpdateEquipmentOrdersRequest(
+    @field:NotEmpty(message = "Deve selecionar pelo menos uma encomenda")
+    val ids: List<String>,
+    val status: String? = null,
+    val paymentStatus: String? = null,
+)
+
+data class OverrideEquipmentOrderAmountRequest(
+    val amount: BigDecimal?,
+    val reason: String? = null,
+)
+
+data class UpdateEquipmentOrderItemsRequest(
+    @field:NotEmpty(message = "Deve selecionar pelo menos um artigo")
+    val items: List<OrderItemDto>,
+)
+
 data class EquipmentItemsBySportResponse(
     val kits: Map<String, List<EquipmentItemResponse>>,
+    val kitPrices: Map<String, BigDecimal>,
     val extras: List<EquipmentItemResponse>,
+)
+
+data class KitGroupResponse(
+    val name: String,
+    val price: BigDecimal,
 )

@@ -1,0 +1,207 @@
+import { useEffect, useState } from "react";
+import {
+	type EquipmentItem,
+	fetchEquipmentItems,
+	fetchKitGroups,
+	type KitGroupResponse,
+	updateKitGroupPrice,
+} from "@/api/equipment";
+import { Button } from "@/components/ui";
+import { t } from "@/i18n";
+
+export function EquipmentPricesSection() {
+	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
+	const [items, setItems] = useState<EquipmentItem[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [editingKit, setEditingKit] = useState<string | null>(null);
+	const [editPrice, setEditPrice] = useState("");
+	const [saving, setSaving] = useState(false);
+
+	useEffect(() => {
+		Promise.all([fetchKitGroups(), fetchEquipmentItems()])
+			.then(([groups, allItems]) => {
+				setKitGroups(groups);
+				setItems(allItems);
+			})
+			.finally(() => setLoading(false));
+	}, []);
+
+	async function handleSaveKitPrice(name: string) {
+		if (!editPrice.trim()) return;
+		setSaving(true);
+		try {
+			const updated = await updateKitGroupPrice(name, Number(editPrice));
+			setKitGroups((prev) => prev.map((g) => (g.name === name ? updated : g)));
+			setEditingKit(null);
+			setEditPrice("");
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	if (loading) {
+		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	}
+
+	const extraItems = items.filter((i) => !i.isKitItem);
+
+	return (
+		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+			<h2 className="mb-4 text-sm font-semibold text-gray-700">
+				{t("admin.settings.equipment.title")}
+			</h2>
+
+			{/* Kit group prices */}
+			<div className="space-y-3 mb-6">
+				<h3 className="text-xs font-semibold text-text-light uppercase">
+					{t("admin.settings.equipment.kitPrices")}
+				</h3>
+				{kitGroups.map((group) => (
+					<div
+						key={group.name}
+						className="flex items-center justify-between rounded-lg border border-border px-4 py-2"
+					>
+						<span className="text-sm font-medium text-gray-800">Kit {group.name}</span>
+						{editingKit === group.name ? (
+							<div className="flex items-center gap-2">
+								<input
+									type="number"
+									step="0.01"
+									min="0"
+									value={editPrice}
+									onChange={(e) => setEditPrice(e.target.value)}
+									className="w-24 rounded border border-border bg-white px-2 py-1 text-sm"
+									aria-label={t("admin.settings.equipment.priceLabel", { name: group.name })}
+								/>
+								<span className="text-xs text-text-light">EUR</span>
+								<Button size="sm" onClick={() => handleSaveKitPrice(group.name)} disabled={saving}>
+									{t("common.save")}
+								</Button>
+								<Button
+									size="sm"
+									variant="ghost"
+									onClick={() => {
+										setEditingKit(null);
+										setEditPrice("");
+									}}
+								>
+									{t("common.cancel")}
+								</Button>
+							</div>
+						) : (
+							<div className="flex items-center gap-2">
+								<span className="text-sm font-semibold text-primary">
+									{group.price.toFixed(2)} EUR
+								</span>
+								<Button
+									size="sm"
+									variant="ghost"
+									onClick={() => {
+										setEditingKit(group.name);
+										setEditPrice(String(group.price));
+									}}
+								>
+									{t("common.edit")}
+								</Button>
+							</div>
+						)}
+					</div>
+				))}
+			</div>
+
+			{/* Individual item prices (extras) */}
+			<div className="space-y-3">
+				<h3 className="text-xs font-semibold text-text-light uppercase">
+					{t("admin.settings.equipment.itemPrices")}
+				</h3>
+				<div className="space-y-1">
+					{extraItems.map((item) => (
+						<ExtraItemPriceRow key={item.id} item={item} onUpdate={setItems} />
+					))}
+					{extraItems.length === 0 && (
+						<p className="text-xs text-text-light">{t("common.noResults")}</p>
+					)}
+				</div>
+			</div>
+		</section>
+	);
+}
+
+function ExtraItemPriceRow({
+	item,
+	onUpdate,
+}: Readonly<{
+	item: EquipmentItem;
+	onUpdate: React.Dispatch<React.SetStateAction<EquipmentItem[]>>;
+}>) {
+	const [editing, setEditing] = useState(false);
+	const [price, setPrice] = useState(String(item.price));
+	const [saving, setSaving] = useState(false);
+
+	async function handleSave() {
+		if (!price.trim()) return;
+		setSaving(true);
+		try {
+			const response = await fetch(
+				`${import.meta.env.VITE_API_URL || "http://localhost:8080"}/api/v1/admin/equipment/items/${item.id}/price`,
+				{
+					method: "PUT",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ price: Number(price) }),
+				},
+			);
+			if (response.ok) {
+				const updated = await response.json();
+				onUpdate((prev) =>
+					prev.map((i) => (i.id === item.id ? { ...i, price: updated.price } : i)),
+				);
+				setEditing(false);
+			}
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<div className="flex items-center justify-between rounded border border-border/50 px-3 py-1.5">
+			<span className="text-sm text-gray-700">{item.name}</span>
+			{editing ? (
+				<div className="flex items-center gap-2">
+					<input
+						type="number"
+						step="0.01"
+						min="0"
+						value={price}
+						onChange={(e) => setPrice(e.target.value)}
+						className="w-20 rounded border border-border bg-white px-2 py-1 text-xs"
+						aria-label={`Preço ${item.name}`}
+					/>
+					<Button size="sm" onClick={handleSave} disabled={saving}>
+						{t("common.save")}
+					</Button>
+					<Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+						{t("common.cancel")}
+					</Button>
+				</div>
+			) : (
+				<div className="flex items-center gap-2">
+					<span className="text-sm font-medium">{item.price.toFixed(2)} EUR</span>
+					<Button
+						size="sm"
+						variant="ghost"
+						onClick={() => {
+							setEditing(true);
+							setPrice(String(item.price));
+						}}
+					>
+						{t("common.edit")}
+					</Button>
+				</div>
+			)}
+		</div>
+	);
+}

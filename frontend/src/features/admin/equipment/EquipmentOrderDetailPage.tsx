@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+	type EquipmentItem,
 	type EquipmentOrderResponse,
+	fetchEquipmentItems,
 	fetchEquipmentOrderById,
+	type OrderItemDto,
+	overrideEquipmentOrderAmount,
+	updateEquipmentOrderItems,
+	updateEquipmentOrderPaymentStatus,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
-import { Badge, Button, ConfirmDialog } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -23,12 +29,6 @@ export function EquipmentOrderDetailPage() {
 	const [order, setOrder] = useState<EquipmentOrderResponse | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [confirmAction, setConfirmAction] = useState<{
-		status: string;
-		label: string;
-		message: string;
-		variant: "primary" | "danger";
-	} | null>(null);
 	const [updating, setUpdating] = useState(false);
 
 	useEffect(() => {
@@ -40,18 +40,34 @@ export function EquipmentOrderDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	async function handleStatusUpdate() {
-		if (!confirmAction || !id) return;
+	async function handleStatusChange(newStatus: string) {
+		if (!id || !order || newStatus === order.status) return;
 		setUpdating(true);
 		try {
-			const updated = await updateEquipmentOrderStatus(id, confirmAction.status);
+			const updated = await updateEquipmentOrderStatus(id, newStatus);
 			setOrder(updated);
-			setConfirmAction(null);
 		} catch (err) {
 			setError(
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: "atualizar estado" }),
+			);
+		} finally {
+			setUpdating(false);
+		}
+	}
+
+	async function handlePaymentStatusChange(newStatus: string) {
+		if (!id || !order || newStatus === order.paymentStatus) return;
+		setUpdating(true);
+		try {
+			const updated = await updateEquipmentOrderPaymentStatus(id, newStatus);
+			setOrder(updated);
+		} catch (err) {
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: "atualizar pagamento" }),
 			);
 		} finally {
 			setUpdating(false);
@@ -77,19 +93,33 @@ export function EquipmentOrderDetailPage() {
 		);
 	}
 
+	const recipientName = order.athleteName ?? order.coachName ?? order.recipientName ?? "—";
+
 	return (
 		<AdminDetailPage
 			backLabel={t("admin.equipment.backLabel")}
 			onBack={() => navigate("/admin/equipamentos")}
-			title={t("admin.equipment.orderTitle", { name: order.athleteName })}
+			title={t("admin.equipment.orderTitle", { name: recipientName })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt) })}
-			extraActions={<StatusActions order={order} onAction={setConfirmAction} />}
 		>
-			{/* Status badges */}
+			{/* Status section with free dropdowns */}
 			<DetailSection title={t("admin.equipment.sectionStatus")}>
-				<div className="flex items-center gap-4">
+				<div className="flex flex-wrap items-center gap-4">
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.orderLabel")}</span>
+						<select
+							value={order.status}
+							onChange={(e) => handleStatusChange(e.target.value)}
+							disabled={updating}
+							className="rounded border border-border px-2 py-1 text-sm font-medium"
+							aria-label={t("admin.equipment.orderLabel")}
+						>
+							{Object.entries(STATUS_LABELS).map(([value, label]) => (
+								<option key={value} value={value}>
+									{label}
+								</option>
+							))}
+						</select>
 						<Badge
 							variant={
 								statusVariant(order.status) as "primary" | "amber" | "green" | "red" | "gray"
@@ -100,6 +130,19 @@ export function EquipmentOrderDetailPage() {
 					</div>
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.paymentLabel")}</span>
+						<select
+							value={order.paymentStatus ?? "NOT_INVOICED"}
+							onChange={(e) => handlePaymentStatusChange(e.target.value)}
+							disabled={updating}
+							className="rounded border border-border px-2 py-1 text-sm font-medium"
+							aria-label={t("admin.equipment.paymentLabel")}
+						>
+							{Object.entries(PAYMENT_STATUS_LABELS).map(([value, label]) => (
+								<option key={value} value={value}>
+									{label}
+								</option>
+							))}
+						</select>
 						<Badge
 							variant={
 								paymentVariant(order.paymentStatus) as
@@ -119,28 +162,51 @@ export function EquipmentOrderDetailPage() {
 			{/* Info */}
 			<DetailSection title={t("admin.equipment.sectionInfo")}>
 				<div className="grid grid-cols-2 gap-4 text-sm">
-					<div>
-						<span className="text-text-light">{t("admin.equipment.athlete")}</span>
-						<p className="font-medium">
-							<Link
-								to={`/admin/atletas/${order.athleteId}`}
-								className="text-primary hover:underline"
-							>
-								{order.athleteName}
-							</Link>
-						</p>
-					</div>
-					<div>
-						<span className="text-text-light">{t("admin.equipment.parent")}</span>
-						<p className="font-medium">
-							<Link
-								to={`/admin/encarregados-educacao/${order.parentId}`}
-								className="text-primary hover:underline"
-							>
-								{order.parentName}
-							</Link>
-						</p>
-					</div>
+					{order.athleteId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.athlete")}</span>
+							<p className="font-medium">
+								<Link
+									to={`/admin/atletas/${order.athleteId}`}
+									className="text-primary hover:underline"
+								>
+									{order.athleteName ?? "—"}
+								</Link>
+							</p>
+						</div>
+					)}
+					{order.coachId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.coach")}</span>
+							<p className="font-medium">
+								<Link
+									to={`/admin/equipa-tecnica/${order.coachId}`}
+									className="text-primary hover:underline"
+								>
+									{order.coachName ?? "—"}
+								</Link>
+							</p>
+						</div>
+					)}
+					{order.recipientName && !order.athleteId && !order.coachId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.recipient")}</span>
+							<p className="font-medium">{order.recipientName}</p>
+						</div>
+					)}
+					{order.parentId && (
+						<div>
+							<span className="text-text-light">{t("admin.equipment.parent")}</span>
+							<p className="font-medium">
+								<Link
+									to={`/admin/encarregados-educacao/${order.parentId}`}
+									className="text-primary hover:underline"
+								>
+									{order.parentName ?? "—"}
+								</Link>
+							</p>
+						</div>
+					)}
 					<div>
 						<span className="text-text-light">{t("admin.equipment.billingMonth")}</span>
 						<p className="font-medium">{order.billingMonth}</p>
@@ -154,132 +220,412 @@ export function EquipmentOrderDetailPage() {
 
 			{/* Items table */}
 			<DetailSection title={t("admin.equipment.sectionItems")} count={order.items.length}>
-				<div className="overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="border-b border-border text-left text-xs text-text-light uppercase">
-								<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
-								<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
-								<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
-								<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{order.items.map((item) => (
-								<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
-									<td className="py-2 pr-4 font-medium">{item.name}</td>
-									<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
-									<td className="py-2 pr-4 text-center">{item.quantity}</td>
-									<td className="py-2 text-right">{(item.price * item.quantity).toFixed(2)} EUR</td>
-								</tr>
-							))}
-						</tbody>
-						<tfoot>
-							<tr>
-								<td colSpan={3} className="pt-3 font-semibold">
-									Total
-								</td>
-								<td className="pt-3 text-right font-semibold">
-									{order.totalAmount.toFixed(2)} EUR
-								</td>
-							</tr>
-						</tfoot>
-					</table>
-				</div>
+				<EditableItemsSection order={order} onUpdate={setOrder} />
 			</DetailSection>
 
-			{/* Confirm dialog */}
-			{confirmAction && (
-				<ConfirmDialog
-					open
-					title={confirmAction.label}
-					message={confirmAction.message}
-					confirmLabel={confirmAction.label}
-					variant={confirmAction.variant}
-					loading={updating}
-					loadingText={t("admin.equipment.updating")}
-					onConfirm={handleStatusUpdate}
-					onCancel={() => setConfirmAction(null)}
-				/>
-			)}
+			{/* Override section */}
+			<DetailSection title={t("admin.equipment.sectionOverride")}>
+				<OverrideSection order={order} onUpdate={setOrder} />
+			</DetailSection>
 		</AdminDetailPage>
 	);
 }
 
-function StatusActions({
+function EditableItemsSection({
 	order,
-	onAction,
+	onUpdate,
 }: Readonly<{
 	order: EquipmentOrderResponse;
-	onAction: (action: {
-		status: string;
-		label: string;
-		message: string;
-		variant: "primary" | "danger";
-	}) => void;
+	onUpdate: (o: EquipmentOrderResponse) => void;
 }>) {
-	switch (order.status) {
-		case "PENDING":
-			return (
-				<div className="flex gap-2">
-					<Button
-						onClick={() =>
-							onAction({
-								status: "AWAITING",
-								label: t("admin.equipment.markOrdered"),
-								message: t("admin.equipment.markOrderedConfirm"),
-								variant: "primary",
-							})
-						}
-					>
-						{t("admin.equipment.markOrdered")}
-					</Button>
-					<Button
-						variant="outline"
-						onClick={() =>
-							onAction({
-								status: "CANCELLED",
-								label: t("admin.equipment.cancelOrder"),
-								message: t("admin.equipment.cancelOrderConfirm"),
-								variant: "danger",
-							})
-						}
-					>
-						{t("common.cancel")}
-					</Button>
-				</div>
-			);
-		case "AWAITING":
-			return (
-				<div className="flex gap-2">
-					<Button
-						onClick={() =>
-							onAction({
-								status: "COMPLETED",
-								label: t("admin.equipment.markReceived"),
-								message: t("admin.equipment.markReceivedConfirm"),
-								variant: "primary",
-							})
-						}
-					>
-						{t("admin.equipment.markReceived")}
-					</Button>
-					<Button
-						variant="outline"
-						onClick={() =>
-							onAction({
-								status: "CANCELLED",
-								label: t("admin.equipment.cancelOrder"),
-								message: t("admin.equipment.cancelOrderConfirm"),
-								variant: "danger",
-							})
-						}
-					>
-						{t("common.cancel")}
-					</Button>
-				</div>
-			);
-		default:
-			return null;
+	const [editing, setEditing] = useState(false);
+	const [editItems, setEditItems] = useState<OrderItemDto[]>([]);
+	const [catalog, setCatalog] = useState<EquipmentItem[]>([]);
+	const [loadingCatalog, setLoadingCatalog] = useState(false);
+	const [saving, setSaving] = useState(false);
+	const [addItemId, setAddItemId] = useState("");
+
+	function startEdit() {
+		setEditItems(
+			order.items.map((i) => ({ itemId: i.itemId, quantity: i.quantity, size: i.size })),
+		);
+		setEditing(true);
+		if (catalog.length === 0) {
+			setLoadingCatalog(true);
+			fetchEquipmentItems()
+				.then(setCatalog)
+				.finally(() => setLoadingCatalog(false));
+		}
 	}
+
+	function getCatalogItem(itemId: string): EquipmentItem | undefined {
+		return catalog.find((c) => c.id === itemId);
+	}
+
+	function handleSizeChange(itemId: string, size: string) {
+		setEditItems((prev) =>
+			prev.map((i) => (i.itemId === itemId ? { ...i, size: size || null } : i)),
+		);
+	}
+
+	function handleQtyChange(itemId: string, qty: number) {
+		setEditItems((prev) => prev.map((i) => (i.itemId === itemId ? { ...i, quantity: qty } : i)));
+	}
+
+	function handleRemoveItem(itemId: string) {
+		setEditItems((prev) => prev.filter((i) => i.itemId !== itemId));
+	}
+
+	function handleAddItem() {
+		if (!addItemId) return;
+		const catalogItem = getCatalogItem(addItemId);
+		if (!catalogItem) return;
+		// Don't add duplicates
+		if (editItems.some((i) => i.itemId === addItemId)) return;
+		setEditItems((prev) => [...prev, { itemId: addItemId, quantity: 1, size: null }]);
+		setAddItemId("");
+	}
+
+	function handleAddKit(kitGroup: string) {
+		const kitItems = catalog.filter((c) => c.isKitItem && c.kitGroup === kitGroup);
+		const newItems = kitItems
+			.filter((ki) => !editItems.some((ei) => ei.itemId === ki.id))
+			.map((ki) => ({ itemId: ki.id, quantity: 1, size: null }));
+		if (newItems.length > 0) {
+			setEditItems((prev) => [...prev, ...newItems]);
+		}
+	}
+
+	async function handleSave() {
+		const filtered = editItems.filter((i) => i.quantity > 0);
+		if (filtered.length === 0) return;
+		setSaving(true);
+		try {
+			const updated = await updateEquipmentOrderItems(order.id, filtered);
+			onUpdate(updated);
+			setEditing(false);
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	// Available items not yet in the order
+	const availableItems = catalog.filter(
+		(c) => !c.isKitItem && !editItems.some((ei) => ei.itemId === c.id),
+	);
+
+	// Available kit groups not fully in the order
+	const kitGroups = [...new Set(catalog.filter((c) => c.isKitItem).map((c) => c.kitGroup))].filter(
+		(g): g is string => !!g,
+	);
+	const availableKitGroups = kitGroups.filter((group) => {
+		const groupItems = catalog.filter((c) => c.isKitItem && c.kitGroup === group);
+		return groupItems.some((gi) => !editItems.some((ei) => ei.itemId === gi.id));
+	});
+
+	if (editing) {
+		return (
+			<div className="space-y-3">
+				<table className="w-full text-sm">
+					<thead>
+						<tr className="border-b border-border text-left text-xs text-text-light uppercase">
+							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
+							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
+							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
+							<th className="pb-2 text-right" />
+						</tr>
+					</thead>
+					<tbody>
+						{editItems.map((item) => {
+							const original = order.items.find((i) => i.itemId === item.itemId);
+							const catalogItem = getCatalogItem(item.itemId);
+							const isKit = original?.isKitItem ?? catalogItem?.isKitItem ?? false;
+							const sizes = catalogItem?.availableSizes ?? [];
+							const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
+
+							return (
+								<tr key={item.itemId} className="border-b border-border/50">
+									<td className="py-2 pr-4 font-medium">{itemName}</td>
+									<td className="py-2 pr-4">
+										{sizes.length > 0 ? (
+											<select
+												value={item.size ?? ""}
+												onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
+												className="rounded border border-border bg-white px-2 py-1 text-xs"
+											>
+												<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
+												{sizes.map((s) => (
+													<option key={s} value={s}>
+														{s}
+													</option>
+												))}
+											</select>
+										) : (
+											<span className="text-xs text-text-light">—</span>
+										)}
+									</td>
+									<td className="py-2 pr-4 text-center">
+										{isKit ? (
+											<span className="text-xs text-text-light">1</span>
+										) : (
+											<input
+												type="number"
+												min={0}
+												max={99}
+												value={item.quantity}
+												onChange={(e) =>
+													handleQtyChange(item.itemId, Math.max(0, Number(e.target.value)))
+												}
+												className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
+											/>
+										)}
+									</td>
+									<td className="py-2 text-right">
+										<Button
+											size="sm"
+											variant="ghost"
+											onClick={() => handleRemoveItem(item.itemId)}
+											className="text-red-500 hover:text-red-600"
+										>
+											{t("common.remove")}
+										</Button>
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+
+				{/* Add item / kit */}
+				{!loadingCatalog && catalog.length > 0 && (
+					<div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+						{availableItems.length > 0 && (
+							<>
+								<select
+									value={addItemId}
+									onChange={(e) => setAddItemId(e.target.value)}
+									className="rounded border border-border bg-white px-2 py-1 text-xs"
+								>
+									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
+									{availableItems.map((item) => (
+										<option key={item.id} value={item.id}>
+											{item.name} ({item.price.toFixed(2)} EUR)
+										</option>
+									))}
+								</select>
+								<Button size="sm" variant="outline" onClick={handleAddItem} disabled={!addItemId}>
+									{t("common.add")}
+								</Button>
+							</>
+						)}
+						{availableKitGroups.map((group) => (
+							<Button key={group} size="sm" variant="outline" onClick={() => handleAddKit(group)}>
+								+ Kit {group}
+							</Button>
+						))}
+					</div>
+				)}
+
+				<div className="flex justify-end gap-2">
+					<Button variant="outline" size="sm" onClick={() => setEditing(false)} disabled={saving}>
+						{t("common.cancel")}
+					</Button>
+					<Button size="sm" onClick={handleSave} disabled={saving}>
+						{saving ? t("common.saving") : t("common.save")}
+					</Button>
+				</div>
+			</div>
+		);
+	}
+
+	// Group items by kit/extra
+	const kitItems = order.items.filter((i) => i.isKitItem);
+	const extraItems = order.items.filter((i) => !i.isKitItem);
+	const displayKitGroups = [...new Set(kitItems.map((i) => i.kitGroup ?? "Kit"))];
+
+	return (
+		<div className="space-y-3">
+			<div className="overflow-x-auto">
+				<table className="w-full text-sm">
+					<thead>
+						<tr className="border-b border-border text-left text-xs text-text-light uppercase">
+							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
+							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
+							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
+							<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{displayKitGroups.map((group) => {
+							const groupItems = kitItems.filter((i) => (i.kitGroup ?? "Kit") === group);
+							return (
+								<>
+									<tr key={`header-${group}`}>
+										<td
+											colSpan={4}
+											className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
+										>
+											Kit {group}
+										</td>
+									</tr>
+									{groupItems.map((item) => (
+										<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
+											<td className="py-2 pr-4 pl-3 font-medium">{item.name}</td>
+											<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
+											<td className="py-2 pr-4 text-center">{item.quantity}</td>
+											<td className="py-2 text-right">—</td>
+										</tr>
+									))}
+								</>
+							);
+						})}
+						{extraItems.length > 0 && displayKitGroups.length > 0 && (
+							<tr>
+								<td colSpan={4} className="pt-3 pb-1 text-xs font-semibold text-gray-600 uppercase">
+									{t("admin.equipment.extrasLabel")}
+								</td>
+							</tr>
+						)}
+						{extraItems.map((item) => (
+							<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
+								<td className="py-2 pr-4 font-medium">{item.name}</td>
+								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
+								<td className="py-2 pr-4 text-center">{item.quantity}</td>
+								<td className="py-2 text-right">{(item.price * item.quantity).toFixed(2)} EUR</td>
+							</tr>
+						))}
+					</tbody>
+					<tfoot>
+						<tr>
+							<td colSpan={3} className="pt-3 font-semibold">
+								Total
+							</td>
+							<td className="pt-3 text-right font-semibold">{order.totalAmount.toFixed(2)} EUR</td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+			<div className="flex justify-end">
+				<Button variant="outline" size="sm" onClick={startEdit}>
+					{t("common.edit")}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
+function OverrideSection({
+	order,
+	onUpdate,
+}: Readonly<{
+	order: EquipmentOrderResponse;
+	onUpdate: (o: EquipmentOrderResponse) => void;
+}>) {
+	const [amount, setAmount] = useState(
+		order.overrideAmount != null ? String(order.overrideAmount) : "",
+	);
+	const [reason, setReason] = useState(order.overrideReason ?? "");
+	const [saving, setSaving] = useState(false);
+
+	const hasOverride = order.overrideAmount != null;
+	const isDirty =
+		amount !== (order.overrideAmount != null ? String(order.overrideAmount) : "") ||
+		reason !== (order.overrideReason ?? "");
+
+	async function handleSave() {
+		setSaving(true);
+		try {
+			const numAmount = amount.trim() ? Number(amount) : null;
+			const updated = await overrideEquipmentOrderAmount(
+				order.id,
+				numAmount,
+				reason.trim() || null,
+			);
+			onUpdate(updated);
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	async function handleRemove() {
+		setSaving(true);
+		try {
+			const updated = await overrideEquipmentOrderAmount(order.id, null, null);
+			onUpdate(updated);
+			setAmount("");
+			setReason("");
+		} catch {
+			// silent
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<div className="space-y-3">
+			{hasOverride && (
+				<div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+					<p className="font-medium text-amber-800">
+						{t("admin.equipment.overrideActive", {
+							amount: order.overrideAmount?.toFixed(2),
+						})}
+					</p>
+					{order.overrideReason && (
+						<p className="text-amber-700 mt-1">
+							{t("admin.equipment.overrideReasonLabel")}: {order.overrideReason}
+						</p>
+					)}
+					{order.overrideAmount !== order.totalAmount && (
+						<p className="text-xs text-amber-600 mt-1">
+							{t("admin.equipment.overrideOriginal", {
+								amount: order.totalAmount.toFixed(2),
+							})}
+						</p>
+					)}
+				</div>
+			)}
+			<div className="flex items-end gap-3">
+				<div className="space-y-1">
+					<label htmlFor="override-amount" className="text-xs font-medium text-gray-600">
+						{t("admin.equipment.overrideAmountLabel")}
+					</label>
+					<input
+						id="override-amount"
+						type="number"
+						step="0.01"
+						min="0"
+						value={amount}
+						onChange={(e) => setAmount(e.target.value)}
+						placeholder="0.00"
+						className="w-32 rounded border border-border bg-white px-3 py-1.5 text-sm"
+					/>
+				</div>
+				<div className="flex-1 space-y-1">
+					<label htmlFor="override-reason" className="text-xs font-medium text-gray-600">
+						{t("admin.equipment.overrideReasonInput")}
+					</label>
+					<input
+						id="override-reason"
+						type="text"
+						value={reason}
+						onChange={(e) => setReason(e.target.value)}
+						placeholder={t("admin.equipment.overrideReasonPlaceholder")}
+						className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm"
+					/>
+				</div>
+				<Button size="sm" onClick={handleSave} disabled={!isDirty || saving}>
+					{saving ? t("common.saving") : t("common.save")}
+				</Button>
+				{hasOverride && (
+					<Button size="sm" variant="ghost" onClick={handleRemove} disabled={saving}>
+						{t("common.remove")}
+					</Button>
+				)}
+			</div>
+		</div>
+	);
 }

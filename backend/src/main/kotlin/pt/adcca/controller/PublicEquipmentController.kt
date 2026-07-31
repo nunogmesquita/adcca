@@ -19,8 +19,10 @@ class PublicEquipmentController(
     @GetMapping("/items")
     fun getItemsForAthlete(@RequestParam athleteId: UUID): EquipmentItemsBySportResponse {
         val result = equipmentService.findItemsForAthlete(athleteId)
+        val kitPrices = equipmentService.getKitGroupPrices()
         return EquipmentItemsBySportResponse(
             kits = result.kits.mapValues { (_, items) -> items.map { it.toResponse() } },
+            kitPrices = kitPrices,
             extras = result.extras.map { it.toResponse() },
         )
     }

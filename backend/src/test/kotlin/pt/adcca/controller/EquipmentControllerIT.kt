@@ -10,18 +10,15 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
-import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
-import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Coach
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentItemRepository
+import pt.adcca.repository.EquipmentOrderRepository
 import pt.adcca.repository.ParentRepository
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -38,25 +35,22 @@ class EquipmentControllerIT : IntegrationTestBase() {
     private lateinit var equipmentItemRepository: EquipmentItemRepository
 
     @Autowired
+    private lateinit var equipmentOrderRepository: EquipmentOrderRepository
+
+    @Autowired
     private lateinit var parentRepository: ParentRepository
 
     @Autowired
     private lateinit var athleteRepository: AthleteRepository
 
     @Autowired
-    private lateinit var activityRepository: ActivityRepository
-
-    @Autowired
-    private lateinit var enrollmentRepository: EnrollmentRepository
-
-    @Autowired
-    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+    private lateinit var coachRepository: CoachRepository
 
     private lateinit var testAthleteId: String
+    private lateinit var testCoachId: String
 
     @BeforeEach
     fun setup() {
-        // Create athlete with active enrollment for order tests
         val parent = parentRepository.save(
             Parent(
                 name = "Equip Parent",
@@ -75,26 +69,8 @@ class EquipmentControllerIT : IntegrationTestBase() {
         )
         testAthleteId = athlete.id.toString()
 
-        var activity = activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES")
-            .firstOrNull()
-        if (activity == null) {
-            activity = activityRepository.save(
-                Activity(
-                    sport = "Futsal", level = "PETIZES", season = "2026/2027",
-                    price = BigDecimal("30.00"), location = "Pavilhão",
-                ),
-            )
-        }
-
-        val submission = enrollmentSubmissionRepository.save(
-            EnrollmentSubmission(
-                athlete = athlete, parent = parent, season = "2026/2027",
-                consentCancel = true, consentData = true,
-            ),
-        )
-        enrollmentRepository.save(
-            Enrollment(submission = submission, athlete = athlete, activity = activity),
-        )
+        val coach = coachRepository.save(Coach(name = "Coach Test", phone = "912345678"))
+        testCoachId = coach.id.toString()
     }
 
     @Test
@@ -123,7 +99,7 @@ class EquipmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `POST creates equipment order`() {
+    fun `POST creates equipment order for athlete`() {
         val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
         val item = items.first()
 
@@ -141,31 +117,55 @@ class EquipmentControllerIT : IntegrationTestBase() {
             jsonPath("$.totalAmount") { exists() }
             jsonPath("$.billingMonth") { exists() }
             jsonPath("$.status") { value("PENDING") }
+            jsonPath("$.paymentStatus") { value("NOT_INVOICED") }
         }
     }
 
     @Test
-    fun `POST order returns 400 when athlete not enrolled`() {
-        val parent = parentRepository.save(
-            Parent(
-                name = "No Enroll Parent",
-                email = "noenroll-${System.nanoTime()}@test.com",
-                relation = ParentRelation.PAI,
-            ),
+    fun `POST creates equipment order for coach`() {
+        val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
+        val item = items.first()
+
+        val body = mapOf(
+            "coachId" to testCoachId,
+            "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 2, "size" to "M")),
         )
-        val athlete = athleteRepository.save(
-            Athlete(
-                name = "No Enroll Athlete",
-                birthDate = LocalDate.of(2016, 1, 1),
-                gender = Gender.F,
-                isCaldinhasStudent = false,
-                parent = parent,
-            ),
+
+        mockMvc.post("/api/v1/admin/equipment/orders") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.coachId") { value(testCoachId) }
+            jsonPath("$.coachName") { value("Coach Test") }
+            jsonPath("$.athleteId") { value(null) }
+        }
+    }
+
+    @Test
+    fun `POST creates equipment order for recipientName`() {
+        val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
+        val item = items.first()
+
+        val body = mapOf(
+            "recipientName" to "João Externo",
+            "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 1, "size" to "M")),
         )
+
+        mockMvc.post("/api/v1/admin/equipment/orders") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.recipientName") { value("João Externo") }
+        }
+    }
+
+    @Test
+    fun `POST order returns 400 when no recipient`() {
         val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
         val body = mapOf(
-            "athleteId" to athlete.id.toString(),
-            "items" to listOf(mapOf("itemId" to items.first().id.toString(), "quantity" to 1)),
+            "items" to listOf(mapOf("itemId" to items.first().id.toString(), "quantity" to 1, "size" to "M")),
         )
 
         mockMvc.post("/api/v1/admin/equipment/orders") {
@@ -173,6 +173,91 @@ class EquipmentControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(body)
         }.andExpect {
             status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `PUT updates order status freely`() {
+        // Create order first
+        val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
+        val item = items.first()
+        val createBody = mapOf(
+            "athleteId" to testAthleteId,
+            "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 1, "size" to "M")),
+        )
+        val createResult = mockMvc.post("/api/v1/admin/equipment/orders") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(createBody)
+        }.andReturn()
+
+        val orderId = objectMapper.readTree(createResult.response.contentAsString)["id"].asText()
+
+        // Update PENDING → COMPLETED directly (free transition)
+        mockMvc.put("/api/v1/admin/equipment/orders/$orderId/status") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("status" to "COMPLETED"))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.status") { value("COMPLETED") }
+        }
+    }
+
+    @Test
+    fun `PUT updates payment status`() {
+        val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
+        val item = items.first()
+        val createBody = mapOf(
+            "athleteId" to testAthleteId,
+            "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 1, "size" to "M")),
+        )
+        val createResult = mockMvc.post("/api/v1/admin/equipment/orders") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(createBody)
+        }.andReturn()
+
+        val orderId = objectMapper.readTree(createResult.response.contentAsString)["id"].asText()
+
+        mockMvc.put("/api/v1/admin/equipment/orders/$orderId/payment-status") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("paymentStatus" to "PAID"))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.paymentStatus") { value("PAID") }
+        }
+    }
+
+    @Test
+    fun `PUT bulk-update updates multiple orders`() {
+        val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
+        val item = items.first()
+
+        // Create 2 orders
+        val ids = (1..2).map {
+            val body = mapOf(
+                "recipientName" to "Bulk Test $it",
+                "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 1, "size" to "M")),
+            )
+            val result = mockMvc.post("/api/v1/admin/equipment/orders") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(body)
+            }.andReturn()
+            objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        }
+
+        val bulkBody = mapOf(
+            "ids" to ids,
+            "status" to "COMPLETED",
+            "paymentStatus" to "PAID",
+        )
+
+        mockMvc.put("/api/v1/admin/equipment/orders/bulk-update") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(bulkBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].status") { value("COMPLETED") }
+            jsonPath("$[0].paymentStatus") { value("PAID") }
         }
     }
 

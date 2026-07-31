@@ -14,23 +14,31 @@ import {
 interface EquipmentOrdersSectionProps {
 	athleteId?: string;
 	parentId?: string;
+	coachId?: string;
 }
 
 export function EquipmentOrdersSection({
 	athleteId,
 	parentId,
+	coachId,
 }: Readonly<EquipmentOrdersSectionProps>) {
 	const [orders, setOrders] = useState<EquipmentOrderResponse[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
+		// Must have at least one filter — never fetch all orders
+		if (!athleteId && !parentId && !coachId) {
+			setOrders([]);
+			setLoading(false);
+			return;
+		}
 		setLoading(true);
-		fetchAllEquipmentOrders({ athleteId, parentId })
+		fetchAllEquipmentOrders({ athleteId, parentId, coachId })
 			.then(setOrders)
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
-	}, [athleteId, parentId]);
+	}, [athleteId, parentId, coachId]);
 
 	if (loading) {
 		return <p className="text-sm text-text-light">{t("admin.equipment.loadingOrders")}</p>;
@@ -55,7 +63,9 @@ export function EquipmentOrdersSection({
 					<div className="flex items-center justify-between">
 						<div className="space-y-1">
 							<div className="flex items-center gap-2">
-								<span className="text-sm font-medium text-gray-800">{order.athleteName}</span>
+								<span className="text-sm font-medium text-gray-800">
+									{order.athleteName ?? order.coachName ?? order.recipientName ?? "—"}
+								</span>
 								<span className="text-xs text-text-light">{formatDate(order.createdAt)}</span>
 							</div>
 							<div className="text-xs text-text-light">

@@ -4,7 +4,7 @@ import {
 	type CoachDetail,
 	deleteCoach,
 	fetchCoachById,
-	fetchCoaches,
+	fetchSports,
 	type UpdateCoachRequest,
 	updateCoach,
 } from "@/api/admin.ts";
@@ -12,6 +12,7 @@ import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -45,12 +46,8 @@ export function CoachDetailPage() {
 	const [showPayment, setShowPayment] = useState(false);
 
 	useEffect(() => {
-		fetchCoaches()
-			.then((coaches) => {
-				const set = new Set<string>();
-				for (const c of coaches) for (const s of c.sports ?? []) set.add(s);
-				setAllSports([...set].sort((a, b) => a.localeCompare(b, "pt")));
-			})
+		fetchSports()
+			.then((sports) => setAllSports(sports.sort((a, b) => a.localeCompare(b, "pt"))))
 			.catch(() => {});
 	}, []);
 
@@ -410,6 +407,11 @@ export function CoachDetailPage() {
 						onDelete={() => refreshCoach()}
 					/>
 				</div>
+			</DetailSection>
+
+			{/* Equipment orders */}
+			<DetailSection title={t("admin.coaches.sections.equipment")}>
+				<EquipmentOrdersSection coachId={id as string} />
 			</DetailSection>
 
 			<ConfirmDialog

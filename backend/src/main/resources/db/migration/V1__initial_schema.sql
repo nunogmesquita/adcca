@@ -269,14 +269,25 @@ CREATE TABLE equipment_items (
 -- Equipment Orders
 CREATE TABLE equipment_orders (
     id UUID PRIMARY KEY,
-    athlete_id UUID NOT NULL REFERENCES athletes(id),
-    parent_id UUID NOT NULL REFERENCES parents(id),
+    athlete_id UUID REFERENCES athletes(id),
+    parent_id UUID REFERENCES parents(id),
+    coach_id UUID REFERENCES coaches(id),
+    recipient_name VARCHAR(255),
     items JSONB NOT NULL DEFAULT '[]',
     total_amount DECIMAL(10,2) NOT NULL,
     billing_month VARCHAR(7) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    payment_status VARCHAR(20) NOT NULL DEFAULT 'NOT_INVOICED',
+    override_amount DECIMAL(10,2) DEFAULT NULL,
+    override_reason VARCHAR(255) DEFAULT NULL,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Equipment Kit Groups (discounted kit prices)
+CREATE TABLE equipment_kit_groups (
+    name VARCHAR(100) PRIMARY KEY,
+    price DECIMAL(10,2) NOT NULL
 );
 
 -- Email Templates
@@ -421,6 +432,7 @@ CREATE INDEX idx_colonia_enrollments_edition_id ON colonia_enrollments(edition_i
 -- Equipment indexes
 CREATE INDEX idx_equipment_orders_parent_id ON equipment_orders(parent_id);
 CREATE INDEX idx_equipment_orders_billing_month ON equipment_orders(billing_month);
+CREATE INDEX idx_equipment_orders_coach_id ON equipment_orders(coach_id);
 CREATE INDEX idx_teams_activity_id ON teams(activity_id);
 CREATE INDEX idx_team_athletes_athlete_id ON team_athletes(athlete_id);
 CREATE INDEX idx_athlete_siblings_athlete_id ON athlete_siblings(athlete_id);
@@ -504,3 +516,8 @@ CREATE TABLE shedlock (
     locked_at TIMESTAMPTZ NOT NULL,
     locked_by VARCHAR(255) NOT NULL
 );
+
+-- Seed kit group prices
+INSERT INTO equipment_kit_groups (name, price) VALUES
+    ('Futsal', 70.00),
+    ('Voleibol', 55.00);

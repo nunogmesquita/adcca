@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
 	confirmPublicUpload,
 	type DocumentType,
@@ -72,6 +73,16 @@ export function StepUploads({
 						<PublicUploadSlot key={`${slot.entityType}-${slot.docType}`} {...slot} />
 					))}
 				</div>
+			</div>
+
+			<div className="rounded-xl border border-border bg-white p-6 text-center space-y-3">
+				<p className="text-sm text-gray-700">{t("enrollment.stepUploads.equipmentCta")}</p>
+				<Link
+					to={`/inscricoes/equipamentos/${athleteId}`}
+					className="inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-white transition hover:bg-primary/90"
+				>
+					{t("enrollment.stepUploads.equipmentBtn")}
+				</Link>
 			</div>
 		</div>
 	);
