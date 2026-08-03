@@ -159,6 +159,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							{ value: "F", label: "Feminino" },
 						]}
 						onChange={setGender}
+						placeholder="Selecionar..."
 						required
 					/>
 					<SelectField
