@@ -29,6 +29,13 @@ export async function fetchSuspensionsByParent(parentId: string): Promise<FeeSus
 	return response.json();
 }
 
+export async function fetchSuspensionsByAthlete(athleteId: string): Promise<FeeSuspension[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/suspensions?athleteId=${athleteId}`,
+	);
+	return response.json();
+}
+
 export async function createSuspension(request: CreateSuspensionRequest): Promise<FeeSuspension> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/suspensions`, {
 		method: "POST",
