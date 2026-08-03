@@ -232,6 +232,52 @@ class SuspensionResolutionIT : IntegrationTestBase() {
             }
     }
 
+    // --- Activities list endpoint (suspendedAthleteCount) ---
+
+    @Test
+    fun `GET activities returns suspendedAthleteCount=0 when no suspensions`() {
+        mockMvc.get("/api/v1/admin/activities?season=2026/2027")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${activity.id}')].enrolledAthleteCount") { value(1) }
+                jsonPath("$[?(@.id == '${activity.id}')].suspendedAthleteCount") { value(0) }
+            }
+    }
+
+    @Test
+    fun `GET activities returns suspendedAthleteCount=1 when athlete suspended`() {
+        createSuspension(athleteId = athlete.id.toString())
+
+        mockMvc.get("/api/v1/admin/activities?season=2026/2027")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${activity.id}')].suspendedAthleteCount") { value(1) }
+            }
+    }
+
+    @Test
+    fun `GET activities returns suspendedAthleteCount=1 when parent suspended (cascade)`() {
+        createSuspension(parentId = parent.id.toString())
+
+        mockMvc.get("/api/v1/admin/activities?season=2026/2027")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${activity.id}')].suspendedAthleteCount") { value(1) }
+            }
+    }
+
+    @Test
+    fun `GET activity by id returns correct suspendedAthleteCount`() {
+        createSuspension(enrollmentId = enrollment.id.toString())
+
+        mockMvc.get("/api/v1/admin/activities/${activity.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.enrolledAthleteCount") { value(1) }
+                jsonPath("$.suspendedAthleteCount") { value(1) }
+            }
+    }
+
     // --- Helpers ---
 
     private fun createTeamWithAthlete(): Team {

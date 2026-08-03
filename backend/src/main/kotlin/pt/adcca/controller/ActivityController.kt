@@ -103,6 +103,7 @@ data class ActivityResponse(
     val insuranceFee: Double?,
     val annualEnrollmentFee: Double?,
     val enrolledAthleteCount: Int = 0,
+    val suspendedAthleteCount: Int = 0,
 )
 
 data class ScheduleSlotResponse(
