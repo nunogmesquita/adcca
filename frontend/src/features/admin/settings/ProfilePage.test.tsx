@@ -44,15 +44,16 @@ describe("ProfilePage", () => {
 	it("should pre-fill name field with current user name", () => {
 		renderPage();
 
-		expect(screen.getByLabelText("Nome")).toHaveValue("João Silva");
+		expect(screen.getByRole("textbox", { name: /Nome/ })).toHaveValue("João Silva");
 	});
 
 	it("should show success message after updating profile", async () => {
 		const user = userEvent.setup();
 		renderPage();
 
-		await user.clear(screen.getByLabelText("Nome"));
-		await user.type(screen.getByLabelText("Nome"), "João Novo");
+		const nameInput = screen.getByRole("textbox", { name: /Nome/ });
+		await user.clear(nameInput);
+		await user.type(nameInput, "João Novo");
 		await user.click(screen.getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() => {

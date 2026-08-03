@@ -30,6 +30,7 @@ class EnrollmentService(
     private val cognitoService: CognitoService,
     private val seasonRepository: SeasonRepository,
     private val activityRepository: ActivityRepository,
+    private val teamService: TeamService,
 ) {
 
     @Transactional
@@ -56,6 +57,17 @@ class EnrollmentService(
 
         val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
+
+        // Auto-assign athlete to default team for each activity
+        savedSubmission.enrollments.forEach { enrollment ->
+            teamService.assignAthleteToDefaultTeam(
+                activityId = enrollment.activity.id!!,
+                athleteId = athlete.id!!,
+            )
+        }
+
+        // Auto-link siblings if same parent already has other athletes
+        autoLinkSiblings(athlete, parent, submission)
 
         createCognitoAccount(parent.name, parent.email)
 
@@ -112,6 +124,30 @@ class EnrollmentService(
             givenName = nameParts.first(),
             familyName = nameParts.getOrElse(1) { "" },
         )
+    }
+
+    /**
+     * Auto-links siblings and sets hasSibling flag when same parent has other athletes.
+     */
+    private fun autoLinkSiblings(athlete: Athlete, parent: Parent, submission: EnrollmentSubmission) {
+        val existingSiblings = athleteRepository.findByParentId(parent.id!!)
+            .filter { it.id != athlete.id }
+
+        if (existingSiblings.isEmpty()) return
+
+        // Set hasSibling on submission
+        submission.hasSibling = true
+        enrollmentSubmissionRepository.save(submission)
+
+        // Create explicit sibling links
+        for (sibling in existingSiblings) {
+            if (!athlete.siblings.contains(sibling)) {
+                athlete.siblings.add(sibling)
+                sibling.siblings.add(athlete)
+                athleteRepository.save(sibling)
+            }
+        }
+        athleteRepository.save(athlete)
     }
 
     private fun createAthlete(request: AthleteRequest, parent: Parent): Athlete {

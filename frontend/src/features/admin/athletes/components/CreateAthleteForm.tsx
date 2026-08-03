@@ -2,8 +2,8 @@ import type React from "react";
 import { useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
-import { Button } from "@/components/ui";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
+import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import {
@@ -132,177 +132,152 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	}
 
 	return (
-		<div className="max-w-4xl">
-			<div className="flex items-center justify-between mb-6">
-				<button
-					type="button"
-					onClick={onCancel}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					← {t("admin.athletes.backToList")}
-				</button>
-			</div>
-
-			<div className="mb-6">
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
-					{t("admin.athletes.form.title")}
-				</h1>
-			</div>
-
-			{error && (
-				<div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-					{error}
+		<AdminEntityForm
+			title={t("admin.athletes.form.title")}
+			backLabel={t("admin.athletes.backToList")}
+			onBack={onCancel}
+			onSubmit={handleSubmit}
+			submitLabel={t("admin.athletes.form.createBtn")}
+			loading={loading}
+			error={error}
+		>
+			<FormSection title="Atleta">
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					<Field label="Nome" value={name} onChange={setName} required />
+					<Field
+						label="Data de nascimento"
+						value={birthDate}
+						type="date"
+						onChange={setBirthDate}
+						required
+					/>
+					<SelectField
+						label="Género"
+						value={gender}
+						options={[
+							{ value: "M", label: "Masculino" },
+							{ value: "F", label: "Feminino" },
+						]}
+						onChange={setGender}
+						required
+					/>
+					<SelectField
+						label="Ano escolar"
+						value={schoolYear}
+						options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
+						onChange={setSchoolYear}
+						placeholder="Selecionar..."
+					/>
+					<Field
+						label="Contacto"
+						value={phone}
+						onChange={setPhone}
+						maxLength={9}
+						digitsOnly
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
+					/>
+					<Field
+						label="NIF"
+						value={nif}
+						onChange={setNif}
+						maxLength={9}
+						digitsOnly
+						validate={validateNif}
+						errorMessage={msg.invalidNif}
+					/>
+					<Field
+						label="CC"
+						value={cc}
+						onChange={setCc}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage={msg.invalidCc}
+					/>
+					<Field label="Validade CC" value={ccValidity} type="date" onChange={setCcValidity} />
+					<Field
+						label="NISS"
+						value={niss}
+						onChange={setNiss}
+						maxLength={11}
+						digitsOnly
+						validate={validateNiss}
+						errorMessage={msg.invalidNiss}
+					/>
+					<Field
+						label="N.º Utente"
+						value={healthNumber}
+						onChange={setHealthNumber}
+						maxLength={9}
+						digitsOnly
+						validate={validateHealthNumber}
+						errorMessage={msg.invalidHealthNumber}
+					/>
+					<Field label="Morada" value={address} onChange={setAddress} colSpan={2} />
+					<Field
+						label="Código postal"
+						value={zipCode}
+						onChange={setZipCode}
+						maxLength={8}
+						validate={validateZipCode}
+						errorMessage={msg.invalidZipCode}
+					/>
+					<Field label="Localidade" value={city} onChange={setCity} />
+					<Field label="Altura (cm)" value={height} type="number" onChange={setHeight} />
+					<Field label="Peso (kg)" value={weight} type="number" onChange={setWeight} />
+					<CheckboxField
+						label="Aluno das Caldinhas"
+						checked={isCaldinhasStudent ?? false}
+						onChange={setIsCaldinhasStudent}
+					/>
 				</div>
-			)}
+			</FormSection>
 
-			<form onSubmit={handleSubmit} className="space-y-8">
-				<FormSection title="Atleta">
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-						<Field label="Nome" value={name} onChange={setName} required />
-						<Field
-							label="Data de nascimento"
-							value={birthDate}
-							type="date"
-							onChange={setBirthDate}
-							required
-						/>
-						<SelectField
-							label="Género"
-							value={gender}
-							options={[
-								{ value: "M", label: "Masculino" },
-								{ value: "F", label: "Feminino" },
-							]}
-							onChange={setGender}
-							required
-						/>
-						<SelectField
-							label="Ano escolar"
-							value={schoolYear}
-							options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
-							onChange={setSchoolYear}
-							placeholder="Selecionar..."
-						/>
-						<Field
-							label="Contacto"
-							value={phone}
-							onChange={setPhone}
-							maxLength={9}
-							digitsOnly
-							validate={validatePhone}
-							errorMessage={msg.invalidPhone}
-						/>
-						<Field
-							label="NIF"
-							value={nif}
-							onChange={setNif}
-							maxLength={9}
-							digitsOnly
-							validate={validateNif}
-							errorMessage={msg.invalidNif}
-						/>
-						<Field
-							label="CC"
-							value={cc}
-							onChange={setCc}
-							maxLength={13}
-							validate={validateCc}
-							errorMessage={msg.invalidCc}
-						/>
-						<Field label="Validade CC" value={ccValidity} type="date" onChange={setCcValidity} />
-						<Field
-							label="NISS"
-							value={niss}
-							onChange={setNiss}
-							maxLength={11}
-							digitsOnly
-							validate={validateNiss}
-							errorMessage={msg.invalidNiss}
-						/>
-						<Field
-							label="N.º Utente"
-							value={healthNumber}
-							onChange={setHealthNumber}
-							maxLength={9}
-							digitsOnly
-							validate={validateHealthNumber}
-							errorMessage={msg.invalidHealthNumber}
-						/>
-						<Field label="Morada" value={address} onChange={setAddress} colSpan={2} />
-						<Field
-							label="Código postal"
-							value={zipCode}
-							onChange={setZipCode}
-							maxLength={8}
-							validate={validateZipCode}
-							errorMessage={msg.invalidZipCode}
-						/>
-						<Field label="Localidade" value={city} onChange={setCity} />
-						<Field label="Altura (cm)" value={height} type="number" onChange={setHeight} />
-						<Field label="Peso (kg)" value={weight} type="number" onChange={setWeight} />
-						<CheckboxField
-							label="Aluno das Caldinhas"
-							checked={isCaldinhasStudent ?? false}
-							onChange={setIsCaldinhasStudent}
-						/>
-					</div>
-				</FormSection>
-
-				<FormSection title="Encarregado de Educação">
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-						<Field label="Nome" value={parentName} onChange={setParentName} required />
-						<Field
-							label="Email"
-							value={parentEmail}
-							type="email"
-							onChange={setParentEmail}
-							validate={validateEmail}
-							errorMessage={msg.invalidEmail}
-							required
-						/>
-						<Field
-							label="Contacto"
-							value={parentPhone}
-							onChange={setParentPhone}
-							maxLength={9}
-							digitsOnly
-							validate={validatePhone}
-							errorMessage={msg.invalidPhone}
-						/>
-						<SelectField
-							label="Relação"
-							value={relation}
-							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
-							onChange={setRelation}
-							required
-						/>
-						<Field
-							label="NIF"
-							value={parentNif}
-							onChange={setParentNif}
-							maxLength={9}
-							digitsOnly
-							validate={validateNif}
-							errorMessage={msg.invalidNif}
-						/>
-						<Field label="CC" value={parentCc} onChange={setParentCc} maxLength={13} />
-						<CheckboxField
-							label="Consentimento WhatsApp"
-							checked={whatsAppConsent}
-							onChange={setWhatsAppConsent}
-						/>
-					</div>
-				</FormSection>
-
-				<div className="flex gap-3">
-					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
-						{t("admin.athletes.form.createBtn")}
-					</Button>
-					<Button variant="outline" onClick={onCancel}>
-						{t("common.cancel")}
-					</Button>
+			<FormSection title="Encarregado de Educação">
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					<Field label="Nome" value={parentName} onChange={setParentName} required />
+					<Field
+						label="Email"
+						value={parentEmail}
+						type="email"
+						onChange={setParentEmail}
+						validate={validateEmail}
+						errorMessage={msg.invalidEmail}
+						required
+					/>
+					<Field
+						label="Contacto"
+						value={parentPhone}
+						onChange={setParentPhone}
+						maxLength={9}
+						digitsOnly
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
+					/>
+					<SelectField
+						label="Relação"
+						value={relation}
+						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+						onChange={setRelation}
+						required
+					/>
+					<Field
+						label="NIF"
+						value={parentNif}
+						onChange={setParentNif}
+						maxLength={9}
+						digitsOnly
+						validate={validateNif}
+						errorMessage={msg.invalidNif}
+					/>
+					<Field label="CC" value={parentCc} onChange={setParentCc} maxLength={13} />
+					<CheckboxField
+						label="Consentimento WhatsApp"
+						checked={whatsAppConsent}
+						onChange={setWhatsAppConsent}
+					/>
 				</div>
-			</form>
-		</div>
+			</FormSection>
+		</AdminEntityForm>
 	);
 }

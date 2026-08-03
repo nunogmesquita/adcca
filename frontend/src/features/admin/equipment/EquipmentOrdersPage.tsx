@@ -75,17 +75,13 @@ export function EquipmentOrdersPage() {
 
 	if (showCreateForm) {
 		return (
-			<AdminListPage title={t("admin.equipment.title")} subtitle={t("admin.equipment.subtitle")}>
-				<div className="mt-6">
-					<CreateEquipmentOrderForm
-						onSave={(id) => {
-							setShowCreateForm(false);
-							navigate(`/admin/equipamentos/${id}`);
-						}}
-						onCancel={() => setShowCreateForm(false)}
-					/>
-				</div>
-			</AdminListPage>
+			<CreateEquipmentOrderForm
+				onSave={(id) => {
+					setShowCreateForm(false);
+					navigate(`/admin/equipamentos/${id}`);
+				}}
+				onCancel={() => setShowCreateForm(false)}
+			/>
 		);
 	}
 

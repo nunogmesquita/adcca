@@ -8,6 +8,7 @@ import pt.adcca.controller.dto.MonthlyRevenueResponse
 import pt.adcca.controller.dto.PaymentRateResponse
 import pt.adcca.controller.dto.SportRevenueResponse
 import pt.adcca.model.InvoiceStatus
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
@@ -23,6 +24,7 @@ class FinancialDashboardService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val feeSuspensionRepository: FeeSuspensionRepository,
     private val parentCreditRepository: ParentCreditRepository,
+    private val athleteRepository: AthleteRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -62,9 +64,28 @@ class FinancialDashboardService(
 
     private fun getSuspendedAthleteCount(): Long {
         val today = LocalDate.now()
-        return feeSuspensionRepository.findAll()
-            .count { it.athlete != null && it.isActiveOn(today) }
-            .toLong()
+        // Athletes directly suspended
+        val directlySuspendedIds = feeSuspensionRepository.findAll()
+            .filter { it.athlete != null && it.isActiveOn(today) }
+            .mapNotNull { it.athlete?.id }
+            .toSet()
+
+        // Athletes whose parent is suspended (cascade)
+        val suspendedParentIds = feeSuspensionRepository.findAll()
+            .filter { it.parent != null && it.isActiveOn(today) }
+            .mapNotNull { it.parent?.id }
+            .toSet()
+
+        val parentCascadedIds = if (suspendedParentIds.isNotEmpty()) {
+            athleteRepository.findAll()
+                .filter { it.parent.id in suspendedParentIds }
+                .mapNotNull { it.id }
+                .toSet()
+        } else {
+            emptySet()
+        }
+
+        return (directlySuspendedIds + parentCascadedIds).size.toLong()
     }
 
     private fun getCreditBalanceOutstanding(): BigDecimal {

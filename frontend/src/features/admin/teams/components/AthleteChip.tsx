@@ -97,9 +97,9 @@ export function AthleteChip({
 		<div
 			ref={setNodeRef}
 			style={dragStyle}
-			className={`group flex items-center gap-2 rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm transition hover:border-primary/30 ${
-				isDragging ? "opacity-50 shadow-lg ring-2 ring-primary/30" : ""
-			}`}
+			className={`group flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition hover:border-primary/30 ${
+				athlete.suspended ? "border-red-300 bg-red-50/50" : "border-border bg-bg-light"
+			} ${isDragging ? "opacity-50 shadow-lg ring-2 ring-primary/30" : ""}`}
 		>
 			{/* Drag handle */}
 			<button
@@ -144,6 +144,16 @@ export function AthleteChip({
 			>
 				{athlete.name}
 			</Link>
+
+			{/* Suspended indicator */}
+			{athlete.suspended && (
+				<span
+					className="shrink-0 rounded bg-red-100 px-1 py-0.5 text-[9px] font-medium text-red-700"
+					title="Suspenso"
+				>
+					Suspenso
+				</span>
+			)}
 
 			{/* Modelo 2 download */}
 			{showModelo2 && (

@@ -1,8 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
+import { Field } from "@/components/form";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { Feedback } from "./components/Feedback";
 
 export function ProfilePage() {
 	const { user, updateProfile, changePassword } = useAuth();
@@ -78,19 +80,12 @@ export function ProfilePage() {
 					{t("admin.settings.profile.personalInfo")}
 				</h2>
 				<form onSubmit={handleProfileSubmit} className="space-y-4">
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="profile-name">
-							{t("admin.settings.profile.nameLabel")}
-						</label>
-						<input
-							id="profile-name"
-							type="text"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							required
-							className="form-input"
-						/>
-					</div>
+					<Field
+						label={t("admin.settings.profile.nameLabel")}
+						value={name}
+						onChange={setName}
+						required
+					/>
 					{profileMsg && <Feedback ok={profileMsg.ok} text={profileMsg.text} />}
 					<Button type="submit" loading={profileLoading} loadingText={t("common.saving")}>
 						{t("common.save")}
@@ -106,7 +101,7 @@ export function ProfilePage() {
 				<form onSubmit={handlePasswordSubmit} className="space-y-4">
 					<div>
 						<label
-							className="mb-1 block text-sm font-medium text-gray-800"
+							className="text-xs font-medium text-text-light mb-1 block"
 							htmlFor="current-password"
 						>
 							{t("admin.settings.profile.currentPassword")}
@@ -117,11 +112,14 @@ export function ProfilePage() {
 							value={currentPassword}
 							onChange={(e) => setCurrentPassword(e.target.value)}
 							required
-							className="form-input"
+							className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
 						/>
 					</div>
 					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="new-password">
+						<label
+							className="text-xs font-medium text-text-light mb-1 block"
+							htmlFor="new-password"
+						>
 							{t("admin.settings.profile.newPassword")}
 						</label>
 						<input
@@ -131,12 +129,12 @@ export function ProfilePage() {
 							onChange={(e) => setNewPassword(e.target.value)}
 							required
 							minLength={8}
-							className="form-input"
+							className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
 						/>
 					</div>
 					<div>
 						<label
-							className="mb-1 block text-sm font-medium text-gray-800"
+							className="text-xs font-medium text-text-light mb-1 block"
 							htmlFor="confirm-new-password"
 						>
 							{t("admin.settings.profile.confirmPassword")}
@@ -148,7 +146,7 @@ export function ProfilePage() {
 							onChange={(e) => setConfirmPassword(e.target.value)}
 							required
 							minLength={8}
-							className="form-input"
+							className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
 						/>
 					</div>
 					{passwordMsg && <Feedback ok={passwordMsg.ok} text={passwordMsg.text} />}
@@ -157,16 +155,6 @@ export function ProfilePage() {
 					</Button>
 				</form>
 			</section>
-		</div>
-	);
-}
-
-function Feedback({ ok, text }: Readonly<{ ok: boolean; text: string }>) {
-	return (
-		<div
-			className={`rounded-lg border p-3 text-xs ${ok ? "border-green-300 bg-green-50 text-green-700" : "border-red-300 bg-red-50 text-red-700"}`}
-		>
-			{text}
 		</div>
 	);
 }

@@ -58,6 +58,7 @@ import pt.adcca.service.CoachService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.FeeCalculationService
+import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.ParentService
 import pt.adcca.service.SeasonService
 import java.util.UUID
@@ -72,6 +73,7 @@ class AdminController(
     private val cognitoService: CognitoService,
     private val parentService: ParentService,
     private val feeCalculationService: FeeCalculationService,
+    private val feeSuspensionService: FeeSuspensionService,
     private val seasonService: SeasonService,
     private val coachRepository: CoachRepository,
     private val sportRepository: SportRepository,
@@ -160,24 +162,42 @@ class AdminController(
     // --- Activities ---
 
     @GetMapping("/activities")
+    @Transactional(readOnly = true)
     fun listActivities(
         @RequestParam(required = false) season: String?,
     ): List<ActivityResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
         val activities = activityService.getActivitiesBySeason(targetSeason)
         val enrollmentCounts = activities.associate { activity ->
-            activity.id!! to enrollmentRepository.findByActivityId(activity.id!!)
-                .count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+            val activeEnrollments = enrollmentRepository.findByActivityId(activity.id!!)
+                .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+            val total = activeEnrollments.size
+            val suspended = activeEnrollments.count { enrollment ->
+                feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
+                    feeSuspensionService.isAthleteSuspended(enrollment.athlete.id!!) ||
+                    feeSuspensionService.isParentSuspended(enrollment.athlete.parent.id!!)
+            }
+            activity.id!! to Pair(total, suspended)
         }
-        return activities.map { it.toAdminResponse(enrolledAthleteCount = enrollmentCounts[it.id] ?: 0) }
+        return activities.map {
+            val (total, suspended) = enrollmentCounts[it.id] ?: Pair(0, 0)
+            it.toAdminResponse(enrolledAthleteCount = total, suspendedAthleteCount = suspended)
+        }
     }
 
     @GetMapping("/activities/{id}")
+    @Transactional(readOnly = true)
     fun getActivity(@PathVariable id: UUID): ActivityResponse {
         val activity = activityService.getActivityById(id)
-        val count = enrollmentRepository.findByActivityId(id)
-            .count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
-        return activity.toAdminResponse(enrolledAthleteCount = count)
+        val activeEnrollments = enrollmentRepository.findByActivityId(id)
+            .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+        val count = activeEnrollments.size
+        val suspended = activeEnrollments.count { enrollment ->
+            feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
+                feeSuspensionService.isAthleteSuspended(enrollment.athlete.id!!) ||
+                feeSuspensionService.isParentSuspended(enrollment.athlete.parent.id!!)
+        }
+        return activity.toAdminResponse(enrolledAthleteCount = count, suspendedAthleteCount = suspended)
     }
 
     @PostMapping("/activities")
@@ -275,6 +295,9 @@ class AdminController(
 
         return enrollments.map { enrollment ->
             val athlete = enrollment.athlete
+            val suspended = feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
+                feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
+                feeSuspensionService.isParentSuspended(athlete.parent.id!!)
             pt.adcca.controller.dto.ActivityEnrolledAthleteResponse(
                 athleteId = athlete.id.toString(),
                 athleteName = athlete.name,
@@ -284,6 +307,7 @@ class AdminController(
                 parentName = athlete.parent.name,
                 enrollmentId = enrollment.id.toString(),
                 enrollmentStatus = enrollment.status.name,
+                suspended = suspended,
             )
         }
     }
@@ -566,7 +590,7 @@ private fun pt.adcca.model.AssociationSettings.toResponse() = SettingsResponse(
     paymentDayOfMonth = paymentDayOfMonth,
 )
 
-private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0) = ActivityResponse(
+private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0, suspendedAthleteCount: Int = 0) = ActivityResponse(
     id = id.toString(),
     sport = sport,
     level = level,
@@ -591,6 +615,7 @@ private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0) = ActivityRe
     insuranceFee = insuranceFee?.toDouble(),
     annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
     enrolledAthleteCount = enrolledAthleteCount,
+    suspendedAthleteCount = suspendedAthleteCount,
 )
 
 private fun Map<String, String>.requireName() =

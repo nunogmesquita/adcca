@@ -20,7 +20,6 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentOrderRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
 import java.time.LocalDate
 
 class EquipmentControllerIT : IntegrationTestBase() {

@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import pt.adcca.model.InvoiceStatus
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
@@ -29,6 +30,8 @@ class FinancialDashboardServiceTest {
     private lateinit var feeSuspensionRepository: FeeSuspensionRepository
     @Mock
     private lateinit var parentCreditRepository: ParentCreditRepository
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
 
     @Test
     fun `getDashboard returns payment rate counts`() {

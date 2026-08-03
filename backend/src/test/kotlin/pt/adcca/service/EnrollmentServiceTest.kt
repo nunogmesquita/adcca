@@ -4,9 +4,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.ActivitySelectionRequest
@@ -18,18 +24,15 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.junit.jupiter.MockitoExtension
-import pt.adcca.repository.ActivityRepository
 
 @ExtendWith(MockitoExtension::class)
 class EnrollmentServiceTest {
@@ -54,6 +57,9 @@ class EnrollmentServiceTest {
 
     @Mock
     private lateinit var activityRepository: ActivityRepository
+
+    @Mock
+    private lateinit var teamService: TeamService
 
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
@@ -122,11 +128,16 @@ class EnrollmentServiceTest {
         return parent
     }
 
+    private fun mockNoSiblings() {
+        whenever(athleteRepository.findByParentId(any())).thenReturn(emptyList())
+    }
+
     @Test
     fun `Should create enrollment successfully`() {
         // Given
         mockActiveSeason()
         mockParent()
+        mockNoSiblings()
         mockActivityLookup()
         val request = createValidRequest()
 
@@ -151,6 +162,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockNoSiblings()
         mockActivityLookup()
         val request = createValidRequest()
 
@@ -203,6 +215,7 @@ class EnrollmentServiceTest {
         // Given - sport is now a free string, no enum validation
         mockActiveSeason()
         mockParent()
+        mockNoSiblings()
         mockActivityLookup()
         val request = createValidRequest(
             selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
@@ -227,6 +240,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockNoSiblings()
         mockActivityLookup()
         val request = createValidRequest()
 
@@ -253,6 +267,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockNoSiblings()
         mockActivityLookup()
         val request = createValidRequest(
             selections = listOf(
@@ -292,6 +307,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockNoSiblings()
         mockActivityLookup()
         val parentWithCcValidity = validParentRequest.copy(
             cc = "12345678ZZ90",
@@ -318,6 +334,7 @@ class EnrollmentServiceTest {
         // Given
         mockActiveSeason()
         mockParent()
+        mockNoSiblings()
         mockActivityLookup()
         val parentWithCcValidity = validParentRequest.copy(
             cc = "12345678ZZ90",
@@ -337,5 +354,225 @@ class EnrollmentServiceTest {
 
         // Then
         verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+    }
+
+    // --- Team auto-assignment tests ---
+
+    @Test
+    fun `Should assign athlete to default team for each activity on enrollment`() {
+        // Given
+        mockActiveSeason()
+        val parent = mockParent()
+        mockNoSiblings()
+        mockActivityLookup()
+        val request = createValidRequest()
+        val athleteId = UUID.randomUUID()
+
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
+        }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        // When
+        enrollmentService.createEnrollment(request)
+
+        // Then
+        verify(teamService).assignAthleteToDefaultTeam(any(), eq(athleteId))
+    }
+
+    @Test
+    fun `Should assign athlete to default team for each activity when multiple selections`() {
+        // Given
+        mockActiveSeason()
+        val parent = mockParent()
+        mockNoSiblings()
+        val request = createValidRequest(
+            selections = listOf(
+                ActivitySelectionRequest(sport = "Futsal", level = "PETIZES"),
+                ActivitySelectionRequest(sport = "Xadrez", level = "INICIACAO"),
+            ),
+        )
+
+        val activityFutsal = pt.adcca.model.Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            schedule = emptyList(),
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+        )
+        activityFutsal.id = UUID.randomUUID()
+
+        val activityXadrez = pt.adcca.model.Activity(
+            sport = "Xadrez",
+            level = "INICIACAO",
+            season = "2026/2027",
+            schedule = emptyList(),
+            price = java.math.BigDecimal("20.00"),
+            location = "Sala 1",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+        )
+        activityXadrez.id = UUID.randomUUID()
+
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(activityFutsal))
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Xadrez", "INICIACAO"))
+            .thenReturn(listOf(activityXadrez))
+
+        val athleteId = UUID.randomUUID()
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
+        }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        // When
+        enrollmentService.createEnrollment(request)
+
+        // Then - called once per activity
+        verify(teamService, times(2)).assignAthleteToDefaultTeam(any(), eq(athleteId))
+    }
+
+    // --- Sibling auto-detection tests ---
+
+    @Test
+    fun `Should auto-link siblings when same parent has existing athletes`() {
+        // Given
+        mockActiveSeason()
+        mockActivityLookup()
+
+        val parent = Parent(
+            name = "Maria Silva",
+            email = "maria@example.com",
+            phone = "912345678",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+        parent.id = UUID.randomUUID()
+        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+
+        val existingSibling = Athlete(
+            name = "Pedro Silva",
+            birthDate = LocalDate.of(2013, 5, 1),
+            gender = Gender.M,
+            schoolYear = "ANO_8",
+            isCaldinhasStudent = true,
+            parent = parent,
+        )
+        existingSibling.id = UUID.randomUUID()
+
+        // findByParentId returns existing sibling
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenAnswer {
+            listOf(existingSibling)
+        }
+
+        val athleteId = UUID.randomUUID()
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a ->
+                if (a.id == null) a.id = athleteId
+            }
+        }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        val request = createValidRequest().copy(hasSibling = false)
+
+        // When
+        enrollmentService.createEnrollment(request)
+
+        // Then - submission saved with hasSibling = true
+        verify(enrollmentSubmissionRepository, times(2)).save(any<EnrollmentSubmission>())
+        // Sibling link created - athlete saved: 1 initial + 1 save sibling + 1 save new athlete
+        verify(athleteRepository, times(3)).save(any<Athlete>())
+    }
+
+    @Test
+    fun `Should set hasSibling true on submission when existing sibling found`() {
+        // Given
+        mockActiveSeason()
+        mockActivityLookup()
+
+        val parent = Parent(
+            name = "Maria Silva",
+            email = "maria@example.com",
+            phone = "912345678",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+        parent.id = UUID.randomUUID()
+        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+
+        val existingSibling = Athlete(
+            name = "Ana Silva",
+            birthDate = LocalDate.of(2014, 7, 20),
+            gender = Gender.F,
+            schoolYear = "ANO_7",
+            isCaldinhasStudent = false,
+            parent = parent,
+        )
+        existingSibling.id = UUID.randomUUID()
+
+        whenever(athleteRepository.findByParentId(parent.id!!)).thenAnswer {
+            listOf(existingSibling)
+        }
+
+        val athleteId = UUID.randomUUID()
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a ->
+                if (a.id == null) a.id = athleteId
+            }
+        }
+
+        var savedSubmission: EnrollmentSubmission? = null
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                if (s.id == null) s.id = UUID.randomUUID()
+                savedSubmission = s
+            }
+        }
+
+        val request = createValidRequest().copy(hasSibling = false)
+
+        // When
+        enrollmentService.createEnrollment(request)
+
+        // Then - hasSibling was flipped to true
+        assertNotNull(savedSubmission)
+        assertEquals(true, savedSubmission!!.hasSibling)
+    }
+
+    @Test
+    fun `Should not link siblings when parent has no other athletes`() {
+        // Given
+        mockActiveSeason()
+        val parent = mockParent()
+        mockNoSiblings()
+        mockActivityLookup()
+        val request = createValidRequest()
+        val athleteId = UUID.randomUUID()
+
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
+        }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        // When
+        enrollmentService.createEnrollment(request)
+
+        // Then - submission saved only once (no second save for hasSibling update)
+        verify(enrollmentSubmissionRepository, times(1)).save(any<EnrollmentSubmission>())
+        // athlete saved only once (initial creation, no sibling linking)
+        verify(athleteRepository, times(1)).save(any<Athlete>())
     }
 }

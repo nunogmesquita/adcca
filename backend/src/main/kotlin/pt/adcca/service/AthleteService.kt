@@ -9,6 +9,7 @@ import pt.adcca.controller.dto.AthleteEnrollmentSelection
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthleteParentResponse
 import pt.adcca.controller.dto.AthleteSiblingResponse
+import pt.adcca.controller.dto.UpdateAthleteParentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
@@ -274,7 +275,38 @@ class AthleteService(
         val athlete = athleteRepository.findById(id)
             .orElseThrow { NotFoundException("Atleta não encontrado: $id") }
 
-        // Update athlete fields
+        applyAthleteFields(athlete, request)
+        athleteRepository.save(athlete)
+
+        applyParentFields(athlete.parent, request.parent)
+        parentRepository.save(athlete.parent)
+
+        return getAthleteById(id)
+    }
+
+    @Transactional
+    fun createAthlete(request: UpdateAthleteRequest): AthleteDetailResponse {
+        val parent = Parent(
+            name = request.parent.name.trim(),
+            email = request.parent.email.trim().lowercase(),
+            relation = ParentRelation.valueOf(request.parent.relation),
+        )
+        applyParentFields(parent, request.parent)
+        val savedParent = parentRepository.save(parent)
+
+        val athlete = Athlete(
+            name = request.name.trim(),
+            birthDate = request.birthDate,
+            gender = Gender.valueOf(request.gender),
+            parent = savedParent,
+        )
+        applyAthleteFields(athlete, request)
+        val savedAthlete = athleteRepository.save(athlete)
+
+        return getAthleteById(savedAthlete.id!!)
+    }
+
+    private fun applyAthleteFields(athlete: Athlete, request: UpdateAthleteRequest) {
         athlete.name = request.name.trim()
         athlete.birthDate = request.birthDate
         athlete.gender = Gender.valueOf(request.gender)
@@ -291,60 +323,16 @@ class AthleteService(
         athlete.height = request.height
         athlete.weight = request.weight
         athlete.isCaldinhasStudent = request.isCaldinhasStudent
-        athleteRepository.save(athlete)
-
-        // Update parent
-        val parent = athlete.parent
-        parent.name = request.parent.name.trim()
-        parent.email = request.parent.email.trim().lowercase()
-        parent.phone = request.parent.phone?.ifBlank { null }
-        parent.nif = request.parent.nif?.ifBlank { null }
-        parent.cc = request.parent.cc?.ifBlank { null }
-        parent.ccValidity = request.parent.ccValidity
-        parent.relation = ParentRelation.valueOf(request.parent.relation)
-        parent.whatsAppConsent = request.parent.whatsAppConsent
-        parentRepository.save(parent)
-
-        return getAthleteById(id)
     }
 
-    @Transactional
-    fun createAthlete(request: UpdateAthleteRequest): AthleteDetailResponse {
-        // Create parent first
-        val parent = Parent(
-            name = request.parent.name.trim(),
-            email = request.parent.email.trim().lowercase(),
-            phone = request.parent.phone?.ifBlank { null },
-            nif = request.parent.nif?.ifBlank { null },
-            cc = request.parent.cc?.ifBlank { null },
-            ccValidity = request.parent.ccValidity,
-            relation = ParentRelation.valueOf(request.parent.relation),
-            whatsAppConsent = request.parent.whatsAppConsent,
-        )
-        val savedParent = parentRepository.save(parent)
-
-        // Create athlete
-        val athlete = Athlete(
-            name = request.name.trim(),
-            birthDate = request.birthDate,
-            gender = Gender.valueOf(request.gender),
-            isCaldinhasStudent = request.isCaldinhasStudent,
-            parent = savedParent,
-        )
-        athlete.schoolYear = request.schoolYear
-        athlete.nif = request.nif?.ifBlank { null }
-        athlete.cc = request.cc?.ifBlank { null }
-        athlete.ccValidity = request.ccValidity
-        athlete.niss = request.niss?.ifBlank { null }
-        athlete.healthNumber = request.healthNumber?.ifBlank { null }
-        athlete.address = request.address?.trim()?.ifBlank { null }
-        athlete.zipCode = request.zipCode?.trim()?.ifBlank { null }
-        athlete.city = request.city?.trim()?.ifBlank { null }
-        athlete.phone = request.phone?.ifBlank { null }
-        athlete.height = request.height
-        athlete.weight = request.weight
-        val savedAthlete = athleteRepository.save(athlete)
-
-        return getAthleteById(savedAthlete.id!!)
+    private fun applyParentFields(parent: Parent, request: UpdateAthleteParentRequest) {
+        parent.name = request.name.trim()
+        parent.email = request.email.trim().lowercase()
+        parent.phone = request.phone?.ifBlank { null }
+        parent.nif = request.nif?.ifBlank { null }
+        parent.cc = request.cc?.ifBlank { null }
+        parent.ccValidity = request.ccValidity
+        parent.relation = ParentRelation.valueOf(request.relation)
+        parent.whatsAppConsent = request.whatsAppConsent
     }
 }

@@ -16,6 +16,7 @@ import {
 } from "@/api/admin.ts";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
+import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -304,16 +305,19 @@ export function ActivityDetailPage() {
 							</div>
 						</DetailSection>
 
-						<DetailSection
-							title={t("admin.activities.detail.enrolledAthletes")}
-							count={athletes.length}
-						>
+						<DetailSection title={t("admin.activities.detail.enrolledAthletes")}>
 							{athletes.length === 0 ? (
 								<p className="text-sm text-text-light">
 									{t("admin.activities.detail.noEnrolledAthletes")}
 								</p>
 							) : (
 								<div className="overflow-x-auto">
+									<div className="mb-3">
+										<AthleteCountBadge
+											activeCount={athletes.filter((a) => !a.suspended).length}
+											suspendedCount={athletes.filter((a) => a.suspended).length}
+										/>
+									</div>
 									<table className="w-full text-sm">
 										<thead>
 											<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
@@ -328,11 +332,21 @@ export function ActivityDetailPage() {
 											{athletes.map((a) => (
 												<tr
 													key={a.athleteId}
-													className="border-b border-border/50 hover:bg-bg-light cursor-pointer"
+													className={`border-b border-border/50 hover:bg-bg-light cursor-pointer ${a.suspended ? "opacity-60" : ""}`}
 													onClick={() => navigate(`/admin/atletas/${a.athleteId}`)}
 												>
 													<td className="py-2 pr-4 font-medium text-primary hover:underline">
-														{a.athleteName}
+														<span className="inline-flex items-center gap-1.5">
+															{a.athleteName}
+															{a.suspended && (
+																<span
+																	className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700"
+																	title="Suspenso"
+																>
+																	Suspenso
+																</span>
+															)}
+														</span>
 													</td>
 													<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
 													<td className="py-2 pr-4">
