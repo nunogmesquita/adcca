@@ -9,12 +9,14 @@ import pt.adcca.controller.dto.EnrollmentSelectionAdmin
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
@@ -48,13 +50,13 @@ class ActivityService(
 
     fun getActivitiesForActiveSeason(): List<Activity> {
         val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException("Nenhuma época ativa definida") }
+            .orElseThrow { NotFoundException(Messages.SEASON_NO_ACTIVE) }
         return activityRepository.findBySeason(activeSeason.name)
     }
 
     fun getActivityById(id: UUID): Activity {
         return activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
     }
 
     @Transactional
@@ -97,7 +99,7 @@ class ActivityService(
     fun updateActivity(
         id: UUID,
         level: String,
-        schedule: List<pt.adcca.model.ScheduleSlot>,
+        schedule: List<ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
         location: String,
@@ -110,7 +112,7 @@ class ActivityService(
         annualEnrollmentFee: BigDecimal?,
     ): Activity {
         val activity = activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
         activity.level = level
         activity.schedule = schedule
@@ -131,7 +133,7 @@ class ActivityService(
     @Transactional
     fun deleteActivity(id: UUID): DeleteActivityResult {
         val activity = activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
         val enrollmentCount = enrollmentRepository.findByActivityId(id).size
 
@@ -146,7 +148,7 @@ class ActivityService(
     @Transactional
     fun forceDeleteActivity(id: UUID) {
         val activity = activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
         // Delete related enrollments first
         val enrollments = enrollmentRepository.findByActivityId(id)
@@ -203,7 +205,7 @@ class ActivityService(
 
         val enrollments = request.selections.map { sel ->
             if (!sportRepository.existsById(sel.sport)) {
-                throw BadRequestException("Modalidade inválida: ${sel.sport}")
+                throw BadRequestException(Messages.SPORT_INVALID.format(sel.sport))
             }
             buildEnrollment(submission, athlete, sel.sport, sel.level, season)
         }
@@ -219,7 +221,7 @@ class ActivityService(
         request: UpdateAdminEnrollmentRequest,
     ): EnrollmentSubmissionAdminResponse {
         val submission = enrollmentSubmissionRepository.findById(submissionId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $submissionId") }
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
 
         // Update athlete
         val athlete = submission.athlete
@@ -270,7 +272,7 @@ class ActivityService(
     @Transactional
     fun deleteAdminEnrollment(submissionId: UUID) {
         val submission = enrollmentSubmissionRepository.findById(submissionId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $submissionId") }
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
         enrollmentSubmissionRepository.delete(submission)
     }
 
@@ -286,9 +288,7 @@ class ActivityService(
             sport = sport,
             level = level,
         ).firstOrNull()
-            ?: throw BadRequestException(
-                "Atividade não encontrada para $sport / $level na época $season",
-            )
+            ?: throw BadRequestException(Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sport, level, season))
         return Enrollment(
             submission = submission,
             athlete = athlete,

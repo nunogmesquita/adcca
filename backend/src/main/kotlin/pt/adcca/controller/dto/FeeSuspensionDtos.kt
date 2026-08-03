@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 import java.time.LocalDate
 
 data class CreateFeeSuspensionRequest(
@@ -11,12 +12,12 @@ data class CreateFeeSuspensionRequest(
     val athleteId: String? = null,
     val enrollmentId: String? = null,
 
-    @field:NotNull(message = "Data de início é obrigatória")
+    @field:NotNull(message = Messages.START_DATE_REQUIRED)
     val startDate: LocalDate,
 
     val endDate: LocalDate? = null,
 
-    @field:NotBlank(message = "Motivo é obrigatório")
+    @field:NotBlank(message = Messages.REASON_REQUIRED)
     @field:Size(max = 500)
     val reason: String,
 )

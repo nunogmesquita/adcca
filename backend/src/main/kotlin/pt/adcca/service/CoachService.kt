@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoachDocumentResponse
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
@@ -20,14 +21,14 @@ class CoachService(
     @Transactional(readOnly = true)
     fun getCoachById(id: UUID): CoachResponse {
         val coach = coachRepository.findById(id)
-            .orElseThrow { NotFoundException("Treinador não encontrado: $id") }
+            .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
         return coach.toResponse(documentService)
     }
 
     @Transactional
     fun updateCoach(id: UUID, request: UpdateCoachRequest): CoachResponse {
         val coach = coachRepository.findById(id)
-            .orElseThrow { NotFoundException("Treinador não encontrado: $id") }
+            .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
         coach.name = request.name.trim()
         coach.birthDate = request.birthDate
         coach.sports = request.sports ?: emptyList()
@@ -41,7 +42,7 @@ class CoachService(
 
     @Transactional
     fun deleteCoach(id: UUID) {
-        if (!coachRepository.existsById(id)) throw NotFoundException("Treinador não encontrado: $id")
+        if (!coachRepository.existsById(id)) throw NotFoundException(Messages.COACH_NOT_FOUND.format(id))
         coachRepository.deleteById(id)
     }
 }
@@ -63,8 +64,8 @@ private fun pt.adcca.model.Coach.toResponse(documentService: DocumentService): C
                 id = doc.id,
                 docType = doc.docType,
                 label = when (doc.docType) {
-                    DocumentType.PHOTO.name -> "Fotografia"
-                    DocumentType.CITIZEN_CARD.name -> "Cartão de Cidadão"
+                    DocumentType.PHOTO.name -> AthleteService.PHOTO_DOCUMENT_TYPE
+                    DocumentType.CITIZEN_CARD.name -> AthleteService.CC_DOCUMENT_TYPE
                     else -> doc.docType
                 },
                 fileName = doc.fileName,

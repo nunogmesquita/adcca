@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EquipmentItem
@@ -38,12 +39,12 @@ class EquipmentService(
     @Transactional(readOnly = true)
     fun findItemsForAthlete(athleteId: UUID): ItemsForAthlete {
         athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
 
         val activeEnrollments = enrollmentRepository.findByAthleteId(athleteId)
             .filter { it.status == EnrollmentStatus.ACTIVE }
         if (activeEnrollments.isEmpty()) {
-            throw BadRequestException("Atleta não tem inscrições ativas na ADCCA")
+            throw BadRequestException(Messages.ACTIVE_ENROLLMENTS_NOT_FOUND)
         }
 
         val sports = activeEnrollments.map { it.activity.sport }.distinct()
@@ -59,7 +60,7 @@ class EquipmentService(
     @Transactional
     fun updatePrice(itemId: UUID, price: BigDecimal): EquipmentItem {
         val item = equipmentItemRepository.findById(itemId)
-            .orElseThrow { NotFoundException("Artigo não encontrado: $itemId") }
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(itemId)) }
         item.price = price
         return equipmentItemRepository.save(item)
     }
@@ -70,7 +71,7 @@ class EquipmentService(
     @Transactional
     fun updateKitGroupPrice(name: String, price: BigDecimal): pt.adcca.model.EquipmentKitGroup {
         val group = kitGroupRepository.findById(name)
-            .orElseThrow { NotFoundException("Kit não encontrado: $name") }
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_KIT_NOT_FOUND.format(name)) }
         group.price = price
         return kitGroupRepository.save(group)
     }

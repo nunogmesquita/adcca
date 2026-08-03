@@ -11,6 +11,8 @@ import pt.adcca.controller.dto.AthleteParentResponse
 import pt.adcca.controller.dto.AthleteSiblingResponse
 import pt.adcca.controller.dto.UpdateAthleteParentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentStatus
@@ -105,7 +107,7 @@ class AthleteService(
     @Transactional(readOnly = true)
     fun getAthleteById(id: UUID): AthleteDetailResponse {
         val athlete = athleteRepository.findById(id)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $id") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
         val athleteId = athlete.id!!
         val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
@@ -170,21 +172,19 @@ class AthleteService(
 
     @Transactional
     fun deleteAthlete(id: UUID) {
-        if (!athleteRepository.existsById(id)) throw NotFoundException("Atleta não encontrado: $id")
+        if (!athleteRepository.existsById(id)) throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id))
         athleteRepository.deleteById(id)
     }
 
     @Transactional
     fun linkSibling(athleteId: UUID, siblingId: UUID): AthleteDetailResponse {
         if (athleteId == siblingId) {
-            throw pt.adcca.error.BadRequestException(
-                "Um atleta não pode ser irmão de si próprio",
-            )
+            throw BadRequestException(Messages.ATHLETE_SELF_SIBLING)
         }
         val athlete = athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         val sibling = athleteRepository.findById(siblingId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $siblingId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(siblingId)) }
         athlete.siblings.add(sibling)
         sibling.siblings.add(athlete)
         athleteRepository.save(athlete)
@@ -195,9 +195,9 @@ class AthleteService(
     @Transactional
     fun unlinkSibling(athleteId: UUID, siblingId: UUID): AthleteDetailResponse {
         val athlete = athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         val sibling = athleteRepository.findById(siblingId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $siblingId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(siblingId)) }
         athlete.siblings.remove(sibling)
         sibling.siblings.remove(athlete)
         athleteRepository.save(athlete)
@@ -264,8 +264,8 @@ class AthleteService(
 
     private fun documentLabel(docType: String): String {
         return when (docType) {
-            DocumentType.PHOTO.name -> "Fotografia"
-            DocumentType.CITIZEN_CARD.name -> "Cartão de Cidadão"
+            DocumentType.PHOTO.name -> PHOTO_DOCUMENT_TYPE
+            DocumentType.CITIZEN_CARD.name -> CC_DOCUMENT_TYPE
             else -> docType
         }
     }
@@ -273,7 +273,7 @@ class AthleteService(
     @Transactional
     fun updateAthlete(id: UUID, request: UpdateAthleteRequest): AthleteDetailResponse {
         val athlete = athleteRepository.findById(id)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $id") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
         applyAthleteFields(athlete, request)
         athleteRepository.save(athlete)
@@ -334,5 +334,10 @@ class AthleteService(
         parent.ccValidity = request.ccValidity
         parent.relation = ParentRelation.valueOf(request.relation)
         parent.whatsAppConsent = request.whatsAppConsent
+    }
+
+    companion object {
+        const val PHOTO_DOCUMENT_TYPE = "Fotografia"
+        const val CC_DOCUMENT_TYPE = "Cartão de Cidadão"
     }
 }

@@ -6,52 +6,53 @@ import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class CreateColoniaEditionRequest(
-    @field:NotBlank(message = "Nome é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
-    @field:NotNull(message = "Data de início é obrigatória")
+    @field:NotNull(message = Messages.START_DATE_REQUIRED)
     val startDate: LocalDate,
 
-    @field:NotNull(message = "Data de fim é obrigatória")
+    @field:NotNull(message = Messages.END_DATE_REQUIRED)
     val endDate: LocalDate,
 
-    @field:NotBlank(message = "Época é obrigatória")
+    @field:NotBlank(message = Messages.SEASON_REQUIRED)
     val season: String,
 
-    @field:NotNull(message = "Preço é obrigatório")
-    @field:DecimalMin(value = "0.01", message = "Preço deve ser positivo")
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
     val price: BigDecimal,
 
-    @field:NotNull(message = "Capacidade máxima é obrigatória")
-    @field:Min(value = 1, message = "Capacidade mínima é 1")
+    @field:NotNull(message = Messages.CAPACITY_REQUIRED)
+    @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int,
 
     val observations: String? = null,
 )
 
 data class UpdateColoniaEditionRequest(
-    @field:NotBlank(message = "Nome é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
-    @field:NotNull(message = "Data de início é obrigatória")
+    @field:NotNull(message = Messages.START_DATE_REQUIRED)
     val startDate: LocalDate,
 
-    @field:NotNull(message = "Data de fim é obrigatória")
+    @field:NotNull(message = Messages.END_DATE_REQUIRED)
     val endDate: LocalDate,
 
-    @field:NotBlank(message = "Época é obrigatória")
+    @field:NotBlank(message = Messages.SEASON_REQUIRED)
     val season: String,
 
-    @field:NotNull(message = "Preço é obrigatório")
-    @field:DecimalMin(value = "0.01", message = "Preço deve ser positivo")
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
     val price: BigDecimal,
 
-    @field:NotNull(message = "Capacidade máxima é obrigatória")
-    @field:Min(value = 1, message = "Capacidade mínima é 1")
+    @field:NotNull(message = Messages.CAPACITY_REQUIRED)
+    @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int,
 
     val observations: String? = null,
@@ -73,19 +74,19 @@ data class ColoniaEditionResponse(
 )
 
 data class CreateColoniaEnrollmentRequest(
-    @field:NotBlank(message = "ID da edição é obrigatório")
+    @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
     val editionId: String,
 
-    @field:NotBlank(message = "ID do encarregado é obrigatório")
+    @field:NotBlank(message = Messages.PARENT_ID_REQUIRED)
     val parentId: String,
 
     val athleteId: String? = null,
 
-    @field:NotBlank(message = "Nome da criança é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val childName: String,
 
-    @field:NotNull(message = "Data de nascimento é obrigatória")
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
     val schoolYear: String? = null,

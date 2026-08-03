@@ -21,6 +21,7 @@ import pt.adcca.controller.dto.TeamResponse
 import pt.adcca.controller.dto.UpdateJerseyNumberRequest
 import pt.adcca.controller.dto.UpdateTeamRequest
 import pt.adcca.controller.dto.toResponse
+import pt.adcca.model.TeamAthlete
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.TeamService
 import java.util.UUID
@@ -33,7 +34,7 @@ class TeamController(
     private val feeSuspensionService: FeeSuspensionService,
 ) {
 
-    private fun suspensionChecker(): (pt.adcca.model.TeamAthlete) -> Boolean = { teamAthlete ->
+    private fun suspensionChecker(): (TeamAthlete) -> Boolean = { teamAthlete ->
         val athleteId = teamAthlete.athlete.id!!
         val parentId = teamAthlete.athlete.parent.id!!
         feeSuspensionService.isAthleteSuspended(athleteId) ||

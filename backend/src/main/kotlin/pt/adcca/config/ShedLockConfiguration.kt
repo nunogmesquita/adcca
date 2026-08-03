@@ -5,6 +5,7 @@ import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.jdbc.core.JdbcTemplate
 import javax.sql.DataSource
 
 @Configuration
@@ -15,7 +16,7 @@ class ShedLockConfiguration {
     fun lockProvider(dataSource: DataSource): LockProvider {
         return JdbcTemplateLockProvider(
             JdbcTemplateLockProvider.Configuration.builder()
-                .withJdbcTemplate(org.springframework.jdbc.core.JdbcTemplate(dataSource))
+                .withJdbcTemplate(JdbcTemplate(dataSource))
                 .usingDbTime()
                 .build(),
         )

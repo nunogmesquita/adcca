@@ -29,6 +29,7 @@ import pt.adcca.controller.dto.InviteAdminRequest
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.SeasonResponse
+import pt.adcca.controller.dto.SetFeeOverrideRequest
 import pt.adcca.controller.dto.SettingsResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
@@ -37,8 +38,10 @@ import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.controller.dto.UpdateSettingsRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
+import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Coach
 import pt.adcca.model.LocationEntity
 import pt.adcca.model.ProgramEntity
@@ -89,7 +92,7 @@ class AdminController(
     fun getSettings(): SettingsResponse {
         val s = settingsRepository.findById(
             1L,
-        ).orElseGet { settingsRepository.save(pt.adcca.model.AssociationSettings()) }
+        ).orElseGet { settingsRepository.save(AssociationSettings()) }
         return s.toResponse()
     }
 
@@ -97,7 +100,7 @@ class AdminController(
     fun updateSettings(@Valid @RequestBody request: UpdateSettingsRequest): SettingsResponse {
         val s = settingsRepository.findById(
             1L,
-        ).orElseGet { settingsRepository.save(pt.adcca.model.AssociationSettings()) }
+        ).orElseGet { settingsRepository.save(AssociationSettings()) }
         s.siblingDiscount = request.siblingDiscount
         s.multiActivityDiscount = request.multiActivityDiscount
         s.coachChildDiscount = request.coachChildDiscount
@@ -269,7 +272,7 @@ class AdminController(
             return DeleteActivityResponse(
                 deleted = true,
                 enrollmentCount = 0,
-                message = "Atividade eliminada com sucesso",
+                message = Messages.DELETED_ACTIVITY,
             )
         }
 
@@ -277,12 +280,12 @@ class AdminController(
             is DeleteActivityResult.Deleted -> DeleteActivityResponse(
                 deleted = true,
                 enrollmentCount = 0,
-                message = "Atividade eliminada com sucesso",
+                message = Messages.DELETED_ACTIVITY,
             )
             is DeleteActivityResult.HasEnrollments -> DeleteActivityResponse(
                 deleted = false,
                 enrollmentCount = result.count,
-                message = "Esta atividade tem ${result.count} inscrição(ões). Pretende eliminar mesmo assim?",
+                message = Messages.DELETE_ACTIVITY_CONFIRMATION.format(result.count),
             )
         }
     }
@@ -323,14 +326,14 @@ class AdminController(
     @ResponseStatus(HttpStatus.CREATED)
     fun createSport(@RequestBody body: Map<String, String>): SportEntity {
         val name = body.requireName()
-        if (sportRepository.existsById(name)) throw BadRequestException("Modalidade já existe: $name")
+        if (sportRepository.existsById(name)) throw BadRequestException(Messages.SPORT_ALREADY_EXISTS.format(name))
         return sportRepository.save(SportEntity(sport = name))
     }
 
     @DeleteMapping("/sports/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteSport(@PathVariable name: String) {
-        if (!sportRepository.existsById(name)) throw NotFoundException("Modalidade não encontrada: $name")
+        if (!sportRepository.existsById(name)) throw NotFoundException(Messages.SPORT_NOT_FOUND.format(name))
         // Cascade: delete all activities (and their enrollments/teams) for this sport
         activityService.deleteActivitiesBySport(name)
         sportRepository.deleteById(name)
@@ -347,14 +350,19 @@ class AdminController(
     @ResponseStatus(HttpStatus.CREATED)
     fun createLocation(@RequestBody body: Map<String, String>): LocationEntity {
         val name = body.requireName()
-        if (locationRepository.existsById(name)) throw BadRequestException("Local já existe: $name")
+        if (locationRepository.existsById(
+                name,
+            )
+        ) {
+            throw BadRequestException(Messages.LOCATION_ALREADY_EXISTS.format(name))
+        }
         return locationRepository.save(LocationEntity(location = name))
     }
 
     @DeleteMapping("/locations/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteLocation(@PathVariable name: String) {
-        if (!locationRepository.existsById(name)) throw NotFoundException("Local não encontrado: $name")
+        if (!locationRepository.existsById(name)) throw NotFoundException(Messages.LOCATION_NOT_FOUND.format(name))
         locationRepository.deleteById(name)
     }
 
@@ -369,14 +377,14 @@ class AdminController(
     @ResponseStatus(HttpStatus.CREATED)
     fun createProgram(@RequestBody body: Map<String, String>): ProgramEntity {
         val name = body.requireName()
-        if (programRepository.existsById(name)) throw BadRequestException("Programa já existe: $name")
+        if (programRepository.existsById(name)) throw BadRequestException(Messages.PROGRAM_ALREADY_EXISTS.format(name))
         return programRepository.save(ProgramEntity(program = name))
     }
 
     @DeleteMapping("/programs/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteProgram(@PathVariable name: String) {
-        if (!programRepository.existsById(name)) throw NotFoundException("Programa não encontrado: $name")
+        if (!programRepository.existsById(name)) throw NotFoundException(Messages.PROGRAM_NOT_FOUND.format(name))
         programRepository.deleteById(name)
     }
 
@@ -501,7 +509,7 @@ class AdminController(
     @PutMapping("/athletes/{id}/fee-override")
     fun setAthleteFeeOverride(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: pt.adcca.controller.dto.SetFeeOverrideRequest,
+        @Valid @RequestBody request: SetFeeOverrideRequest,
     ): AthletePaymentOverviewResponse {
         feeCalculationService.setAthleteFeeOverride(
             athleteId = id,
@@ -520,7 +528,7 @@ class AdminController(
     @PutMapping("/enrollments/{id}/fee-override")
     fun setEnrollmentFeeOverride(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: pt.adcca.controller.dto.SetFeeOverrideRequest,
+        @Valid @RequestBody request: SetFeeOverrideRequest,
     ): AthletePaymentOverviewResponse {
         val athleteId = feeCalculationService.setEnrollmentFeeOverride(
             enrollmentId = id,
@@ -575,12 +583,12 @@ class AdminController(
         activityService.deleteAdminEnrollment(id)
         return DeleteEnrollmentResponse(
             deleted = true,
-            message = "Inscrição eliminada com sucesso",
+            message = Messages.DELETED_ENROLLMENT,
         )
     }
 }
 
-private fun pt.adcca.model.AssociationSettings.toResponse() = SettingsResponse(
+private fun AssociationSettings.toResponse() = SettingsResponse(
     siblingDiscount = siblingDiscount,
     multiActivityDiscount = multiActivityDiscount,
     coachChildDiscount = coachChildDiscount,
@@ -619,7 +627,7 @@ private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0, suspendedAth
 )
 
 private fun Map<String, String>.requireName() =
-    this["name"]?.trim() ?: throw BadRequestException("Nome é obrigatório")
+    this["name"]?.trim() ?: throw BadRequestException(Messages.NAME_REQUIRED)
 
 private fun Coach.toResponse() = CoachResponse(
     id = id.toString(),

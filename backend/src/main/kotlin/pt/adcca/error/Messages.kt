@@ -1,0 +1,187 @@
+package pt.adcca.error
+
+object Messages {
+    // Generic
+    const val NAME_REQUIRED = "Nome é obrigatório"
+    const val GENDER_REQUIRED = "Género é obrigatório"
+    const val BIRTH_DATE_REQUIRED = "Data de nascimento é obrigatória"
+    const val NIF_INVALID = "NIF inválido"
+    const val CC_INVALID = "N.º CC inválido"
+    const val PRICE_POSITIVE = "Preço deve ser positivo"
+    const val PRICE_REQUIRED = "Preço é obrigatório"
+    const val START_DATE_REQUIRED = "Data de início é obrigatória"
+    const val SEASON_REQUIRED = "Época é obrigatória"
+    const val LEVEL_REQUIRED = "Escalão é obrigatório"
+    const val SPORT_REQUIRED = "Modalidade é obrigatória"
+    const val EDITION_ID_REQUIRED = "ID da edição é obrigatório"
+    const val PARENT_ID_REQUIRED = "ID do encarregado de educação é obrigatório"
+    const val CAPACITY_MIN = "Capacidade mínima é 1"
+    const val END_DATE_REQUIRED = "Data de fim é obrigatória"
+    const val CAPACITY_REQUIRED = "Capacidade máxima é obrigatória"
+    const val PHONE_INVALID = "Contacto inválido"
+    const val REASON_REQUIRED = "Motivo é obrigatório"
+    const val DELETED_ACTIVITY = "Atividade eliminada com sucesso"
+    const val DELETE_ACTIVITY_CONFIRMATION = "Esta atividade tem '%s' inscrição(ões). Pretende eliminar mesmo assim?"
+    const val DELETED_ENROLLMENT = "Inscrição eliminada com sucesso"
+    const val MISSING_ID_ERROR = "Deve especificar parentId, athleteId ou enrollmentI"
+    const val ENROLLMENTS_CLOSED = "Inscrições encerradas"
+    const val FULL_CAPACITY = "Capacidade máxima atingida"
+    const val NOT_CONFIRMED_DOCUMENT = "Documento ainda não confirmado"
+    const val MAX_SIZE_DOCUMENT = "Ficheiro excede o tamanho máximo de '%s' MB"
+    const val ACTIVE_ENROLLMENTS_NOT_FOUND = "Atleta não tem inscrições ativas na ADCCA"
+    const val VALUE_POSITIVE = "Valor deve ser positivo"
+    const val DELETING_SEASON_ERROR = "Não é possível eliminar a época ativa"
+
+    // Auth
+    const val AUTH_UNAUTHENTICATED = "Autenticação necessária"
+    const val AUTH_FORBIDDEN = "Sem permissões para aceder a este recurso"
+
+    // Season
+    const val SEASON_NOT_FOUND = "Época não encontrada"
+    const val SEASON_NO_ACTIVE = "Nenhuma época ativa definida"
+    const val SEASON_INVALID_FORMAT = "Formato de época inválido. Use YYYY/YYYY (ex: 2027/2028)"
+    const val SEASON_ALREADY_EXISTS = "A época  já existe"
+
+    // Activity
+    const val ACTIVITY_NOT_FOUND = "Atividade não encontrada: %s"
+    const val ACTIVITY_NOT_FOUND_FOR_SELECTION = "Atividade não encontrada para %s / %s na época %s"
+
+    // Athlete
+    const val ATHLETE_NOT_FOUND = "Atleta não encontrado: %s"
+    const val ATHLETE_SELF_SIBLING = "Um atleta não pode ser irmão de si próprio"
+
+    // Parent
+    const val PARENT_NOT_FOUND = "Encarregado de educação não encontrado: %s"
+    const val PARENT_EMAIL_EXISTS = "Já existe um encarregado de educação com o email '%s'"
+
+    // Coach
+    const val COACH_NOT_FOUND = "Treinador não encontrado: %s"
+
+    // Team
+    const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
+    const val TEAM_NAME_EXISTS = "Já existe uma equipa com o nome '%s' nesta atividade"
+    const val TEAM_ATHLETE_NOT_MEMBER = "Atleta %s não pertence à equipa %s"
+
+    // Enrollment / Submission
+    const val ENROLLMENT_NOT_FOUND = "Inscrição não encontrada: %s"
+    const val ENROLLMENT_CONSENTS_REQUIRED = "Os consentimentos obrigatórios devem ser aceites"
+
+    // Sport / Location / Program
+    const val SPORT_ALREADY_EXISTS = "Modalidade já existe: %s"
+    const val SPORT_NOT_FOUND = "Modalidade não encontrada: %s"
+    const val SPORT_INVALID = "Modalidade inválida: %s"
+    const val LOCATION_ALREADY_EXISTS = "Local já existe: %s"
+    const val LOCATION_NOT_FOUND = "Local não encontrado: %s"
+    const val PROGRAM_ALREADY_EXISTS = "Programa já existe: %s"
+    const val PROGRAM_NOT_FOUND = "Programa não encontrado: %s"
+
+    // Equipment / Order
+    const val EQUIPMENT_ITEM_NOT_FOUND = "Artigo não encontrado: %s"
+    const val EQUIPMENT_KIT_NOT_FOUND = "Kit não encontrado: %s"
+    const val EQUIPMENT_ORDER_NOT_FOUND = "Encomenda não encontrada: %s"
+    const val EQUIPMENT_SIZE_REQUIRED = "Tamanho obrigatório para: %s"
+    const val EQUIPMENT_SIZE_INVALID = "Tamanho inválido '%s' para: %s"
+    const val EQUIPMENT_STATUS_INVALID = "Estado inválido: %s"
+    const val EQUIPMENT_PAYMENT_STATUS_INVALID = "Estado de pagamento inválido: %s"
+    const val EQUIPMENT_SELECT_MINIMUM_QUANTITY = "Deve selecionar pelo menos um artigo"
+    const val EQUIPMENT_RECIPIENT_REQUIRED = "Deve indicar um atleta, treinador ou nome do destinatário"
+    const val EQUIPMENT_ORDERS_NOT_FOUND = "Algumas encomendas não foram encontradas"
+    const val EQUIPMENT_UPDATE_ERROR = "Deve indicar pelo menos um campo para atualizar"
+
+    // Document
+    const val DOCUMENT_NOT_FOUND = "Documento não encontrado"
+    const val DOCUMENT_FILE_NOT_FOUND = "Ficheiro não encontrado no armazenamento"
+
+    // Fee suspension
+    const val FEE_SUSPENSION_NOT_FOUND = "Suspensão não encontrada: %s"
+    const val FEE_SUSPENSION_END_BEFORE_START = "Data de fim não pode ser anterior à data de início"
+
+    // Ferias desportivas
+    const val FERIAS_EDITION_NOT_FOUND = "Edição de férias desportivas não encontrada: %s"
+    const val FERIAS_EDITION_TIMEFRAME = "Deve selecionar pelo menos um período"
+    const val FERIAS_PERIOD_NOT_FOUND = "Período não encontrado: %s"
+
+    // Colónia
+    const val COLONIA_EDITION_NOT_FOUND = "Edição de colónia não encontrada: %s"
+
+    // Invoice
+    const val INVOICE_NOT_FOUND = "Fatura não encontrada: %s"
+
+    // Email template
+    const val EMAIL_TEMPLATE_NOT_FOUND = "Template não encontrado: %s"
+
+    // Validation fallbacks
+    const val VALIDATION_INVALID_VALUE = "Valor inválido"
+    const val VALIDATION_INVALID_INPUT = "Dados de entrada inválidos"
+
+    // DTO validation — athlete
+    const val ATHLETE_GENDER_INVALID = "Género deve ser M ou F"
+    const val ATHLETE_BIRTH_DATE_PAST = "Data de nascimento deve ser no passado"
+    const val ATHLETE_HEIGHT_POSITIVE = "Altura deve ser positiva"
+    const val ATHLETE_WEIGHT_POSITIVE = "Peso deve ser positivo"
+    const val ATHLETE_NISS_INVALID = "NISS inválido"
+    const val ATHLETE_HEALTH_NUMBER_INVALID = "N.º de saúde inválido"
+    const val ATHLETE_ZIP_CODE_INVALID = "Código postal inválido"
+    const val ATHLETE_SCHOOL_YEAR_REQUIRED = "Ano escolar é obrigatório"
+
+    // DTO validation — parent
+    const val PARENT_EMAIL_REQUIRED = "Email é obrigatório"
+    const val PARENT_EMAIL_INVALID = "Email inválido"
+    const val PARENT_RELATION_REQUIRED = "Grau de parentesco é obrigatório"
+    const val PARENT_RELATION_INVALID = "Grau de parentesco inválido"
+    const val PARENT_DATA_REQUIRED = "Dados do encarregado de educação são obrigatórios"
+
+    // DTO validation — enrollment
+    const val ENROLLMENT_ATHLETE_DATA_REQUIRED = "Dados do atleta são obrigatórios"
+    const val ENROLLMENT_SELECTIONS_REQUIRED = "Deve selecionar pelo menos uma atividade"
+    const val ENROLLMENT_SIBLING_INFO_REQUIRED = "Informação sobre irmãos é obrigatória"
+    const val ENROLLMENT_COACH_CHILD_INFO_REQUIRED = "Informação sobre filho de treinador é obrigatória"
+    const val ENROLLMENT_CALDINHAS_INFO_REQUIRED = "Informação sobre aluno das Caldinhas é obrigatória"
+    const val ENROLLMENT_CONSENT_CANCEL_REQUIRED = "Consentimento de cancelamento é obrigatório"
+    const val ENROLLMENT_CONSENT_DATA_REQUIRED = "Consentimento de dados é obrigatório"
+    const val ENROLLMENT_CONSENT_WHATSAPP_REQUIRED = "Consentimento WhatsApp é obrigatório"
+    const val ENROLLMENT_CONTACT_REQUIRED = "Contacto é obrigatório"
+
+    // DTO validation — activity
+    const val ACTIVITY_SCHEDULE_REQUIRED = "Horário é obrigatório"
+    const val ACTIVITY_LOCATION_REQUIRED = "Local é obrigatório"
+    const val ACTIVITY_PROGRAM_REQUIRED = "Programa é obrigatório"
+    const val ACTIVITY_INSURANCE_FEE_POSITIVE = "Valor do seguro deve ser positivo"
+    const val ACTIVITY_ENROLLMENT_FEE_POSITIVE = "Valor da inscrição anual deve ser positivo"
+
+    // DTO validation — document
+    const val DOCUMENT_ENTITY_TYPE_REQUIRED = "Tipo de entidade é obrigatório"
+    const val DOCUMENT_ENTITY_TYPE_INVALID = "Tipo de entidade inválido"
+    const val DOCUMENT_ENTITY_ID_REQUIRED = "ID da entidade é obrigatório"
+    const val DOCUMENT_TYPE_REQUIRED = "Tipo de documento é obrigatório"
+    const val DOCUMENT_TYPE_INVALID = "Tipo de documento inválido"
+    const val DOCUMENT_CONTENT_TYPE_REQUIRED = "Tipo de conteúdo é obrigatório"
+    const val DOCUMENT_CONTENT_TYPE_INVALID = "Tipo de ficheiro não suportado"
+    const val DOCUMENT_FILE_SIZE_REQUIRED = "Tamanho do ficheiro é obrigatório"
+    const val DOCUMENT_FILE_SIZE_POSITIVE = "Tamanho do ficheiro deve ser positivo"
+
+    // DTO validation — equipment
+    const val EQUIPMENT_ITEM_ID_REQUIRED = "ID do artigo é obrigatório"
+    const val EQUIPMENT_QUANTITY_MIN = "Quantidade mínima é 1"
+    const val EQUIPMENT_ITEMS_REQUIRED = "Deve selecionar pelo menos um artigo"
+    const val EQUIPMENT_STATUS_REQUIRED = "Estado é obrigatório"
+    const val EQUIPMENT_PAYMENT_STATUS_REQUIRED = "Estado de pagamento é obrigatório"
+    const val EQUIPMENT_ORDERS_REQUIRED = "Deve selecionar pelo menos uma encomenda"
+
+    // DTO validation — fee suspension
+    const val PARENT_CREDIT_VALUE_REQUIRED = "Valor é obrigatório"
+
+    // DTO validation — férias desportivas
+    const val FERIAS_TYPE_REQUIRED = "Tipo é obrigatório"
+    const val FERIAS_TIERS_REQUIRED = "Deve definir pelo menos um escalão de preço"
+    const val FERIAS_TIER_LABEL_REQUIRED = "Etiqueta é obrigatória"
+    const val FERIAS_TIER_PRICE_ATHLETE_REQUIRED = "Preço atleta é obrigatório"
+    const val FERIAS_TIER_PRICE_NON_ATHLETE_REQUIRED = "Preço não-atleta é obrigatório"
+    const val FERIAS_TIER_UNIT_REQUIRED = "Unidade é obrigatória"
+    const val FERIAS_SELECTIONS_REQUIRED = "Deve selecionar pelo menos um período"
+    const val FERIAS_TIER_ID_REQUIRED = "ID do período é obrigatório"
+
+    // DTO validation — email template
+    const val EMAIL_SUBJECT_REQUIRED = "Assunto é obrigatório"
+    const val EMAIL_BODY_REQUIRED = "Corpo do email é obrigatório"
+}

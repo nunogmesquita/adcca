@@ -8,73 +8,74 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
 
 // --- Edition DTOs ---
 
 data class CreateFeriasDesportivasEditionRequest(
-    @field:NotBlank(message = "Nome é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
-    @field:NotBlank(message = "Tipo é obrigatório")
+    @field:NotBlank(message = Messages.FERIAS_TYPE_REQUIRED)
     val type: String,
 
-    @field:NotNull(message = "Data de início é obrigatória")
+    @field:NotNull(message = Messages.START_DATE_REQUIRED)
     val startDate: LocalDate,
 
-    @field:NotNull(message = "Data de fim é obrigatória")
+    @field:NotNull(message = Messages.END_DATE_REQUIRED)
     val endDate: LocalDate,
 
-    @field:NotBlank(message = "Época é obrigatória")
+    @field:NotBlank(message = Messages.SEASON_REQUIRED)
     val season: String,
 
     val observations: String? = null,
 
-    @field:Min(value = 1, message = "Capacidade mínima é 1")
+    @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    @field:NotEmpty(message = "Deve definir pelo menos um escalão de preço")
+    @field:NotEmpty(message = Messages.FERIAS_TIERS_REQUIRED)
     @field:Valid
     val tiers: List<PriceTierDto>,
 )
 
 data class UpdateFeriasDesportivasEditionRequest(
-    @field:NotBlank(message = "Nome é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
-    @field:NotNull(message = "Data de início é obrigatória")
+    @field:NotNull(message = Messages.START_DATE_REQUIRED)
     val startDate: LocalDate,
 
-    @field:NotNull(message = "Data de fim é obrigatória")
+    @field:NotNull(message = Messages.END_DATE_REQUIRED)
     val endDate: LocalDate,
 
-    @field:NotBlank(message = "Época é obrigatória")
+    @field:NotBlank(message = Messages.SEASON_REQUIRED)
     val season: String,
 
     val observations: String? = null,
 
-    @field:Min(value = 1, message = "Capacidade mínima é 1")
+    @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    @field:NotEmpty(message = "Deve definir pelo menos um escalão de preço")
+    @field:NotEmpty(message = Messages.FERIAS_TIERS_REQUIRED)
     @field:Valid
     val tiers: List<PriceTierDto>,
 )
 
 data class PriceTierDto(
-    @field:NotBlank(message = "Etiqueta é obrigatória")
+    @field:NotBlank(message = Messages.FERIAS_TIER_LABEL_REQUIRED)
     val label: String,
 
-    @field:NotNull(message = "Preço atleta é obrigatório")
-    @field:DecimalMin(value = "0.01", message = "Preço deve ser positivo")
+    @field:NotNull(message = Messages.FERIAS_TIER_PRICE_ATHLETE_REQUIRED)
+    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
     val priceAthlete: BigDecimal,
 
-    @field:NotNull(message = "Preço não-atleta é obrigatório")
-    @field:DecimalMin(value = "0.01", message = "Preço deve ser positivo")
+    @field:NotNull(message = Messages.FERIAS_TIER_PRICE_NON_ATHLETE_REQUIRED)
+    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
     val priceNonAthlete: BigDecimal,
 
-    @field:NotBlank(message = "Unidade é obrigatória")
+    @field:NotBlank(message = Messages.FERIAS_TIER_UNIT_REQUIRED)
     val unit: String,
 )
 
@@ -105,34 +106,34 @@ data class PriceTierResponse(
 // --- Enrollment DTOs ---
 
 data class CreateFeriasDesportivasEnrollmentRequest(
-    @field:NotBlank(message = "ID da edição é obrigatório")
+    @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
     val editionId: String,
 
-    @field:NotBlank(message = "ID do encarregado é obrigatório")
+    @field:NotBlank(message = Messages.PARENT_ID_REQUIRED)
     val parentId: String,
 
     val athleteId: String? = null,
 
-    @field:NotBlank(message = "Nome da criança é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val childName: String,
 
-    @field:NotNull(message = "Data de nascimento é obrigatória")
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
     val isAdccaAthlete: Boolean = false,
 
-    @field:NotEmpty(message = "Deve selecionar pelo menos um período")
+    @field:NotEmpty(message = Messages.FERIAS_SELECTIONS_REQUIRED)
     val selectedTiers: List<TierSelectionDto>,
 
     val observations: String? = null,
 )
 
 data class TierSelectionDto(
-    @field:NotBlank(message = "ID do período é obrigatório")
+    @field:NotBlank(message = Messages.FERIAS_TIER_ID_REQUIRED)
     val tierId: String,
 
-    @field:Min(value = 1, message = "Quantidade mínima é 1")
+    @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val quantity: Int = 1,
 )
 

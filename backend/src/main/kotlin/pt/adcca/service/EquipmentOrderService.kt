@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
@@ -35,21 +36,21 @@ class EquipmentOrderService(
     ): EquipmentOrder {
         // At least one recipient must be specified
         if (athleteId == null && coachId == null && recipientName.isNullOrBlank()) {
-            throw BadRequestException("Deve indicar um atleta, treinador ou nome do destinatário")
+            throw BadRequestException(Messages.EQUIPMENT_RECIPIENT_REQUIRED)
         }
 
         if (items.isEmpty()) {
-            throw BadRequestException("Deve selecionar pelo menos um artigo")
+            throw BadRequestException(Messages.EQUIPMENT_SELECT_MINIMUM_QUANTITY)
         }
 
         val athlete = athleteId?.let {
             athleteRepository.findById(it)
-                .orElseThrow { NotFoundException("Atleta não encontrado: $it") }
+                .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
         val coach = coachId?.let {
             coachRepository.findById(it)
-                .orElseThrow { NotFoundException("Treinador não encontrado: $it") }
+                .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(it)) }
         }
 
         val parent = athlete?.parent
@@ -100,7 +101,7 @@ class EquipmentOrderService(
     @Transactional(readOnly = true)
     fun findById(orderId: UUID): EquipmentOrder =
         equipmentOrderRepository.findById(orderId)
-            .orElseThrow { NotFoundException("Encomenda não encontrada: $orderId") }
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_ORDER_NOT_FOUND.format(orderId)) }
 
     @Transactional
     fun updateStatus(orderId: UUID, newStatus: EquipmentOrderStatus): EquipmentOrder {
@@ -127,7 +128,7 @@ class EquipmentOrderService(
     @Transactional
     fun updateItems(orderId: UUID, items: List<OrderItemRequest>): EquipmentOrder {
         if (items.isEmpty()) {
-            throw BadRequestException("Deve selecionar pelo menos um artigo")
+            throw BadRequestException(Messages.EQUIPMENT_SELECT_MINIMUM_QUANTITY)
         }
         val order = findById(orderId)
         val orderItems = items.map { req -> buildOrderItem(req) }
@@ -144,11 +145,11 @@ class EquipmentOrderService(
         paymentStatus: PaymentStatus?,
     ): List<EquipmentOrder> {
         if (status == null && paymentStatus == null) {
-            throw BadRequestException("Deve indicar pelo menos um campo para atualizar")
+            throw BadRequestException(Messages.EQUIPMENT_UPDATE_ERROR)
         }
         val orders = equipmentOrderRepository.findAllById(ids)
         if (orders.size != ids.size) {
-            throw NotFoundException("Algumas encomendas não foram encontradas")
+            throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
         }
         for (order in orders) {
             status?.let { order.status = it }
@@ -159,9 +160,9 @@ class EquipmentOrderService(
 
     private fun buildOrderItem(req: OrderItemRequest): OrderItem {
         val item = equipmentItemRepository.findById(UUID.fromString(req.itemId))
-            .orElseThrow { NotFoundException("Artigo não encontrado: ${req.itemId}") }
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(req.itemId)) }
         if (req.quantity < 1) {
-            throw BadRequestException("Quantidade deve ser pelo menos 1")
+            throw BadRequestException(Messages.EQUIPMENT_QUANTITY_MIN)
         }
         validateSize(item, req.size)
         return OrderItem(
@@ -179,10 +180,10 @@ class EquipmentOrderService(
         val availableSizes = item.availableSizes
         if (!availableSizes.isNullOrEmpty()) {
             if (size.isNullOrBlank()) {
-                throw BadRequestException("Tamanho obrigatório para: ${item.name}")
+                throw BadRequestException(Messages.EQUIPMENT_SIZE_REQUIRED.format(item.name))
             }
             if (size !in availableSizes) {
-                throw BadRequestException("Tamanho inválido '$size' para: ${item.name}")
+                throw BadRequestException(Messages.EQUIPMENT_SIZE_INVALID.format(size, item.name))
             }
         }
     }

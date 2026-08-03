@@ -4,14 +4,15 @@ import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 import java.math.BigDecimal
 
 data class AddParentCreditRequest(
-    @field:NotNull(message = "Valor é obrigatório")
-    @field:DecimalMin(value = "0.01", message = "Valor deve ser positivo")
+    @field:NotNull(message = Messages.PARENT_CREDIT_VALUE_REQUIRED)
+    @field:DecimalMin(value = "0.01", message = Messages.VALUE_POSITIVE)
     val amount: BigDecimal,
 
-    @field:NotBlank(message = "Motivo é obrigatório")
+    @field:NotBlank(message = Messages.REASON_REQUIRED)
     @field:Size(max = 500)
     val reason: String,
 )

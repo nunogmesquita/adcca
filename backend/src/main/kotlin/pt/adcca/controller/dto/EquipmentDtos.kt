@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
+import pt.adcca.error.Messages
 import java.math.BigDecimal
 
 data class EquipmentItemResponse(
@@ -22,8 +23,8 @@ data class EquipmentItemResponse(
 )
 
 data class UpdateEquipmentPriceRequest(
-    @field:NotNull(message = "Preço é obrigatório")
-    @field:DecimalMin(value = "0.01", message = "Preço deve ser positivo")
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
     val price: BigDecimal,
 )
 
@@ -32,15 +33,15 @@ data class CreateEquipmentOrderRequest(
     val coachId: String? = null,
     val recipientName: String? = null,
 
-    @field:NotEmpty(message = "Deve selecionar pelo menos um artigo")
+    @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
     val items: List<OrderItemDto>,
 )
 
 data class OrderItemDto(
-    @field:NotBlank(message = "ID do artigo é obrigatório")
+    @field:NotBlank(message = Messages.EQUIPMENT_ITEM_ID_REQUIRED)
     val itemId: String,
 
-    @field:Min(value = 1, message = "Quantidade mínima é 1")
+    @field:Min(value = 1, message = Messages.EQUIPMENT_QUANTITY_MIN)
     val quantity: Int = 1,
 
     val size: String? = null,
@@ -76,17 +77,17 @@ data class OrderItemResponseDto(
 )
 
 data class UpdateEquipmentOrderStatusRequest(
-    @field:NotBlank(message = "Estado é obrigatório")
+    @field:NotBlank(message = Messages.EQUIPMENT_STATUS_REQUIRED)
     val status: String,
 )
 
 data class UpdateEquipmentOrderPaymentStatusRequest(
-    @field:NotBlank(message = "Estado de pagamento é obrigatório")
+    @field:NotBlank(message = Messages.EQUIPMENT_PAYMENT_STATUS_REQUIRED)
     val paymentStatus: String,
 )
 
 data class BulkUpdateEquipmentOrdersRequest(
-    @field:NotEmpty(message = "Deve selecionar pelo menos uma encomenda")
+    @field:NotEmpty(message = Messages.EQUIPMENT_ORDERS_REQUIRED)
     val ids: List<String>,
     val status: String? = null,
     val paymentStatus: String? = null,
@@ -98,7 +99,7 @@ data class OverrideEquipmentOrderAmountRequest(
 )
 
 data class UpdateEquipmentOrderItemsRequest(
-    @field:NotEmpty(message = "Deve selecionar pelo menos um artigo")
+    @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
     val items: List<OrderItemDto>,
 )
 

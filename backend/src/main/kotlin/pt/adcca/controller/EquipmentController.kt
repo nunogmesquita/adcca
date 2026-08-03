@@ -23,6 +23,8 @@ import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentPriceRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
@@ -126,7 +128,7 @@ class EquipmentController(
         val newStatus = try {
             EquipmentOrderStatus.valueOf(request.status)
         } catch (_: IllegalArgumentException) {
-            throw pt.adcca.error.BadRequestException("Estado inválido: ${request.status}")
+            throw BadRequestException(Messages.EQUIPMENT_STATUS_INVALID.format(request.status))
         }
         val order = equipmentOrderService.updateStatus(id, newStatus)
         return order.toResponse()
@@ -141,7 +143,7 @@ class EquipmentController(
         val newStatus = try {
             PaymentStatus.valueOf(request.paymentStatus)
         } catch (_: IllegalArgumentException) {
-            throw pt.adcca.error.BadRequestException("Estado de pagamento inválido: ${request.paymentStatus}")
+            throw BadRequestException(Messages.EQUIPMENT_PAYMENT_STATUS_INVALID.format(request.paymentStatus))
         }
         val order = equipmentOrderService.updatePaymentStatus(id, newStatus)
         return order.toResponse()
@@ -157,14 +159,14 @@ class EquipmentController(
             try {
                 EquipmentOrderStatus.valueOf(it)
             } catch (_: IllegalArgumentException) {
-                throw pt.adcca.error.BadRequestException("Estado inválido: $it")
+                throw BadRequestException(Messages.EQUIPMENT_STATUS_INVALID.format(it))
             }
         }
         val paymentStatus = request.paymentStatus?.let {
             try {
                 PaymentStatus.valueOf(it)
             } catch (_: IllegalArgumentException) {
-                throw pt.adcca.error.BadRequestException("Estado de pagamento inválido: $it")
+                throw BadRequestException(Messages.EQUIPMENT_PAYMENT_STATUS_INVALID.format(it))
             }
         }
         val orders = equipmentOrderService.bulkUpdate(ids, status, paymentStatus)

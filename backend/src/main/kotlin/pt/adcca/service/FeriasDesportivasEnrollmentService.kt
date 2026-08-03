@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
@@ -37,19 +38,19 @@ class FeriasDesportivasEnrollmentService(
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val edition = editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException("Edição não encontrada: $editionId") }
+            .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
 
         validateEditionCapacity(edition, editionId)
 
         val parent = parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
         val athlete = athleteId?.let {
-            athleteRepository.findById(it).orElseThrow { NotFoundException("Atleta não encontrado: $it") }
+            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
         if (selectedTiers.isEmpty()) {
-            throw BadRequestException("Deve selecionar pelo menos um período")
+            throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
         }
 
         val resolvedTiers = resolveTiers(edition, selectedTiers, isAdccaAthlete)
@@ -76,14 +77,14 @@ class FeriasDesportivasEnrollmentService(
 
     private fun validateEditionCapacity(edition: FeriasDesportivasEdition, editionId: UUID) {
         if (!edition.isOpen) {
-            throw BadRequestException("Inscrições encerradas para esta edição")
+            throw BadRequestException(Messages.ENROLLMENTS_CLOSED)
         }
         if (edition.maxCapacity != null) {
             val currentCount = enrollmentRepository.countByEditionId(editionId)
             if (currentCount >= edition.maxCapacity!!) {
                 edition.isOpen = false
                 editionRepository.save(edition)
-                throw BadRequestException("Capacidade máxima atingida")
+                throw BadRequestException(Messages.FULL_CAPACITY)
             }
         }
     }
@@ -96,7 +97,7 @@ class FeriasDesportivasEnrollmentService(
         val tierMap = edition.priceTiers.associateBy { it.id.toString() }
         return selectedTiers.map { sel ->
             val tier = tierMap[sel.tierId]
-                ?: throw BadRequestException("Período não encontrado: ${sel.tierId}")
+                ?: throw BadRequestException(Messages.FERIAS_PERIOD_NOT_FOUND.format(sel.tierId))
             val unitPrice = if (isAdccaAthlete) tier.priceAthlete else tier.priceNonAthlete
             SelectedTier(
                 tierId = tier.id.toString(),

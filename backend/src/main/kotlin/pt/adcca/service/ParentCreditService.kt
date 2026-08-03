@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Invoice
 import pt.adcca.model.ParentCredit
@@ -20,10 +21,10 @@ class ParentCreditService(
     @Transactional
     fun addCredit(parentId: UUID, amount: BigDecimal, reason: String): ParentCredit {
         val parent = parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
         if (amount <= BigDecimal.ZERO) {
-            throw BadRequestException("Valor do crédito deve ser positivo")
+            throw BadRequestException(Messages.VALUE_POSITIVE)
         }
 
         val credit = ParentCredit(

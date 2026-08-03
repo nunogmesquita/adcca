@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
@@ -53,7 +54,7 @@ class ColoniaService(
     @Transactional(readOnly = true)
     fun findEditionById(editionId: UUID): ColoniaEdition =
         editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException("Edição de colónia não encontrada: $editionId") }
+            .orElseThrow { NotFoundException(Messages.COLONIA_EDITION_NOT_FOUND.format(editionId)) }
 
     @Transactional(readOnly = true)
     fun listAllEditions(): List<ColoniaEdition> = editionRepository.findAll()
@@ -81,7 +82,7 @@ class ColoniaService(
     @Transactional
     fun deleteEdition(editionId: UUID) {
         if (!editionRepository.existsById(editionId)) {
-            throw NotFoundException("Edição de colónia não encontrada: $editionId")
+            throw NotFoundException(Messages.COLONIA_EDITION_NOT_FOUND.format(editionId))
         }
         editionRepository.deleteById(editionId)
     }
@@ -102,10 +103,10 @@ class ColoniaService(
         validateCapacity(edition)
 
         val parent = parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
         val athlete = athleteId?.let {
-            athleteRepository.findById(it).orElseThrow { NotFoundException("Atleta não encontrado: $it") }
+            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
         val enrollment = ColoniaEnrollment(
@@ -141,13 +142,13 @@ class ColoniaService(
 
     private fun validateCapacity(edition: ColoniaEdition) {
         if (!edition.isOpen) {
-            throw BadRequestException("Inscrições encerradas para esta colónia")
+            throw BadRequestException(Messages.ENROLLMENTS_CLOSED)
         }
         val currentCount = enrollmentRepository.countByEditionId(edition.id!!)
         if (currentCount >= edition.maxCapacity) {
             edition.isOpen = false
             editionRepository.save(edition)
-            throw BadRequestException("Capacidade máxima atingida")
+            throw BadRequestException(Messages.FULL_CAPACITY)
         }
     }
 

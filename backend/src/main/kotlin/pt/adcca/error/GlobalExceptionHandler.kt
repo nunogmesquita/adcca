@@ -21,10 +21,12 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun handleValidation(ex: MethodArgumentNotValidException): ProblemDetail {
-        val errors = ex.bindingResult.fieldErrors.associate { it.field to (it.defaultMessage ?: "Valor inválido") }
+        val errors = ex.bindingResult.fieldErrors.associate {
+            it.field to (it.defaultMessage ?: Messages.VALIDATION_INVALID_VALUE)
+        }
         val detail = ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
-            "Dados de entrada inválidos",
+            Messages.VALIDATION_INVALID_INPUT,
         )
         detail.setProperty("errors", errors)
         return detail
