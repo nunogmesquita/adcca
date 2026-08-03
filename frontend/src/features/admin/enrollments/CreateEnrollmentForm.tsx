@@ -1,12 +1,8 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import {
-	type CreateAdminEnrollmentRequest,
-	createAdminEnrollment,
-	fetchSports,
-} from "@/api/admin.ts";
+import { createAdminEnrollment, fetchSports } from "@/api/admin.ts";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
-import { GENDERS, RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
+import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import {
@@ -17,12 +13,9 @@ import {
 	validateNiss,
 	validatePhone,
 } from "@/utils/validation";
-
-interface SelectionEntry {
-	id: string;
-	sport: string;
-	level: string;
-}
+import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
+import { buildEnrollmentRequest } from "./buildEnrollmentRequest";
+import { useSelections } from "./useSelections";
 
 interface CreateEnrollmentFormProps {
 	season: string;
@@ -63,9 +56,7 @@ export function CreateEnrollmentForm({
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 
 	// Selections
-	const [selections, setSelections] = useState<SelectionEntry[]>([
-		{ id: crypto.randomUUID(), sport: "", level: "" },
-	]);
+	const { selections, addSelection, removeSelection, updateSelection } = useSelections();
 
 	// Submission flags
 	const [hasSibling, setHasSibling] = useState(false);
@@ -81,27 +72,6 @@ export function CreateEnrollmentForm({
 			.then(setSports)
 			.catch(() => {});
 	}, []);
-
-	function addSelection() {
-		setSelections([...selections, { id: crypto.randomUUID(), sport: "", level: "" }]);
-	}
-
-	function removeSelection(index: number) {
-		if (selections.length > 1) {
-			setSelections(selections.filter((_, i) => i !== index));
-		}
-	}
-
-	function updateSelection(index: number, field: keyof SelectionEntry, value: string) {
-		setSelections((prev) => {
-			const updated = [...prev];
-			const current = updated[index];
-			if (current) {
-				updated[index] = { ...current, [field]: value };
-			}
-			return updated;
-		});
-	}
 
 	function hasValidationErrors(): boolean {
 		const checks: [string, (v: string) => boolean][] = [
@@ -126,39 +96,35 @@ export function CreateEnrollmentForm({
 		setLoading(true);
 		setError(null);
 
-		const request: CreateAdminEnrollmentRequest = {
-			athlete: {
-				name: athleteName,
-				birthDate,
-				gender,
-				schoolYear: schoolYear || undefined,
-				nif: athleteNif || undefined,
-				cc: athleteCc || undefined,
-				niss: athleteNiss || undefined,
-				healthNumber: healthNumber || undefined,
-				address: address || undefined,
-				zipCode: zipCode || undefined,
-				city: city || undefined,
-				phone: athletePhone || undefined,
-				height: height ? Number.parseInt(height, 10) : undefined,
-				weight: weight ? Number.parseInt(weight, 10) : undefined,
-				isCaldinhasStudent,
-			},
-			parent: {
-				name: parentName,
-				email: parentEmail,
-				phone: parentPhone,
-				nif: parentNif || undefined,
-				cc: parentCc || undefined,
-				ccValidity: parentCcValidity || undefined,
-				relation,
-				whatsAppConsent,
-			},
-			selections: selections.filter((s) => s.sport && s.level),
+		const request = buildEnrollmentRequest({
+			athleteName,
+			birthDate,
+			gender,
+			schoolYear,
+			athleteNif,
+			athleteCc,
+			athleteNiss,
+			healthNumber,
+			address,
+			zipCode,
+			city,
+			athletePhone,
+			height,
+			weight,
+			isCaldinhasStudent,
+			parentName,
+			parentEmail,
+			parentPhone,
+			parentNif,
+			parentCc,
+			parentCcValidity,
+			relation,
+			whatsAppConsent,
+			selections,
 			hasSibling,
 			isCoachChild,
-			observations: observations || undefined,
-		};
+			observations,
+		});
 
 		try {
 			await createAdminEnrollment(request, season);
@@ -187,84 +153,38 @@ export function CreateEnrollmentForm({
 		>
 			{/* Athlete section */}
 			<FormSection title={t("admin.enrollments.form.sectionAthlete")}>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<Field label="Nome" value={athleteName} onChange={setAthleteName} required />
-					<Field
-						label="Nascimento"
-						value={birthDate}
-						type="date"
-						onChange={setBirthDate}
-						required
-					/>
-					<SelectField
-						label="Género"
-						value={gender}
-						options={GENDERS.map((g) => ({ value: g.key, label: g.label }))}
-						onChange={setGender}
-						required
-					/>
-					<SelectField
-						label="Ano escolar"
-						value={schoolYear}
-						options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
-						onChange={setSchoolYear}
-						placeholder="Selecionar..."
-					/>
-					<Field
-						label="Contacto"
-						value={athletePhone}
-						onChange={setAthletePhone}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					<Field
-						label="NIF"
-						value={athleteNif}
-						onChange={setAthleteNif}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<Field
-						label="CC"
-						value={athleteCc}
-						onChange={setAthleteCc}
-						maxLength={13}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
-					/>
-					<Field
-						label="NISS"
-						value={athleteNiss}
-						onChange={setAthleteNiss}
-						maxLength={11}
-						digitsOnly
-						validate={validateNiss}
-						errorMessage={msg.invalidNiss}
-					/>
-					<Field
-						label="N.º Utente"
-						value={healthNumber}
-						onChange={setHealthNumber}
-						maxLength={9}
-						digitsOnly
-						validate={validateHealthNumber}
-						errorMessage={msg.invalidHealthNumber}
-					/>
-					<Field label="Morada" value={address} onChange={setAddress} colSpan={2} />
-					<Field label="Código Postal" value={zipCode} onChange={setZipCode} maxLength={8} />
-					<Field label="Localidade" value={city} onChange={setCity} />
-					<Field label="Altura (cm)" value={height} type="number" onChange={setHeight} />
-					<Field label="Peso (kg)" value={weight} type="number" onChange={setWeight} />
-					<CheckboxField
-						label="Aluno das Caldinhas"
-						checked={isCaldinhasStudent}
-						onChange={setIsCaldinhasStudent}
-					/>
-				</div>
+				<AthleteFieldsGrid
+					athleteName={athleteName}
+					birthDate={birthDate}
+					gender={gender}
+					schoolYear={schoolYear}
+					athletePhone={athletePhone}
+					athleteNif={athleteNif}
+					athleteCc={athleteCc}
+					athleteNiss={athleteNiss}
+					healthNumber={healthNumber}
+					address={address}
+					zipCode={zipCode}
+					city={city}
+					height={height}
+					weight={weight}
+					isCaldinhasStudent={isCaldinhasStudent}
+					onAthleteName={setAthleteName}
+					onBirthDate={setBirthDate}
+					onGender={setGender}
+					onSchoolYear={setSchoolYear}
+					onAthletePhone={setAthletePhone}
+					onAthleteNif={setAthleteNif}
+					onAthleteCc={setAthleteCc}
+					onAthleteNiss={setAthleteNiss}
+					onHealthNumber={setHealthNumber}
+					onAddress={setAddress}
+					onZipCode={setZipCode}
+					onCity={setCity}
+					onHeight={setHeight}
+					onWeight={setWeight}
+					onIsCaldinhasStudent={setIsCaldinhasStudent}
+				/>
 			</FormSection>
 
 			{/* Parent section */}

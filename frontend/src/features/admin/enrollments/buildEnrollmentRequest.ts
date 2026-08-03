@@ -1,0 +1,68 @@
+import type { CreateAdminEnrollmentRequest } from "@/api/admin.ts";
+import type { SelectionEntry } from "./useSelections";
+
+export interface EnrollmentFormFields {
+	athleteName: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string;
+	athleteNif: string;
+	athleteCc: string;
+	athleteNiss: string;
+	healthNumber: string;
+	address: string;
+	zipCode: string;
+	city: string;
+	athletePhone: string;
+	height: string;
+	weight: string;
+	isCaldinhasStudent: boolean;
+	parentName: string;
+	parentEmail: string;
+	parentPhone: string;
+	parentNif: string;
+	parentCc: string;
+	parentCcValidity: string;
+	relation: string;
+	whatsAppConsent: boolean;
+	selections: SelectionEntry[];
+	hasSibling: boolean;
+	isCoachChild: boolean;
+	observations: string;
+}
+
+export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdminEnrollmentRequest {
+	return {
+		athlete: {
+			name: fields.athleteName,
+			birthDate: fields.birthDate,
+			gender: fields.gender,
+			schoolYear: fields.schoolYear || undefined,
+			nif: fields.athleteNif || undefined,
+			cc: fields.athleteCc || undefined,
+			niss: fields.athleteNiss || undefined,
+			healthNumber: fields.healthNumber || undefined,
+			address: fields.address || undefined,
+			zipCode: fields.zipCode || undefined,
+			city: fields.city || undefined,
+			phone: fields.athletePhone || undefined,
+			height: fields.height ? Number.parseInt(fields.height, 10) : undefined,
+			weight: fields.weight ? Number.parseInt(fields.weight, 10) : undefined,
+			isCaldinhasStudent: fields.isCaldinhasStudent,
+		},
+		parent: {
+			name: fields.parentName,
+			email: fields.parentEmail,
+			phone: fields.parentPhone,
+			nif: fields.parentNif || undefined,
+			cc: fields.parentCc || undefined,
+			ccValidity: fields.parentCcValidity || undefined,
+			relation: fields.relation,
+			whatsAppConsent: fields.whatsAppConsent,
+		},
+		selections: fields.selections.filter((s) => s.sport && s.level),
+		hasSibling: fields.hasSibling,
+		isCoachChild: fields.isCoachChild,
+		observations: fields.observations || undefined,
+	};
+}
