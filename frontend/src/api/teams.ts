@@ -13,6 +13,7 @@ export interface TeamAthlete {
 	birthDate: string;
 	gender: string;
 	jerseyNumber: number | null;
+	suspended: boolean;
 }
 
 export interface TeamScheduleSlot {
