@@ -961,6 +961,7 @@ export const pt = {
 			bulkApply: "Aplicar",
 			createLabel: "Nova encomenda",
 			createTitle: "Criar encomenda de equipamento",
+			backToList: "Voltar aos equipamentos",
 			createRecipient: "Destinatário",
 			createItems: "Artigos",
 			createSubmit: "Criar encomenda",

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
+import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
 
 type RecipientType = "athlete" | "coach" | "other";
@@ -118,7 +119,24 @@ export function CreateEquipmentOrderForm({
 	}, 0);
 
 	return (
-		<div className="max-w-3xl space-y-6">
+		<div className="max-w-3xl">
+			{/* Back button */}
+			<div className="flex items-center justify-between mb-6">
+				<Button variant="ghost" onClick={onCancel}>
+					← {t("admin.equipment.backToList")}
+				</Button>
+			</div>
+
+			{/* Title */}
+			<div className="mb-6">
+				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					{t("admin.equipment.createTitle")}
+				</h1>
+			</div>
+
+			<FormError message={error} />
+
+			<div className="space-y-6">
 			{/* Recipient type */}
 			<div className="space-y-3">
 				<h3 className="text-sm font-semibold text-gray-700">
@@ -289,15 +307,13 @@ export function CreateEquipmentOrderForm({
 				)}
 			</div>
 
-			{error && <p className="text-sm text-red-600">{error}</p>}
-
 			{/* Actions */}
-			<div className="flex items-center justify-end gap-3 border-t border-border pt-4">
-				<Button variant="outline" onClick={onCancel}>
-					{t("common.cancel")}
-				</Button>
+			<div className="flex gap-3">
 				<Button onClick={() => setShowConfirm(true)} disabled={!canSubmit}>
 					{t("admin.equipment.createSubmit")}
+				</Button>
+				<Button variant="outline" onClick={onCancel}>
+					{t("common.cancel")}
 				</Button>
 			</div>
 
@@ -357,6 +373,7 @@ export function CreateEquipmentOrderForm({
 					onClose={() => setLightboxImage(null)}
 				/>
 			)}
+			</div>
 		</div>
 	);
 }
