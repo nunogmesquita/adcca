@@ -4,7 +4,7 @@
  * Creates custom menu and initializes sheet structure.
  */
 
-var SPREADSHEET_ID = '1LfpnvJRqemaNtR1iBGNsoScHunHs6MsNfPA8Ov4qZMI';
+var SPREADSHEET_ID = '1wCwQS-TlT7Q-tmyy0xT-50PP6ntPngeI8tCQ0zN3hgo';
 
 function getSpreadsheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -46,18 +46,18 @@ function setupSheets() {
 }
 
 /**
- * Config sheet layout (C4:C14):
- *   C4  = Data (date)
- *   C5  = Competição (text)
- *   C6  = Tipo de Jogo (Oficial / Não-oficial)
- *   C7  = Série (number)
- *   C8  = Jornada (number)
- *   C9  = Casa / Fora
- *   C10 = Nossa Equipa (text)
- *   C11 = Adversário (text)
- *   C12 = Duração de cada Parte (20/25/30)
- *   C13 = Modo de Análise (Simples / Avançado)
- *   C14 = Registo por Jogador (Sim / Não)
+ * Config sheet layout (C3:C13):
+ *   C3  = Data (date)
+ *   C4  = Competição (text)
+ *   C5  = Tipo de Jogo (Oficial / Não-oficial)
+ *   C6  = Série (number)
+ *   C7  = Jornada (number)
+ *   C8  = Casa / Fora
+ *   C9  = Nossa Equipa (text)
+ *   C10 = Adversário (text)
+ *   C11 = Duração de cada Parte (20/25/30)
+ *   C12 = Modo de Análise (Simples / Avançado)
+ *   C13 = Registo por Jogador (Sim / Não)
  */
 function setupConfigSheet_(ss) {
   var sheet = ss.getSheetByName('Config');
@@ -75,7 +75,6 @@ function setupConfigSheet_(ss) {
   var configData = [
     ['', '', ''],
     ['', '⚽ CONFIGURAÇÃO DO JOGO', ''],
-    ['', '', ''],
     ['', 'Data', ''],
     ['', 'Competição', ''],
     ['', 'Tipo de Jogo', ''],
@@ -100,12 +99,13 @@ function setupConfigSheet_(ss) {
   sheet.getRange(1, 1, configData.length, 3).setValues(configData);
 
   // Set defaults
-  sheet.getRange('C6').setValue('Oficial');
-  sheet.getRange('C7').setValue(1);
-  sheet.getRange('C9').setValue('Casa');
-  sheet.getRange('C12').setValue(25);
-  sheet.getRange('C13').setValue('Simples');
-  sheet.getRange('C14').setValue('Não');
+  sheet.getRange('C5').setValue('Oficial');
+  sheet.getRange('C6').setValue(1);
+  sheet.getRange('C8').setValue('Casa');
+  sheet.getRange('C9').setValue('ADCCA');
+  sheet.getRange('C11').setValue(25);
+  sheet.getRange('C12').setValue('Simples');
+  sheet.getRange('C13').setValue('Não');
 
   // Column widths
   sheet.setColumnWidth(1, 30);
@@ -116,65 +116,63 @@ function setupConfigSheet_(ss) {
   sheet.getRange('B2').setFontSize(18).setFontWeight('bold').setFontColor('#1a1a2e');
 
   // Field labels
-  sheet.getRange('B4:B14').setFontWeight('bold').setFontSize(12).setFontColor('#333');
+  sheet.getRange('B3:B13').setFontWeight('bold').setFontSize(12).setFontColor('#333');
 
   // Field values styling
-  sheet.getRange('C4:C14').setFontSize(12)
+  sheet.getRange('C3:C13').setFontSize(12)
     .setBackground('#f8f9fa')
     .setBorder(true, true, true, true, null, null, '#ddd', SpreadsheetApp.BorderStyle.SOLID);
 
-  // Data (date) - C4
-  var dateCell = sheet.getRange('C4');
+  // Data (date) - C3
+  var dateCell = sheet.getRange('C3');
   dateCell.setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).setHelpText('Data do jogo (dd/mm/aaaa)').build());
   dateCell.setNumberFormat('dd/MM/yyyy');
 
-  // Tipo de Jogo dropdown - C6
-  sheet.getRange('C6').setDataValidation(SpreadsheetApp.newDataValidation()
+  // Tipo de Jogo dropdown - C5
+  sheet.getRange('C5').setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInList(['Oficial', 'Não-oficial'], true).setAllowInvalid(false).build());
 
-  // Série (number) - C7
-  sheet.getRange('C7').setDataValidation(SpreadsheetApp.newDataValidation()
+  // Série (number) - C6
+  sheet.getRange('C6').setDataValidation(SpreadsheetApp.newDataValidation()
     .requireNumberBetween(1, 10).setAllowInvalid(false).setHelpText('Número da série (1, 2, 3...)').build());
+  sheet.getRange('C6').setNumberFormat('0');
+
+  // Jornada (number) - C7
+  sheet.getRange('C7').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireNumberBetween(1, 50).setAllowInvalid(false).setHelpText('Número da jornada').build());
   sheet.getRange('C7').setNumberFormat('0');
 
-  // Jornada (number) - C8
+  // Casa/Fora dropdown - C8
   sheet.getRange('C8').setDataValidation(SpreadsheetApp.newDataValidation()
-    .requireNumberBetween(1, 50).setAllowInvalid(false).setHelpText('Número da jornada').build());
-  sheet.getRange('C8').setNumberFormat('0');
-
-  // Casa/Fora dropdown - C9
-  sheet.getRange('C9').setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInList(['Casa', 'Fora'], true).setAllowInvalid(false).build());
 
-  // Duração dropdown - C12
-  sheet.getRange('C12').setDataValidation(SpreadsheetApp.newDataValidation()
+  // Duração dropdown - C11
+  sheet.getRange('C11').setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInList(['20', '25', '30'], true).setAllowInvalid(false).setHelpText('Duração de cada parte em minutos').build());
 
-  // Modo de Análise dropdown - C13
-  sheet.getRange('C13').setDataValidation(SpreadsheetApp.newDataValidation()
+  // Modo de Análise dropdown - C12
+  sheet.getRange('C12').setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInList(['Simples', 'Avançado'], true).setAllowInvalid(false).setHelpText('Simples ou Avançado').build());
 
-  // Registo por Jogador dropdown - C14
-  sheet.getRange('C14').setDataValidation(SpreadsheetApp.newDataValidation()
+  // Registo por Jogador dropdown - C13
+  sheet.getRange('C13').setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInList(['Sim', 'Não'], true).setAllowInvalid(false).setHelpText('Registo por jogador').build());
 
   // Guide styling
-  sheet.getRange('B16').setFontSize(14).setFontWeight('bold').setFontColor('#1a1a2e');
-  sheet.getRange('B18:B23').setFontWeight('bold').setFontColor('#4a86c8').setHorizontalAlignment('right');
-  sheet.getRange('C18:C23').setFontColor('#555').setFontSize(11);
+  sheet.getRange('B15').setFontSize(14).setFontWeight('bold').setFontColor('#1a1a2e');
+  sheet.getRange('B16:B21').setFontWeight('bold').setFontColor('#4a86c8').setHorizontalAlignment('right');
+  sheet.getRange('C16:C21').setFontColor('#555').setFontSize(11);
 
   // Row heights
   sheet.getRange(1, 1, configData.length, 3).setVerticalAlignment('middle');
   sheet.setRowHeight(2, 40);
-  sheet.setRowHeight(3, 10);
-  sheet.setRowHeights(4, 11, 36);
-  sheet.setRowHeight(15, 20);
-  sheet.setRowHeight(16, 36);
-  sheet.setRowHeight(17, 10);
+  sheet.setRowHeights(3, 11, 36);
+  sheet.setRowHeight(14, 20);
+  sheet.setRowHeight(15, 36);
 
-  // Trim sheet to 22 rows (remove anything below)
-  if (sheet.getMaxRows() > 22) {
-    sheet.deleteRows(23, sheet.getMaxRows() - 22);
+  // Trim sheet to 21 rows (remove anything below)
+  if (sheet.getMaxRows() > 21) {
+    sheet.deleteRows(22, sheet.getMaxRows() - 21);
   }
 }
 
@@ -264,12 +262,12 @@ function getGameConfig() {
     var sheet = ss.getSheetByName('Config');
     var defaults = {
       date: '', competition: '', gameType: 'Oficial', serie: 1, jornada: '',
-      homeAway: 'Casa', ourTeam: 'Nós', opponent: 'Adversário',
+      homeAway: 'Casa', ourTeam: 'ADCCA', opponent: 'Adversário',
       halfDuration: 25, analysisMode: 'Simples', withPlayers: false
     };
     if (!sheet) return defaults;
 
-    var data = sheet.getRange('C4:C14').getValues();
+    var data = sheet.getRange('C3:C13').getValues();
     if (!data || data.length < 11) return defaults;
 
     var ourTeam = String(data[6][0]).trim();
@@ -300,7 +298,7 @@ function getGameConfig() {
       serie: (serie > 0) ? serie : 1,
       jornada: (jornada > 0) ? jornada : '',
       homeAway: (homeAway && homeAway !== 'undefined') ? homeAway : 'Casa',
-      ourTeam: (ourTeam && ourTeam !== 'undefined' && ourTeam !== '') ? ourTeam : 'Nós',
+      ourTeam: (ourTeam && ourTeam !== 'undefined' && ourTeam !== '') ? ourTeam : 'ADCCA',
       opponent: (opponent && opponent !== 'undefined' && opponent !== '') ? opponent : 'Adversário',
       halfDuration: (halfDur > 0) ? halfDur : 25,
       analysisMode: (analysisMode === 'Avançado') ? 'Avançado' : 'Simples',
@@ -310,7 +308,7 @@ function getGameConfig() {
     Logger.log('getGameConfig error: ' + e.message);
     return {
       date: '', competition: '', gameType: 'Oficial', serie: 1, jornada: '',
-      homeAway: 'Casa', ourTeam: 'Nós', opponent: 'Adversário',
+      homeAway: 'Casa', ourTeam: 'ADCCA', opponent: 'Adversário',
       halfDuration: 25, analysisMode: 'Simples', withPlayers: false, error: e.message
     };
   }
@@ -371,5 +369,17 @@ function resetGame() {
   if (eventsSheet && eventsSheet.getLastRow() > 1) {
     eventsSheet.deleteRows(2, eventsSheet.getLastRow() - 1);
   }
+
+  // Increment Jornada and clear Adversário for next game
+  var configSheet = ss.getSheetByName('Config');
+  if (configSheet) {
+    var jornadaCell = configSheet.getRange('C7');
+    var jornada = parseInt(jornadaCell.getValue(), 10);
+    if (jornada > 0) {
+      jornadaCell.setValue(jornada + 1);
+    }
+    configSheet.getRange('C10').setValue('');
+  }
+
   ui.alert('Jogo resetado. Pronto para novo jogo!');
 }

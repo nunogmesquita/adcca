@@ -11,7 +11,7 @@ var SHEET_EVENTOS = 'Eventos';
  */
 var EVENT_TYPES_SIMPLES = {
   'Golo': {
-    outcomes: [],
+    outcomes: ['Jogada', 'Bola Parada', 'Contra-ataque', 'Penálti', 'Autogolo', 'Transição'],
     icon: '⚽'
   },
   'Remate': {
