@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
 import {
+	expectAthleteCheckboxesChecked,
+	findAthleteCheckbox,
 	makeDetail,
 	makeListItem,
 	mockFetchAthleteById,
@@ -124,25 +126,15 @@ describe("BulkExameMedicoDialog", () => {
 
 	it("starts with all athletes selected", async () => {
 		await openDialog();
-		const dialog = screen.getByText("Exame Médico — Atletas").closest(".fixed") as HTMLElement;
-		const checkboxes = dialog.querySelectorAll<HTMLInputElement>("input[type='checkbox']");
-		// all checkboxes (including select-all) should be checked
-		for (const cb of checkboxes) {
-			expect(cb.checked).toBe(true);
-		}
+		expect(screen.getByRole("checkbox", { name: /Selecionar todos/ })).toBeChecked();
+		expectAthleteCheckboxesChecked(true);
 	});
 
 	it("deselects all when 'Selecionar todos' is unchecked", async () => {
 		const user = userEvent.setup();
 		await openDialog();
-		const selectAll = screen.getByRole("checkbox", { name: /Selecionar todos/ });
-		await user.click(selectAll);
-		const athleteCheckboxes = screen
-			.getAllByRole("checkbox")
-			.filter((cb) => cb.closest("label")?.textContent?.match(/^Atleta /));
-		for (const cb of athleteCheckboxes) {
-			expect(cb).not.toBeChecked();
-		}
+		await user.click(screen.getByRole("checkbox", { name: /Selecionar todos/ }));
+		expectAthleteCheckboxesChecked(false);
 	});
 
 	it("re-selects all when 'Selecionar todos' clicked again after deselecting", async () => {
@@ -151,23 +143,16 @@ describe("BulkExameMedicoDialog", () => {
 		const selectAll = screen.getByRole("checkbox", { name: /Selecionar todos/ });
 		await user.click(selectAll);
 		await user.click(selectAll);
-		const athleteCheckboxes = screen
-			.getAllByRole("checkbox")
-			.filter((cb) => cb.closest("label")?.textContent?.match(/^Atleta /));
-		for (const cb of athleteCheckboxes) {
-			expect(cb).toBeChecked();
-		}
+		expectAthleteCheckboxesChecked(true);
 	});
 
 	it("toggles individual athlete checkbox", async () => {
 		const user = userEvent.setup();
 		await openDialog();
-		const cbA = screen
-			.getAllByRole("checkbox")
-			.find((cb) => cb.closest("label")?.textContent === "Atleta A");
-		expect(cbA).toBeChecked();
-		await user.click(cbA!);
-		expect(cbA).not.toBeChecked();
+		const athlete = findAthleteCheckbox("Atleta A");
+		expect(athlete).toBeChecked();
+		await user.click(athlete!);
+		expect(athlete).not.toBeChecked();
 	});
 
 	// ── Global action buttons ──────────────────────────────────────────────
