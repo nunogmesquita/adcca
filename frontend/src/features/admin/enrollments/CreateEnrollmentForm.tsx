@@ -389,11 +389,7 @@ export function CreateEnrollmentForm({
 					/>
 				</div>
 				<div className="mt-4">
-					<Field
-						label={t("common.observations")}
-						value={observations}
-						onChange={setObservations}
-					/>
+					<Field label={t("common.observations")} value={observations} onChange={setObservations} />
 				</div>
 			</FormSection>
 		</AdminEntityForm>

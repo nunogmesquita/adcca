@@ -9,8 +9,8 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
-import { CreateActivityForm } from "./CreateActivityForm";
 import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
+import { CreateActivityForm } from "./CreateActivityForm";
 
 export function ActivitiesPage() {
 	const navigate = useNavigate();

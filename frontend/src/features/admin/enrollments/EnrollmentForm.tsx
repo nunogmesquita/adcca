@@ -262,8 +262,7 @@ export function EnrollmentForm({
 					{formatSchoolYear(enrollment.athlete.schoolYear) || t("admin.enrollments.noSchoolYear")}
 				</p>
 				<p className="text-xs text-text-light mt-1">
-					Inscrito em {new Date(enrollment.createdAt).toLocaleDateString("pt-PT")} · Época:{" "}
-					{season}
+					Inscrito em {new Date(enrollment.createdAt).toLocaleDateString("pt-PT")} · Época: {season}
 				</p>
 			</div>
 

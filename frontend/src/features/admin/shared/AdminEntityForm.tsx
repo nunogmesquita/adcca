@@ -75,11 +75,7 @@ export function AdminEntityForm({
 
 				{/* Submit / Cancel row */}
 				<div className="flex gap-3">
-					<Button
-						type="submit"
-						loading={loading}
-						loadingText={loadingText ?? t("common.saving")}
-					>
+					<Button type="submit" loading={loading} loadingText={loadingText ?? t("common.saving")}>
 						{submitLabel ?? t("common.save")}
 					</Button>
 					<Button variant="outline" onClick={onCancel ?? onBack} disabled={loading}>
