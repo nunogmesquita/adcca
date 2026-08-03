@@ -581,6 +581,7 @@ export const pt = {
 				siblings: "Irmãos",
 				teams: "Equipas",
 				enrollmentHistory: "Histórico de inscrições",
+				suspensions: "Suspensões",
 				documents: "Documentos",
 				payments: "Pagamentos",
 				equipment: "Equipamentos",

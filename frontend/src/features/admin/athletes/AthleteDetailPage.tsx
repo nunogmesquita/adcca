@@ -14,6 +14,7 @@ import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { t } from "@/i18n";
 import {
 	downloadExameMedico,
@@ -406,6 +407,17 @@ export function AthleteDetailPage() {
 
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
+			</DetailSection>
+
+			<DetailSection title={t("admin.athletes.sections.suspensions")}>
+				<SuspensionSection
+					targetType="athlete"
+					targetId={athleteId}
+					enrollmentOptions={athlete.enrollmentHistory
+						.flatMap((e) => e.selections)
+						.filter((s) => s.status === "ACTIVE")
+						.map((s) => ({ enrollmentId: s.enrollmentId, label: `${s.sport} - ${s.level}` }))}
+				/>
 			</DetailSection>
 
 			<DetailSection title={t("admin.athletes.sections.documents")}>
