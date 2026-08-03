@@ -2,6 +2,7 @@ import type { AdminActivity } from "@/api/activities";
 import { fetchAdminActivities } from "@/api/activities";
 import { weekdayLabel } from "@/data/constants";
 import { t } from "@/i18n";
+import { AthleteCountBadge } from "../shared/AthleteCountBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ActivitySortField =
@@ -157,12 +158,11 @@ export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 				</div>
 			);
 		case "enrolledAthleteCount":
-			return a.enrolledAthleteCount > 0 ? (
-				<span className="inline-block rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
-					{a.enrolledAthleteCount}
-				</span>
-			) : (
-				<span className="text-text-light">0</span>
+			return (
+				<AthleteCountBadge
+					activeCount={a.enrolledAthleteCount - a.suspendedAthleteCount}
+					suspendedCount={a.suspendedAthleteCount}
+				/>
 			);
 	}
 }

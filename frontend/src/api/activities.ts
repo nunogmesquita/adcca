@@ -17,6 +17,7 @@ export interface AdminActivity {
 	insuranceFee: number | null;
 	annualEnrollmentFee: number | null;
 	enrolledAthleteCount: number;
+	suspendedAthleteCount: number;
 }
 
 export interface CreateActivityRequest {
@@ -51,6 +52,7 @@ export interface ActivityEnrolledAthlete {
 	parentName: string;
 	enrollmentId: string;
 	enrollmentStatus: string;
+	suspended: boolean;
 }
 
 export async function fetchAdminActivities(season?: string): Promise<AdminActivity[]> {
