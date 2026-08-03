@@ -98,9 +98,7 @@ export function AthleteChip({
 			ref={setNodeRef}
 			style={dragStyle}
 			className={`group flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition hover:border-primary/30 ${
-				athlete.suspended
-					? "border-red-300 bg-red-50/50"
-					: "border-border bg-bg-light"
+				athlete.suspended ? "border-red-300 bg-red-50/50" : "border-border bg-bg-light"
 			} ${isDragging ? "opacity-50 shadow-lg ring-2 ring-primary/30" : ""}`}
 		>
 			{/* Drag handle */}

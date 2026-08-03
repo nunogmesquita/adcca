@@ -543,6 +543,7 @@ export const pt = {
 			newEnrollments: "novas inscrições",
 			noCoach: "Sem treinador",
 			activitiesLabel: "atividades",
+			suspendedAthletes: "Atletas suspensos",
 			boys: "Rapazes",
 			girls: "Raparigas",
 			enrollmentsBySport: "Inscrições por modalidade",

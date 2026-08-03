@@ -305,9 +305,7 @@ export function ActivityDetailPage() {
 							</div>
 						</DetailSection>
 
-						<DetailSection
-							title={t("admin.activities.detail.enrolledAthletes")}
-						>
+						<DetailSection title={t("admin.activities.detail.enrolledAthletes")}>
 							{athletes.length === 0 ? (
 								<p className="text-sm text-text-light">
 									{t("admin.activities.detail.noEnrolledAthletes")}
@@ -341,7 +339,10 @@ export function ActivityDetailPage() {
 														<span className="inline-flex items-center gap-1.5">
 															{a.athleteName}
 															{a.suspended && (
-																<span className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700" title="Suspenso">
+																<span
+																	className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700"
+																	title="Suspenso"
+																>
 																	Suspenso
 																</span>
 															)}

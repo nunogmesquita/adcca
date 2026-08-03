@@ -39,8 +39,7 @@ export function SuspensionSection({
 	const [showCreate, setShowCreate] = useState(false);
 
 	function reload() {
-		const fetchFn =
-			targetType === "parent" ? fetchSuspensionsByParent : fetchSuspensionsByAthlete;
+		const fetchFn = targetType === "parent" ? fetchSuspensionsByParent : fetchSuspensionsByAthlete;
 		fetchFn(targetId)
 			.then(setSuspensions)
 			.catch(() => setSuspensions([]))
@@ -159,9 +158,7 @@ function SuspensionCard({
 							? t("admin.parents.suspensions.active")
 							: t("admin.parents.suspensions.ended")}
 					</Badge>
-					{targetLabel && (
-						<span className="text-xs font-medium text-gray-700">{targetLabel}</span>
-					)}
+					{targetLabel && <span className="text-xs font-medium text-gray-700">{targetLabel}</span>}
 					<span className="text-xs text-text-light">
 						{suspension.startDate}
 						{suspension.endDate
@@ -205,7 +202,8 @@ function CreateSuspensionDialog({
 	const [reason, setReason] = useState("");
 	const [selectedEnrollment, setSelectedEnrollment] = useState("");
 
-	const showEnrollmentPicker = targetType === "athlete" && enrollmentOptions && enrollmentOptions.length > 0;
+	const showEnrollmentPicker =
+		targetType === "athlete" && enrollmentOptions && enrollmentOptions.length > 0;
 
 	return (
 		<Dialog
@@ -265,9 +263,7 @@ function CreateSuspensionDialog({
 					{t("common.cancel")}
 				</Button>
 				<Button
-					onClick={() =>
-						onConfirm(startDate, endDate, reason, selectedEnrollment || undefined)
-					}
+					onClick={() => onConfirm(startDate, endDate, reason, selectedEnrollment || undefined)}
 					disabled={!reason.trim()}
 				>
 					{t("admin.parents.suspensions.createBtn")}

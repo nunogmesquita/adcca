@@ -13,6 +13,7 @@ interface DashboardStats {
 	totalAthletes: number;
 	totalActivities: number;
 	activitiesWithoutCoach: number;
+	suspendedAthleteCount: number;
 	sportBreakdown: { sport: string; count: number }[];
 	genderBreakdown: { male: number; female: number };
 	recentEnrollments: number;
@@ -58,11 +59,15 @@ function computeStats(
 	// Activities without coach
 	const activitiesWithoutCoach = activities.filter((a) => !a.coach).length;
 
+	// Suspended athlete count (sum of suspended across all activities)
+	const suspendedAthleteCount = activities.reduce((sum, a) => sum + a.suspendedAthleteCount, 0);
+
 	return {
 		totalEnrollments,
 		totalAthletes: uniqueAthletes.size,
 		totalActivities: activities.length,
 		activitiesWithoutCoach,
+		suspendedAthleteCount,
 		sportBreakdown,
 		genderBreakdown: { male, female },
 		recentEnrollments,
@@ -137,13 +142,19 @@ export function AdminDashboard() {
 			</div>
 
 			{/* Secondary stats */}
-			<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				<StatCard
 					label={t("admin.dashboard.noCoach")}
 					value={String(stats.activitiesWithoutCoach)}
 					subtitle={t("admin.dashboard.activitiesLabel")}
 					to="/admin/atividades"
 					variant={stats.activitiesWithoutCoach > 0 ? "warning" : "default"}
+				/>
+				<StatCard
+					label={t("admin.dashboard.suspendedAthletes")}
+					value={String(stats.suspendedAthleteCount)}
+					to="/admin/atletas"
+					variant={stats.suspendedAthleteCount > 0 ? "warning" : "default"}
 				/>
 				<StatCard
 					label={t("admin.dashboard.boys")}
