@@ -173,32 +173,32 @@ data class UpdateAthleteRequest(
 data class UpdateAthleteParentRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
     @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
     @field:jakarta.validation.constraints.Email(message = Messages.PARENT_EMAIL_INVALID)
     @field:Size(max = 255)
-    val email: String,
+    override val email: String,
 
     @field:Size(max = 9)
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
-    val phone: String? = null,
+    override val phone: String? = null,
 
     @field:Size(max = 9)
-    val nif: String? = null,
+    override val nif: String? = null,
 
     @field:Size(max = 13)
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = Messages.CC_INVALID)
-    val cc: String? = null,
+    override val cc: String? = null,
 
-    val ccValidity: LocalDate? = null,
+    override val ccValidity: LocalDate? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
         message = Messages.PARENT_RELATION_INVALID,
     )
-    val relation: String,
+    override val relation: String,
 
-    val whatsAppConsent: Boolean = false,
-)
+    override val whatsAppConsent: Boolean = false,
+) : ParentFields

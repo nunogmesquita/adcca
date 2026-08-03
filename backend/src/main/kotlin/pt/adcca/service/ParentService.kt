@@ -159,14 +159,7 @@ class ParentService(
             throw BadRequestException(Messages.PARENT_EMAIL_EXISTS.format(normalizedEmail))
         }
 
-        parent.name = request.name.trim()
-        parent.email = normalizedEmail
-        parent.phone = request.phone?.ifBlank { null }
-        parent.nif = request.nif?.ifBlank { null }
-        parent.cc = request.cc?.ifBlank { null }
-        parent.ccValidity = request.ccValidity
-        parent.relation = ParentRelation.valueOf(request.relation)
-        parent.whatsAppConsent = request.whatsAppConsent
+        ParentFieldUpdater.apply(parent, request)
 
         val saved = parentRepository.save(parent)
         return mapToDetailResponse(saved)

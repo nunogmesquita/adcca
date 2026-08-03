@@ -5,6 +5,18 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import pt.adcca.error.Messages
+import java.time.LocalDate
+
+interface ParentFields {
+    val name: String
+    val email: String
+    val phone: String?
+    val nif: String?
+    val cc: String?
+    val ccValidity: LocalDate?
+    val relation: String
+    val whatsAppConsent: Boolean
+}
 
 data class ParentListResponse(
     val id: String,
@@ -106,33 +118,33 @@ data class CreateParentRequest(
 data class UpdateParentRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
     @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
     @field:Email(message = Messages.PARENT_EMAIL_INVALID)
     @field:Size(max = 255)
-    val email: String,
+    override val email: String,
 
     @field:Size(max = 9)
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
-    val phone: String? = null,
+    override val phone: String? = null,
 
     @field:Size(max = 9)
     @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
-    val nif: String? = null,
+    override val nif: String? = null,
 
     @field:Size(max = 13)
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = Messages.CC_INVALID)
-    val cc: String? = null,
+    override val cc: String? = null,
 
-    val ccValidity: java.time.LocalDate? = null,
+    override val ccValidity: java.time.LocalDate? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
         message = Messages.PARENT_RELATION_INVALID,
     )
-    val relation: String,
+    override val relation: String,
 
-    val whatsAppConsent: Boolean = false,
-)
+    override val whatsAppConsent: Boolean = false,
+) : ParentFields

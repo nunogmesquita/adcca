@@ -9,7 +9,6 @@ import pt.adcca.controller.dto.AthleteEnrollmentSelection
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthleteParentResponse
 import pt.adcca.controller.dto.AthleteSiblingResponse
-import pt.adcca.controller.dto.UpdateAthleteParentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
@@ -278,7 +277,7 @@ class AthleteService(
         applyAthleteFields(athlete, request)
         athleteRepository.save(athlete)
 
-        applyParentFields(athlete.parent, request.parent)
+        ParentFieldUpdater.apply(athlete.parent, request.parent)
         parentRepository.save(athlete.parent)
 
         return getAthleteById(id)
@@ -291,7 +290,7 @@ class AthleteService(
             email = request.parent.email.trim().lowercase(),
             relation = ParentRelation.valueOf(request.parent.relation),
         )
-        applyParentFields(parent, request.parent)
+        ParentFieldUpdater.apply(parent, request.parent)
         val savedParent = parentRepository.save(parent)
 
         val athlete = Athlete(
@@ -323,17 +322,6 @@ class AthleteService(
         athlete.height = request.height
         athlete.weight = request.weight
         athlete.isCaldinhasStudent = request.isCaldinhasStudent
-    }
-
-    private fun applyParentFields(parent: Parent, request: UpdateAthleteParentRequest) {
-        parent.name = request.name.trim()
-        parent.email = request.email.trim().lowercase()
-        parent.phone = request.phone?.ifBlank { null }
-        parent.nif = request.nif?.ifBlank { null }
-        parent.cc = request.cc?.ifBlank { null }
-        parent.ccValidity = request.ccValidity
-        parent.relation = ParentRelation.valueOf(request.relation)
-        parent.whatsAppConsent = request.whatsAppConsent
     }
 
     companion object {
