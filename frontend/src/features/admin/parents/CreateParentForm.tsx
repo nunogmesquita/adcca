@@ -6,9 +6,16 @@ import {
 	type ParentDetail,
 	updateParent,
 } from "@/api/admin.ts";
-import { Button } from "@/components/ui";
+import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { RELATIONS } from "@/data/constants.ts";
+import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import {
+	validationMessages as msg,
+	validateEmail,
+	validateNif,
+	validatePhone,
+} from "@/utils/validation";
 
 interface CreateParentFormProps {
 	initial?: ParentDetail;
@@ -29,8 +36,19 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
+	function hasValidationErrors(): boolean {
+		if (phone && !validatePhone(phone)) return true;
+		if (email && !validateEmail(email)) return true;
+		if (nif && !validateNif(nif)) return true;
+		return false;
+	}
+
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
+		if (hasValidationErrors()) {
+			setError(msg.formHasErrors);
+			return;
+		}
 		setLoading(true);
 		setError(null);
 
@@ -56,161 +74,63 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 	}
 
 	return (
-		<div className="max-w-2xl">
-			<button
-				type="button"
-				onClick={onCancel}
-				className="text-sm text-primary hover:underline cursor-pointer mb-6"
-			>
-				← {isEdit ? t("admin.parents.form.backCancel") : t("admin.parents.form.backToList")}
-			</button>
-
-			<h1 className="font-heading text-2xl font-semibold text-gray-800 mb-6">
-				{isEdit ? t("admin.parents.form.titleEdit") : t("admin.parents.form.titleCreate")}
-			</h1>
-
-			{error && (
-				<div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700">
-					{error}
+		<AdminEntityForm
+			title={isEdit ? t("admin.parents.form.titleEdit") : t("admin.parents.form.titleCreate")}
+			backLabel={isEdit ? t("admin.parents.form.backCancel") : t("admin.parents.form.backToList")}
+			onBack={onCancel}
+			onSubmit={handleSubmit}
+			submitLabel={isEdit ? t("admin.parents.form.saveEdit") : t("admin.parents.form.saveCreate")}
+			loading={loading}
+			error={error}
+			maxWidth="max-w-2xl"
+		>
+			<FormSection title="Dados Pessoais">
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					<Field label="Nome" value={name} onChange={setName} required />
+					<Field
+						label="Email"
+						value={email}
+						type="email"
+						onChange={setEmail}
+						validate={validateEmail}
+						errorMessage={msg.invalidEmail}
+						required
+					/>
+					<Field
+						label="Contacto"
+						value={phone}
+						onChange={setPhone}
+						maxLength={9}
+						digitsOnly
+						validate={validatePhone}
+						errorMessage={msg.invalidPhone}
+					/>
+					<Field
+						label="NIF"
+						value={nif}
+						onChange={setNif}
+						maxLength={9}
+						digitsOnly
+						validate={validateNif}
+						errorMessage={msg.invalidNif}
+					/>
+					<Field label="CC" value={cc} onChange={setCc} maxLength={13} />
+					<Field label="Validade CC" value={ccValidity} type="date" onChange={setCcValidity} />
+					<SelectField
+						label="Parentesco"
+						value={relation}
+						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+						onChange={setRelation}
+						placeholder={t("admin.parents.form.relationPlaceholder")}
+						required
+					/>
+					<CheckboxField
+						label={t("admin.parents.form.whatsAppConsent")}
+						checked={whatsAppConsent}
+						onChange={setWhatsAppConsent}
+					/>
 				</div>
-			)}
-
-			<form onSubmit={handleSubmit} className="space-y-4">
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-name">
-							{t("admin.parents.form.nameLabel")}
-						</label>
-						<input
-							id="parent-name"
-							type="text"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							className="form-input"
-							required
-						/>
-					</div>
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-email">
-							{t("admin.parents.form.emailLabel")}
-						</label>
-						<input
-							id="parent-email"
-							type="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							className="form-input"
-							required
-						/>
-					</div>
-				</div>
-
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-phone">
-							{t("admin.parents.form.phoneLabel")}
-						</label>
-						<input
-							id="parent-phone"
-							type="text"
-							value={phone}
-							onChange={(e) => setPhone(e.target.value)}
-							placeholder={t("admin.parents.form.phonePlaceholder")}
-							maxLength={9}
-							className="form-input"
-						/>
-					</div>
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-nif">
-							{t("admin.parents.form.nifLabel")}
-						</label>
-						<input
-							id="parent-nif"
-							type="text"
-							value={nif}
-							onChange={(e) => setNif(e.target.value)}
-							maxLength={9}
-							className="form-input"
-						/>
-					</div>
-					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="parent-cc">
-							{t("admin.parents.form.ccLabel")}
-						</label>
-						<input
-							id="parent-cc"
-							type="text"
-							value={cc}
-							onChange={(e) => setCc(e.target.value)}
-							maxLength={13}
-							className="form-input"
-						/>
-					</div>
-				</div>
-
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-					<div>
-						<label
-							className="mb-1 block text-sm font-medium text-gray-800"
-							htmlFor="parent-cc-validity"
-						>
-							{t("admin.parents.form.ccValidityLabel")}
-						</label>
-						<input
-							id="parent-cc-validity"
-							type="date"
-							value={ccValidity}
-							onChange={(e) => setCcValidity(e.target.value)}
-							className="form-input"
-						/>
-					</div>
-				</div>
-
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<div>
-						<label
-							className="mb-1 block text-sm font-medium text-gray-800"
-							htmlFor="parent-relation"
-						>
-							{t("admin.parents.form.relationLabel")}
-						</label>
-						<select
-							id="parent-relation"
-							value={relation}
-							onChange={(e) => setRelation(e.target.value)}
-							className="form-input"
-							required
-						>
-							<option value="">{t("admin.parents.form.relationPlaceholder")}</option>
-							{RELATIONS.map((r) => (
-								<option key={r.key} value={r.key}>
-									{r.label}
-								</option>
-							))}
-						</select>
-					</div>
-					<div className="flex items-end">
-						<label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
-							<input
-								type="checkbox"
-								checked={whatsAppConsent}
-								onChange={(e) => setWhatsAppConsent(e.target.checked)}
-								className="h-4 w-4 rounded border-border text-primary"
-							/>
-							<span>{t("admin.parents.form.whatsAppConsent")}</span>
-						</label>
-					</div>
-				</div>
-
-				<div className="flex gap-3 pt-4">
-					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
-						{isEdit ? t("admin.parents.form.saveEdit") : t("admin.parents.form.saveCreate")}
-					</Button>
-					<Button variant="outline" onClick={onCancel} disabled={loading}>
-						{t("common.cancel")}
-					</Button>
-				</div>
-			</form>
-		</div>
+			</FormSection>
+		</AdminEntityForm>
 	);
 }

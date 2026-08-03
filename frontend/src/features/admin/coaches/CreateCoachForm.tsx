@@ -1,8 +1,8 @@
 import type React from "react";
 import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
-import { Field } from "@/components/form";
-import { Button } from "@/components/ui";
+import { Field, FormSection } from "@/components/form";
+import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import {
 	validationMessages as msg,
@@ -67,30 +67,17 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 	}
 
 	return (
-		<div className="max-w-2xl">
-			<div className="flex items-center justify-between mb-6">
-				<button
-					type="button"
-					onClick={onCancel}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					← {t("admin.coaches.backToList")}
-				</button>
-			</div>
-
-			<div className="mb-6">
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
-					{t("admin.coaches.form.title")}
-				</h1>
-			</div>
-
-			{error && (
-				<div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-					{error}
-				</div>
-			)}
-
-			<form onSubmit={handleSubmit} className="space-y-6">
+		<AdminEntityForm
+			title={t("admin.coaches.form.title")}
+			backLabel={t("admin.coaches.backToList")}
+			onBack={onCancel}
+			onSubmit={handleSubmit}
+			submitLabel={t("admin.coaches.form.createBtn")}
+			loading={loading}
+			error={error}
+			maxWidth="max-w-2xl"
+		>
+			<FormSection title="Dados Pessoais">
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<Field label="Nome" value={name} onChange={setName} required />
 					<Field label="Data de nascimento" value={birthDate} type="date" onChange={setBirthDate} />
@@ -128,38 +115,26 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 						onChange={setMonthlyPayment}
 					/>
 				</div>
+			</FormSection>
 
-				<div>
-					<p className="text-xs font-medium text-text-light mb-2">
-						{t("admin.coaches.form.sportsLabel")}
-					</p>
-					<div className="flex flex-wrap gap-2">
-						{SPORTS.map((s) => (
-							<button
-								key={s}
-								type="button"
-								onClick={() => toggleSport(s)}
-								className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition ${
-									selectedSports.includes(s)
-										? "border-primary bg-primary/10 text-primary"
-										: "border-border text-text-light hover:bg-bg-light"
-								}`}
-							>
-								{s}
-							</button>
-						))}
-					</div>
+			<FormSection title={t("admin.coaches.form.sportsLabel")}>
+				<div className="flex flex-wrap gap-2">
+					{SPORTS.map((s) => (
+						<button
+							key={s}
+							type="button"
+							onClick={() => toggleSport(s)}
+							className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition ${
+								selectedSports.includes(s)
+									? "border-primary bg-primary/10 text-primary"
+									: "border-border text-text-light hover:bg-bg-light"
+							}`}
+						>
+							{s}
+						</button>
+					))}
 				</div>
-
-				<div className="flex gap-3">
-					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
-						{t("admin.coaches.form.createBtn")}
-					</Button>
-					<Button variant="outline" onClick={onCancel}>
-						{t("common.cancel")}
-					</Button>
-				</div>
-			</form>
-		</div>
+			</FormSection>
+		</AdminEntityForm>
 	);
 }
