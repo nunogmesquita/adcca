@@ -9,7 +9,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
-import { ActivityForm } from "./ActivityForm";
+import { CreateActivityForm } from "./CreateActivityForm";
 import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
 
 export function ActivitiesPage() {
@@ -30,10 +30,8 @@ export function ActivitiesPage() {
 
 	if (showCreateForm) {
 		return (
-			<ActivityForm
+			<CreateActivityForm
 				season={list.selectedSeason}
-				activity={null}
-				startEditing
 				onSave={() => {
 					setShowCreateForm(false);
 					list.refresh();
@@ -41,10 +39,6 @@ export function ActivitiesPage() {
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
-					navigate("/admin/atividades");
-				}}
-				onDelete={() => {
-					list.refresh();
 					navigate("/admin/atividades");
 				}}
 			/>
