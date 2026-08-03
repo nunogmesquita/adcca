@@ -299,4 +299,5 @@ data class ActivityEnrolledAthleteResponse(
     val parentName: String,
     val enrollmentId: String,
     val enrollmentStatus: String,
+    val suspended: Boolean = false,
 )

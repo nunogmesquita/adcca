@@ -58,6 +58,7 @@ import pt.adcca.service.CoachService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.FeeCalculationService
+import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.ParentService
 import pt.adcca.service.SeasonService
 import java.util.UUID
@@ -72,6 +73,7 @@ class AdminController(
     private val cognitoService: CognitoService,
     private val parentService: ParentService,
     private val feeCalculationService: FeeCalculationService,
+    private val feeSuspensionService: FeeSuspensionService,
     private val seasonService: SeasonService,
     private val coachRepository: CoachRepository,
     private val sportRepository: SportRepository,
@@ -275,6 +277,9 @@ class AdminController(
 
         return enrollments.map { enrollment ->
             val athlete = enrollment.athlete
+            val suspended = feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
+                feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
+                feeSuspensionService.isParentSuspended(athlete.parent.id!!)
             pt.adcca.controller.dto.ActivityEnrolledAthleteResponse(
                 athleteId = athlete.id.toString(),
                 athleteName = athlete.name,
@@ -284,6 +289,7 @@ class AdminController(
                 parentName = athlete.parent.name,
                 enrollmentId = enrollment.id.toString(),
                 enrollmentStatus = enrollment.status.name,
+                suspended = suspended,
             )
         }
     }

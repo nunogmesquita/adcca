@@ -39,6 +39,7 @@ data class TeamAthleteResponse(
     val birthDate: String,
     val gender: String,
     val jerseyNumber: Int?,
+    val suspended: Boolean = false,
 )
 
 // --- Requests ---
@@ -91,7 +92,7 @@ data class AvailableAthleteResponse(
 
 // --- Mapping extensions ---
 
-fun Team.toResponse(): TeamResponse {
+fun Team.toResponse(isSuspended: ((TeamAthlete) -> Boolean)? = null): TeamResponse {
     // Use team-specific schedule if set, otherwise fall back to activity's schedule
     val effectiveSchedule = this.schedule ?: this.activity.schedule
 
@@ -102,7 +103,7 @@ fun Team.toResponse(): TeamResponse {
         sport = this.activity.sport,
         level = this.activity.level,
         coaches = this.coaches.map { TeamCoachResponse(id = it.id!!, name = it.name) },
-        athletes = this.teamAthletes.map { it.toResponse() },
+        athletes = this.teamAthletes.map { it.toResponse(suspended = isSuspended?.invoke(it) ?: false) },
         schedule = effectiveSchedule
             .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))
             .map { it.toScheduleResponse() },
@@ -117,12 +118,13 @@ fun ScheduleSlot.toScheduleResponse(): TeamScheduleSlotResponse {
     )
 }
 
-fun TeamAthlete.toResponse(): TeamAthleteResponse {
+fun TeamAthlete.toResponse(suspended: Boolean = false): TeamAthleteResponse {
     return TeamAthleteResponse(
         id = this.athlete.id!!,
         name = this.athlete.name,
         birthDate = this.athlete.birthDate.toString(),
         gender = this.athlete.gender.name,
         jerseyNumber = this.jerseyNumber,
+        suspended = suspended,
     )
 }

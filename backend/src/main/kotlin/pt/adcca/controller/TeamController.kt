@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -20,14 +21,24 @@ import pt.adcca.controller.dto.TeamResponse
 import pt.adcca.controller.dto.UpdateJerseyNumberRequest
 import pt.adcca.controller.dto.UpdateTeamRequest
 import pt.adcca.controller.dto.toResponse
+import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.TeamService
 import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/teams")
+@Transactional(readOnly = true)
 class TeamController(
     private val teamService: TeamService,
+    private val feeSuspensionService: FeeSuspensionService,
 ) {
+
+    private fun suspensionChecker(): (pt.adcca.model.TeamAthlete) -> Boolean = { teamAthlete ->
+        val athleteId = teamAthlete.athlete.id!!
+        val parentId = teamAthlete.athlete.parent.id!!
+        feeSuspensionService.isAthleteSuspended(athleteId) ||
+            feeSuspensionService.isParentSuspended(parentId)
+    }
 
     @GetMapping
     fun getTeams(
@@ -35,16 +46,18 @@ class TeamController(
         @RequestParam(required = false) season: String?,
         @RequestParam(required = false) level: String?,
     ): List<TeamResponse> {
+        val checker = suspensionChecker()
         return teamService.getTeamsBySeasonAndSport(
             season = season,
             sport = sport,
             level = level,
-        ).map { it.toResponse() }
+        ).map { it.toResponse(checker) }
     }
 
     @GetMapping("/by-activity/{activityId}")
     fun getTeamsByActivity(@PathVariable activityId: UUID): List<TeamResponse> {
-        return teamService.getTeamsByActivity(activityId).map { it.toResponse() }
+        val checker = suspensionChecker()
+        return teamService.getTeamsByActivity(activityId).map { it.toResponse(checker) }
     }
 
     @GetMapping("/available-athletes")
@@ -58,11 +71,12 @@ class TeamController(
 
     @GetMapping("/{id}")
     fun getTeamById(@PathVariable id: UUID): TeamResponse {
-        return teamService.getTeamById(id).toResponse()
+        return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     fun createTeam(@Valid @RequestBody request: CreateTeamRequest): TeamResponse {
         val team = teamService.createTeam(
             activityId = request.activityId,
@@ -70,10 +84,11 @@ class TeamController(
             coachIds = request.coachIds,
             schedule = request.schedule,
         )
-        return teamService.getTeamById(team.id!!).toResponse()
+        return teamService.getTeamById(team.id!!).toResponse(suspensionChecker())
     }
 
     @PutMapping("/{id}")
+    @Transactional
     fun updateTeam(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateTeamRequest,
@@ -84,16 +99,18 @@ class TeamController(
             coachIds = request.coachIds,
             schedule = request.schedule,
         )
-        return teamService.getTeamById(id).toResponse()
+        return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     fun deleteTeam(@PathVariable id: UUID) {
         teamService.deleteTeam(id)
     }
 
     @PostMapping("/{id}/athletes")
+    @Transactional
     fun addAthletes(
         @PathVariable id: UUID,
         @Valid @RequestBody request: AddAthletesRequest,
@@ -103,11 +120,12 @@ class TeamController(
             athleteIds = request.athleteIds,
             jerseyNumbers = request.jerseyNumbers,
         )
-        return teamService.getTeamById(id).toResponse()
+        return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
     @DeleteMapping("/{id}/athletes/{athleteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     fun removeAthlete(
         @PathVariable id: UUID,
         @PathVariable athleteId: UUID,
@@ -116,6 +134,7 @@ class TeamController(
     }
 
     @PutMapping("/{id}/athletes/{athleteId}/jersey")
+    @Transactional
     fun updateJerseyNumber(
         @PathVariable id: UUID,
         @PathVariable athleteId: UUID,
@@ -126,15 +145,16 @@ class TeamController(
             athleteId = athleteId,
             jerseyNumber = request.jerseyNumber,
         )
-        return teamService.getTeamById(id).toResponse()
+        return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
     @PutMapping("/{id}/coaches")
+    @Transactional
     fun assignCoaches(
         @PathVariable id: UUID,
         @Valid @RequestBody request: AssignCoachesRequest,
     ): TeamResponse {
         teamService.assignCoaches(teamId = id, coachIds = request.coachIds)
-        return teamService.getTeamById(id).toResponse()
+        return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 }
