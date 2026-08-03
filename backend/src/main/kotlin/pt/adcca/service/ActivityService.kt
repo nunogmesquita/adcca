@@ -182,7 +182,7 @@ class ActivityService(
             phone = request.parent.phone,
             nif = request.parent.nif,
             cc = request.parent.cc,
-            ccValidity = null,
+            ccValidity = request.parent.ccValidity,
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
         )
@@ -249,6 +249,7 @@ class ActivityService(
         parent.phone = request.parent.phone
         parent.nif = request.parent.nif?.ifBlank { null }
         parent.cc = request.parent.cc?.ifBlank { null }
+        parent.ccValidity = request.parent.ccValidity
         parent.relation = ParentRelation.valueOf(request.parent.relation)
         parent.whatsAppConsent = request.parent.whatsAppConsent
         parentRepository.save(parent)
@@ -342,6 +343,13 @@ class ActivityService(
             ),
             parentName = submission.parent.name,
             parentEmail = submission.parent.email,
+            parentPhone = submission.parent.phone,
+            parentNif = submission.parent.nif,
+            parentCc = submission.parent.cc,
+            parentCcValidity = submission.parent.ccValidity?.toString(),
+            parentRelation = submission.parent.relation.name,
+            whatsAppConsent = submission.parent.whatsAppConsent,
+            observations = submission.observations,
             season = submission.season,
             selections = submission.enrollments.map { enrollment ->
                 EnrollmentSelectionAdmin(

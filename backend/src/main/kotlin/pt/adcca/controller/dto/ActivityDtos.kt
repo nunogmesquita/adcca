@@ -117,6 +117,13 @@ data class EnrollmentSubmissionAdminResponse(
     val athlete: AthleteAdminResponse,
     val parentName: String,
     val parentEmail: String,
+    val parentPhone: String?,
+    val parentNif: String?,
+    val parentCc: String?,
+    val parentCcValidity: String?,
+    val parentRelation: String,
+    val whatsAppConsent: Boolean,
+    val observations: String?,
     val season: String,
     val selections: List<EnrollmentSelectionAdmin>,
     val hasSibling: Boolean,
@@ -265,6 +272,8 @@ data class AdminParentRequest(
 
     @field:Size(max = 12)
     val cc: String? = null,
+
+    val ccValidity: LocalDate? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(

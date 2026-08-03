@@ -33,6 +33,13 @@ export interface EnrollmentSubmissionAdmin {
 	athlete: AthleteAdmin;
 	parentName: string;
 	parentEmail: string;
+	parentPhone: string | null;
+	parentNif: string | null;
+	parentCc: string | null;
+	parentCcValidity: string | null;
+	parentRelation: string;
+	whatsAppConsent: boolean;
+	observations: string | null;
 	season: string;
 	selections: EnrollmentSelectionAdmin[];
 	hasSibling: boolean;
