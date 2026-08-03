@@ -9,6 +9,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
+import { CreateEnrollmentForm } from "./CreateEnrollmentForm";
 import { EnrollmentForm } from "./EnrollmentForm";
 import {
 	type EnrollmentSortField,
@@ -51,14 +52,26 @@ export function EnrollmentsPage() {
 		navigate("/admin/inscricoes");
 	}
 
-	if (showCreateForm || editingEnrollment) {
+	if (showCreateForm) {
+		return (
+			<CreateEnrollmentForm
+				season={list.selectedSeason}
+				onSave={handleFormDone}
+				onCancel={() => {
+					setShowCreateForm(false);
+					navigate("/admin/inscricoes");
+				}}
+			/>
+		);
+	}
+
+	if (editingEnrollment) {
 		return (
 			<EnrollmentForm
 				season={list.selectedSeason}
 				enrollment={editingEnrollment}
 				onSave={handleFormDone}
 				onCancel={() => {
-					setShowCreateForm(false);
 					setEditingEnrollment(null);
 					navigate("/admin/inscricoes");
 				}}
