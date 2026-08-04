@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { Button } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
+import {
+	type EnrollmentPersistedState,
+	useEnrollmentPersistence,
+} from "@/hooks/useEnrollmentPersistence";
 import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
@@ -34,6 +38,8 @@ export function RenewalPage() {
 	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const {
+		form: athleteForm,
+		setForm: setAthleteForm,
 		name: athleteName,
 		setName: setAthleteName,
 		birthDate,
@@ -115,11 +121,120 @@ export function RenewalPage() {
 		schoolYear,
 		athleteName,
 		birthDate,
-		onSubmitSuccess: () => setStep("uploads"),
+		onSubmitSuccess: () => {
+			clearPersistedState();
+			setStep("uploads");
+		},
 	});
 
+	// Persistence
+	const getSnapshot = useCallback(
+		(): EnrollmentPersistedState => ({
+			step,
+			athlete: athleteForm,
+			parent: {
+				name: parentName,
+				email: parentEmail,
+				phone: parentPhone,
+				nif: parentNif,
+				cc: parentCc,
+				ccValidity: parentCcValidity,
+				relation: parentRelation,
+				whatsApp: parentWhatsApp,
+			},
+			selections,
+			hasSibling,
+			siblingName,
+			isCoachChild,
+			consentCancel,
+			consentData,
+			consentImage,
+			observations,
+		}),
+		[
+			step,
+			athleteForm,
+			parentName,
+			parentEmail,
+			parentPhone,
+			parentNif,
+			parentCc,
+			parentCcValidity,
+			parentRelation,
+			parentWhatsApp,
+			selections,
+			hasSibling,
+			siblingName,
+			isCoachChild,
+			consentCancel,
+			consentData,
+			consentImage,
+			observations,
+		],
+	);
+
+	const restoreSnapshot = useCallback(
+		(data: EnrollmentPersistedState) => {
+			if (data.step && RENEWAL_STEPS.includes(data.step as RenewalStep)) {
+				setStep(data.step as RenewalStep);
+			}
+			if (data.athlete) setAthleteForm(data.athlete);
+			if (data.parent) {
+				setParentName(data.parent.name);
+				setParentEmail(data.parent.email);
+				setParentPhone(data.parent.phone);
+				setParentNif(data.parent.nif);
+				setParentCc(data.parent.cc);
+				setParentCcValidity(data.parent.ccValidity);
+				setParentRelation(data.parent.relation);
+				setParentWhatsApp(data.parent.whatsApp);
+			}
+			if (data.selections) setSelections(data.selections);
+			if (data.hasSibling !== undefined) setHasSibling(data.hasSibling);
+			if (data.siblingName !== undefined) setSiblingName(data.siblingName);
+			if (data.isCoachChild !== undefined) setIsCoachChild(data.isCoachChild);
+			if (data.consentCancel !== undefined) setConsentCancel(data.consentCancel);
+			if (data.consentData !== undefined) setConsentData(data.consentData);
+			if (data.consentImage !== undefined) setConsentImage(data.consentImage);
+			if (data.observations !== undefined) setObservations(data.observations);
+		},
+		[
+			setAthleteForm,
+			setParentName,
+			setParentEmail,
+			setParentPhone,
+			setParentNif,
+			setParentCc,
+			setParentCcValidity,
+			setParentRelation,
+			setParentWhatsApp,
+			setSelections,
+			setHasSibling,
+			setSiblingName,
+			setIsCoachChild,
+			setConsentCancel,
+			setConsentData,
+			setConsentImage,
+			setObservations,
+		],
+	);
+
+	const { clearPersistedState, hydrated } = useEnrollmentPersistence({
+		storageKey: `enrollment:renewal:${id}`,
+		getSnapshot,
+		restoreSnapshot,
+	});
+
+	// Load renewal data from API only if nothing was restored from localStorage
 	useEffect(() => {
-		if (!id) return;
+		if (!id || !hydrated) return;
+
+		// If persistence restored data (step is not athlete), skip API fetch
+		if (step !== "athlete" || athleteName) {
+			setLoadingData(false);
+			return;
+		}
+
 		setLoadingData(true);
 		fetchAthleteRenewalData(id)
 			.then((data) => {
@@ -157,6 +272,9 @@ export function RenewalPage() {
 			.finally(() => setLoadingData(false));
 	}, [
 		id,
+		hydrated,
+		step,
+		athleteName,
 		setForm,
 		setParentName,
 		setParentEmail,
