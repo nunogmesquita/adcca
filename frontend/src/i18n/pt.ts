@@ -518,6 +518,14 @@ export const pt = {
 			spotsRemaining: "{{count}} vagas disponíveis",
 			availablePeriods: "Períodos disponíveis",
 		},
+		editionCards: {
+			title: "Escolha a edição",
+			subtitle: "Selecione a edição de férias desportivas para inscrição",
+			closed: "Inscrições fechadas",
+			open: "Inscrições abertas",
+			noEditions: "Não existem edições de férias desportivas disponíveis neste momento.",
+			spots: "{{count}} vagas disponíveis",
+		},
 		stepSummary: {
 			title: "Resumo da inscrição",
 			child: "Criança",
