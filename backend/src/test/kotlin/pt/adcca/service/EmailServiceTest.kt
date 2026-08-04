@@ -252,6 +252,26 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `sendColoniaConfirmation does not throw when SES fails`() {
+        val service = createService(enabled = true)
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_COLONIA_CONFIRMATION,
+            subject = "ADCCA - Colónias",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p><p>{{dates}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_COLONIA_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenThrow(RuntimeException("SES connection timeout"))
+
+        // Should not throw
+        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+    }
+
+    @Test
     fun `sendFeriasConfirmation sends email with tiers`() {
         val service = createService(enabled = true)
         val template = EmailTemplate(

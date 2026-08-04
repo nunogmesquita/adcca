@@ -120,7 +120,11 @@ class EmailService(
             )
             .build()
 
-        sesClient.sendEmail(request)
+        try {
+            sesClient.sendEmail(request)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            log.error("Failed to send email to {}: {}", to, e.message, e)
+        }
     }
 
     private fun formatMonth(referenceMonth: String): String {

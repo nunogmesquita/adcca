@@ -73,15 +73,9 @@ class EnrollmentService(
 
         createCognitoAccount(parent.name, parent.email)
 
-        // Send confirmation email (fire-and-forget)
-        try {
-            val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
-            emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            // Never fail the enrollment due to email issues
-            org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
-                .error("Failed to send enrollment confirmation email to {}", parent.email, e)
-        }
+        // Send confirmation email
+        val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
+        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
