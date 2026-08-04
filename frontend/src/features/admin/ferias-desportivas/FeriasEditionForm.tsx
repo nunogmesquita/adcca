@@ -259,7 +259,7 @@ export function FeriasEditionForm() {
 									onChange={(v) => updateTier(idx, "unit", v)}
 									required
 								/>
-								<div className="flex items-end">
+								<div className="flex items-center pt-5">
 									{tiers.length > 1 && (
 										<button
 											type="button"
