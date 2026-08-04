@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { AthleteSearchResult } from "@/api/client";
 import {
@@ -7,6 +7,7 @@ import {
 	submitColoniaEnrollment,
 } from "@/api/colonias";
 import { AthleteSearchStep } from "@/components/form";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -22,6 +23,19 @@ type Step =
 	| "edition"
 	| "summary"
 	| "success";
+
+interface ColoniasFormState {
+	step: Step;
+	isAdccaAthlete: boolean;
+	childName: string;
+	childBirthDate: string;
+	schoolYear: string;
+	parentName: string;
+	parentEmail: string;
+	parentPhone: string;
+	selectedEditionId: string | null;
+	observations: string;
+}
 
 export function ColoniasEnrollmentPage() {
 	const navigate = useNavigate();
@@ -47,6 +61,53 @@ export function ColoniasEnrollmentPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
+	// Persistence
+	const formState: ColoniasFormState = useMemo(
+		() => ({
+			step,
+			isAdccaAthlete,
+			childName,
+			childBirthDate,
+			schoolYear,
+			parentName,
+			parentEmail,
+			parentPhone,
+			selectedEditionId,
+			observations,
+		}),
+		[
+			step,
+			isAdccaAthlete,
+			childName,
+			childBirthDate,
+			schoolYear,
+			parentName,
+			parentEmail,
+			parentPhone,
+			selectedEditionId,
+			observations,
+		],
+	);
+
+	const restoreState = useCallback((data: ColoniasFormState) => {
+		if (data.step && data.step !== "success") setStep(data.step);
+		setIsAdccaAthlete(data.isAdccaAthlete ?? false);
+		setChildName(data.childName ?? "");
+		setChildBirthDate(data.childBirthDate ?? "");
+		setSchoolYear(data.schoolYear ?? "");
+		setParentName(data.parentName ?? "");
+		setParentEmail(data.parentEmail ?? "");
+		setParentPhone(data.parentPhone ?? "");
+		setSelectedEditionId(data.selectedEditionId ?? null);
+		setObservations(data.observations ?? "");
+	}, []);
+
+	const { clearPersistedState } = useFormPersistence<ColoniasFormState>(
+		"enrollment:colonias",
+		formState,
+		restoreState,
+	);
+
 	useEffect(() => {
 		fetchOpenColoniaEditions()
 			.then(setEditions)
@@ -66,6 +127,7 @@ export function ColoniasEnrollmentPage() {
 				schoolYear: schoolYear || undefined,
 				observations: observations || undefined,
 			});
+			clearPersistedState();
 			setStep("success");
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("colonias.stepSummary.submitError"));

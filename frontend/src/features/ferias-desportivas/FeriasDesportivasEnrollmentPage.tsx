@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { AthleteSearchResult } from "@/api/client";
 import {
@@ -8,6 +8,7 @@ import {
 	type TierSelection,
 } from "@/api/feriasDesportivas";
 import { AthleteSearchStep } from "@/components/form";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -23,6 +24,19 @@ type Step =
 	| "edition"
 	| "summary"
 	| "success";
+
+interface FeriasFormState {
+	step: Step;
+	isAdccaAthlete: boolean;
+	childName: string;
+	childBirthDate: string;
+	parentName: string;
+	parentEmail: string;
+	parentPhone: string;
+	selectedEditionId: string | null;
+	tierSelections: TierSelection[];
+	observations: string;
+}
 
 export function FeriasDesportivasEnrollmentPage() {
 	const navigate = useNavigate();
@@ -47,6 +61,53 @@ export function FeriasDesportivasEnrollmentPage() {
 	// Submission
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	// Persistence
+	const formState: FeriasFormState = useMemo(
+		() => ({
+			step,
+			isAdccaAthlete,
+			childName,
+			childBirthDate,
+			parentName,
+			parentEmail,
+			parentPhone,
+			selectedEditionId,
+			tierSelections,
+			observations,
+		}),
+		[
+			step,
+			isAdccaAthlete,
+			childName,
+			childBirthDate,
+			parentName,
+			parentEmail,
+			parentPhone,
+			selectedEditionId,
+			tierSelections,
+			observations,
+		],
+	);
+
+	const restoreState = useCallback((data: FeriasFormState) => {
+		if (data.step && data.step !== "success") setStep(data.step);
+		setIsAdccaAthlete(data.isAdccaAthlete ?? false);
+		setChildName(data.childName ?? "");
+		setChildBirthDate(data.childBirthDate ?? "");
+		setParentName(data.parentName ?? "");
+		setParentEmail(data.parentEmail ?? "");
+		setParentPhone(data.parentPhone ?? "");
+		setSelectedEditionId(data.selectedEditionId ?? null);
+		setTierSelections(data.tierSelections ?? []);
+		setObservations(data.observations ?? "");
+	}, []);
+
+	const { clearPersistedState } = useFormPersistence<FeriasFormState>(
+		"enrollment:ferias",
+		formState,
+		restoreState,
+	);
 
 	useEffect(() => {
 		fetchOpenFeriasDesportivasEditions()
@@ -79,6 +140,7 @@ export function FeriasDesportivasEnrollmentPage() {
 				selectedTiers: tierSelections.filter((ts) => ts.quantity > 0),
 				observations: observations || undefined,
 			});
+			clearPersistedState();
 			setStep("success");
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("ferias.stepSummary.submitError"));
