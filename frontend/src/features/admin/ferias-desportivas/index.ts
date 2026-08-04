@@ -1,0 +1,1 @@
+export { FeriasDesportivasAdminPage } from "./FeriasDesportivasAdminPage";
