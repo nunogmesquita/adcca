@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -30,12 +31,20 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
 
+    @BeforeEach
+    fun ensureActiveSeason() {
+        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
+        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
+        season.isActive = true
+        seasonRepository.saveAndFlush(season)
+    }
+
     private fun createEditionBody(): Map<String, Any?> = mapOf(
         "name" to "Férias Verão IT ${System.nanoTime()}",
         "type" to "SUMMER",
         "startDate" to "2026-07-01",
         "endDate" to "2026-07-15",
-        "season" to "2025/2026",
+        "season" to "2026/2027",
         "observations" to "Test",
         "maxCapacity" to 30,
         "tiers" to listOf(
@@ -259,7 +268,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         createEdition()
 
         mockMvc.get("/api/v1/admin/ferias-desportivas/editions") {
-            param("season", "2025/2026")
+            param("season", "2026/2027")
             param("type", "SUMMER")
         }.andExpect {
             status { isOk() }
@@ -275,7 +284,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "type" to "INVALID_TYPE",
             "startDate" to "2026-07-01",
             "endDate" to "2026-07-15",
-            "season" to "2025/2026",
+            "season" to "2026/2027",
             "tiers" to listOf(
                 mapOf("label" to "1 Dia", "priceAthlete" to 20.00, "priceNonAthlete" to 25.00, "unit" to "DAY"),
             ),
@@ -425,27 +434,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `GET all editions returns open and closed for active season`() {
-        // Ensure exactly one active season exists for this test
-        // Save current active season to restore later
-        val previousActive = seasonRepository.findByIsActiveTrue().orElse(null)
-
-        val seasonName = "2025/2026"
-        // Deactivate others
-        for (s in seasonRepository.findAll()) {
-            if (s.isActive) {
-                s.isActive = false
-                seasonRepository.saveAndFlush(s)
-            }
-        }
-        // Create or activate our test season
-        val testSeason = seasonRepository.findByName(seasonName).orElseGet {
-            seasonRepository.saveAndFlush(Season(name = seasonName, isActive = false))
-        }
-        testSeason.isActive = true
-        seasonRepository.saveAndFlush(testSeason)
-
         // Create an open edition
-        val openId = createEdition()
+        createEdition()
 
         // Close an edition
         val closedId = createEdition()
@@ -458,13 +448,5 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)) }
             }
-
-        // Restore previous active season
-        testSeason.isActive = false
-        seasonRepository.saveAndFlush(testSeason)
-        if (previousActive != null) {
-            previousActive.isActive = true
-            seasonRepository.saveAndFlush(previousActive)
-        }
     }
 }
