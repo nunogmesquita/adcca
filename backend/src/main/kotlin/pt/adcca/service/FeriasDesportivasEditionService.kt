@@ -102,6 +102,10 @@ class FeriasDesportivasEditionService(
     fun listBySeason(season: String): List<FeriasDesportivasEdition> = editionRepository.findBySeason(season)
 
     @Transactional(readOnly = true)
+    fun listBySeasonAndType(season: String, type: FeriasDesportivasType): List<FeriasDesportivasEdition> =
+        editionRepository.findBySeasonAndType(season, type)
+
+    @Transactional(readOnly = true)
     fun listOpen(): List<FeriasDesportivasEdition> = editionRepository.findByIsOpenTrue()
 
     @Transactional

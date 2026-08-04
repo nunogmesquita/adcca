@@ -220,8 +220,8 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
     @Test
     fun `ferias desportivas edition find open`() {
         val edition = FeriasDesportivasEdition(
-            name = "Férias Julho 2026",
-            type = FeriasDesportivasType.JULY,
+            name = "Férias Verão 2026",
+            type = FeriasDesportivasType.SUMMER,
             startDate = LocalDate.of(2026, 7, 1),
             endDate = LocalDate.of(2026, 7, 15),
             season = "2025/2026",

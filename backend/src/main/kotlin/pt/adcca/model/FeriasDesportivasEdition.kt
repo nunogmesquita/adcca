@@ -44,5 +44,5 @@ class FeriasDesportivasEdition(
 ) : BaseEntity()
 
 enum class FeriasDesportivasType {
-    JULY, SEPTEMBER
+    SEPTEMBER, CHRISTMAS, EASTER, SUMMER
 }

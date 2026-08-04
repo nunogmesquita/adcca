@@ -41,8 +41,19 @@ class FeriasDesportivasController(
     // --- Admin: Editions ---
 
     @GetMapping("/admin/ferias-desportivas/editions")
-    fun listEditions(@RequestParam(required = false) season: String?): List<FeriasDesportivasEditionResponse> {
-        val editions = if (season != null) editionService.listBySeason(season) else editionService.listAll()
+    fun listEditions(
+        @RequestParam(required = false) season: String?,
+        @RequestParam(required = false) type: String?,
+    ): List<FeriasDesportivasEditionResponse> {
+        val editions = when {
+            season != null && type != null -> editionService.listBySeasonAndType(
+                season,
+                FeriasDesportivasType.valueOf(type),
+            )
+
+            season != null -> editionService.listBySeason(season)
+            else -> editionService.listAll()
+        }
         return editions.map { it.toResponse() }
     }
 

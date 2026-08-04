@@ -329,7 +329,7 @@ class InvoiceGenerationServiceTest {
         stubCommon(parent, emptyList())
 
         val fdEdition = pt.adcca.model.FeriasDesportivasEdition(
-            name = "Test", type = pt.adcca.model.FeriasDesportivasType.JULY,
+            name = "Test", type = pt.adcca.model.FeriasDesportivasType.SUMMER,
             startDate = LocalDate.of(2026, 7, 1), endDate = LocalDate.of(2026, 7, 15),
             season = "2025/2026",
         )

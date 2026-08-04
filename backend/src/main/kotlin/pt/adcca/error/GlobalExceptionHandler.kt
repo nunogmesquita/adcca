@@ -31,6 +31,11 @@ class GlobalExceptionHandler {
         detail.setProperty("errors", errors)
         return detail
     }
+
+    @ExceptionHandler(IllegalArgumentException::class)
+    fun handleIllegalArgument(ex: IllegalArgumentException): ProblemDetail {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.message ?: "Invalid argument")
+    }
 }
 
 class NotFoundException(message: String) : RuntimeException(message)

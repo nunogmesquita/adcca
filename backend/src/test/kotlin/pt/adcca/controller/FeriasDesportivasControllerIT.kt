@@ -26,8 +26,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     private lateinit var parentRepository: ParentRepository
 
     private fun createEditionBody(): Map<String, Any?> = mapOf(
-        "name" to "Férias Julho IT ${System.nanoTime()}",
-        "type" to "JULY",
+        "name" to "Férias Verão IT ${System.nanoTime()}",
+        "type" to "SUMMER",
         "startDate" to "2026-07-01",
         "endDate" to "2026-07-15",
         "season" to "2025/2026",
@@ -55,7 +55,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.name") { exists() }
-            jsonPath("$.type") { value("JULY") }
+            jsonPath("$.type") { value("SUMMER") }
             jsonPath("$.isOpen") { value(true) }
             jsonPath("$.tiers.length()") { value(2) }
             jsonPath("$.tiers[0].priceAthlete") { value(25.00) }
@@ -145,5 +145,110 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)) }
             }
+    }
+
+    @Test
+    fun `POST creates edition with CHRISTMAS type`() {
+        val body = mapOf(
+            "name" to "Férias Natal IT ${System.nanoTime()}",
+            "type" to "CHRISTMAS",
+            "startDate" to "2026-12-20",
+            "endDate" to "2027-01-03",
+            "season" to "2026/2027",
+            "observations" to "Test Natal",
+            "maxCapacity" to 25,
+            "tiers" to listOf(
+                mapOf("label" to "1 Dia", "priceAthlete" to 20.00, "priceNonAthlete" to 25.00, "unit" to "DAY"),
+            ),
+        )
+
+        mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.type") { value("CHRISTMAS") }
+            jsonPath("$.name") { exists() }
+        }
+    }
+
+    @Test
+    fun `POST creates edition with EASTER type`() {
+        val body = mapOf(
+            "name" to "Férias Páscoa IT ${System.nanoTime()}",
+            "type" to "EASTER",
+            "startDate" to "2027-04-07",
+            "endDate" to "2027-04-18",
+            "season" to "2026/2027",
+            "tiers" to listOf(
+                mapOf("label" to "1 Semana", "priceAthlete" to 80.00, "priceNonAthlete" to 100.00, "unit" to "WEEK"),
+            ),
+        )
+
+        mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.type") { value("EASTER") }
+        }
+    }
+
+    @Test
+    fun `POST creates edition with SEPTEMBER type`() {
+        val body = mapOf(
+            "name" to "Férias Setembro IT ${System.nanoTime()}",
+            "type" to "SEPTEMBER",
+            "startDate" to "2026-09-01",
+            "endDate" to "2026-09-12",
+            "season" to "2026/2027",
+            "tiers" to listOf(
+                mapOf("label" to "1 Dia", "priceAthlete" to 22.00, "priceNonAthlete" to 28.00, "unit" to "DAY"),
+            ),
+        )
+
+        mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.type") { value("SEPTEMBER") }
+        }
+    }
+
+    @Test
+    fun `GET editions filtered by type`() {
+        // Create a SUMMER edition
+        createEdition()
+
+        mockMvc.get("/api/v1/admin/ferias-desportivas/editions") {
+            param("season", "2025/2026")
+            param("type", "SUMMER")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)) }
+            jsonPath("$[0].type") { value("SUMMER") }
+        }
+    }
+
+    @Test
+    fun `POST with invalid type returns 400`() {
+        val body = mapOf(
+            "name" to "Invalid",
+            "type" to "INVALID_TYPE",
+            "startDate" to "2026-07-01",
+            "endDate" to "2026-07-15",
+            "season" to "2025/2026",
+            "tiers" to listOf(
+                mapOf("label" to "1 Dia", "priceAthlete" to 20.00, "priceNonAthlete" to 25.00, "unit" to "DAY"),
+            ),
+        )
+
+        mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isBadRequest() }
+        }
     }
 }
