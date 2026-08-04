@@ -218,6 +218,15 @@ class ActivityService(
         submission.enrollments.addAll(enrollments)
 
         val saved = enrollmentSubmissionRepository.save(submission)
+
+        // Auto-assign athlete to default team for each activity
+        saved.enrollments.forEach { enrollment ->
+            teamService.assignAthleteToDefaultTeam(
+                activityId = enrollment.activity.id!!,
+                athleteId = athlete.id!!,
+            )
+        }
+
         return mapToAdminResponse(saved)
     }
 
