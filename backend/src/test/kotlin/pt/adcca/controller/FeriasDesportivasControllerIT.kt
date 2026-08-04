@@ -11,8 +11,10 @@ import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
 
 class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
@@ -24,6 +26,9 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
 
     private fun createEditionBody(): Map<String, Any?> = mapOf(
         "name" to "Férias Verão IT ${System.nanoTime()}",
@@ -414,5 +419,38 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val fakeId = java.util.UUID.randomUUID()
         mockMvc.delete("/api/v1/admin/ferias-desportivas/enrollments/$fakeId")
             .andExpect { status { isNotFound() } }
+    }
+
+    // --- Public: All editions for active season ---
+
+    @Test
+    fun `GET all editions returns open and closed for active season`() {
+        // Ensure an active season exists
+        val seasonName = "2025/2026"
+        if (seasonRepository.findByName(seasonName).isEmpty) {
+            val season = Season(name = seasonName, isActive = true)
+            seasonRepository.save(season)
+        } else {
+            val season = seasonRepository.findByName(seasonName).get()
+            if (!season.isActive) {
+                season.isActive = true
+                seasonRepository.save(season)
+            }
+        }
+
+        // Create an open edition
+        val openId = createEdition()
+
+        // Close an edition
+        val closedId = createEdition()
+        mockMvc.put("/api/v1/admin/ferias-desportivas/editions/$closedId/close")
+            .andExpect { status { isOk() } }
+
+        // Call the public /all endpoint
+        mockMvc.get("/api/v1/ferias-desportivas/editions/all")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)) }
+            }
     }
 }

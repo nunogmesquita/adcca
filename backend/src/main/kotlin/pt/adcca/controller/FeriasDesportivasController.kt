@@ -28,6 +28,7 @@ import pt.adcca.model.PriceTierUnit
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.PriceTierInput
+import pt.adcca.service.SeasonService
 import pt.adcca.service.TierSelection
 import java.util.UUID
 
@@ -37,6 +38,7 @@ import java.util.UUID
 class FeriasDesportivasController(
     private val editionService: FeriasDesportivasEditionService,
     private val enrollmentService: FeriasDesportivasEnrollmentService,
+    private val seasonService: SeasonService,
 ) {
 
     // --- Admin: Editions ---
@@ -220,6 +222,12 @@ class FeriasDesportivasController(
     @GetMapping("/ferias-desportivas/editions")
     fun listOpenEditions(): List<FeriasDesportivasEditionResponse> {
         return editionService.listOpen().map { it.toResponse() }
+    }
+
+    @GetMapping("/ferias-desportivas/editions/all")
+    fun listAllEditionsForActiveSeason(): List<FeriasDesportivasEditionResponse> {
+        val season = seasonService.getActiveSeason()
+        return editionService.listBySeason(season.name).map { it.toResponse() }
     }
 
     // --- Mappers ---
