@@ -7,6 +7,7 @@ import {
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
+import { EnrollmentSuccess } from "@/components/form";
 import { t } from "@/i18n";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
@@ -17,6 +18,7 @@ interface StepUploadsProps {
 	parentId: string;
 	athleteName: string;
 	athleteGender: string;
+	onConclude: () => void;
 }
 
 interface UploadSlot {
@@ -31,6 +33,7 @@ export function StepUploads({
 	parentId,
 	athleteName,
 	athleteGender,
+	onConclude,
 }: Readonly<StepUploadsProps>) {
 	const article = athleteGender === "M" ? "do" : "da";
 
@@ -56,15 +59,11 @@ export function StepUploads({
 	];
 
 	return (
-		<div className="space-y-6">
-			<div className="text-center space-y-3">
-				<div className="text-5xl">✅</div>
-				<h2 className="font-heading text-2xl font-semibold text-gray-800">
-					{t("enrollment.stepUploads.successTitle")}
-				</h2>
-				<p className="text-sm text-text-light">{t("enrollment.stepUploads.successSubtitle")}</p>
-			</div>
-
+		<EnrollmentSuccess
+			title={t("enrollment.stepUploads.successTitle")}
+			subtitle={t("enrollment.stepUploads.successSubtitle")}
+			onConclude={onConclude}
+		>
 			<div className="rounded-xl border border-border bg-bg-light p-6 space-y-4">
 				<h3 className="text-sm font-semibold text-gray-800">{t("enrollment.stepUploads.title")}</h3>
 				<p className="text-xs text-text-light">{t("enrollment.stepUploads.uploadNote")}</p>
@@ -84,7 +83,7 @@ export function StepUploads({
 					{t("enrollment.stepUploads.equipmentBtn")}
 				</Link>
 			</div>
-		</div>
+		</EnrollmentSuccess>
 	);
 }
 

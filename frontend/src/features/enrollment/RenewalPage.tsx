@@ -482,6 +482,7 @@ export function RenewalPage() {
 						setStep(STEP_NEXT[s] ?? "activities");
 					}}
 					submissionResult={submissionResult}
+					onConclude={() => navigate("/")}
 				/>
 			</div>
 		</div>
