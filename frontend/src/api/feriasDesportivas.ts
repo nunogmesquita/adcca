@@ -43,13 +43,16 @@ export interface TierSelection {
 
 export interface CreateFeriasDesportivasEnrollmentRequest {
 	editionId: string;
-	parentId: string;
+	parentId?: string;
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
 	isAdccaAthlete: boolean;
 	selectedTiers: TierSelection[];
 	observations?: string;
+	parentName?: string;
+	parentEmail?: string;
+	parentPhone?: string;
 }
 
 export interface PublicFeriasDesportivasEnrollmentRequest {

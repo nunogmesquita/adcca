@@ -22,6 +22,7 @@ import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
@@ -158,9 +159,27 @@ class FeriasDesportivasController(
     fun createAdminEnrollment(
         @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
+        val parentId = if (!request.parentId.isNullOrBlank()) {
+            UUID.fromString(request.parentId)
+        } else {
+            val name = request.parentName
+                ?: throw BadRequestException("parentName ou parentId é obrigatório")
+            val email = request.parentEmail
+                ?: throw BadRequestException("parentEmail ou parentId é obrigatório")
+            parentService.findOrCreate(
+                email = email,
+                name = name,
+                phone = request.parentPhone,
+                nif = null,
+                cc = null,
+                ccValidity = null,
+                relation = ParentRelation.MAE,
+                whatsAppConsent = false,
+            ).id!!
+        }
         val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
-            parentId = UUID.fromString(request.parentId),
+            parentId = parentId,
             athleteId = request.athleteId?.let { UUID.fromString(it) },
             childName = request.childName,
             childBirthDate = request.childBirthDate,

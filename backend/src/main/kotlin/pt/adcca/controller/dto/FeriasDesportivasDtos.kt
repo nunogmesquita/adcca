@@ -109,8 +109,7 @@ data class CreateFeriasDesportivasEnrollmentRequest(
     @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
     val editionId: String,
 
-    @field:NotBlank(message = Messages.PARENT_ID_REQUIRED)
-    val parentId: String,
+    val parentId: String? = null,
 
     val athleteId: String? = null,
 
@@ -127,6 +126,10 @@ data class CreateFeriasDesportivasEnrollmentRequest(
     val selectedTiers: List<TierSelectionDto>,
 
     val observations: String? = null,
+
+    val parentName: String? = null,
+    val parentEmail: String? = null,
+    val parentPhone: String? = null,
 )
 
 data class PublicFeriasDesportivasEnrollmentRequest(

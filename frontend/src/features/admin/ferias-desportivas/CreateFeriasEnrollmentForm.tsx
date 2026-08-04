@@ -4,7 +4,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
-import { fetchParents, type ParentListItem } from "@/api/parents";
 import { CheckboxField, Field, FormSection } from "@/components/form";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
@@ -15,7 +14,6 @@ export function CreateFeriasEnrollmentForm() {
 	const editionId = searchParams.get("edition");
 
 	const [edition, setEdition] = useState<FeriasDesportivasEdition | null>(null);
-	const [parents, setParents] = useState<ParentListItem[]>([]);
 	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
 
 	// Form state
@@ -24,15 +22,19 @@ export function CreateFeriasEnrollmentForm() {
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 	const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
 	const [athleteSearch, setAthleteSearch] = useState("");
-	const [selectedParentId, setSelectedParentId] = useState("");
-	const [parentSearch, setParentSearch] = useState("");
+
+	// Parent info (for non-athletes)
+	const [parentName, setParentName] = useState("");
+	const [parentEmail, setParentEmail] = useState("");
+	const [parentPhone, setParentPhone] = useState("");
+
 	const [tierSelections, setTierSelections] = useState<TierSelection[]>([]);
 	const [observations, setObservations] = useState("");
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// Load edition, parents, and athletes
+	// Load edition and athletes
 	useEffect(() => {
 		if (editionId) {
 			fetchAdminFeriasEdition(editionId).then((ed) => {
@@ -40,18 +42,8 @@ export function CreateFeriasEnrollmentForm() {
 				setTierSelections(ed.tiers.map((tier) => ({ tierId: tier.id, quantity: 0 })));
 			});
 		}
-		fetchParents().then(setParents);
 		fetchAthletes().then(setAthletes);
 	}, [editionId]);
-
-	// Filter parents by search
-	const filteredParents = useMemo(() => {
-		if (!parentSearch.trim()) return parents.slice(0, 10);
-		const q = parentSearch.toLowerCase();
-		return parents
-			.filter((p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q))
-			.slice(0, 10);
-	}, [parents, parentSearch]);
 
 	// Filter athletes by search
 	const filteredAthletes = useMemo(() => {
@@ -65,20 +57,12 @@ export function CreateFeriasEnrollmentForm() {
 	const selectedAthlete = selectedAthleteId
 		? athletes.find((a) => a.id === selectedAthleteId)
 		: null;
-	const selectedParent = parents.find((p) => p.id === selectedParentId);
 
 	function handleAthleteSelect(athlete: AthleteListItem) {
 		setSelectedAthleteId(athlete.id);
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
 		setAthleteSearch("");
-		// Auto-select parent by matching parentName/parentEmail
-		const matchedParent = parents.find(
-			(p) => p.name === athlete.parentName || p.email === athlete.parentEmail,
-		);
-		if (matchedParent) {
-			setSelectedParentId(matchedParent.id);
-		}
 	}
 
 	function handleAthleteClear() {
@@ -105,20 +89,24 @@ export function CreateFeriasEnrollmentForm() {
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
-		if (!editionId || !selectedParentId) return;
+		if (!editionId) return;
 		setLoading(true);
 		setError(null);
 
 		try {
 			await createAdminFeriasEnrollment({
 				editionId,
-				parentId: selectedParentId,
+				// For athletes, the backend resolves the parent from the athlete's linked parent
 				athleteId: selectedAthleteId ?? undefined,
 				childName,
 				childBirthDate,
 				isAdccaAthlete,
 				selectedTiers: tierSelections.filter((ts) => ts.quantity > 0),
 				observations: observations || undefined,
+				// Parent info: for athletes it's resolved from the athlete; for non-athletes we send it
+				parentName: isAdccaAthlete ? selectedAthlete?.parentName : parentName,
+				parentEmail: isAdccaAthlete ? selectedAthlete?.parentEmail : parentEmail,
+				parentPhone: !isAdccaAthlete && parentPhone ? parentPhone : undefined,
 			});
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
@@ -165,13 +153,12 @@ export function CreateFeriasEnrollmentForm() {
 				</div>
 
 				{isAdccaAthlete ? (
-					// Athlete search mode
 					selectedAthlete ? (
 						<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
 							<div className="flex-1">
 								<p className="text-sm font-medium text-gray-800">{selectedAthlete.name}</p>
 								<p className="text-xs text-text-light">
-									{selectedAthlete.birthDate} · {selectedAthlete.parentName}
+									{selectedAthlete.birthDate} · EE: {selectedAthlete.parentName}
 								</p>
 							</div>
 							<button
@@ -215,7 +202,6 @@ export function CreateFeriasEnrollmentForm() {
 						</div>
 					)
 				) : (
-					// Manual child info
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<Field
 							label={t("admin.feriasDesportivas.form.childName")}
@@ -234,58 +220,31 @@ export function CreateFeriasEnrollmentForm() {
 				)}
 			</FormSection>
 
-			{/* Parent section */}
-			<FormSection title={t("admin.feriasDesportivas.form.sectionParent")}>
-				{selectedParent ? (
-					<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
-						<div className="flex-1">
-							<p className="text-sm font-medium text-gray-800">{selectedParent.name}</p>
-							<p className="text-xs text-text-light">{selectedParent.email}</p>
-						</div>
-						<button
-							type="button"
-							onClick={() => setSelectedParentId("")}
-							className="text-xs text-primary hover:underline cursor-pointer"
-						>
-							{t("common.remove")}
-						</button>
-					</div>
-				) : (
-					<div className="space-y-2">
-						<input
-							type="text"
-							value={parentSearch}
-							onChange={(e) => setParentSearch(e.target.value)}
-							placeholder={t("admin.feriasDesportivas.form.parentSearch")}
-							className="form-input w-full"
+			{/* Parent section - only for non-athletes */}
+			{!isAdccaAthlete && (
+				<FormSection title={t("admin.feriasDesportivas.form.sectionParent")}>
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<Field
+							label={t("admin.feriasDesportivas.form.parentName")}
+							value={parentName}
+							onChange={setParentName}
+							required
 						/>
-						{filteredParents.length > 0 ? (
-							<div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-								{filteredParents.map((p) => (
-									<button
-										key={p.id}
-										type="button"
-										onClick={() => {
-											setSelectedParentId(p.id);
-											setParentSearch("");
-										}}
-										className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg-light transition cursor-pointer"
-									>
-										<div>
-											<p className="text-sm text-gray-800">{p.name}</p>
-											<p className="text-xs text-text-light">{p.email}</p>
-										</div>
-									</button>
-								))}
-							</div>
-						) : parentSearch.trim() ? (
-							<p className="text-xs text-text-light">
-								{t("admin.feriasDesportivas.form.parentNotFound")}
-							</p>
-						) : null}
+						<Field
+							label={t("admin.feriasDesportivas.form.parentEmail")}
+							value={parentEmail}
+							type="email"
+							onChange={setParentEmail}
+							required
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.form.parentPhone")}
+							value={parentPhone}
+							onChange={setParentPhone}
+						/>
 					</div>
-				)}
-			</FormSection>
+				</FormSection>
+			)}
 
 			{/* Tiers section */}
 			<FormSection title={t("admin.feriasDesportivas.form.sectionTiers")}>
