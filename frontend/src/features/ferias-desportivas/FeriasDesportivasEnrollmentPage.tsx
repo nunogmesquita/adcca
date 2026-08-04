@@ -165,7 +165,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					<StepChildType
 						onSelectExisting={() => handleChildTypeSelect(true)}
 						onSelectNew={() => handleChildTypeSelect(false)}
-						onBack={() => navigate("/inscricoes")}
+						onBack={() => navigate("/")}
 					/>
 				)}
 
