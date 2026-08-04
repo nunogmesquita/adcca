@@ -142,6 +142,8 @@ data class FeriasDesportivasEnrollmentResponse(
     val editionId: String,
     val editionName: String,
     val parentId: String,
+    val parentName: String,
+    val parentEmail: String,
     val athleteId: String?,
     val childName: String,
     val childBirthDate: String,
@@ -153,6 +155,19 @@ data class FeriasDesportivasEnrollmentResponse(
     val status: String,
     val observations: String?,
     val createdAt: String?,
+)
+
+data class UpdateFeriasDesportivasEnrollmentRequest(
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    @field:Size(max = 255)
+    val childName: String,
+
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    val childBirthDate: LocalDate,
+
+    val isAdccaAthlete: Boolean = false,
+
+    val observations: String? = null,
 )
 
 data class SelectedTierResponse(

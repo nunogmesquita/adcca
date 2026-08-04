@@ -47,6 +47,38 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         return objectMapper.readTree(result.response.contentAsString)["id"].asText()
     }
 
+    private fun createEnrollment(editionId: String? = null): Pair<String, String> {
+        val eid = editionId ?: createEdition()
+
+        val editionResult = mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$eid").andReturn()
+        val tiers = objectMapper.readTree(editionResult.response.contentAsString)["tiers"]
+        val dayTierId = tiers[0]["id"].asText()
+
+        val parent = parentRepository.save(
+            Parent(
+                name = "Test Parent ${System.nanoTime()}",
+                email = "test-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+
+        val body = mapOf(
+            "editionId" to eid,
+            "parentId" to parent.id.toString(),
+            "childName" to "Test Child",
+            "childBirthDate" to "2015-03-10",
+            "isAdccaAthlete" to true,
+            "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 2)),
+        )
+
+        val result = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andReturn()
+        val enrollmentId = objectMapper.readTree(result.response.contentAsString)["id"].asText()
+        return eid to enrollmentId
+    }
+
     @Test
     fun `POST creates edition with tiers`() {
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
@@ -250,5 +282,137 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isBadRequest() }
         }
+    }
+
+    // --- Admin Enrollment CRUD ---
+
+    @Test
+    fun `GET enrollment by id returns enrollment details`() {
+        val (_, enrollmentId) = createEnrollment()
+
+        mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(enrollmentId) }
+                jsonPath("$.childName") { value("Test Child") }
+                jsonPath("$.parentName") { exists() }
+                jsonPath("$.parentEmail") { exists() }
+                jsonPath("$.status") { value("PENDING") }
+            }
+    }
+
+    @Test
+    fun `GET enrollments by edition returns list`() {
+        val (editionId, _) = createEnrollment()
+
+        mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId/enrollments")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)) }
+                jsonPath("$[0].parentName") { exists() }
+            }
+    }
+
+    @Test
+    fun `POST admin creates enrollment`() {
+        val editionId = createEdition()
+        val editionResult = mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId").andReturn()
+        val tiers = objectMapper.readTree(editionResult.response.contentAsString)["tiers"]
+        val dayTierId = tiers[0]["id"].asText()
+
+        val parent = parentRepository.save(
+            Parent(
+                name = "Admin Parent",
+                email = "admin-parent-${System.nanoTime()}@test.com",
+                relation = ParentRelation.PAI,
+            ),
+        )
+
+        val body = mapOf(
+            "editionId" to editionId,
+            "parentId" to parent.id.toString(),
+            "childName" to "Admin Child",
+            "childBirthDate" to "2016-06-15",
+            "isAdccaAthlete" to false,
+            "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 1)),
+            "observations" to "Created by admin",
+        )
+
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.childName") { value("Admin Child") }
+            jsonPath("$.isAdccaAthlete") { value(false) }
+            jsonPath("$.totalAmount") { value(30.00) } // non-athlete price
+            jsonPath("$.observations") { value("Created by admin") }
+        }
+    }
+
+    @Test
+    fun `PUT updates enrollment`() {
+        val (_, enrollmentId) = createEnrollment()
+
+        val updateBody = mapOf(
+            "childName" to "Updated Name",
+            "childBirthDate" to "2016-01-15",
+            "isAdccaAthlete" to false,
+            "observations" to "Updated obs",
+        )
+
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(updateBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.childName") { value("Updated Name") }
+            jsonPath("$.childBirthDate") { value("2016-01-15") }
+            jsonPath("$.isAdccaAthlete") { value(false) }
+            jsonPath("$.observations") { value("Updated obs") }
+        }
+    }
+
+    @Test
+    fun `PUT cancel sets status to CANCELLED`() {
+        val (_, enrollmentId) = createEnrollment()
+
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/cancel")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.status") { value("CANCELLED") }
+            }
+    }
+
+    @Test
+    fun `PUT cancel on already cancelled returns 400`() {
+        val (_, enrollmentId) = createEnrollment()
+
+        // Cancel first time
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/cancel")
+            .andExpect { status { isOk() } }
+
+        // Cancel again
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/cancel")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `DELETE removes enrollment`() {
+        val (_, enrollmentId) = createEnrollment()
+
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
+            .andExpect { status { isNoContent() } }
+
+        // Verify it's gone
+        mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `DELETE non-existing enrollment returns 404`() {
+        val fakeId = java.util.UUID.randomUUID()
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/enrollments/$fakeId")
+            .andExpect { status { isNotFound() } }
     }
 }

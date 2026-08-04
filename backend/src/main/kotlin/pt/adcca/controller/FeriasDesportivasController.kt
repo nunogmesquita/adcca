@@ -20,6 +20,7 @@ import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.PriceTierResponse
 import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
+import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
@@ -140,6 +141,59 @@ class FeriasDesportivasController(
         return enrollmentService.listByEdition(id).map { it.toResponse() }
     }
 
+    @GetMapping("/admin/ferias-desportivas/enrollments/{id}")
+    fun getEnrollment(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        return enrollmentService.findById(id).toResponse()
+    }
+
+    @PostMapping("/admin/ferias-desportivas/enrollments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createAdminEnrollment(
+        @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
+    ): FeriasDesportivasEnrollmentResponse {
+        val enrollment = enrollmentService.enroll(
+            editionId = UUID.fromString(request.editionId),
+            parentId = UUID.fromString(request.parentId),
+            athleteId = request.athleteId?.let { UUID.fromString(it) },
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            isAdccaAthlete = request.isAdccaAthlete,
+            selectedTiers = request.selectedTiers.map { TierSelection(it.tierId, it.quantity) },
+            observations = request.observations,
+        )
+        return enrollment.toResponse()
+    }
+
+    @PutMapping("/admin/ferias-desportivas/enrollments/{id}")
+    @Transactional
+    fun updateEnrollment(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateFeriasDesportivasEnrollmentRequest,
+    ): FeriasDesportivasEnrollmentResponse {
+        val enrollment = enrollmentService.updateEnrollment(
+            enrollmentId = id,
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            isAdccaAthlete = request.isAdccaAthlete,
+            observations = request.observations,
+        )
+        return enrollment.toResponse()
+    }
+
+    @PutMapping("/admin/ferias-desportivas/enrollments/{id}/cancel")
+    @Transactional
+    fun cancelEnrollment(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        return enrollmentService.cancelEnrollment(id).toResponse()
+    }
+
+    @DeleteMapping("/admin/ferias-desportivas/enrollments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteEnrollment(@PathVariable id: UUID) {
+        enrollmentService.deleteEnrollment(id)
+    }
+
     // --- Public: Enrollment ---
 
     @PostMapping("/ferias-desportivas/enrollments")
@@ -202,6 +256,8 @@ class FeriasDesportivasController(
             editionId = edition.id.toString(),
             editionName = edition.name,
             parentId = parent.id.toString(),
+            parentName = parent.name,
+            parentEmail = parent.email,
             athleteId = athlete?.id?.toString(),
             childName = childName,
             childBirthDate = childBirthDate.toString(),

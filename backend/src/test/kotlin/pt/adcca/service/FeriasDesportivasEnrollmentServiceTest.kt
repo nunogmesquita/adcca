@@ -16,6 +16,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.FeriasDesportivasPriceTier
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.Parent
@@ -256,5 +257,143 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertFalse(edition.isOpen)
         verify(editionRepository).save(edition)
+    }
+
+    @Test
+    fun `findById returns enrollment when found`() {
+        val parent = createParent()
+        val edition = createEdition()
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = emptyList(),
+            totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-07",
+            status = FeriasDesportivasEnrollmentStatus.PENDING,
+        )
+        enrollment.id = UUID.randomUUID()
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        val result = service.findById(enrollment.id!!)
+
+        assertEquals("João", result.childName)
+        assertEquals(enrollment.id, result.id)
+    }
+
+    @Test
+    fun `findById throws when not found`() {
+        val id = UUID.randomUUID()
+        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.findById(id)
+        }
+    }
+
+    @Test
+    fun `updateEnrollment updates fields`() {
+        val parent = createParent()
+        val edition = createEdition()
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = emptyList(),
+            totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-07",
+            status = FeriasDesportivasEnrollmentStatus.PENDING,
+        )
+        enrollment.id = UUID.randomUUID()
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateEnrollment(
+            enrollmentId = enrollment.id!!,
+            childName = "Maria",
+            childBirthDate = LocalDate.of(2016, 5, 20),
+            isAdccaAthlete = false,
+            observations = "Updated",
+        )
+
+        assertEquals("Maria", result.childName)
+        assertEquals(LocalDate.of(2016, 5, 20), result.childBirthDate)
+        assertFalse(result.isAdccaAthlete)
+        assertEquals("Updated", result.observations)
+    }
+
+    @Test
+    fun `cancelEnrollment sets status to CANCELLED`() {
+        val parent = createParent()
+        val edition = createEdition()
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = emptyList(),
+            totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-07",
+            status = FeriasDesportivasEnrollmentStatus.PENDING,
+        )
+        enrollment.id = UUID.randomUUID()
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.cancelEnrollment(enrollment.id!!)
+
+        assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, result.status)
+    }
+
+    @Test
+    fun `cancelEnrollment throws when already cancelled`() {
+        val parent = createParent()
+        val edition = createEdition()
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = emptyList(),
+            totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-07",
+            status = FeriasDesportivasEnrollmentStatus.CANCELLED,
+        )
+        enrollment.id = UUID.randomUUID()
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        assertThrows(BadRequestException::class.java) {
+            service.cancelEnrollment(enrollment.id!!)
+        }
+    }
+
+    @Test
+    fun `deleteEnrollment removes enrollment`() {
+        val id = UUID.randomUUID()
+        whenever(enrollmentRepository.existsById(id)).thenReturn(true)
+
+        service.deleteEnrollment(id)
+
+        verify(enrollmentRepository).deleteById(id)
+    }
+
+    @Test
+    fun `deleteEnrollment throws when not found`() {
+        val id = UUID.randomUUID()
+        whenever(enrollmentRepository.existsById(id)).thenReturn(false)
+
+        assertThrows(NotFoundException::class.java) {
+            service.deleteEnrollment(id)
+        }
     }
 }

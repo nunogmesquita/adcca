@@ -118,6 +118,45 @@ class FeriasDesportivasEnrollmentService(
         enrollmentRepository.findByEditionId(editionId)
 
     @Transactional(readOnly = true)
+    fun findById(enrollmentId: UUID): FeriasDesportivasEnrollment =
+        enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+
+    @Transactional
+    fun updateEnrollment(
+        enrollmentId: UUID,
+        childName: String,
+        childBirthDate: LocalDate,
+        isAdccaAthlete: Boolean,
+        observations: String?,
+    ): FeriasDesportivasEnrollment {
+        val enrollment = findById(enrollmentId)
+        enrollment.childName = childName.trim()
+        enrollment.childBirthDate = childBirthDate
+        enrollment.isAdccaAthlete = isAdccaAthlete
+        enrollment.observations = observations?.trim()?.ifBlank { null }
+        return enrollmentRepository.save(enrollment)
+    }
+
+    @Transactional
+    fun cancelEnrollment(enrollmentId: UUID): FeriasDesportivasEnrollment {
+        val enrollment = findById(enrollmentId)
+        if (enrollment.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.FERIAS_ENROLLMENT_ALREADY_CANCELLED)
+        }
+        enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
+        return enrollmentRepository.save(enrollment)
+    }
+
+    @Transactional
+    fun deleteEnrollment(enrollmentId: UUID) {
+        if (!enrollmentRepository.existsById(enrollmentId)) {
+            throw NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId))
+        }
+        enrollmentRepository.deleteById(enrollmentId)
+    }
+
+    @Transactional(readOnly = true)
     fun listByParent(parentId: UUID): List<FeriasDesportivasEnrollment> =
         enrollmentRepository.findByParentId(parentId)
 
