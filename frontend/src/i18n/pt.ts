@@ -1013,6 +1013,7 @@ export const pt = {
 				childBirthDate: "Data de nascimento",
 				isAdccaAthlete: "Atleta ADCCA",
 				parentSearch: "Pesquisar encarregado...",
+				athleteSearch: "Pesquisar atleta...",
 				parentSelected: "Encarregado selecionado",
 				parentNotFound: "Nenhum encarregado encontrado.",
 				selectParent: "Selecionar encarregado",

@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
+import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
 import { fetchParents, type ParentListItem } from "@/api/parents";
 import { CheckboxField, Field, FormSection } from "@/components/form";
@@ -15,11 +16,14 @@ export function CreateFeriasEnrollmentForm() {
 
 	const [edition, setEdition] = useState<FeriasDesportivasEdition | null>(null);
 	const [parents, setParents] = useState<ParentListItem[]>([]);
+	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
 
 	// Form state
 	const [childName, setChildName] = useState("");
 	const [childBirthDate, setChildBirthDate] = useState("");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
+	const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
+	const [athleteSearch, setAthleteSearch] = useState("");
 	const [selectedParentId, setSelectedParentId] = useState("");
 	const [parentSearch, setParentSearch] = useState("");
 	const [tierSelections, setTierSelections] = useState<TierSelection[]>([]);
@@ -28,7 +32,7 @@ export function CreateFeriasEnrollmentForm() {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// Load edition and parents
+	// Load edition, parents, and athletes
 	useEffect(() => {
 		if (editionId) {
 			fetchAdminFeriasEdition(editionId).then((ed) => {
@@ -37,6 +41,7 @@ export function CreateFeriasEnrollmentForm() {
 			});
 		}
 		fetchParents().then(setParents);
+		fetchAthletes().then(setAthletes);
 	}, [editionId]);
 
 	// Filter parents by search
@@ -48,7 +53,37 @@ export function CreateFeriasEnrollmentForm() {
 		).slice(0, 10);
 	}, [parents, parentSearch]);
 
+	// Filter athletes by search
+	const filteredAthletes = useMemo(() => {
+		if (!athleteSearch.trim()) return athletes.slice(0, 10);
+		const q = athleteSearch.toLowerCase();
+		return athletes.filter(
+			(a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q),
+		).slice(0, 10);
+	}, [athletes, athleteSearch]);
+
+	const selectedAthlete = selectedAthleteId ? athletes.find((a) => a.id === selectedAthleteId) : null;
 	const selectedParent = parents.find((p) => p.id === selectedParentId);
+
+	function handleAthleteSelect(athlete: AthleteListItem) {
+		setSelectedAthleteId(athlete.id);
+		setChildName(athlete.name);
+		setChildBirthDate(athlete.birthDate);
+		setAthleteSearch("");
+		// Auto-select parent by matching parentName/parentEmail
+		const matchedParent = parents.find(
+			(p) => p.name === athlete.parentName || p.email === athlete.parentEmail,
+		);
+		if (matchedParent) {
+			setSelectedParentId(matchedParent.id);
+		}
+	}
+
+	function handleAthleteClear() {
+		setSelectedAthleteId(null);
+		setChildName("");
+		setChildBirthDate("");
+	}
 
 	function handleTierChange(tierId: string, quantity: number) {
 		setTierSelections((prev) =>
@@ -76,6 +111,7 @@ export function CreateFeriasEnrollmentForm() {
 			await createAdminFeriasEnrollment({
 				editionId,
 				parentId: selectedParentId,
+				athleteId: selectedAthleteId ?? undefined,
 				childName,
 				childBirthDate,
 				isAdccaAthlete,
@@ -115,26 +151,85 @@ export function CreateFeriasEnrollmentForm() {
 		>
 			{/* Child section */}
 			<FormSection title={t("admin.feriasDesportivas.form.sectionChild")}>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<Field
-						label={t("admin.feriasDesportivas.form.childName")}
-						value={childName}
-						onChange={setChildName}
-						required
-					/>
-					<Field
-						label={t("admin.feriasDesportivas.form.childBirthDate")}
-						value={childBirthDate}
-						type="date"
-						onChange={setChildBirthDate}
-						required
-					/>
+				<div className="mb-4">
 					<CheckboxField
 						label={t("admin.feriasDesportivas.form.isAdccaAthlete")}
 						checked={isAdccaAthlete}
-						onChange={setIsAdccaAthlete}
+						onChange={(v) => {
+							setIsAdccaAthlete(v);
+							if (!v) handleAthleteClear();
+						}}
 					/>
 				</div>
+
+				{isAdccaAthlete ? (
+					// Athlete search mode
+					selectedAthlete ? (
+						<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
+							<div className="flex-1">
+								<p className="text-sm font-medium text-gray-800">{selectedAthlete.name}</p>
+								<p className="text-xs text-text-light">
+									{selectedAthlete.birthDate} · {selectedAthlete.parentName}
+								</p>
+							</div>
+							<button
+								type="button"
+								onClick={handleAthleteClear}
+								className="text-xs text-primary hover:underline cursor-pointer"
+							>
+								{t("common.remove")}
+							</button>
+						</div>
+					) : (
+						<div className="space-y-2">
+							<input
+								type="text"
+								value={athleteSearch}
+								onChange={(e) => setAthleteSearch(e.target.value)}
+								placeholder={t("admin.feriasDesportivas.form.athleteSearch")}
+								className="form-input w-full"
+							/>
+							{filteredAthletes.length > 0 ? (
+								<div className="max-h-48 overflow-y-auto rounded-lg border border-border">
+									{filteredAthletes.map((a) => (
+										<button
+											key={a.id}
+											type="button"
+											onClick={() => handleAthleteSelect(a)}
+											className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg-light transition cursor-pointer"
+										>
+											<div>
+												<p className="text-sm text-gray-800">{a.name}</p>
+												<p className="text-xs text-text-light">
+													{a.birthDate} · EE: {a.parentName}
+												</p>
+											</div>
+										</button>
+									))}
+								</div>
+							) : athleteSearch.trim() ? (
+								<p className="text-xs text-text-light">{t("common.noResults")}</p>
+							) : null}
+						</div>
+					)
+				) : (
+					// Manual child info
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<Field
+							label={t("admin.feriasDesportivas.form.childName")}
+							value={childName}
+							onChange={setChildName}
+							required
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.form.childBirthDate")}
+							value={childBirthDate}
+							type="date"
+							onChange={setChildBirthDate}
+							required
+						/>
+					</div>
+				)}
 			</FormSection>
 
 			{/* Parent section */}
