@@ -11,6 +11,12 @@ import { CoachesPage } from "./features/admin/coaches/CoachesPage";
 import { EnrollmentsPage } from "./features/admin/enrollments/EnrollmentsPage";
 import { EquipmentOrderDetailPage } from "./features/admin/equipment/EquipmentOrderDetailPage";
 import { EquipmentOrdersPage } from "./features/admin/equipment/EquipmentOrdersPage";
+import {
+	CreateFeriasEnrollmentForm,
+	FeriasDesportivasAdminPage,
+	FeriasEditionForm,
+	FeriasEnrollmentDetailPage,
+} from "./features/admin/ferias-desportivas";
 import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
@@ -101,6 +107,11 @@ export function App() {
 				<Route path="financeiro" element={<FinancialDashboardPage />} />
 				<Route path="equipamentos" element={<EquipmentOrdersPage />} />
 				<Route path="equipamentos/:id" element={<EquipmentOrderDetailPage />} />
+				<Route path="ferias-desportivas" element={<FeriasDesportivasAdminPage />} />
+				<Route path="ferias-desportivas/new" element={<CreateFeriasEnrollmentForm />} />
+				<Route path="ferias-desportivas/:id" element={<FeriasEnrollmentDetailPage />} />
+				<Route path="ferias-desportivas/editions/new" element={<FeriasEditionForm />} />
+				<Route path="ferias-desportivas/editions/:id/edit" element={<FeriasEditionForm />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
