@@ -61,6 +61,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var teamService: TeamService
 
+    @Mock
+    private lateinit var emailService: EmailService
+
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
         birthDate = LocalDate.of(2015, 3, 10),

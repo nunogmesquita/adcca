@@ -22,6 +22,7 @@ class ColoniaService(
     private val enrollmentRepository: ColoniaEnrollmentRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
+    private val emailService: EmailService,
 ) {
 
     // --- Edition CRUD ---
@@ -124,6 +125,16 @@ class ColoniaService(
 
         val saved = enrollmentRepository.save(enrollment)
         autoCloseIfFull(edition)
+
+        // Send confirmation email (fire-and-forget)
+        try {
+            val dates = "${edition.startDate} - ${edition.endDate}"
+            emailService.sendColoniaConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            org.slf4j.LoggerFactory.getLogger(ColoniaService::class.java)
+                .error("Failed to send colonia confirmation email to {}", parent.email, e)
+        }
+
         return saved
     }
 

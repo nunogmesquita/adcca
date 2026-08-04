@@ -24,6 +24,7 @@ class FeriasDesportivasEnrollmentService(
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
+    private val emailService: EmailService,
 ) {
 
     @Transactional
@@ -72,6 +73,16 @@ class FeriasDesportivasEnrollmentService(
 
         val saved = enrollmentRepository.save(enrollment)
         autoCloseIfFull(edition, editionId)
+
+        // Send confirmation email (fire-and-forget)
+        try {
+            val tierLabels = resolvedTiers.map { "${it.label} x${it.quantity}" }
+            emailService.sendFeriasConfirmation(parent.email, parent.name, childName.trim(), edition.name, tierLabels)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            org.slf4j.LoggerFactory.getLogger(FeriasDesportivasEnrollmentService::class.java)
+                .error("Failed to send ferias confirmation email to {}", parent.email, e)
+        }
+
         return saved
     }
 

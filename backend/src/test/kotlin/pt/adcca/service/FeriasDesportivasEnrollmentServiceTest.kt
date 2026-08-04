@@ -48,6 +48,9 @@ class FeriasDesportivasEnrollmentServiceTest {
     @Mock
     private lateinit var athleteRepository: AthleteRepository
 
+    @Mock
+    private lateinit var emailService: EmailService
+
     private fun createParent(): Parent {
         val parent = Parent(name = "Maria", email = "maria@test.com", relation = ParentRelation.MAE)
         parent.id = UUID.randomUUID()

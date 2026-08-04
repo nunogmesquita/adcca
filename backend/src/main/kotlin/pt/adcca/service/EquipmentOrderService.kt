@@ -25,6 +25,7 @@ class EquipmentOrderService(
     private val equipmentItemRepository: EquipmentItemRepository,
     private val athleteRepository: AthleteRepository,
     private val coachRepository: CoachRepository,
+    private val emailService: EmailService,
 ) {
 
     @Transactional
@@ -75,6 +76,18 @@ class EquipmentOrderService(
         saved.athlete?.name
         saved.parent?.name
         saved.coach?.name
+
+        // Send confirmation email (fire-and-forget, only for athlete orders with parent)
+        if (parent != null && athlete != null) {
+            try {
+                val itemLabels = orderItems.filter { it.quantity > 0 }.map { "${it.name} x${it.quantity}" }
+                emailService.sendEquipmentConfirmation(parent, athlete.name, itemLabels)
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                org.slf4j.LoggerFactory.getLogger(EquipmentOrderService::class.java)
+                    .error("Failed to send equipment confirmation email to {}", parent.email, e)
+            }
+        }
+
         return saved
     }
 

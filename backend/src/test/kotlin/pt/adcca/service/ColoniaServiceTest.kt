@@ -46,6 +46,9 @@ class ColoniaServiceTest {
     @Mock
     private lateinit var athleteRepository: AthleteRepository
 
+    @Mock
+    private lateinit var emailService: EmailService
+
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniaEdition {
         val edition = ColoniaEdition(
             name = "Colónias 2026",
