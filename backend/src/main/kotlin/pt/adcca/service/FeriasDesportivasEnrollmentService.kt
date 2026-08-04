@@ -5,7 +5,6 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.SelectedTier
@@ -24,6 +23,7 @@ class FeriasDesportivasEnrollmentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val emailService: EmailService,
+    private val capacityHelper: EditionCapacityHelper,
 ) {
 
     @Transactional
@@ -40,7 +40,14 @@ class FeriasDesportivasEnrollmentService(
         val edition = editionRepository.findById(editionId)
             .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
 
-        validateEditionCapacity(edition, editionId)
+        capacityHelper.validateCapacity(
+            isOpen = edition.isOpen,
+            currentCount = enrollmentRepository.countByEditionId(editionId),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
@@ -65,13 +72,19 @@ class FeriasDesportivasEnrollmentService(
             isAdccaAthlete = isAdccaAthlete,
             selectedTiers = resolvedTiers,
             totalAmount = totalAmount,
-            billingMonth = calculateBillingMonth(edition.startDate),
+            billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = FeriasDesportivasEnrollmentStatus.PENDING,
             observations = observations?.trim()?.ifBlank { null },
         )
 
         val saved = enrollmentRepository.save(enrollment)
-        autoCloseIfFull(edition, editionId)
+        capacityHelper.autoCloseIfFull(
+            currentCount = enrollmentRepository.countByEditionId(editionId),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
 
         // Send confirmation email
         val tierLabels = resolvedTiers.map { "${it.label} x${it.quantity}" }
@@ -80,22 +93,8 @@ class FeriasDesportivasEnrollmentService(
         return saved
     }
 
-    private fun validateEditionCapacity(edition: FeriasDesportivasEdition, editionId: UUID) {
-        if (!edition.isOpen) {
-            throw BadRequestException(Messages.ENROLLMENTS_CLOSED)
-        }
-        if (edition.maxCapacity != null) {
-            val currentCount = enrollmentRepository.countByEditionId(editionId)
-            if (currentCount >= edition.maxCapacity!!) {
-                edition.isOpen = false
-                editionRepository.save(edition)
-                throw BadRequestException(Messages.FULL_CAPACITY)
-            }
-        }
-    }
-
     private fun resolveTiers(
-        edition: FeriasDesportivasEdition,
+        edition: pt.adcca.model.FeriasDesportivasEdition,
         selectedTiers: List<TierSelection>,
         isAdccaAthlete: Boolean,
     ): List<SelectedTier> {
@@ -113,16 +112,6 @@ class FeriasDesportivasEnrollmentService(
         }
     }
 
-    private fun autoCloseIfFull(edition: FeriasDesportivasEdition, editionId: UUID) {
-        if (edition.maxCapacity != null) {
-            val newCount = enrollmentRepository.countByEditionId(editionId)
-            if (newCount >= edition.maxCapacity!!) {
-                edition.isOpen = false
-                editionRepository.save(edition)
-            }
-        }
-    }
-
     @Transactional(readOnly = true)
     fun listByEdition(editionId: UUID): List<FeriasDesportivasEnrollment> =
         enrollmentRepository.findByEditionId(editionId)
@@ -137,9 +126,6 @@ class FeriasDesportivasEnrollmentService(
 
     @Transactional(readOnly = true)
     fun countByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
-
-    private fun calculateBillingMonth(editionStartDate: LocalDate): String =
-        BillingUtils.calculateBillingMonth(editionStartDate)
 }
 
 data class TierSelection(
