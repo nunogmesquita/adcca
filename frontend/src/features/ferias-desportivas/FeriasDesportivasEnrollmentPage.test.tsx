@@ -5,7 +5,15 @@ import { FeriasDesportivasEnrollmentPage } from "./FeriasDesportivasEnrollmentPa
 
 vi.mock("@/api/feriasDesportivas", () => ({
 	fetchOpenFeriasDesportivasEditions: vi.fn().mockResolvedValue([]),
+	fetchAllFeriasDesportivasEditions: vi.fn().mockResolvedValue([]),
 	submitFeriasDesportivasEnrollment: vi.fn().mockResolvedValue({}),
+	FERIAS_TYPES: ["SEPTEMBER", "CHRISTMAS", "EASTER", "SUMMER"],
+	FERIAS_TYPE_LABELS: {
+		SEPTEMBER: "Setembro",
+		CHRISTMAS: "Natal",
+		EASTER: "Páscoa",
+		SUMMER: "Verão",
+	},
 }));
 
 describe("FeriasDesportivasEnrollmentPage - persistence", () => {
@@ -26,7 +34,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
+		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
 	});
 
 	it("restores step and data from localStorage on mount", () => {
@@ -75,7 +83,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		// Should fall back to childType (initial step)
-		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
+		// Should fall back to editionCards (initial step)
+		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
 	});
 });

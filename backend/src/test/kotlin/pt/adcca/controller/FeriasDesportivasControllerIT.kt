@@ -425,18 +425,24 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `GET all editions returns open and closed for active season`() {
-        // Ensure an active season exists
+        // Ensure exactly one active season exists for this test
+        // Save current active season to restore later
+        val previousActive = seasonRepository.findByIsActiveTrue().orElse(null)
+
         val seasonName = "2025/2026"
-        if (seasonRepository.findByName(seasonName).isEmpty) {
-            val season = Season(name = seasonName, isActive = true)
-            seasonRepository.save(season)
-        } else {
-            val season = seasonRepository.findByName(seasonName).get()
-            if (!season.isActive) {
-                season.isActive = true
-                seasonRepository.save(season)
+        // Deactivate others
+        for (s in seasonRepository.findAll()) {
+            if (s.isActive) {
+                s.isActive = false
+                seasonRepository.saveAndFlush(s)
             }
         }
+        // Create or activate our test season
+        val testSeason = seasonRepository.findByName(seasonName).orElseGet {
+            seasonRepository.saveAndFlush(Season(name = seasonName, isActive = false))
+        }
+        testSeason.isActive = true
+        seasonRepository.saveAndFlush(testSeason)
 
         // Create an open edition
         val openId = createEdition()
@@ -452,5 +458,13 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)) }
             }
+
+        // Restore previous active season
+        testSeason.isActive = false
+        seasonRepository.saveAndFlush(testSeason)
+        if (previousActive != null) {
+            previousActive.isActive = true
+            seasonRepository.saveAndFlush(previousActive)
+        }
     }
 }
