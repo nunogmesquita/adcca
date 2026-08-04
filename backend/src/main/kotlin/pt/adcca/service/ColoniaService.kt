@@ -13,7 +13,6 @@ import pt.adcca.repository.ColoniaEditionRepository
 import pt.adcca.repository.ColoniaEnrollmentRepository
 import pt.adcca.repository.ParentRepository
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Service
@@ -172,5 +171,5 @@ class ColoniaService(
     }
 
     private fun calculateBillingMonth(editionStartDate: LocalDate): String =
-        editionStartDate.format(DateTimeFormatter.ofPattern("yyyy-MM"))
+        BillingUtils.calculateBillingMonth(editionStartDate)
 }

@@ -15,7 +15,6 @@ import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.ParentRepository
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Service
@@ -144,9 +143,8 @@ class FeriasDesportivasEnrollmentService(
     @Transactional(readOnly = true)
     fun countByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
 
-    private fun calculateBillingMonth(editionStartDate: LocalDate): String {
-        return editionStartDate.format(DateTimeFormatter.ofPattern("yyyy-MM"))
-    }
+    private fun calculateBillingMonth(editionStartDate: LocalDate): String =
+        BillingUtils.calculateBillingMonth(editionStartDate)
 }
 
 data class TierSelection(
