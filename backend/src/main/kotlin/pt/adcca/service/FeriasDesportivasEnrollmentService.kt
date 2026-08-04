@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.SelectedTier
@@ -94,7 +95,7 @@ class FeriasDesportivasEnrollmentService(
     }
 
     private fun resolveTiers(
-        edition: pt.adcca.model.FeriasDesportivasEdition,
+        edition: FeriasDesportivasEdition,
         selectedTiers: List<TierSelection>,
         isAdccaAthlete: Boolean,
     ): List<SelectedTier> {
