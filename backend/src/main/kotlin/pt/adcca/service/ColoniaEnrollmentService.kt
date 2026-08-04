@@ -4,7 +4,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
 import pt.adcca.model.ColoniaEnrollmentStatus
 import pt.adcca.repository.AthleteRepository
@@ -15,7 +14,8 @@ import java.time.LocalDate
 import java.util.UUID
 
 @Service
-class ColoniaService(
+class ColoniaEnrollmentService(
+    private val editionService: ColoniaEditionService,
     private val editionRepository: ColoniaEditionRepository,
     private val enrollmentRepository: ColoniaEnrollmentRepository,
     private val parentRepository: ParentRepository,
@@ -23,71 +23,6 @@ class ColoniaService(
     private val emailService: EmailService,
     private val capacityHelper: EditionCapacityHelper,
 ) {
-
-    // --- Edition CRUD ---
-
-    @Transactional
-    fun createEdition(edition: ColoniaEdition): ColoniaEdition = editionRepository.save(edition)
-
-    @Transactional
-    fun updateEdition(
-        editionId: UUID,
-        name: String,
-        startDate: LocalDate,
-        endDate: LocalDate,
-        season: String,
-        price: java.math.BigDecimal,
-        maxCapacity: Int,
-        observations: String?,
-    ): ColoniaEdition {
-        val edition = findEditionById(editionId)
-        edition.name = name.trim()
-        edition.startDate = startDate
-        edition.endDate = endDate
-        edition.season = season
-        edition.price = price
-        edition.maxCapacity = maxCapacity
-        edition.observations = observations?.trim()?.ifBlank { null }
-        return editionRepository.save(edition)
-    }
-
-    @Transactional(readOnly = true)
-    fun findEditionById(editionId: UUID): ColoniaEdition =
-        editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException(Messages.COLONIA_EDITION_NOT_FOUND.format(editionId)) }
-
-    @Transactional(readOnly = true)
-    fun listAllEditions(): List<ColoniaEdition> = editionRepository.findAll()
-
-    @Transactional(readOnly = true)
-    fun listOpenEditions(): List<ColoniaEdition> = editionRepository.findByIsOpenTrue()
-
-    @Transactional(readOnly = true)
-    fun listEditionsBySeason(season: String): List<ColoniaEdition> = editionRepository.findBySeason(season)
-
-    @Transactional
-    fun openEdition(editionId: UUID): ColoniaEdition {
-        val edition = findEditionById(editionId)
-        edition.isOpen = true
-        return editionRepository.save(edition)
-    }
-
-    @Transactional
-    fun closeEdition(editionId: UUID): ColoniaEdition {
-        val edition = findEditionById(editionId)
-        edition.isOpen = false
-        return editionRepository.save(edition)
-    }
-
-    @Transactional
-    fun deleteEdition(editionId: UUID) {
-        if (!editionRepository.existsById(editionId)) {
-            throw NotFoundException(Messages.COLONIA_EDITION_NOT_FOUND.format(editionId))
-        }
-        editionRepository.deleteById(editionId)
-    }
-
-    // --- Enrollment ---
 
     @Transactional
     fun enroll(
@@ -99,7 +34,7 @@ class ColoniaService(
         schoolYear: String?,
         observations: String?,
     ): ColoniaEnrollment {
-        val edition = findEditionById(editionId)
+        val edition = editionService.findById(editionId)
         capacityHelper.validateCapacity(
             isOpen = edition.isOpen,
             currentCount = enrollmentRepository.countByEditionId(edition.id!!),
@@ -124,7 +59,7 @@ class ColoniaService(
             childBirthDate = childBirthDate,
             schoolYear = schoolYear?.trim()?.ifBlank { null },
             amount = edition.price,
-            billingMonth = calculateBillingMonth(edition.startDate),
+            billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = ColoniaEnrollmentStatus.PENDING,
             observations = observations?.trim()?.ifBlank { null },
         )
@@ -146,18 +81,13 @@ class ColoniaService(
     }
 
     @Transactional(readOnly = true)
-    fun listEnrollmentsByEdition(editionId: UUID): List<ColoniaEnrollment> =
+    fun listByEdition(editionId: UUID): List<ColoniaEnrollment> =
         enrollmentRepository.findByEditionId(editionId)
 
     @Transactional(readOnly = true)
-    fun listEnrollmentsByParent(parentId: UUID): List<ColoniaEnrollment> =
+    fun listByParent(parentId: UUID): List<ColoniaEnrollment> =
         enrollmentRepository.findByParentId(parentId)
 
     @Transactional(readOnly = true)
-    fun countEnrollmentsByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
-
-    // --- Private helpers ---
-
-    private fun calculateBillingMonth(editionStartDate: LocalDate): String =
-        BillingUtils.calculateBillingMonth(editionStartDate)
+    fun countByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
 }

@@ -35,7 +35,7 @@ class InvoiceGenerationService(
     private val parentCreditService: ParentCreditService,
     private val equipmentOrderService: EquipmentOrderService,
     private val feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService,
-    private val coloniaService: ColoniaService,
+    private val coloniaEnrollmentService: ColoniaEnrollmentService,
 ) {
 
     /**
@@ -280,7 +280,7 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        coloniaService.listEnrollmentsByParent(parentId)
+        coloniaEnrollmentService.listByParent(parentId)
             .filter { it.billingMonth == referenceMonth }
             .forEach { enrollment ->
                 lineItems.add(
