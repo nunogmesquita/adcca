@@ -27,7 +27,6 @@ export function FeriasEditionForm() {
 	const isEdit = !!id;
 
 	// Form state
-	const [name, setName] = useState("");
 	const [type, setType] = useState<string>(searchParams.get("type") ?? "SUMMER");
 	const [season, setSeason] = useState(searchParams.get("season") ?? "");
 	const [startDate, setStartDate] = useState("");
@@ -49,7 +48,6 @@ export function FeriasEditionForm() {
 		setLoadingData(true);
 		fetchAdminFeriasEdition(id)
 			.then((edition) => {
-				setName(edition.name);
 				setType(edition.type);
 				setSeason(edition.season);
 				setStartDate(edition.startDate);
@@ -95,10 +93,12 @@ export function FeriasEditionForm() {
 				unit: tier.unit,
 			}));
 
+		const derivedName = `Férias ${FERIAS_TYPE_LABELS[type as FeriasDesportivasType]} ${season}`;
+
 		try {
 			if (isEdit && id) {
 				await updateFeriasEdition(id, {
-					name,
+					name: derivedName,
 					startDate,
 					endDate,
 					season,
@@ -108,7 +108,7 @@ export function FeriasEditionForm() {
 				});
 			} else {
 				await createFeriasEdition({
-					name,
+					name: derivedName,
 					type,
 					startDate,
 					endDate,
@@ -171,12 +171,6 @@ export function FeriasEditionForm() {
 			>
 				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDetails")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.name")}
-							value={name}
-							onChange={setName}
-							required
-						/>
 						{!isEdit && (
 							<SelectField
 								label={t("admin.feriasDesportivas.editionForm.type")}
