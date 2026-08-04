@@ -1036,7 +1036,7 @@ export const pt = {
 				observations: "Observações",
 				sectionDetails: "Detalhes",
 				sectionTiers: "Escalões de preço",
-				tierLabel: "Etiqueta",
+				tierLabel: "Período",
 				tierLabelPlaceholder: "Ex: 1 Dia, 1 Semana",
 				tierPriceAthlete: "Preço atleta",
 				tierPriceNonAthlete: "Preço não-atleta",
