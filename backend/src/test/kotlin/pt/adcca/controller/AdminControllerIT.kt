@@ -156,6 +156,40 @@ class AdminControllerIT : IntegrationTestBase() {
             }
     }
 
+    @Test
+    fun `Should persist birthday email setting and expose birthday template`() {
+        mockMvc.get("/api/v1/admin/settings")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.birthdayEmailEnabled") { value(false) }
+            }
+
+        val requestBody = mapOf(
+            "siblingDiscount" to BigDecimal("10.00"),
+            "multiActivityDiscount" to BigDecimal("10.00"),
+            "coachChildDiscount" to BigDecimal("10.00"),
+            "siblingMultiActivityCumulative" to false,
+            "siblingCoachChildCumulative" to false,
+            "multiActivityCoachChildCumulative" to false,
+            "paymentDayOfMonth" to 8,
+            "birthdayEmailEnabled" to true,
+        )
+
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(requestBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.birthdayEmailEnabled") { value(true) }
+        }
+
+        mockMvc.get("/api/v1/admin/email-templates")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.templateKey == 'BIRTHDAY_CONGRATULATIONS')]") { isNotEmpty() }
+            }
+    }
+
     // --- Admin Enrollment CRUD Integration Tests ---
 
     @Test
@@ -1356,7 +1390,8 @@ class AdminControllerIT : IntegrationTestBase() {
                     "siblingMultiActivityCumulative": true,
                     "siblingCoachChildCumulative": false,
                     "multiActivityCoachChildCumulative": false,
-                    "paymentDayOfMonth": 10
+                    "paymentDayOfMonth": 10,
+                    "birthdayEmailEnabled": true
                 }
             """.trimIndent()
         }.andExpect {

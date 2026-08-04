@@ -33,4 +33,7 @@ class AssociationSettings(
 
     @Column(name = "payment_day_of_month", nullable = false)
     var paymentDayOfMonth: Int = 8,
+
+    @Column(name = "birthday_email_enabled", nullable = false)
+    var birthdayEmailEnabled: Boolean = false,
 )

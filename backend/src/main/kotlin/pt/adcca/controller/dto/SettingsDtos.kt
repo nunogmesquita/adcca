@@ -18,6 +18,7 @@ data class SettingsResponse(
     val siblingCoachChildCumulative: Boolean,
     val multiActivityCoachChildCumulative: Boolean,
     val paymentDayOfMonth: Int,
+    val birthdayEmailEnabled: Boolean,
 )
 
 data class UpdateSettingsRequest(
@@ -49,6 +50,9 @@ data class UpdateSettingsRequest(
     @field:Min(1)
     @field:Max(MAX_PAYMENT_DAY)
     var paymentDayOfMonth: Int,
+
+    @field:NotNull
+    var birthdayEmailEnabled: Boolean,
 )
 
 data class InviteAdminRequest(

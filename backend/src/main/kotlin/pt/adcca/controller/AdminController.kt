@@ -108,6 +108,7 @@ class AdminController(
         s.siblingCoachChildCumulative = request.siblingCoachChildCumulative
         s.multiActivityCoachChildCumulative = request.multiActivityCoachChildCumulative
         s.paymentDayOfMonth = request.paymentDayOfMonth
+        s.birthdayEmailEnabled = request.birthdayEmailEnabled
         return settingsRepository.save(s).toResponse()
     }
 
@@ -596,6 +597,7 @@ private fun AssociationSettings.toResponse() = SettingsResponse(
     siblingCoachChildCumulative = siblingCoachChildCumulative,
     multiActivityCoachChildCumulative = multiActivityCoachChildCumulative,
     paymentDayOfMonth = paymentDayOfMonth,
+    birthdayEmailEnabled = birthdayEmailEnabled,
 )
 
 private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0, suspendedAthleteCount: Int = 0) = ActivityResponse(

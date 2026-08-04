@@ -364,6 +364,7 @@ CREATE TABLE association_settings (
     sibling_multi_activity_cumulative  BOOLEAN NOT NULL DEFAULT FALSE,
     sibling_coach_child_cumulative      BOOLEAN NOT NULL DEFAULT FALSE,
     multi_activity_coach_child_cumulative BOOLEAN NOT NULL DEFAULT FALSE,
+    birthday_email_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT single_row CHECK (id = 1)
 );
 
@@ -495,6 +496,10 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
     ('00000000-0000-0000-0000-000000000006', 'EQUIPMENT_ORDER_CONFIRMATION',
      'ADCCA - Confirmação de encomenda de equipamentos',
      '<h2>Olá {{parent_name}},</h2><p>A encomenda de equipamentos para <strong>{{athlete_name}}</strong> foi registada com sucesso.</p><h3>Artigos encomendados:</h3>{{items_list}}<p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000007', 'BIRTHDAY_CONGRATULATIONS',
+     'ADCCA - Feliz aniversário, {{athlete_name}}!',
+     '<h2>Olá {{parent_name}},</h2><p>Hoje é um dia especial: <strong>{{athlete_name}}</strong> faz <strong>{{athlete_age}} anos</strong>!</p><p>Desejamos-lhe um dia muito feliz, cheio de alegria e boas celebrações.</p><p>Parabéns,<br/>ADCCA</p>',
      NOW());
 
 -- Seed equipment items (fixed catalog)
