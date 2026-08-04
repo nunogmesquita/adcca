@@ -173,4 +173,143 @@ class EmailServiceTest {
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
+
+    // --- Enrollment confirmation tests ---
+
+    @Test
+    fun `sendEnrollmentConfirmation sends email with activities list`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION,
+            subject = "ADCCA - Confirmação de inscrição",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p>{{activities_list}}<p>{{season}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-enroll").build())
+
+        service.sendEnrollmentConfirmation(parent, "Tomás Silva", listOf("Futsal - Petizes", "Voleibol - Minis"), "2026/2027")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEnrollmentConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+
+        service.sendEnrollmentConfirmation(parent, "Tomás", listOf("Futsal"), "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEnrollmentConfirmation does nothing when template not found`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION))
+            .thenReturn(null)
+
+        service.sendEnrollmentConfirmation(parent, "Tomás", listOf("Futsal"), "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendColoniaConfirmation sends email`() {
+        val service = createService(enabled = true)
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_COLONIA_CONFIRMATION,
+            subject = "ADCCA - Colónias",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p><p>{{dates}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_COLONIA_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-col").build())
+
+        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendColoniaConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+
+        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendFeriasConfirmation sends email with tiers`() {
+        val service = createService(enabled = true)
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_FERIAS_CONFIRMATION,
+            subject = "ADCCA - Férias",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p>{{tiers_list}}",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_FERIAS_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-fer").build())
+
+        service.sendFeriasConfirmation("maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã", "Tarde"))
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendFeriasConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+
+        service.sendFeriasConfirmation("maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã"))
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEquipmentConfirmation sends email with items list`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION,
+            subject = "ADCCA - Equipamentos",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p>{{items_list}}",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-eq").build())
+
+        service.sendEquipmentConfirmation(parent, "Tomás Silva", listOf("T-shirt jogo x2", "Calções x1"))
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEquipmentConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+
+        service.sendEquipmentConfirmation(parent, "Tomás", listOf("T-shirt"))
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
 }

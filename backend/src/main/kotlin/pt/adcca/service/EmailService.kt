@@ -136,5 +136,117 @@ class EmailService(
     companion object {
         const val TEMPLATE_PAYMENT_NOTIFICATION = "PAYMENT_NOTIFICATION"
         const val TEMPLATE_PAYMENT_RECEIPT = "PAYMENT_RECEIPT"
+        const val TEMPLATE_ENROLLMENT_CONFIRMATION = "ENROLLMENT_CONFIRMATION"
+        const val TEMPLATE_COLONIA_CONFIRMATION = "COLONIA_ENROLLMENT_CONFIRMATION"
+        const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
+        const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
+    }
+
+    fun sendEnrollmentConfirmation(parent: Parent, athleteName: String, activities: List<String>, season: String) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping enrollment confirmation for {}", parent.email)
+            return
+        }
+
+        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_ENROLLMENT_CONFIRMATION)
+        if (template == null) {
+            log.error("Email template not found: {}", TEMPLATE_ENROLLMENT_CONFIRMATION)
+            return
+        }
+
+        val activitiesList = buildHtmlList(activities)
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parent.name)
+            .replace("{{athlete_name}}", athleteName)
+            .replace("{{activities_list}}", activitiesList)
+            .replace("{{season}}", season)
+
+        sendEmail(parent.email, template.subject, html)
+        log.info("Enrollment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    fun sendColoniaConfirmation(
+        email: String,
+        parentName: String,
+        childName: String,
+        editionName: String,
+        dates: String,
+    ) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping colonia confirmation for {}", email)
+            return
+        }
+
+        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_COLONIA_CONFIRMATION)
+        if (template == null) {
+            log.error("Email template not found: {}", TEMPLATE_COLONIA_CONFIRMATION)
+            return
+        }
+
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parentName)
+            .replace("{{child_name}}", childName)
+            .replace("{{edition_name}}", editionName)
+            .replace("{{dates}}", dates)
+
+        sendEmail(email, template.subject, html)
+        log.info("Colonia confirmation email sent to {} for child {}", email, childName)
+    }
+
+    fun sendFeriasConfirmation(
+        email: String,
+        parentName: String,
+        childName: String,
+        editionName: String,
+        tierLabels: List<String>,
+    ) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping ferias confirmation for {}", email)
+            return
+        }
+
+        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_FERIAS_CONFIRMATION)
+        if (template == null) {
+            log.error("Email template not found: {}", TEMPLATE_FERIAS_CONFIRMATION)
+            return
+        }
+
+        val tiersList = buildHtmlList(tierLabels)
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parentName)
+            .replace("{{child_name}}", childName)
+            .replace("{{edition_name}}", editionName)
+            .replace("{{tiers_list}}", tiersList)
+
+        sendEmail(email, template.subject, html)
+        log.info("Ferias confirmation email sent to {} for child {}", email, childName)
+    }
+
+    fun sendEquipmentConfirmation(parent: Parent, athleteName: String, items: List<String>) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping equipment confirmation for {}", parent.email)
+            return
+        }
+
+        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_EQUIPMENT_CONFIRMATION)
+        if (template == null) {
+            log.error("Email template not found: {}", TEMPLATE_EQUIPMENT_CONFIRMATION)
+            return
+        }
+
+        val itemsList = buildHtmlList(items)
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parent.name)
+            .replace("{{athlete_name}}", athleteName)
+            .replace("{{items_list}}", itemsList)
+
+        sendEmail(parent.email, template.subject, html)
+        log.info("Equipment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    private fun buildHtmlList(items: List<String>): String {
+        if (items.isEmpty()) return ""
+        val listItems = items.joinToString("") { "<li>$it</li>" }
+        return "<ul>$listItems</ul>"
     }
 }
