@@ -2,7 +2,6 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
@@ -22,6 +21,7 @@ class ColoniaService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val emailService: EmailService,
+    private val capacityHelper: EditionCapacityHelper,
 ) {
 
     // --- Edition CRUD ---
@@ -100,7 +100,14 @@ class ColoniaService(
         observations: String?,
     ): ColoniaEnrollment {
         val edition = findEditionById(editionId)
-        validateCapacity(edition)
+        capacityHelper.validateCapacity(
+            isOpen = edition.isOpen,
+            currentCount = enrollmentRepository.countByEditionId(edition.id!!),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
@@ -123,7 +130,13 @@ class ColoniaService(
         )
 
         val saved = enrollmentRepository.save(enrollment)
-        autoCloseIfFull(edition)
+        capacityHelper.autoCloseIfFull(
+            currentCount = enrollmentRepository.countByEditionId(edition.id!!),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
 
         // Send confirmation email
         val dates = "${edition.startDate} - ${edition.endDate}"
@@ -144,26 +157,6 @@ class ColoniaService(
     fun countEnrollmentsByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
 
     // --- Private helpers ---
-
-    private fun validateCapacity(edition: ColoniaEdition) {
-        if (!edition.isOpen) {
-            throw BadRequestException(Messages.ENROLLMENTS_CLOSED)
-        }
-        val currentCount = enrollmentRepository.countByEditionId(edition.id!!)
-        if (currentCount >= edition.maxCapacity) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-            throw BadRequestException(Messages.FULL_CAPACITY)
-        }
-    }
-
-    private fun autoCloseIfFull(edition: ColoniaEdition) {
-        val count = enrollmentRepository.countByEditionId(edition.id!!)
-        if (count >= edition.maxCapacity) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
-    }
 
     private fun calculateBillingMonth(editionStartDate: LocalDate): String =
         BillingUtils.calculateBillingMonth(editionStartDate)
