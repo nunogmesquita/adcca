@@ -1178,6 +1178,10 @@ export const pt = {
 				lastUpdated: "Última atualização:",
 				paymentNotification: "Email de pagamento",
 				paymentReceipt: "Email de confirmação (recibo)",
+				enrollmentConfirmation: "Confirmação de inscrição (modalidades)",
+				coloniaConfirmation: "Confirmação de inscrição (colónias)",
+				feriasConfirmation: "Confirmação de inscrição (férias desportivas)",
+				equipmentConfirmation: "Confirmação de encomenda (equipamentos)",
 			},
 			adminInvite: {
 				title: "Administradores",
