@@ -10,6 +10,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
 	COLONIA_ENROLLMENT_CONFIRMATION: t("admin.settings.emailTemplates.coloniaConfirmation"),
 	FERIAS_ENROLLMENT_CONFIRMATION: t("admin.settings.emailTemplates.feriasConfirmation"),
 	EQUIPMENT_ORDER_CONFIRMATION: t("admin.settings.emailTemplates.equipmentConfirmation"),
+	BIRTHDAY_CONGRATULATIONS: t("admin.settings.emailTemplates.birthdayCongratulations"),
 };
 
 const TEMPLATE_PLACEHOLDERS: Record<string, string[]> = {
@@ -42,6 +43,7 @@ const TEMPLATE_PLACEHOLDERS: Record<string, string[]> = {
 		"{{tiers_list}}",
 	],
 	EQUIPMENT_ORDER_CONFIRMATION: ["{{parent_name}}", "{{athlete_name}}", "{{items_list}}"],
+	BIRTHDAY_CONGRATULATIONS: ["{{parent_name}}", "{{athlete_name}}", "{{athlete_age}}"],
 };
 
 export function EmailTemplatesSection() {

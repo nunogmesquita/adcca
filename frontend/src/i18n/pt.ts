@@ -1132,6 +1132,11 @@ export const pt = {
 				pairMultiCoach: "Múltiplas atividades + Filho de treinador",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
 			},
+			birthdayEmail: {
+				toggle: "Enviar email de felicitações de aniversário",
+				description:
+					"É enviado no dia de aniversário a encarregados de educação de atletas com inscrição ativa.",
+			},
 			seasons: {
 				title: "Épocas",
 				active: "Ativa",
@@ -1182,6 +1187,7 @@ export const pt = {
 				coloniaConfirmation: "Confirmação de inscrição (colónias)",
 				feriasConfirmation: "Confirmação de inscrição (férias desportivas)",
 				equipmentConfirmation: "Confirmação de encomenda (equipamentos)",
+				birthdayCongratulations: "Felicitações de aniversário",
 			},
 			adminInvite: {
 				title: "Administradores",

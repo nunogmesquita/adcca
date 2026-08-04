@@ -8,6 +8,7 @@ export interface AssociationSettings {
 	siblingCoachChildCumulative: boolean;
 	multiActivityCoachChildCumulative: boolean;
 	paymentDayOfMonth: number;
+	birthdayEmailEnabled: boolean;
 }
 
 export async function fetchSettings(): Promise<AssociationSettings> {

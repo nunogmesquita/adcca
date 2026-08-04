@@ -113,6 +113,24 @@ export function DiscountsSection({
 					/>
 				</div>
 
+				<div>
+					<label className="flex cursor-pointer items-center gap-3" htmlFor="birthday-email-toggle">
+						<input
+							id="birthday-email-toggle"
+							type="checkbox"
+							checked={form.birthdayEmailEnabled}
+							onChange={(e) => setField("birthdayEmailEnabled", e.target.checked)}
+							className="h-4 w-4 accent-primary"
+						/>
+						<span className="text-sm text-gray-800">
+							{t("admin.settings.birthdayEmail.toggle")}
+						</span>
+					</label>
+					<p className="mt-1 text-xs text-text-light">
+						{t("admin.settings.birthdayEmail.description")}
+					</p>
+				</div>
+
 				{message && <Feedback ok={message.ok} text={message.text} />}
 				<Button type="submit" loading={loading} loadingText={t("common.saving")}>
 					{t("common.save")}
