@@ -7,7 +7,7 @@ import {
 	submitFeriasDesportivasEnrollment,
 	type TierSelection,
 } from "@/api/feriasDesportivas";
-import { AthleteSearchStep } from "@/components/form";
+import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
@@ -229,13 +229,11 @@ export function FeriasDesportivasEnrollmentPage() {
 				)}
 
 				{step === "success" && (
-					<div className="text-center py-12 space-y-4">
-						<div className="text-4xl">✅</div>
-						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t("ferias.stepSummary.successTitle")}
-						</h2>
-						<p className="text-sm text-text-light">{t("ferias.stepSummary.successMessage")}</p>
-					</div>
+					<EnrollmentSuccess
+						title={t("ferias.stepSummary.successTitle")}
+						subtitle={t("ferias.stepSummary.successMessage")}
+						onConclude={() => navigate("/")}
+					/>
 				)}
 			</div>
 		</div>

@@ -8,7 +8,7 @@ import {
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
-import { AthleteSearchStep } from "@/components/form";
+import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepInfo } from "./steps/StepInfo";
@@ -169,13 +169,11 @@ export function EquipmentOrderPage() {
 				)}
 
 				{step === "success" && (
-					<div className="text-center py-12 space-y-4">
-						<div className="text-4xl">✅</div>
-						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t("equipment.stepSummary.successTitle")}
-						</h2>
-						<p className="text-sm text-text-light">{t("equipment.stepSummary.successMessage")}</p>
-					</div>
+					<EnrollmentSuccess
+						title={t("equipment.stepSummary.successTitle")}
+						subtitle={t("equipment.stepSummary.successMessage")}
+						onConclude={() => navigate("/")}
+					/>
 				)}
 			</div>
 		</div>
