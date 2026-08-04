@@ -93,7 +93,7 @@ export function FeriasEditionForm() {
 				unit: tier.unit,
 			}));
 
-		const derivedName = `Férias ${FERIAS_TYPE_LABELS[type as FeriasDesportivasType]} ${season}`;
+		const derivedName = `Férias Desportivas ${FERIAS_TYPE_LABELS[type as FeriasDesportivasType]} ${season}`;
 
 		try {
 			if (isEdit && id) {
