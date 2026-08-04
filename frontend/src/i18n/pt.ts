@@ -46,6 +46,11 @@ export const pt = {
 		downloadPdf: "Descarregar PDF",
 		print: "Imprimir",
 		noCoach: "Sem treinador",
+		enrollmentSuccess: {
+			emailSent:
+				"Foi enviado um email de confirmação com o resumo da inscrição. Verifique a sua caixa de correio.",
+			conclude: "Concluir",
+		},
 	},
 
 	navigation: {
