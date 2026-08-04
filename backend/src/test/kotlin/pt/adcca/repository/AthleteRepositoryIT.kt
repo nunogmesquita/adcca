@@ -1,0 +1,105 @@
+package pt.adcca.repository
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import java.math.BigDecimal
+import java.time.LocalDate
+
+class AthleteRepositoryIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var activityRepository: ActivityRepository
+
+    @Autowired
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var enrollmentRepository: EnrollmentRepository
+
+    @Autowired
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
+
+    @Test
+    fun `findBirthdayAthletesWithActiveEnrollment returns only active athletes in the season`() {
+        val suffix = System.nanoTime()
+        val season = "BD$suffix"
+        val birthday = LocalDate.of(2014, 8, 4)
+        val targetActivity = createActivity(season)
+        val otherSeasonActivity = createActivity("OD$suffix")
+        val activeAthlete = createAthlete("Active", birthday)
+        val cancelledAthlete = createAthlete("Cancelled", birthday)
+        val otherSeasonAthlete = createAthlete("Other season", birthday)
+        val differentBirthdayAthlete = createAthlete("Different birthday", LocalDate.of(2014, 8, 5))
+
+        createEnrollment(activeAthlete, targetActivity, EnrollmentStatus.ACTIVE)
+        createEnrollment(cancelledAthlete, targetActivity, EnrollmentStatus.CANCELLED)
+        createEnrollment(otherSeasonAthlete, otherSeasonActivity, EnrollmentStatus.ACTIVE)
+        createEnrollment(differentBirthdayAthlete, targetActivity, EnrollmentStatus.ACTIVE)
+
+        val result = athleteRepository.findBirthdayAthletesWithActiveEnrollment(8, 4, season)
+
+        assertEquals(setOf(activeAthlete.id), result.map { it.id }.toSet())
+        assertEquals(activeAthlete.parent.email, result.single().parent.email)
+    }
+
+    private fun createActivity(season: String): Activity = activityRepository.saveAndFlush(
+        Activity(
+            sport = "Futsal",
+            level = "B${System.nanoTime()}",
+            season = season,
+            price = BigDecimal("30.00"),
+            location = "Pavilhão",
+        ),
+    )
+
+    private fun createAthlete(name: String, birthDate: LocalDate): Athlete {
+        val parent = parentRepository.saveAndFlush(
+            Parent(
+                name = "$name parent",
+                email = "birthday-${System.nanoTime()}@example.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+        return athleteRepository.saveAndFlush(
+            Athlete(
+                name = name,
+                birthDate = birthDate,
+                gender = Gender.M,
+                parent = parent,
+            ),
+        )
+    }
+
+    private fun createEnrollment(athlete: Athlete, activity: Activity, status: EnrollmentStatus) {
+        val submission = enrollmentSubmissionRepository.saveAndFlush(
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = athlete.parent,
+                season = activity.season,
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+        enrollmentRepository.saveAndFlush(
+            Enrollment(
+                submission = submission,
+                athlete = athlete,
+                activity = activity,
+                status = status,
+            ),
+        )
+    }
+}

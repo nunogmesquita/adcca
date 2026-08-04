@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import pt.adcca.model.Athlete
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.Parent
@@ -13,6 +14,8 @@ import software.amazon.awssdk.services.ses.model.Content
 import software.amazon.awssdk.services.ses.model.Destination
 import software.amazon.awssdk.services.ses.model.Message
 import software.amazon.awssdk.services.ses.model.SendEmailRequest
+import java.time.LocalDate
+import java.time.Period
 
 /**
  * Sends transactional emails via AWS SES using DB-stored templates.
@@ -144,7 +147,33 @@ class EmailService(
         const val TEMPLATE_COLONIA_CONFIRMATION = "COLONIA_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
+        const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "BIRTHDAY_CONGRATULATIONS"
     }
+
+    fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = LocalDate.now()) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping birthday email for athlete {}", athlete.id)
+            return
+        }
+
+        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_BIRTHDAY_CONGRATULATIONS)
+        if (template == null) {
+            log.error("Email template not found: {}", TEMPLATE_BIRTHDAY_CONGRATULATIONS)
+            return
+        }
+
+        val age = Period.between(athlete.birthDate, birthday).years
+        val subject = renderBirthdayTemplate(template.subject, athlete, age)
+        val html = renderBirthdayTemplate(template.bodyHtml, athlete, age)
+
+        sendEmail(athlete.parent.email, subject, html)
+        log.info("Birthday email sent to {} for athlete {}", athlete.parent.email, athlete.name)
+    }
+
+    private fun renderBirthdayTemplate(content: String, athlete: Athlete, age: Int): String = content
+        .replace("{{parent_name}}", athlete.parent.name)
+        .replace("{{athlete_name}}", athlete.name)
+        .replace("{{athlete_age}}", age.toString())
 
     fun sendEnrollmentConfirmation(parent: Parent, athleteName: String, activities: List<String>, season: String) {
         if (!enabled) {
