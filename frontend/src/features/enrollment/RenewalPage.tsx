@@ -28,11 +28,11 @@ export function RenewalPage() {
 	const navigate = useNavigate();
 	const [step, setStepRaw] = useState<RenewalStep>("athlete");
 	const [maxStepIdx, setMaxStepIdx] = useState(0);
-	const setStep = (s: RenewalStep) => {
+	const setStep = useCallback((s: RenewalStep) => {
 		const idx = RENEWAL_STEPS.indexOf(s);
 		setMaxStepIdx((prev) => Math.max(prev, idx));
 		setStepRaw(s);
-	};
+	}, []);
 	const [showHoopiDialog, setShowHoopiDialog] = useState(false);
 	const [loadingData, setLoadingData] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
@@ -216,6 +216,7 @@ export function RenewalPage() {
 			setConsentData,
 			setConsentImage,
 			setObservations,
+			setStep,
 		],
 	);
 

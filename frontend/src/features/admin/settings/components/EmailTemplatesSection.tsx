@@ -23,7 +23,12 @@ const TEMPLATE_PLACEHOLDERS: Record<string, string[]> = {
 		"{{line_items_table}}",
 	],
 	PAYMENT_RECEIPT: ["{{parent_name}}", "{{net_amount}}", "{{month}}"],
-	ENROLLMENT_CONFIRMATION: ["{{parent_name}}", "{{athlete_name}}", "{{activities_list}}", "{{season}}"],
+	ENROLLMENT_CONFIRMATION: [
+		"{{parent_name}}",
+		"{{athlete_name}}",
+		"{{activities_list}}",
+		"{{season}}",
+	],
 	COLONIA_ENROLLMENT_CONFIRMATION: [
 		"{{parent_name}}",
 		"{{child_name}}",

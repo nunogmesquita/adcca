@@ -25,11 +25,11 @@ export function EnrollmentPage() {
 	const navigate = useNavigate();
 	const [step, setStepRaw] = useState<NewEnrollmentStep>("athlete");
 	const [maxStepIdx, setMaxStepIdx] = useState(0);
-	const setStep = (s: NewEnrollmentStep) => {
+	const setStep = useCallback((s: NewEnrollmentStep) => {
 		const idx = NEW_ENROLLMENT_STEPS.indexOf(s);
 		setMaxStepIdx((prev) => Math.max(prev, idx));
 		setStepRaw(s);
-	};
+	}, []);
 	const [showHoopiDialog, setShowHoopiDialog] = useState(false);
 
 	const {
@@ -210,6 +210,7 @@ export function EnrollmentPage() {
 			setConsentData,
 			setConsentImage,
 			setObservations,
+			setStep,
 		],
 	);
 

@@ -62,9 +62,7 @@ export function useEnrollmentPersistence({
 			localStorage.removeItem(storageKey);
 		}
 		setHydrated(true);
-		// Only run on mount
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [storageKey, restoreSnapshot]);
 
 	// Debounced persist after hydration
 	useEffect(() => {
