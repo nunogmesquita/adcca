@@ -42,6 +42,7 @@ class ActivityService(
     private val athleteRepository: AthleteRepository,
     private val sportRepository: SportRepository,
     private val parentService: ParentService,
+    private val teamService: TeamService,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -92,7 +93,12 @@ class ActivityService(
             insuranceFee = insuranceFee,
             annualEnrollmentFee = annualEnrollmentFee,
         )
-        return activityRepository.save(activity)
+        val saved = activityRepository.save(activity)
+
+        // Auto-create default team named after the level
+        teamService.getOrCreateDefaultTeam(saved.id!!)
+
+        return saved
     }
 
     @Transactional

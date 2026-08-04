@@ -73,6 +73,9 @@ class ActivityServiceTest {
     @Mock
     private lateinit var parentService: ParentService
 
+    @Mock
+    private lateinit var teamService: TeamService
+
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
         val activity = Activity(
             sport = sport,
