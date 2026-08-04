@@ -1,0 +1,174 @@
+import { API_BASE_URL, authFetch } from "./authFetch";
+import type {
+	CreateFeriasDesportivasEnrollmentRequest,
+	FeriasDesportivasEdition,
+	FeriasDesportivasEnrollmentResponse,
+	PriceTier,
+} from "./feriasDesportivas";
+
+// --- Edition types ---
+
+export interface CreateFeriasEditionRequest {
+	name: string;
+	type: string;
+	startDate: string;
+	endDate: string;
+	season: string;
+	observations?: string;
+	maxCapacity?: number;
+	tiers: Omit<PriceTier, "id">[];
+}
+
+export interface UpdateFeriasEditionRequest {
+	name: string;
+	startDate: string;
+	endDate: string;
+	season: string;
+	observations?: string;
+	maxCapacity?: number;
+	tiers: Omit<PriceTier, "id">[];
+}
+
+// --- Enrollment types ---
+
+export interface UpdateFeriasEnrollmentRequest {
+	childName: string;
+	childBirthDate: string;
+	isAdccaAthlete: boolean;
+	observations?: string;
+}
+
+// --- Edition API ---
+
+export async function fetchAdminFeriasEditions(
+	season?: string,
+	type?: string,
+): Promise<FeriasDesportivasEdition[]> {
+	const params = new URLSearchParams();
+	if (season) params.set("season", season);
+	if (type) params.set("type", type);
+	const query = params.toString() ? `?${params.toString()}` : "";
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions${query}`,
+	);
+	return response.json();
+}
+
+export async function fetchAdminFeriasEdition(id: string): Promise<FeriasDesportivasEdition> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${id}`,
+	);
+	return response.json();
+}
+
+export async function createFeriasEdition(
+	request: CreateFeriasEditionRequest,
+): Promise<FeriasDesportivasEdition> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions`,
+		{
+			method: "POST",
+			body: JSON.stringify(request),
+		},
+	);
+	return response.json();
+}
+
+export async function updateFeriasEdition(
+	id: string,
+	request: UpdateFeriasEditionRequest,
+): Promise<FeriasDesportivasEdition> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${id}`,
+		{
+			method: "PUT",
+			body: JSON.stringify(request),
+		},
+	);
+	return response.json();
+}
+
+export async function openFeriasEdition(id: string): Promise<FeriasDesportivasEdition> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${id}/open`,
+		{ method: "PUT" },
+	);
+	return response.json();
+}
+
+export async function closeFeriasEdition(id: string): Promise<FeriasDesportivasEdition> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${id}/close`,
+		{ method: "PUT" },
+	);
+	return response.json();
+}
+
+export async function deleteFeriasEdition(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${id}`, {
+		method: "DELETE",
+	});
+}
+
+// --- Enrollment API ---
+
+export async function fetchFeriasEnrollmentsByEdition(
+	editionId: string,
+): Promise<FeriasDesportivasEnrollmentResponse[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${editionId}/enrollments`,
+	);
+	return response.json();
+}
+
+export async function fetchFeriasEnrollment(
+	id: string,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}`,
+	);
+	return response.json();
+}
+
+export async function createAdminFeriasEnrollment(
+	request: CreateFeriasDesportivasEnrollmentRequest,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments`,
+		{
+			method: "POST",
+			body: JSON.stringify(request),
+		},
+	);
+	return response.json();
+}
+
+export async function updateFeriasEnrollment(
+	id: string,
+	request: UpdateFeriasEnrollmentRequest,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}`,
+		{
+			method: "PUT",
+			body: JSON.stringify(request),
+		},
+	);
+	return response.json();
+}
+
+export async function cancelFeriasEnrollment(
+	id: string,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/cancel`,
+		{ method: "PUT" },
+	);
+	return response.json();
+}
+
+export async function deleteFeriasEnrollment(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}`, {
+		method: "DELETE",
+	});
+}
