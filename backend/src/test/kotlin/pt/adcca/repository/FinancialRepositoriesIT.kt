@@ -289,6 +289,24 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
 
         val receipt = emailTemplateRepository.findByTemplateKey("PAYMENT_RECEIPT")
         assertNotNull(receipt)
+
+        val enrollment = emailTemplateRepository.findByTemplateKey("ENROLLMENT_CONFIRMATION")
+        assertNotNull(enrollment)
+        assertTrue(enrollment!!.bodyHtml.contains("{{athlete_name}}"))
+        assertTrue(enrollment.bodyHtml.contains("{{activities_list}}"))
+
+        val colonia = emailTemplateRepository.findByTemplateKey("COLONIA_ENROLLMENT_CONFIRMATION")
+        assertNotNull(colonia)
+        assertTrue(colonia!!.bodyHtml.contains("{{child_name}}"))
+        assertTrue(colonia.bodyHtml.contains("{{edition_name}}"))
+
+        val ferias = emailTemplateRepository.findByTemplateKey("FERIAS_ENROLLMENT_CONFIRMATION")
+        assertNotNull(ferias)
+        assertTrue(ferias!!.bodyHtml.contains("{{tiers_list}}"))
+
+        val equipment = emailTemplateRepository.findByTemplateKey("EQUIPMENT_ORDER_CONFIRMATION")
+        assertNotNull(equipment)
+        assertTrue(equipment!!.bodyHtml.contains("{{items_list}}"))
     }
 
     @Test

@@ -479,6 +479,22 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
     ('00000000-0000-0000-0000-000000000002', 'PAYMENT_RECEIPT',
      'ADCCA - Confirmação de pagamento {{month}}',
      '<h2>Olá {{parent_name}},</h2><p>Confirmamos a receção do pagamento referente ao mês de <strong>{{month}}</strong>.</p><p><strong>Valor pago: {{net_amount}} EUR</strong></p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000003', 'ENROLLMENT_CONFIRMATION',
+     'ADCCA - Confirmação de inscrição',
+     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{athlete_name}}</strong> foi registada com sucesso para a época <strong>{{season}}</strong>.</p><h3>Atividades inscritas:</h3>{{activities_list}}<p>Receberá em breve as informações de pagamento.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000004', 'COLONIA_ENROLLMENT_CONFIRMATION',
+     'ADCCA - Confirmação de inscrição nas Colónias',
+     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{child_name}}</strong> nas Colónias de Férias foi registada com sucesso.</p><h3>Detalhes:</h3><ul><li><strong>Edição:</strong> {{edition_name}}</li><li><strong>Datas:</strong> {{dates}}</li></ul><p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000005', 'FERIAS_ENROLLMENT_CONFIRMATION',
+     'ADCCA - Confirmação de inscrição nas Férias Desportivas',
+     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{child_name}}</strong> nas Férias Desportivas foi registada com sucesso.</p><h3>Detalhes:</h3><ul><li><strong>Edição:</strong> {{edition_name}}</li><li><strong>Períodos:</strong> {{tiers_list}}</li></ul><p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000006', 'EQUIPMENT_ORDER_CONFIRMATION',
+     'ADCCA - Confirmação de encomenda de equipamentos',
+     '<h2>Olá {{parent_name}},</h2><p>A encomenda de equipamentos para <strong>{{athlete_name}}</strong> foi registada com sucesso.</p><h3>Artigos encomendados:</h3>{{items_list}}<p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
      NOW());
 
 -- Seed equipment items (fixed catalog)
