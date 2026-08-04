@@ -71,9 +71,9 @@ export function FeriasDesportivasAdminPage() {
 	const list = useAdminList<FeriasDesportivasEnrollmentResponse, FeriasEnrollmentSortField>(config);
 
 	// Refresh enrollments when edition changes
+	// biome-ignore lint/correctness/useExhaustiveDependencies: intentionally trigger refresh only on edition change
 	useEffect(() => {
 		list.refresh();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [currentEdition?.id]);
 
 	const handleToggleOpen = useCallback(async () => {

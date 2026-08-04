@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
 	cancelFeriasEnrollment,
@@ -31,6 +31,13 @@ export function FeriasEnrollmentDetailPage() {
 	const [editIsAdccaAthlete, setEditIsAdccaAthlete] = useState(false);
 	const [editObservations, setEditObservations] = useState("");
 
+	const populateEditForm = useCallback((e: FeriasDesportivasEnrollmentResponse) => {
+		setEditChildName(e.childName);
+		setEditChildBirthDate(e.childBirthDate);
+		setEditIsAdccaAthlete(e.isAdccaAthlete);
+		setEditObservations(e.observations ?? "");
+	}, []);
+
 	useEffect(() => {
 		if (!id) return;
 		setLoading(true);
@@ -41,14 +48,7 @@ export function FeriasEnrollmentDetailPage() {
 			})
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
-	}, [id]);
-
-	function populateEditForm(e: FeriasDesportivasEnrollmentResponse) {
-		setEditChildName(e.childName);
-		setEditChildBirthDate(e.childBirthDate);
-		setEditIsAdccaAthlete(e.isAdccaAthlete);
-		setEditObservations(e.observations ?? "");
-	}
+	}, [id, populateEditForm]);
 
 	function handleEdit() {
 		if (enrollment) populateEditForm(enrollment);
@@ -156,10 +156,11 @@ export function FeriasEnrollmentDetailPage() {
 					{editing ? (
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<div>
-								<label className="text-xs text-text-light">
+								<label htmlFor="editChildName" className="text-xs text-text-light">
 									{t("admin.feriasDesportivas.detail.childName")}
 								</label>
 								<input
+									id="editChildName"
 									type="text"
 									value={editChildName}
 									onChange={(e) => setEditChildName(e.target.value)}
@@ -167,10 +168,11 @@ export function FeriasEnrollmentDetailPage() {
 								/>
 							</div>
 							<div>
-								<label className="text-xs text-text-light">
+								<label htmlFor="editChildBirthDate" className="text-xs text-text-light">
 									{t("admin.feriasDesportivas.detail.childBirthDate")}
 								</label>
 								<input
+									id="editChildBirthDate"
 									type="date"
 									value={editChildBirthDate}
 									onChange={(e) => setEditChildBirthDate(e.target.value)}

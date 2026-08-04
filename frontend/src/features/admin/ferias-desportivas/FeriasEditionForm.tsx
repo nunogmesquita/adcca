@@ -18,6 +18,7 @@ import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 
 interface TierFormData {
+	key: string;
 	label: string;
 	priceAthlete: string;
 	priceNonAthlete: string;
@@ -38,7 +39,7 @@ export function FeriasEditionForm() {
 	const [maxCapacity, setMaxCapacity] = useState("");
 	const [observations, setObservations] = useState("");
 	const [tiers, setTiers] = useState<TierFormData[]>([
-		{ label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" },
+		{ key: crypto.randomUUID(), label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" },
 	]);
 
 	const [loading, setLoading] = useState(false);
@@ -60,6 +61,7 @@ export function FeriasEditionForm() {
 				setObservations(edition.observations ?? "");
 				setTiers(
 					edition.tiers.map((tier) => ({
+						key: crypto.randomUUID(),
 						label: tier.label,
 						priceAthlete: tier.priceAthlete.toString(),
 						priceNonAthlete: tier.priceNonAthlete.toString(),
@@ -74,7 +76,7 @@ export function FeriasEditionForm() {
 	function addTier() {
 		setTiers((prev) => [
 			...prev,
-			{ label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" },
+			{ key: crypto.randomUUID(), label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" },
 		]);
 	}
 
@@ -243,7 +245,7 @@ export function FeriasEditionForm() {
 					<div className="space-y-4">
 						{tiers.map((tier, idx) => (
 							<div
-								key={idx}
+								key={tier.key}
 								className="grid grid-cols-1 gap-3 rounded-lg border border-border p-4 sm:grid-cols-5"
 							>
 								<Field
