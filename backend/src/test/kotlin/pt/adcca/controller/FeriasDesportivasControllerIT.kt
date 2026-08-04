@@ -85,7 +85,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 2)),
         )
 
-        val result = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+        val result = mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
         }.andReturn()
@@ -153,17 +153,10 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val tiers = objectMapper.readTree(editionResult.response.contentAsString)["tiers"]
         val dayTierId = tiers[0]["id"].asText()
 
-        val parent = parentRepository.save(
-            Parent(
-                name = "FD Parent",
-                email = "fd-${System.nanoTime()}@test.com",
-                relation = ParentRelation.MAE,
-            ),
-        )
-
         val body = mapOf(
             "editionId" to editionId,
-            "parentId" to parent.id.toString(),
+            "parentName" to "FD Parent",
+            "parentEmail" to "fd-${System.nanoTime()}@test.com",
             "childName" to "João",
             "childBirthDate" to "2015-03-10",
             "isAdccaAthlete" to true,

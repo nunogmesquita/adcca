@@ -6,8 +6,15 @@ import {
 	fetchAdminFeriasEditions,
 	openFeriasEdition,
 } from "@/api/adminFeriasDesportivas";
-import type { FeriasDesportivasEdition, FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
-import { FERIAS_TYPE_LABELS, FERIAS_TYPES, type FeriasDesportivasType } from "@/api/feriasDesportivas";
+import type {
+	FeriasDesportivasEdition,
+	FeriasDesportivasEnrollmentResponse,
+} from "@/api/feriasDesportivas";
+import {
+	FERIAS_TYPE_LABELS,
+	FERIAS_TYPES,
+	type FeriasDesportivasType,
+} from "@/api/feriasDesportivas";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
@@ -102,16 +109,18 @@ export function FeriasDesportivasAdminPage() {
 				</p>
 				<Button
 					className="mt-4"
-					onClick={() => navigate(`/admin/ferias-desportivas/editions/new?type=${activeTab}&season=${selectedSeason}`)}
+					onClick={() =>
+						navigate(
+							`/admin/ferias-desportivas/editions/new?type=${activeTab}&season=${selectedSeason}`,
+						)
+					}
 				>
 					+ {t("admin.feriasDesportivas.createEdition")}
 				</Button>
 			</div>
 		);
 	} else if (list.items.length === 0 && !list.hasActiveFilters) {
-		content = (
-			<EmptyState message={t("admin.feriasDesportivas.emptyState")} className="mt-6" />
-		);
+		content = <EmptyState message={t("admin.feriasDesportivas.emptyState")} className="mt-6" />;
 	} else {
 		content = (
 			<div className="mt-4">
@@ -172,11 +181,7 @@ export function FeriasDesportivasAdminPage() {
 					: undefined
 			}
 			seasonSelector={
-				<SeasonSelector
-					seasons={seasons}
-					selected={selectedSeason}
-					onSelect={setSelectedSeason}
-				/>
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 			}
 		>
 			{/* Tab bar */}
@@ -190,9 +195,7 @@ export function FeriasDesportivasAdminPage() {
 							type="button"
 							onClick={() => setActiveTab(type)}
 							className={`relative cursor-pointer px-4 py-2.5 text-sm font-medium transition ${
-								isActive
-									? "text-primary"
-									: "text-text-light hover:text-gray-800"
+								isActive ? "text-primary" : "text-text-light hover:text-gray-800"
 							}`}
 						>
 							{FERIAS_TYPE_LABELS[type]}
@@ -201,12 +204,14 @@ export function FeriasDesportivasAdminPage() {
 									className={`ml-1.5 inline-block h-2 w-2 rounded-full ${
 										edition.isOpen ? "bg-green-500" : "bg-red-400"
 									}`}
-									title={edition.isOpen ? t("admin.feriasDesportivas.editionOpen") : t("admin.feriasDesportivas.editionClosed")}
+									title={
+										edition.isOpen
+											? t("admin.feriasDesportivas.editionOpen")
+											: t("admin.feriasDesportivas.editionClosed")
+									}
 								/>
 							)}
-							{isActive && (
-								<span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
-							)}
+							{isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
 						</button>
 					);
 				})}
@@ -232,20 +237,14 @@ export function FeriasDesportivasAdminPage() {
 					<div className="flex items-center gap-2">
 						<span
 							className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-								currentEdition.isOpen
-									? "bg-green-100 text-green-700"
-									: "bg-red-100 text-red-700"
+								currentEdition.isOpen ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
 							}`}
 						>
 							{currentEdition.isOpen
 								? t("admin.feriasDesportivas.editionOpen")
 								: t("admin.feriasDesportivas.editionClosed")}
 						</span>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={handleToggleOpen}
-						>
+						<Button variant="outline" size="sm" onClick={handleToggleOpen}>
 							{currentEdition.isOpen
 								? t("admin.feriasDesportivas.closeEdition")
 								: t("admin.feriasDesportivas.openEdition")}
@@ -253,7 +252,9 @@ export function FeriasDesportivasAdminPage() {
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() => navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)}
+							onClick={() =>
+								navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)
+							}
 						>
 							{t("admin.feriasDesportivas.editEdition")}
 						</Button>

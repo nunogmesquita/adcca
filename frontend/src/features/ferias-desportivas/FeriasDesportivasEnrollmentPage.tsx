@@ -151,12 +151,14 @@ export function FeriasDesportivasEnrollmentPage() {
 		try {
 			await submitFeriasDesportivasEnrollment({
 				editionId: selectedEditionId,
-				parentId: "",
 				childName,
 				childBirthDate,
 				isAdccaAthlete,
 				selectedTiers: tierSelections.filter((ts) => ts.quantity > 0),
 				observations: observations || undefined,
+				parentName,
+				parentEmail,
+				parentPhone: parentPhone || undefined,
 			});
 			clearPersistedState();
 			setStep("success");
@@ -324,7 +326,9 @@ function EditionCardsStep({ editions, onSelect, onBack }: Readonly<EditionCardsS
 							}`}
 						>
 							<div className="text-2xl">{typeEmojis[type]}</div>
-							<h3 className={`mt-2 font-heading text-lg font-semibold ${isOpen ? "text-primary" : "text-gray-400"}`}>
+							<h3
+								className={`mt-2 font-heading text-lg font-semibold ${isOpen ? "text-primary" : "text-gray-400"}`}
+							>
 								{FERIAS_TYPE_LABELS[type]}
 							</h3>
 							{edition ? (
@@ -352,9 +356,7 @@ function EditionCardsStep({ editions, onSelect, onBack }: Readonly<EditionCardsS
 									)}
 								</>
 							) : (
-								<p className="mt-1 text-xs text-text-light">
-									{t("ferias.editionCards.closed")}
-								</p>
+								<p className="mt-1 text-xs text-text-light">{t("ferias.editionCards.closed")}</p>
 							)}
 						</button>
 					);

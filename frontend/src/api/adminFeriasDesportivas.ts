@@ -64,13 +64,10 @@ export async function fetchAdminFeriasEdition(id: string): Promise<FeriasDesport
 export async function createFeriasEdition(
 	request: CreateFeriasEditionRequest,
 ): Promise<FeriasDesportivasEdition> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions`,
-		{
-			method: "POST",
-			body: JSON.stringify(request),
-		},
-	);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
 	return response.json();
 }
 
@@ -133,13 +130,10 @@ export async function fetchFeriasEnrollment(
 export async function createAdminFeriasEnrollment(
 	request: CreateFeriasDesportivasEnrollmentRequest,
 ): Promise<FeriasDesportivasEnrollmentResponse> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments`,
-		{
-			method: "POST",
-			body: JSON.stringify(request),
-		},
-	);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
 	return response.json();
 }
 

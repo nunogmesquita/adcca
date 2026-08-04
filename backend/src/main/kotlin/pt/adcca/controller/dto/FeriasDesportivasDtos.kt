@@ -129,6 +129,35 @@ data class CreateFeriasDesportivasEnrollmentRequest(
     val observations: String? = null,
 )
 
+data class PublicFeriasDesportivasEnrollmentRequest(
+    @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
+    val editionId: String,
+
+    val athleteId: String? = null,
+
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    @field:Size(max = 255)
+    val childName: String,
+
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    val childBirthDate: LocalDate,
+
+    val isAdccaAthlete: Boolean = false,
+
+    @field:NotEmpty(message = Messages.FERIAS_SELECTIONS_REQUIRED)
+    val selectedTiers: List<TierSelectionDto>,
+
+    val observations: String? = null,
+
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    val parentName: String,
+
+    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
+    val parentEmail: String,
+
+    val parentPhone: String? = null,
+)
+
 data class TierSelectionDto(
     @field:NotBlank(message = Messages.FERIAS_TIER_ID_REQUIRED)
     val tierId: String,

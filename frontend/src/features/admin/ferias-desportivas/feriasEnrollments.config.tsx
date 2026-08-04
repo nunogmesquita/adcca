@@ -1,5 +1,5 @@
-import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { fetchFeriasEnrollmentsByEdition } from "@/api/adminFeriasDesportivas";
+import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -21,7 +21,11 @@ export const FERIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 	{ key: "childName", label: t("admin.feriasDesportivas.columns.childName"), toggleable: false },
 	{ key: "childBirthDate", label: t("admin.feriasDesportivas.columns.childBirthDate") },
 	{ key: "parentName", label: t("admin.feriasDesportivas.columns.parentName") },
-	{ key: "parentEmail", label: t("admin.feriasDesportivas.columns.parentEmail"), defaultVisible: false },
+	{
+		key: "parentEmail",
+		label: t("admin.feriasDesportivas.columns.parentEmail"),
+		defaultVisible: false,
+	},
 	{ key: "isAdccaAthlete", label: t("admin.feriasDesportivas.columns.isAdccaAthlete") },
 	{ key: "totalAmount", label: t("admin.feriasDesportivas.columns.totalAmount") },
 	{ key: "status", label: t("admin.feriasDesportivas.columns.status") },

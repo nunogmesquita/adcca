@@ -52,6 +52,19 @@ export interface CreateFeriasDesportivasEnrollmentRequest {
 	observations?: string;
 }
 
+export interface PublicFeriasDesportivasEnrollmentRequest {
+	editionId: string;
+	athleteId?: string;
+	childName: string;
+	childBirthDate: string;
+	isAdccaAthlete: boolean;
+	selectedTiers: TierSelection[];
+	observations?: string;
+	parentName: string;
+	parentEmail: string;
+	parentPhone?: string;
+}
+
 export interface FeriasDesportivasEnrollmentResponse {
 	id: string;
 	editionId: string;
@@ -90,7 +103,7 @@ export async function fetchAllFeriasDesportivasEditions(): Promise<FeriasDesport
 }
 
 export async function submitFeriasDesportivasEnrollment(
-	request: CreateFeriasDesportivasEnrollmentRequest,
+	request: PublicFeriasDesportivasEnrollmentRequest,
 ): Promise<FeriasDesportivasEnrollmentResponse> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`, {
 		method: "POST",

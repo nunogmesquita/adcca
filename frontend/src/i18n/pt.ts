@@ -36,7 +36,7 @@ export const pt = {
 		actions: "Ações",
 		details: "Detalhes",
 		observations: "Observações",
-		optional: "opcional",
+		optional: "Opcional",
 		processing: "A processar...",
 		create: "Criar",
 		searchPlaceholder: "Pesquisar...",
@@ -1000,7 +1000,8 @@ export const pt = {
 				cancelMessage: "Tem a certeza que pretende cancelar esta inscrição?",
 				cancelConfirm: "Cancelar inscrição",
 				deleteTitle: "Eliminar inscrição",
-				deleteMessage: "Tem a certeza que pretende eliminar esta inscrição? Esta ação é irreversível.",
+				deleteMessage:
+					"Tem a certeza que pretende eliminar esta inscrição? Esta ação é irreversível.",
 				deleteConfirm: "Eliminar",
 			},
 			form: {
@@ -1049,7 +1050,8 @@ export const pt = {
 				submitCreate: "Criar edição",
 				submitEdit: "Guardar alterações",
 				deleteTitle: "Eliminar edição",
-				deleteMessage: "Tem a certeza que pretende eliminar esta edição? Todas as inscrições associadas serão eliminadas.",
+				deleteMessage:
+					"Tem a certeza que pretende eliminar esta edição? Todas as inscrições associadas serão eliminadas.",
 				deleteConfirm: "Eliminar",
 			},
 		},

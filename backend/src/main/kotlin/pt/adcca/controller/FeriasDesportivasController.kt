@@ -18,6 +18,7 @@ import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.PriceTierResponse
+import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
@@ -25,8 +26,10 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
+import pt.adcca.model.enums.ParentRelation
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
+import pt.adcca.service.ParentService
 import pt.adcca.service.PriceTierInput
 import pt.adcca.service.SeasonService
 import pt.adcca.service.TierSelection
@@ -39,6 +42,7 @@ class FeriasDesportivasController(
     private val editionService: FeriasDesportivasEditionService,
     private val enrollmentService: FeriasDesportivasEnrollmentService,
     private val seasonService: SeasonService,
+    private val parentService: ParentService,
 ) {
 
     // --- Admin: Editions ---
@@ -202,11 +206,21 @@ class FeriasDesportivasController(
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     fun createEnrollment(
-        @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
+        @Valid @RequestBody request: PublicFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
+        val parent = parentService.findOrCreate(
+            email = request.parentEmail,
+            name = request.parentName,
+            phone = request.parentPhone,
+            nif = null,
+            cc = null,
+            ccValidity = null,
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        )
         val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
-            parentId = UUID.fromString(request.parentId),
+            parentId = parent.id!!,
             athleteId = request.athleteId?.let { UUID.fromString(it) },
             childName = request.childName,
             childBirthDate = request.childBirthDate,

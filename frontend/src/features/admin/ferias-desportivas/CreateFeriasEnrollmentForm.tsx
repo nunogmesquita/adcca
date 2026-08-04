@@ -48,21 +48,23 @@ export function CreateFeriasEnrollmentForm() {
 	const filteredParents = useMemo(() => {
 		if (!parentSearch.trim()) return parents.slice(0, 10);
 		const q = parentSearch.toLowerCase();
-		return parents.filter(
-			(p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q),
-		).slice(0, 10);
+		return parents
+			.filter((p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q))
+			.slice(0, 10);
 	}, [parents, parentSearch]);
 
 	// Filter athletes by search
 	const filteredAthletes = useMemo(() => {
 		if (!athleteSearch.trim()) return athletes.slice(0, 10);
 		const q = athleteSearch.toLowerCase();
-		return athletes.filter(
-			(a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q),
-		).slice(0, 10);
+		return athletes
+			.filter((a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q))
+			.slice(0, 10);
 	}, [athletes, athleteSearch]);
 
-	const selectedAthlete = selectedAthleteId ? athletes.find((a) => a.id === selectedAthleteId) : null;
+	const selectedAthlete = selectedAthleteId
+		? athletes.find((a) => a.id === selectedAthleteId)
+		: null;
 	const selectedParent = parents.find((p) => p.id === selectedParentId);
 
 	function handleAthleteSelect(athlete: AthleteListItem) {
@@ -277,7 +279,9 @@ export function CreateFeriasEnrollmentForm() {
 								))}
 							</div>
 						) : parentSearch.trim() ? (
-							<p className="text-xs text-text-light">{t("admin.feriasDesportivas.form.parentNotFound")}</p>
+							<p className="text-xs text-text-light">
+								{t("admin.feriasDesportivas.form.parentNotFound")}
+							</p>
 						) : null}
 					</div>
 				)}
@@ -290,7 +294,10 @@ export function CreateFeriasEnrollmentForm() {
 						const price = isAdccaAthlete ? tier.priceAthlete : tier.priceNonAthlete;
 						const selection = tierSelections.find((ts) => ts.tierId === tier.id);
 						return (
-							<div key={tier.id} className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+							<div
+								key={tier.id}
+								className="flex items-center justify-between rounded-lg border border-border px-4 py-3"
+							>
 								<div>
 									<span className="text-sm font-medium text-gray-800">{tier.label}</span>
 									<span className="ml-2 text-xs text-text-light">{price.toFixed(2)} EUR</span>

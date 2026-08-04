@@ -7,7 +7,11 @@ import {
 	fetchAdminFeriasEdition,
 	updateFeriasEdition,
 } from "@/api/adminFeriasDesportivas";
-import { FERIAS_TYPE_LABELS, FERIAS_TYPES, type FeriasDesportivasType } from "@/api/feriasDesportivas";
+import {
+	FERIAS_TYPE_LABELS,
+	FERIAS_TYPES,
+	type FeriasDesportivasType,
+} from "@/api/feriasDesportivas";
 import { Field, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -68,7 +72,10 @@ export function FeriasEditionForm() {
 	}, [id]);
 
 	function addTier() {
-		setTiers((prev) => [...prev, { label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" }]);
+		setTiers((prev) => [
+			...prev,
+			{ label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" },
+		]);
 	}
 
 	function removeTier(index: number) {
@@ -136,7 +143,9 @@ export function FeriasEditionForm() {
 			await deleteFeriasEdition(id);
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }));
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+			);
 		}
 	}
 
@@ -161,11 +170,19 @@ export function FeriasEditionForm() {
 	return (
 		<>
 			<AdminEntityForm
-				title={isEdit ? t("admin.feriasDesportivas.editionForm.editTitle") : t("admin.feriasDesportivas.editionForm.createTitle")}
+				title={
+					isEdit
+						? t("admin.feriasDesportivas.editionForm.editTitle")
+						: t("admin.feriasDesportivas.editionForm.createTitle")
+				}
 				backLabel={t("admin.feriasDesportivas.editionForm.backLabel")}
 				onBack={() => navigate("/admin/ferias-desportivas")}
 				onSubmit={handleSubmit}
-				submitLabel={isEdit ? t("admin.feriasDesportivas.editionForm.submitEdit") : t("admin.feriasDesportivas.editionForm.submitCreate")}
+				submitLabel={
+					isEdit
+						? t("admin.feriasDesportivas.editionForm.submitEdit")
+						: t("admin.feriasDesportivas.editionForm.submitCreate")
+				}
 				loading={loading}
 				error={error}
 			>
@@ -225,7 +242,10 @@ export function FeriasEditionForm() {
 				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionTiers")}>
 					<div className="space-y-4">
 						{tiers.map((tier, idx) => (
-							<div key={idx} className="grid grid-cols-1 gap-3 rounded-lg border border-border p-4 sm:grid-cols-5">
+							<div
+								key={idx}
+								className="grid grid-cols-1 gap-3 rounded-lg border border-border p-4 sm:grid-cols-5"
+							>
 								<Field
 									label={t("admin.feriasDesportivas.editionForm.tierLabel")}
 									value={tier.label}

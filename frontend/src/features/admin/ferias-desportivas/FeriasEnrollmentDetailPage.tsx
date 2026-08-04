@@ -74,7 +74,9 @@ export function FeriasEnrollmentDetailPage() {
 			setEnrollment(updated);
 			setEditing(false);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }));
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -87,7 +89,9 @@ export function FeriasEnrollmentDetailPage() {
 			setEnrollment(updated);
 			setShowCancel(false);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.errorGeneric", { action: "cancelar" }));
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "cancelar" }),
+			);
 		}
 	}
 
@@ -97,7 +101,9 @@ export function FeriasEnrollmentDetailPage() {
 			await deleteFeriasEnrollment(id);
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }));
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+			);
 		}
 	}
 
@@ -150,7 +156,9 @@ export function FeriasEnrollmentDetailPage() {
 					{editing ? (
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<div>
-								<label className="text-xs text-text-light">{t("admin.feriasDesportivas.detail.childName")}</label>
+								<label className="text-xs text-text-light">
+									{t("admin.feriasDesportivas.detail.childName")}
+								</label>
 								<input
 									type="text"
 									value={editChildName}
@@ -159,7 +167,9 @@ export function FeriasEnrollmentDetailPage() {
 								/>
 							</div>
 							<div>
-								<label className="text-xs text-text-light">{t("admin.feriasDesportivas.detail.childBirthDate")}</label>
+								<label className="text-xs text-text-light">
+									{t("admin.feriasDesportivas.detail.childBirthDate")}
+								</label>
 								<input
 									type="date"
 									value={editChildBirthDate}
@@ -182,8 +192,14 @@ export function FeriasEnrollmentDetailPage() {
 						</div>
 					) : (
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-							<DetailField label={t("admin.feriasDesportivas.detail.childName")} value={enrollment.childName} />
-							<DetailField label={t("admin.feriasDesportivas.detail.childBirthDate")} value={formatDate(enrollment.childBirthDate)} />
+							<DetailField
+								label={t("admin.feriasDesportivas.detail.childName")}
+								value={enrollment.childName}
+							/>
+							<DetailField
+								label={t("admin.feriasDesportivas.detail.childBirthDate")}
+								value={formatDate(enrollment.childBirthDate)}
+							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.isAdccaAthlete")}
 								value={enrollment.isAdccaAthlete ? t("common.yes") : t("common.no")}
@@ -195,24 +211,48 @@ export function FeriasEnrollmentDetailPage() {
 				{/* Parent section */}
 				<DetailSection title={t("admin.feriasDesportivas.detail.sectionParent")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-						<DetailField label={t("admin.feriasDesportivas.detail.parentName")} value={enrollment.parentName} />
-						<DetailField label={t("admin.feriasDesportivas.detail.parentEmail")} value={enrollment.parentEmail} />
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.parentName")}
+							value={enrollment.parentName}
+						/>
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.parentEmail")}
+							value={enrollment.parentEmail}
+						/>
 					</div>
 				</DetailSection>
 
 				{/* Edition + Payment */}
 				<DetailSection title={t("admin.feriasDesportivas.detail.sectionPayment")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-						<DetailField label={t("admin.feriasDesportivas.detail.editionName")} value={enrollment.editionName} />
-						<DetailField label={t("admin.feriasDesportivas.detail.billingMonth")} value={enrollment.billingMonth} />
-						<DetailField label={t("admin.feriasDesportivas.detail.status")} value={statusLabel(enrollment.status)} />
-						<DetailField label={t("admin.feriasDesportivas.detail.totalAmount")} value={`${enrollment.totalAmount.toFixed(2)} €`} />
-						<DetailField label={t("admin.feriasDesportivas.detail.createdAt")} value={formatDateTime(enrollment.createdAt)} />
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.editionName")}
+							value={enrollment.editionName}
+						/>
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.billingMonth")}
+							value={enrollment.billingMonth}
+						/>
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.status")}
+							value={statusLabel(enrollment.status)}
+						/>
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.totalAmount")}
+							value={`${enrollment.totalAmount.toFixed(2)} €`}
+						/>
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.createdAt")}
+							value={formatDateTime(enrollment.createdAt)}
+						/>
 					</div>
 				</DetailSection>
 
 				{/* Tiers */}
-				<DetailSection title={t("admin.feriasDesportivas.detail.sectionTiers")} count={enrollment.selectedTiers.length}>
+				<DetailSection
+					title={t("admin.feriasDesportivas.detail.sectionTiers")}
+					count={enrollment.selectedTiers.length}
+				>
 					{enrollment.selectedTiers.length > 0 ? (
 						<div className="overflow-x-auto">
 							<table className="w-full text-sm">
@@ -230,7 +270,9 @@ export function FeriasEnrollmentDetailPage() {
 											<td className="py-2 pr-4 text-gray-800">{tier.label}</td>
 											<td className="py-2 pr-4">{tier.quantity}</td>
 											<td className="py-2 pr-4">{tier.unitPrice.toFixed(2)} €</td>
-											<td className="py-2 font-medium">{(tier.unitPrice * tier.quantity).toFixed(2)} €</td>
+											<td className="py-2 font-medium">
+												{(tier.unitPrice * tier.quantity).toFixed(2)} €
+											</td>
 										</tr>
 									))}
 								</tbody>
