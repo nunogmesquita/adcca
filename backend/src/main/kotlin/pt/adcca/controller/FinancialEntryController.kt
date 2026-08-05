@@ -19,6 +19,7 @@ import pt.adcca.controller.dto.UpdateFinancialEntryRequest
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.service.FinancialEntryService
+import pt.adcca.service.RecurringEntryScheduler
 import java.time.LocalDate
 import java.util.UUID
 
@@ -27,6 +28,7 @@ import java.util.UUID
 @Transactional(readOnly = true)
 class FinancialEntryController(
     private val entryService: FinancialEntryService,
+    private val recurringEntryScheduler: RecurringEntryScheduler,
 ) {
 
     @GetMapping
@@ -76,4 +78,11 @@ class FinancialEntryController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     fun delete(@PathVariable id: UUID) = entryService.delete(id)
+
+    @PostMapping("/generate-recurring")
+    @Transactional
+    fun generateRecurring(): Map<String, Int> {
+        val count = recurringEntryScheduler.generateForMonth(LocalDate.now())
+        return mapOf("generated" to count)
+    }
 }

@@ -3,6 +3,7 @@ package pt.adcca.controller
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.hamcrest.Matchers.hasSize
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -312,5 +313,52 @@ class FinancialEntryControllerIT : IntegrationTestBase() {
     fun `DELETE returns 404 for unknown id`() {
         mockMvc.delete("/api/v1/admin/financial/entries/${UUID.randomUUID()}")
             .andExpect { status { isNotFound() } }
+    }
+
+    // --- Recurring generation trigger ---
+
+    @Test
+    fun `POST generate-recurring creates entries for active templates`() {
+        // Create a recurring template
+        entryRepository.save(
+            FinancialEntry(
+                category = costCategory,
+                description = "Recurring gen test",
+                amount = BigDecimal("100.00"),
+                date = LocalDate.of(2024, 1, 1),
+                isRecurring = true,
+            ),
+        )
+
+        mockMvc.post("/api/v1/admin/financial/entries/generate-recurring")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.generated") { value(greaterThanOrEqualTo(1)) }
+            }
+    }
+
+    @Test
+    fun `POST generate-recurring is idempotent`() {
+        entryRepository.save(
+            FinancialEntry(
+                category = revenueCategory,
+                description = "Idempotent test",
+                amount = BigDecimal("50.00"),
+                date = LocalDate.of(2024, 1, 1),
+                isRecurring = true,
+            ),
+        )
+
+        // First call generates
+        mockMvc.post("/api/v1/admin/financial/entries/generate-recurring")
+            .andExpect { status { isOk() } }
+
+        // Second call generates 0 (already exists for this month)
+        val result = mockMvc.post("/api/v1/admin/financial/entries/generate-recurring")
+            .andExpect { status { isOk() } }
+            .andReturn()
+
+        val generated = objectMapper.readTree(result.response.contentAsString)["generated"].asInt()
+        assertEquals(0, generated)
     }
 }
