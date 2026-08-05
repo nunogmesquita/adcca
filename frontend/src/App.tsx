@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
 import { ActivitiesPage } from "./features/admin/activities/ActivitiesPage";

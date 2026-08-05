@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { Debtor } from "@/api/dashboard";
 import { t } from "@/i18n";
 

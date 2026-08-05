@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { Button } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";

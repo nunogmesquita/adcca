@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";

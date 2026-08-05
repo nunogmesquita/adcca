@@ -14,7 +14,7 @@ import {
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }));
+vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
 
 const mockPrintModelo2Bulk = vi.fn().mockResolvedValue(undefined);
 const mockDownloadModelo2Zip = vi.fn().mockResolvedValue(undefined);

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 
 export function AdminLayout() {

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { searchAthletes } from "@/api/client";
 import { Button } from "@/components/ui";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import { createAdminColoniaEnrollment, fetchAdminColoniaEdition } from "@/api/adminColonias";
 import {
 	type AthleteListItem,

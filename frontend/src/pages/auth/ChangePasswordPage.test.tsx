@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { ChangePasswordPage } from "./ChangePasswordPage";
 
@@ -9,8 +9,8 @@ vi.mock("../../auth/AuthContext", () => ({
 	}),
 }));
 
-vi.mock("react-router-dom", async () => {
-	const actual = await vi.importActual("react-router-dom");
+vi.mock("react-router", async () => {
+	const actual = await vi.importActual("react-router");
 	return { ...actual, useNavigate: () => vi.fn() };
 });
 
