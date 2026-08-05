@@ -130,6 +130,14 @@ jobs:
           java-version: 21
           cache: maven
 
+      - name: Cache NVD database
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-db-${{ github.run_id }}
+          restore-keys: |
+            nvd-db-
+
       - name: Run OWASP Dependency-Check
         run: mvn dependency-check:check --no-transfer-progress
         working-directory: backend
