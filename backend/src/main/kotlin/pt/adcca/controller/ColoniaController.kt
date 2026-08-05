@@ -112,18 +112,8 @@ class ColoniaController(
     @PostMapping("/admin/colonias/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    fun createAdminEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse {
-        val enrollment = enrollmentService.enroll(
-            editionId = UUID.fromString(request.editionId),
-            parentId = UUID.fromString(request.parentId),
-            athleteId = request.athleteId?.let { UUID.fromString(it) },
-            childName = request.childName,
-            childBirthDate = request.childBirthDate,
-            schoolYear = request.schoolYear,
-            observations = request.observations,
-        )
-        return enrollment.toResponse()
-    }
+    fun createAdminEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse =
+        enrollFromRequest(request)
 
     @PutMapping("/admin/colonias/enrollments/{id}")
     @Transactional
@@ -160,7 +150,12 @@ class ColoniaController(
     @PostMapping("/colonias/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    fun createEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse {
+    fun createEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse =
+        enrollFromRequest(request)
+
+    // --- Helpers ---
+
+    private fun enrollFromRequest(request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse {
         val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
             parentId = UUID.fromString(request.parentId),
