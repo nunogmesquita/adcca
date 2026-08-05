@@ -2,7 +2,7 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
-import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
+import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FormSection } from "@/components/form";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -45,14 +45,10 @@ export function CreateFeriasEnrollmentForm() {
 		fetchAthletes().then(setAthletes);
 	}, [editionId]);
 
-	// Filter athletes by search
-	const filteredAthletes = useMemo(() => {
-		if (!athleteSearch.trim()) return athletes.slice(0, 10);
-		const q = athleteSearch.toLowerCase();
-		return athletes
-			.filter((a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q))
-			.slice(0, 10);
-	}, [athletes, athleteSearch]);
+	const filteredAthletes = useMemo(
+		() => filterAthletesBySearch(athletes, athleteSearch),
+		[athletes, athleteSearch],
+	);
 
 	const selectedAthlete = selectedAthleteId
 		? athletes.find((a) => a.id === selectedAthleteId)

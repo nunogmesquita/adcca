@@ -2,7 +2,12 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createAdminColoniaEnrollment, fetchAdminColoniaEdition } from "@/api/adminColonias";
-import { type AthleteListItem, fetchAthleteById, fetchAthletes } from "@/api/athletes";
+import {
+	type AthleteListItem,
+	fetchAthleteById,
+	fetchAthletes,
+	filterAthletesBySearch,
+} from "@/api/athletes";
 import type { ColoniaEdition } from "@/api/colonias";
 import { fetchParents, type ParentListItem } from "@/api/parents";
 import { Field, FormSection } from "@/components/form";
@@ -44,14 +49,10 @@ export function CreateColoniaEnrollmentForm() {
 		fetchParents().then(setParents);
 	}, [editionId]);
 
-	// Filter athletes by search
-	const filteredAthletes = useMemo(() => {
-		if (!athleteSearch.trim()) return athletes.slice(0, 10);
-		const q = athleteSearch.toLowerCase();
-		return athletes
-			.filter((a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q))
-			.slice(0, 10);
-	}, [athletes, athleteSearch]);
+	const filteredAthletes = useMemo(
+		() => filterAthletesBySearch(athletes, athleteSearch),
+		[athletes, athleteSearch],
+	);
 
 	// Filter parents by search
 	const filteredParents = useMemo(() => {
