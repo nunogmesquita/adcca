@@ -181,6 +181,98 @@ cd backend
 ./mvnw verify
 ```
 
+## CI/CD Pipeline
+
+The project uses GitHub Actions with a three-stage sequential pipeline that runs on every push to `main` and on pull requests:
+
+```
+Stage 1: Lint          Stage 2: Tests              Stage 3: Security
+┌───────────────┐      ┌─────────────────────┐     ┌──────────────────────────┐
+│ Backend:      │      │ Backend:            │     │ Backend: OWASP Dep-Check │
+│   Detekt      │─────▶│   Unit + Integration│────▶│ Frontend: npm audit      │
+│ Frontend:     │      │ Frontend:           │     │ Docker: Trivy            │
+│   Biome       │      │   Vitest + Coverage │     │                          │
+└───────────────┘      └─────────────────────┘     └──────────────────────────┘
+```
+
+Each stage only runs if the previous one passes. Vulnerability checks fail the pipeline on:
+- Backend: CVSS score >= 5 (medium and above)
+- Frontend: high and critical severity
+- Docker: CRITICAL and HIGH severity
+
+### GitHub Secrets required
+
+| Secret | Purpose | How to get |
+|--------|---------|------------|
+| `NVD_API_KEY` | OWASP Dependency-Check NVD downloads | Free: https://nvd.nist.gov/developers/request-an-api-key |
+
+Add via: GitHub repo → Settings → Secrets and variables → Actions → New repository secret
+
+## Security Scanning
+
+### Local commands
+
+```bash
+# Backend - OWASP Dependency-Check (requires NVD_API_KEY env var)
+cd backend
+mvn dependency-check:check
+
+# Frontend - npm audit (fails on high/critical)
+cd frontend
+npm run audit
+
+# Docker image - Trivy (requires trivy installed)
+make scan-docker
+
+# Run all scans at once
+make scan-all
+```
+
+### Installing Trivy locally
+
+```bash
+# macOS
+brew install trivy
+
+# Linux (Debian/Ubuntu)
+sudo apt-get install -y trivy
+```
+
+### Setting up NVD API key locally
+
+```bash
+# Add to ~/.zshrc or ~/.bashrc
+export NVD_API_KEY=your-key-here
+```
+
+### Suppressing false positives
+
+**Backend (OWASP):** Edit `backend/vulnerability-suppressions.xml`:
+```xml
+<suppress>
+    <notes><![CDATA[Accepted risk: not exploitable in our context]]></notes>
+    <cve>CVE-2024-XXXXX</cve>
+</suppress>
+```
+
+**Frontend (npm):** Edit `frontend/.nsprc`:
+```json
+{
+  "1234567": {
+    "active": true,
+    "notes": "Not exploitable: we don't use affected method",
+    "expiry": "2025-06-01"
+  }
+}
+```
+
+### Future improvements
+
+- Infrastructure deployment stage (Terraform/CDK plan on PRs, apply on merge)
+- Scheduled weekly vulnerability scans (cron) to catch newly disclosed CVEs
+- GitHub Dependabot or Renovate for automated dependency update PRs
+- SARIF upload to GitHub Security tab for integrated vulnerability tracking
+
 ## API overview
 
 Public:
