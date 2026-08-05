@@ -4,32 +4,20 @@ import { fetchAthleteRenewalData } from "@/api/client";
 import { Button } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
-import {
-	type EnrollmentPersistedState,
-	useEnrollmentPersistence,
-} from "@/hooks/useEnrollmentPersistence";
+import { useEnrollmentPersistence } from "@/hooks/useEnrollmentPersistence";
+import { useEnrollmentSnapshots } from "@/hooks/useEnrollmentSnapshots";
 import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
-
-type RenewalStep = Exclude<Step, "type">;
-
-const RENEWAL_STEPS: RenewalStep[] = [
-	"athlete",
-	"activities",
-	"extra",
-	"parent",
-	"summary",
-	"uploads",
-];
+import { NAVIGABLE_STEPS, type NavigableStep, STEP_BACK, STEP_NEXT } from "./enrollment.navigation";
 
 export function RenewalPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [step, setStepRaw] = useState<RenewalStep>("athlete");
+	const [step, setStepRaw] = useState<NavigableStep>("athlete");
 	const [maxStepIdx, setMaxStepIdx] = useState(0);
-	const setStep = useCallback((s: RenewalStep) => {
-		const idx = RENEWAL_STEPS.indexOf(s);
+	const setStep = useCallback((s: NavigableStep) => {
+		const idx = NAVIGABLE_STEPS.indexOf(s);
 		setMaxStepIdx((prev) => Math.max(prev, idx));
 		setStepRaw(s);
 	}, []);
@@ -128,30 +116,8 @@ export function RenewalPage() {
 	});
 
 	// Persistence
-	const getSnapshot = useCallback(
-		(): EnrollmentPersistedState => ({
-			step,
-			athlete: athleteForm,
-			parent: {
-				name: parentName,
-				email: parentEmail,
-				phone: parentPhone,
-				nif: parentNif,
-				cc: parentCc,
-				ccValidity: parentCcValidity,
-				relation: parentRelation,
-				whatsApp: parentWhatsApp,
-			},
-			selections,
-			hasSibling,
-			siblingName,
-			isCoachChild,
-			consentCancel,
-			consentData,
-			consentImage,
-			observations,
-		}),
-		[
+	const { getSnapshot, restoreSnapshot } = useEnrollmentSnapshots(
+		{
 			step,
 			athleteForm,
 			parentName,
@@ -170,35 +136,10 @@ export function RenewalPage() {
 			consentData,
 			consentImage,
 			observations,
-		],
-	);
-
-	const restoreSnapshot = useCallback(
-		(data: EnrollmentPersistedState) => {
-			if (data.step && RENEWAL_STEPS.includes(data.step as RenewalStep)) {
-				setStep(data.step as RenewalStep);
-			}
-			if (data.athlete) setAthleteForm(data.athlete);
-			if (data.parent) {
-				setParentName(data.parent.name);
-				setParentEmail(data.parent.email);
-				setParentPhone(data.parent.phone);
-				setParentNif(data.parent.nif);
-				setParentCc(data.parent.cc);
-				setParentCcValidity(data.parent.ccValidity);
-				setParentRelation(data.parent.relation);
-				setParentWhatsApp(data.parent.whatsApp);
-			}
-			if (data.selections) setSelections(data.selections);
-			if (data.hasSibling !== undefined) setHasSibling(data.hasSibling);
-			if (data.siblingName !== undefined) setSiblingName(data.siblingName);
-			if (data.isCoachChild !== undefined) setIsCoachChild(data.isCoachChild);
-			if (data.consentCancel !== undefined) setConsentCancel(data.consentCancel);
-			if (data.consentData !== undefined) setConsentData(data.consentData);
-			if (data.consentImage !== undefined) setConsentImage(data.consentImage);
-			if (data.observations !== undefined) setObservations(data.observations);
 		},
-		[
+		{
+			validSteps: NAVIGABLE_STEPS,
+			setStep: setStep as (s: string) => void,
 			setAthleteForm,
 			setParentName,
 			setParentEmail,
@@ -216,8 +157,7 @@ export function RenewalPage() {
 			setConsentData,
 			setConsentImage,
 			setObservations,
-			setStep,
-		],
+		},
 	);
 
 	const { clearPersistedState, hydrated } = useEnrollmentPersistence({
@@ -295,20 +235,6 @@ export function RenewalPage() {
 			setStep("activities");
 		}
 	}
-
-	const STEP_BACK: Record<string, RenewalStep> = {
-		activities: "athlete",
-		extra: "activities",
-		parent: "extra",
-		summary: "parent",
-	};
-
-	const STEP_NEXT: Record<string, RenewalStep> = {
-		athlete: "activities",
-		activities: "extra",
-		extra: "parent",
-		parent: "summary",
-	};
 
 	const pageHeader = (
 		<section className="bg-primary py-10 text-center">

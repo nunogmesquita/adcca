@@ -2,31 +2,19 @@ import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
-import {
-	type EnrollmentPersistedState,
-	useEnrollmentPersistence,
-} from "@/hooks/useEnrollmentPersistence";
+import { useEnrollmentPersistence } from "@/hooks/useEnrollmentPersistence";
+import { useEnrollmentSnapshots } from "@/hooks/useEnrollmentSnapshots";
 import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
-
-type NewEnrollmentStep = Exclude<Step, "type">;
-
-const NEW_ENROLLMENT_STEPS: NewEnrollmentStep[] = [
-	"athlete",
-	"activities",
-	"extra",
-	"parent",
-	"summary",
-	"uploads",
-];
+import { NAVIGABLE_STEPS, type NavigableStep, STEP_BACK, STEP_NEXT } from "./enrollment.navigation";
 
 export function EnrollmentPage() {
 	const navigate = useNavigate();
-	const [step, setStepRaw] = useState<NewEnrollmentStep>("athlete");
+	const [step, setStepRaw] = useState<NavigableStep>("athlete");
 	const [maxStepIdx, setMaxStepIdx] = useState(0);
-	const setStep = useCallback((s: NewEnrollmentStep) => {
-		const idx = NEW_ENROLLMENT_STEPS.indexOf(s);
+	const setStep = useCallback((s: NavigableStep) => {
+		const idx = NAVIGABLE_STEPS.indexOf(s);
 		setMaxStepIdx((prev) => Math.max(prev, idx));
 		setStepRaw(s);
 	}, []);
@@ -122,30 +110,8 @@ export function EnrollmentPage() {
 	});
 
 	// Persistence
-	const getSnapshot = useCallback(
-		(): EnrollmentPersistedState => ({
-			step,
-			athlete: athleteForm,
-			parent: {
-				name: parentName,
-				email: parentEmail,
-				phone: parentPhone,
-				nif: parentNif,
-				cc: parentCc,
-				ccValidity: parentCcValidity,
-				relation: parentRelation,
-				whatsApp: parentWhatsApp,
-			},
-			selections,
-			hasSibling,
-			siblingName,
-			isCoachChild,
-			consentCancel,
-			consentData,
-			consentImage,
-			observations,
-		}),
-		[
+	const { getSnapshot, restoreSnapshot } = useEnrollmentSnapshots(
+		{
 			step,
 			athleteForm,
 			parentName,
@@ -164,35 +130,10 @@ export function EnrollmentPage() {
 			consentData,
 			consentImage,
 			observations,
-		],
-	);
-
-	const restoreSnapshot = useCallback(
-		(data: EnrollmentPersistedState) => {
-			if (data.step && NEW_ENROLLMENT_STEPS.includes(data.step as NewEnrollmentStep)) {
-				setStep(data.step as NewEnrollmentStep);
-			}
-			if (data.athlete) setAthleteForm(data.athlete);
-			if (data.parent) {
-				setParentName(data.parent.name);
-				setParentEmail(data.parent.email);
-				setParentPhone(data.parent.phone);
-				setParentNif(data.parent.nif);
-				setParentCc(data.parent.cc);
-				setParentCcValidity(data.parent.ccValidity);
-				setParentRelation(data.parent.relation);
-				setParentWhatsApp(data.parent.whatsApp);
-			}
-			if (data.selections) setSelections(data.selections);
-			if (data.hasSibling !== undefined) setHasSibling(data.hasSibling);
-			if (data.siblingName !== undefined) setSiblingName(data.siblingName);
-			if (data.isCoachChild !== undefined) setIsCoachChild(data.isCoachChild);
-			if (data.consentCancel !== undefined) setConsentCancel(data.consentCancel);
-			if (data.consentData !== undefined) setConsentData(data.consentData);
-			if (data.consentImage !== undefined) setConsentImage(data.consentImage);
-			if (data.observations !== undefined) setObservations(data.observations);
 		},
-		[
+		{
+			validSteps: NAVIGABLE_STEPS,
+			setStep: setStep as (s: string) => void,
 			setAthleteForm,
 			setParentName,
 			setParentEmail,
@@ -210,8 +151,7 @@ export function EnrollmentPage() {
 			setConsentData,
 			setConsentImage,
 			setObservations,
-			setStep,
-		],
+		},
 	);
 
 	const { clearPersistedState } = useEnrollmentPersistence({
@@ -228,20 +168,6 @@ export function EnrollmentPage() {
 			setStep("activities");
 		}
 	}
-
-	const STEP_BACK: Record<string, NewEnrollmentStep> = {
-		activities: "athlete",
-		extra: "activities",
-		parent: "extra",
-		summary: "parent",
-	};
-
-	const STEP_NEXT: Record<string, NewEnrollmentStep> = {
-		athlete: "activities",
-		activities: "extra",
-		extra: "parent",
-		parent: "summary",
-	};
 
 	return (
 		<div>
