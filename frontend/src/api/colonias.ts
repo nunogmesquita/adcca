@@ -31,6 +31,8 @@ export interface ColoniaEnrollmentResponse {
 	editionId: string;
 	editionName: string;
 	parentId: string;
+	parentName: string;
+	parentEmail: string;
 	athleteId: string | null;
 	childName: string;
 	childBirthDate: string;
