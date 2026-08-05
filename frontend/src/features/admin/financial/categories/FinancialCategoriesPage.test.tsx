@@ -1,0 +1,137 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { FinancialCategoriesPage } from "./FinancialCategoriesPage";
+
+// Mock the API module
+vi.mock("@/api/financial", () => ({
+	fetchCategories: vi.fn(),
+	createCategory: vi.fn(),
+	updateCategory: vi.fn(),
+	deleteCategory: vi.fn(),
+}));
+
+import { fetchCategories, createCategory, deleteCategory } from "@/api/financial";
+
+const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
+const mockCreateCategory = createCategory as ReturnType<typeof vi.fn>;
+const mockDeleteCategory = deleteCategory as ReturnType<typeof vi.fn>;
+
+const mockCategories = [
+	{ id: "1", name: "Aluguer de pavilhão", type: "REVENUE" as const, isDefault: true, createdAt: "2024-01-01" },
+	{ id: "2", name: "Manutenção", type: "COST" as const, isDefault: true, createdAt: "2024-01-01" },
+	{ id: "3", name: "Patrocínios", type: "REVENUE" as const, isDefault: false, createdAt: "2024-03-01" },
+];
+
+function renderPage() {
+	return render(
+		<MemoryRouter>
+			<FinancialCategoriesPage />
+		</MemoryRouter>,
+	);
+}
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+
+describe("FinancialCategoriesPage", () => {
+	beforeEach(() => {
+		mockFetchCategories.mockResolvedValue(mockCategories);
+	});
+
+	it("should render categories list after loading", async () => {
+		renderPage();
+
+		await waitFor(() => {
+			expect(screen.getByText("Aluguer de pavilhão")).toBeInTheDocument();
+		});
+		expect(screen.getByText("Manutenção")).toBeInTheDocument();
+		expect(screen.getByText("Patrocínios")).toBeInTheDocument();
+	});
+
+	it("should show type badges", async () => {
+		renderPage();
+
+		await waitFor(() => {
+			expect(screen.getByText("Aluguer de pavilhão")).toBeInTheDocument();
+		});
+		// Should have Receita and Custo badges
+		expect(screen.getAllByText("Receita").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("Custo").length).toBeGreaterThanOrEqual(1);
+	});
+
+	it("should show default badge for seeded categories", async () => {
+		renderPage();
+
+		await waitFor(() => {
+			expect(screen.getByText("Aluguer de pavilhão")).toBeInTheDocument();
+		});
+		expect(screen.getAllByText("Predefinida").length).toBeGreaterThanOrEqual(2);
+	});
+
+	it("should open create dialog and submit", async () => {
+		const user = userEvent.setup();
+		mockCreateCategory.mockResolvedValue({
+			id: "4",
+			name: "Novo",
+			type: "COST",
+			isDefault: false,
+			createdAt: "2024-05-01",
+		});
+
+		renderPage();
+		await waitFor(() => {
+			expect(screen.getByText("Aluguer de pavilhão")).toBeInTheDocument();
+		});
+
+		// Click create button
+		await user.click(screen.getByText("+ Nova categoria"));
+
+		// Fill form
+		const nameInput = document.getElementById("category-name") as HTMLInputElement;
+		await user.type(nameInput, "Novo");
+
+		// Select COST type
+		const typeSelect = document.getElementById("category-type") as HTMLSelectElement;
+		await user.selectOptions(typeSelect, "COST");
+
+		// Submit
+		await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() => {
+			expect(mockCreateCategory).toHaveBeenCalledWith({ name: "Novo", type: "COST" });
+		});
+	});
+
+	it("should filter by type", async () => {
+		const user = userEvent.setup();
+		renderPage();
+
+		await waitFor(() => {
+			expect(screen.getByText("Aluguer de pavilhão")).toBeInTheDocument();
+		});
+
+		// Find the filter select (in the FilterBar, not in the dialog)
+		const filterSelects = screen.getAllByRole("combobox");
+		// The type filter is the one with "Todas" or "Todos" as default option
+		const typeFilter = filterSelects.find(
+			(el) => el.querySelector("option[value='COST']") !== null,
+		) ?? filterSelects[0];
+		await user.selectOptions(typeFilter, "COST");
+
+		// Revenue items should be hidden
+		await waitFor(() => {
+			expect(screen.queryByText("Aluguer de pavilhão")).not.toBeInTheDocument();
+		});
+		expect(screen.getByText("Manutenção")).toBeInTheDocument();
+	});
+
+	it("should show loading state initially", () => {
+		mockFetchCategories.mockReturnValue(new Promise(() => {})); // Never resolves
+		renderPage();
+		expect(screen.getByText("A carregar...")).toBeInTheDocument();
+	});
+});
