@@ -3,6 +3,7 @@ import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
 import { AuthStack } from "../lib/auth-stack";
 import { BackendStack } from "../lib/backend-stack";
+import { BudgetStack } from "../lib/budget-stack";
 import { AWS_ACCOUNT, env } from "../lib/config";
 import { DatabaseStack } from "../lib/database-stack";
 import { FrontendStack } from "../lib/frontend-stack";
@@ -39,3 +40,5 @@ new BackendStack(app, "AdccaBackend", {
 });
 
 new FrontendStack(app, "AdccaFrontend", { env });
+
+new BudgetStack(app, "AdccaBudget", { env });
