@@ -1258,6 +1258,63 @@ export const pt = {
 			topDebtors: "Maiores devedores",
 			colParent: "Encarregado",
 			colAmountOwed: "Valor em dívida",
+			// Charts
+			profitLoss: "Lucro / Prejuízo",
+			revenueByCategory: "Receita por categoria",
+			costsByCategory: "Custos por categoria",
+			yearOverYear: "Comparação anual",
+			// Unified metrics
+			customRevenue: "Receita extra",
+			customCosts: "Custos",
+			netProfitLoss: "Resultado líquido",
+			totalRevenue: "Receita total",
+			// Periods
+			periods: {
+				thisMonth: "Este mês",
+				thisQuarter: "Este trimestre",
+				thisYear: "Este ano",
+				lastYear: "Último ano",
+				custom: "Personalizado",
+			},
+			// Categories management
+			categories: {
+				title: "Categorias Financeiras",
+				create: "Nova categoria",
+				edit: "Editar categoria",
+				name: "Nome",
+				type: "Tipo",
+				revenue: "Receita",
+				cost: "Custo",
+				default: "Predefinida",
+				confirmDelete: "Tem a certeza que pretende eliminar esta categoria?",
+				errorHasEntries: "Não é possível eliminar — tem entradas associadas.",
+				duplicateError: "Já existe uma categoria com este nome e tipo.",
+			},
+			// Entries management
+			entries: {
+				title: "Entradas Financeiras",
+				create: "Nova entrada",
+				edit: "Editar entrada",
+				description: "Descrição",
+				amount: "Valor",
+				date: "Data",
+				category: "Categoria",
+				recurring: "Recorrente",
+				recurrenceEnd: "Fim recorrência",
+				confirmDelete: "Tem a certeza que pretende eliminar esta entrada?",
+				confirmDeleteRecurring: "Esta é uma entrada recorrente. Eliminar também removerá entradas futuras geradas automaticamente.",
+				generateRecurring: "Gerar recorrentes",
+				generated: "{{count}} entrada(s) gerada(s)",
+			},
+			// Export
+			export: {
+				title: "Exportar Relatório",
+				reportType: "Tipo de relatório",
+				revenue: "Receitas",
+				costs: "Custos",
+				all: "Tudo",
+				generating: "A gerar...",
+			},
 		},
 		settings: {
 			title: "Configurações",
