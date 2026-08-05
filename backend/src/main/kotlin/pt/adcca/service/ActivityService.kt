@@ -65,7 +65,7 @@ class ActivityService(
         season: String,
         sport: String,
         level: String,
-        schedule: List<pt.adcca.model.ScheduleSlot>,
+        schedule: List<ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
         location: String,

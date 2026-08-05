@@ -103,7 +103,7 @@ data class CreateParentRequest(
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = Messages.CC_INVALID)
     val cc: String? = null,
 
-    val ccValidity: java.time.LocalDate? = null,
+    val ccValidity: LocalDate? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
@@ -137,7 +137,7 @@ data class UpdateParentRequest(
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = Messages.CC_INVALID)
     override val cc: String? = null,
 
-    override val ccValidity: java.time.LocalDate? = null,
+    override val ccValidity: LocalDate? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(

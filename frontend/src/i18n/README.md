@@ -48,16 +48,16 @@ import { pt } from "@/i18n";
 
 ## Key naming conventions
 
-| Section | Pattern | Example |
-|---------|---------|---------|
-| Common actions | `common.*` | `common.save`, `common.delete` |
-| Navigation | `navigation.*` | `navigation.futsal` |
-| Data labels | `data.*` | `data.weekdays.MONDAY` |
-| Public pages | `pages.<page>.*` | `pages.home.heroTitle` |
-| Enrollment | `enrollment.*` | `enrollment.stepAthlete.fullName` |
-| Admin | `admin.<feature>.*` | `admin.athletes.title` |
-| Auth | `auth.*` | `auth.login.title` |
-| Components | `components.*` | `components.documentUpload.clickToSelect` |
+| Section        | Pattern             | Example                                   |
+|----------------|---------------------|-------------------------------------------|
+| Common actions | `common.*`          | `common.save`, `common.delete`            |
+| Navigation     | `navigation.*`      | `navigation.futsal`                       |
+| Data labels    | `data.*`            | `data.weekdays.MONDAY`                    |
+| Public pages   | `pages.<page>.*`    | `pages.home.heroTitle`                    |
+| Enrollment     | `enrollment.*`      | `enrollment.stepAthlete.fullName`         |
+| Admin          | `admin.<feature>.*` | `admin.athletes.title`                    |
+| Auth           | `auth.*`            | `auth.login.title`                        |
+| Components     | `components.*`      | `components.documentUpload.clickToSelect` |
 
 ## Adding a new language
 

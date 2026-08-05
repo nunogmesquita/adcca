@@ -96,7 +96,7 @@ class ParentService(
                         settings = settings,
                     )
                 }
-                if (total.compareTo(java.math.BigDecimal.ZERO) == 0) null else total.toDouble()
+                if (total.compareTo(BigDecimal.ZERO) == 0) null else total.toDouble()
             }
 
             ParentListResponse(
