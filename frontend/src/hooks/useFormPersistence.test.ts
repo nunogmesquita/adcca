@@ -128,6 +128,9 @@ describe("useFormPersistence", () => {
 			vi.advanceTimersByTime(600);
 		});
 
+		// Nothing was persisted because storage is full
+		expect(localStorage.getItem("test-form")).toBeNull();
+
 		// Restore
 		vi.spyOn(Storage.prototype, "setItem").mockImplementation(originalSetItem);
 	});

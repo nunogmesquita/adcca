@@ -77,7 +77,7 @@ export function makeDetail(id: string, name: string) {
 export function athleteCheckboxes() {
 	return screen
 		.getAllByRole("checkbox")
-		.filter((checkbox) => checkbox.closest("label")?.textContent?.match(/^Atleta /));
+		.filter((checkbox) => /^Atleta /.exec(checkbox.closest("label")?.textContent ?? ""));
 }
 
 export function findAthleteCheckbox(name: string) {

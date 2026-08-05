@@ -55,12 +55,10 @@ export function createColoniasEnrollmentsConfig(
 		matchesSearch: (e, q) =>
 			e.childName.toLowerCase().includes(q) || e.parentName.toLowerCase().includes(q),
 		matchesFilter: (e, key, value) => {
-			switch (key) {
-				case "status":
-					return e.status === value;
-				default:
-					return true;
+			if (key === "status") {
+				return e.status === value;
 			}
+			return true;
 		},
 		getSortValue: (e, field) => {
 			switch (field) {
