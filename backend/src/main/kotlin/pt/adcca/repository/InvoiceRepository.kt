@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
+import java.math.BigDecimal
 import java.util.UUID
 
 interface InvoiceRepository : JpaRepository<Invoice, UUID> {
@@ -26,6 +27,30 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
         """,
     )
     fun getRevenuePerMonth(): List<Array<Any>>
+
+    @Query(
+        """
+        SELECT i.referenceMonth, SUM(i.netAmount)
+        FROM Invoice i
+        WHERE i.status = 'PAID'
+        AND i.referenceMonth >= :monthFrom
+        AND i.referenceMonth <= :monthTo
+        GROUP BY i.referenceMonth
+        ORDER BY i.referenceMonth
+        """,
+    )
+    fun getRevenuePerMonthBetween(monthFrom: String, monthTo: String): List<Array<Any>>
+
+    @Query(
+        """
+        SELECT COALESCE(SUM(i.netAmount), 0)
+        FROM Invoice i
+        WHERE i.status = 'PAID'
+        AND i.referenceMonth >= :monthFrom
+        AND i.referenceMonth <= :monthTo
+        """,
+    )
+    fun getTotalRevenueBetween(monthFrom: String, monthTo: String): BigDecimal
 
     @Query(
         """
