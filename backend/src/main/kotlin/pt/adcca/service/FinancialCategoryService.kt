@@ -1,0 +1,61 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.ConflictException
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.FinancialCategory
+import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.repository.FinancialCategoryRepository
+import pt.adcca.repository.FinancialEntryRepository
+import java.util.UUID
+
+@Service
+class FinancialCategoryService(
+    private val categoryRepository: FinancialCategoryRepository,
+    private val entryRepository: FinancialEntryRepository,
+) {
+
+    @Transactional(readOnly = true)
+    fun findAll(): List<FinancialCategory> = categoryRepository.findAllByOrderByTypeAscNameAsc()
+
+    @Transactional(readOnly = true)
+    fun findById(id: UUID): FinancialCategory =
+        categoryRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.FINANCIAL_CATEGORY_NOT_FOUND.format(id)) }
+
+    @Transactional
+    fun create(name: String, type: FinancialCategoryType): FinancialCategory {
+        val trimmedName = name.trim()
+        if (categoryRepository.existsByNameAndType(trimmedName, type)) {
+            throw ConflictException(Messages.FINANCIAL_CATEGORY_DUPLICATE.format(trimmedName, type.name))
+        }
+        val category = FinancialCategory(
+            name = trimmedName,
+            type = type,
+            isDefault = false,
+        )
+        return categoryRepository.save(category)
+    }
+
+    @Transactional
+    fun update(id: UUID, name: String): FinancialCategory {
+        val category = findById(id)
+        val trimmedName = name.trim()
+        if (categoryRepository.existsByNameAndTypeAndIdNot(trimmedName, category.type, id)) {
+            throw ConflictException(Messages.FINANCIAL_CATEGORY_DUPLICATE.format(trimmedName, category.type.name))
+        }
+        category.name = trimmedName
+        return categoryRepository.save(category)
+    }
+
+    @Transactional
+    fun delete(id: UUID) {
+        val category = findById(id)
+        if (entryRepository.existsByCategoryId(id)) {
+            throw ConflictException(Messages.FINANCIAL_CATEGORY_HAS_ENTRIES.format(category.name))
+        }
+        categoryRepository.delete(category)
+    }
+}
