@@ -59,6 +59,7 @@ export function FinancialEntriesPage() {
 	}
 
 	async function handleUpdate(data: {
+		categoryId: string;
 		description: string;
 		amount: number;
 		date: string;
@@ -66,6 +67,7 @@ export function FinancialEntriesPage() {
 	}) {
 		if (!editingEntry) return;
 		const updated = await updateEntry(editingEntry.id, {
+			categoryId: data.categoryId,
 			description: data.description,
 			amount: data.amount,
 			date: data.date,

@@ -171,6 +171,7 @@ class FinancialEntryServiceTest {
 
         val result = service.update(
             id = entry.id!!,
+            categoryId = null,
             description = "Updated description",
             amount = BigDecimal("750.00"),
             date = LocalDate.of(2024, 6, 1),
@@ -190,6 +191,7 @@ class FinancialEntryServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.update(
                 id = id,
+                categoryId = null,
                 description = "Any",
                 amount = BigDecimal("100.00"),
                 date = LocalDate.now(),

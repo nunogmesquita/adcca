@@ -43,6 +43,7 @@ export interface CreateEntryRequest {
 }
 
 export interface UpdateEntryRequest {
+	categoryId?: string;
 	description: string;
 	amount: number;
 	date: string;

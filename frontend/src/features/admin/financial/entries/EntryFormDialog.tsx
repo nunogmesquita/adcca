@@ -88,30 +88,28 @@ export function EntryFormDialog({
 			title={isEditing ? t("admin.financial.entries.edit") : t("admin.financial.entries.create")}
 		>
 			<form onSubmit={handleSubmit} className="space-y-4">
-				{!isEditing && (
-					<div>
-						<label htmlFor="entry-category" className="block text-sm font-medium text-gray-700">
-							{t("admin.financial.entries.category")}
-						</label>
-						<select
-							id="entry-category"
-							value={categoryId}
-							onChange={(e) => setCategoryId(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
-							required
-						>
-							{categories.map((c) => (
-								<option key={c.id} value={c.id}>
-									{c.name} (
-									{c.type === "REVENUE"
-										? t("admin.financial.categories.revenue")
-										: t("admin.financial.categories.cost")}
-									)
-								</option>
-							))}
-						</select>
-					</div>
-				)}
+				<div>
+					<label htmlFor="entry-category" className="block text-sm font-medium text-gray-700">
+						{t("admin.financial.entries.category")}
+					</label>
+					<select
+						id="entry-category"
+						value={categoryId}
+						onChange={(e) => setCategoryId(e.target.value)}
+						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						required
+					>
+						{categories.map((c) => (
+							<option key={c.id} value={c.id}>
+								{c.name} (
+								{c.type === "REVENUE"
+									? t("admin.financial.categories.revenue")
+									: t("admin.financial.categories.cost")}
+								)
+							</option>
+						))}
+					</select>
+				</div>
 
 				<div>
 					<label htmlFor="entry-description" className="block text-sm font-medium text-gray-700">

@@ -68,6 +68,7 @@ class FinancialEntryController(
     ): FinancialEntryResponse =
         entryService.update(
             id = id,
+            categoryId = request.categoryId?.let { UUID.fromString(it) },
             description = request.description,
             amount = request.amount,
             date = request.date,

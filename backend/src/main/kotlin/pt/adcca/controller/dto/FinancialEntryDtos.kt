@@ -29,6 +29,8 @@ data class CreateFinancialEntryRequest(
 )
 
 data class UpdateFinancialEntryRequest(
+    val categoryId: String? = null,
+
     @field:NotBlank(message = Messages.FINANCIAL_DESCRIPTION_REQUIRED)
     val description: String,
 

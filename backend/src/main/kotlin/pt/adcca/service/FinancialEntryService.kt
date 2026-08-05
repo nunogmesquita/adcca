@@ -66,12 +66,18 @@ class FinancialEntryService(
     @Transactional
     fun update(
         id: UUID,
+        categoryId: UUID?,
         description: String,
         amount: BigDecimal,
         date: LocalDate,
         recurrenceEnd: LocalDate?,
     ): FinancialEntry {
         val entry = findById(id)
+        if (categoryId != null && categoryId != entry.category.id) {
+            val category = categoryRepository.findById(categoryId)
+                .orElseThrow { NotFoundException(Messages.FINANCIAL_CATEGORY_NOT_FOUND.format(categoryId)) }
+            entry.category = category
+        }
         entry.description = description.trim()
         entry.amount = amount
         entry.date = date
