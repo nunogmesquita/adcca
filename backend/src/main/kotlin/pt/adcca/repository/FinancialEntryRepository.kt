@@ -1,0 +1,71 @@
+package pt.adcca.repository
+
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor
+import org.springframework.data.jpa.repository.Modifying
+import org.springframework.data.jpa.repository.Query
+import pt.adcca.model.FinancialEntry
+import pt.adcca.model.enums.FinancialCategoryType
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+
+interface FinancialEntryRepository : JpaRepository<FinancialEntry, UUID>, JpaSpecificationExecutor<FinancialEntry> {
+
+    fun existsByCategoryId(categoryId: UUID): Boolean
+
+    fun findByParentEntryId(parentEntryId: UUID): List<FinancialEntry>
+
+    fun findByIsRecurringTrueAndParentEntryIsNull(): List<FinancialEntry>
+
+    fun existsByParentEntryIdAndDateBetween(
+        parentEntryId: UUID,
+        dateFrom: LocalDate,
+        dateTo: LocalDate,
+    ): Boolean
+
+    @Modifying
+    @Query("DELETE FROM FinancialEntry e WHERE e.parentEntry.id = :parentEntryId AND e.date > :afterDate")
+    fun deleteByParentEntryIdAndDateAfter(parentEntryId: UUID, afterDate: LocalDate)
+
+    @Query(
+        """
+        SELECT COALESCE(SUM(e.amount), 0)
+        FROM FinancialEntry e
+        WHERE e.category.type = :type
+        AND e.date BETWEEN :dateFrom AND :dateTo
+        """,
+    )
+    fun sumAmountByTypeAndDateBetween(
+        type: FinancialCategoryType,
+        dateFrom: LocalDate,
+        dateTo: LocalDate,
+    ): BigDecimal
+
+    @Query(
+        """
+        SELECT e.category.name, SUM(e.amount)
+        FROM FinancialEntry e
+        WHERE e.category.type = :type
+        AND e.date BETWEEN :dateFrom AND :dateTo
+        GROUP BY e.category.name
+        ORDER BY SUM(e.amount) DESC
+        """,
+    )
+    fun sumAmountByCategoryAndDateBetween(
+        type: FinancialCategoryType,
+        dateFrom: LocalDate,
+        dateTo: LocalDate,
+    ): List<Array<Any>>
+
+    @Query(
+        """
+        SELECT FUNCTION('TO_CHAR', e.date, 'YYYY-MM'), e.category.type, SUM(e.amount)
+        FROM FinancialEntry e
+        WHERE e.date BETWEEN :dateFrom AND :dateTo
+        GROUP BY FUNCTION('TO_CHAR', e.date, 'YYYY-MM'), e.category.type
+        ORDER BY FUNCTION('TO_CHAR', e.date, 'YYYY-MM')
+        """,
+    )
+    fun sumAmountPerMonthAndType(dateFrom: LocalDate, dateTo: LocalDate): List<Array<Any>>
+}

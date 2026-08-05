@@ -112,6 +112,17 @@ object Messages {
     // Email template
     const val EMAIL_TEMPLATE_NOT_FOUND = "Template não encontrado: %s"
 
+    // Financial categories / entries
+    const val FINANCIAL_CATEGORY_NOT_FOUND = "Categoria financeira não encontrada: %s"
+    const val FINANCIAL_CATEGORY_DUPLICATE = "Já existe uma categoria com o nome '%s' do tipo '%s'"
+    const val FINANCIAL_CATEGORY_HAS_ENTRIES = "Não é possível eliminar a categoria '%s' porque tem entradas associadas"
+    const val FINANCIAL_ENTRY_NOT_FOUND = "Entrada financeira não encontrada: %s"
+    const val FINANCIAL_CATEGORY_ID_REQUIRED = "Categoria é obrigatória"
+    const val FINANCIAL_DESCRIPTION_REQUIRED = "Descrição é obrigatória"
+    const val FINANCIAL_AMOUNT_POSITIVE = "Valor deve ser positivo"
+    const val FINANCIAL_DATE_REQUIRED = "Data é obrigatória"
+    const val FINANCIAL_TYPE_REQUIRED = "Tipo é obrigatório"
+
     // Validation fallbacks
     const val VALIDATION_INVALID_VALUE = "Valor inválido"
     const val VALIDATION_INVALID_INPUT = "Dados de entrada inválidos"
