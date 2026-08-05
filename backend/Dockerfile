@@ -1,6 +1,8 @@
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
+
 RUN addgroup -S app && adduser -S app -G app
 USER app
 

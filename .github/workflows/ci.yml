@@ -182,7 +182,7 @@ jobs:
         working-directory: backend
 
       - name: Build Docker image
-        run: docker build -t adcca-service:latest ./backend
+        run: docker build --pull -t adcca-service:latest ./backend
 
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
