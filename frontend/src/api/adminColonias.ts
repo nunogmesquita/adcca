@@ -1,5 +1,9 @@
 import { API_BASE_URL, authFetch } from "./authFetch";
-import type { ColoniaEdition, ColoniaEnrollmentResponse, CreateColoniaEnrollmentRequest } from "./colonias";
+import type {
+	ColoniaEdition,
+	ColoniaEnrollmentResponse,
+	CreateColoniaEnrollmentRequest,
+} from "./colonias";
 
 // --- Edition request types ---
 

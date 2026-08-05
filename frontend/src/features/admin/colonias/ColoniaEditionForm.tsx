@@ -122,18 +122,8 @@ export function ColoniaEditionForm() {
 			>
 				<FormSection title="Detalhes da edição">
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<Field
-							label="Nome"
-							value={name}
-							onChange={setName}
-							required
-						/>
-						<Field
-							label="Época"
-							value={season}
-							onChange={setSeason}
-							required
-						/>
+						<Field label="Nome" value={name} onChange={setName} required />
+						<Field label="Época" value={season} onChange={setSeason} required />
 						<Field
 							label="Data de início"
 							value={startDate}
@@ -141,20 +131,8 @@ export function ColoniaEditionForm() {
 							onChange={setStartDate}
 							required
 						/>
-						<Field
-							label="Data de fim"
-							value={endDate}
-							type="date"
-							onChange={setEndDate}
-							required
-						/>
-						<Field
-							label="Preço (€)"
-							value={price}
-							type="number"
-							onChange={setPrice}
-							required
-						/>
+						<Field label="Data de fim" value={endDate} type="date" onChange={setEndDate} required />
+						<Field label="Preço (€)" value={price} type="number" onChange={setPrice} required />
 						<Field
 							label="Capacidade máxima"
 							value={maxCapacity}
@@ -164,11 +142,7 @@ export function ColoniaEditionForm() {
 						/>
 					</div>
 					<div className="mt-4">
-						<Field
-							label="Observações"
-							value={observations}
-							onChange={setObservations}
-						/>
+						<Field label="Observações" value={observations} onChange={setObservations} />
 					</div>
 				</FormSection>
 

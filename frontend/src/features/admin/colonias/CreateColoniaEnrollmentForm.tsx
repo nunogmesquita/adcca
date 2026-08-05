@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { createAdminColoniaEnrollment, fetchAdminColoniaEdition } from "@/api/adminColonias";
 import { type AthleteListItem, fetchAthleteById, fetchAthletes } from "@/api/athletes";
 import type { ColoniaEdition } from "@/api/colonias";
-import { type ParentListItem, fetchParents } from "@/api/parents";
+import { fetchParents, type ParentListItem } from "@/api/parents";
 import { Field, FormSection } from "@/components/form";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
@@ -66,9 +66,7 @@ export function CreateColoniaEnrollmentForm() {
 		? athletes.find((a) => a.id === selectedAthleteId)
 		: null;
 
-	const selectedParent = selectedParentId
-		? parents.find((p) => p.id === selectedParentId)
-		: null;
+	const selectedParent = selectedParentId ? parents.find((p) => p.id === selectedParentId) : null;
 
 	function handleAthleteSelect(athlete: AthleteListItem) {
 		setSelectedAthleteId(athlete.id);
@@ -116,7 +114,7 @@ export function CreateColoniaEnrollmentForm() {
 			await createAdminColoniaEnrollment({
 				editionId,
 				parentId,
-				athleteId: isAthlete ? selectedAthleteId ?? undefined : undefined,
+				athleteId: isAthlete ? (selectedAthleteId ?? undefined) : undefined,
 				childName,
 				childBirthDate,
 				schoolYear: schoolYear || undefined,
@@ -289,12 +287,7 @@ export function CreateColoniaEnrollmentForm() {
 			{!isAthlete && (
 				<FormSection title="Criança">
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-						<Field
-							label="Nome"
-							value={childName}
-							onChange={setChildName}
-							required
-						/>
+						<Field label="Nome" value={childName} onChange={setChildName} required />
 						<Field
 							label="Data de nascimento"
 							value={childBirthDate}
@@ -302,11 +295,7 @@ export function CreateColoniaEnrollmentForm() {
 							onChange={setChildBirthDate}
 							required
 						/>
-						<Field
-							label="Ano escolar"
-							value={schoolYear}
-							onChange={setSchoolYear}
-						/>
+						<Field label="Ano escolar" value={schoolYear} onChange={setSchoolYear} />
 					</div>
 				</FormSection>
 			)}

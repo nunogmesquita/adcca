@@ -48,6 +48,7 @@ export function AdminLayout() {
 						</SidebarSection>
 						<SidebarLink to="/admin/aniversarios" label="Aniversários" />
 						<SidebarLink to="/admin/ferias-desportivas" label="Férias Desportivas" />
+						<SidebarLink to="/admin/colonias" label="Colónias" />
 						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
 						<SidebarLink to="/admin/financeiro" label="Financeiro" />
 					</nav>

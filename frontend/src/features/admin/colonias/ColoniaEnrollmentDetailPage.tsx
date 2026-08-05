@@ -195,7 +195,10 @@ export function ColoniaEnrollmentDetailPage() {
 					) : (
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 							<DetailField label="Nome" value={enrollment.childName} />
-							<DetailField label="Data de nascimento" value={formatDate(enrollment.childBirthDate)} />
+							<DetailField
+								label="Data de nascimento"
+								value={formatDate(enrollment.childBirthDate)}
+							/>
 							<DetailField label="Ano escolar" value={enrollment.schoolYear ?? "—"} />
 						</div>
 					)}
