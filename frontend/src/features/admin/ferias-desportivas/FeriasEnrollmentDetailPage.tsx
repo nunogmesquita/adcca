@@ -286,7 +286,7 @@ export function FeriasEnrollmentDetailPage() {
 				</DetailSection>
 
 				{/* Observations */}
-				{editing ? (
+				{editing && (
 					<DetailSection title={t("admin.feriasDesportivas.detail.observations")}>
 						<textarea
 							value={editObservations}
@@ -295,11 +295,12 @@ export function FeriasEnrollmentDetailPage() {
 							rows={3}
 						/>
 					</DetailSection>
-				) : enrollment.observations ? (
+				)}
+				{!editing && enrollment.observations && (
 					<DetailSection title={t("admin.feriasDesportivas.detail.observations")}>
 						<p className="text-sm text-gray-800 whitespace-pre-wrap">{enrollment.observations}</p>
 					</DetailSection>
-				) : null}
+				)}
 			</AdminDetailPage>
 
 			{showCancel && (

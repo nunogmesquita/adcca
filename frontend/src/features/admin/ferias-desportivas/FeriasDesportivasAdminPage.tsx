@@ -9,9 +9,9 @@ import {
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
-	type FeriasDesportivasType,
 	type FeriasDesportivasEdition,
 	type FeriasDesportivasEnrollmentResponse,
+	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";

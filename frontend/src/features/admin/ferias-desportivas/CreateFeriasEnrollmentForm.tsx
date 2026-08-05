@@ -148,56 +148,57 @@ export function CreateFeriasEnrollmentForm() {
 					/>
 				</div>
 
-				{isAdccaAthlete ? (
-					selectedAthlete ? (
-						<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
-							<div className="flex-1">
-								<p className="text-sm font-medium text-gray-800">{selectedAthlete.name}</p>
-								<p className="text-xs text-text-light">
-									{selectedAthlete.birthDate} · EE: {selectedAthlete.parentName}
-								</p>
+				{isAdccaAthlete && selectedAthlete && (
+					<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
+						<div className="flex-1">
+							<p className="text-sm font-medium text-gray-800">{selectedAthlete.name}</p>
+							<p className="text-xs text-text-light">
+								{selectedAthlete.birthDate} · EE: {selectedAthlete.parentName}
+							</p>
+						</div>
+						<button
+							type="button"
+							onClick={handleAthleteClear}
+							className="text-xs text-primary hover:underline cursor-pointer"
+						>
+							{t("common.remove")}
+						</button>
+					</div>
+				)}
+				{isAdccaAthlete && !selectedAthlete && (
+					<div className="space-y-2">
+						<input
+							type="text"
+							value={athleteSearch}
+							onChange={(e) => setAthleteSearch(e.target.value)}
+							placeholder={t("admin.feriasDesportivas.form.athleteSearch")}
+							className="form-input w-full"
+						/>
+						{filteredAthletes.length > 0 && (
+							<div className="max-h-48 overflow-y-auto rounded-lg border border-border">
+								{filteredAthletes.map((a) => (
+									<button
+										key={a.id}
+										type="button"
+										onClick={() => handleAthleteSelect(a)}
+										className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg-light transition cursor-pointer"
+									>
+										<div>
+											<p className="text-sm text-gray-800">{a.name}</p>
+											<p className="text-xs text-text-light">
+												{a.birthDate} · EE: {a.parentName}
+											</p>
+										</div>
+									</button>
+								))}
 							</div>
-							<button
-								type="button"
-								onClick={handleAthleteClear}
-								className="text-xs text-primary hover:underline cursor-pointer"
-							>
-								{t("common.remove")}
-							</button>
-						</div>
-					) : (
-						<div className="space-y-2">
-							<input
-								type="text"
-								value={athleteSearch}
-								onChange={(e) => setAthleteSearch(e.target.value)}
-								placeholder={t("admin.feriasDesportivas.form.athleteSearch")}
-								className="form-input w-full"
-							/>
-							{filteredAthletes.length > 0 ? (
-								<div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-									{filteredAthletes.map((a) => (
-										<button
-											key={a.id}
-											type="button"
-											onClick={() => handleAthleteSelect(a)}
-											className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg-light transition cursor-pointer"
-										>
-											<div>
-												<p className="text-sm text-gray-800">{a.name}</p>
-												<p className="text-xs text-text-light">
-													{a.birthDate} · EE: {a.parentName}
-												</p>
-											</div>
-										</button>
-									))}
-								</div>
-							) : athleteSearch.trim() ? (
-								<p className="text-xs text-text-light">{t("common.noResults")}</p>
-							) : null}
-						</div>
-					)
-				) : (
+						)}
+						{filteredAthletes.length === 0 && athleteSearch.trim() && (
+							<p className="text-xs text-text-light">{t("common.noResults")}</p>
+						)}
+					</div>
+				)}
+				{!isAdccaAthlete && (
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<Field
 							label={t("admin.feriasDesportivas.form.childName")}

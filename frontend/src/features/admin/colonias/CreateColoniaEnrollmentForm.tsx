@@ -208,7 +208,7 @@ export function CreateColoniaEnrollmentForm() {
 								placeholder={t("admin.colonias.form.athleteSearch")}
 								className="form-input w-full"
 							/>
-							{filteredAthletes.length > 0 ? (
+							{filteredAthletes.length > 0 && (
 								<div className="max-h-48 overflow-y-auto rounded-lg border border-border">
 									{filteredAthletes.map((a) => (
 										<button
@@ -226,9 +226,10 @@ export function CreateColoniaEnrollmentForm() {
 										</button>
 									))}
 								</div>
-							) : athleteSearch.trim() ? (
+							)}
+							{filteredAthletes.length === 0 && athleteSearch.trim() && (
 								<p className="text-xs text-text-light">{t("common.noResults")}</p>
-							) : null}
+							)}
 						</div>
 					)}
 				</FormSection>
@@ -260,7 +261,7 @@ export function CreateColoniaEnrollmentForm() {
 								placeholder={t("admin.colonias.form.parentSearch")}
 								className="form-input w-full"
 							/>
-							{filteredParents.length > 0 ? (
+							{filteredParents.length > 0 && (
 								<div className="max-h-48 overflow-y-auto rounded-lg border border-border">
 									{filteredParents.map((p) => (
 										<button
@@ -276,9 +277,10 @@ export function CreateColoniaEnrollmentForm() {
 										</button>
 									))}
 								</div>
-							) : parentSearch.trim() ? (
+							)}
+							{filteredParents.length === 0 && parentSearch.trim() && (
 								<p className="text-xs text-text-light">{t("common.noResults")}</p>
-							) : null}
+							)}
 						</div>
 					)}
 				</FormSection>
