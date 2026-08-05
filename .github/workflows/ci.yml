@@ -134,12 +134,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/owasp/dependency-check-data
-          key: nvd-db-${{ github.run_id }}
+          key: nvd-db-${{ hashFiles('backend/pom.xml') }}
           restore-keys: |
             nvd-db-
 
       - name: Run OWASP Dependency-Check
-        run: mvn dependency-check:check --no-transfer-progress
+        run: mvn dependency-check:check --no-transfer-progress -DdataDirectory=$HOME/.m2/repository/org/owasp/dependency-check-data
         working-directory: backend
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
