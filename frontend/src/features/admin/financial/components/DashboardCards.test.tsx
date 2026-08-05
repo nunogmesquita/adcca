@@ -16,6 +16,7 @@ const mockData: FinancialDashboard = {
 	revenuePerMonth: [],
 	revenuePerSport: [],
 	topDebtors: [],
+	unifiedMetrics: null,
 };
 
 describe("DashboardCards", () => {

@@ -23,6 +23,46 @@ export interface Debtor {
 	amountOwed: number;
 }
 
+// --- Unified Financial Metrics ---
+
+export interface MonthlyProfitLoss {
+	month: string;
+	revenue: number;
+	costs: number;
+	netProfitLoss: number;
+}
+
+export interface CategoryBreakdown {
+	category: string;
+	amount: number;
+}
+
+export interface YearOverYearMonth {
+	month: string;
+	revenue: number;
+	costs: number;
+}
+
+export interface YearOverYear {
+	currentYear: number;
+	previousYear: number;
+	currentYearData: YearOverYearMonth[];
+	previousYearData: YearOverYearMonth[];
+}
+
+export interface UnifiedFinancialMetrics {
+	totalInvoiceRevenue: number;
+	totalCustomRevenue: number;
+	totalCustomCosts: number;
+	netProfitLoss: number;
+	profitLossPerMonth: MonthlyProfitLoss[];
+	revenueByCategoryBreakdown: CategoryBreakdown[];
+	costByCategoryBreakdown: CategoryBreakdown[];
+	yearOverYear: YearOverYear;
+}
+
+export type FinancialPeriod = "THIS_MONTH" | "THIS_QUARTER" | "THIS_YEAR" | "LAST_YEAR" | "CUSTOM";
+
 export interface FinancialDashboard {
 	revenueThisMonth: number;
 	outstandingDebt: number;
@@ -32,9 +72,21 @@ export interface FinancialDashboard {
 	revenuePerMonth: MonthlyRevenue[];
 	revenuePerSport: SportRevenue[];
 	topDebtors: Debtor[];
+	unifiedMetrics: UnifiedFinancialMetrics | null;
 }
 
-export async function fetchFinancialDashboard(): Promise<FinancialDashboard> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/dashboard/financial`);
+export async function fetchFinancialDashboard(
+	period?: FinancialPeriod,
+	from?: string,
+	to?: string,
+): Promise<FinancialDashboard> {
+	const params = new URLSearchParams();
+	if (period) params.set("period", period);
+	if (from) params.set("from", from);
+	if (to) params.set("to", to);
+
+	const qs = params.toString();
+	const url = `${API_BASE_URL}/api/v1/admin/dashboard/financial${qs ? `?${qs}` : ""}`;
+	const response = await authFetch(url);
 	return response.json();
 }
