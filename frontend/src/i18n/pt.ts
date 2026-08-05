@@ -1292,20 +1292,20 @@ export const pt = {
 			},
 			// Entries management
 			entries: {
-				title: "Entradas Financeiras",
-				create: "Nova entrada",
-				edit: "Editar entrada",
+				title: "Registos Financeiros",
+				create: "Novo registo",
+				edit: "Editar registo",
 				description: "Descrição",
 				amount: "Valor",
 				date: "Data",
 				category: "Categoria",
 				recurring: "Recorrente",
 				recurrenceEnd: "Fim recorrência",
-				confirmDelete: "Tem a certeza que pretende eliminar esta entrada?",
+				confirmDelete: "Tem a certeza que pretende eliminar este registo?",
 				confirmDeleteRecurring:
-					"Esta é uma entrada recorrente. Eliminar também removerá entradas futuras geradas automaticamente.",
+					"Este é um registo recorrente. Eliminar também removerá registos futuros gerados automaticamente.",
 				generateRecurring: "Gerar recorrentes",
-				generated: "{{count}} entrada(s) gerada(s)",
+				generated: "{{count}} registo(s) gerado(s)",
 			},
 			// Export
 			export: {

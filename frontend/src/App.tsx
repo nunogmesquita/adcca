@@ -112,7 +112,7 @@ export function App() {
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
 				<Route path="financeiro" element={<FinancialDashboardPage />} />
 				<Route path="financeiro/categorias" element={<FinancialCategoriesPage />} />
-				<Route path="financeiro/entradas" element={<FinancialEntriesPage />} />
+				<Route path="financeiro/registos" element={<FinancialEntriesPage />} />
 				<Route path="equipamentos" element={<EquipmentOrdersPage />} />
 				<Route path="equipamentos/:id" element={<EquipmentOrderDetailPage />} />
 				<Route path="ferias-desportivas" element={<FeriasDesportivasAdminPage />} />

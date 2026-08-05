@@ -107,7 +107,7 @@ describe("FinancialEntriesPage", () => {
 			expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByText("+ Nova entrada"));
+		await user.click(screen.getByText("+ Novo registo"));
 
 		expect(screen.getByLabelText("Descrição")).toBeInTheDocument();
 		expect(document.getElementById("entry-amount")).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe("FinancialEntriesPage", () => {
 			expect(mockGenerateRecurring).toHaveBeenCalled();
 		});
 		await waitFor(() => {
-			expect(screen.getByText("3 entrada(s) gerada(s)")).toBeInTheDocument();
+			expect(screen.getByText("3 registo(s) gerado(s)")).toBeInTheDocument();
 		});
 	});
 

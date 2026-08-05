@@ -110,7 +110,7 @@ describe("FinancialDashboardPage", () => {
 	it("should render links to sub-pages", async () => {
 		renderPage();
 		await waitFor(() => {
-			expect(screen.getByText("Entradas Financeiras")).toBeInTheDocument();
+			expect(screen.getByText("Registos Financeiros")).toBeInTheDocument();
 		});
 		expect(screen.getByText("Categorias Financeiras")).toBeInTheDocument();
 	});

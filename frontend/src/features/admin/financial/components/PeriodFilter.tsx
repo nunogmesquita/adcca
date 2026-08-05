@@ -45,7 +45,7 @@ export function PeriodFilter({
 					key={p.value}
 					type="button"
 					onClick={() => handlePeriodClick(p.value)}
-					className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+					className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
 						period === p.value
 							? "bg-primary text-white"
 							: "border border-border bg-white text-gray-700 hover:bg-bg-light"
@@ -75,7 +75,7 @@ export function PeriodFilter({
 					<button
 						type="button"
 						onClick={handleApplyCustom}
-						className="rounded-lg bg-primary px-3 py-1 text-xs font-medium text-white"
+						className="cursor-pointer rounded-lg bg-primary px-3 py-1 text-xs font-medium text-white"
 					>
 						OK
 					</button>

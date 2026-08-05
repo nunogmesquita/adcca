@@ -51,7 +51,7 @@ export function AdminLayout() {
 						<SidebarLink to="/admin/colonias" label="Colónias" />
 						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
 						<SidebarSection label="Financeiro" to="/admin/financeiro">
-							<SidebarLink to="/admin/financeiro/entradas" label="Entradas" />
+							<SidebarLink to="/admin/financeiro/registos" label="Registos" />
 							<SidebarLink to="/admin/financeiro/categorias" label="Categorias" />
 						</SidebarSection>
 					</nav>
@@ -124,7 +124,7 @@ function SidebarSection({
 }>) {
 	return (
 		<div>
-			<SidebarLink to={to} label={label} />
+			<SidebarLink to={to} label={label} end />
 			<div className="ml-3 border-l border-border pl-2 space-y-1">{children}</div>
 		</div>
 	);

@@ -132,7 +132,7 @@ export function FinancialEntriesPage() {
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} entradas
+						{list.filtered.length} de {list.items.length} registos
 					</p>
 				)}
 

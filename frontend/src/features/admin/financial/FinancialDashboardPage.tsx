@@ -49,11 +49,11 @@ export function FinancialDashboardPage() {
 	}
 
 	if (loading && !data) {
-		return <p className="text-sm text-text-light p-6">{t("admin.financial.loadingFinancial")}</p>;
+		return <p className="text-sm text-text-light">{t("admin.financial.loadingFinancial")}</p>;
 	}
 
 	if (error && !data) {
-		return <p className="text-sm text-red-600 p-6">{error}</p>;
+		return <p className="text-sm text-red-600">{error}</p>;
 	}
 
 	if (!data) return null;
@@ -79,19 +79,19 @@ export function FinancialDashboardPage() {
 	const yoyData = buildYearOverYearData(metrics?.yearOverYear ?? null);
 
 	return (
-		<div className="space-y-6 p-6">
+		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-semibold text-gray-800">{t("admin.financial.title")}</h1>
 				<div className="flex gap-2">
 					<Link
-						to="/admin/financeiro/entradas"
-						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-bg-light"
+						to="/admin/financeiro/registos"
+						className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-bg-light"
 					>
 						{t("admin.financial.entries.title")}
 					</Link>
 					<Link
 						to="/admin/financeiro/categorias"
-						className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-bg-light"
+						className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-bg-light"
 					>
 						{t("admin.financial.categories.title")}
 					</Link>
