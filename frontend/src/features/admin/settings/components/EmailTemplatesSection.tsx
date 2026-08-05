@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { type EmailTemplate, fetchEmailTemplates, updateEmailTemplate } from "@/api/emailTemplates";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 const TEMPLATE_LABELS: Record<string, string> = {
 	PAYMENT_NOTIFICATION: t("admin.settings.emailTemplates.paymentNotification"),
@@ -101,13 +102,9 @@ export function EmailTemplatesSection() {
 		);
 
 	return (
-		<div className="rounded-lg border border-border bg-white p-4 space-y-4">
-			<h2 className="text-base font-semibold text-gray-800">
-				{t("admin.settings.emailTemplates.title")}
-			</h2>
-
+		<CollapsibleSection title={t("admin.settings.emailTemplates.title")}>
 			{message && (
-				<p className={`text-xs ${message.ok ? "text-green-600" : "text-red-600"}`}>
+				<p className={`text-xs mb-4 ${message.ok ? "text-green-600" : "text-red-600"}`}>
 					{message.text}
 				</p>
 			)}
@@ -178,6 +175,6 @@ export function EmailTemplatesSection() {
 					)}
 				</div>
 			))}
-		</div>
+		</CollapsibleSection>
 	);
 }

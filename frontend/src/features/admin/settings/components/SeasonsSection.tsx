@@ -211,7 +211,7 @@ export function SeasonsSection() {
 										type="checkbox"
 										checked={selectedIds.has(a.id)}
 										onChange={() => toggleActivity(a.id)}
-										className="h-3.5 w-3.5 accent-primary"
+										className="h-3.5 w-3.5 checkbox-primary"
 									/>
 									<span className="text-xs">
 										<strong>{a.sport}</strong> — {a.level}

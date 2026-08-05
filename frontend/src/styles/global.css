@@ -63,4 +63,39 @@
 		outline: none;
 		border-color: var(--color-primary);
 	}
+
+	input[type="checkbox"].checkbox-primary {
+		appearance: none;
+		-webkit-appearance: none;
+		width: 1rem;
+		height: 1rem;
+		border: 2px solid var(--color-border);
+		border-radius: 0.25rem;
+		background-color: #fff;
+		cursor: pointer;
+		position: relative;
+		transition: background-color 0.15s, border-color 0.15s;
+	}
+
+	input[type="checkbox"].checkbox-primary:checked {
+		background-color: var(--color-primary);
+		border-color: var(--color-primary);
+	}
+
+	input[type="checkbox"].checkbox-primary:checked::after {
+		content: "";
+		position: absolute;
+		left: 4px;
+		top: 1px;
+		width: 5px;
+		height: 9px;
+		border: solid #fff;
+		border-width: 0 2px 2px 0;
+		transform: rotate(45deg);
+	}
+
+	input[type="checkbox"].checkbox-primary:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
+	}
 }

@@ -220,7 +220,7 @@ export function CreateTeamDialog({
 												return next;
 											});
 										}}
-										className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
+										className="h-4 w-4 rounded border-gray-300 text-primary checkbox-primary"
 									/>
 									<span className="text-sm text-gray-800">{coach.name}</span>
 								</label>
@@ -255,7 +255,7 @@ export function CreateTeamDialog({
 												type="checkbox"
 												checked={isSelected}
 												onChange={() => toggleSlot(slot)}
-												className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
+												className="h-4 w-4 rounded border-gray-300 text-primary checkbox-primary"
 											/>
 											<span className="text-sm font-medium text-gray-800">
 												{WEEKDAY_LABELS[slot.weekday] ?? slot.weekday}

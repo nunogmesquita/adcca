@@ -70,7 +70,7 @@ export function AddAthleteModal({
 							type="checkbox"
 							checked={selected.has(athlete.id)}
 							onChange={() => toggleAthlete(athlete.id)}
-							className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
+							className="h-4 w-4 rounded border-gray-300 text-primary checkbox-primary"
 						/>
 						<span className="flex-1 text-sm font-medium text-gray-800">{athlete.name}</span>
 						<span className="text-xs text-text-light">{athlete.gender}</span>

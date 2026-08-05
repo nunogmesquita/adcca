@@ -46,7 +46,7 @@ export function StepSummary({
 						type="checkbox"
 						checked={consentCancel}
 						onChange={(e) => setConsentCancel(e.target.checked)}
-						className="mt-0.5 h-4 w-4 accent-primary"
+						className="mt-0.5 h-4 w-4 checkbox-primary"
 					/>
 					<span className="text-xs leading-relaxed text-text">
 						{t("enrollment.stepSummary.consentCancel")}{" "}
@@ -58,7 +58,7 @@ export function StepSummary({
 						type="checkbox"
 						checked={consentData}
 						onChange={(e) => setConsentData(e.target.checked)}
-						className="mt-0.5 h-4 w-4 accent-primary"
+						className="mt-0.5 h-4 w-4 checkbox-primary"
 					/>
 					<span className="text-xs leading-relaxed text-text">
 						{t("enrollment.stepSummary.consentData")}{" "}
@@ -70,7 +70,7 @@ export function StepSummary({
 						type="checkbox"
 						checked={consentImage}
 						onChange={(e) => setConsentImage(e.target.checked)}
-						className="mt-0.5 h-4 w-4 accent-primary"
+						className="mt-0.5 h-4 w-4 checkbox-primary"
 					/>
 					<span className="text-xs leading-relaxed text-text">
 						{t("enrollment.stepSummary.consentImage")}

@@ -9,6 +9,7 @@ import {
 } from "@/api/admin";
 import { t } from "@/i18n";
 import { AdminInviteSection } from "./components/AdminInviteSection";
+import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EmailTemplatesSection } from "./components/EmailTemplatesSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
@@ -17,8 +18,12 @@ import { SportsLocationsSection } from "./components/SportsLocationsSection";
 
 export function SettingsPage() {
 	const [form, setForm] = useState<AssociationSettings | null>(null);
-	const [settingsMsg, setSettingsMsg] = useState<{ ok: boolean; text: string } | null>(null);
-	const [settingsLoading, setSettingsLoading] = useState(false);
+	const [settingsMsg, setSettingsMsg] = useState<{
+		ok: boolean;
+		text: string;
+		source?: string;
+	} | null>(null);
+	const [savingSource, setSavingSource] = useState<string | null>(null);
 	const [seasons, setSeasons] = useState<Season[]>([]);
 
 	useEffect(() => {
@@ -26,22 +31,25 @@ export function SettingsPage() {
 		fetchSeasons().then(setSeasons);
 	}, []);
 
-	async function handleSaveSettings(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		if (!form) return;
-		setSettingsLoading(true);
-		setSettingsMsg(null);
-		try {
-			const saved = await updateSettings(form);
-			setForm(saved);
-			setSettingsMsg({ ok: true, text: t("admin.settings.savedSuccess") });
-		} catch (err) {
-			setSettingsMsg({
-				ok: false,
-				text: err instanceof Error ? err.message : t("admin.settings.errorSave"),
-			});
-		}
-		setSettingsLoading(false);
+	function createSaveHandler(source: string) {
+		return async (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
+			e.preventDefault();
+			if (!form) return;
+			setSavingSource(source);
+			setSettingsMsg(null);
+			try {
+				const saved = await updateSettings(form);
+				setForm(saved);
+				setSettingsMsg({ ok: true, text: t("admin.settings.savedSuccess"), source });
+			} catch (err) {
+				setSettingsMsg({
+					ok: false,
+					text: err instanceof Error ? err.message : t("admin.settings.errorSave"),
+					source,
+				});
+			}
+			setSavingSource(null);
+		};
 	}
 
 	if (!form) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
@@ -61,17 +69,25 @@ export function SettingsPage() {
 				</div>
 			)}
 
-			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+			<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
 				<DiscountsSection
 					form={form}
 					onChange={setForm}
-					onSave={handleSaveSettings}
-					loading={settingsLoading}
-					message={settingsMsg}
+					onSave={createSaveHandler("discounts")}
+					loading={savingSource === "discounts"}
+					message={settingsMsg?.source === "discounts" ? settingsMsg : null}
 				/>
-				<SeasonsSection />
+				<div className="flex flex-col gap-6">
+					<SeasonsSection />
+					<BirthdayEmailSection
+						form={form}
+						onChange={setForm}
+						onSave={createSaveHandler("birthday")}
+						loading={savingSource === "birthday"}
+						message={settingsMsg?.source === "birthday" ? settingsMsg : null}
+					/>
+				</div>
 			</div>
-
 			<SportsLocationsSection />
 			<EquipmentPricesSection />
 			<EmailTemplatesSection />

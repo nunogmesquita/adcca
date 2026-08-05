@@ -1341,6 +1341,7 @@ export const pt = {
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
 			},
 			birthdayEmail: {
+				title: "Email de aniversário",
 				toggle: "Enviar email de felicitações de aniversário",
 				description:
 					"É enviado no dia de aniversário a encarregados de educação de atletas com inscrição ativa.",

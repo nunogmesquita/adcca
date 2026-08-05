@@ -81,7 +81,7 @@ export function DiscountsSection({
 							type="checkbox"
 							checked={anyPairActive()}
 							onChange={handleCumulativeToggle}
-							className="h-4 w-4 accent-primary"
+							className="h-4 w-4 checkbox-primary"
 						/>
 						<span className="text-sm text-gray-800">
 							{t("admin.settings.discounts.cumulative")}
@@ -111,24 +111,6 @@ export function DiscountsSection({
 						onChange={(e) => setField("paymentDayOfMonth", Number(e.target.value))}
 						className="form-input w-24"
 					/>
-				</div>
-
-				<div>
-					<label className="flex cursor-pointer items-center gap-3" htmlFor="birthday-email-toggle">
-						<input
-							id="birthday-email-toggle"
-							type="checkbox"
-							checked={form.birthdayEmailEnabled}
-							onChange={(e) => setField("birthdayEmailEnabled", e.target.checked)}
-							className="h-4 w-4 accent-primary"
-						/>
-						<span className="text-sm text-gray-800">
-							{t("admin.settings.birthdayEmail.toggle")}
-						</span>
-					</label>
-					<p className="mt-1 text-xs text-text-light">
-						{t("admin.settings.birthdayEmail.description")}
-					</p>
 				</div>
 
 				{message && <Feedback ok={message.ok} text={message.text} />}
@@ -206,7 +188,7 @@ function CumulativeDialog({
 							type="checkbox"
 							checked={!!local[p.key]}
 							onChange={() => toggle(p.key)}
-							className="h-4 w-4 accent-primary"
+							className="h-4 w-4 checkbox-primary"
 						/>
 						<span className="text-sm text-gray-800">{p.label}</span>
 					</label>
