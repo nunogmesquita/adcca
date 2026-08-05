@@ -25,6 +25,7 @@
         <detekt-maven-plugin.version>1.23.8</detekt-maven-plugin.version>
         <zonky-embedded-postgres.version>2.2.2</zonky-embedded-postgres.version>
         <zonky-embedded-database-spring.version>2.8.0</zonky-embedded-database-spring.version>
+        <org.owasp.dependency-check-maven.version>12.2.2</org.owasp.dependency-check-maven.version>
     </properties>
 
     <dependencyManagement>
@@ -362,6 +363,21 @@
                         <version>${detekt-maven-plugin.version}</version>
                     </dependency>
                 </dependencies>
+            </plugin>
+            <!-- OWASP Dependency-Check (vulnerability scanning) -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>${org.owasp.dependency-check-maven.version}</version>
+                <configuration>
+                    <failBuildOnCVSS>5</failBuildOnCVSS>
+                    <suppressionFiles>
+                        <suppressionFile>vulnerability-suppressions.xml</suppressionFile>
+                    </suppressionFiles>
+                    <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+                    <nvdValidForHours>12</nvdValidForHours>
+                    <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+                </configuration>
             </plugin>
         </plugins>
     </build>
