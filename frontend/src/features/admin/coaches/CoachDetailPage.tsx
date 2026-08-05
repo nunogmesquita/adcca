@@ -47,7 +47,7 @@ export function CoachDetailPage() {
 
 	useEffect(() => {
 		fetchSports()
-			.then((sports) => setAllSports(sports.sort((a, b) => a.localeCompare(b, "pt"))))
+			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
 			.catch(() => {});
 	}, []);
 

@@ -224,7 +224,7 @@ export function ColoniaEnrollmentDetailPage() {
 				</DetailSection>
 
 				{/* Observations */}
-				{editing ? (
+				{editing && (
 					<DetailSection title="Observações">
 						<textarea
 							value={editObservations}
@@ -233,11 +233,12 @@ export function ColoniaEnrollmentDetailPage() {
 							rows={3}
 						/>
 					</DetailSection>
-				) : enrollment.observations ? (
+				)}
+				{!editing && enrollment.observations && (
 					<DetailSection title="Observações">
 						<p className="text-sm text-gray-800 whitespace-pre-wrap">{enrollment.observations}</p>
 					</DetailSection>
-				) : null}
+				)}
 			</AdminDetailPage>
 
 			{showCancel && (

@@ -28,7 +28,7 @@ export function AdminFilterBar({
 	filterValues,
 	onFilterChange,
 	filterOptions,
-}: AdminFilterBarProps) {
+}: Readonly<AdminFilterBarProps>) {
 	return (
 		<FilterBar
 			search={search}

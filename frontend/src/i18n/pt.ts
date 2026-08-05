@@ -1058,6 +1058,23 @@ export const pt = {
 				deleteConfirm: "Eliminar",
 			},
 		},
+		colonias: {
+			form: {
+				title: "Nova Inscrição",
+				backLabel: "Voltar às Colónias",
+				submitLabel: "Criar Inscrição",
+				sectionType: "Tipo de inscrição",
+				typeAthlete: "Atleta ADCCA",
+				typeNonAthlete: "Não atleta",
+				sectionAthlete: "Atleta",
+				sectionParent: "Encarregado de Educação",
+				sectionChild: "Criança",
+				sectionObservations: "Observações",
+				athleteSearch: "Pesquisar atleta por nome...",
+				parentSearch: "Pesquisar EE por nome ou email...",
+				observationsPlaceholder: "Opcional",
+			},
+		},
 		equipment: {
 			title: "Equipamentos",
 			subtitle: "Gestão de encomendas de equipamentos",

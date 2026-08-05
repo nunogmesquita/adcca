@@ -143,17 +143,17 @@ export function CreateColoniaEnrollmentForm() {
 
 	return (
 		<AdminEntityForm
-			title="Nova Inscrição"
+			title={t("admin.colonias.form.title")}
 			subtitle={edition.name}
-			backLabel="Voltar às Colónias"
+			backLabel={t("admin.colonias.form.backLabel")}
 			onBack={() => navigate("/admin/colonias")}
 			onSubmit={handleSubmit}
-			submitLabel="Criar Inscrição"
+			submitLabel={t("admin.colonias.form.submitLabel")}
 			loading={loading}
 			error={error}
 		>
 			{/* Mode toggle */}
-			<FormSection title="Tipo de inscrição">
+			<FormSection title={t("admin.colonias.form.sectionType")}>
 				<div className="flex gap-4">
 					<label className="flex items-center gap-2 text-sm cursor-pointer">
 						<input
@@ -164,7 +164,7 @@ export function CreateColoniaEnrollmentForm() {
 								handleParentClear();
 							}}
 						/>
-						Atleta ADCCA
+						<span>{t("admin.colonias.form.typeAthlete")}</span>
 					</label>
 					<label className="flex items-center gap-2 text-sm cursor-pointer">
 						<input
@@ -175,14 +175,14 @@ export function CreateColoniaEnrollmentForm() {
 								handleAthleteClear();
 							}}
 						/>
-						Não atleta
+						<span>{t("admin.colonias.form.typeNonAthlete")}</span>
 					</label>
 				</div>
 			</FormSection>
 
 			{/* Athlete picker */}
 			{isAthlete && (
-				<FormSection title="Atleta">
+				<FormSection title={t("admin.colonias.form.sectionAthlete")}>
 					{selectedAthlete ? (
 						<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
 							<div className="flex-1">
@@ -205,7 +205,7 @@ export function CreateColoniaEnrollmentForm() {
 								type="text"
 								value={athleteSearch}
 								onChange={(e) => setAthleteSearch(e.target.value)}
-								placeholder="Pesquisar atleta por nome..."
+								placeholder={t("admin.colonias.form.athleteSearch")}
 								className="form-input w-full"
 							/>
 							{filteredAthletes.length > 0 ? (
@@ -236,7 +236,7 @@ export function CreateColoniaEnrollmentForm() {
 
 			{/* Parent picker (non-athlete) */}
 			{!isAthlete && (
-				<FormSection title="Encarregado de Educação">
+				<FormSection title={t("admin.colonias.form.sectionParent")}>
 					{selectedParent ? (
 						<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
 							<div className="flex-1">
@@ -257,7 +257,7 @@ export function CreateColoniaEnrollmentForm() {
 								type="text"
 								value={parentSearch}
 								onChange={(e) => setParentSearch(e.target.value)}
-								placeholder="Pesquisar EE por nome ou email..."
+								placeholder={t("admin.colonias.form.parentSearch")}
 								className="form-input w-full"
 							/>
 							{filteredParents.length > 0 ? (
@@ -286,7 +286,7 @@ export function CreateColoniaEnrollmentForm() {
 
 			{/* Child info (for non-athlete or override) */}
 			{!isAthlete && (
-				<FormSection title="Criança">
+				<FormSection title={t("admin.colonias.form.sectionChild")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 						<Field label="Nome" value={childName} onChange={setChildName} required />
 						<Field
@@ -302,13 +302,13 @@ export function CreateColoniaEnrollmentForm() {
 			)}
 
 			{/* Observations */}
-			<FormSection title="Observações">
+			<FormSection title={t("admin.colonias.form.sectionObservations")}>
 				<textarea
 					value={observations}
 					onChange={(e) => setObservations(e.target.value)}
 					className="form-input w-full"
 					rows={3}
-					placeholder="Opcional"
+					placeholder={t("admin.colonias.form.observationsPlaceholder")}
 				/>
 			</FormSection>
 		</AdminEntityForm>

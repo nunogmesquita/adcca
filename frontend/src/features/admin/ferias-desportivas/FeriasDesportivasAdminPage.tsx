@@ -6,14 +6,12 @@ import {
 	fetchAdminFeriasEditions,
 	openFeriasEdition,
 } from "@/api/adminFeriasDesportivas";
-import type {
-	FeriasDesportivasEdition,
-	FeriasDesportivasEnrollmentResponse,
-} from "@/api/feriasDesportivas";
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
 	type FeriasDesportivasType,
+	type FeriasDesportivasEdition,
+	type FeriasDesportivasEnrollmentResponse,
 } from "@/api/feriasDesportivas";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";

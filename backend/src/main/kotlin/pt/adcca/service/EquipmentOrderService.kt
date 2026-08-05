@@ -78,7 +78,7 @@ class EquipmentOrderService(
         saved.coach?.name
 
         // Send confirmation email (only for athlete orders with parent)
-        if (parent != null && athlete != null) {
+        if (parent != null) {
             val itemLabels = orderItems.filter { it.quantity > 0 }.map { "${it.name} x${it.quantity}" }
             emailService.sendEquipmentConfirmation(parent, athlete.name, itemLabels)
         }
