@@ -9,8 +9,8 @@ import {
 import type { ColoniaEdition, ColoniaEnrollmentResponse } from "@/api/colonias";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { Button, EmptyState } from "@/components/ui";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -108,24 +108,17 @@ export function ColoniasAdminPage() {
 	} else {
 		content = (
 			<div className="mt-4">
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={config.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
-				>
-					{filters.map((f) => (
-						<FilterSelect
-							key={f.key}
-							label={f.label}
-							value={list.filterValues[f.key] ?? ""}
-							onChange={(v) => list.setFilterValue(f.key, v)}
-							options={list.filterOptions[f.key] ?? f.options ?? []}
-							placeholder={f.placeholder}
-						/>
-					))}
-				</FilterBar>
+					filters={filters}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
+				/>
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
