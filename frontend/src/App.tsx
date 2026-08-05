@@ -22,6 +22,8 @@ import {
 	FeriasEnrollmentDetailPage,
 } from "./features/admin/ferias-desportivas";
 import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
+import { FinancialCategoriesPage } from "./features/admin/financial/categories/FinancialCategoriesPage";
+import { FinancialEntriesPage } from "./features/admin/financial/entries/FinancialEntriesPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
 import { ParentDetailPage } from "./features/admin/parents/ParentDetailPage";
@@ -109,6 +111,8 @@ export function App() {
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
 				<Route path="financeiro" element={<FinancialDashboardPage />} />
+				<Route path="financeiro/categorias" element={<FinancialCategoriesPage />} />
+				<Route path="financeiro/entradas" element={<FinancialEntriesPage />} />
 				<Route path="equipamentos" element={<EquipmentOrdersPage />} />
 				<Route path="equipamentos/:id" element={<EquipmentOrderDetailPage />} />
 				<Route path="ferias-desportivas" element={<FeriasDesportivasAdminPage />} />
