@@ -39,11 +39,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_PAYMENT_NOTIFICATION)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_PAYMENT_NOTIFICATION)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_PAYMENT_NOTIFICATION) ?: return
 
         val html = renderTemplate(template.bodyHtml, invoice, parent, payLinkUrl)
         val subject = renderSubject(template.subject, invoice)
@@ -58,11 +54,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_PAYMENT_RECEIPT)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_PAYMENT_RECEIPT)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_PAYMENT_RECEIPT) ?: return
 
         val html = renderTemplate(template.bodyHtml, invoice, parent, null)
         val subject = renderSubject(template.subject, invoice)
@@ -111,6 +103,11 @@ class EmailService(
             "<tbody>$rows</tbody></table>"
     }
 
+    private fun findTemplateOrLog(templateKey: String) =
+        emailTemplateRepository.findByTemplateKey(templateKey).also {
+            if (it == null) log.error("Email template not found: {}", templateKey)
+        }
+
     private fun sendEmail(to: String, subject: String, htmlBody: String) {
         val request = SendEmailRequest.builder()
             .source(senderEmail)
@@ -156,11 +153,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_BIRTHDAY_CONGRATULATIONS)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_BIRTHDAY_CONGRATULATIONS)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_BIRTHDAY_CONGRATULATIONS) ?: return
 
         val age = Period.between(athlete.birthDate, birthday).years
         val subject = renderBirthdayTemplate(template.subject, athlete, age)
@@ -181,11 +174,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_ENROLLMENT_CONFIRMATION)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_ENROLLMENT_CONFIRMATION)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_ENROLLMENT_CONFIRMATION) ?: return
 
         val activitiesList = buildHtmlList(activities)
         val html = template.bodyHtml
@@ -210,11 +199,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_COLONIA_CONFIRMATION)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_COLONIA_CONFIRMATION)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_COLONIA_CONFIRMATION) ?: return
 
         val html = template.bodyHtml
             .replace("{{parent_name}}", parentName)
@@ -238,11 +223,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_FERIAS_CONFIRMATION)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_FERIAS_CONFIRMATION)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_FERIAS_CONFIRMATION) ?: return
 
         val tiersList = buildHtmlList(tierLabels)
         val html = template.bodyHtml
@@ -261,11 +242,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_EQUIPMENT_CONFIRMATION)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_EQUIPMENT_CONFIRMATION)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_EQUIPMENT_CONFIRMATION) ?: return
 
         val itemsList = buildHtmlList(items)
         val html = template.bodyHtml
