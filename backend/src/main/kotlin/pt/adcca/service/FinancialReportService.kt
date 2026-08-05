@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CategoryBreakdownResponse
+import pt.adcca.controller.dto.FinancialExportRow
 import pt.adcca.controller.dto.MonthlyProfitLossResponse
 import pt.adcca.controller.dto.UnifiedFinancialMetrics
 import pt.adcca.controller.dto.YearOverYearMonthResponse
@@ -229,5 +230,74 @@ class FinancialReportService(
         private val MONTH_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM")
         private const val DECEMBER = 12
         private const val LAST_DAY_DEC = 31
+        private const val SOURCE_INVOICE = "Fatura"
+        private const val SOURCE_MANUAL = "Entrada manual"
+    }
+
+    @Transactional(readOnly = true)
+    fun getExportData(
+        period: FinancialPeriod?,
+        from: LocalDate?,
+        to: LocalDate?,
+        type: FinancialCategoryType?,
+    ): List<FinancialExportRow> {
+        val (dateFrom, dateTo) = resolveDateRange(period, from, to)
+        val monthFrom = YearMonth.from(dateFrom).format(MONTH_FORMAT)
+        val monthTo = YearMonth.from(dateTo).format(MONTH_FORMAT)
+
+        val rows = mutableListOf<FinancialExportRow>()
+
+        // Invoice revenue (only if type is null or REVENUE)
+        if (type == null || type == FinancialCategoryType.REVENUE) {
+            val paidInvoices = invoiceRepository.findByStatusAndReferenceMonthRange(monthFrom, monthTo)
+            for (invoice in paidInvoices) {
+                rows.add(
+                    FinancialExportRow(
+                        date = invoice.referenceMonth,
+                        source = SOURCE_INVOICE,
+                        category = "Desporto",
+                        description = "Fatura ${invoice.parent.name}",
+                        type = "REVENUE",
+                        amount = invoice.netAmount,
+                    ),
+                )
+            }
+        }
+
+        // Custom entries
+        val entries = entryRepository.findAll(
+            buildExportSpec(type, dateFrom, dateTo),
+        )
+        for (entry in entries) {
+            rows.add(
+                FinancialExportRow(
+                    date = entry.date.toString(),
+                    source = SOURCE_MANUAL,
+                    category = entry.category.name,
+                    description = entry.description,
+                    type = entry.category.type.name,
+                    amount = entry.amount,
+                ),
+            )
+        }
+
+        return rows.sortedBy { it.date }
+    }
+
+    @Suppress("SpreadOperator")
+    private fun buildExportSpec(
+        type: FinancialCategoryType?,
+        dateFrom: LocalDate,
+        dateTo: LocalDate,
+    ): org.springframework.data.jpa.domain.Specification<pt.adcca.model.FinancialEntry> {
+        return org.springframework.data.jpa.domain.Specification { root, _, cb ->
+            val predicates = mutableListOf<jakarta.persistence.criteria.Predicate>()
+            predicates.add(cb.greaterThanOrEqualTo(root.get("date"), dateFrom))
+            predicates.add(cb.lessThanOrEqualTo(root.get("date"), dateTo))
+            type?.let {
+                predicates.add(cb.equal(root.get<Any>("category").get<String>("type"), it))
+            }
+            cb.and(*predicates.toTypedArray())
+        }
     }
 }

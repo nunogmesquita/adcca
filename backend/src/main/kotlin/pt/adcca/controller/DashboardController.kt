@@ -5,6 +5,8 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.FinancialDashboardResponse
+import pt.adcca.controller.dto.FinancialExportRow
+import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialPeriod
 import pt.adcca.service.FinancialDashboardService
 import pt.adcca.service.FinancialReportService
@@ -26,5 +28,15 @@ class DashboardController(
         val baseDashboard = financialDashboardService.getDashboard()
         val unifiedMetrics = financialReportService.getUnifiedMetrics(period, from, to)
         return baseDashboard.copy(unifiedMetrics = unifiedMetrics)
+    }
+
+    @GetMapping("/financial/export")
+    fun getFinancialExport(
+        @RequestParam(required = false) period: FinancialPeriod?,
+        @RequestParam(required = false) from: LocalDate?,
+        @RequestParam(required = false) to: LocalDate?,
+        @RequestParam(required = false) type: FinancialCategoryType?,
+    ): List<FinancialExportRow> {
+        return financialReportService.getExportData(period, from, to, type)
     }
 }

@@ -90,3 +90,33 @@ export async function fetchFinancialDashboard(
 	const response = await authFetch(url);
 	return response.json();
 }
+
+
+// --- Export ---
+
+export interface FinancialExportRow {
+	date: string;
+	source: string;
+	category: string;
+	description: string;
+	type: "REVENUE" | "COST";
+	amount: number;
+}
+
+export async function fetchFinancialExport(
+	period?: FinancialPeriod,
+	from?: string,
+	to?: string,
+	type?: "REVENUE" | "COST",
+): Promise<FinancialExportRow[]> {
+	const params = new URLSearchParams();
+	if (period) params.set("period", period);
+	if (from) params.set("from", from);
+	if (to) params.set("to", to);
+	if (type) params.set("type", type);
+
+	const qs = params.toString();
+	const url = `${API_BASE_URL}/api/v1/admin/dashboard/financial/export${qs ? `?${qs}` : ""}`;
+	const response = await authFetch(url);
+	return response.json();
+}

@@ -8,8 +8,10 @@ import {
 import { BarChartCard } from "@/components/charts";
 import { LineChartCard } from "@/components/charts";
 import { PieChartCard } from "@/components/charts";
+import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { DashboardCards } from "./components/DashboardCards";
+import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
 import { PeriodFilter } from "./components/PeriodFilter";
 import { SportBreakdown } from "./components/SportBreakdown";
 import { TopDebtors } from "./components/TopDebtors";
@@ -22,6 +24,7 @@ export function FinancialDashboardPage() {
 	const [period, setPeriod] = useState<FinancialPeriod>("THIS_YEAR");
 	const [customFrom, setCustomFrom] = useState("");
 	const [customTo, setCustomTo] = useState("");
+	const [showExportDialog, setShowExportDialog] = useState(false);
 
 	const loadData = useCallback(() => {
 		setLoading(true);
@@ -97,13 +100,18 @@ export function FinancialDashboardPage() {
 				</div>
 			</div>
 
-			<PeriodFilter
-				period={period}
-				from={customFrom}
-				to={customTo}
-				onPeriodChange={handlePeriodChange}
-				onCustomRange={handleCustomRange}
-			/>
+			<div className="flex items-center justify-between">
+				<PeriodFilter
+					period={period}
+					from={customFrom}
+					to={customTo}
+					onPeriodChange={handlePeriodChange}
+					onCustomRange={handleCustomRange}
+				/>
+				<Button variant="outline" onClick={() => setShowExportDialog(true)}>
+					{t("admin.financial.export.title")}
+				</Button>
+			</div>
 
 			{/* Summary cards — existing + new unified metrics */}
 			<DashboardCards data={data} />
@@ -164,6 +172,14 @@ export function FinancialDashboardPage() {
 				<SportBreakdown data={data.revenuePerSport} />
 				<TopDebtors debtors={data.topDebtors} />
 			</div>
+
+			<FinancialReportExportDialog
+				open={showExportDialog}
+				onClose={() => setShowExportDialog(false)}
+				period={period}
+				customFrom={customFrom}
+				customTo={customTo}
+			/>
 		</div>
 	);
 }

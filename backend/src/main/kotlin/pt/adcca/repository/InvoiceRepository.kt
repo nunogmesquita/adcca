@@ -7,6 +7,7 @@ import pt.adcca.model.InvoiceStatus
 import java.math.BigDecimal
 import java.util.UUID
 
+@Suppress("TooManyFunctions")
 interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     fun findByParentId(parentId: UUID): List<Invoice>
     fun findByParentIdAndReferenceMonth(parentId: UUID, referenceMonth: String): Invoice?
@@ -62,4 +63,14 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
         """,
     )
     fun getDebtPerParent(): List<Array<Any>>
+
+    @Query(
+        """
+        SELECT i FROM Invoice i
+        WHERE i.status = 'PAID'
+        AND i.referenceMonth >= :monthFrom
+        AND i.referenceMonth <= :monthTo
+        """,
+    )
+    fun findByStatusAndReferenceMonthRange(monthFrom: String, monthTo: String): List<Invoice>
 }
