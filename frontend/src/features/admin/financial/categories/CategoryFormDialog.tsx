@@ -24,6 +24,7 @@ export function CategoryFormDialog({
 
 	const isEditing = !!category;
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: open triggers form reset on dialog open
 	useEffect(() => {
 		if (category) {
 			setName(category.name);
@@ -44,7 +45,9 @@ export function CategoryFormDialog({
 			await onSave(name.trim(), type);
 			onClose();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }));
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -54,7 +57,9 @@ export function CategoryFormDialog({
 		<Dialog
 			open={open}
 			onClose={onClose}
-			title={isEditing ? t("admin.financial.categories.edit") : t("admin.financial.categories.create")}
+			title={
+				isEditing ? t("admin.financial.categories.edit") : t("admin.financial.categories.create")
+			}
 		>
 			<form onSubmit={handleSubmit} className="space-y-4">
 				<div>

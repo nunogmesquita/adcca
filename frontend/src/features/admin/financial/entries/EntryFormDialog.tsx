@@ -37,6 +37,7 @@ export function EntryFormDialog({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: open triggers form reset on dialog open
 	useEffect(() => {
 		if (entry) {
 			setCategoryId(entry.categoryId);
@@ -72,7 +73,9 @@ export function EntryFormDialog({
 			});
 			onClose();
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }));
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -99,7 +102,11 @@ export function EntryFormDialog({
 						>
 							{categories.map((c) => (
 								<option key={c.id} value={c.id}>
-									{c.name} ({c.type === "REVENUE" ? t("admin.financial.categories.revenue") : t("admin.financial.categories.cost")})
+									{c.name} (
+									{c.type === "REVENUE"
+										? t("admin.financial.categories.revenue")
+										: t("admin.financial.categories.cost")}
+									)
 								</option>
 							))}
 						</select>
@@ -169,7 +176,10 @@ export function EntryFormDialog({
 
 				{isRecurring && (
 					<div>
-						<label htmlFor="entry-recurrence-end" className="block text-sm font-medium text-gray-700">
+						<label
+							htmlFor="entry-recurrence-end"
+							className="block text-sm font-medium text-gray-700"
+						>
 							{t("admin.financial.entries.recurrenceEnd")} ({t("common.optional")})
 						</label>
 						<input

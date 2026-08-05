@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FinancialDashboardPage } from "./FinancialDashboardPage";
 
 vi.mock("@/api/dashboard", () => ({
@@ -26,16 +26,12 @@ const mockDashboard = {
 		totalCustomRevenue: 300,
 		totalCustomCosts: 500,
 		netProfitLoss: 1000,
-		profitLossPerMonth: [
-			{ month: "2024-01", revenue: 1500, costs: 500, netProfitLoss: 1000 },
-		],
+		profitLossPerMonth: [{ month: "2024-01", revenue: 1500, costs: 500, netProfitLoss: 1000 }],
 		revenueByCategoryBreakdown: [
 			{ category: "Desporto", amount: 1200 },
 			{ category: "Aluguer", amount: 300 },
 		],
-		costByCategoryBreakdown: [
-			{ category: "Manutenção", amount: 500 },
-		],
+		costByCategoryBreakdown: [{ category: "Manutenção", amount: 500 }],
 		yearOverYear: {
 			currentYear: 2024,
 			previousYear: 2023,

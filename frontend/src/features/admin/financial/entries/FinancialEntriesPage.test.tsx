@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FinancialEntriesPage } from "./FinancialEntriesPage";
 
 vi.mock("@/api/financial", () => ({
@@ -13,16 +13,10 @@ vi.mock("@/api/financial", () => ({
 	generateRecurring: vi.fn(),
 }));
 
-import {
-	fetchCategories,
-	fetchEntries,
-	createEntry,
-	generateRecurring,
-} from "@/api/financial";
+import { fetchCategories, fetchEntries, generateRecurring } from "@/api/financial";
 
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
 const mockFetchEntries = fetchEntries as ReturnType<typeof vi.fn>;
-const mockCreateEntry = createEntry as ReturnType<typeof vi.fn>;
 const mockGenerateRecurring = generateRecurring as ReturnType<typeof vi.fn>;
 
 const mockCategories = [

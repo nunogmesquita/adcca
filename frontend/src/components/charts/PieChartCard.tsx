@@ -46,10 +46,7 @@ export function PieChartCard({
 								strokeWidth={1}
 							>
 								{data.map((entry, index) => (
-									<Cell
-										key={`cell-${entry.name}`}
-										fill={colors[index % colors.length]}
-									/>
+									<Cell key={`cell-${entry.name}`} fill={colors[index % colors.length]} />
 								))}
 							</Pie>
 							<Tooltip

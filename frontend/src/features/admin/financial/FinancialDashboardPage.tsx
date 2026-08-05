@@ -5,9 +5,7 @@ import {
 	type FinancialPeriod,
 	fetchFinancialDashboard,
 } from "@/api/dashboard";
-import { BarChartCard } from "@/components/charts";
-import { LineChartCard } from "@/components/charts";
-import { PieChartCard } from "@/components/charts";
+import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { DashboardCards } from "./components/DashboardCards";
@@ -148,10 +146,7 @@ export function FinancialDashboardPage() {
 					data={profitLossData}
 					color={profitLossData.some((d) => d.value < 0) ? "#dc2626" : "#16a34a"}
 				/>
-				<PieChartCard
-					title={t("admin.financial.revenueByCategory")}
-					data={revenueBreakdown}
-				/>
+				<PieChartCard title={t("admin.financial.revenueByCategory")} data={revenueBreakdown} />
 			</div>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -209,7 +204,20 @@ function MetricCard({
 
 function formatMonth(month: string): string {
 	const [, m] = month.split("-");
-	const labels = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+	const labels = [
+		"Jan",
+		"Fev",
+		"Mar",
+		"Abr",
+		"Mai",
+		"Jun",
+		"Jul",
+		"Ago",
+		"Set",
+		"Out",
+		"Nov",
+		"Dez",
+	];
 	return labels[Number(m) - 1] ?? month;
 }
 
@@ -218,7 +226,20 @@ function buildYearOverYearData(yoy: import("@/api/dashboard").YearOverYear | nul
 		return { data: [], colors: {} };
 	}
 
-	const monthLabels = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+	const monthLabels = [
+		"Jan",
+		"Fev",
+		"Mar",
+		"Abr",
+		"Mai",
+		"Jun",
+		"Jul",
+		"Ago",
+		"Set",
+		"Out",
+		"Nov",
+		"Dez",
+	];
 	const currentLabel = String(yoy.currentYear);
 	const previousLabel = String(yoy.previousYear);
 

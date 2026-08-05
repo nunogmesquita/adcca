@@ -21,9 +21,9 @@ import {
 	FeriasEditionForm,
 	FeriasEnrollmentDetailPage,
 } from "./features/admin/ferias-desportivas";
-import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
 import { FinancialCategoriesPage } from "./features/admin/financial/categories/FinancialCategoriesPage";
 import { FinancialEntriesPage } from "./features/admin/financial/entries/FinancialEntriesPage";
+import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
 import { ParentDetailPage } from "./features/admin/parents/ParentDetailPage";

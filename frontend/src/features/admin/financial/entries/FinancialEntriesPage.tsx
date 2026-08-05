@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
-	type FinancialCategory,
-	type FinancialEntry,
 	createEntry,
 	deleteEntry,
+	type FinancialCategory,
+	type FinancialEntry,
 	fetchCategories,
 	generateRecurring,
 	updateEntry,
@@ -16,7 +16,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { EntryFormDialog } from "./EntryFormDialog";
-import { type EntrySortField, buildEntriesConfig, renderEntryCell } from "./entries.config";
+import { buildEntriesConfig, type EntrySortField, renderEntryCell } from "./entries.config";
 
 export function FinancialEntriesPage() {
 	const [categories, setCategories] = useState<FinancialCategory[]>([]);
@@ -86,7 +86,9 @@ export function FinancialEntriesPage() {
 		setRecurringMessage(null);
 		try {
 			const result = await generateRecurring();
-			setRecurringMessage(t("admin.financial.entries.generated", { count: String(result.generated) }));
+			setRecurringMessage(
+				t("admin.financial.entries.generated", { count: String(result.generated) }),
+			);
 			list.refresh();
 		} catch {
 			setRecurringMessage(t("common.errorGeneric", { action: "gerar" }));
@@ -156,12 +158,10 @@ export function FinancialEntriesPage() {
 	}
 
 	const generateButton = (
-		<Button
-			variant="outline"
-			onClick={handleGenerateRecurring}
-			disabled={generatingRecurring}
-		>
-			{generatingRecurring ? t("common.processing") : t("admin.financial.entries.generateRecurring")}
+		<Button variant="outline" onClick={handleGenerateRecurring} disabled={generatingRecurring}>
+			{generatingRecurring
+				? t("common.processing")
+				: t("admin.financial.entries.generateRecurring")}
 		</Button>
 	);
 
@@ -173,9 +173,7 @@ export function FinancialEntriesPage() {
 			onCreate={() => setShowCreateDialog(true)}
 			actions={generateButton}
 		>
-			{recurringMessage && (
-				<p className="mb-4 text-sm text-green-700">{recurringMessage}</p>
-			)}
+			{recurringMessage && <p className="mb-4 text-sm text-green-700">{recurringMessage}</p>}
 			{content}
 
 			<EntryFormDialog

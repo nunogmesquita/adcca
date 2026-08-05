@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 import {
-	type FinancialCategory,
 	createCategory,
 	deleteCategory,
+	type FinancialCategory,
 	updateCategory,
 } from "@/api/financial";
 import { DataTable } from "@/components/table/DataTable";
@@ -13,11 +13,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { CategoryFormDialog } from "./CategoryFormDialog";
-import {
-	type CategorySortField,
-	categoriesConfig,
-	renderCategoryCell,
-} from "./categories.config";
+import { type CategorySortField, categoriesConfig, renderCategoryCell } from "./categories.config";
 
 export function FinancialCategoriesPage() {
 	const list = useAdminList<FinancialCategory, CategorySortField>(categoriesConfig);
@@ -128,9 +124,7 @@ export function FinancialCategoriesPage() {
 				<ConfirmDialog
 					open={true}
 					title={t("common.delete")}
-					message={
-						deleteError || t("admin.financial.categories.confirmDelete")
-					}
+					message={deleteError || t("admin.financial.categories.confirmDelete")}
 					onConfirm={handleDelete}
 					onCancel={() => {
 						setDeleteTarget(null);

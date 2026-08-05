@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CategoryBreakdownResponse
@@ -8,6 +9,7 @@ import pt.adcca.controller.dto.MonthlyProfitLossResponse
 import pt.adcca.controller.dto.UnifiedFinancialMetrics
 import pt.adcca.controller.dto.YearOverYearMonthResponse
 import pt.adcca.controller.dto.YearOverYearResponse
+import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialPeriod
 import pt.adcca.repository.FinancialEntryRepository
@@ -226,14 +228,6 @@ class FinancialReportService(
         }
     }
 
-    companion object {
-        private val MONTH_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM")
-        private const val DECEMBER = 12
-        private const val LAST_DAY_DEC = 31
-        private const val SOURCE_INVOICE = "Fatura"
-        private const val SOURCE_MANUAL = "Entrada manual"
-    }
-
     @Transactional(readOnly = true)
     fun getExportData(
         period: FinancialPeriod?,
@@ -289,8 +283,8 @@ class FinancialReportService(
         type: FinancialCategoryType?,
         dateFrom: LocalDate,
         dateTo: LocalDate,
-    ): org.springframework.data.jpa.domain.Specification<pt.adcca.model.FinancialEntry> {
-        return org.springframework.data.jpa.domain.Specification { root, _, cb ->
+    ): Specification<FinancialEntry> {
+        return Specification { root, _, cb ->
             val predicates = mutableListOf<jakarta.persistence.criteria.Predicate>()
             predicates.add(cb.greaterThanOrEqualTo(root.get("date"), dateFrom))
             predicates.add(cb.lessThanOrEqualTo(root.get("date"), dateTo))
@@ -299,5 +293,13 @@ class FinancialReportService(
             }
             cb.and(*predicates.toTypedArray())
         }
+    }
+
+    companion object {
+        private val MONTH_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM")
+        private const val DECEMBER = 12
+        private const val LAST_DAY_DEC = 31
+        private const val SOURCE_INVOICE = "Fatura"
+        private const val SOURCE_MANUAL = "Entrada manual"
     }
 }

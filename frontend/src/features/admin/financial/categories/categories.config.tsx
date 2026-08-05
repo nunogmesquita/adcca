@@ -1,7 +1,7 @@
 import type { FinancialCategory } from "@/api/financial";
 import { fetchCategories } from "@/api/financial";
-import { t } from "@/i18n";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 
 export type CategorySortField = "name" | "type";
 
@@ -39,7 +39,10 @@ export const categoriesConfig: AdminListConfig<FinancialCategory, CategorySortFi
 	},
 	exportMapper: (c) => ({
 		name: c.name,
-		type: c.type === "REVENUE" ? t("admin.financial.categories.revenue") : t("admin.financial.categories.cost"),
+		type:
+			c.type === "REVENUE"
+				? t("admin.financial.categories.revenue")
+				: t("admin.financial.categories.cost"),
 	}),
 };
 

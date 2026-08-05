@@ -51,7 +51,9 @@ export function FinancialReportExportDialog({
 			const mapped = rows.map(mapRowToExport);
 			setExportData(mapped);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("common.errorGeneric", { action: "exportar" }));
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "exportar" }),
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -116,7 +118,10 @@ function mapRowToExport(row: FinancialExportRow): Record<string, string> {
 		source: row.source,
 		category: row.category,
 		description: row.description,
-		type: row.type === "REVENUE" ? t("admin.financial.categories.revenue") : t("admin.financial.categories.cost"),
+		type:
+			row.type === "REVENUE"
+				? t("admin.financial.categories.revenue")
+				: t("admin.financial.categories.cost"),
 		amount: row.amount.toFixed(2),
 	};
 }

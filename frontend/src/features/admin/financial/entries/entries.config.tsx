@@ -1,7 +1,7 @@
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { fetchEntries } from "@/api/financial";
-import { t } from "@/i18n";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
 
 export type EntrySortField = "date" | "category" | "description" | "amount";
 

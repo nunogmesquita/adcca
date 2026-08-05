@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FinancialCategoriesPage } from "./FinancialCategoriesPage";
 
 // Mock the API module
@@ -12,16 +12,27 @@ vi.mock("@/api/financial", () => ({
 	deleteCategory: vi.fn(),
 }));
 
-import { fetchCategories, createCategory, deleteCategory } from "@/api/financial";
+import { createCategory, fetchCategories } from "@/api/financial";
 
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
 const mockCreateCategory = createCategory as ReturnType<typeof vi.fn>;
-const mockDeleteCategory = deleteCategory as ReturnType<typeof vi.fn>;
 
 const mockCategories = [
-	{ id: "1", name: "Aluguer de pavilhão", type: "REVENUE" as const, isDefault: true, createdAt: "2024-01-01" },
+	{
+		id: "1",
+		name: "Aluguer de pavilhão",
+		type: "REVENUE" as const,
+		isDefault: true,
+		createdAt: "2024-01-01",
+	},
 	{ id: "2", name: "Manutenção", type: "COST" as const, isDefault: true, createdAt: "2024-01-01" },
-	{ id: "3", name: "Patrocínios", type: "REVENUE" as const, isDefault: false, createdAt: "2024-03-01" },
+	{
+		id: "3",
+		name: "Patrocínios",
+		type: "REVENUE" as const,
+		isDefault: false,
+		createdAt: "2024-03-01",
+	},
 ];
 
 function renderPage() {
@@ -117,9 +128,9 @@ describe("FinancialCategoriesPage", () => {
 		// Find the filter select (in the FilterBar, not in the dialog)
 		const filterSelects = screen.getAllByRole("combobox");
 		// The type filter is the one with "Todas" or "Todos" as default option
-		const typeFilter = filterSelects.find(
-			(el) => el.querySelector("option[value='COST']") !== null,
-		) ?? filterSelects[0];
+		const typeFilter =
+			filterSelects.find((el) => el.querySelector("option[value='COST']") !== null) ??
+			filterSelects[0];
 		await user.selectOptions(typeFilter, "COST");
 
 		// Revenue items should be hidden

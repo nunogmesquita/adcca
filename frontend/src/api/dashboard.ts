@@ -91,7 +91,6 @@ export async function fetchFinancialDashboard(
 	return response.json();
 }
 
-
 // --- Export ---
 
 export interface FinancialExportRow {

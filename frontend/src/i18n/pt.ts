@@ -1302,7 +1302,8 @@ export const pt = {
 				recurring: "Recorrente",
 				recurrenceEnd: "Fim recorrência",
 				confirmDelete: "Tem a certeza que pretende eliminar esta entrada?",
-				confirmDeleteRecurring: "Esta é uma entrada recorrente. Eliminar também removerá entradas futuras geradas automaticamente.",
+				confirmDeleteRecurring:
+					"Esta é uma entrada recorrente. Eliminar também removerá entradas futuras geradas automaticamente.",
 				generateRecurring: "Gerar recorrentes",
 				generated: "{{count}} entrada(s) gerada(s)",
 			},
