@@ -1,0 +1,79 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.CreateFinancialEntryRequest
+import pt.adcca.controller.dto.FinancialEntryResponse
+import pt.adcca.controller.dto.UpdateFinancialEntryRequest
+import pt.adcca.controller.dto.toResponse
+import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.service.FinancialEntryService
+import java.time.LocalDate
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1/admin/financial/entries")
+@Transactional(readOnly = true)
+class FinancialEntryController(
+    private val entryService: FinancialEntryService,
+) {
+
+    @GetMapping
+    fun listAll(
+        @RequestParam(required = false) categoryId: UUID?,
+        @RequestParam(required = false) type: FinancialCategoryType?,
+        @RequestParam(required = false) from: LocalDate?,
+        @RequestParam(required = false) to: LocalDate?,
+        @RequestParam(required = false) recurring: Boolean?,
+    ): List<FinancialEntryResponse> =
+        entryService.findAll(categoryId, type, from, to, recurring).map { it.toResponse() }
+
+    @GetMapping("/{id}")
+    fun getById(@PathVariable id: UUID): FinancialEntryResponse =
+        entryService.findById(id).toResponse()
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun create(
+        @Valid @RequestBody request: CreateFinancialEntryRequest,
+    ): FinancialEntryResponse =
+        entryService.create(
+            categoryId = UUID.fromString(request.categoryId),
+            description = request.description,
+            amount = request.amount,
+            date = request.date,
+            isRecurring = request.isRecurring,
+            recurrenceEnd = request.recurrenceEnd,
+        ).toResponse()
+
+    @PutMapping("/{id}")
+    @Transactional
+    fun update(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateFinancialEntryRequest,
+    ): FinancialEntryResponse =
+        entryService.update(
+            id = id,
+            description = request.description,
+            amount = request.amount,
+            date = request.date,
+            recurrenceEnd = request.recurrenceEnd,
+        ).toResponse()
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun delete(@PathVariable id: UUID) = entryService.delete(id)
+}
