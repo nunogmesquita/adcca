@@ -13,8 +13,10 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
+import pt.adcca.model.ColoniaEnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
@@ -167,5 +169,125 @@ class ColoniaEnrollmentServiceTest {
 
         assertFalse(edition.isOpen)
         verify(editionRepository).save(edition)
+    }
+
+    // --- findById ---
+
+    @Test
+    fun `findById returns enrollment`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        val result = service.findById(enrollment.id!!)
+        assertEquals(enrollment.childName, result.childName)
+    }
+
+    @Test
+    fun `findById throws NotFoundException for unknown id`() {
+        val id = UUID.randomUUID()
+        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.findById(id)
+        }
+    }
+
+    // --- updateEnrollment ---
+
+    @Test
+    fun `updateEnrollment updates all fields`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateEnrollment(
+            enrollmentId = enrollment.id!!,
+            childName = "Novo Nome",
+            childBirthDate = LocalDate.of(2018, 1, 1),
+            schoolYear = "ANO_2",
+            observations = "Nova obs",
+        )
+
+        assertEquals("Novo Nome", result.childName)
+        assertEquals(LocalDate.of(2018, 1, 1), result.childBirthDate)
+        assertEquals("ANO_2", result.schoolYear)
+        assertEquals("Nova obs", result.observations)
+    }
+
+    @Test
+    fun `updateEnrollment trims and nullifies blank schoolYear`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateEnrollment(
+            enrollmentId = enrollment.id!!,
+            childName = "  Test Name  ",
+            childBirthDate = LocalDate.of(2017, 6, 1),
+            schoolYear = "   ",
+            observations = "  ",
+        )
+
+        assertEquals("Test Name", result.childName)
+        assertEquals(null, result.schoolYear)
+        assertEquals(null, result.observations)
+    }
+
+    // --- cancelEnrollment ---
+
+    @Test
+    fun `cancelEnrollment sets status to CANCELLED`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.cancelEnrollment(enrollment.id!!)
+
+        assertEquals(ColoniaEnrollmentStatus.CANCELLED, result.status)
+        verify(enrollmentRepository).save(enrollment)
+    }
+
+    // --- deleteEnrollment ---
+
+    @Test
+    fun `deleteEnrollment removes enrollment`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(enrollmentRepository).delete(enrollment)
+    }
+
+    @Test
+    fun `deleteEnrollment throws NotFoundException for unknown id`() {
+        val id = UUID.randomUUID()
+        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.deleteEnrollment(id)
+        }
+    }
+
+    // --- Helper ---
+
+    private fun createTestEnrollment(): ColoniaEnrollment {
+        val edition = createEdition()
+        val parent = createParent()
+        val enrollment = ColoniaEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "João",
+            childBirthDate = LocalDate.of(2016, 3, 15),
+            schoolYear = "ANO_4",
+            amount = BigDecimal("130.00"),
+            billingMonth = "2026-07",
+            status = ColoniaEnrollmentStatus.PENDING,
+            observations = "Test obs",
+        )
+        enrollment.id = UUID.randomUUID()
+        enrollment.createdAt = Instant.now()
+        enrollment.updatedAt = Instant.now()
+        return enrollment
     }
 }

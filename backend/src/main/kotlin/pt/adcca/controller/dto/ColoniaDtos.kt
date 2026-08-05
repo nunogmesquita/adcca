@@ -94,11 +94,26 @@ data class CreateColoniaEnrollmentRequest(
     val observations: String? = null,
 )
 
+data class UpdateColoniaEnrollmentRequest(
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    @field:Size(max = 255)
+    val childName: String,
+
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    val childBirthDate: LocalDate,
+
+    val schoolYear: String? = null,
+
+    val observations: String? = null,
+)
+
 data class ColoniaEnrollmentResponse(
     val id: String,
     val editionId: String,
     val editionName: String,
     val parentId: String,
+    val parentName: String,
+    val parentEmail: String,
     val athleteId: String?,
     val childName: String,
     val childBirthDate: String,

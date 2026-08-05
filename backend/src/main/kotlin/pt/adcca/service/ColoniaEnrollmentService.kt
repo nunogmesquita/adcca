@@ -81,6 +81,40 @@ class ColoniaEnrollmentService(
     }
 
     @Transactional(readOnly = true)
+    fun findById(id: UUID): ColoniaEnrollment =
+        enrollmentRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(id)) }
+
+    @Transactional
+    fun updateEnrollment(
+        enrollmentId: UUID,
+        childName: String,
+        childBirthDate: LocalDate,
+        schoolYear: String?,
+        observations: String?,
+    ): ColoniaEnrollment {
+        val enrollment = findById(enrollmentId)
+        enrollment.childName = childName.trim()
+        enrollment.childBirthDate = childBirthDate
+        enrollment.schoolYear = schoolYear?.trim()?.ifBlank { null }
+        enrollment.observations = observations?.trim()?.ifBlank { null }
+        return enrollmentRepository.save(enrollment)
+    }
+
+    @Transactional
+    fun cancelEnrollment(id: UUID): ColoniaEnrollment {
+        val enrollment = findById(id)
+        enrollment.status = ColoniaEnrollmentStatus.CANCELLED
+        return enrollmentRepository.save(enrollment)
+    }
+
+    @Transactional
+    fun deleteEnrollment(id: UUID) {
+        val enrollment = findById(id)
+        enrollmentRepository.delete(enrollment)
+    }
+
+    @Transactional(readOnly = true)
     fun listByEdition(editionId: UUID): List<ColoniaEnrollment> =
         enrollmentRepository.findByEditionId(editionId)
 
