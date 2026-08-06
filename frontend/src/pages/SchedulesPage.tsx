@@ -1,6 +1,6 @@
 import type React from "react";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, PageHero } from "@/components/ui";
 import { t } from "@/i18n";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";
@@ -72,16 +72,14 @@ export function SchedulesPage() {
 
 	return (
 		<div>
-			<section className="bg-primary py-10 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.schedules.title")}
-					</h1>
-					<p className="mt-1 text-sm text-white/85">{t("pages.schedules.subtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				title={t("pages.schedules.title")}
+				subtitle={t("pages.schedules.subtitle")}
+				overlay="navy"
+				height="short"
+			/>
 
-			<section className="sticky top-0 z-50 border-b-[3px] border-secondary bg-bg-light py-6">
+			<section className="sticky top-0 z-50 border-b-[3px] border-navy bg-bg-light py-6">
 				<div className="container flex flex-wrap items-end gap-4">
 					<FilterSelect
 						label={t("pages.schedules.filterBirthYear")}
@@ -155,7 +153,7 @@ export function SchedulesPage() {
 				)}
 
 				<div className="my-8 rounded-xl bg-bg-light p-6">
-					<h3 className="mb-3 font-display text-3xl text-primary">
+					<h3 className="mb-3 font-sport text-xl font-bold uppercase tracking-tight text-navy">
 						{t("pages.schedules.importantInfo")}
 					</h3>
 					<ul className="space-y-2 text-xs text-text">

@@ -10,6 +10,7 @@ import {
 } from "@/api/equipment";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { PageHero } from "@/components/ui";
 import { t } from "@/i18n";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
@@ -118,14 +119,12 @@ export function EquipmentOrderPage() {
 
 	return (
 		<div>
-			<section className="bg-primary py-10 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("equipment.pageTitle")}
-					</h1>
-					<p className="mt-1 text-sm text-white/85">{t("equipment.pageSubtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				title={t("equipment.pageTitle")}
+				subtitle={t("equipment.pageSubtitle")}
+				overlay="navy"
+				height="short"
+			/>
 
 			<div className="container max-w-2xl py-10">
 				{step === "search" && (
