@@ -1,5 +1,5 @@
-import { t } from "@/i18n";
 import { PageHero } from "@/components/ui";
+import { t } from "@/i18n";
 import { StepType } from "./steps/StepType";
 
 export function EnrollmentTypePage() {
@@ -8,7 +8,6 @@ export function EnrollmentTypePage() {
 			<PageHero
 				title={t("enrollment.pageTitle")}
 				subtitle={t("enrollment.season")}
-				overlay="navy"
 				height="short"
 			/>
 

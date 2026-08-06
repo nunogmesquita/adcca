@@ -76,9 +76,7 @@ export function HeroCarousel({
 			<div className={`absolute inset-0 ${overlayClasses[overlay]}`} />
 
 			{/* Content */}
-			<div className="container relative z-10 py-28 text-center md:py-36">
-				{children}
-			</div>
+			<div className="container relative z-10 py-28 text-center md:py-36">{children}</div>
 
 			{/* Navigation dots */}
 			{images.length > 1 && (

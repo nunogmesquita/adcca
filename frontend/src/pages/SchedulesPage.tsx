@@ -75,7 +75,6 @@ export function SchedulesPage() {
 			<PageHero
 				title={t("pages.schedules.title")}
 				subtitle={t("pages.schedules.subtitle")}
-				overlay="navy"
 				height="short"
 			/>
 

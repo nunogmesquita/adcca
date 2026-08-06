@@ -176,7 +176,6 @@ export function EnrollmentPage() {
 			<PageHero
 				title={t("enrollment.pageTitle")}
 				subtitle={t("enrollment.season")}
-				overlay="navy"
 				height="short"
 			/>
 

@@ -28,12 +28,12 @@ export function PageHero({
 	image,
 	title,
 	subtitle,
-	overlay = "dark",
+	overlay = "primary",
 	height = "medium",
 	children,
 }: PageHeroProps) {
 	return (
-		<section className="section-angle-bottom relative overflow-hidden bg-navy">
+		<section className="section-angle-bottom relative overflow-hidden bg-primary">
 			{image && (
 				<img
 					src={image}

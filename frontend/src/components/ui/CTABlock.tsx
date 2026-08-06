@@ -47,7 +47,11 @@ export function CTABlock({
 				{secondaryAction && (
 					<Link
 						to={secondaryAction.to}
-						className="rounded-lg border-2 border-primary bg-transparent px-7 py-3 text-sm font-semibold text-primary transition hover:bg-primary hover:text-white"
+						className={`rounded-lg border-2 px-7 py-3 text-sm font-semibold transition ${
+							variant === "navy"
+								? "border-white/40 text-white hover:bg-white/15"
+								: "border-primary text-primary hover:bg-primary hover:text-white"
+						}`}
 					>
 						{secondaryAction.label}
 					</Link>

@@ -149,7 +149,6 @@ export function ColoniasEnrollmentPage() {
 			<PageHero
 				title={t("colonias.pageTitle")}
 				subtitle={t("colonias.pageSubtitle")}
-				overlay="navy"
 				height="short"
 			/>
 

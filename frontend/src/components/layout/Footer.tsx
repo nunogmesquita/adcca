@@ -10,11 +10,7 @@ export function Footer() {
 				<div className="container grid grid-cols-1 gap-8 py-10 md:grid-cols-3">
 					{/* Logo + tagline */}
 					<div className="flex flex-col items-center md:items-start">
-						<img
-							src="/images/logo-adcca.png"
-							alt="ADCCA"
-							className="h-12 w-auto brightness-0 invert"
-						/>
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-12 w-auto" />
 						<p className="mt-3 text-center text-xs text-white/60 md:text-left">
 							Associação Desportiva do Colégio das Caldinhas
 						</p>

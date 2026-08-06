@@ -123,7 +123,6 @@ export function EquipmentOrderPage() {
 			<PageHero
 				title={t("equipment.pageTitle")}
 				subtitle={t("equipment.pageSubtitle")}
-				overlay="navy"
 				height="short"
 			/>
 

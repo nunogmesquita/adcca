@@ -238,12 +238,7 @@ export function RenewalPage() {
 	}
 
 	const pageHeader = (
-		<PageHero
-			title={t("enrollment.pageTitle")}
-			subtitle={t("enrollment.season")}
-			overlay="navy"
-			height="short"
-		/>
+		<PageHero title={t("enrollment.pageTitle")} subtitle={t("enrollment.season")} height="short" />
 	);
 
 	if (loadingData) {

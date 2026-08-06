@@ -14,7 +14,6 @@ export function ContactsPage() {
 				image="/images/pavilhao/pavilhao2.jpg"
 				title={t("pages.contacts.title")}
 				subtitle={t("pages.contacts.subtitle")}
-				overlay="navy"
 			/>
 
 			<section className="py-12">

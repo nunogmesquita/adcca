@@ -4,11 +4,7 @@ import { pt, t } from "@/i18n";
 export function ChessPage() {
 	return (
 		<div>
-			<PageHero
-				title={t("pages.chess.title")}
-				subtitle={t("pages.chess.subtitle")}
-				overlay="navy"
-			/>
+			<PageHero title={t("pages.chess.title")} subtitle={t("pages.chess.subtitle")} />
 
 			<section className="py-12">
 				<div className="container">

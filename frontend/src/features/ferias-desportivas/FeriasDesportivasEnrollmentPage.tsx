@@ -173,12 +173,7 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	return (
 		<div>
-			<PageHero
-				title={t("ferias.pageTitle")}
-				subtitle={t("ferias.pageSubtitle")}
-				overlay="navy"
-				height="short"
-			/>
+			<PageHero title={t("ferias.pageTitle")} subtitle={t("ferias.pageSubtitle")} height="short" />
 
 			<div className="container max-w-2xl py-10">
 				{step === "editionCards" && (

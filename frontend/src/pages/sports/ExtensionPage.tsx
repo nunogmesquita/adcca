@@ -8,7 +8,6 @@ export function ExtensionPage() {
 				image="/images/adcca/adcca6.jpeg"
 				title={t("pages.extension.title")}
 				subtitle={t("pages.extension.subtitle")}
-				overlay="navy"
 			/>
 
 			<section className="py-12">
