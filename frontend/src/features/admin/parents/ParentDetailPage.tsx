@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";

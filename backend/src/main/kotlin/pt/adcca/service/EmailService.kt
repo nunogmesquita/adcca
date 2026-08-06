@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import pt.adcca.model.Athlete
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.Parent
@@ -13,6 +14,8 @@ import software.amazon.awssdk.services.ses.model.Content
 import software.amazon.awssdk.services.ses.model.Destination
 import software.amazon.awssdk.services.ses.model.Message
 import software.amazon.awssdk.services.ses.model.SendEmailRequest
+import java.time.LocalDate
+import java.time.Period
 
 /**
  * Sends transactional emails via AWS SES using DB-stored templates.
@@ -36,11 +39,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_PAYMENT_NOTIFICATION)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_PAYMENT_NOTIFICATION)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_PAYMENT_NOTIFICATION) ?: return
 
         val html = renderTemplate(template.bodyHtml, invoice, parent, payLinkUrl)
         val subject = renderSubject(template.subject, invoice)
@@ -55,11 +54,7 @@ class EmailService(
             return
         }
 
-        val template = emailTemplateRepository.findByTemplateKey(TEMPLATE_PAYMENT_RECEIPT)
-        if (template == null) {
-            log.error("Email template not found: {}", TEMPLATE_PAYMENT_RECEIPT)
-            return
-        }
+        val template = findTemplateOrLog(TEMPLATE_PAYMENT_RECEIPT) ?: return
 
         val html = renderTemplate(template.bodyHtml, invoice, parent, null)
         val subject = renderSubject(template.subject, invoice)
@@ -108,6 +103,11 @@ class EmailService(
             "<tbody>$rows</tbody></table>"
     }
 
+    private fun findTemplateOrLog(templateKey: String) =
+        emailTemplateRepository.findByTemplateKey(templateKey).also {
+            if (it == null) log.error("Email template not found: {}", templateKey)
+        }
+
     private fun sendEmail(to: String, subject: String, htmlBody: String) {
         val request = SendEmailRequest.builder()
             .source(senderEmail)
@@ -120,7 +120,11 @@ class EmailService(
             )
             .build()
 
-        sesClient.sendEmail(request)
+        try {
+            sesClient.sendEmail(request)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            log.error("Failed to send email to {}: {}", to, e.message, e)
+        }
     }
 
     private fun formatMonth(referenceMonth: String): String {
@@ -136,5 +140,123 @@ class EmailService(
     companion object {
         const val TEMPLATE_PAYMENT_NOTIFICATION = "PAYMENT_NOTIFICATION"
         const val TEMPLATE_PAYMENT_RECEIPT = "PAYMENT_RECEIPT"
+        const val TEMPLATE_ENROLLMENT_CONFIRMATION = "ENROLLMENT_CONFIRMATION"
+        const val TEMPLATE_COLONIA_CONFIRMATION = "COLONIA_ENROLLMENT_CONFIRMATION"
+        const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
+        const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
+        const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "BIRTHDAY_CONGRATULATIONS"
+    }
+
+    fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = LocalDate.now()) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping birthday email for athlete {}", athlete.id)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_BIRTHDAY_CONGRATULATIONS) ?: return
+
+        val age = Period.between(athlete.birthDate, birthday).years
+        val subject = renderBirthdayTemplate(template.subject, athlete, age)
+        val html = renderBirthdayTemplate(template.bodyHtml, athlete, age)
+
+        sendEmail(athlete.parent.email, subject, html)
+        log.info("Birthday email sent to {} for athlete {}", athlete.parent.email, athlete.name)
+    }
+
+    private fun renderBirthdayTemplate(content: String, athlete: Athlete, age: Int): String = content
+        .replace("{{parent_name}}", athlete.parent.name)
+        .replace("{{athlete_name}}", athlete.name)
+        .replace("{{athlete_age}}", age.toString())
+
+    fun sendEnrollmentConfirmation(parent: Parent, athleteName: String, activities: List<String>, season: String) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping enrollment confirmation for {}", parent.email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_ENROLLMENT_CONFIRMATION) ?: return
+
+        val activitiesList = buildHtmlList(activities)
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parent.name)
+            .replace("{{athlete_name}}", athleteName)
+            .replace("{{activities_list}}", activitiesList)
+            .replace("{{season}}", season)
+
+        sendEmail(parent.email, template.subject, html)
+        log.info("Enrollment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    fun sendColoniaConfirmation(
+        email: String,
+        parentName: String,
+        childName: String,
+        editionName: String,
+        dates: String,
+    ) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping colonia confirmation for {}", email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_COLONIA_CONFIRMATION) ?: return
+
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parentName)
+            .replace("{{child_name}}", childName)
+            .replace("{{edition_name}}", editionName)
+            .replace("{{dates}}", dates)
+
+        sendEmail(email, template.subject, html)
+        log.info("Colonia confirmation email sent to {} for child {}", email, childName)
+    }
+
+    fun sendFeriasConfirmation(
+        email: String,
+        parentName: String,
+        childName: String,
+        editionName: String,
+        tierLabels: List<String>,
+    ) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping ferias confirmation for {}", email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_FERIAS_CONFIRMATION) ?: return
+
+        val tiersList = buildHtmlList(tierLabels)
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parentName)
+            .replace("{{child_name}}", childName)
+            .replace("{{edition_name}}", editionName)
+            .replace("{{tiers_list}}", tiersList)
+
+        sendEmail(email, template.subject, html)
+        log.info("Ferias confirmation email sent to {} for child {}", email, childName)
+    }
+
+    fun sendEquipmentConfirmation(parent: Parent, athleteName: String, items: List<String>) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping equipment confirmation for {}", parent.email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_EQUIPMENT_CONFIRMATION) ?: return
+
+        val itemsList = buildHtmlList(items)
+        val html = template.bodyHtml
+            .replace("{{parent_name}}", parent.name)
+            .replace("{{athlete_name}}", athleteName)
+            .replace("{{items_list}}", itemsList)
+
+        sendEmail(parent.email, template.subject, html)
+        log.info("Equipment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    private fun buildHtmlList(items: List<String>): String {
+        if (items.isEmpty()) return ""
+        val listItems = items.joinToString("") { "<li>$it</li>" }
+        return "<ul>$listItems</ul>"
     }
 }

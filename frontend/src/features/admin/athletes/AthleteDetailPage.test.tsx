@@ -5,7 +5,7 @@ import { AthleteDetailPage } from "./AthleteDetailPage";
 
 const mockNavigate = vi.fn();
 
-vi.mock("react-router-dom", () => ({
+vi.mock("react-router", () => ({
 	useParams: () => ({ id: "ath-1" }),
 	useNavigate: () => mockNavigate,
 }));

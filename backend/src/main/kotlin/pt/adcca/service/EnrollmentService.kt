@@ -9,6 +9,7 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRenewalResponse
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
@@ -31,12 +32,13 @@ class EnrollmentService(
     private val seasonRepository: SeasonRepository,
     private val activityRepository: ActivityRepository,
     private val teamService: TeamService,
+    private val emailService: EmailService,
 ) {
 
     @Transactional
     fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
         if (!request.consentCancel || !request.consentData) {
-            throw BadRequestException("Os consentimentos obrigatórios devem ser aceites")
+            throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
         }
 
         val parent = parentService.findOrCreate(
@@ -53,7 +55,7 @@ class EnrollmentService(
         val athlete = createAthlete(request = request.athlete, parent = parent)
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { BadRequestException("Nenhuma época ativa definida") }
+            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
         val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
@@ -70,6 +72,10 @@ class EnrollmentService(
         autoLinkSiblings(athlete, parent, submission)
 
         createCognitoAccount(parent.name, parent.email)
+
+        // Send confirmation email
+        val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
+        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
@@ -105,7 +111,11 @@ class EnrollmentService(
                 level = sel.level,
             ).firstOrNull()
                 ?: throw BadRequestException(
-                    "Atividade não encontrada para ${sel.sport} / ${sel.level} na época $season",
+                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(
+                        sel.sport,
+                        sel.level,
+                        season,
+                    ),
                 )
             Enrollment(
                 submission = submission,
@@ -192,7 +202,7 @@ class EnrollmentService(
     @Transactional(readOnly = true)
     fun getAthleteRenewalData(id: UUID): AthleteRenewalResponse {
         val athlete = athleteRepository.findById(id)
-            .orElseThrow { NotFoundException("Atleta não encontrado") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         val parent = athlete.parent
         return AthleteRenewalResponse(
             id = athlete.id.toString(),
@@ -225,8 +235,8 @@ class EnrollmentService(
         )
     }
 
-    companion object {
-        private const val MIN_SEARCH_LENGTH = 3
-        private const val MAX_SEARCH_RESULTS = 10
+    private companion object {
+        const val MIN_SEARCH_LENGTH = 3
+        const val MAX_SEARCH_RESULTS = 10
     }
 }

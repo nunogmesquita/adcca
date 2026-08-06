@@ -8,6 +8,7 @@ import {
 } from "@/api/equipment";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 export function EquipmentPricesSection() {
 	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
@@ -48,11 +49,7 @@ export function EquipmentPricesSection() {
 	const extraItems = items.filter((i) => !i.isKitItem);
 
 	return (
-		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">
-				{t("admin.settings.equipment.title")}
-			</h2>
-
+		<CollapsibleSection title={t("admin.settings.equipment.title")}>
 			{/* Kit group prices */}
 			<div className="space-y-3 mb-6">
 				<h3 className="text-xs font-semibold text-text-light uppercase">
@@ -125,7 +122,7 @@ export function EquipmentPricesSection() {
 					)}
 				</div>
 			</div>
-		</section>
+		</CollapsibleSection>
 	);
 }
 

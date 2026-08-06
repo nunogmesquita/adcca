@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";

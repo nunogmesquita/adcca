@@ -1,0 +1,224 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Stage 1: Lint
+  # ──────────────────────────────────────────────
+  lint-backend:
+    name: "Lint: Backend (Detekt)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Run Detekt
+        run: mvn validate --no-transfer-progress
+        working-directory: backend
+
+  lint-frontend:
+    name: "Lint: Frontend (Biome)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run Biome lint
+        run: npm run lint
+        working-directory: frontend
+
+  # ──────────────────────────────────────────────
+  # Stage 2: Tests (runs after lint passes)
+  # ──────────────────────────────────────────────
+  test-backend:
+    name: "Test: Backend (Unit + Integration)"
+    runs-on: ubuntu-latest
+    needs: [lint-backend, lint-frontend]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Run tests (unit + integration)
+        run: mvn verify --no-transfer-progress
+        working-directory: backend
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: backend/target/site/jacoco/
+          retention-days: 7
+
+  test-frontend:
+    name: "Test: Frontend (Vitest)"
+    runs-on: ubuntu-latest
+    needs: [lint-backend, lint-frontend]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run tests with coverage
+        run: npm run test:coverage
+        working-directory: frontend
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage-report
+          path: frontend/coverage/
+          retention-days: 7
+
+  # ──────────────────────────────────────────────
+  # Stage 3: Vulnerability Checks (runs after tests pass)
+  # ──────────────────────────────────────────────
+  vuln-backend:
+    name: "Security: Backend (OWASP Dependency-Check)"
+    runs-on: ubuntu-latest
+    needs: [test-backend, test-frontend]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Restore NVD database cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-db-${{ github.run_id }}
+          restore-keys: |
+            nvd-db-
+
+      - name: Run OWASP Dependency-Check
+        run: mvn dependency-check:check --no-transfer-progress -DdataDirectory=$HOME/.m2/repository/org/owasp/dependency-check-data
+        working-directory: backend
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
+      - name: Upload Dependency-Check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-dependency-check-report
+          path: backend/target/dependency-check-report.html
+          retention-days: 7
+
+  vuln-frontend:
+    name: "Security: Frontend (npm audit)"
+    runs-on: ubuntu-latest
+    needs: [test-backend, test-frontend]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run npm audit
+        run: npm run audit
+        working-directory: frontend
+
+  vuln-docker:
+    name: "Security: Docker Image (Trivy)"
+    runs-on: ubuntu-latest
+    needs: [test-backend, test-frontend]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build JAR
+        run: mvn package -DskipTests --no-transfer-progress
+        working-directory: backend
+
+      - name: Build Docker image
+        run: docker build --pull -t adcca-service:latest ./backend
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: adcca-service:latest
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          format: table
+
+      - name: Upload Trivy report (JSON)
+        if: always()
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: adcca-service:latest
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+          format: json
+          output: trivy-report.json
+
+      - name: Upload Trivy report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-docker-report
+          path: trivy-report.json
+          retention-days: 7

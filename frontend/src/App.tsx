@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
 import { ActivitiesPage } from "./features/admin/activities/ActivitiesPage";
@@ -8,9 +8,21 @@ import { AthletesPage } from "./features/admin/athletes/AthletesPage";
 import { BirthdaysPage as AdminBirthdaysPage } from "./features/admin/birthdays/BirthdaysPage";
 import { CoachDetailPage } from "./features/admin/coaches/CoachDetailPage";
 import { CoachesPage } from "./features/admin/coaches/CoachesPage";
+import { ColoniaEditionForm } from "./features/admin/colonias/ColoniaEditionForm";
+import { ColoniaEnrollmentDetailPage } from "./features/admin/colonias/ColoniaEnrollmentDetailPage";
+import { ColoniasAdminPage } from "./features/admin/colonias/ColoniasAdminPage";
+import { CreateColoniaEnrollmentForm } from "./features/admin/colonias/CreateColoniaEnrollmentForm";
 import { EnrollmentsPage } from "./features/admin/enrollments/EnrollmentsPage";
 import { EquipmentOrderDetailPage } from "./features/admin/equipment/EquipmentOrderDetailPage";
 import { EquipmentOrdersPage } from "./features/admin/equipment/EquipmentOrdersPage";
+import {
+	CreateFeriasEnrollmentForm,
+	FeriasDesportivasAdminPage,
+	FeriasEditionForm,
+	FeriasEnrollmentDetailPage,
+} from "./features/admin/ferias-desportivas";
+import { FinancialCategoriesPage } from "./features/admin/financial/categories/FinancialCategoriesPage";
+import { FinancialEntriesPage } from "./features/admin/financial/entries/FinancialEntriesPage";
 import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
@@ -99,8 +111,20 @@ export function App() {
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
 				<Route path="financeiro" element={<FinancialDashboardPage />} />
+				<Route path="financeiro/categorias" element={<FinancialCategoriesPage />} />
+				<Route path="financeiro/registos" element={<FinancialEntriesPage />} />
 				<Route path="equipamentos" element={<EquipmentOrdersPage />} />
 				<Route path="equipamentos/:id" element={<EquipmentOrderDetailPage />} />
+				<Route path="ferias-desportivas" element={<FeriasDesportivasAdminPage />} />
+				<Route path="ferias-desportivas/new" element={<CreateFeriasEnrollmentForm />} />
+				<Route path="ferias-desportivas/:id" element={<FeriasEnrollmentDetailPage />} />
+				<Route path="ferias-desportivas/editions/new" element={<FeriasEditionForm />} />
+				<Route path="ferias-desportivas/editions/:id/edit" element={<FeriasEditionForm />} />
+				<Route path="colonias" element={<ColoniasAdminPage />} />
+				<Route path="colonias/new" element={<CreateColoniaEnrollmentForm />} />
+				<Route path="colonias/:id" element={<ColoniaEnrollmentDetailPage />} />
+				<Route path="colonias/editions/new" element={<ColoniaEditionForm />} />
+				<Route path="colonias/editions/:id/edit" element={<ColoniaEditionForm />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>

@@ -2,11 +2,12 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class CreateCoachRequest(
-    @field:NotBlank(message = "Nome é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val name: String,
 

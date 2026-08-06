@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 import java.time.LocalDate
 
 // --- Athlete List Response (one row per athlete, deduplicated) ---
@@ -108,96 +109,96 @@ data class AthleteDocumentResponse(
 // --- Update Athlete Request ---
 
 data class UpdateAthleteRequest(
-    @field:NotBlank(message = "Nome do atleta é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val name: String,
 
-    @field:NotNull(message = "Data de nascimento é obrigatória")
-    @field:Past(message = "Data de nascimento deve ser no passado")
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    @field:Past(message = Messages.ATHLETE_BIRTH_DATE_PAST)
     var birthDate: LocalDate,
 
-    @field:NotBlank(message = "Género é obrigatório")
-    @field:Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")
+    @field:NotBlank(message = Messages.GENDER_REQUIRED)
+    @field:Pattern(regexp = "^[MF]$", message = Messages.ATHLETE_GENDER_INVALID)
     val gender: String,
 
     @field:Size(max = 50)
     val schoolYear: String? = null,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = "NIF inválido")
+    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
     val nif: String? = null,
 
     @field:Size(max = 13)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = Messages.CC_INVALID)
     val cc: String? = null,
 
     val ccValidity: LocalDate? = null,
 
     @field:Size(max = 11)
-    @field:Pattern(regexp = "^$|^\\d{11}$", message = "NISS inválido")
+    @field:Pattern(regexp = "^$|^\\d{11}$", message = Messages.ATHLETE_NISS_INVALID)
     val niss: String? = null,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^\\d{9}$", message = "N.º de saúde inválido")
+    @field:Pattern(regexp = "^$|^\\d{9}$", message = Messages.ATHLETE_HEALTH_NUMBER_INVALID)
     val healthNumber: String? = null,
 
     @field:Size(max = 255)
     val address: String? = null,
 
     @field:Size(max = 10)
-    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = "Código postal inválido")
+    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
     val zipCode: String? = null,
 
     @field:Size(max = 100)
     val city: String? = null,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^9\\d{8}$", message = "Contacto inválido")
+    @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
     val phone: String? = null,
 
-    @field:Positive(message = "Altura deve ser positiva")
+    @field:Positive(message = Messages.ATHLETE_HEIGHT_POSITIVE)
     val height: Int? = null,
 
-    @field:Positive(message = "Peso deve ser positivo")
+    @field:Positive(message = Messages.ATHLETE_WEIGHT_POSITIVE)
     val weight: Int? = null,
 
     @JsonProperty("isCaldinhasStudent")
     val isCaldinhasStudent: Boolean = false,
 
     @field:jakarta.validation.Valid
-    @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
+    @field:NotNull(message = Messages.PARENT_DATA_REQUIRED)
     var parent: UpdateAthleteParentRequest,
 )
 
 data class UpdateAthleteParentRequest(
-    @field:NotBlank(message = "Nome do encarregado é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
-    @field:NotBlank(message = "Email é obrigatório")
-    @field:jakarta.validation.constraints.Email(message = "Email inválido")
+    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
+    @field:jakarta.validation.constraints.Email(message = Messages.PARENT_EMAIL_INVALID)
     @field:Size(max = 255)
-    val email: String,
+    override val email: String,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^9\\d{8}$", message = "Contacto inválido")
-    val phone: String? = null,
+    @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
+    override val phone: String? = null,
 
     @field:Size(max = 9)
-    val nif: String? = null,
+    override val nif: String? = null,
 
     @field:Size(max = 13)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = "N.º CC inválido")
-    val cc: String? = null,
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{4}$", message = Messages.CC_INVALID)
+    override val cc: String? = null,
 
-    val ccValidity: LocalDate? = null,
+    override val ccValidity: LocalDate? = null,
 
-    @field:NotBlank(message = "Grau de parentesco é obrigatório")
+    @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
-        message = "Grau de parentesco inválido",
+        message = Messages.PARENT_RELATION_INVALID,
     )
-    val relation: String,
+    override val relation: String,
 
-    val whatsAppConsent: Boolean = false,
-)
+    override val whatsAppConsent: Boolean = false,
+) : ParentFields

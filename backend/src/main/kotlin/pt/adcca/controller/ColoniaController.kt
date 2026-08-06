@@ -18,16 +18,19 @@ import pt.adcca.controller.dto.ColoniaEnrollmentResponse
 import pt.adcca.controller.dto.CreateColoniaEditionRequest
 import pt.adcca.controller.dto.CreateColoniaEnrollmentRequest
 import pt.adcca.controller.dto.UpdateColoniaEditionRequest
+import pt.adcca.controller.dto.UpdateColoniaEnrollmentRequest
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
-import pt.adcca.service.ColoniaService
+import pt.adcca.service.ColoniaEditionService
+import pt.adcca.service.ColoniaEnrollmentService
 import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1")
 @Transactional(readOnly = true)
 class ColoniaController(
-    private val coloniaService: ColoniaService,
+    private val editionService: ColoniaEditionService,
+    private val enrollmentService: ColoniaEnrollmentService,
 ) {
 
     // --- Admin: Editions ---
@@ -35,23 +38,21 @@ class ColoniaController(
     @GetMapping("/admin/colonias/editions")
     fun listEditions(@RequestParam(required = false) season: String?): List<ColoniaEditionResponse> {
         val editions = if (season != null) {
-            coloniaService.listEditionsBySeason(
-                season,
-            )
+            editionService.listBySeason(season)
         } else {
-            coloniaService.listAllEditions()
+            editionService.listAll()
         }
         return editions.map { it.toResponse() }
     }
 
     @GetMapping("/admin/colonias/editions/{id}")
-    fun getEdition(@PathVariable id: UUID): ColoniaEditionResponse = coloniaService.findEditionById(id).toResponse()
+    fun getEdition(@PathVariable id: UUID): ColoniaEditionResponse = editionService.findById(id).toResponse()
 
     @PostMapping("/admin/colonias/editions")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     fun createEdition(@Valid @RequestBody request: CreateColoniaEditionRequest): ColoniaEditionResponse {
-        val edition = coloniaService.createEdition(
+        val edition = editionService.createEdition(
             ColoniaEdition(
                 name = request.name.trim(),
                 startDate = request.startDate,
@@ -72,7 +73,7 @@ class ColoniaController(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateColoniaEditionRequest,
     ): ColoniaEditionResponse {
-        val edition = coloniaService.updateEdition(
+        val edition = editionService.updateEdition(
             editionId = id,
             name = request.name,
             startDate = request.startDate,
@@ -87,33 +88,75 @@ class ColoniaController(
 
     @PutMapping("/admin/colonias/editions/{id}/open")
     @Transactional
-    fun openEdition(@PathVariable id: UUID): ColoniaEditionResponse = coloniaService.openEdition(id).toResponse()
+    fun openEdition(@PathVariable id: UUID): ColoniaEditionResponse = editionService.openEdition(id).toResponse()
 
     @PutMapping("/admin/colonias/editions/{id}/close")
     @Transactional
-    fun closeEdition(@PathVariable id: UUID): ColoniaEditionResponse = coloniaService.closeEdition(id).toResponse()
+    fun closeEdition(@PathVariable id: UUID): ColoniaEditionResponse = editionService.closeEdition(id).toResponse()
 
     @DeleteMapping("/admin/colonias/editions/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    fun deleteEdition(@PathVariable id: UUID) = coloniaService.deleteEdition(id)
+    fun deleteEdition(@PathVariable id: UUID) = editionService.deleteEdition(id)
 
     // --- Admin: Enrollments ---
 
     @GetMapping("/admin/colonias/editions/{id}/enrollments")
     fun listEnrollments(@PathVariable id: UUID): List<ColoniaEnrollmentResponse> =
-        coloniaService.listEnrollmentsByEdition(id).map { it.toResponse() }
+        enrollmentService.listByEdition(id).map { it.toResponse() }
+
+    @GetMapping("/admin/colonias/enrollments/{id}")
+    fun getEnrollment(@PathVariable id: UUID): ColoniaEnrollmentResponse =
+        enrollmentService.findById(id).toResponse()
+
+    @PostMapping("/admin/colonias/enrollments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createAdminEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse =
+        enrollFromRequest(request)
+
+    @PutMapping("/admin/colonias/enrollments/{id}")
+    @Transactional
+    fun updateEnrollment(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateColoniaEnrollmentRequest,
+    ): ColoniaEnrollmentResponse {
+        val enrollment = enrollmentService.updateEnrollment(
+            enrollmentId = id,
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            schoolYear = request.schoolYear,
+            observations = request.observations,
+        )
+        return enrollment.toResponse()
+    }
+
+    @PutMapping("/admin/colonias/enrollments/{id}/cancel")
+    @Transactional
+    fun cancelEnrollment(@PathVariable id: UUID): ColoniaEnrollmentResponse =
+        enrollmentService.cancelEnrollment(id).toResponse()
+
+    @DeleteMapping("/admin/colonias/enrollments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteEnrollment(@PathVariable id: UUID) =
+        enrollmentService.deleteEnrollment(id)
 
     // --- Public ---
 
     @GetMapping("/colonias/editions")
-    fun listOpenEditions(): List<ColoniaEditionResponse> = coloniaService.listOpenEditions().map { it.toResponse() }
+    fun listOpenEditions(): List<ColoniaEditionResponse> = editionService.listOpen().map { it.toResponse() }
 
     @PostMapping("/colonias/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    fun createEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse {
-        val enrollment = coloniaService.enroll(
+    fun createEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse =
+        enrollFromRequest(request)
+
+    // --- Helpers ---
+
+    private fun enrollFromRequest(request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse {
+        val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
             parentId = UUID.fromString(request.parentId),
             athleteId = request.athleteId?.let { UUID.fromString(it) },
@@ -128,7 +171,7 @@ class ColoniaController(
     // --- Mappers ---
 
     private fun ColoniaEdition.toResponse(): ColoniaEditionResponse {
-        val count = coloniaService.countEnrollmentsByEdition(id!!)
+        val count = enrollmentService.countByEdition(id!!)
         return ColoniaEditionResponse(
             id = id.toString(),
             name = name,
@@ -150,6 +193,8 @@ class ColoniaController(
             editionId = edition.id.toString(),
             editionName = edition.name,
             parentId = parent.id.toString(),
+            parentName = parent.name,
+            parentEmail = parent.email,
             athleteId = athlete?.id?.toString(),
             childName = childName,
             childBirthDate = childBirthDate.toString(),

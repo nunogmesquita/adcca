@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";

@@ -2,21 +2,50 @@ import { useEffect, useState } from "react";
 import { type EmailTemplate, fetchEmailTemplates, updateEmailTemplate } from "@/api/emailTemplates";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 const TEMPLATE_LABELS: Record<string, string> = {
 	PAYMENT_NOTIFICATION: t("admin.settings.emailTemplates.paymentNotification"),
 	PAYMENT_RECEIPT: t("admin.settings.emailTemplates.paymentReceipt"),
+	ENROLLMENT_CONFIRMATION: t("admin.settings.emailTemplates.enrollmentConfirmation"),
+	COLONIA_ENROLLMENT_CONFIRMATION: t("admin.settings.emailTemplates.coloniaConfirmation"),
+	FERIAS_ENROLLMENT_CONFIRMATION: t("admin.settings.emailTemplates.feriasConfirmation"),
+	EQUIPMENT_ORDER_CONFIRMATION: t("admin.settings.emailTemplates.equipmentConfirmation"),
+	BIRTHDAY_CONGRATULATIONS: t("admin.settings.emailTemplates.birthdayCongratulations"),
 };
 
-const PLACEHOLDERS = [
-	"{{parent_name}}",
-	"{{amount}}",
-	"{{net_amount}}",
-	"{{month}}",
-	"{{credit_applied}}",
-	"{{pay_link}}",
-	"{{line_items_table}}",
-];
+const TEMPLATE_PLACEHOLDERS: Record<string, string[]> = {
+	PAYMENT_NOTIFICATION: [
+		"{{parent_name}}",
+		"{{amount}}",
+		"{{net_amount}}",
+		"{{month}}",
+		"{{credit_applied}}",
+		"{{pay_link}}",
+		"{{line_items_table}}",
+	],
+	PAYMENT_RECEIPT: ["{{parent_name}}", "{{net_amount}}", "{{month}}"],
+	ENROLLMENT_CONFIRMATION: [
+		"{{parent_name}}",
+		"{{athlete_name}}",
+		"{{activities_list}}",
+		"{{season}}",
+	],
+	COLONIA_ENROLLMENT_CONFIRMATION: [
+		"{{parent_name}}",
+		"{{child_name}}",
+		"{{edition_name}}",
+		"{{dates}}",
+	],
+	FERIAS_ENROLLMENT_CONFIRMATION: [
+		"{{parent_name}}",
+		"{{child_name}}",
+		"{{edition_name}}",
+		"{{tiers_list}}",
+	],
+	EQUIPMENT_ORDER_CONFIRMATION: ["{{parent_name}}", "{{athlete_name}}", "{{items_list}}"],
+	BIRTHDAY_CONGRATULATIONS: ["{{parent_name}}", "{{athlete_name}}", "{{athlete_age}}"],
+};
 
 export function EmailTemplatesSection() {
 	const [templates, setTemplates] = useState<EmailTemplate[]>([]);
@@ -73,21 +102,9 @@ export function EmailTemplatesSection() {
 		);
 
 	return (
-		<div className="rounded-lg border border-border bg-white p-4 space-y-4">
-			<h2 className="text-base font-semibold text-gray-800">
-				{t("admin.settings.emailTemplates.title")}
-			</h2>
-			<p className="text-xs text-text-light">
-				{t("admin.settings.emailTemplates.placeholdersAvailable")}{" "}
-				{PLACEHOLDERS.map((p) => (
-					<code key={p} className="bg-bg-light px-1 rounded text-[10px] mr-1">
-						{p}
-					</code>
-				))}
-			</p>
-
+		<CollapsibleSection title={t("admin.settings.emailTemplates.title")}>
 			{message && (
-				<p className={`text-xs ${message.ok ? "text-green-600" : "text-red-600"}`}>
+				<p className={`text-xs mb-4 ${message.ok ? "text-green-600" : "text-red-600"}`}>
 					{message.text}
 				</p>
 			)}
@@ -107,6 +124,14 @@ export function EmailTemplatesSection() {
 
 					{editingId === template.id ? (
 						<div className="space-y-3">
+							<p className="text-xs text-text-light">
+								{t("admin.settings.emailTemplates.placeholdersAvailable")}{" "}
+								{(TEMPLATE_PLACEHOLDERS[template.templateKey] ?? []).map((p) => (
+									<code key={p} className="bg-bg-light px-1 rounded text-[10px] mr-1">
+										{p}
+									</code>
+								))}
+							</p>
 							<label className="block text-xs font-medium text-text-light">
 								<span>{t("admin.settings.emailTemplates.subjectLabel")}</span>
 								<input
@@ -150,6 +175,6 @@ export function EmailTemplatesSection() {
 					)}
 				</div>
 			))}
-		</div>
+		</CollapsibleSection>
 	);
 }

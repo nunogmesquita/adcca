@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import {
 	type EquipmentItem,
@@ -8,13 +8,21 @@ import {
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
-import { AthleteSearchStep } from "@/components/form";
+import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
 
 type Step = "search" | "info" | "items" | "summary" | "success";
+
+interface EquipmentFormState {
+	step: Step;
+	athleteId: string;
+	athleteName: string;
+	selections: OrderItemDto[];
+}
 
 export function EquipmentOrderPage() {
 	const navigate = useNavigate();
@@ -28,21 +36,49 @@ export function EquipmentOrderPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
-	// Auto-load when athleteId comes from URL
+	// Persistence
+	const formState: EquipmentFormState = useMemo(
+		() => ({ step, athleteId, athleteName, selections }),
+		[step, athleteId, athleteName, selections],
+	);
+
+	const restoreState = useCallback(
+		(data: EquipmentFormState) => {
+			// Don't restore if we came from a URL with athleteId
+			if (urlAthleteId) return;
+			if (data.step && data.step !== "success") setStep(data.step);
+			if (data.athleteId) setAthleteId(data.athleteId);
+			if (data.athleteName) setAthleteName(data.athleteName);
+			if (data.selections) setSelections(data.selections);
+		},
+		[urlAthleteId],
+	);
+
+	const { clearPersistedState } = useFormPersistence<EquipmentFormState>(
+		"enrollment:equipment",
+		formState,
+		restoreState,
+	);
+
+	// Auto-load items when athleteId is set (from URL, restore, or search)
 	useEffect(() => {
-		if (!urlAthleteId) return;
+		const resolvedId = urlAthleteId || athleteId;
+		if (!resolvedId || itemsData) return;
 		setLoadError(null);
-		fetchEquipmentItemsForAthlete(urlAthleteId)
+		fetchEquipmentItemsForAthlete(resolvedId)
 			.then((data) => {
 				setItemsData(data);
-				const allItems = [...Object.values(data.kits).flat(), ...data.extras];
-				setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+				// Only init selections if they weren't restored from persistence
+				if (selections.length === 0) {
+					const allItems = [...Object.values(data.kits).flat(), ...data.extras];
+					setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+				}
 			})
 			.catch((err) => {
 				setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
 				setStep("search");
 			});
-	}, [urlAthleteId]);
+	}, [urlAthleteId, athleteId, itemsData, selections.length]);
 
 	function handleAthleteSelect(athlete: AthleteSearchResult) {
 		setAthleteId(athlete.id);
@@ -71,6 +107,7 @@ export function EquipmentOrderPage() {
 		try {
 			const selectedItems = selections.filter((s) => s.quantity > 0);
 			await submitEquipmentOrder({ athleteId, items: selectedItems });
+			clearPersistedState();
 			setStep("success");
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("equipment.stepSummary.submitError"));
@@ -132,13 +169,11 @@ export function EquipmentOrderPage() {
 				)}
 
 				{step === "success" && (
-					<div className="text-center py-12 space-y-4">
-						<div className="text-4xl">✅</div>
-						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t("equipment.stepSummary.successTitle")}
-						</h2>
-						<p className="text-sm text-text-light">{t("equipment.stepSummary.successMessage")}</p>
-					</div>
+					<EnrollmentSuccess
+						title={t("equipment.stepSummary.successTitle")}
+						subtitle={t("equipment.stepSummary.successMessage")}
+						onConclude={() => navigate("/")}
+					/>
 				)}
 			</div>
 		</div>

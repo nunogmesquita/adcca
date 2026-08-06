@@ -220,8 +220,8 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
     @Test
     fun `ferias desportivas edition find open`() {
         val edition = FeriasDesportivasEdition(
-            name = "Férias Julho 2026",
-            type = FeriasDesportivasType.JULY,
+            name = "Férias Verão 2026",
+            type = FeriasDesportivasType.SUMMER,
             startDate = LocalDate.of(2026, 7, 1),
             endDate = LocalDate.of(2026, 7, 15),
             season = "2025/2026",
@@ -289,6 +289,24 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
 
         val receipt = emailTemplateRepository.findByTemplateKey("PAYMENT_RECEIPT")
         assertNotNull(receipt)
+
+        val enrollment = emailTemplateRepository.findByTemplateKey("ENROLLMENT_CONFIRMATION")
+        assertNotNull(enrollment)
+        assertTrue(enrollment!!.bodyHtml.contains("{{athlete_name}}"))
+        assertTrue(enrollment.bodyHtml.contains("{{activities_list}}"))
+
+        val colonia = emailTemplateRepository.findByTemplateKey("COLONIA_ENROLLMENT_CONFIRMATION")
+        assertNotNull(colonia)
+        assertTrue(colonia!!.bodyHtml.contains("{{child_name}}"))
+        assertTrue(colonia.bodyHtml.contains("{{edition_name}}"))
+
+        val ferias = emailTemplateRepository.findByTemplateKey("FERIAS_ENROLLMENT_CONFIRMATION")
+        assertNotNull(ferias)
+        assertTrue(ferias!!.bodyHtml.contains("{{tiers_list}}"))
+
+        val equipment = emailTemplateRepository.findByTemplateKey("EQUIPMENT_ORDER_CONFIRMATION")
+        assertNotNull(equipment)
+        assertTrue(equipment!!.bodyHtml.contains("{{items_list}}"))
     }
 
     @Test

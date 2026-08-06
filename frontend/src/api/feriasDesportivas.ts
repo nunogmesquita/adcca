@@ -2,6 +2,17 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 // --- Types ---
 
+export type FeriasDesportivasType = "SEPTEMBER" | "CHRISTMAS" | "EASTER" | "SUMMER";
+
+export const FERIAS_TYPES: FeriasDesportivasType[] = ["SEPTEMBER", "CHRISTMAS", "EASTER", "SUMMER"];
+
+export const FERIAS_TYPE_LABELS: Record<FeriasDesportivasType, string> = {
+	SEPTEMBER: "Setembro",
+	CHRISTMAS: "Natal",
+	EASTER: "Páscoa",
+	SUMMER: "Verão",
+};
+
 export interface PriceTier {
 	id: string;
 	label: string;
@@ -32,13 +43,29 @@ export interface TierSelection {
 
 export interface CreateFeriasDesportivasEnrollmentRequest {
 	editionId: string;
-	parentId: string;
+	parentId?: string;
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
 	isAdccaAthlete: boolean;
 	selectedTiers: TierSelection[];
 	observations?: string;
+	parentName?: string;
+	parentEmail?: string;
+	parentPhone?: string;
+}
+
+export interface PublicFeriasDesportivasEnrollmentRequest {
+	editionId: string;
+	athleteId?: string;
+	childName: string;
+	childBirthDate: string;
+	isAdccaAthlete: boolean;
+	selectedTiers: TierSelection[];
+	observations?: string;
+	parentName: string;
+	parentEmail: string;
+	parentPhone?: string;
 }
 
 export interface FeriasDesportivasEnrollmentResponse {
@@ -46,6 +73,8 @@ export interface FeriasDesportivasEnrollmentResponse {
 	editionId: string;
 	editionName: string;
 	parentId: string;
+	parentName: string;
+	parentEmail: string;
 	athleteId: string | null;
 	childName: string;
 	childBirthDate: string;
@@ -68,8 +97,16 @@ export async function fetchOpenFeriasDesportivasEditions(): Promise<FeriasDespor
 	return response.json();
 }
 
+export async function fetchAllFeriasDesportivasEditions(): Promise<FeriasDesportivasEdition[]> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/editions/all`);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch all editions: ${response.status}`);
+	}
+	return response.json();
+}
+
 export async function submitFeriasDesportivasEnrollment(
-	request: CreateFeriasDesportivasEnrollmentRequest,
+	request: PublicFeriasDesportivasEnrollmentRequest,
 ): Promise<FeriasDesportivasEnrollmentResponse> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`, {
 		method: "POST",

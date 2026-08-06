@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Season
@@ -22,7 +23,7 @@ class SeasonService(
 
     fun getActiveSeason(): Season {
         return seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException("Nenhuma época ativa definida") }
+            .orElseThrow { NotFoundException(Messages.SEASON_NO_ACTIVE) }
     }
 
     @Transactional
@@ -31,19 +32,16 @@ class SeasonService(
         copyFromSeason: String?,
         activityIdsToCopy: List<UUID>?,
     ): Season {
-        // Validate format YYYY/YYYY+1
         if (!name.matches(Regex("""\d{4}/\d{4}"""))) {
-            throw BadRequestException("Formato de época inválido. Use YYYY/YYYY (ex: 2027/2028)")
+            throw BadRequestException(Messages.SEASON_INVALID_FORMAT)
         }
 
-        // Check if already exists
         if (seasonRepository.findByName(name).isPresent) {
-            throw BadRequestException("A época '$name' já existe")
+            throw BadRequestException(Messages.SEASON_ALREADY_EXISTS.format(name))
         }
 
         val season = seasonRepository.save(Season(name = name))
 
-        // Copy activities if requested
         if (copyFromSeason != null && !activityIdsToCopy.isNullOrEmpty()) {
             val activitiesToCopy = activityRepository.findAllById(activityIdsToCopy)
                 .filter { it.season == copyFromSeason }
@@ -76,7 +74,7 @@ class SeasonService(
     @Transactional
     fun activateSeason(id: UUID): Season {
         val season = seasonRepository.findById(id)
-            .orElseThrow { NotFoundException("Época não encontrada") }
+            .orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }
         seasonRepository.deactivateAll()
         season.isActive = true
         return seasonRepository.save(season)
@@ -85,9 +83,9 @@ class SeasonService(
     @Transactional
     fun deleteSeason(id: UUID) {
         val season = seasonRepository.findById(id)
-            .orElseThrow { NotFoundException("Época não encontrada") }
+            .orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }
         if (season.isActive) {
-            throw BadRequestException("Não é possível eliminar a época ativa")
+            throw BadRequestException(Messages.DELETING_SEASON_ERROR)
         }
         val activities = activityRepository.findBySeason(season.name)
         if (activities.isNotEmpty()) {

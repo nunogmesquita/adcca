@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 import {
 	type EquipmentItem,
 	type EquipmentOrderResponse,
@@ -571,7 +571,7 @@ function OverrideSection({
 				<div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
 					<p className="font-medium text-amber-800">
 						{t("admin.equipment.overrideActive", {
-							amount: order.overrideAmount?.toFixed(2),
+							amount: (order.overrideAmount as number).toFixed(2),
 						})}
 					</p>
 					{order.overrideReason && (

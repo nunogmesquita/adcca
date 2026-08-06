@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+import { t } from "@/i18n";
+
+interface EnrollmentSuccessProps {
+	title: string;
+	subtitle?: string;
+	onConclude: () => void;
+	children?: ReactNode;
+}
+
+/**
+ * Shared success/conclusion component for all enrollment flows.
+ * Shows confirmation icon, title, email-sent message, optional children,
+ * and a conclude button that navigates away.
+ */
+export function EnrollmentSuccess({
+	title,
+	subtitle,
+	onConclude,
+	children,
+}: Readonly<EnrollmentSuccessProps>) {
+	return (
+		<div className="space-y-6">
+			<div className="text-center space-y-3">
+				<div className="text-5xl">✅</div>
+				<h2 className="font-heading text-2xl font-semibold text-gray-800">{title}</h2>
+				{subtitle && <p className="text-sm text-text-light">{subtitle}</p>}
+			</div>
+
+			<div className="rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-center">
+				<p className="text-sm text-green-800">{t("common.enrollmentSuccess.emailSent")}</p>
+			</div>
+
+			{children}
+
+			<div className="text-center pt-2">
+				<button
+					type="button"
+					onClick={onConclude}
+					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark cursor-pointer"
+				>
+					{t("common.enrollmentSuccess.conclude")}
+				</button>
+			</div>
+		</div>
+	);
+}

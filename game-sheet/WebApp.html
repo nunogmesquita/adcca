@@ -186,6 +186,70 @@
       .events-grid { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
       .team-btn { min-height: 60px; font-size: 18px; }
     }
+    /* Visibility toggle */
+    .outcome-overlay.visible, .player-overlay.visible, .squad-overlay.visible {
+      display: flex;
+    }
+    .stats-modal.visible {
+      display: flex;
+    }
+    /* Team buttons active state */
+    .team-btn.active-us { border-color: #4caf50; background: #e8f5e9; color: #2e7d32; }
+    .team-btn.active-them { border-color: #f44336; background: #fce4ec; color: #c62828; }
+    /* Event buttons */
+    .event-btn {
+      min-height: 56px; border: 2px solid #e0e0e0; border-radius: 12px;
+      background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; transition: all 0.12s; padding: 6px 4px;
+    }
+    .event-btn:active { transform: scale(0.95); background: #f5f5f5; }
+    .event-btn .icon { font-size: 20px; }
+    /* Outcome buttons */
+    .outcome-btn {
+      min-height: 48px; border: 2px solid #e0e0e0; border-radius: 10px;
+      background: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: all 0.12s; padding: 8px 12px;
+    }
+    .outcome-btn:active { transform: scale(0.96); background: #e3f2fd; border-color: #1976d2; }
+    .outcome-cancel { border-color: #ffcdd2; color: #c62828; }
+    .outcome-cancel:active { background: #ffebee; }
+    /* Player pick buttons */
+    .player-pick-btn {
+      min-height: 44px; border: 2px solid #e0e0e0; border-radius: 10px;
+      background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+      padding: 8px 12px; transition: all 0.12s;
+    }
+    .player-pick-btn:active { transform: scale(0.96); background: #e8f5e9; border-color: #4caf50; }
+    .bench-pick { border-color: #ffe0b2; }
+    .bench-pick:active { background: #fff3e0; border-color: #ff9800; }
+    .skip-player-btn {
+      min-height: 44px; border: 2px solid #ddd; border-radius: 10px;
+      background: #fafafa; font-size: 13px; font-weight: 600; cursor: pointer;
+      padding: 8px 12px; color: #888; grid-column: 1 / -1;
+    }
+    .skip-player-btn:active { background: #eee; }
+    /* On-court player badges */
+    .oncourt-player {
+      display: inline-block; padding: 6px 12px; background: #e8f5e9;
+      border-radius: 16px; font-size: 12px; font-weight: 600; color: #2e7d32;
+    }
+    /* Status bar */
+    .status-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid #e0e0e0;
+      padding: 10px 16px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; z-index: 50;
+    }
+    /* Toast show state */
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    /* Disabled state for events section */
+    .events-section.disabled { opacity: 0.5; pointer-events: none; }
+    /* Stats highlights */
+    .highlight-us { color: #2e7d32; }
+    .highlight-them { color: #c62828; }
+    /* Squad starter selected */
+    .squad-player-btn.starter { border-color: #ff9800; background: #fff3e0; color: #e65100; }
   </style>
 </head>
 <body>
@@ -237,7 +301,8 @@
       onCourt: [],        // Currently on court
       bench: [],          // On bench (convocados - onCourt)
       subHistory: [],     // [{minute, half, playerOut, playerIn}]
-      expelledPlayers: [] // Players expelled (red card or 2 yellows)
+      expelledPlayers: [], // Players expelled (red card or 2 yellows)
+      powerPlays: []       // Active power plays: [{expelledAt: seconds, half: half, playerIdx: idx}]
     };
 
     // === Init ===
@@ -301,14 +366,23 @@
       html += '<div class="squad-grid">';
       for (let i = 0; i < state.squad.length; i++) {
         const p = state.squad[i];
-        const label = (p.number ? p.number + ' - ' : '') + p.name;
+        const label = playerLabel(p);
         const selected = state.convocados.indexOf(i) >= 0;
         html += '<button class="squad-player-btn' + (selected ? ' selected' : '') + '" onclick="toggleConvocado(' + i + ')">' + esc(label) + '</button>';
       }
       html += '</div>';
+      html += '<button class="squad-confirm-btn" style="background:#2196f3;margin-bottom:8px" onclick="selectAllConvocados()">Todos</button>';
       html += '<button class="squad-confirm-btn" id="btnConfirmConv" onclick="confirmConvocados()"' +
         (state.convocados.length < 5 ? ' disabled' : '') + '>Confirmar Convocados (' + state.convocados.length + ')</button>';
       content.innerHTML = html;
+    }
+
+    function selectAllConvocados() {
+      state.convocados = [];
+      for (let i = 0; i < state.squad.length; i++) {
+        state.convocados.push(i);
+      }
+      renderSquadStep1();
     }
 
     function toggleConvocado(idx) {
@@ -335,7 +409,7 @@
       for (let i = 0; i < state.convocados.length; i++) {
         const idx = state.convocados[i];
         const p = state.squad[idx];
-        const label = (p.number ? p.number + ' - ' : '') + p.name;
+        const label = playerLabel(p);
         const isStarter = state.starters.indexOf(idx) >= 0;
         html += '<button class="squad-player-btn' + (isStarter ? ' starter' : '') + '" onclick="toggleStarter(' + idx + ')">' + esc(label) + '</button>';
       }
@@ -366,7 +440,7 @@
       const starterNames = [];
       for (let i = 0; i < state.starters.length; i++) {
         const p = state.squad[state.starters[i]];
-        starterNames.push((p.number ? p.number + ' ' : '') + p.name);
+        starterNames.push(playerEventName(p));
       }
       google.script.run.recordEvent(1, 0, state.ourTeamName, 'Titulares', starterNames.join(', '), '');
 
@@ -441,7 +515,7 @@
         const p = state.squad[state.onCourt[i]];
         const el = document.createElement('span');
         el.className = 'oncourt-player';
-        el.textContent = (p.number ? p.number + ' ' : '') + p.name;
+        el.textContent = playerEventName(p);
         grid.appendChild(el);
       }
     }
@@ -451,18 +525,86 @@
       for (let i = 0; i < state.onCourt.length; i++) {
         const idx = state.onCourt[i];
         const p = state.squad[idx];
-        const pName = (p.number ? p.number + ' ' : '') + p.name;
+        const pName = playerEventName(p);
         if (pName === playerName) {
           state.onCourt.splice(i, 1);
           state.expelledPlayers.push(idx);
           // Remove from bench too (in case they were subbed earlier)
           const benchPos = state.bench.indexOf(idx);
           if (benchPos >= 0) state.bench.splice(benchPos, 1);
+          // Track power play (2 min penalty)
+          state.powerPlays.push({ expelledAt: state.seconds, half: state.half, playerIdx: idx });
           renderOnCourt();
-          showToast('🔴 ' + playerName + ' expulso!');
+          showToast('🔴 ' + playerName + ' expulso! (inferioridade 2min)');
           return;
         }
       }
+    }
+
+    function checkPowerPlayExpiry() {
+      if (state.powerPlays.length === 0) return;
+      const expired = [];
+      for (let i = state.powerPlays.length - 1; i >= 0; i--) {
+        const pp = state.powerPlays[i];
+        // Only check power plays from the current half
+        if (pp.half === state.half && (state.seconds - pp.expelledAt) >= 120) {
+          expired.push(i);
+        }
+      }
+      if (expired.length > 0) {
+        for (let i = 0; i < expired.length; i++) {
+          state.powerPlays.splice(expired[i], 1);
+        }
+        promptPowerPlayReturn();
+      }
+    }
+
+    function endPowerPlayOnGoal() {
+      if (state.powerPlays.length === 0) return;
+      // End the oldest active power play
+      state.powerPlays.shift();
+      promptPowerPlayReturn();
+    }
+
+    function promptPowerPlayReturn() {
+      // If there are bench players, let user pick who comes back on
+      if (state.bench.length === 0) {
+        showToast('⏱ Inferioridade terminada (sem jogadores no banco)');
+        return;
+      }
+      document.getElementById('playerTitle').textContent = '✅ Quem ENTRA? (fim inferioridade)';
+      const grid = document.getElementById('playerGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < state.bench.length; i++) {
+        const idx = state.bench[i];
+        // Don't show expelled players
+        if (state.expelledPlayers.indexOf(idx) >= 0) continue;
+        const p = state.squad[idx];
+        const btn = document.createElement('button');
+        btn.className = 'player-pick-btn bench-pick';
+        btn.textContent = playerLabel(p);
+        btn.onclick = (function(inIdx) { return function(e) { e.stopPropagation(); returnFromPowerPlay(inIdx); }; })(idx);
+        grid.appendChild(btn);
+      }
+      if (grid.children.length === 0) {
+        showToast('⏱ Inferioridade terminada (sem jogadores disponíveis)');
+        return;
+      }
+      const skip = document.createElement('button');
+      skip.className = 'skip-player-btn'; skip.textContent = 'Agora não';
+      skip.onclick = function(e) { e.stopPropagation(); hidePlayerPicker(); };
+      grid.appendChild(skip);
+      document.getElementById('playerOverlay').classList.add('visible');
+    }
+
+    function returnFromPowerPlay(inIdx) {
+      hidePlayerPicker();
+      const p = state.squad[inIdx];
+      state.onCourt.push(inIdx);
+      const benchPos = state.bench.indexOf(inIdx);
+      if (benchPos >= 0) state.bench.splice(benchPos, 1);
+      renderOnCourt();
+      showToast('✅ ' + playerEventName(p) + ' entra (fim inferioridade)');
     }
     // === Clock ===
     function startClock() {
@@ -473,6 +615,7 @@
       state.interval = setInterval(function() {
         state.seconds++;
         updateClockDisplay();
+        checkPowerPlayExpiry();
         if (Math.floor(state.seconds / 60) === state.halfDuration && state.seconds % 60 === 0) {
           showToast('⏱ Fim da ' + state.half + 'ª Parte!');
           pauseClock();
@@ -567,7 +710,7 @@
     function checkPlayerPicker(eventName, outcome) {
       // Only show player picker for our team events that need attribution
       console.log('checkPlayerPicker: event=' + eventName + ', withPlayers=' + state.withPlayers + ', team=' + state.selectedTeam + ', onCourt=' + state.onCourt.length);
-      if (state.withPlayers && state.selectedTeam === 'us' && PLAYER_EVENTS.indexOf(eventName) >= 0 && state.onCourt.length > 0) {
+      if (state.withPlayers && state.selectedTeam === 'us' && PLAYER_EVENTS.indexOf(eventName) >= 0 && state.onCourt.length > 0 && outcome !== 'Autogolo') {
         state.pendingEvent = eventName;
         state.pendingOutcome = outcome;
         showPlayerPicker();
@@ -586,8 +729,8 @@
         const p = state.squad[idx];
         const btn = document.createElement('button');
         btn.className = 'player-pick-btn';
-        btn.textContent = (p.number ? p.number + ' - ' : '') + p.name;
-        btn.onclick = (function(player) { return function(e) { e.stopPropagation(); selectPlayer(player); }; })((p.number ? p.number + ' ' : '') + p.name);
+        btn.textContent = playerLabel(p);
+        btn.onclick = (function(player) { return function(e) { e.stopPropagation(); selectPlayer(player); }; })(playerEventName(p));
         grid.appendChild(btn);
       }
       // Skip button
@@ -622,7 +765,7 @@
         const p = state.squad[idx];
         const btn = document.createElement('button');
         btn.className = 'player-pick-btn';
-        btn.textContent = (p.number ? p.number + ' - ' : '') + p.name;
+        btn.textContent = playerLabel(p);
         btn.onclick = (function(outIdx) { return function(e) { e.stopPropagation(); pickSubIn(outIdx); }; })(idx);
         grid.appendChild(btn);
       }
@@ -643,7 +786,7 @@
         const p = state.squad[idx];
         const btn = document.createElement('button');
         btn.className = 'player-pick-btn bench-pick';
-        btn.textContent = (p.number ? p.number + ' - ' : '') + p.name;
+        btn.textContent = playerLabel(p);
         btn.onclick = (function(inIdx) { return function(e) { e.stopPropagation(); executeSubstitution(outIdx, inIdx); }; })(idx);
         grid.appendChild(btn);
       }
@@ -668,8 +811,8 @@
       const minute = Math.floor(state.seconds / 60);
       state.subHistory.push({ half: state.half, minute: minute, playerOut: outIdx, playerIn: inIdx });
       // Record as event
-      const outName = (outPlayer.number ? outPlayer.number + ' ' : '') + outPlayer.name;
-      const inName = (inPlayer.number ? inPlayer.number + ' ' : '') + inPlayer.name;
+      const outName = playerEventName(outPlayer);
+      const inName = playerEventName(inPlayer);
       submitEvent('Substituição', outName + ' → ' + inName, '');
       // Update UI
       renderOnCourt();
@@ -698,6 +841,10 @@
           if (eventName === 'Golo') {
             if (teamKey === 'us') state.goalsUs++; else state.goalsThem++;
             updateScore();
+            // Opponent goal ends our power play (futsal rule)
+            if (teamKey === 'them' && state.withPlayers && state.powerPlays.length > 0) {
+              endPowerPlayOnGoal();
+            }
           }
           // Fouls
           if (eventName === 'Falta') {
@@ -916,9 +1063,12 @@
       const modal = document.getElementById('statsModal');
       const content = document.getElementById('statsModalContent');
       let html = '<h3>📊 Estatísticas</h3>' + buildFullStatsHtml() + buildIntervalHtml(null);
-      // Advanced breakdown section
-      if (state.analysisMode === 'Avançado' && state.events.length > 0) {
-        html += buildAdvancedBreakdownHtml();
+      // Goal types breakdown (both modes) + Transitions (Avançado only)
+      if (state.events.length > 0) {
+        html += buildGoalTypesHtml();
+        if (state.analysisMode === 'Avançado') {
+          html += buildTransitionsHtml();
+        }
       }
       // Player stats section
       if (state.withPlayers && state.events.length > 0) {
@@ -930,35 +1080,26 @@
       modal.classList.add('visible');
     }
 
-    function buildAdvancedBreakdownHtml() {
+    function buildGoalTypesHtml() {
       let html = '';
       const evs = state.events;
-      // Goal types breakdown (our team)
       const goalTypes = {};
-      const transTypes = {};
+      const goalTypesOpp = {};
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i];
         if (e.eventType === 'Golo' && e.team === 'us' && e.outcome) {
           goalTypes[e.outcome] = (goalTypes[e.outcome] || 0) + 1;
         }
-        if (e.eventType === 'Transição' && e.team === 'us' && e.outcome) {
-          transTypes[e.outcome] = (transTypes[e.outcome] || 0) + 1;
-        }
-      }
-      // Goal types for opponent
-      const goalTypesOpp = {};
-      const transTypesOpp = {};
-      for (var i = 0; i < evs.length; i++) {
-        var e = evs[i];
         if (e.eventType === 'Golo' && e.team === 'them' && e.outcome) {
           goalTypesOpp[e.outcome] = (goalTypesOpp[e.outcome] || 0) + 1;
         }
-        if (e.eventType === 'Transição' && e.team === 'them' && e.outcome) {
-          transTypesOpp[e.outcome] = (transTypesOpp[e.outcome] || 0) + 1;
-        }
       }
-      // Goal types table
       const allGoalTypes = ['Jogada', 'Bola Parada', 'Contra-ataque', 'Penálti', 'Autogolo', 'Transição'];
+      let hasData = false;
+      for (var i = 0; i < allGoalTypes.length; i++) {
+        if ((goalTypes[allGoalTypes[i]] || 0) > 0 || (goalTypesOpp[allGoalTypes[i]] || 0) > 0) { hasData = true; break; }
+      }
+      if (!hasData) return '';
       html += '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Tipos de Golo</h4>';
       html += '<table class="stats-table" style="font-size:11px"><tr><th></th><th>' + esc(state.ourTeamName) + '</th><th>' + esc(state.opponentName) + '</th></tr>';
       for (var i = 0; i < allGoalTypes.length; i++) {
@@ -969,8 +1110,29 @@
         }
       }
       html += '</table>';
-      // Transition types table
+      return html;
+    }
+
+    function buildTransitionsHtml() {
+      let html = '';
+      const evs = state.events;
+      const transTypes = {};
+      const transTypesOpp = {};
+      for (var i = 0; i < evs.length; i++) {
+        var e = evs[i];
+        if (e.eventType === 'Transição' && e.team === 'us' && e.outcome) {
+          transTypes[e.outcome] = (transTypes[e.outcome] || 0) + 1;
+        }
+        if (e.eventType === 'Transição' && e.team === 'them' && e.outcome) {
+          transTypesOpp[e.outcome] = (transTypesOpp[e.outcome] || 0) + 1;
+        }
+      }
       const allTransTypes = ['1x0+GR', '2x0+GR', '3x0+GR', '2x1+GR', '3x1+GR', '3x2+GR'];
+      let hasData = false;
+      for (var i = 0; i < allTransTypes.length; i++) {
+        if ((transTypes[allTransTypes[i]] || 0) > 0 || (transTypesOpp[allTransTypes[i]] || 0) > 0) { hasData = true; break; }
+      }
+      if (!hasData) return '';
       html += '<h4 style="font-size:12px;color:#666;margin:12px 0 6px;text-transform:uppercase">Transições (detalhe)</h4>';
       html += '<table class="stats-table" style="font-size:11px"><tr><th></th><th>' + esc(state.ourTeamName) + '</th><th>' + esc(state.opponentName) + '</th></tr>';
       for (var i = 0; i < allTransTypes.length; i++) {
@@ -1100,6 +1262,20 @@
     }
 
     // === Utils ===
+    function playerLabel(p) {
+      let label = '';
+      if (p.position === 'GR') label += '🧤 ';
+      if (p.number) label += p.number + ' - ';
+      label += p.name;
+      return label;
+    }
+    function playerEventName(p) {
+      let name = '';
+      if (p.position === 'GR') name += '🧤 ';
+      if (p.number) name += p.number + ' ';
+      name += p.name;
+      return name;
+    }
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg; t.classList.add('show');

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.EmailTemplate
 import pt.adcca.repository.EmailTemplateRepository
@@ -30,7 +31,7 @@ class EmailTemplateController(
         @Valid @RequestBody request: UpdateEmailTemplateRequest,
     ): EmailTemplateResponse {
         val template = emailTemplateRepository.findById(id)
-            .orElseThrow { NotFoundException("Template não encontrado: $id") }
+            .orElseThrow { NotFoundException(Messages.EMAIL_TEMPLATE_NOT_FOUND.format(id)) }
         template.subject = request.subject.trim()
         template.bodyHtml = request.bodyHtml
         return emailTemplateRepository.save(template).toResponse()
@@ -54,8 +55,8 @@ data class EmailTemplateResponse(
 )
 
 data class UpdateEmailTemplateRequest(
-    @field:NotBlank(message = "Assunto é obrigatório")
+    @field:NotBlank(message = Messages.EMAIL_SUBJECT_REQUIRED)
     val subject: String,
-    @field:NotBlank(message = "Corpo do email é obrigatório")
+    @field:NotBlank(message = Messages.EMAIL_BODY_REQUIRED)
     val bodyHtml: String,
 )

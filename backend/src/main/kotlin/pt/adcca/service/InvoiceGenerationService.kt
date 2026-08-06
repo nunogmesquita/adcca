@@ -2,7 +2,9 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
@@ -33,7 +35,7 @@ class InvoiceGenerationService(
     private val parentCreditService: ParentCreditService,
     private val equipmentOrderService: EquipmentOrderService,
     private val feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService,
-    private val coloniaService: ColoniaService,
+    private val coloniaEnrollmentService: ColoniaEnrollmentService,
 ) {
 
     /**
@@ -46,7 +48,7 @@ class InvoiceGenerationService(
         if (existing != null) return existing
 
         val parent = parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
         if (feeSuspensionService.isParentSuspended(parentId)) return null
 
@@ -217,7 +219,7 @@ class InvoiceGenerationService(
     }
 
     private fun shouldChargeInsurance(
-        activity: pt.adcca.model.Activity,
+        activity: Activity,
         priorItems: List<InvoiceLineItem>,
     ): Boolean {
         return activity.insuranceFee != null &&
@@ -226,7 +228,7 @@ class InvoiceGenerationService(
     }
 
     private fun shouldChargeEnrollmentFee(
-        activity: pt.adcca.model.Activity,
+        activity: Activity,
         priorItems: List<InvoiceLineItem>,
     ): Boolean {
         return activity.annualEnrollmentFee != null &&
@@ -278,7 +280,7 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        coloniaService.listEnrollmentsByParent(parentId)
+        coloniaEnrollmentService.listByParent(parentId)
             .filter { it.billingMonth == referenceMonth }
             .forEach { enrollment ->
                 lineItems.add(

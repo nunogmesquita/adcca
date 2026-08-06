@@ -15,6 +15,7 @@ import pt.adcca.controller.dto.GenerateInvoiceRequest
 import pt.adcca.controller.dto.InvoiceDetailResponse
 import pt.adcca.controller.dto.InvoiceLineItemResponse
 import pt.adcca.controller.dto.InvoiceResponse
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
@@ -52,7 +53,7 @@ class InvoiceController(
     @GetMapping("/{id}")
     fun getInvoice(@PathVariable id: UUID): InvoiceDetailResponse {
         val invoice = invoiceRepository.findById(id)
-            .orElseThrow { NotFoundException("Fatura não encontrada: $id") }
+            .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
         return invoice.toDetailResponse()
     }
 
@@ -61,7 +62,7 @@ class InvoiceController(
     @Transactional
     fun resendEmail(@PathVariable id: UUID) {
         val invoice = invoiceRepository.findById(id)
-            .orElseThrow { NotFoundException("Fatura não encontrada: $id") }
+            .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
         emailService.sendPaymentEmail(invoice, invoice.parent, invoice.payLinkUrl ?: "")
     }
 

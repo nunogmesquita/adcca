@@ -19,17 +19,30 @@ class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.message ?: "Bad request")
     }
 
+    @ExceptionHandler(ConflictException::class)
+    fun handleConflict(ex: ConflictException): ProblemDetail {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.message ?: "Conflict")
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun handleValidation(ex: MethodArgumentNotValidException): ProblemDetail {
-        val errors = ex.bindingResult.fieldErrors.associate { it.field to (it.defaultMessage ?: "Valor inválido") }
+        val errors = ex.bindingResult.fieldErrors.associate {
+            it.field to (it.defaultMessage ?: Messages.VALIDATION_INVALID_VALUE)
+        }
         val detail = ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
-            "Dados de entrada inválidos",
+            Messages.VALIDATION_INVALID_INPUT,
         )
         detail.setProperty("errors", errors)
         return detail
+    }
+
+    @ExceptionHandler(IllegalArgumentException::class)
+    fun handleIllegalArgument(ex: IllegalArgumentException): ProblemDetail {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.message ?: "Invalid argument")
     }
 }
 
 class NotFoundException(message: String) : RuntimeException(message)
 class BadRequestException(message: String) : RuntimeException(message)
+class ConflictException(message: String) : RuntimeException(message)

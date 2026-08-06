@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { bulkUpdateEquipmentOrders, type EquipmentOrderResponse } from "@/api/equipment";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";

@@ -3,6 +3,7 @@ import type * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as iam from "aws-cdk-lib/aws-iam";
+import * as logs from "aws-cdk-lib/aws-logs";
 import type * as rds from "aws-cdk-lib/aws-rds";
 import type * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
@@ -70,6 +71,18 @@ export class BackendStack extends cdk.Stack {
 		// S3 documents bucket permissions
 		props.documentsBucket.grantReadWrite(instanceRole);
 
+		// CloudWatch Logs — log group for backend application logs
+		const logGroup = new logs.LogGroup(this, "BackendLogGroup", {
+			logGroupName: "/adcca/backend",
+			retention: logs.RetentionDays.TWO_WEEKS,
+			removalPolicy: cdk.RemovalPolicy.DESTROY,
+		});
+
+		// CloudWatch Logs permissions (for Docker awslogs driver)
+		instanceRole.addManagedPolicy(
+			iam.ManagedPolicy.fromAwsManagedPolicyName("CloudWatchAgentServerPolicy"),
+		);
+
 		// User data script: install Docker, Caddy, pull image, run
 		const userData = ec2.UserData.forLinux();
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
@@ -95,10 +108,15 @@ export class BackendStack extends cdk.Stack {
 			// Login to ECR
 			`aws ecr get-login-password --region ${this.region} | docker login --username AWS --password-stdin ${repository.repositoryUri}`,
 
-			// Pull and run backend container
+			// Pull and run backend container (with awslogs driver for CloudWatch)
 			`docker pull ${repository.repositoryUri}:latest || true`,
 			[
 				"docker run -d --name adcca-backend --restart always -p 8080:8080",
+				`--log-driver=awslogs`,
+				`--log-opt awslogs-region=${this.region}`,
+				`--log-opt awslogs-group=${logGroup.logGroupName}`,
+				`--log-opt awslogs-stream-prefix=backend`,
+				`--log-opt awslogs-multiline-pattern='^\\{"ts"'`,
 				`-e SPRING_PROFILES_ACTIVE=prod`,
 				`-e DB_URL=jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`,
 				"-e DB_USERNAME=$DB_USERNAME",
@@ -161,6 +179,11 @@ export class BackendStack extends cdk.Stack {
 		new cdk.CfnOutput(this, "InstanceId", {
 			value: instance.instanceId,
 			description: "EC2 instance ID (for SSM access)",
+		});
+
+		new cdk.CfnOutput(this, "LogGroupName", {
+			value: logGroup.logGroupName,
+			description: "CloudWatch Log Group for backend application logs",
 		});
 	}
 }

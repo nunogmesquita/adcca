@@ -8,6 +8,20 @@ import java.util.UUID
 interface AthleteRepository : JpaRepository<Athlete, UUID> {
     fun findByParentId(parentId: UUID): List<Athlete>
 
+    @Query(
+        """
+        SELECT DISTINCT a FROM Athlete a
+        JOIN FETCH a.parent
+        JOIN a.enrollments e
+        JOIN e.activity act
+        WHERE MONTH(a.birthDate) = :month
+        AND DAY(a.birthDate) = :day
+        AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
+        AND act.season = :season
+        """,
+    )
+    fun findBirthdayAthletesWithActiveEnrollment(month: Int, day: Int, season: String): List<Athlete>
+
     @Query("SELECT a FROM Athlete a WHERE LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     fun searchByName(name: String): List<Athlete>
 }

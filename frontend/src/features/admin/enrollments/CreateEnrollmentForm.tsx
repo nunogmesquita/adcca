@@ -13,6 +13,7 @@ import {
 	validateNiss,
 	validatePhone,
 } from "@/utils/validation";
+import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
 import { buildEnrollmentRequest } from "./buildEnrollmentRequest";
 import { useSelections } from "./useSelections";
@@ -246,53 +247,13 @@ export function CreateEnrollmentForm({
 				</div>
 			</FormSection>
 
-			{/* Selections section */}
-			<FormSection title={t("admin.enrollments.form.sectionActivities")}>
-				<div className="space-y-3">
-					{selections.map((sel, index) => (
-						<div key={sel.id} className="flex items-end gap-3">
-							<div className="flex-1">
-								<SelectField
-									label={t("admin.enrollments.form.sportLabel")}
-									value={sel.sport}
-									options={sports.map((s) => ({ value: s, label: s }))}
-									onChange={(v) => {
-										updateSelection(index, "sport", v);
-										updateSelection(index, "level", "");
-									}}
-									placeholder={t("common.select")}
-									required
-								/>
-							</div>
-							<div className="flex-1">
-								<Field
-									label={t("admin.enrollments.form.levelLabel")}
-									value={sel.level}
-									onChange={(v) => updateSelection(index, "level", v)}
-									required
-								/>
-							</div>
-							{selections.length > 1 && (
-								<button
-									type="button"
-									onClick={() => removeSelection(index)}
-									className="mb-0.5 rounded border border-border px-2 py-1.5 text-xs text-primary hover:bg-bg-light cursor-pointer"
-									title="Remover"
-								>
-									✕
-								</button>
-							)}
-						</div>
-					))}
-					<button
-						type="button"
-						onClick={addSelection}
-						className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-bg-light cursor-pointer"
-					>
-						{t("admin.enrollments.form.addActivity")}
-					</button>
-				</div>
-			</FormSection>
+			<ActivitySelectionsField
+				selections={selections}
+				sports={sports}
+				onAdd={addSelection}
+				onRemove={removeSelection}
+				onUpdate={updateSelection}
+			/>
 
 			{/* Flags */}
 			<FormSection title={t("admin.enrollments.form.sectionExtra")}>

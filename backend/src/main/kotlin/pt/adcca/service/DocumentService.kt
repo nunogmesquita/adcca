@@ -6,6 +6,7 @@ import pt.adcca.config.StorageProperties
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Document
 import pt.adcca.model.enums.DocumentStatus
@@ -72,14 +73,14 @@ class DocumentService(
     @Transactional
     fun confirmUpload(documentId: UUID): DocumentResponse {
         val document = documentRepository.findById(documentId)
-            .orElseThrow { NotFoundException("Documento não encontrado") }
+            .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
 
         if (document.status == DocumentStatus.ACTIVE) {
             return toResponse(document)
         }
 
         if (!storageService.objectExists(document.s3Key)) {
-            throw BadRequestException("Ficheiro não encontrado no armazenamento")
+            throw BadRequestException(Messages.DOCUMENT_FILE_NOT_FOUND)
         }
 
         document.status = DocumentStatus.ACTIVE
@@ -97,10 +98,10 @@ class DocumentService(
 
     fun getDownloadUrl(documentId: UUID): String {
         val document = documentRepository.findById(documentId)
-            .orElseThrow { NotFoundException("Documento não encontrado") }
+            .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
 
         if (document.status != DocumentStatus.ACTIVE) {
-            throw BadRequestException("Documento ainda não confirmado")
+            throw BadRequestException(Messages.NOT_CONFIRMED_DOCUMENT)
         }
 
         val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
@@ -110,7 +111,7 @@ class DocumentService(
     @Transactional
     fun deleteDocument(documentId: UUID) {
         val document = documentRepository.findById(documentId)
-            .orElseThrow { NotFoundException("Documento não encontrado") }
+            .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
 
         storageService.deleteObject(document.s3Key)
         documentRepository.delete(document)
@@ -140,7 +141,7 @@ class DocumentService(
     private fun validateFileSize(fileSize: Long) {
         if (fileSize > storageProperties.maxFileSizeBytes) {
             throw BadRequestException(
-                "Ficheiro excede o tamanho máximo de ${storageProperties.maxFileSizeBytes / BYTES_PER_MB} MB",
+                Messages.MAX_SIZE_DOCUMENT.format(storageProperties.maxFileSizeBytes / BYTES_PER_MB),
             )
         }
     }

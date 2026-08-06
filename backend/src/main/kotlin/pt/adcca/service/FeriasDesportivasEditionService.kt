@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasPriceTier
@@ -92,13 +93,17 @@ class FeriasDesportivasEditionService(
     @Transactional(readOnly = true)
     fun findById(editionId: UUID): FeriasDesportivasEdition =
         editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException("Edição de férias desportivas não encontrada: $editionId") }
+            .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
 
     @Transactional(readOnly = true)
     fun listAll(): List<FeriasDesportivasEdition> = editionRepository.findAll()
 
     @Transactional(readOnly = true)
     fun listBySeason(season: String): List<FeriasDesportivasEdition> = editionRepository.findBySeason(season)
+
+    @Transactional(readOnly = true)
+    fun listBySeasonAndType(season: String, type: FeriasDesportivasType): List<FeriasDesportivasEdition> =
+        editionRepository.findBySeasonAndType(season, type)
 
     @Transactional(readOnly = true)
     fun listOpen(): List<FeriasDesportivasEdition> = editionRepository.findByIsOpenTrue()
@@ -120,7 +125,7 @@ class FeriasDesportivasEditionService(
     @Transactional
     fun deleteEdition(editionId: UUID) {
         if (!editionRepository.existsById(editionId)) {
-            throw NotFoundException("Edição de férias desportivas não encontrada: $editionId")
+            throw NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId))
         }
         editionRepository.deleteById(editionId)
     }

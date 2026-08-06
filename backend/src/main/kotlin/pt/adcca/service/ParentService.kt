@@ -10,6 +10,7 @@ import pt.adcca.controller.dto.ParentDocumentResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.EnrollmentStatus
@@ -21,6 +22,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import java.math.BigDecimal
 import java.util.UUID
 
 @Service
@@ -94,7 +96,7 @@ class ParentService(
                         settings = settings,
                     )
                 }
-                if (total.compareTo(java.math.BigDecimal.ZERO) == 0) null else total.toDouble()
+                if (total.compareTo(BigDecimal.ZERO) == 0) null else total.toDouble()
             }
 
             ParentListResponse(
@@ -117,7 +119,7 @@ class ParentService(
     @Transactional(readOnly = true)
     fun getParentById(id: UUID): ParentDetailResponse {
         val parent = parentRepository.findById(id)
-            .orElseThrow { NotFoundException("Encarregado de educação não encontrado: $id") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
 
         return mapToDetailResponse(parent)
     }
@@ -127,7 +129,7 @@ class ParentService(
         val normalizedEmail = request.email.trim().lowercase()
 
         if (parentRepository.findByEmail(normalizedEmail).isPresent) {
-            throw BadRequestException("Já existe um encarregado com o email '$normalizedEmail'")
+            throw BadRequestException(Messages.PARENT_EMAIL_EXISTS.format(normalizedEmail))
         }
 
         val parent = Parent(
@@ -148,23 +150,16 @@ class ParentService(
     @Transactional
     fun updateParent(id: UUID, request: UpdateParentRequest): ParentDetailResponse {
         val parent = parentRepository.findById(id)
-            .orElseThrow { NotFoundException("Encarregado de educação não encontrado: $id") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
 
         val normalizedEmail = request.email.trim().lowercase()
 
         // Check email uniqueness if changed
         if (normalizedEmail != parent.email && parentRepository.findByEmail(normalizedEmail).isPresent) {
-            throw BadRequestException("Já existe um encarregado com o email '$normalizedEmail'")
+            throw BadRequestException(Messages.PARENT_EMAIL_EXISTS.format(normalizedEmail))
         }
 
-        parent.name = request.name.trim()
-        parent.email = normalizedEmail
-        parent.phone = request.phone?.ifBlank { null }
-        parent.nif = request.nif?.ifBlank { null }
-        parent.cc = request.cc?.ifBlank { null }
-        parent.ccValidity = request.ccValidity
-        parent.relation = ParentRelation.valueOf(request.relation)
-        parent.whatsAppConsent = request.whatsAppConsent
+        ParentFieldUpdater.apply(parent, request)
 
         val saved = parentRepository.save(parent)
         return mapToDetailResponse(saved)
@@ -238,7 +233,7 @@ class ParentService(
             athlete = athlete,
             settings = settings,
         ).let { fee ->
-            if (fee.compareTo(java.math.BigDecimal.ZERO) == 0) null else fee.toDouble()
+            if (fee.compareTo(BigDecimal.ZERO) == 0) null else fee.toDouble()
         }
 
         return ParentAthleteResponse(
@@ -257,9 +252,9 @@ class ParentService(
     private fun computeAthleteTotalFee(
         athleteId: UUID,
         settings: AssociationSettings,
-    ): java.math.BigDecimal {
+    ): BigDecimal {
         val athlete = athleteRepository.findById(athleteId).orElse(null)
-            ?: return java.math.BigDecimal.ZERO
+            ?: return BigDecimal.ZERO
         return computeAthleteTotalFeeForAthlete(
             athlete = athlete,
             settings = settings,
@@ -269,7 +264,7 @@ class ParentService(
     private fun computeAthleteTotalFeeForAthlete(
         athlete: pt.adcca.model.Athlete,
         settings: AssociationSettings,
-    ): java.math.BigDecimal {
+    ): BigDecimal {
         // Athlete-level override takes priority
         if (athlete.feeOverrideAmount != null) {
             return athlete.feeOverrideAmount!!
@@ -278,7 +273,7 @@ class ParentService(
         val enrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
             .filter { it.status == EnrollmentStatus.ACTIVE }
 
-        if (enrollments.isEmpty()) return java.math.BigDecimal.ZERO
+        if (enrollments.isEmpty()) return BigDecimal.ZERO
 
         val context = feeCalculationService.resolveDiscountContext(athlete, enrollments)
 
@@ -299,7 +294,7 @@ class ParentService(
                 id = doc.id,
                 docType = doc.docType,
                 label = when (doc.docType) {
-                    DocumentType.CITIZEN_CARD.name -> "Cartão de Cidadão"
+                    DocumentType.CITIZEN_CARD.name -> AthleteService.CC_DOCUMENT_TYPE
                     else -> doc.docType
                 },
                 fileName = doc.fileName,

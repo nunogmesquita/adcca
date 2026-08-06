@@ -1,5 +1,5 @@
 import type React from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import { t } from "@/i18n";
 import { useAuth } from "./AuthContext";
 

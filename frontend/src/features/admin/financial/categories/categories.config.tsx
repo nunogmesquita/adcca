@@ -1,0 +1,73 @@
+import type { FinancialCategory } from "@/api/financial";
+import { fetchCategories } from "@/api/financial";
+import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
+
+export type CategorySortField = "name" | "type";
+
+export const categoriesConfig: AdminListConfig<FinancialCategory, CategorySortField> = {
+	fetchFn: () => fetchCategories(),
+	columns: [
+		{ key: "name", label: t("admin.financial.categories.name"), toggleable: false },
+		{ key: "type", label: t("admin.financial.categories.type") },
+	],
+	defaultSortField: "name",
+	searchPlaceholder: `${t("admin.financial.categories.name")}...`,
+	filters: [
+		{
+			key: "type",
+			label: t("admin.financial.categories.type"),
+			placeholder: t("common.all"),
+			options: [
+				{ value: "REVENUE", label: t("admin.financial.categories.revenue") },
+				{ value: "COST", label: t("admin.financial.categories.cost") },
+			],
+		},
+	],
+	matchesSearch: (c, q) => c.name.toLowerCase().includes(q),
+	matchesFilter: (c, key, value) => {
+		if (key === "type") return c.type === value;
+		return true;
+	},
+	getSortValue: (c, field) => {
+		switch (field) {
+			case "name":
+				return c.name;
+			case "type":
+				return c.type;
+		}
+	},
+	exportMapper: (c) => ({
+		name: c.name,
+		type:
+			c.type === "REVENUE"
+				? t("admin.financial.categories.revenue")
+				: t("admin.financial.categories.cost"),
+	}),
+};
+
+export function renderCategoryCell(c: FinancialCategory, field: CategorySortField) {
+	switch (field) {
+		case "name":
+			return (
+				<span className="font-medium text-gray-800">
+					{c.name}
+					{c.isDefault && (
+						<span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">
+							{t("admin.financial.categories.default")}
+						</span>
+					)}
+				</span>
+			);
+		case "type":
+			return c.type === "REVENUE" ? (
+				<span className="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+					{t("admin.financial.categories.revenue")}
+				</span>
+			) : (
+				<span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+					{t("admin.financial.categories.cost")}
+				</span>
+			);
+	}
+}

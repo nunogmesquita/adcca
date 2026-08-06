@@ -6,7 +6,7 @@ import { CoachDetailPage } from "./CoachDetailPage";
 
 const mockNavigate = vi.fn();
 
-vi.mock("react-router-dom", () => ({
+vi.mock("react-router", () => ({
 	useParams: () => ({ id: "cc000001-0000-0000-0000-000000000005" }),
 	useNavigate: () => mockNavigate,
 	Link: ({ children, to }: { children: React.ReactNode; to: string }) => (

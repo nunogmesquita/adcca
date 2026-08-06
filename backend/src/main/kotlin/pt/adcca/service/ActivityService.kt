@@ -9,12 +9,14 @@ import pt.adcca.controller.dto.EnrollmentSelectionAdmin
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
@@ -40,6 +42,7 @@ class ActivityService(
     private val athleteRepository: AthleteRepository,
     private val sportRepository: SportRepository,
     private val parentService: ParentService,
+    private val teamService: TeamService,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -48,13 +51,13 @@ class ActivityService(
 
     fun getActivitiesForActiveSeason(): List<Activity> {
         val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException("Nenhuma época ativa definida") }
+            .orElseThrow { NotFoundException(Messages.SEASON_NO_ACTIVE) }
         return activityRepository.findBySeason(activeSeason.name)
     }
 
     fun getActivityById(id: UUID): Activity {
         return activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
     }
 
     @Transactional
@@ -62,7 +65,7 @@ class ActivityService(
         season: String,
         sport: String,
         level: String,
-        schedule: List<pt.adcca.model.ScheduleSlot>,
+        schedule: List<ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
         location: String,
@@ -90,14 +93,19 @@ class ActivityService(
             insuranceFee = insuranceFee,
             annualEnrollmentFee = annualEnrollmentFee,
         )
-        return activityRepository.save(activity)
+        val saved = activityRepository.save(activity)
+
+        // Auto-create default team named after the level
+        teamService.getOrCreateDefaultTeam(saved.id!!)
+
+        return saved
     }
 
     @Transactional
     fun updateActivity(
         id: UUID,
         level: String,
-        schedule: List<pt.adcca.model.ScheduleSlot>,
+        schedule: List<ScheduleSlot>,
         coachId: UUID?,
         price: BigDecimal,
         location: String,
@@ -110,7 +118,7 @@ class ActivityService(
         annualEnrollmentFee: BigDecimal?,
     ): Activity {
         val activity = activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
         activity.level = level
         activity.schedule = schedule
@@ -131,7 +139,7 @@ class ActivityService(
     @Transactional
     fun deleteActivity(id: UUID): DeleteActivityResult {
         val activity = activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
         val enrollmentCount = enrollmentRepository.findByActivityId(id).size
 
@@ -146,7 +154,7 @@ class ActivityService(
     @Transactional
     fun forceDeleteActivity(id: UUID) {
         val activity = activityRepository.findByIdWithLevel(id)
-            ?: throw NotFoundException("Atividade não encontrada: $id")
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
         // Delete related enrollments first
         val enrollments = enrollmentRepository.findByActivityId(id)
@@ -180,7 +188,7 @@ class ActivityService(
             phone = request.parent.phone,
             nif = request.parent.nif,
             cc = request.parent.cc,
-            ccValidity = null,
+            ccValidity = request.parent.ccValidity,
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
         )
@@ -203,13 +211,22 @@ class ActivityService(
 
         val enrollments = request.selections.map { sel ->
             if (!sportRepository.existsById(sel.sport)) {
-                throw BadRequestException("Modalidade inválida: ${sel.sport}")
+                throw BadRequestException(Messages.SPORT_INVALID.format(sel.sport))
             }
             buildEnrollment(submission, athlete, sel.sport, sel.level, season)
         }
         submission.enrollments.addAll(enrollments)
 
         val saved = enrollmentSubmissionRepository.save(submission)
+
+        // Auto-assign athlete to default team for each activity
+        saved.enrollments.forEach { enrollment ->
+            teamService.assignAthleteToDefaultTeam(
+                activityId = enrollment.activity.id!!,
+                athleteId = athlete.id!!,
+            )
+        }
+
         return mapToAdminResponse(saved)
     }
 
@@ -219,7 +236,7 @@ class ActivityService(
         request: UpdateAdminEnrollmentRequest,
     ): EnrollmentSubmissionAdminResponse {
         val submission = enrollmentSubmissionRepository.findById(submissionId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $submissionId") }
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
 
         // Update athlete
         val athlete = submission.athlete
@@ -247,6 +264,7 @@ class ActivityService(
         parent.phone = request.parent.phone
         parent.nif = request.parent.nif?.ifBlank { null }
         parent.cc = request.parent.cc?.ifBlank { null }
+        parent.ccValidity = request.parent.ccValidity
         parent.relation = ParentRelation.valueOf(request.parent.relation)
         parent.whatsAppConsent = request.parent.whatsAppConsent
         parentRepository.save(parent)
@@ -270,7 +288,7 @@ class ActivityService(
     @Transactional
     fun deleteAdminEnrollment(submissionId: UUID) {
         val submission = enrollmentSubmissionRepository.findById(submissionId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $submissionId") }
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
         enrollmentSubmissionRepository.delete(submission)
     }
 
@@ -286,9 +304,7 @@ class ActivityService(
             sport = sport,
             level = level,
         ).firstOrNull()
-            ?: throw BadRequestException(
-                "Atividade não encontrada para $sport / $level na época $season",
-            )
+            ?: throw BadRequestException(Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sport, level, season))
         return Enrollment(
             submission = submission,
             athlete = athlete,
@@ -342,6 +358,13 @@ class ActivityService(
             ),
             parentName = submission.parent.name,
             parentEmail = submission.parent.email,
+            parentPhone = submission.parent.phone,
+            parentNif = submission.parent.nif,
+            parentCc = submission.parent.cc,
+            parentCcValidity = submission.parent.ccValidity?.toString(),
+            parentRelation = submission.parent.relation.name,
+            whatsAppConsent = submission.parent.whatsAppConsent,
+            observations = submission.observations,
             season = submission.season,
             selections = submission.enrollments.map { enrollment ->
                 EnrollmentSelectionAdmin(

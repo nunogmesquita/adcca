@@ -1,0 +1,76 @@
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { ChartCard } from "./ChartCard";
+
+export interface PieChartDataPoint {
+	name: string;
+	value: number;
+}
+
+interface PieChartCardProps {
+	title: string;
+	data: PieChartDataPoint[];
+	colors?: string[];
+}
+
+const DEFAULT_COLORS = [
+	"#4F4677",
+	"#6B8E9B",
+	"#E8A87C",
+	"#85B09A",
+	"#C38D9E",
+	"#7B9EA8",
+	"#D4A373",
+	"#A3B18A",
+];
+
+export function PieChartCard({
+	title,
+	data,
+	colors = DEFAULT_COLORS,
+}: Readonly<PieChartCardProps>) {
+	const total = data.reduce((acc, d) => acc + d.value, 0);
+
+	return (
+		<ChartCard title={title} isEmpty={data.length === 0}>
+			<div className="flex items-center gap-4">
+				<div className="h-44 w-44 flex-shrink-0">
+					<ResponsiveContainer width="100%" height="100%">
+						<PieChart>
+							<Pie
+								data={data}
+								cx="50%"
+								cy="50%"
+								innerRadius={40}
+								outerRadius={70}
+								dataKey="value"
+								strokeWidth={1}
+							>
+								{data.map((entry, index) => (
+									<Cell key={`cell-${entry.name}`} fill={colors[index % colors.length]} />
+								))}
+							</Pie>
+							<Tooltip
+								formatter={(value: number) => [`${value.toFixed(2)} €`, ""]}
+								contentStyle={{ fontSize: 12, borderRadius: 8 }}
+							/>
+						</PieChart>
+					</ResponsiveContainer>
+				</div>
+				<div className="flex flex-col gap-1.5 overflow-hidden">
+					{data.map((item, index) => (
+						<div key={item.name} className="flex items-center gap-2">
+							<span
+								className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
+								style={{ backgroundColor: colors[index % colors.length] }}
+							/>
+							<span className="truncate text-xs text-gray-700">{item.name}</span>
+							<span className="ml-auto text-xs font-medium text-gray-800 whitespace-nowrap">
+								{total > 0 ? `${Math.round((item.value / total) * 100)}%` : "0%"}
+							</span>
+						</div>
+					))}
+				</div>
+			</div>
+		</ChartCard>
+	);
+}

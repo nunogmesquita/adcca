@@ -1,6 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { TeamAthlete } from "@/api/teams.ts";
 import { t } from "@/i18n";

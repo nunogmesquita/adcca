@@ -15,6 +15,15 @@ describe("t() helper", () => {
 		expect(t("common.errorGeneric", { action: "guardar" })).toBe("Erro ao guardar.");
 	});
 
+	it("resolves birthday email settings labels", () => {
+		expect(t("admin.settings.birthdayEmail.toggle")).toBe(
+			"Enviar email de felicitações de aniversário",
+		);
+		expect(t("admin.settings.emailTemplates.birthdayCongratulations")).toBe(
+			"Felicitações de aniversário",
+		);
+	});
+
 	it("returns key when path not found", () => {
 		// @ts-expect-error — testing runtime fallback for invalid key
 		expect(t("nonexistent.key")).toBe("nonexistent.key");

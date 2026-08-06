@@ -96,6 +96,7 @@ interface Props {
 	onStepBack: (s: EnrollmentStep) => void;
 	onStepNext: (s: EnrollmentStep) => void;
 	submissionResult: { athleteId: string; parentId: string } | null;
+	onConclude?: () => void;
 }
 
 export function EnrollmentSteps({
@@ -132,6 +133,7 @@ export function EnrollmentSteps({
 	onStepBack,
 	onStepNext,
 	submissionResult,
+	onConclude,
 }: Readonly<Props>) {
 	return (
 		<>
@@ -260,6 +262,7 @@ export function EnrollmentSteps({
 					parentId={submissionResult.parentId}
 					athleteName={athlete.shortName}
 					athleteGender={athlete.gender}
+					onConclude={onConclude ?? (() => {})}
 				/>
 			)}
 		</>

@@ -143,11 +143,12 @@ function SuspensionCard({
 	onEnd,
 	onDelete,
 }: Readonly<{ suspension: FeeSuspension; onEnd?: () => void; onDelete?: () => void }>) {
-	const targetLabel = suspension.enrollmentLabel
-		? ` · ${suspension.enrollmentLabel}`
-		: suspension.athleteName
-			? ` · ${suspension.athleteName}`
-			: "";
+	let targetLabel = "";
+	if (suspension.enrollmentLabel) {
+		targetLabel = ` · ${suspension.enrollmentLabel}`;
+	} else if (suspension.athleteName) {
+		targetLabel = ` · ${suspension.athleteName}`;
+	}
 
 	return (
 		<div className="flex items-center justify-between rounded border border-border p-3">

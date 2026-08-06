@@ -1,34 +1,28 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { useNavigate } from "react-router";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
+import { useEnrollmentPersistence } from "@/hooks/useEnrollmentPersistence";
+import { useEnrollmentSnapshots } from "@/hooks/useEnrollmentSnapshots";
 import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
-
-type NewEnrollmentStep = Exclude<Step, "type">;
-
-const NEW_ENROLLMENT_STEPS: NewEnrollmentStep[] = [
-	"athlete",
-	"activities",
-	"extra",
-	"parent",
-	"summary",
-	"uploads",
-];
+import { NAVIGABLE_STEPS, type NavigableStep, STEP_BACK, STEP_NEXT } from "./enrollment.navigation";
 
 export function EnrollmentPage() {
 	const navigate = useNavigate();
-	const [step, setStepRaw] = useState<NewEnrollmentStep>("athlete");
+	const [step, setStepRaw] = useState<NavigableStep>("athlete");
 	const [maxStepIdx, setMaxStepIdx] = useState(0);
-	const setStep = (s: NewEnrollmentStep) => {
-		const idx = NEW_ENROLLMENT_STEPS.indexOf(s);
+	const setStep = useCallback((s: NavigableStep) => {
+		const idx = NAVIGABLE_STEPS.indexOf(s);
 		setMaxStepIdx((prev) => Math.max(prev, idx));
 		setStepRaw(s);
-	};
+	}, []);
 	const [showHoopiDialog, setShowHoopiDialog] = useState(false);
 
 	const {
+		form: athleteForm,
+		setForm: setAthleteForm,
 		name: athleteName,
 		setName: setAthleteName,
 		birthDate,
@@ -109,7 +103,61 @@ export function EnrollmentPage() {
 		schoolYear,
 		athleteName,
 		birthDate,
-		onSubmitSuccess: () => setStep("uploads"),
+		onSubmitSuccess: () => {
+			clearPersistedState();
+			setStep("uploads");
+		},
+	});
+
+	// Persistence
+	const { getSnapshot, restoreSnapshot } = useEnrollmentSnapshots(
+		{
+			step,
+			athleteForm,
+			parentName,
+			parentEmail,
+			parentPhone,
+			parentNif,
+			parentCc,
+			parentCcValidity,
+			parentRelation,
+			parentWhatsApp,
+			selections,
+			hasSibling,
+			siblingName,
+			isCoachChild,
+			consentCancel,
+			consentData,
+			consentImage,
+			observations,
+		},
+		{
+			validSteps: NAVIGABLE_STEPS,
+			setStep: setStep as (s: string) => void,
+			setAthleteForm,
+			setParentName,
+			setParentEmail,
+			setParentPhone,
+			setParentNif,
+			setParentCc,
+			setParentCcValidity,
+			setParentRelation,
+			setParentWhatsApp,
+			setSelections,
+			setHasSibling,
+			setSiblingName,
+			setIsCoachChild,
+			setConsentCancel,
+			setConsentData,
+			setConsentImage,
+			setObservations,
+		},
+	);
+
+	const { clearPersistedState } = useEnrollmentPersistence({
+		storageKey: "enrollment:new",
+		getSnapshot,
+		restoreSnapshot,
 	});
 
 	function handleAthleteNext() {
@@ -120,20 +168,6 @@ export function EnrollmentPage() {
 			setStep("activities");
 		}
 	}
-
-	const STEP_BACK: Record<string, NewEnrollmentStep> = {
-		activities: "athlete",
-		extra: "activities",
-		parent: "extra",
-		summary: "parent",
-	};
-
-	const STEP_NEXT: Record<string, NewEnrollmentStep> = {
-		athlete: "activities",
-		activities: "extra",
-		extra: "parent",
-		parent: "summary",
-	};
 
 	return (
 		<div>
@@ -279,6 +313,7 @@ export function EnrollmentPage() {
 						setStep(STEP_NEXT[s] ?? "activities");
 					}}
 					submissionResult={submissionResult}
+					onConclude={() => navigate("/")}
 				/>
 			</div>
 		</div>

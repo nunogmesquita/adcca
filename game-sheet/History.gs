@@ -398,9 +398,21 @@ function calculatePlayerMinutes_(events, config) {
   for (var i = 0; i < events.length; i++) {
     var ev = events[i];
     if (ev.eventType !== 'Substituição') continue;
-    var parts = String(ev.outcome).split(' → ');
-    if (parts.length === 2) {
-      subs[ev.half].push({ minute: ev.minute, out: parts[0].trim(), in_: parts[1].trim() });
+    var outcome = String(ev.outcome);
+    // Try multiple arrow separators for robustness
+    var parts = null;
+    if (outcome.indexOf(' → ') >= 0) {
+      parts = outcome.split(' → ');
+    } else if (outcome.indexOf(' -> ') >= 0) {
+      parts = outcome.split(' -> ');
+    } else if (outcome.indexOf('→') >= 0) {
+      parts = outcome.split('→');
+    }
+    if (parts && parts.length === 2) {
+      var half = Number(ev.half);
+      if (subs[half]) {
+        subs[half].push({ minute: Number(ev.minute), out: parts[0].trim(), in_: parts[1].trim() });
+      }
     }
   }
 
@@ -416,7 +428,7 @@ function calculatePlayerMinutes_(events, config) {
       onCourt = starters.slice();
       for (var s = 0; s < subs[1].length; s++) {
         var sub = subs[1][s];
-        var idx = onCourt.indexOf(sub.out);
+        var idx = findPlayerIndex_(onCourt, sub.out);
         if (idx >= 0) onCourt.splice(idx, 1);
         onCourt.push(sub.in_);
       }
@@ -432,13 +444,14 @@ function calculatePlayerMinutes_(events, config) {
     var halfSubs = subs[half] || [];
     for (var s = 0; s < halfSubs.length; s++) {
       var sub = halfSubs[s];
-      // Player going out: record their minutes
-      if (entryTime[sub.out] !== undefined) {
-        var played = sub.minute - entryTime[sub.out];
-        if (!minutes[sub.out]) minutes[sub.out] = { h1: 0, h2: 0, total: 0 };
-        if (half === 1) minutes[sub.out].h1 += played;
-        else minutes[sub.out].h2 += played;
-        delete entryTime[sub.out];
+      // Player going out: find matching name and record their minutes
+      var outKey = findPlayerKey_(entryTime, sub.out);
+      if (outKey !== null) {
+        var played = sub.minute - entryTime[outKey];
+        if (!minutes[outKey]) minutes[outKey] = { h1: 0, h2: 0, total: 0 };
+        if (half === 1) minutes[outKey].h1 += played;
+        else minutes[outKey].h2 += played;
+        delete entryTime[outKey];
       }
       // Player coming in: set entry time
       entryTime[sub.in_] = sub.minute;
@@ -462,6 +475,51 @@ function calculatePlayerMinutes_(events, config) {
   }
 
   return minutes;
+}
+
+/**
+ * Finds a player in an array by normalized name comparison.
+ * Handles emoji prefixes, extra spaces, and minor formatting differences.
+ * @private
+ */
+function findPlayerIndex_(arr, name) {
+  var normalized = normalizeName_(name);
+  for (var i = 0; i < arr.length; i++) {
+    if (normalizeName_(arr[i]) === normalized) return i;
+  }
+  return -1;
+}
+
+/**
+ * Finds a matching key in an object by normalized name comparison.
+ * @private
+ */
+function findPlayerKey_(obj, name) {
+  var normalized = normalizeName_(name);
+  var keys = Object.keys(obj);
+  for (var i = 0; i < keys.length; i++) {
+    if (normalizeName_(keys[i]) === normalized) return keys[i];
+  }
+  return null;
+}
+
+/**
+ * Normalizes a player name for comparison: trims, removes emoji characters, collapses whitespace.
+ * Keeps letters (including accented), digits, spaces, and hyphens.
+ * @private
+ */
+function normalizeName_(name) {
+  var str = String(name);
+  // Remove characters outside basic printable range + accented Latin (keeps letters, digits, spaces, hyphens)
+  var result = '';
+  for (var i = 0; i < str.length; i++) {
+    var code = str.charCodeAt(i);
+    // Keep: space(32), digits(48-57), hyphen(45), letters(65-90, 97-122), accented Latin(192-255)
+    if (code === 32 || code === 45 || (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 192 && code <= 255)) {
+      result += str[i];
+    }
+  }
+  return result.replace(/\s+/g, ' ').trim();
 }
 
 /**

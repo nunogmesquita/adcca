@@ -11,6 +11,7 @@ import org.springframework.security.core.AuthenticationException
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.access.AccessDeniedHandler
 import org.springframework.stereotype.Component
+import pt.adcca.error.Messages
 
 /**
  * Returns RFC 7807 (application/problem+json) responses for authentication
@@ -29,7 +30,7 @@ class AuthEntryPoint(
         writeResponse(
             response = response,
             status = HttpStatus.UNAUTHORIZED,
-            detail = "Autenticação necessária",
+            detail = Messages.AUTH_UNAUTHENTICATED,
         )
     }
 
@@ -41,7 +42,7 @@ class AuthEntryPoint(
         writeResponse(
             response = response,
             status = HttpStatus.FORBIDDEN,
-            detail = "Sem permissões para aceder a este recurso",
+            detail = Messages.AUTH_FORBIDDEN,
         )
     }
 

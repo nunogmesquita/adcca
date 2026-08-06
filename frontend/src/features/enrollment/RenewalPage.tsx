@@ -1,39 +1,33 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { Button } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
+import { useEnrollmentPersistence } from "@/hooks/useEnrollmentPersistence";
+import { useEnrollmentSnapshots } from "@/hooks/useEnrollmentSnapshots";
 import { t } from "@/i18n";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 import type { Step } from "./enrollment.constants";
-
-type RenewalStep = Exclude<Step, "type">;
-
-const RENEWAL_STEPS: RenewalStep[] = [
-	"athlete",
-	"activities",
-	"extra",
-	"parent",
-	"summary",
-	"uploads",
-];
+import { NAVIGABLE_STEPS, type NavigableStep, STEP_BACK, STEP_NEXT } from "./enrollment.navigation";
 
 export function RenewalPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const [step, setStepRaw] = useState<RenewalStep>("athlete");
+	const [step, setStepRaw] = useState<NavigableStep>("athlete");
 	const [maxStepIdx, setMaxStepIdx] = useState(0);
-	const setStep = (s: RenewalStep) => {
-		const idx = RENEWAL_STEPS.indexOf(s);
+	const setStep = useCallback((s: NavigableStep) => {
+		const idx = NAVIGABLE_STEPS.indexOf(s);
 		setMaxStepIdx((prev) => Math.max(prev, idx));
 		setStepRaw(s);
-	};
+	}, []);
 	const [showHoopiDialog, setShowHoopiDialog] = useState(false);
 	const [loadingData, setLoadingData] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const {
+		form: athleteForm,
+		setForm: setAthleteForm,
 		name: athleteName,
 		setName: setAthleteName,
 		birthDate,
@@ -115,11 +109,73 @@ export function RenewalPage() {
 		schoolYear,
 		athleteName,
 		birthDate,
-		onSubmitSuccess: () => setStep("uploads"),
+		onSubmitSuccess: () => {
+			clearPersistedState();
+			setStep("uploads");
+		},
 	});
 
+	// Persistence
+	const { getSnapshot, restoreSnapshot } = useEnrollmentSnapshots(
+		{
+			step,
+			athleteForm,
+			parentName,
+			parentEmail,
+			parentPhone,
+			parentNif,
+			parentCc,
+			parentCcValidity,
+			parentRelation,
+			parentWhatsApp,
+			selections,
+			hasSibling,
+			siblingName,
+			isCoachChild,
+			consentCancel,
+			consentData,
+			consentImage,
+			observations,
+		},
+		{
+			validSteps: NAVIGABLE_STEPS,
+			setStep: setStep as (s: string) => void,
+			setAthleteForm,
+			setParentName,
+			setParentEmail,
+			setParentPhone,
+			setParentNif,
+			setParentCc,
+			setParentCcValidity,
+			setParentRelation,
+			setParentWhatsApp,
+			setSelections,
+			setHasSibling,
+			setSiblingName,
+			setIsCoachChild,
+			setConsentCancel,
+			setConsentData,
+			setConsentImage,
+			setObservations,
+		},
+	);
+
+	const { clearPersistedState, hydrated } = useEnrollmentPersistence({
+		storageKey: `enrollment:renewal:${id}`,
+		getSnapshot,
+		restoreSnapshot,
+	});
+
+	// Load renewal data from API only if nothing was restored from localStorage
 	useEffect(() => {
-		if (!id) return;
+		if (!id || !hydrated) return;
+
+		// If persistence restored data (step is not athlete), skip API fetch
+		if (step !== "athlete" || athleteName) {
+			setLoadingData(false);
+			return;
+		}
+
 		setLoadingData(true);
 		fetchAthleteRenewalData(id)
 			.then((data) => {
@@ -157,6 +213,9 @@ export function RenewalPage() {
 			.finally(() => setLoadingData(false));
 	}, [
 		id,
+		hydrated,
+		step,
+		athleteName,
 		setForm,
 		setParentName,
 		setParentEmail,
@@ -176,20 +235,6 @@ export function RenewalPage() {
 			setStep("activities");
 		}
 	}
-
-	const STEP_BACK: Record<string, RenewalStep> = {
-		activities: "athlete",
-		extra: "activities",
-		parent: "extra",
-		summary: "parent",
-	};
-
-	const STEP_NEXT: Record<string, RenewalStep> = {
-		athlete: "activities",
-		activities: "extra",
-		extra: "parent",
-		parent: "summary",
-	};
 
 	const pageHeader = (
 		<section className="bg-primary py-10 text-center">
@@ -364,6 +409,7 @@ export function RenewalPage() {
 						setStep(STEP_NEXT[s] ?? "activities");
 					}}
 					submissionResult={submissionResult}
+					onConclude={() => navigate("/")}
 				/>
 			</div>
 		</div>

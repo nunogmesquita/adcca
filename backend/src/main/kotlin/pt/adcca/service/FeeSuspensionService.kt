@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeeSuspension
 import pt.adcca.repository.AthleteRepository
@@ -23,7 +24,7 @@ class FeeSuspensionService(
     @Transactional
     fun createForParent(parentId: UUID, startDate: LocalDate, endDate: LocalDate?, reason: String): FeeSuspension {
         val parent = parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
         validateDates(startDate, endDate)
         val suspension = FeeSuspension(
             parent = parent,
@@ -37,7 +38,7 @@ class FeeSuspensionService(
     @Transactional
     fun createForAthlete(athleteId: UUID, startDate: LocalDate, endDate: LocalDate?, reason: String): FeeSuspension {
         val athlete = athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         validateDates(startDate, endDate)
         val suspension = FeeSuspension(
             athlete = athlete,
@@ -56,7 +57,7 @@ class FeeSuspensionService(
         reason: String,
     ): FeeSuspension {
         val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
         validateDates(startDate, endDate)
         val suspension = FeeSuspension(
             enrollment = enrollment,
@@ -70,7 +71,7 @@ class FeeSuspensionService(
     @Transactional
     fun endSuspension(suspensionId: UUID, endDate: LocalDate = LocalDate.now()): FeeSuspension {
         val suspension = feeSuspensionRepository.findById(suspensionId)
-            .orElseThrow { NotFoundException("Suspensão não encontrada: $suspensionId") }
+            .orElseThrow { NotFoundException(Messages.FEE_SUSPENSION_NOT_FOUND.format(suspensionId)) }
         suspension.endDate = endDate
         return feeSuspensionRepository.save(suspension)
     }
@@ -78,7 +79,7 @@ class FeeSuspensionService(
     @Transactional
     fun deleteSuspension(suspensionId: UUID) {
         if (!feeSuspensionRepository.existsById(suspensionId)) {
-            throw NotFoundException("Suspensão não encontrada: $suspensionId")
+            throw NotFoundException(Messages.FEE_SUSPENSION_NOT_FOUND.format(suspensionId))
         }
         feeSuspensionRepository.deleteById(suspensionId)
     }
@@ -86,7 +87,7 @@ class FeeSuspensionService(
     @Transactional(readOnly = true)
     fun findById(suspensionId: UUID): FeeSuspension =
         feeSuspensionRepository.findById(suspensionId)
-            .orElseThrow { NotFoundException("Suspensão não encontrada: $suspensionId") }
+            .orElseThrow { NotFoundException(Messages.FEE_SUSPENSION_NOT_FOUND.format(suspensionId)) }
 
     @Transactional(readOnly = true)
     fun listByParent(parentId: UUID): List<FeeSuspension> = feeSuspensionRepository.findByParentId(parentId)
@@ -112,7 +113,7 @@ class FeeSuspensionService(
 
     private fun validateDates(startDate: LocalDate, endDate: LocalDate?) {
         if (endDate != null && endDate.isBefore(startDate)) {
-            throw BadRequestException("Data de fim não pode ser anterior à data de início")
+            throw BadRequestException(Messages.FEE_SUSPENSION_END_BEFORE_START)
         }
     }
 }

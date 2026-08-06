@@ -18,15 +18,21 @@ import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.PriceTierResponse
+import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
+import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
+import pt.adcca.model.enums.ParentRelation
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
+import pt.adcca.service.ParentService
 import pt.adcca.service.PriceTierInput
+import pt.adcca.service.SeasonService
 import pt.adcca.service.TierSelection
 import java.util.UUID
 
@@ -36,13 +42,26 @@ import java.util.UUID
 class FeriasDesportivasController(
     private val editionService: FeriasDesportivasEditionService,
     private val enrollmentService: FeriasDesportivasEnrollmentService,
+    private val seasonService: SeasonService,
+    private val parentService: ParentService,
 ) {
 
     // --- Admin: Editions ---
 
     @GetMapping("/admin/ferias-desportivas/editions")
-    fun listEditions(@RequestParam(required = false) season: String?): List<FeriasDesportivasEditionResponse> {
-        val editions = if (season != null) editionService.listBySeason(season) else editionService.listAll()
+    fun listEditions(
+        @RequestParam(required = false) season: String?,
+        @RequestParam(required = false) type: String?,
+    ): List<FeriasDesportivasEditionResponse> {
+        val editions = when {
+            season != null && type != null -> editionService.listBySeasonAndType(
+                season,
+                FeriasDesportivasType.valueOf(type),
+            )
+
+            season != null -> editionService.listBySeason(season)
+            else -> editionService.listAll()
+        }
         return editions.map { it.toResponse() }
     }
 
@@ -129,17 +148,98 @@ class FeriasDesportivasController(
         return enrollmentService.listByEdition(id).map { it.toResponse() }
     }
 
+    @GetMapping("/admin/ferias-desportivas/enrollments/{id}")
+    fun getEnrollment(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        return enrollmentService.findById(id).toResponse()
+    }
+
+    @PostMapping("/admin/ferias-desportivas/enrollments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createAdminEnrollment(
+        @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
+    ): FeriasDesportivasEnrollmentResponse {
+        val parentId = if (!request.parentId.isNullOrBlank()) {
+            UUID.fromString(request.parentId)
+        } else {
+            val name = request.parentName
+                ?: throw BadRequestException("parentName ou parentId é obrigatório")
+            val email = request.parentEmail
+                ?: throw BadRequestException("parentEmail ou parentId é obrigatório")
+            parentService.findOrCreate(
+                email = email,
+                name = name,
+                phone = request.parentPhone,
+                nif = null,
+                cc = null,
+                ccValidity = null,
+                relation = ParentRelation.MAE,
+                whatsAppConsent = false,
+            ).id!!
+        }
+        val enrollment = enrollmentService.enroll(
+            editionId = UUID.fromString(request.editionId),
+            parentId = parentId,
+            athleteId = request.athleteId?.let { UUID.fromString(it) },
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            isAdccaAthlete = request.isAdccaAthlete,
+            selectedTiers = request.selectedTiers.map { TierSelection(it.tierId, it.quantity) },
+            observations = request.observations,
+        )
+        return enrollment.toResponse()
+    }
+
+    @PutMapping("/admin/ferias-desportivas/enrollments/{id}")
+    @Transactional
+    fun updateEnrollment(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateFeriasDesportivasEnrollmentRequest,
+    ): FeriasDesportivasEnrollmentResponse {
+        val enrollment = enrollmentService.updateEnrollment(
+            enrollmentId = id,
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            isAdccaAthlete = request.isAdccaAthlete,
+            observations = request.observations,
+        )
+        return enrollment.toResponse()
+    }
+
+    @PutMapping("/admin/ferias-desportivas/enrollments/{id}/cancel")
+    @Transactional
+    fun cancelEnrollment(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        return enrollmentService.cancelEnrollment(id).toResponse()
+    }
+
+    @DeleteMapping("/admin/ferias-desportivas/enrollments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteEnrollment(@PathVariable id: UUID) {
+        enrollmentService.deleteEnrollment(id)
+    }
+
     // --- Public: Enrollment ---
 
     @PostMapping("/ferias-desportivas/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     fun createEnrollment(
-        @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
+        @Valid @RequestBody request: PublicFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
+        val parent = parentService.findOrCreate(
+            email = request.parentEmail,
+            name = request.parentName,
+            phone = request.parentPhone,
+            nif = null,
+            cc = null,
+            ccValidity = null,
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        )
         val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
-            parentId = UUID.fromString(request.parentId),
+            parentId = parent.id!!,
             athleteId = request.athleteId?.let { UUID.fromString(it) },
             childName = request.childName,
             childBirthDate = request.childBirthDate,
@@ -155,6 +255,12 @@ class FeriasDesportivasController(
     @GetMapping("/ferias-desportivas/editions")
     fun listOpenEditions(): List<FeriasDesportivasEditionResponse> {
         return editionService.listOpen().map { it.toResponse() }
+    }
+
+    @GetMapping("/ferias-desportivas/editions/all")
+    fun listAllEditionsForActiveSeason(): List<FeriasDesportivasEditionResponse> {
+        val season = seasonService.getActiveSeason()
+        return editionService.listBySeason(season.name).map { it.toResponse() }
     }
 
     // --- Mappers ---
@@ -191,6 +297,8 @@ class FeriasDesportivasController(
             editionId = edition.id.toString(),
             editionName = edition.name,
             parentId = parent.id.toString(),
+            parentName = parent.name,
+            parentEmail = parent.email,
             athleteId = athlete?.id?.toString(),
             childName = childName,
             childBirthDate = childBirthDate.toString(),

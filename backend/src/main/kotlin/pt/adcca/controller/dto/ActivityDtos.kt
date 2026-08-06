@@ -10,32 +10,33 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class CreateActivityRequest(
-    @field:NotBlank(message = "Época é obrigatória")
+    @field:NotBlank(message = Messages.SEASON_REQUIRED)
     val season: String,
 
-    @field:NotBlank(message = "Modalidade é obrigatória")
+    @field:NotBlank(message = Messages.SPORT_REQUIRED)
     val sport: String,
 
-    @field:NotBlank(message = "Escalão é obrigatório")
+    @field:NotBlank(message = Messages.LEVEL_REQUIRED)
     val level: String,
 
-    @field:NotNull(message = "Horário é obrigatório")
+    @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
     var schedule: List<ScheduleSlotRequest>,
 
     val coachId: String? = null,
 
-    @field:NotNull(message = "Preço é obrigatório")
-    @field:Positive(message = "Preço deve ser positivo")
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:Positive(message = Messages.PRICE_POSITIVE)
     var price: BigDecimal,
 
-    @field:NotBlank(message = "Local é obrigatório")
+    @field:NotBlank(message = Messages.ACTIVITY_LOCATION_REQUIRED)
     val location: String,
 
-    @field:NotBlank(message = "Programa é obrigatório")
+    @field:NotBlank(message = Messages.ACTIVITY_PROGRAM_REQUIRED)
     val program: String,
 
     val birthYears: List<Int> = emptyList(),
@@ -45,30 +46,30 @@ data class CreateActivityRequest(
     @field:Size(max = 500)
     val note: String? = null,
 
-    @field:Positive(message = "Valor do seguro deve ser positivo")
+    @field:Positive(message = Messages.ACTIVITY_INSURANCE_FEE_POSITIVE)
     val insuranceFee: BigDecimal? = null,
 
-    @field:Positive(message = "Valor da inscrição anual deve ser positivo")
+    @field:Positive(message = Messages.ACTIVITY_ENROLLMENT_FEE_POSITIVE)
     val annualEnrollmentFee: BigDecimal? = null,
 )
 
 data class UpdateActivityRequest(
-    @field:NotBlank(message = "Escalão é obrigatório")
+    @field:NotBlank(message = Messages.LEVEL_REQUIRED)
     val level: String,
 
-    @field:NotNull(message = "Horário é obrigatório")
+    @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
     var schedule: List<ScheduleSlotRequest>,
 
     val coachId: String? = null,
 
-    @field:NotNull(message = "Preço é obrigatório")
-    @field:Positive(message = "Preço deve ser positivo")
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:Positive(message = Messages.PRICE_POSITIVE)
     var price: BigDecimal,
 
-    @field:NotBlank(message = "Local é obrigatório")
+    @field:NotBlank(message = Messages.ACTIVITY_LOCATION_REQUIRED)
     val location: String,
 
-    @field:NotBlank(message = "Programa é obrigatório")
+    @field:NotBlank(message = Messages.ACTIVITY_PROGRAM_REQUIRED)
     val program: String,
 
     val birthYears: List<Int> = emptyList(),
@@ -78,10 +79,10 @@ data class UpdateActivityRequest(
     @field:Size(max = 500)
     val note: String? = null,
 
-    @field:Positive(message = "Valor do seguro deve ser positivo")
+    @field:Positive(message = Messages.ACTIVITY_INSURANCE_FEE_POSITIVE)
     val insuranceFee: BigDecimal? = null,
 
-    @field:Positive(message = "Valor da inscrição anual deve ser positivo")
+    @field:Positive(message = Messages.ACTIVITY_ENROLLMENT_FEE_POSITIVE)
     val annualEnrollmentFee: BigDecimal? = null,
 )
 
@@ -92,7 +93,7 @@ data class ScheduleSlotRequest(
 )
 
 data class CreateSeasonRequest(
-    @field:NotBlank(message = "Nome da época é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
     val copyFromSeason: String? = null,
@@ -116,6 +117,13 @@ data class EnrollmentSubmissionAdminResponse(
     val athlete: AthleteAdminResponse,
     val parentName: String,
     val parentEmail: String,
+    val parentPhone: String?,
+    val parentNif: String?,
+    val parentCc: String?,
+    val parentCcValidity: String?,
+    val parentRelation: String,
+    val whatsAppConsent: Boolean,
+    val observations: String?,
     val season: String,
     val selections: List<EnrollmentSelectionAdmin>,
     val hasSibling: Boolean,
@@ -153,21 +161,21 @@ data class EnrollmentSelectionAdmin(
 
 data class CreateAdminEnrollmentRequest(
     @field:Valid
-    @field:NotNull(message = "Dados do atleta são obrigatórios")
+    @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
     var athlete: AdminAthleteRequest,
 
     @field:Valid
-    @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
+    @field:NotNull(message = Messages.PARENT_DATA_REQUIRED)
     var parent: AdminParentRequest,
 
-    @field:NotEmpty(message = "Deve selecionar pelo menos uma atividade")
+    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
     @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
 
-    @field:NotNull(message = "Informação sobre irmãos é obrigatória")
+    @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
     var hasSibling: Boolean,
 
-    @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
+    @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     var isCoachChild: Boolean,
 
     val observations: String? = null,
@@ -175,37 +183,37 @@ data class CreateAdminEnrollmentRequest(
 
 data class UpdateAdminEnrollmentRequest(
     @field:Valid
-    @field:NotNull(message = "Dados do atleta são obrigatórios")
+    @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
     var athlete: AdminAthleteRequest,
 
     @field:Valid
-    @field:NotNull(message = "Dados do encarregado de educação são obrigatórios")
+    @field:NotNull(message = Messages.PARENT_DATA_REQUIRED)
     var parent: AdminParentRequest,
 
-    @field:NotEmpty(message = "Deve selecionar pelo menos uma atividade")
+    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
     @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
 
-    @field:NotNull(message = "Informação sobre irmãos é obrigatória")
+    @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
     var hasSibling: Boolean,
 
-    @field:NotNull(message = "Informação sobre filho de treinador é obrigatória")
+    @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     var isCoachChild: Boolean,
 
     val observations: String? = null,
 )
 
 data class AdminAthleteRequest(
-    @field:NotBlank(message = "Nome do atleta é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val name: String,
 
-    @field:NotNull(message = "Data de nascimento é obrigatória")
-    @field:Past(message = "Data de nascimento deve ser no passado")
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    @field:Past(message = Messages.ATHLETE_BIRTH_DATE_PAST)
     var birthDate: LocalDate,
 
-    @field:NotBlank(message = "Género é obrigatório")
-    @field:Pattern(regexp = "^[MF]$", message = "Género deve ser M ou F")
+    @field:NotBlank(message = Messages.GENDER_REQUIRED)
+    @field:Pattern(regexp = "^[MF]$", message = Messages.ATHLETE_GENDER_INVALID)
     val gender: String,
 
     @field:Size(max = 50)
@@ -227,7 +235,7 @@ data class AdminAthleteRequest(
     val address: String? = null,
 
     @field:Size(max = 10)
-    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = "Código postal inválido")
+    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
     val zipCode: String? = null,
 
     @field:Size(max = 100)
@@ -236,10 +244,10 @@ data class AdminAthleteRequest(
     @field:Size(max = 9)
     val phone: String? = null,
 
-    @field:Positive(message = "Altura deve ser positiva")
+    @field:Positive(message = Messages.ATHLETE_HEIGHT_POSITIVE)
     val height: Int? = null,
 
-    @field:Positive(message = "Peso deve ser positivo")
+    @field:Positive(message = Messages.ATHLETE_WEIGHT_POSITIVE)
     val weight: Int? = null,
 
     @JsonProperty("isCaldinhasStudent")
@@ -247,16 +255,16 @@ data class AdminAthleteRequest(
 )
 
 data class AdminParentRequest(
-    @field:NotBlank(message = "Nome do encarregado é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val name: String,
 
-    @field:NotBlank(message = "Email é obrigatório")
-    @field:Email(message = "Email inválido")
+    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
+    @field:Email(message = Messages.PARENT_EMAIL_INVALID)
     @field:Size(max = 255)
     val email: String,
 
-    @field:NotBlank(message = "Contacto é obrigatório")
+    @field:NotBlank(message = Messages.ENROLLMENT_CONTACT_REQUIRED)
     val phone: String,
 
     @field:Size(max = 9)
@@ -265,10 +273,12 @@ data class AdminParentRequest(
     @field:Size(max = 12)
     val cc: String? = null,
 
-    @field:NotBlank(message = "Grau de parentesco é obrigatório")
+    val ccValidity: LocalDate? = null,
+
+    @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
-        message = "Grau de parentesco inválido",
+        message = Messages.PARENT_RELATION_INVALID,
     )
     val relation: String,
 
@@ -276,10 +286,10 @@ data class AdminParentRequest(
 )
 
 data class AdminEnrollmentSelectionRequest(
-    @field:NotBlank(message = "Modalidade é obrigatória")
+    @field:NotBlank(message = Messages.SPORT_REQUIRED)
     val sport: String,
 
-    @field:NotBlank(message = "Escalão é obrigatório")
+    @field:NotBlank(message = Messages.LEVEL_REQUIRED)
     val level: String,
 )
 

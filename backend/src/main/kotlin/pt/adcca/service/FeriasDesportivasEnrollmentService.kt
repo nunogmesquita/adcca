@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
@@ -14,7 +15,6 @@ import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.ParentRepository
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Service
@@ -23,6 +23,8 @@ class FeriasDesportivasEnrollmentService(
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
+    private val emailService: EmailService,
+    private val capacityHelper: EditionCapacityHelper,
 ) {
 
     @Transactional
@@ -37,19 +39,26 @@ class FeriasDesportivasEnrollmentService(
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val edition = editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException("Edição não encontrada: $editionId") }
+            .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
 
-        validateEditionCapacity(edition, editionId)
+        capacityHelper.validateCapacity(
+            isOpen = edition.isOpen,
+            currentCount = enrollmentRepository.countByEditionId(editionId),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
 
         val parent = parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException("Encarregado não encontrado: $parentId") }
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
         val athlete = athleteId?.let {
-            athleteRepository.findById(it).orElseThrow { NotFoundException("Atleta não encontrado: $it") }
+            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
         if (selectedTiers.isEmpty()) {
-            throw BadRequestException("Deve selecionar pelo menos um período")
+            throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
         }
 
         val resolvedTiers = resolveTiers(edition, selectedTiers, isAdccaAthlete)
@@ -64,28 +73,25 @@ class FeriasDesportivasEnrollmentService(
             isAdccaAthlete = isAdccaAthlete,
             selectedTiers = resolvedTiers,
             totalAmount = totalAmount,
-            billingMonth = calculateBillingMonth(edition.startDate),
+            billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = FeriasDesportivasEnrollmentStatus.PENDING,
             observations = observations?.trim()?.ifBlank { null },
         )
 
         val saved = enrollmentRepository.save(enrollment)
-        autoCloseIfFull(edition, editionId)
-        return saved
-    }
+        capacityHelper.autoCloseIfFull(
+            currentCount = enrollmentRepository.countByEditionId(editionId),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
 
-    private fun validateEditionCapacity(edition: FeriasDesportivasEdition, editionId: UUID) {
-        if (!edition.isOpen) {
-            throw BadRequestException("Inscrições encerradas para esta edição")
-        }
-        if (edition.maxCapacity != null) {
-            val currentCount = enrollmentRepository.countByEditionId(editionId)
-            if (currentCount >= edition.maxCapacity!!) {
-                edition.isOpen = false
-                editionRepository.save(edition)
-                throw BadRequestException("Capacidade máxima atingida")
-            }
-        }
+        // Send confirmation email
+        val tierLabels = resolvedTiers.map { "${it.label} x${it.quantity}" }
+        emailService.sendFeriasConfirmation(parent.email, parent.name, childName.trim(), edition.name, tierLabels)
+
+        return saved
     }
 
     private fun resolveTiers(
@@ -96,7 +102,7 @@ class FeriasDesportivasEnrollmentService(
         val tierMap = edition.priceTiers.associateBy { it.id.toString() }
         return selectedTiers.map { sel ->
             val tier = tierMap[sel.tierId]
-                ?: throw BadRequestException("Período não encontrado: ${sel.tierId}")
+                ?: throw BadRequestException(Messages.FERIAS_PERIOD_NOT_FOUND.format(sel.tierId))
             val unitPrice = if (isAdccaAthlete) tier.priceAthlete else tier.priceNonAthlete
             SelectedTier(
                 tierId = tier.id.toString(),
@@ -107,19 +113,48 @@ class FeriasDesportivasEnrollmentService(
         }
     }
 
-    private fun autoCloseIfFull(edition: FeriasDesportivasEdition, editionId: UUID) {
-        if (edition.maxCapacity != null) {
-            val newCount = enrollmentRepository.countByEditionId(editionId)
-            if (newCount >= edition.maxCapacity!!) {
-                edition.isOpen = false
-                editionRepository.save(edition)
-            }
-        }
-    }
-
     @Transactional(readOnly = true)
     fun listByEdition(editionId: UUID): List<FeriasDesportivasEnrollment> =
         enrollmentRepository.findByEditionId(editionId)
+
+    @Transactional(readOnly = true)
+    fun findById(enrollmentId: UUID): FeriasDesportivasEnrollment =
+        enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+
+    @Transactional
+    fun updateEnrollment(
+        enrollmentId: UUID,
+        childName: String,
+        childBirthDate: LocalDate,
+        isAdccaAthlete: Boolean,
+        observations: String?,
+    ): FeriasDesportivasEnrollment {
+        val enrollment = findById(enrollmentId)
+        enrollment.childName = childName.trim()
+        enrollment.childBirthDate = childBirthDate
+        enrollment.isAdccaAthlete = isAdccaAthlete
+        enrollment.observations = observations?.trim()?.ifBlank { null }
+        return enrollmentRepository.save(enrollment)
+    }
+
+    @Transactional
+    fun cancelEnrollment(enrollmentId: UUID): FeriasDesportivasEnrollment {
+        val enrollment = findById(enrollmentId)
+        if (enrollment.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.FERIAS_ENROLLMENT_ALREADY_CANCELLED)
+        }
+        enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
+        return enrollmentRepository.save(enrollment)
+    }
+
+    @Transactional
+    fun deleteEnrollment(enrollmentId: UUID) {
+        if (!enrollmentRepository.existsById(enrollmentId)) {
+            throw NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId))
+        }
+        enrollmentRepository.deleteById(enrollmentId)
+    }
 
     @Transactional(readOnly = true)
     fun listByParent(parentId: UUID): List<FeriasDesportivasEnrollment> =
@@ -131,10 +166,6 @@ class FeriasDesportivasEnrollmentService(
 
     @Transactional(readOnly = true)
     fun countByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
-
-    private fun calculateBillingMonth(editionStartDate: LocalDate): String {
-        return editionStartDate.format(DateTimeFormatter.ofPattern("yyyy-MM"))
-    }
 }
 
 data class TierSelection(

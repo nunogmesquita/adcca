@@ -101,7 +101,7 @@ export function EquipmentExportDialog({
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
 		const header = columns.map((c) => c.label).join(";");
 		const rows = data.map((row) =>
-			columns.map((c) => `"${(row[c.key] ?? "").replace(/"/g, '""')}"`).join(";"),
+			columns.map((c) => `"${(row[c.key] ?? "").replaceAll('"', '""')}"`).join(";"),
 		);
 		const csv = [header, ...rows].join("\n");
 		const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });

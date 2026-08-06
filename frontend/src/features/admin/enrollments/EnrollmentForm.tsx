@@ -18,6 +18,7 @@ import {
 	validateNif,
 	validatePhone,
 } from "@/utils/validation";
+import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
 import { buildEnrollmentRequest } from "./buildEnrollmentRequest";
 import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
@@ -59,14 +60,14 @@ export function EnrollmentForm({
 	);
 
 	// Parent fields
-	const [parentName, setParentName] = useState(enrollment.parentName ?? "");
-	const [parentEmail, setParentEmail] = useState(enrollment.parentEmail ?? "");
-	const [parentPhone, setParentPhone] = useState("");
-	const [parentNif, setParentNif] = useState("");
-	const [parentCc, setParentCc] = useState("");
-	const [parentCcValidity, setParentCcValidity] = useState("");
-	const [relation, setRelation] = useState("PAI");
-	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
+	const [parentName, setParentName] = useState(enrollment.parentName);
+	const [parentEmail, setParentEmail] = useState(enrollment.parentEmail);
+	const [parentPhone, setParentPhone] = useState(enrollment.parentPhone ?? "");
+	const [parentNif, setParentNif] = useState(enrollment.parentNif ?? "");
+	const [parentCc, setParentCc] = useState(enrollment.parentCc ?? "");
+	const [parentCcValidity, setParentCcValidity] = useState(enrollment.parentCcValidity ?? "");
+	const [relation, setRelation] = useState(enrollment.parentRelation);
+	const [whatsAppConsent, setWhatsAppConsent] = useState(enrollment.whatsAppConsent);
 
 	// Selections
 	const { selections, setSelections, addSelection, removeSelection, updateSelection } =
@@ -79,9 +80,9 @@ export function EnrollmentForm({
 		);
 
 	// Submission flags
-	const [hasSibling, setHasSibling] = useState(enrollment.hasSibling ?? false);
-	const [isCoachChild, setIsCoachChild] = useState(enrollment.isCoachChild ?? false);
-	const [observations, setObservations] = useState("");
+	const [hasSibling, setHasSibling] = useState(enrollment.hasSibling);
+	const [isCoachChild, setIsCoachChild] = useState(enrollment.isCoachChild);
+	const [observations, setObservations] = useState(enrollment.observations ?? "");
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -123,10 +124,17 @@ export function EnrollmentForm({
 		setHeight(enrollment.athlete.height?.toString() ?? "");
 		setWeight(enrollment.athlete.weight?.toString() ?? "");
 		setIsCaldinhasStudent(enrollment.athlete.isCaldinhasStudent ?? false);
-		setParentName(enrollment.parentName ?? "");
-		setParentEmail(enrollment.parentEmail ?? "");
-		setHasSibling(enrollment.hasSibling ?? false);
-		setIsCoachChild(enrollment.isCoachChild ?? false);
+		setParentName(enrollment.parentName);
+		setParentEmail(enrollment.parentEmail);
+		setParentPhone(enrollment.parentPhone ?? "");
+		setParentNif(enrollment.parentNif ?? "");
+		setParentCc(enrollment.parentCc ?? "");
+		setParentCcValidity(enrollment.parentCcValidity ?? "");
+		setRelation(enrollment.parentRelation);
+		setWhatsAppConsent(enrollment.whatsAppConsent);
+		setHasSibling(enrollment.hasSibling);
+		setIsCoachChild(enrollment.isCoachChild);
+		setObservations(enrollment.observations ?? "");
 		setSelections(
 			enrollment.selections.map((s) => ({
 				id: crypto.randomUUID(),
@@ -347,66 +355,14 @@ export function EnrollmentForm({
 					</div>
 				</FormSection>
 
-				{/* Selections section */}
-				<FormSection title={t("admin.enrollments.form.sectionActivities")}>
-					{!editing ? (
-						<div className="flex flex-wrap gap-2">
-							{selections.map((sel) => (
-								<span
-									key={sel.id}
-									className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
-								>
-									{sel.sport} — {sel.level}
-								</span>
-							))}
-						</div>
-					) : (
-						<div className="space-y-3">
-							{selections.map((sel, index) => (
-								<div key={sel.id} className="flex items-end gap-3">
-									<div className="flex-1">
-										<SelectField
-											label={t("admin.enrollments.form.sportLabel")}
-											value={sel.sport}
-											options={sports.map((s) => ({ value: s, label: s }))}
-											onChange={(v) => {
-												updateSelection(index, "sport", v);
-												updateSelection(index, "level", "");
-											}}
-											placeholder={t("common.select")}
-											required
-										/>
-									</div>
-									<div className="flex-1">
-										<Field
-											label={t("admin.enrollments.form.levelLabel")}
-											value={sel.level}
-											onChange={(v) => updateSelection(index, "level", v)}
-											required
-										/>
-									</div>
-									{selections.length > 1 && (
-										<button
-											type="button"
-											onClick={() => removeSelection(index)}
-											className="mb-0.5 rounded border border-border px-2 py-1.5 text-xs text-primary hover:bg-bg-light cursor-pointer"
-											title="Remover"
-										>
-											✕
-										</button>
-									)}
-								</div>
-							))}
-							<button
-								type="button"
-								onClick={addSelection}
-								className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-bg-light cursor-pointer"
-							>
-								{t("admin.enrollments.form.addActivity")}
-							</button>
-						</div>
-					)}
-				</FormSection>
+				<ActivitySelectionsField
+					selections={selections}
+					sports={sports}
+					editing={editing}
+					onAdd={addSelection}
+					onRemove={removeSelection}
+					onUpdate={updateSelection}
+				/>
 
 				{/* Flags */}
 				<FormSection title={t("admin.enrollments.form.sectionExtra")}>

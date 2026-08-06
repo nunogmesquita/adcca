@@ -56,9 +56,10 @@ class AdminControllerIT : IntegrationTestBase() {
 
     @BeforeEach
     fun setupSeason() {
-        if (seasonRepository.findByName("2026/2027").isEmpty) {
-            seasonRepository.save(Season(name = "2026/2027", isActive = true))
-        }
+        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
+        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
+        season.isActive = true
+        seasonRepository.saveAndFlush(season)
         if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
             activityRepository.save(
                 Activity(
@@ -153,6 +154,40 @@ class AdminControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/admin/activities/00000000-0000-0000-0000-000000000000")
             .andExpect {
                 status { isNotFound() }
+            }
+    }
+
+    @Test
+    fun `Should persist birthday email setting and expose birthday template`() {
+        mockMvc.get("/api/v1/admin/settings")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.birthdayEmailEnabled") { value(false) }
+            }
+
+        val requestBody = mapOf(
+            "siblingDiscount" to BigDecimal("10.00"),
+            "multiActivityDiscount" to BigDecimal("10.00"),
+            "coachChildDiscount" to BigDecimal("10.00"),
+            "siblingMultiActivityCumulative" to false,
+            "siblingCoachChildCumulative" to false,
+            "multiActivityCoachChildCumulative" to false,
+            "paymentDayOfMonth" to 8,
+            "birthdayEmailEnabled" to true,
+        )
+
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(requestBody)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.birthdayEmailEnabled") { value(true) }
+        }
+
+        mockMvc.get("/api/v1/admin/email-templates")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.templateKey == 'BIRTHDAY_CONGRATULATIONS')]") { isNotEmpty() }
             }
     }
 
@@ -1356,7 +1391,8 @@ class AdminControllerIT : IntegrationTestBase() {
                     "siblingMultiActivityCumulative": true,
                     "siblingCoachChildCumulative": false,
                     "multiActivityCoachChildCumulative": false,
-                    "paymentDayOfMonth": 10
+                    "paymentDayOfMonth": 10,
+                    "birthdayEmailEnabled": true
                 }
             """.trimIndent()
         }.andExpect {

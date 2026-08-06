@@ -3,11 +3,11 @@ package pt.adcca.service
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
@@ -16,6 +16,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
+import pt.adcca.model.ColoniaEnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
@@ -29,10 +30,13 @@ import java.util.Optional
 import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
-class ColoniaServiceTest {
+class ColoniaEnrollmentServiceTest {
 
     @InjectMocks
-    private lateinit var service: ColoniaService
+    private lateinit var service: ColoniaEnrollmentService
+
+    @Mock
+    private lateinit var editionService: ColoniaEditionService
 
     @Mock
     private lateinit var editionRepository: ColoniaEditionRepository
@@ -45,6 +49,12 @@ class ColoniaServiceTest {
 
     @Mock
     private lateinit var athleteRepository: AthleteRepository
+
+    @Mock
+    private lateinit var emailService: EmailService
+
+    @Spy
+    private var capacityHelper: EditionCapacityHelper = EditionCapacityHelper()
 
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniaEdition {
         val edition = ColoniaEdition(
@@ -75,7 +85,7 @@ class ColoniaServiceTest {
         val edition = createEdition()
         val parent = createParent()
 
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
         whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(10L, 11L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
@@ -99,7 +109,7 @@ class ColoniaServiceTest {
     @Test
     fun `enroll throws when edition closed`() {
         val edition = createEdition(open = false)
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
 
         assertThrows(BadRequestException::class.java) {
             service.enroll(
@@ -117,7 +127,7 @@ class ColoniaServiceTest {
     @Test
     fun `enroll throws and closes edition when capacity reached`() {
         val edition = createEdition(maxCapacity = 5)
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
         whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(5L)
         whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
 
@@ -141,7 +151,7 @@ class ColoniaServiceTest {
         val edition = createEdition(maxCapacity = 2)
         val parent = createParent()
 
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
         whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(1L, 2L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
@@ -161,43 +171,123 @@ class ColoniaServiceTest {
         verify(editionRepository).save(edition)
     }
 
+    // --- findById ---
+
     @Test
-    fun `closeEdition sets isOpen false`() {
-        val edition = createEdition(open = true)
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
-        whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
+    fun `findById returns enrollment`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
 
-        val result = service.closeEdition(edition.id!!)
-
-        assertFalse(result.isOpen)
+        val result = service.findById(enrollment.id!!)
+        assertEquals(enrollment.childName, result.childName)
     }
 
     @Test
-    fun `openEdition sets isOpen true`() {
-        val edition = createEdition(open = false)
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
-        whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
-
-        val result = service.openEdition(edition.id!!)
-
-        assertTrue(result.isOpen)
-    }
-
-    @Test
-    fun `deleteEdition throws when not found`() {
+    fun `findById throws NotFoundException for unknown id`() {
         val id = UUID.randomUUID()
-        whenever(editionRepository.existsById(id)).thenReturn(false)
+        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
 
-        assertThrows(NotFoundException::class.java) { service.deleteEdition(id) }
+        assertThrows(NotFoundException::class.java) {
+            service.findById(id)
+        }
+    }
+
+    // --- updateEnrollment ---
+
+    @Test
+    fun `updateEnrollment updates all fields`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateEnrollment(
+            enrollmentId = enrollment.id!!,
+            childName = "Novo Nome",
+            childBirthDate = LocalDate.of(2018, 1, 1),
+            schoolYear = "ANO_2",
+            observations = "Nova obs",
+        )
+
+        assertEquals("Novo Nome", result.childName)
+        assertEquals(LocalDate.of(2018, 1, 1), result.childBirthDate)
+        assertEquals("ANO_2", result.schoolYear)
+        assertEquals("Nova obs", result.observations)
     }
 
     @Test
-    fun `deleteEdition removes edition`() {
+    fun `updateEnrollment trims and nullifies blank schoolYear`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateEnrollment(
+            enrollmentId = enrollment.id!!,
+            childName = "  Test Name  ",
+            childBirthDate = LocalDate.of(2017, 6, 1),
+            schoolYear = "   ",
+            observations = "  ",
+        )
+
+        assertEquals("Test Name", result.childName)
+        assertEquals(null, result.schoolYear)
+        assertEquals(null, result.observations)
+    }
+
+    // --- cancelEnrollment ---
+
+    @Test
+    fun `cancelEnrollment sets status to CANCELLED`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.cancelEnrollment(enrollment.id!!)
+
+        assertEquals(ColoniaEnrollmentStatus.CANCELLED, result.status)
+        verify(enrollmentRepository).save(enrollment)
+    }
+
+    // --- deleteEnrollment ---
+
+    @Test
+    fun `deleteEnrollment removes enrollment`() {
+        val enrollment = createTestEnrollment()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(enrollmentRepository).delete(enrollment)
+    }
+
+    @Test
+    fun `deleteEnrollment throws NotFoundException for unknown id`() {
         val id = UUID.randomUUID()
-        whenever(editionRepository.existsById(id)).thenReturn(true)
+        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
 
-        service.deleteEdition(id)
+        assertThrows(NotFoundException::class.java) {
+            service.deleteEnrollment(id)
+        }
+    }
 
-        verify(editionRepository).deleteById(id)
+    // --- Helper ---
+
+    private fun createTestEnrollment(): ColoniaEnrollment {
+        val edition = createEdition()
+        val parent = createParent()
+        val enrollment = ColoniaEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "João",
+            childBirthDate = LocalDate.of(2016, 3, 15),
+            schoolYear = "ANO_4",
+            amount = BigDecimal("130.00"),
+            billingMonth = "2026-07",
+            status = ColoniaEnrollmentStatus.PENDING,
+            observations = "Test obs",
+        )
+        enrollment.id = UUID.randomUUID()
+        enrollment.createdAt = Instant.now()
+        enrollment.updatedAt = Instant.now()
+        return enrollment
     }
 }

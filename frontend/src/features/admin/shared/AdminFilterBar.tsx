@@ -1,0 +1,52 @@
+import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
+import type { FilterDef } from "./useAdminList";
+
+interface AdminFilterBarProps {
+	search: string;
+	onSearchChange: (v: string) => void;
+	searchPlaceholder?: string;
+	hasActiveFilters: boolean;
+	onClearFilters: () => void;
+	filters: FilterDef[];
+	filterValues: Record<string, string>;
+	onFilterChange: (key: string, value: string) => void;
+	filterOptions: Record<string, { value: string; label: string }[]>;
+}
+
+/**
+ * Shared filter bar for admin list pages.
+ * Renders a FilterBar with dynamically generated FilterSelect children
+ * based on the config filters and current list state.
+ */
+export function AdminFilterBar({
+	search,
+	onSearchChange,
+	searchPlaceholder,
+	hasActiveFilters,
+	onClearFilters,
+	filters,
+	filterValues,
+	onFilterChange,
+	filterOptions,
+}: Readonly<AdminFilterBarProps>) {
+	return (
+		<FilterBar
+			search={search}
+			onSearchChange={onSearchChange}
+			searchPlaceholder={searchPlaceholder}
+			hasActiveFilters={hasActiveFilters}
+			onClearFilters={onClearFilters}
+		>
+			{filters.map((f) => (
+				<FilterSelect
+					key={f.key}
+					label={f.label}
+					value={filterValues[f.key] ?? ""}
+					onChange={(v) => onFilterChange(f.key, v)}
+					options={filterOptions[f.key] ?? f.options ?? []}
+					placeholder={f.placeholder}
+				/>
+			))}
+		</FilterBar>
+	);
+}

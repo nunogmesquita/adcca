@@ -1,4 +1,5 @@
-import { vi } from "vitest";
+import { screen } from "@testing-library/react";
+import { expect, vi } from "vitest";
 
 // ─── Shared mocks ────────────────────────────────────────────────────────────
 
@@ -69,4 +70,29 @@ export function makeDetail(id: string, name: string) {
 		photoUrl: null,
 		createdAt: "2024-01-01T00:00:00",
 	};
+}
+
+// ─── Checkbox helpers ───────────────────────────────────────────────────────
+
+export function athleteCheckboxes() {
+	return screen
+		.getAllByRole("checkbox")
+		.filter((checkbox) => /^Atleta /.exec(checkbox.closest("label")?.textContent ?? ""));
+}
+
+export function findAthleteCheckbox(name: string) {
+	return athleteCheckboxes().find((checkbox) => checkbox.closest("label")?.textContent === name);
+}
+
+export function expectAthleteCheckboxesChecked(checked: boolean) {
+	const checkboxes = athleteCheckboxes();
+	expect(checkboxes).not.toHaveLength(0);
+
+	for (const checkbox of checkboxes) {
+		const isChecked =
+			checkbox instanceof HTMLInputElement
+				? checkbox.checked
+				: checkbox.getAttribute("aria-checked") === "true";
+		expect(isChecked).toBe(checked);
+	}
 }

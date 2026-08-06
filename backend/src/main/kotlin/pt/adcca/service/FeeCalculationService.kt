@@ -7,6 +7,7 @@ import pt.adcca.controller.dto.DiscountLineResponse
 import pt.adcca.controller.dto.EnrollmentPaymentResponse
 import pt.adcca.controller.dto.FeeBreakdownResponse
 import pt.adcca.controller.dto.FeeOverrideInfo
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
@@ -28,7 +29,7 @@ class FeeCalculationService(
     @Transactional(readOnly = true)
     fun getAthletePayments(athleteId: UUID): AthletePaymentOverviewResponse {
         val athlete = athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
 
         val enrollments = enrollmentRepository.findByAthleteId(athleteId)
             .filter { it.status == EnrollmentStatus.ACTIVE }
@@ -101,13 +102,13 @@ class FeeCalculationService(
         var applicableDiscounts = mutableListOf<Pair<String, BigDecimal>>()
 
         if (hasSibling) {
-            applicableDiscounts.add("Desconto Irmão" to settings.siblingDiscount)
+            applicableDiscounts.add(BROTHER_DISCOUNT_KEY to settings.siblingDiscount)
         }
         if (activeEnrollmentCount > 1) {
-            applicableDiscounts.add("Desconto Multiatividade" to settings.multiActivityDiscount)
+            applicableDiscounts.add(MULTI_ACTIVITY_DISCOUNT_KEY to settings.multiActivityDiscount)
         }
         if (isCoachChild) {
-            applicableDiscounts.add("Desconto Filho de Treinador" to settings.coachChildDiscount)
+            applicableDiscounts.add(COACH_SON_DISCOUNT_KEY to settings.coachChildDiscount)
         }
 
         applicableDiscounts = filterByCumulativeness(
@@ -146,9 +147,9 @@ class FeeCalculationService(
     ): MutableList<Pair<String, BigDecimal>> {
         if (discounts.size <= 1) return discounts
 
-        val sibling = discounts.find { it.first == "Desconto Irmão" }
-        val multiActivity = discounts.find { it.first == "Desconto Multiatividade" }
-        val coachChild = discounts.find { it.first == "Desconto Filho de Treinador" }
+        val sibling = discounts.find { it.first == BROTHER_DISCOUNT_KEY }
+        val multiActivity = discounts.find { it.first == MULTI_ACTIVITY_DISCOUNT_KEY }
+        val coachChild = discounts.find { it.first == COACH_SON_DISCOUNT_KEY }
 
         val excluded = mutableSetOf<String>()
 
@@ -176,7 +177,7 @@ class FeeCalculationService(
     @Transactional
     fun setAthleteFeeOverride(athleteId: UUID, amount: BigDecimal, note: String?) {
         val athlete = athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         athlete.feeOverrideAmount = amount
         athlete.feeOverrideNote = note?.trim()?.ifBlank { null }
         athleteRepository.save(athlete)
@@ -185,7 +186,7 @@ class FeeCalculationService(
     @Transactional
     fun clearAthleteFeeOverride(athleteId: UUID) {
         val athlete = athleteRepository.findById(athleteId)
-            .orElseThrow { NotFoundException("Atleta não encontrado: $athleteId") }
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         athlete.feeOverrideAmount = null
         athlete.feeOverrideNote = null
         athleteRepository.save(athlete)
@@ -194,7 +195,7 @@ class FeeCalculationService(
     @Transactional
     fun setEnrollmentFeeOverride(enrollmentId: UUID, amount: BigDecimal, note: String?): UUID {
         val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
         enrollment.feeOverrideAmount = amount
         enrollment.feeOverrideNote = note?.trim()?.ifBlank { null }
         enrollmentRepository.save(enrollment)
@@ -204,7 +205,7 @@ class FeeCalculationService(
     @Transactional
     fun clearEnrollmentFeeOverride(enrollmentId: UUID): UUID {
         val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException("Inscrição não encontrada: $enrollmentId") }
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
         enrollment.feeOverrideAmount = null
         enrollment.feeOverrideNote = null
         enrollmentRepository.save(enrollment)
@@ -225,6 +226,12 @@ class FeeCalculationService(
                 athleteRepository.findByParentId(athlete.parent.id!!).size > 1,
             isCoachChild = enrollments.any { it.submission.isCoachChild },
         )
+    }
+
+    private companion object {
+        const val BROTHER_DISCOUNT_KEY = "Desconto Irmão"
+        const val MULTI_ACTIVITY_DISCOUNT_KEY = "Desconto Multiatividade"
+        const val COACH_SON_DISCOUNT_KEY = "Desconto Filho de Treinador"
     }
 }
 

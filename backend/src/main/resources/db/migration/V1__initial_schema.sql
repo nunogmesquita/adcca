@@ -364,6 +364,7 @@ CREATE TABLE association_settings (
     sibling_multi_activity_cumulative  BOOLEAN NOT NULL DEFAULT FALSE,
     sibling_coach_child_cumulative      BOOLEAN NOT NULL DEFAULT FALSE,
     multi_activity_coach_child_cumulative BOOLEAN NOT NULL DEFAULT FALSE,
+    birthday_email_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT single_row CHECK (id = 1)
 );
 
@@ -479,6 +480,26 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
     ('00000000-0000-0000-0000-000000000002', 'PAYMENT_RECEIPT',
      'ADCCA - Confirmação de pagamento {{month}}',
      '<h2>Olá {{parent_name}},</h2><p>Confirmamos a receção do pagamento referente ao mês de <strong>{{month}}</strong>.</p><p><strong>Valor pago: {{net_amount}} EUR</strong></p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000003', 'ENROLLMENT_CONFIRMATION',
+     'ADCCA - Confirmação de inscrição',
+     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{athlete_name}}</strong> foi registada com sucesso para a época <strong>{{season}}</strong>.</p><h3>Atividades inscritas:</h3>{{activities_list}}<p>Receberá em breve as informações de pagamento.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000004', 'COLONIA_ENROLLMENT_CONFIRMATION',
+     'ADCCA - Confirmação de inscrição nas Colónias',
+     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{child_name}}</strong> nas Colónias de Férias foi registada com sucesso.</p><h3>Detalhes:</h3><ul><li><strong>Edição:</strong> {{edition_name}}</li><li><strong>Datas:</strong> {{dates}}</li></ul><p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000005', 'FERIAS_ENROLLMENT_CONFIRMATION',
+     'ADCCA - Confirmação de inscrição nas Férias Desportivas',
+     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{child_name}}</strong> nas Férias Desportivas foi registada com sucesso.</p><h3>Detalhes:</h3><ul><li><strong>Edição:</strong> {{edition_name}}</li><li><strong>Períodos:</strong> {{tiers_list}}</li></ul><p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000006', 'EQUIPMENT_ORDER_CONFIRMATION',
+     'ADCCA - Confirmação de encomenda de equipamentos',
+     '<h2>Olá {{parent_name}},</h2><p>A encomenda de equipamentos para <strong>{{athlete_name}}</strong> foi registada com sucesso.</p><h3>Artigos encomendados:</h3>{{items_list}}<p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000007', 'BIRTHDAY_CONGRATULATIONS',
+     'ADCCA - Feliz aniversário, {{athlete_name}}!',
+     '<h2>Olá {{parent_name}},</h2><p>Hoje é um dia especial: <strong>{{athlete_name}}</strong> faz <strong>{{athlete_age}} anos</strong>!</p><p>Desejamos-lhe um dia muito feliz, cheio de alegria e boas celebrações.</p><p>Parabéns,<br/>ADCCA</p>',
      NOW());
 
 -- Seed equipment items (fixed catalog)
@@ -521,3 +542,41 @@ CREATE TABLE shedlock (
 INSERT INTO equipment_kit_groups (name, price) VALUES
     ('Futsal', 70.00),
     ('Voleibol', 55.00);
+
+-- Financial Categories (custom revenue/cost types independent of activities)
+CREATE TABLE financial_categories (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    type VARCHAR(10) NOT NULL CHECK (type IN ('REVENUE', 'COST')),
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (name, type)
+);
+
+-- Seed default financial categories
+INSERT INTO financial_categories (id, name, type, is_default, created_at, updated_at) VALUES
+    ('20000000-0000-0000-0000-000000000001', 'Aluguer de pavilhão', 'REVENUE', TRUE, NOW(), NOW()),
+    ('20000000-0000-0000-0000-000000000002', 'Festas de aniversário', 'REVENUE', TRUE, NOW(), NOW()),
+    ('20000000-0000-0000-0000-000000000003', 'Manutenção', 'COST', TRUE, NOW(), NOW()),
+    ('20000000-0000-0000-0000-000000000004', 'Material', 'COST', TRUE, NOW(), NOW());
+
+-- Financial Entries (manual/recurring revenues and costs)
+CREATE TABLE financial_entries (
+    id UUID PRIMARY KEY,
+    category_id UUID NOT NULL REFERENCES financial_categories(id),
+    description VARCHAR(500) NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    date DATE NOT NULL,
+    is_recurring BOOLEAN NOT NULL DEFAULT FALSE,
+    recurrence_end DATE,
+    parent_entry_id UUID REFERENCES financial_entries(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Financial entries indexes
+CREATE INDEX idx_financial_entries_category_id ON financial_entries(category_id);
+CREATE INDEX idx_financial_entries_date ON financial_entries(date);
+CREATE INDEX idx_financial_entries_parent_entry_id ON financial_entries(parent_entry_id);
+CREATE INDEX idx_financial_entries_recurring ON financial_entries(is_recurring) WHERE is_recurring = TRUE;

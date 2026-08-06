@@ -17,6 +17,7 @@ import pt.adcca.controller.dto.CreateFeeSuspensionRequest
 import pt.adcca.controller.dto.EndFeeSuspensionRequest
 import pt.adcca.controller.dto.FeeSuspensionResponse
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.FeeSuspension
 import pt.adcca.service.FeeSuspensionService
 import java.time.LocalDate
@@ -40,21 +41,22 @@ class FeeSuspensionController(
                 endDate = request.endDate,
                 reason = request.reason,
             )
+
             request.athleteId != null -> feeSuspensionService.createForAthlete(
                 athleteId = UUID.fromString(request.athleteId),
                 startDate = request.startDate,
                 endDate = request.endDate,
                 reason = request.reason,
             )
+
             request.enrollmentId != null -> feeSuspensionService.createForEnrollment(
                 enrollmentId = UUID.fromString(request.enrollmentId),
                 startDate = request.startDate,
                 endDate = request.endDate,
                 reason = request.reason,
             )
-            else -> throw BadRequestException(
-                "Deve especificar parentId, athleteId ou enrollmentId",
-            )
+
+            else -> throw BadRequestException(Messages.MISSING_ID_ERROR)
         }
         return suspension.toResponse()
     }
@@ -69,9 +71,7 @@ class FeeSuspensionController(
             parentId != null -> feeSuspensionService.listByParent(parentId)
             athleteId != null -> feeSuspensionService.listByAthlete(athleteId)
             enrollmentId != null -> feeSuspensionService.listByEnrollment(enrollmentId)
-            else -> throw BadRequestException(
-                "Deve especificar parentId, athleteId ou enrollmentId",
-            )
+            else -> throw BadRequestException(Messages.MISSING_ID_ERROR)
         }
         return suspensions.map { it.toResponse() }
     }

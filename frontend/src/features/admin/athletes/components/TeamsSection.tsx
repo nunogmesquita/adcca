@@ -3,6 +3,10 @@ import type { AthleteDetail } from "@/api/athletes";
 import { addAthletesToTeam, removeAthleteFromTeam, type Team } from "@/api/teams";
 import { t } from "@/i18n";
 
+function isInTeamList(teams: Team[], teamId: string) {
+	return teams.some((team) => team.id === teamId);
+}
+
 interface TeamsSectionProps {
 	athlete: AthleteDetail;
 	athleteId: string;
@@ -33,10 +37,6 @@ export function TeamsSection({
 		return (
 			<p className="text-sm text-text-light">{t("admin.athletes.teams.noActiveEnrollments")}</p>
 		);
-	}
-
-	function isInTeamList(teams: Team[], teamId: string) {
-		return teams.some((team) => team.id === teamId);
 	}
 
 	async function handleTeamChange(

@@ -11,6 +11,7 @@ import {
 	fetchSports,
 } from "@/api/admin";
 import { t } from "@/i18n";
+import { CollapsibleSection } from "./CollapsibleSection";
 import { EditableList } from "./EditableList";
 
 export function SportsLocationsSection() {
@@ -25,10 +26,7 @@ export function SportsLocationsSection() {
 	}, []);
 
 	return (
-		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">
-				{t("admin.settings.sportsLocations.title")}
-			</h2>
+		<CollapsibleSection title={t("admin.settings.sportsLocations.title")}>
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
 				<EditableList
 					title={t("admin.settings.sportsLocations.sports")}
@@ -71,6 +69,6 @@ export function SportsLocationsSection() {
 					placeholder={t("admin.settings.sportsLocations.programPlaceholder")}
 				/>
 			</div>
-		</section>
+		</CollapsibleSection>
 	);
 }

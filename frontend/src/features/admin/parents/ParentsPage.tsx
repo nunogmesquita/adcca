@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import type { ParentListItem } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar } from "@/components/table/FilterBar";

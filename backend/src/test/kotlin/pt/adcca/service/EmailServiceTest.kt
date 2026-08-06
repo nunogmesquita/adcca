@@ -1,21 +1,25 @@
 package pt.adcca.service
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.model.Athlete
 import pt.adcca.model.EmailTemplate
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.EmailTemplateRepository
 import software.amazon.awssdk.services.ses.SesClient
@@ -23,6 +27,7 @@ import software.amazon.awssdk.services.ses.model.SendEmailRequest
 import software.amazon.awssdk.services.ses.model.SendEmailResponse
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
@@ -46,6 +51,15 @@ class EmailServiceTest {
         p.createdAt = Instant.now()
         p.updatedAt = Instant.now()
         return p
+    }
+
+    private fun createAthlete(parent: Parent, birthDate: LocalDate): Athlete {
+        return Athlete(
+            name = "Tomás Silva",
+            birthDate = birthDate,
+            gender = Gender.M,
+            parent = parent,
+        )
     }
 
     private fun createInvoice(parent: Parent): Invoice {
@@ -170,6 +184,192 @@ class EmailServiceTest {
             .thenReturn(null)
 
         service.sendPaymentEmail(invoice, parent, "https://pay.link")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendBirthdayEmail renders parent athlete and age placeholders`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val athlete = createAthlete(parent, LocalDate.of(2014, 8, 4))
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_BIRTHDAY_CONGRATULATIONS,
+            subject = "Feliz aniversário, {{athlete_name}}!",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p><p>{{athlete_age}}</p>",
+        )
+        val requestCaptor = argumentCaptor<SendEmailRequest>()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_BIRTHDAY_CONGRATULATIONS))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-birthday").build())
+
+        service.sendBirthdayEmail(athlete, LocalDate.of(2026, 8, 4))
+
+        verify(sesClient).sendEmail(requestCaptor.capture())
+        assertEquals("Feliz aniversário, Tomás Silva!", requestCaptor.firstValue.message().subject().data())
+        assertEquals(parent.email, requestCaptor.firstValue.destination().toAddresses().single())
+        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("Maria Silva"))
+        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("Tomás Silva"))
+        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("12"))
+    }
+
+    // --- Enrollment confirmation tests ---
+
+    @Test
+    fun `sendEnrollmentConfirmation sends email with activities list`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION,
+            subject = "ADCCA - Confirmação de inscrição",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p>{{activities_list}}<p>{{season}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-enroll").build())
+
+        service.sendEnrollmentConfirmation(parent, "Tomás Silva", listOf("Futsal - Petizes", "Voleibol - Minis"), "2026/2027")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEnrollmentConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+
+        service.sendEnrollmentConfirmation(parent, "Tomás", listOf("Futsal"), "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEnrollmentConfirmation does nothing when template not found`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION))
+            .thenReturn(null)
+
+        service.sendEnrollmentConfirmation(parent, "Tomás", listOf("Futsal"), "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendColoniaConfirmation sends email`() {
+        val service = createService(enabled = true)
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_COLONIA_CONFIRMATION,
+            subject = "ADCCA - Colónias",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p><p>{{dates}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_COLONIA_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-col").build())
+
+        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendColoniaConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+
+        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendColoniaConfirmation does not throw when SES fails`() {
+        val service = createService(enabled = true)
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_COLONIA_CONFIRMATION,
+            subject = "ADCCA - Colónias",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p><p>{{dates}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_COLONIA_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenThrow(RuntimeException("SES connection timeout"))
+
+        // Should not throw
+        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+    }
+
+    @Test
+    fun `sendFeriasConfirmation sends email with tiers`() {
+        val service = createService(enabled = true)
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_FERIAS_CONFIRMATION,
+            subject = "ADCCA - Férias",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p>{{tiers_list}}",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_FERIAS_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-fer").build())
+
+        service.sendFeriasConfirmation("maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã", "Tarde"))
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendFeriasConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+
+        service.sendFeriasConfirmation("maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã"))
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEquipmentConfirmation sends email with items list`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION,
+            subject = "ADCCA - Equipamentos",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p>{{items_list}}",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION))
+            .thenReturn(template)
+        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-eq").build())
+
+        service.sendEquipmentConfirmation(parent, "Tomás Silva", listOf("T-shirt jogo x2", "Calções x1"))
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendEquipmentConfirmation does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+
+        service.sendEquipmentConfirmation(parent, "Tomás", listOf("T-shirt"))
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }

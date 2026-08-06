@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
 import {
+	expectAthleteCheckboxesChecked,
+	findAthleteCheckbox,
 	makeDetail,
 	makeListItem,
 	mockFetchAthleteById,
@@ -12,7 +14,7 @@ import {
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }));
+vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
 
 const mockPrintModelo2Bulk = vi.fn().mockResolvedValue(undefined);
 const mockDownloadModelo2Zip = vi.fn().mockResolvedValue(undefined);
@@ -74,6 +76,18 @@ async function openDialog(athletes = [PETIZ, BENJAMIM]) {
 	await waitFor(() => expect(screen.getByText("Modelo 2 — Atletas Futsal")).toBeInTheDocument());
 }
 
+function levelGroup(label: string) {
+	const group = screen.getByText(label).closest("div")?.parentElement;
+	if (!group) {
+		throw new Error(`Could not find the group for ${label}`);
+	}
+	return group;
+}
+
+function printedAthletes() {
+	return mockPrintModelo2Bulk.mock.calls[0]![0] as { athleteName: string }[];
+}
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe("BulkModelo2Dialog", () => {
@@ -131,9 +145,12 @@ describe("BulkModelo2Dialog", () => {
 	it("shows per-level Imprimir and ZIP buttons", async () => {
 		await openDialog();
 		// Each level group has its own Imprimir + ZIP buttons
-		const petizGroup = screen.getByText("Petizes (1)").closest("div")?.parentElement;
-		expect(within(petizGroup!).getByRole("button", { name: "Imprimir" })).toBeInTheDocument();
-		expect(within(petizGroup!).getByRole("button", { name: "ZIP" })).toBeInTheDocument();
+		expect(
+			within(levelGroup("Petizes (1)")).getByRole("button", { name: "Imprimir" }),
+		).toBeInTheDocument();
+		expect(
+			within(levelGroup("Petizes (1)")).getByRole("button", { name: "ZIP" }),
+		).toBeInTheDocument();
 	});
 
 	it("shows global 'Imprimir seleção' and 'ZIP seleção' buttons", async () => {
@@ -151,53 +168,32 @@ describe("BulkModelo2Dialog", () => {
 
 	it("starts with all athletes selected", async () => {
 		await openDialog();
-		const dialog = screen.getByText("Modelo 2 — Atletas Futsal").closest(".fixed") as HTMLElement;
-		const athleteCheckboxes = within(dialog)
-			.getAllByRole("checkbox")
-			.filter((cb) => cb.closest("label")?.textContent?.match(/^Atleta /));
-		expect(athleteCheckboxes.length).toBeGreaterThan(0);
-		for (const cb of athleteCheckboxes) {
-			expect(cb).toBeChecked();
-		}
+		expectAthleteCheckboxesChecked(true);
 	});
 
 	it("deselects all when 'Selecionar todos' is unchecked", async () => {
 		const user = userEvent.setup();
 		await openDialog();
-		const selectAll = screen.getByRole("checkbox", { name: /Selecionar todos/ });
-		await user.click(selectAll);
-		// All individual athlete checkboxes should be unchecked
-		const athleteCheckboxes = screen
-			.getAllByRole("checkbox")
-			.filter((cb) => cb.closest("label")?.textContent?.match(/^Atleta /));
-		for (const cb of athleteCheckboxes) {
-			expect(cb).not.toBeChecked();
-		}
+		await user.click(screen.getByRole("checkbox", { name: /Selecionar todos/ }));
+		expectAthleteCheckboxesChecked(false);
 	});
 
 	it("re-selects all when 'Selecionar todos' is clicked again after deselecting", async () => {
 		const user = userEvent.setup();
 		await openDialog();
 		const selectAll = screen.getByRole("checkbox", { name: /Selecionar todos/ });
-		await user.click(selectAll); // deselect all
-		await user.click(selectAll); // re-select all
-		const athleteCheckboxes = screen
-			.getAllByRole("checkbox")
-			.filter((cb) => cb.closest("label")?.textContent?.match(/^Atleta /));
-		for (const cb of athleteCheckboxes) {
-			expect(cb).toBeChecked();
-		}
+		await user.click(selectAll);
+		await user.click(selectAll);
+		expectAthleteCheckboxesChecked(true);
 	});
 
 	it("toggles individual athlete checkbox", async () => {
 		const user = userEvent.setup();
 		await openDialog();
-		const petizCb = screen
-			.getAllByRole("checkbox")
-			.find((cb) => cb.closest("label")?.textContent === "Atleta Petiz");
-		expect(petizCb).toBeChecked();
-		await user.click(petizCb!);
-		expect(petizCb).not.toBeChecked();
+		const athlete = findAthleteCheckbox("Atleta Petiz");
+		expect(athlete).toBeChecked();
+		await user.click(athlete!);
+		expect(athlete).not.toBeChecked();
 	});
 
 	it("level checkbox toggles all athletes in that level", async () => {
@@ -206,15 +202,9 @@ describe("BulkModelo2Dialog", () => {
 		// Click the Petizes level checkbox to deselect
 		const petizLevelCb = screen.getByRole("checkbox", { name: /Petizes \(1\)/ });
 		await user.click(petizLevelCb);
-		const petizAthleteCb = screen
-			.getAllByRole("checkbox")
-			.find((cb) => cb.closest("label")?.textContent === "Atleta Petiz");
-		expect(petizAthleteCb).not.toBeChecked();
+		expect(findAthleteCheckbox("Atleta Petiz")).not.toBeChecked();
 		// Benjamim should still be checked
-		const benjamimAthleteCb = screen
-			.getAllByRole("checkbox")
-			.find((cb) => cb.closest("label")?.textContent === "Atleta Benjamim");
-		expect(benjamimAthleteCb).toBeChecked();
+		expect(findAthleteCheckbox("Atleta Benjamim")).toBeChecked();
 	});
 
 	it("level checkbox re-selects all in level when clicked again", async () => {
@@ -223,10 +213,7 @@ describe("BulkModelo2Dialog", () => {
 		const petizLevelCb = screen.getByRole("checkbox", { name: /Petizes \(1\)/ });
 		await user.click(petizLevelCb); // deselect
 		await user.click(petizLevelCb); // re-select
-		const petizAthleteCb = screen
-			.getAllByRole("checkbox")
-			.find((cb) => cb.closest("label")?.textContent === "Atleta Petiz");
-		expect(petizAthleteCb).toBeChecked();
+		expect(findAthleteCheckbox("Atleta Petiz")).toBeChecked();
 	});
 
 	// ── Global action buttons ──────────────────────────────────────────────
@@ -247,11 +234,7 @@ describe("BulkModelo2Dialog", () => {
 	it("shows 'PDF seleção' when only one athlete is selected", async () => {
 		const user = userEvent.setup();
 		await openDialog([PETIZ, BENJAMIM]);
-		// Deselect one
-		const benjamimCb = screen
-			.getAllByRole("checkbox")
-			.find((cb) => cb.closest("label")?.textContent === "Atleta Benjamim");
-		await user.click(benjamimCb!);
+		await user.click(findAthleteCheckbox("Atleta Benjamim")!);
 		expect(screen.getByRole("button", { name: "PDF seleção" })).toBeInTheDocument();
 	});
 
@@ -283,26 +266,20 @@ describe("BulkModelo2Dialog", () => {
 	it("per-level 'Imprimir' calls printModelo2Bulk with only that level's athletes", async () => {
 		const user = userEvent.setup();
 		await openDialog([PETIZ, BENJAMIM]);
-		const petizGroup = screen.getByText("Petizes (1)").closest("div")?.parentElement;
-		await user.click(within(petizGroup!).getByRole("button", { name: "Imprimir" }));
+		await user.click(within(levelGroup("Petizes (1)")).getByRole("button", { name: "Imprimir" }));
 		await waitFor(() => expect(mockPrintModelo2Bulk).toHaveBeenCalledTimes(1));
-		const [dataList] = mockPrintModelo2Bulk.mock.calls[0] as [{ athleteName: string }[]];
-		expect(dataList).toHaveLength(1);
-		expect(dataList[0]?.athleteName).toBe("Atleta Petiz");
+		const athletes = printedAthletes();
+		expect(athletes).toHaveLength(1);
+		expect(athletes[0]?.athleteName).toBe("Atleta Petiz");
 	});
 
 	it("per-level 'Imprimir' ignores checkbox selection state", async () => {
 		const user = userEvent.setup();
 		await openDialog([PETIZ, BENJAMIM]);
-		const petizCb = screen
-			.getAllByRole("checkbox")
-			.find((cb) => cb.closest("label")?.textContent === "Atleta Petiz");
-		await user.click(petizCb!);
-		const petizGroup = screen.getByText("Petizes (1)").closest("div")?.parentElement;
-		await user.click(within(petizGroup!).getByRole("button", { name: "Imprimir" }));
+		await user.click(findAthleteCheckbox("Atleta Petiz")!);
+		await user.click(within(levelGroup("Petizes (1)")).getByRole("button", { name: "Imprimir" }));
 		await waitFor(() => expect(mockPrintModelo2Bulk).toHaveBeenCalledTimes(1));
-		const [dataList] = mockPrintModelo2Bulk.mock.calls[0] as [{ athleteName: string }[]];
-		expect(dataList[0]?.athleteName).toBe("Atleta Petiz");
+		expect(printedAthletes()[0]?.athleteName).toBe("Atleta Petiz");
 	});
 
 	// ── Download actions ───────────────────────────────────────────────────
@@ -323,8 +300,7 @@ describe("BulkModelo2Dialog", () => {
 	it("per-level 'ZIP' calls downloadModelo2Zip with correct filename", async () => {
 		const user = userEvent.setup();
 		await openDialog([PETIZ, BENJAMIM]);
-		const benjamimGroup = screen.getByText("Benjamins (1)").closest("div")?.parentElement;
-		await user.click(within(benjamimGroup!).getByRole("button", { name: "ZIP" }));
+		await user.click(within(levelGroup("Benjamins (1)")).getByRole("button", { name: "ZIP" }));
 		await waitFor(() => expect(mockDownloadModelo2Zip).toHaveBeenCalledTimes(1));
 		const [entries, zipName] = mockDownloadModelo2Zip.mock.calls[0] as [
 			{ filename: string }[],

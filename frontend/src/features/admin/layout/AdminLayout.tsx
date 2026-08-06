@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 
 export function AdminLayout() {
@@ -47,8 +47,13 @@ export function AdminLayout() {
 							<SidebarLink to="/admin/inscricoes" label="Inscrições" />
 						</SidebarSection>
 						<SidebarLink to="/admin/aniversarios" label="Aniversários" />
+						<SidebarLink to="/admin/ferias-desportivas" label="Férias Desportivas" />
+						<SidebarLink to="/admin/colonias" label="Colónias" />
 						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
-						<SidebarLink to="/admin/financeiro" label="Financeiro" />
+						<SidebarSection label="Financeiro" to="/admin/financeiro">
+							<SidebarLink to="/admin/financeiro/registos" label="Registos" />
+							<SidebarLink to="/admin/financeiro/categorias" label="Categorias" />
+						</SidebarSection>
 					</nav>
 				</div>
 
@@ -119,7 +124,7 @@ function SidebarSection({
 }>) {
 	return (
 		<div>
-			<SidebarLink to={to} label={label} />
+			<SidebarLink to={to} label={label} end />
 			<div className="ml-3 border-l border-border pl-2 space-y-1">{children}</div>
 		</div>
 	);

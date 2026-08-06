@@ -1,0 +1,185 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.model.FinancialCategory
+import pt.adcca.model.FinancialEntry
+import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.repository.FinancialEntryRepository
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+
+@ExtendWith(MockitoExtension::class)
+class RecurringEntrySchedulerTest {
+
+    @InjectMocks
+    private lateinit var scheduler: RecurringEntryScheduler
+
+    @Mock
+    private lateinit var entryRepository: FinancialEntryRepository
+
+    private fun createCategory(): FinancialCategory {
+        val category = FinancialCategory(name = "Manutenção", type = FinancialCategoryType.COST)
+        category.id = UUID.randomUUID()
+        category.createdAt = Instant.now()
+        category.updatedAt = Instant.now()
+        return category
+    }
+
+    private fun createTemplate(
+        recurrenceEnd: LocalDate? = null,
+        category: FinancialCategory = createCategory(),
+    ): FinancialEntry {
+        val entry = FinancialEntry(
+            category = category,
+            description = "Monthly maintenance",
+            amount = BigDecimal("150.00"),
+            date = LocalDate.of(2024, 1, 1),
+            isRecurring = true,
+            recurrenceEnd = recurrenceEnd,
+        )
+        entry.id = UUID.randomUUID()
+        entry.createdAt = Instant.now()
+        entry.updatedAt = Instant.now()
+        return entry
+    }
+
+    @Test
+    fun `generates entry for active template`() {
+        val template = createTemplate()
+        val referenceDate = LocalDate.of(2024, 6, 1)
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(
+            entryRepository.existsByParentEntryIdAndDateBetween(
+                template.id!!,
+                LocalDate.of(2024, 6, 1),
+                LocalDate.of(2024, 6, 30),
+            ),
+        ).thenReturn(false)
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        val count = scheduler.generateForMonth(referenceDate)
+
+        assertEquals(1, count)
+        verify(entryRepository).save(argThat<FinancialEntry> {
+            this.parentEntry == template &&
+                this.date == LocalDate.of(2024, 6, 1) &&
+                this.isRecurring == false &&
+                this.amount == BigDecimal("150.00") &&
+                this.description == "Monthly maintenance"
+        })
+    }
+
+    @Test
+    fun `skips template when already generated for month (idempotent)`() {
+        val template = createTemplate()
+        val referenceDate = LocalDate.of(2024, 6, 15)
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(
+            entryRepository.existsByParentEntryIdAndDateBetween(
+                template.id!!,
+                LocalDate.of(2024, 6, 1),
+                LocalDate.of(2024, 6, 30),
+            ),
+        ).thenReturn(true)
+
+        val count = scheduler.generateForMonth(referenceDate)
+
+        assertEquals(0, count)
+        verify(entryRepository, never()).save(any<FinancialEntry>())
+    }
+
+    @Test
+    fun `skips expired template`() {
+        val template = createTemplate(recurrenceEnd = LocalDate.of(2024, 3, 31))
+        val referenceDate = LocalDate.of(2024, 6, 1)
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+
+        val count = scheduler.generateForMonth(referenceDate)
+
+        assertEquals(0, count)
+        verify(entryRepository, never()).save(any<FinancialEntry>())
+    }
+
+    @Test
+    fun `generates when recurrenceEnd is same month`() {
+        val template = createTemplate(recurrenceEnd = LocalDate.of(2024, 6, 30))
+        val referenceDate = LocalDate.of(2024, 6, 1)
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(
+            entryRepository.existsByParentEntryIdAndDateBetween(
+                template.id!!,
+                LocalDate.of(2024, 6, 1),
+                LocalDate.of(2024, 6, 30),
+            ),
+        ).thenReturn(false)
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        val count = scheduler.generateForMonth(referenceDate)
+
+        assertEquals(1, count)
+    }
+
+    @Test
+    fun `generates for multiple templates`() {
+        val template1 = createTemplate()
+        val template2 = createTemplate()
+        val referenceDate = LocalDate.of(2024, 8, 1)
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull())
+            .thenReturn(listOf(template1, template2))
+        whenever(entryRepository.existsByParentEntryIdAndDateBetween(any(), any(), any()))
+            .thenReturn(false)
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        val count = scheduler.generateForMonth(referenceDate)
+
+        assertEquals(2, count)
+    }
+
+    @Test
+    fun `returns zero when no templates exist`() {
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(emptyList())
+
+        val count = scheduler.generateForMonth(LocalDate.of(2024, 6, 1))
+
+        assertEquals(0, count)
+    }
+
+    @Test
+    fun `handles mix of expired and active templates`() {
+        val expired = createTemplate(recurrenceEnd = LocalDate.of(2024, 1, 31))
+        val active = createTemplate()
+        val referenceDate = LocalDate.of(2024, 6, 1)
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull())
+            .thenReturn(listOf(expired, active))
+        whenever(
+            entryRepository.existsByParentEntryIdAndDateBetween(
+                active.id!!,
+                LocalDate.of(2024, 6, 1),
+                LocalDate.of(2024, 6, 30),
+            ),
+        ).thenReturn(false)
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        val count = scheduler.generateForMonth(referenceDate)
+
+        assertEquals(1, count)
+    }
+}

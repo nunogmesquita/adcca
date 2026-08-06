@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 interface AvailableAthlete {
 	id: string;

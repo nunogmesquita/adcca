@@ -5,32 +5,33 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
+import pt.adcca.error.Messages
 
 data class RequestUploadUrlRequest(
-    @field:NotBlank(message = "Tipo de entidade é obrigatório")
-    @field:Pattern(regexp = "^(ATHLETE|PARENT|COACH)$", message = "Tipo de entidade inválido")
+    @field:NotBlank(message = Messages.DOCUMENT_ENTITY_TYPE_REQUIRED)
+    @field:Pattern(regexp = "^(ATHLETE|PARENT|COACH)$", message = Messages.DOCUMENT_ENTITY_TYPE_INVALID)
     val entityType: String,
 
-    @field:NotBlank(message = "ID da entidade é obrigatório")
+    @field:NotBlank(message = Messages.DOCUMENT_ENTITY_ID_REQUIRED)
     val entityId: String,
 
-    @field:NotBlank(message = "Tipo de documento é obrigatório")
-    @field:Pattern(regexp = "^(PHOTO|CITIZEN_CARD)$", message = "Tipo de documento inválido")
+    @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
+    @field:Pattern(regexp = "^(PHOTO|CITIZEN_CARD)$", message = Messages.DOCUMENT_TYPE_INVALID)
     val docType: String,
 
-    @field:NotBlank(message = "Nome do ficheiro é obrigatório")
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val fileName: String,
 
-    @field:NotBlank(message = "Tipo de conteúdo é obrigatório")
+    @field:NotBlank(message = Messages.DOCUMENT_CONTENT_TYPE_REQUIRED)
     @field:Pattern(
         regexp = "^(image/jpeg|image/png|application/pdf)$",
-        message = "Tipo de ficheiro não suportado",
+        message = Messages.DOCUMENT_CONTENT_TYPE_INVALID,
     )
     val contentType: String,
 
-    @field:NotNull(message = "Tamanho do ficheiro é obrigatório")
-    @field:Positive(message = "Tamanho do ficheiro deve ser positivo")
+    @field:NotNull(message = Messages.DOCUMENT_FILE_SIZE_REQUIRED)
+    @field:Positive(message = Messages.DOCUMENT_FILE_SIZE_POSITIVE)
     var fileSize: Long,
 )
 

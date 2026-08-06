@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { pt, t } from "@/i18n";
 
 export function VolleyballPage() {

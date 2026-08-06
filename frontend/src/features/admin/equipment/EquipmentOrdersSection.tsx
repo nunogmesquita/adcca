@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
 import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
