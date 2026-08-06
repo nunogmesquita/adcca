@@ -46,14 +46,18 @@ export function Header() {
 	}, [menuOpen]);
 
 	return (
-		<header className="sticky top-0 z-50 border-b border-border bg-white shadow-sm">
-			<div className="container flex items-center justify-between py-3">
-				<Link to="/">
-					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-12 w-auto" />
+		<header className="fixed top-0 z-50 w-full border-b border-outline bg-surface/90 backdrop-blur-md">
+			<div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 lg:px-16">
+				{/* Logo */}
+				<Link to="/" className="flex items-center gap-3">
+					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto object-contain" />
+					<span className="hidden font-display text-2xl uppercase tracking-tight text-on-surface sm:block">
+						ADCCA
+					</span>
 				</Link>
 
 				{/* Desktop nav */}
-				<nav className="hidden items-center gap-5 lg:flex">
+				<nav className="hidden items-center gap-8 lg:flex">
 					<DesktopNavItem to="/" label={t("navigation.home")} />
 					<DesktopNavItem to="/quem-somos" label={t("navigation.about")} />
 					<DesktopDropdown label={t("navigation.sports")}>
@@ -80,25 +84,24 @@ export function Header() {
 					<DesktopNavItem to="/contactos" label={t("navigation.contacts")} />
 				</nav>
 
+				{/* Right side */}
 				<div className="flex items-center gap-3">
 					<Link
 						to="/login"
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark"
+						className="flex h-10 w-10 items-center justify-center bg-primary text-white transition hover:bg-primary-dark"
 					>
-						{t("navigation.login")}
+						<span className="material-symbols-outlined text-[20px]">person</span>
 					</Link>
 
 					{/* Mobile hamburger */}
 					<button
 						type="button"
-						className={`flex h-10 w-10 flex-col items-center justify-center gap-1.5 lg:hidden ${menuOpen ? "hidden" : ""}`}
+						className={`flex h-10 w-10 items-center justify-center text-on-surface lg:hidden ${menuOpen ? "hidden" : ""}`}
 						onClick={() => setMenuOpen(true)}
 						aria-label={t("navigation.openMenu")}
 						aria-expanded={menuOpen}
 					>
-						<span className="block h-0.5 w-6 rounded bg-text" />
-						<span className="block h-0.5 w-6 rounded bg-text" />
-						<span className="block h-0.5 w-6 rounded bg-text" />
+						<span className="material-symbols-outlined text-[24px]">menu</span>
 					</button>
 				</div>
 			</div>
@@ -107,33 +110,23 @@ export function Header() {
 			<div
 				ref={overlayRef}
 				className={`fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy transition-all duration-300 lg:hidden ${
-					menuOpen ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 -translate-y-4"
+					menuOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-4 opacity-0"
 				}`}
 				aria-hidden={!menuOpen}
 			>
 				{/* Top bar in overlay */}
 				<div className="flex items-center justify-between p-5">
-					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
+					<Link to="/" className="flex items-center gap-3">
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
+						<span className="font-display text-xl uppercase text-white">ADCCA</span>
+					</Link>
 					<button
 						type="button"
 						onClick={() => setMenuOpen(false)}
-						className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white"
+						className="flex h-10 w-10 items-center justify-center text-white"
 						aria-label="Fechar menu"
 					>
-						<svg
-							width="20"
-							height="20"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-							aria-hidden="true"
-						>
-							<line x1="18" y1="6" x2="6" y2="18" />
-							<line x1="6" y1="6" x2="18" y2="18" />
-						</svg>
+						<span className="material-symbols-outlined text-[24px]">close</span>
 					</button>
 				</div>
 
@@ -143,24 +136,24 @@ export function Header() {
 					<MobileNavItem to="/quem-somos" label={t("navigation.about")} />
 
 					<MobileGroup title={t("navigation.sports")}>
-						<MobileNavItem to="/futsal" label={t("navigation.futsal")} icon="⚽" />
-						<MobileNavItem to="/voleibol" label={t("navigation.volleyball")} icon="🏐" />
-						<MobileNavItem to="/xadrez" label={t("navigation.chess")} icon="♞" />
-						<MobileNavItem to="/danca" label={t("navigation.dance")} icon="💃" />
+						<MobileNavItem to="/futsal" label={t("navigation.futsal")} icon="sports_soccer" />
+						<MobileNavItem to="/voleibol" label={t("navigation.volleyball")} icon="sports_volleyball" />
+						<MobileNavItem to="/xadrez" label={t("navigation.chess")} icon="chess" />
+						<MobileNavItem to="/danca" label={t("navigation.dance")} icon="theater_comedy" />
 					</MobileGroup>
 
 					<MobileGroup title={t("navigation.otherActivities")}>
 						<MobileNavItem
 							to="/ferias-desportivas"
 							label={t("navigation.feriasDesportivas")}
-							icon="☀️"
+							icon="sunny"
 						/>
-						<MobileNavItem to="/hoopi" label={t("navigation.hoopi")} icon="🏅" />
-						<MobileNavItem to="/prolongamento" label={t("navigation.prolongamento")} icon="📚" />
+						<MobileNavItem to="/hoopi" label={t("navigation.hoopi")} icon="sports" />
+						<MobileNavItem to="/prolongamento" label={t("navigation.prolongamento")} icon="menu_book" />
 						<MobileNavItem
 							to="/festas-de-aniversario"
 							label={t("navigation.birthdayParties")}
-							icon="🎉"
+							icon="celebration"
 						/>
 					</MobileGroup>
 
@@ -180,7 +173,7 @@ export function Header() {
 					{/* CTA */}
 					<Link
 						to="/inscricoes"
-						className="mt-4 block rounded-lg bg-secondary py-4 text-center text-base font-bold text-white transition hover:bg-secondary-dark"
+						className="mt-4 block bg-secondary py-4 text-center font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
 					>
 						{t("navigation.enrollmentsSeason")}
 					</Link>
@@ -197,8 +190,10 @@ function DesktopNavItem({ to, label }: Readonly<{ to: string; label: string }>) 
 		<NavLink
 			to={to}
 			className={({ isActive }) =>
-				`relative block rounded-md px-3 py-2 text-sm font-semibold transition hover:bg-bg-light hover:text-navy ${
-					isActive ? "text-primary" : "text-text"
+				`text-label-caps relative block px-1 py-2 transition hover:text-on-surface ${
+					isActive
+						? "border-b-2 border-primary text-primary"
+						: "text-on-surface-variant"
 				}`
 			}
 		>
@@ -213,20 +208,13 @@ function DesktopDropdown({
 }: Readonly<{ label: string; children: React.ReactNode }>) {
 	return (
 		<div className="group relative">
-			<span className="cursor-pointer text-sm font-semibold text-text transition hover:text-navy">
+			<span className="text-label-caps flex cursor-pointer items-center gap-1 px-1 py-2 text-on-surface-variant transition hover:text-on-surface">
 				{label}
-				<svg
-					className="ml-1 inline-block h-3 w-3 transition-transform group-hover:rotate-180"
-					viewBox="0 0 12 12"
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="2"
-					aria-hidden="true"
-				>
-					<path d="M3 5l3 3 3-3" />
-				</svg>
+				<span className="material-symbols-outlined text-[14px] transition-transform group-hover:rotate-180">
+					arrow_drop_down
+				</span>
 			</span>
-			<div className="invisible absolute left-0 top-full z-50 flex min-w-48 translate-y-2 flex-col gap-0.5 rounded-xl border border-border bg-white p-2 opacity-0 shadow-xl transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+			<div className="invisible absolute left-0 top-full z-50 flex min-w-48 translate-y-2 flex-col gap-0.5 border border-outline bg-surface p-2 opacity-0 shadow-lg transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
 				{children}
 			</div>
 		</div>
@@ -244,14 +232,14 @@ function MobileNavItem({
 		<NavLink
 			to={to}
 			className={({ isActive }) =>
-				`flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-semibold transition ${
+				`flex items-center gap-3 px-3 py-2.5 text-sm font-semibold transition ${
 					isActive
-						? "bg-white/10 text-secondary"
+						? "border-l-2 border-secondary bg-white/10 text-secondary"
 						: "text-white/90 hover:bg-white/5 hover:text-white"
 				}`
 			}
 		>
-			{icon && <span className="text-lg">{icon}</span>}
+			{icon && <span className="material-symbols-outlined text-[20px]">{icon}</span>}
 			{label}
 		</NavLink>
 	);
@@ -260,7 +248,7 @@ function MobileNavItem({
 function MobileGroup({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
 	return (
 		<div>
-			<span className="mb-2 block px-3 text-xs font-bold uppercase tracking-widest text-white/50">
+			<span className="text-label-caps mb-2 block px-3 text-white/50">
 				{title}
 			</span>
 			<div className="flex flex-col gap-1">{children}</div>
