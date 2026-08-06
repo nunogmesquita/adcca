@@ -1,87 +1,110 @@
-import { PageHero, SectionDivider } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function AboutPage() {
 	return (
 		<div>
-			<PageHero
-				image="/images/adcca/adcca8.jpeg"
-				title={t("pages.about.title")}
-				subtitle={t("pages.about.subtitle")}
-				overlay="dark"
-			/>
-
-			{/* Intro */}
-			<section className="py-12">
-				<div className="container">
-					<div className="mx-auto max-w-3xl rounded-2xl bg-navy p-8 text-white/90">
-						{pt.pages.about.intro.map((paragraph, i) => (
-							<p
-								key={paragraph}
-								className={`text-sm leading-relaxed ${i < pt.pages.about.intro.length - 1 ? "mb-3" : ""}`}
-							>
-								{paragraph}
+			{/* Hero */}
+			<section className="relative overflow-hidden bg-navy py-20 lg:py-28">
+				{/* Decorative radial */}
+				<div className="pointer-events-none absolute inset-0 z-0 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 10% 20%, #b30909 0%, transparent 40%)" }} />
+				<div className="container relative z-10">
+					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+						<div className="flex flex-col gap-6 md:col-span-8">
+							<span className="text-label-caps text-secondary">Quem Somos</span>
+							<h1 className="text-display-mobile lg:text-display-lg text-white">
+								Disciplina,<br />
+								<span className="italic text-secondary">Superação</span> &<br />
+								Compromisso.
+							</h1>
+							<p className="text-body-lg max-w-2xl border-l-2 border-secondary pl-6 text-white/80">
+								{pt.pages.about.intro[0]}
 							</p>
-						))}
-					</div>
-
-					<div className="mx-auto mt-8 max-w-3xl space-y-3">
-						{pt.pages.about.more.map((paragraph) => (
-							<p key={paragraph} className="text-sm leading-relaxed text-text">
-								{paragraph}
-							</p>
-						))}
-					</div>
-				</div>
-			</section>
-
-			<SectionDivider topColor="white" bottomColor="light" direction="left" />
-
-			{/* Mission / Vision */}
-			<section className="bg-bg-light py-12">
-				<div className="container">
-					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-						<div className="rounded-2xl border-l-4 border-l-navy border border-border bg-white p-8 transition hover:shadow-md">
-							<h3 className="mb-3 font-sport text-xl font-bold uppercase tracking-tight text-navy">
-								{t("pages.about.missionTitle")}
-							</h3>
-							<p className="text-sm leading-relaxed text-text">{t("pages.about.missionText")}</p>
 						</div>
-						<div className="rounded-2xl border-l-4 border-l-secondary border border-border bg-white p-8 transition hover:shadow-md">
-							<h3 className="mb-3 font-sport text-xl font-bold uppercase tracking-tight text-navy">
-								{t("pages.about.visionTitle")}
-							</h3>
-							<p className="text-sm leading-relaxed text-text">{t("pages.about.visionText")}</p>
+						<div className="flex items-end justify-end md:col-span-4">
+							<div className="border border-white/20 bg-white/5 p-6">
+								<span className="text-stat-value text-[64px] leading-none text-secondary">20+</span>
+								<span className="text-label-caps mt-2 block text-white/60">Anos de Excelência</span>
+							</div>
 						</div>
 					</div>
 				</div>
 			</section>
 
-			<SectionDivider topColor="light" bottomColor="white" direction="right" />
-
-			{/* Technical Team */}
-			<section className="py-12">
-				<div className="container">
-					<h2 className="mb-8 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy md:text-3xl">
-						Equipa Técnica
-					</h2>
-					<div className="mx-auto max-w-4xl overflow-hidden rounded-2xl shadow-lg">
+			{/* Large team image */}
+			<section className="bg-surface-dim px-4 py-12 lg:px-16">
+				<div className="mx-auto max-w-7xl">
+					<div className="group relative w-full overflow-hidden border border-outline">
 						<img
 							src="/images/equipa_tecnica.jpeg"
 							alt="Equipa técnica ADCCA"
-							className="h-auto w-full object-cover"
+							className="h-auto w-full object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
 						/>
 					</div>
 				</div>
 			</section>
 
-			{/* Board */}
-			<section className="bg-bg-light py-12">
+			{/* Intro text */}
+			<section className="bg-surface py-20">
 				<div className="container">
-					<h2 className="mb-8 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy md:text-3xl">
+					<div className="mx-auto max-w-3xl space-y-4">
+						{pt.pages.about.intro.map((paragraph) => (
+							<p key={paragraph} className="text-body-lg text-on-surface-variant">
+								{paragraph}
+							</p>
+						))}
+						{pt.pages.about.more.map((paragraph) => (
+							<p key={paragraph} className="text-body-md text-on-surface-variant">
+								{paragraph}
+							</p>
+						))}
+					</div>
+				</div>
+			</section>
+
+			{/* Mission & Values */}
+			<section className="bg-surface-dim py-20">
+				<div className="container">
+					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+						<div className="flex flex-col gap-4 md:col-span-4">
+							<h2 className="text-headline-lg inline-block border-b-2 border-primary pb-4 uppercase text-on-surface">
+								{t("pages.about.missionTitle")}
+							</h2>
+						</div>
+						<div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:col-span-8">
+							<ValueCard
+								icon="sports_score"
+								title="Formação Integral"
+								description={t("pages.about.missionText")}
+							/>
+							<ValueCard
+								icon="group"
+								title="Espírito de Equipa"
+								description="Fomentar o convívio, a entreajuda e o respeito mútuo, construindo uma comunidade forte e coesa em torno do desporto."
+								offset
+							/>
+							<ValueCard
+								icon="trending_up"
+								title="Superação Contínua"
+								description="Incentivar a procura constante pela melhoria, celebrando o esforço e a dedicação tanto nas vitórias como nos desafios."
+							/>
+							<ValueCard
+								icon="verified"
+								title="Rigor e Disciplina"
+								description={t("pages.about.visionText")}
+								offset
+							/>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			{/* Board */}
+			<section className="border-t border-outline bg-surface py-20">
+				<div className="container">
+					<h2 className="text-headline-xl mb-12 text-center text-on-surface">
 						{t("pages.about.boardTitle")}
 					</h2>
-					<div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+					<div className="grid grid-cols-1 gap-6 md:grid-cols-3">
 						<BoardCard
 							title={t("pages.about.boardDirection")}
 							members={[
@@ -113,6 +136,23 @@ export function AboutPage() {
 	);
 }
 
+function ValueCard({
+	icon,
+	title,
+	description,
+	offset = false,
+}: Readonly<{ icon: string; title: string; description: string; offset?: boolean }>) {
+	return (
+		<div
+			className={`flex flex-col gap-4 border border-outline bg-surface p-8 transition-all duration-300 hover:border-primary hover:shadow-[0_0_15px_rgba(179,9,9,0.1)] ${offset ? "md:translate-y-8" : ""}`}
+		>
+			<span className="material-symbols-outlined text-4xl text-primary">{icon}</span>
+			<h3 className="text-body-lg font-bold uppercase text-on-surface">{title}</h3>
+			<p className="text-body-md text-on-surface-variant">{description}</p>
+		</div>
+	);
+}
+
 function BoardCard({
 	title,
 	members,
@@ -121,12 +161,14 @@ function BoardCard({
 	members: { role: string; name: string }[];
 }>) {
 	return (
-		<div className="rounded-2xl border border-border bg-white p-6 text-center transition hover:-translate-y-0.5 hover:shadow-md">
-			<h4 className="mb-3 font-heading text-lg font-semibold text-navy">{title}</h4>
-			<ul className="space-y-1">
+		<div className="border border-outline bg-surface p-6 text-center transition hover:border-primary/30">
+			<h4 className="text-label-caps mb-4 border-b border-outline pb-3 text-on-surface-variant">
+				{title}
+			</h4>
+			<ul className="space-y-2">
 				{members.map((m) => (
-					<li key={m.name} className="text-sm text-text">
-						<strong className="text-gray-800">{m.role}:</strong> {m.name}
+					<li key={m.name} className="text-body-md text-on-surface-variant">
+						<strong className="text-on-surface">{m.role}:</strong> {m.name}
 					</li>
 				))}
 			</ul>
