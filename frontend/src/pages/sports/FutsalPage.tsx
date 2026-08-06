@@ -1,48 +1,90 @@
-import { CTABlock, PageHero, PhotoGrid } from "@/components/ui";
+import { Link } from "react-router";
+import { CTABlock } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 const futsalPhotos = [
-	{ src: "/images/futsal/futsal2.jpeg", alt: "Futsal ADCCA" },
-	{ src: "/images/futsal/futsal3.jpeg", alt: "Futsal treino" },
-	{ src: "/images/futsal/futsal4.jpeg", alt: "Futsal equipa" },
-	{ src: "/images/futsal/futsal6.jpeg", alt: "Futsal jogo" },
-	{ src: "/images/futsal/futsal7.jpeg", alt: "Futsal ação" },
-	{ src: "/images/futsal/futsal8.jpeg", alt: "Futsal competição" },
+	"/images/futsal/futsal2.jpeg",
+	"/images/futsal/futsal3.jpeg",
+	"/images/futsal/futsal4.jpeg",
+	"/images/futsal/futsal6.jpeg",
+	"/images/futsal/futsal7.jpeg",
+	"/images/futsal/futsal8.jpeg",
 ];
 
 export function FutsalPage() {
 	return (
 		<div>
-			<PageHero
-				image="/images/futsal/futsal1.jpeg"
-				title={t("pages.futsal.title")}
-				subtitle={t("pages.futsal.subtitle")}
-				overlay="dark"
-			/>
-
-			<section className="py-12">
-				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-4">
-						{pt.pages.futsal.description.map((paragraph) => (
-							<p key={paragraph} className="text-sm leading-relaxed text-text">
-								{paragraph}
-							</p>
-						))}
+			{/* Hero */}
+			<section className="relative flex min-h-[60vh] items-end overflow-hidden bg-navy pb-20">
+				<div className="absolute inset-0 z-0">
+					<img
+						src="/images/futsal/futsal1.jpeg"
+						alt=""
+						aria-hidden="true"
+						className="h-full w-full object-cover opacity-40 mix-blend-luminosity"
+					/>
+					<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
+				</div>
+				<div className="container relative z-10">
+					<div className="flex max-w-3xl flex-col gap-4">
+						<div className="flex items-center gap-4">
+							<div className="h-[1px] w-12 bg-secondary" />
+							<span className="text-label-caps text-secondary">Competição · Masc / Fem</span>
+						</div>
+						<h1 className="text-display-mobile lg:text-display-lg text-white">
+							{t("pages.futsal.title")}
+						</h1>
+						<p className="text-body-lg max-w-xl text-white/80">
+							{t("pages.futsal.subtitle")}
+						</p>
 					</div>
 				</div>
 			</section>
 
-			<section className="pb-12">
+			{/* Description */}
+			<section className="bg-surface py-20">
 				<div className="container">
-					<h2 className="mb-6 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy">
-						Galeria
-					</h2>
-					<PhotoGrid images={futsalPhotos} columns={3} />
+					<div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+						<div className="flex flex-col gap-6 lg:col-span-7">
+							<div className="flex items-center gap-2">
+								<span className="material-symbols-outlined text-primary">location_on</span>
+								<span className="text-label-caps text-on-surface">Pavilhão Colégio das Caldinhas</span>
+							</div>
+							<div className="space-y-4">
+								{pt.pages.futsal.description.map((paragraph) => (
+									<p key={paragraph} className="text-body-lg text-on-surface-variant">
+										{paragraph}
+									</p>
+								))}
+							</div>
+							<Link
+								to="/horarios"
+								className="mt-4 inline-flex items-center justify-between bg-navy px-6 py-4 text-white transition hover:bg-primary"
+							>
+								<span className="text-label-caps">Ver Horários</span>
+								<span className="material-symbols-outlined ml-4">arrow_forward</span>
+							</Link>
+						</div>
+
+						{/* Photo grid */}
+						<div className="grid grid-cols-2 gap-3 lg:col-span-5">
+							{futsalPhotos.slice(0, 4).map((src) => (
+								<div key={src} className="group aspect-square overflow-hidden border border-outline">
+									<img
+										src={src}
+										alt="Futsal ADCCA"
+										className="h-full w-full object-cover transition-transform duration-500 grayscale group-hover:scale-105 group-hover:grayscale-0"
+									/>
+								</div>
+							))}
+						</div>
+					</div>
 				</div>
 			</section>
 
-			<section className="pb-16">
-				<div className="container max-w-xl">
+			{/* CTA */}
+			<section className="bg-surface-dim py-20">
+				<div className="container max-w-2xl">
 					<CTABlock
 						title={t("pages.futsal.ctaTitle")}
 						description={t("pages.futsal.ctaDescription")}
