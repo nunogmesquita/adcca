@@ -68,7 +68,12 @@ export function StepEditionSelect({
 				})}
 			</div>
 
-			<NavButtons onBack={onBack} onNext={onNext} canProceed={selectedEditionId !== null} />
+			<NavButtons
+				onBack={onBack}
+				onNext={onNext}
+				canProceed={selectedEditionId !== null}
+				hideNext={editions.length === 0}
+			/>
 		</div>
 	);
 }

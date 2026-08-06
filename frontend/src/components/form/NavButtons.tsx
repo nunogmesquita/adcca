@@ -6,6 +6,7 @@ interface NavButtonsProps {
 	canProceed: boolean;
 	backLabel?: string;
 	nextLabel?: string;
+	hideNext?: boolean;
 }
 
 export function NavButtons({
@@ -14,6 +15,7 @@ export function NavButtons({
 	canProceed,
 	backLabel = t("common.back"),
 	nextLabel = t("common.continue"),
+	hideNext = false,
 }: Readonly<NavButtonsProps>) {
 	return (
 		<div className="flex items-center justify-between pt-6">
@@ -24,14 +26,16 @@ export function NavButtons({
 			>
 				{backLabel}
 			</button>
-			<button
-				type="button"
-				onClick={onNext}
-				disabled={!canProceed}
-				className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer"
-			>
-				{nextLabel}
-			</button>
+			{!hideNext && (
+				<button
+					type="button"
+					onClick={onNext}
+					disabled={!canProceed}
+					className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer"
+				>
+					{nextLabel}
+				</button>
+			)}
 		</div>
 	);
 }
