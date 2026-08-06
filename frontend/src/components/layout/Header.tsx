@@ -91,20 +91,14 @@ export function Header() {
 					{/* Mobile hamburger */}
 					<button
 						type="button"
-						className="relative z-60 flex h-10 w-10 flex-col items-center justify-center gap-1.5 lg:hidden"
-						onClick={() => setMenuOpen(!menuOpen)}
-						aria-label={menuOpen ? "Fechar menu" : t("navigation.openMenu")}
+						className={`flex h-10 w-10 flex-col items-center justify-center gap-1.5 lg:hidden ${menuOpen ? "hidden" : ""}`}
+						onClick={() => setMenuOpen(true)}
+						aria-label={t("navigation.openMenu")}
 						aria-expanded={menuOpen}
 					>
-						<span
-							className={`block h-0.5 w-6 rounded bg-text transition-all duration-300 ${menuOpen ? "translate-y-2 rotate-45" : ""}`}
-						/>
-						<span
-							className={`block h-0.5 w-6 rounded bg-text transition-all duration-300 ${menuOpen ? "opacity-0" : ""}`}
-						/>
-						<span
-							className={`block h-0.5 w-6 rounded bg-text transition-all duration-300 ${menuOpen ? "-translate-y-2 -rotate-45" : ""}`}
-						/>
+						<span className="block h-0.5 w-6 rounded bg-text" />
+						<span className="block h-0.5 w-6 rounded bg-text" />
+						<span className="block h-0.5 w-6 rounded bg-text" />
 					</button>
 				</div>
 			</div>
@@ -119,11 +113,7 @@ export function Header() {
 			>
 				{/* Top bar in overlay */}
 				<div className="flex items-center justify-between p-5">
-					<img
-						src="/images/logo-adcca.png"
-						alt="ADCCA"
-						className="h-10 w-auto brightness-0 invert"
-					/>
+					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
 					<button
 						type="button"
 						onClick={() => setMenuOpen(false)}

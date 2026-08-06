@@ -180,7 +180,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					<EditionCardsStep
 						editions={allEditions}
 						onSelect={handleEditionCardSelect}
-						onBack={() => navigate("/inscricoes")}
+						onBack={() => navigate("/")}
 					/>
 				)}
 
