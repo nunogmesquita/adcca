@@ -9,4 +9,5 @@ export { HeroCarousel } from "./HeroCarousel";
 export { MultiSelectFilter } from "./MultiSelectFilter";
 export { PageHero } from "./PageHero";
 export { PhotoAvatar } from "./PhotoAvatar";
+export { PhotoGrid } from "./PhotoGrid";
 export { SectionDivider } from "./SectionDivider";
