@@ -1,18 +1,21 @@
+import { PageHero, PhotoGrid, SectionDivider } from "@/components/ui";
 import { t } from "@/i18n";
+
+const pavilhaoPhotos = [
+	{ src: "/images/pavilhao/pavilhao1.jpg", alt: "Pavilhão ADCCA" },
+	{ src: "/images/pavilhao/pavilhao2.jpg", alt: "Pavilhão interior" },
+	{ src: "/images/pavilhao/pavilhao3.jpg", alt: "Pavilhão vista" },
+];
 
 export function ContactsPage() {
 	return (
 		<div>
-			<section className="bg-primary py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.contacts.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">
-						{t("pages.contacts.subtitle")}
-					</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/pavilhao/pavilhao2.jpg"
+				title={t("pages.contacts.title")}
+				subtitle={t("pages.contacts.subtitle")}
+				overlay="navy"
+			/>
 
 			<section className="py-12">
 				<div className="container">
@@ -34,6 +37,18 @@ export function ContactsPage() {
 					</div>
 				</div>
 			</section>
+
+			<SectionDivider topColor="white" bottomColor="light" direction="right" />
+
+			{/* Facilities */}
+			<section className="bg-bg-light py-12">
+				<div className="container">
+					<h2 className="mb-6 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy md:text-3xl">
+						Nossas Instalações
+					</h2>
+					<PhotoGrid images={pavilhaoPhotos} columns={3} />
+				</div>
+			</section>
 		</div>
 	);
 }
@@ -52,9 +67,11 @@ function ContactCard({
 	phones: string[];
 }>) {
 	return (
-		<div className="rounded-xl border border-border bg-white p-6">
-			<h3 className="mb-4 font-heading text-xl font-semibold text-primary">{title}</h3>
-			<div className="mb-5 h-56 overflow-hidden rounded-lg border border-border">
+		<div className="rounded-2xl border border-border border-l-4 border-l-navy bg-white p-6 transition hover:shadow-md">
+			<h3 className="mb-4 font-sport text-lg font-bold uppercase tracking-tight text-navy">
+				{title}
+			</h3>
+			<div className="mb-5 h-56 overflow-hidden rounded-xl border border-border">
 				<iframe
 					src={mapSrc}
 					title={title}
