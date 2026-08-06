@@ -51,10 +51,16 @@ export function useEnrollmentPersistence({
 	const [hydrated, setHydrated] = useState(false);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const snapshotRef = useRef(getSnapshot);
+	const initialEnabledRef = useRef(enabled);
 	snapshotRef.current = getSnapshot;
 
-	// Hydrate on mount (once)
+	// Hydrate on mount (once) — skip if enabled starts as false
 	useEffect(() => {
+		if (!initialEnabledRef.current) {
+			setHydrated(true);
+			return;
+		}
+
 		try {
 			const stored = localStorage.getItem(storageKey);
 			if (stored) {

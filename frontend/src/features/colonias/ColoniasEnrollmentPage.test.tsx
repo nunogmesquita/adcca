@@ -29,7 +29,7 @@ describe("ColoniasEnrollmentPage - persistence", () => {
 		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
 	});
 
-	it("restores step and data from localStorage on mount", () => {
+	it("does not restore step from localStorage on fresh mount", () => {
 		const stored = {
 			step: "parent",
 			isAdccaAthlete: false,
@@ -50,8 +50,8 @@ describe("ColoniasEnrollmentPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		// Parent step should be visible (has email field)
-		expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+		// Should show the first step, not the persisted parent step
+		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
 	});
 
 	it("does not restore success step from localStorage", () => {

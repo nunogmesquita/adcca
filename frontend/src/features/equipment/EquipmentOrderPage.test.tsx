@@ -32,7 +32,7 @@ describe("EquipmentOrderPage - persistence", () => {
 		expect(screen.getByRole("combobox")).toBeInTheDocument();
 	});
 
-	it("restores step and athlete data from localStorage", () => {
+	it("does not restore step from localStorage on fresh mount", () => {
 		const stored = {
 			step: "info",
 			athleteId: "abc-123",
@@ -49,8 +49,8 @@ describe("EquipmentOrderPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		// Info step has "Informação importante" heading
-		expect(screen.getByText("Informação importante")).toBeInTheDocument();
+		// Should show the first step (search), not the persisted info step
+		expect(screen.getByRole("combobox")).toBeInTheDocument();
 	});
 
 	it("does not restore when URL has athleteId param", () => {

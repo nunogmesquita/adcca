@@ -20,12 +20,18 @@ export function useFormPersistence<T>(
 ): { clearPersistedState: () => void } {
 	const enabled = options?.enabled ?? true;
 	const hydratedRef = useRef(false);
+	const initialEnabledRef = useRef(enabled);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	// Hydrate from localStorage on mount (once), only if there's saved data
+	// Hydrate from localStorage on mount (once)
+	// Only restore if enabled was true initially (meaning the form already had progress)
+	// or if enabled is not specified (backwards-compatible default)
 	useEffect(() => {
 		if (hydratedRef.current) return;
 		hydratedRef.current = true;
+
+		// If enabled starts as false, it means we're on the first step — don't restore
+		if (!initialEnabledRef.current && options?.enabled !== undefined) return;
 
 		try {
 			const stored = localStorage.getItem(key);
@@ -37,7 +43,7 @@ export function useFormPersistence<T>(
 			// Corrupted data — clear it
 			localStorage.removeItem(key);
 		}
-	}, [key, setState]);
+	}, [key, setState, options?.enabled]);
 
 	// Debounced write on state change — only when enabled
 	useEffect(() => {
