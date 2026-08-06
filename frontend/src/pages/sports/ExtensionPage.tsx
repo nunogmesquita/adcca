@@ -1,22 +1,19 @@
+import { PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function ExtensionPage() {
 	return (
 		<div>
-			<section className="bg-primary py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.extension.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">
-						{t("pages.extension.subtitle")}
-					</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca6.jpeg"
+				title={t("pages.extension.title")}
+				subtitle={t("pages.extension.subtitle")}
+				overlay="navy"
+			/>
 
 			<section className="py-12">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-3">
+					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.extension.description.map((paragraph) => (
 							<p key={paragraph} className="text-sm leading-relaxed text-text">
 								{paragraph}

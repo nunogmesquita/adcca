@@ -1,21 +1,19 @@
-import { Link } from "react-router";
+import { CTABlock, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function HoopiPage() {
 	return (
 		<div>
-			<section className="bg-primary bg-[url('/images/hoopi.svg')] bg-cover bg-center py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.hoopi.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">{t("pages.hoopi.subtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca2.jpeg"
+				title={t("pages.hoopi.title")}
+				subtitle={t("pages.hoopi.subtitle")}
+				overlay="dark"
+			/>
 
 			<section className="py-12">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-3">
+					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.hoopi.description.map((paragraph) => (
 							<p key={paragraph} className="text-sm leading-relaxed text-text">
 								{paragraph}
@@ -30,20 +28,13 @@ export function HoopiPage() {
 				</div>
 			</section>
 
-			<section className="pb-12">
-				<div className="container">
-					<div className="mx-auto max-w-xl rounded-xl border border-border bg-bg-light p-8 text-center">
-						<h3 className="font-heading text-xl font-semibold text-gray-800">
-							{t("pages.hoopi.ctaTitle")}
-						</h3>
-						<p className="mt-2 text-sm text-text-light">{t("pages.hoopi.ctaDescription")}</p>
-						<Link
-							to="/horarios"
-							className="mt-5 inline-block rounded-lg bg-secondary px-7 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark"
-						>
-							{t("pages.hoopi.ctaBtn")}
-						</Link>
-					</div>
+			<section className="pb-16">
+				<div className="container max-w-xl">
+					<CTABlock
+						title={t("pages.hoopi.ctaTitle")}
+						description={t("pages.hoopi.ctaDescription")}
+						primaryAction={{ label: t("pages.hoopi.ctaBtn"), to: "/horarios" }}
+					/>
 				</div>
 			</section>
 		</div>

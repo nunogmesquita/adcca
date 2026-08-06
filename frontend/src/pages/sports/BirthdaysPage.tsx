@@ -1,22 +1,19 @@
+import { PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function BirthdaysPage() {
 	return (
 		<div>
-			<section className="bg-primary bg-[url('/images/festas.svg')] bg-cover bg-center py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.birthdays.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">
-						{t("pages.birthdays.subtitle")}
-					</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca7.jpeg"
+				title={t("pages.birthdays.title")}
+				subtitle={t("pages.birthdays.subtitle")}
+				overlay="dark"
+			/>
 
 			<section className="py-12">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-3">
+					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.birthdays.description.map((paragraph) => (
 							<p key={paragraph} className="text-sm leading-relaxed text-text">
 								{paragraph}

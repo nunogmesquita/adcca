@@ -1,21 +1,28 @@
-import { Link } from "react-router";
+import { CTABlock, PageHero, PhotoGrid } from "@/components/ui";
 import { pt, t } from "@/i18n";
+
+const futsalPhotos = [
+	{ src: "/images/futsal/futsal2.jpeg", alt: "Futsal ADCCA" },
+	{ src: "/images/futsal/futsal3.jpeg", alt: "Futsal treino" },
+	{ src: "/images/futsal/futsal4.jpeg", alt: "Futsal equipa" },
+	{ src: "/images/futsal/futsal6.jpeg", alt: "Futsal jogo" },
+	{ src: "/images/futsal/futsal7.jpeg", alt: "Futsal ação" },
+	{ src: "/images/futsal/futsal8.jpeg", alt: "Futsal competição" },
+];
 
 export function FutsalPage() {
 	return (
 		<div>
-			<section className="bg-primary bg-[url('/images/futsal.svg')] bg-cover bg-center py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.futsal.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">{t("pages.futsal.subtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/futsal/futsal1.jpeg"
+				title={t("pages.futsal.title")}
+				subtitle={t("pages.futsal.subtitle")}
+				overlay="dark"
+			/>
 
 			<section className="py-12">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-3">
+					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.futsal.description.map((paragraph) => (
 							<p key={paragraph} className="text-sm leading-relaxed text-text">
 								{paragraph}
@@ -27,18 +34,20 @@ export function FutsalPage() {
 
 			<section className="pb-12">
 				<div className="container">
-					<div className="mx-auto max-w-xl rounded-xl border border-border bg-bg-light p-8 text-center">
-						<h3 className="font-heading text-xl font-semibold text-gray-800">
-							{t("pages.futsal.ctaTitle")}
-						</h3>
-						<p className="mt-2 text-sm text-text-light">{t("pages.futsal.ctaDescription")}</p>
-						<Link
-							to="/horarios"
-							className="mt-5 inline-block rounded-lg bg-secondary px-7 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark"
-						>
-							{t("pages.futsal.ctaBtn")}
-						</Link>
-					</div>
+					<h2 className="mb-6 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy">
+						Galeria
+					</h2>
+					<PhotoGrid images={futsalPhotos} columns={3} />
+				</div>
+			</section>
+
+			<section className="pb-16">
+				<div className="container max-w-xl">
+					<CTABlock
+						title={t("pages.futsal.ctaTitle")}
+						description={t("pages.futsal.ctaDescription")}
+						primaryAction={{ label: t("pages.futsal.ctaBtn"), to: "/horarios" }}
+					/>
 				</div>
 			</section>
 		</div>

@@ -1,21 +1,19 @@
-import { Link } from "react-router";
+import { CTABlock, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function DancePage() {
 	return (
 		<div>
-			<section className="bg-primary bg-[url('/images/danca.svg')] bg-cover bg-center py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.dance.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">{t("pages.dance.subtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca5.jpeg"
+				title={t("pages.dance.title")}
+				subtitle={t("pages.dance.subtitle")}
+				overlay="primary"
+			/>
 
 			<section className="py-12">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-3">
+					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.dance.description.map((paragraph) => (
 							<p key={paragraph} className="text-sm leading-relaxed text-text">
 								{paragraph}
@@ -25,20 +23,13 @@ export function DancePage() {
 				</div>
 			</section>
 
-			<section className="pb-12">
-				<div className="container">
-					<div className="mx-auto max-w-xl rounded-xl border border-border bg-bg-light p-8 text-center">
-						<h3 className="font-heading text-xl font-semibold text-gray-800">
-							{t("pages.dance.ctaTitle")}
-						</h3>
-						<p className="mt-2 text-sm text-text-light">{t("pages.dance.ctaDescription")}</p>
-						<Link
-							to="/horarios"
-							className="mt-5 inline-block rounded-lg bg-secondary px-7 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark"
-						>
-							{t("pages.dance.ctaBtn")}
-						</Link>
-					</div>
+			<section className="pb-16">
+				<div className="container max-w-xl">
+					<CTABlock
+						title={t("pages.dance.ctaTitle")}
+						description={t("pages.dance.ctaDescription")}
+						primaryAction={{ label: t("pages.dance.ctaBtn"), to: "/horarios" }}
+					/>
 				</div>
 			</section>
 		</div>
