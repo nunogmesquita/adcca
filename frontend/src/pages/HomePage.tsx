@@ -1,118 +1,28 @@
 import { Link } from "react-router";
-import { CTABlock, HeroCarousel, SectionDivider } from "@/components/ui";
+import { CTABlock } from "@/components/ui";
 import { t } from "@/i18n";
-
-const heroImages = [
-	{ src: "/images/adcca/adcca1.jpeg", alt: "ADCCA - atividades desportivas" },
-	{ src: "/images/futsal/futsal1.jpeg", alt: "Futsal ADCCA" },
-	{ src: "/images/adcca/adcca3.jpeg", alt: "ADCCA - comunidade desportiva" },
-	{ src: "/images/futsal/futsal5.jpeg", alt: "Futsal em ação" },
-];
-
-const activities = [
-	{
-		to: "/futsal",
-		icon: "/images/futsal.svg",
-		title: "navigation.futsal",
-		desc: "pages.home.futsalDesc",
-	},
-	{
-		to: "/voleibol",
-		icon: "/images/voleibol.svg",
-		title: "navigation.volleyball",
-		desc: "pages.home.volleyballDesc",
-	},
-	{
-		to: "/xadrez",
-		icon: "/images/xadrez.svg",
-		title: "navigation.chess",
-		desc: "pages.home.chessDesc",
-	},
-	{
-		to: "/danca",
-		icon: "/images/danca.svg",
-		title: "navigation.dance",
-		desc: "pages.home.danceDesc",
-	},
-	{
-		to: "/hoopi",
-		icon: "/images/hoopi.svg",
-		title: "navigation.hoopi",
-		desc: "pages.home.hoopiDesc",
-	},
-	{
-		to: "/ferias-desportivas",
-		icon: "/images/ferias.svg",
-		title: "navigation.feriasDesportivas",
-		desc: "pages.home.holidaysDesc",
-	},
-] as const;
+import { useEffect, useRef } from "react";
 
 export function HomePage() {
 	return (
-		<div>
-			{/* Hero Carousel */}
-			<HeroCarousel images={heroImages} overlay="dark">
-				<h1 className="font-display text-7xl font-semibold text-white md:text-8xl">
-					{t("pages.home.heroTitle")}
-				</h1>
-				<p className="mt-2 font-heading text-lg text-white/90">{t("pages.home.heroSubtitle")}</p>
-				<p className="mx-auto mt-4 max-w-md text-base text-white/75">
-					{t("pages.home.heroDescription")}
-				</p>
-				<div className="mt-8 flex flex-wrap justify-center gap-3">
-					<Link
-						to="/inscricoes"
-						className="rounded-lg bg-secondary px-7 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark hover:shadow-lg"
-					>
-						{t("pages.home.enrollBtn")}
-					</Link>
-					<Link
-						to="/horarios"
-						className="rounded-lg border-2 border-white/40 bg-white/15 px-7 py-3 text-sm font-semibold text-white transition hover:bg-white/25"
-					>
-						{t("pages.home.schedulesBtn")}
-					</Link>
-				</div>
-			</HeroCarousel>
+		<div className="-mt-20">
+			{/* Hero */}
+			<HeroSection />
+
+			{/* Quick Links */}
+			<QuickLinksSection />
 
 			{/* Stats */}
-			<section className="bg-navy py-12">
-				<div className="container">
-					<div className="grid grid-cols-1 gap-6 text-center md:grid-cols-3">
-						<StatItem value="300+" label={t("pages.home.statAthletes")} />
-						<StatItem value="6" label={t("pages.home.statSports")} />
-						<StatItem value="15" label={t("pages.home.statYears")} />
-					</div>
-				</div>
-			</section>
+			<StatsSection />
 
-			<SectionDivider topColor="navy" bottomColor="white" direction="left" />
+			{/* Activities / News Editorial */}
+			<ActivitiesSection />
 
-			{/* Activities */}
-			<section className="py-16">
-				<div className="container">
-					<h2 className="mb-10 text-center font-sport text-3xl font-bold uppercase tracking-tight text-navy md:text-4xl">
-						{t("pages.home.sportsTitle")}
-					</h2>
-					<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-						{activities.map((a) => (
-							<ActivityCard
-								key={a.to}
-								to={a.to}
-								icon={a.icon}
-								title={t(a.title)}
-								description={t(a.desc)}
-							/>
-						))}
-					</div>
-				</div>
-			</section>
-
-			<SectionDivider topColor="white" bottomColor="light" direction="right" />
+			{/* Sponsors */}
+			<SponsorsSection />
 
 			{/* CTA */}
-			<section className="bg-bg-light py-16">
+			<section className="bg-surface-dim py-20">
 				<div className="container">
 					<CTABlock
 						title={t("pages.home.ctaTitle")}
@@ -123,73 +33,379 @@ export function HomePage() {
 					/>
 				</div>
 			</section>
+		</div>
+	);
+}
 
-			{/* Sponsors */}
-			<section className="border-t border-border py-12">
-				<div className="container">
-					<h2 className="mb-8 text-center font-heading text-sm font-semibold uppercase tracking-widest text-text-light">
-						{t("pages.home.sponsorsTitle")}
-					</h2>
-					<div className="flex flex-wrap items-center justify-center gap-10">
-						<SponsorLogo src="/sponsors/bruma.png" alt="Bruma" href="https://www.bruma.pt/" />
-						<SponsorLogo
-							src="/sponsors/ferfichapa.png"
-							alt="Ferfichapa"
-							href="https://www.perfichapa.com/"
-						/>
-						<SponsorLogo
-							src="/sponsors/formacao_saraiva.png"
-							alt="Formação Saraiva"
-							href="https://www.formacaosaraiva.pt/"
-						/>
-						<SponsorLogo
-							src="/sponsors/kanimambo.png"
-							alt="Kanimambo"
-							href="https://www.facebook.com/kanimambostirso/"
-						/>
-						<SponsorLogo src="/sponsors/medsky.png" alt="Medsky" href="https://www.medsky.pt/" />
-						<SponsorLogo
-							src="/sponsors/twins_socks.png"
-							alt="Twins Socks"
-							href="https://www.facebook.com/twinssocks/"
-						/>
+/* ============ HERO ============ */
+
+function HeroSection() {
+	return (
+		<section className="relative flex min-h-[85vh] w-full items-center overflow-hidden pt-20">
+			{/* BG Image */}
+			<div className="absolute inset-0 z-0">
+				<img
+					src="/images/adcca/adcca1.jpeg"
+					alt=""
+					aria-hidden="true"
+					className="h-full w-full object-cover opacity-50 mix-blend-luminosity"
+				/>
+				<div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/80 to-transparent" />
+				<div className="absolute inset-0 bg-gradient-to-r from-surface-dim via-surface-dim/60 to-transparent" />
+			</div>
+
+			<div className="container relative z-10 flex flex-col gap-8 py-20 md:flex-row md:items-end md:justify-between">
+				{/* Main content */}
+				<div className="flex flex-1 flex-col items-start gap-6">
+					{/* Badge */}
+					<div className="inline-flex items-center gap-2 bg-primary px-4 py-2">
+						<div className="h-2 w-2 animate-pulse rounded-full bg-secondary" />
+						<span className="text-label-caps text-white">Época 2025/2026</span>
+					</div>
+
+					<h1 className="text-display-mobile lg:text-display-lg text-on-surface">
+						Mais, Mais,<br />
+						<span className="italic text-primary">Mais!</span><br />
+						Inscrições<br />
+						Abertas.
+					</h1>
+
+					<p className="text-body-lg max-w-md border-l-2 border-outline py-2 pl-6 text-on-surface-variant">
+						{t("pages.home.heroDescription")}
+					</p>
+
+					<div className="mt-2 flex flex-col gap-4 sm:flex-row">
+						<Link
+							to="/inscricoes"
+							className="inline-flex items-center gap-2 bg-primary px-8 py-5 font-display text-xl uppercase text-white transition hover:bg-primary-dark"
+						>
+							{t("pages.home.enrollBtn")}
+							<span className="material-symbols-outlined font-bold">arrow_forward</span>
+						</Link>
+						<Link
+							to="/horarios"
+							className="inline-flex items-center gap-2 border border-outline px-8 py-5 font-display text-xl uppercase text-on-surface transition hover:bg-surface-container"
+						>
+							{t("pages.home.schedulesBtn")}
+						</Link>
 					</div>
 				</div>
-			</section>
-		</div>
+
+				{/* Quick Info Box */}
+				<div className="hidden w-80 flex-col gap-6 border border-outline bg-surface/90 p-6 backdrop-blur-sm lg:flex">
+					<h3 className="text-label-caps border-b border-outline pb-2 text-on-surface-variant">
+						Próxima Atividade
+					</h3>
+					<div>
+						<p className="text-headline-lg leading-tight text-on-surface">
+							Férias Desportivas Verão
+						</p>
+						<p className="text-body-md mt-2 text-text-muted">
+							Garante o teu lugar nas atividades de Verão.
+						</p>
+					</div>
+					<Link
+						to="/ferias-desportivas"
+						className="text-label-caps group flex items-center gap-1 text-primary transition hover:text-primary-dark"
+					>
+						Saber mais
+						<span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-1">
+							east
+						</span>
+					</Link>
+				</div>
+			</div>
+		</section>
 	);
 }
 
-function StatItem({ value, label }: Readonly<{ value: string; label: string }>) {
+/* ============ QUICK LINKS ============ */
+
+function QuickLinksSection() {
 	return (
-		<div>
-			<span className="font-sport text-4xl font-extrabold text-secondary md:text-5xl">{value}</span>
-			<span className="mt-1 block font-heading text-sm text-white/80">{label}</span>
-		</div>
+		<section className="bg-surface py-20" id="inscricoes">
+			<div className="container">
+				{/* Section header */}
+				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
+					<div className="flex flex-col gap-1">
+						<span className="text-label-caps text-primary">Acessos Rápidos</span>
+						<h2 className="text-headline-xl text-on-surface">Gestão & Info</h2>
+					</div>
+				</div>
+
+				<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+					{/* Card 1 - Evaluation form */}
+					<QuickLinkCard
+						to="/inscricoes"
+						label="Formulário"
+						title="Avaliação Época 2025/26"
+						action="Preencher"
+						icon="sports_soccer"
+					/>
+
+					{/* Card 2 - Equipment (highlighted) */}
+					<QuickLinkCard
+						to="/inscricoes/equipamentos"
+						label="Loja Online"
+						title="Encomenda Equipamentos"
+						action="Aceder"
+						icon="apparel"
+						highlighted
+					/>
+
+					{/* Card 3 - Férias */}
+					<QuickLinkCard
+						to="/ferias-desportivas"
+						label="Atividades"
+						title="Férias Desportivas"
+						action="Inscrever"
+						icon="celebration"
+					/>
+				</div>
+			</div>
+		</section>
 	);
 }
 
-function ActivityCard({
+function QuickLinkCard({
 	to,
-	icon,
+	label,
 	title,
-	description,
+	action,
+	icon,
+	highlighted = false,
 }: Readonly<{
 	to: string;
-	icon: string;
+	label: string;
 	title: string;
-	description: string;
+	action: string;
+	icon: string;
+	highlighted?: boolean;
 }>) {
+	const base = highlighted
+		? "bg-secondary text-white"
+		: "border border-outline bg-surface text-on-surface";
+	const iconColor = highlighted ? "text-white/20" : "text-primary/10";
+	const hoverTitle = highlighted ? "" : "group-hover:text-primary";
+	const actionColor = highlighted ? "text-white" : "text-on-surface group-hover:text-primary";
+
 	return (
 		<Link
 			to={to}
-			className="group relative overflow-hidden rounded-xl border border-border bg-white p-7 text-center transition hover:-translate-y-1 hover:border-secondary hover:shadow-lg"
+			className={`group relative flex aspect-square flex-col overflow-hidden p-8 transition hover:shadow-lg ${base}`}
 		>
-			<div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-primary to-secondary opacity-0 transition-opacity group-hover:opacity-100" />
-			<img src={icon} alt="" aria-hidden="true" className="mx-auto mb-4 h-14 w-14 object-contain" />
-			<h3 className="font-sport text-base font-bold uppercase tracking-tight text-navy">{title}</h3>
-			<p className="mt-2 text-xs leading-relaxed text-text-light">{description}</p>
+			{/* BG icon */}
+			<div className="absolute right-0 top-0 p-6 transition-all duration-500 group-hover:scale-110 group-hover:opacity-40">
+				<span className={`material-symbols-outlined text-[120px] ${iconColor}`}>{icon}</span>
+			</div>
+
+			<div className="flex-1">
+				<span className="text-label-caps mb-4 block opacity-70">{label}</span>
+				<h3 className={`text-headline-lg leading-tight transition ${hoverTitle}`}>
+					{title.split(" ").slice(0, 2).join("\n").split("\n").map((line, i) => (
+						<span key={line}>
+							{i > 0 && <br />}
+							{line}{" "}
+						</span>
+					))}
+					{title.split(" ").slice(2).join(" ")}
+				</h3>
+			</div>
+
+			<div className={`mt-auto flex items-center gap-2 transition ${actionColor}`}>
+				<span className="text-label-caps">{action}</span>
+				<span className="material-symbols-outlined">arrow_forward</span>
+			</div>
 		</Link>
+	);
+}
+
+/* ============ STATS ============ */
+
+function StatsSection() {
+	return (
+		<section className="relative overflow-hidden border-y border-outline bg-surface-dim py-20">
+			{/* Decorative glow */}
+			<div className="absolute -right-40 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-primary/5 blur-[100px]" />
+
+			<div className="container relative z-10">
+				<div className="grid grid-cols-1 divide-y divide-outline md:grid-cols-3 md:divide-x md:divide-y-0">
+					<StatItem value={450} suffix="+" label="Atletas" desc="Em constante evolução diária." />
+					<StatItem value={4} label="Modalidades" desc="Dança, Futsal, Voleibol e Xadrez." />
+					<StatItem value={25} label="Anos" desc="De história e dedicação ao desporto." />
+				</div>
+			</div>
+		</section>
+	);
+}
+
+function StatItem({
+	value,
+	suffix = "",
+	label,
+	desc,
+}: Readonly<{ value: number; suffix?: string; label: string; desc: string }>) {
+	const ref = useRef<HTMLSpanElement>(null);
+
+	useEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) {
+						animateCounter(el, value, suffix);
+						observer.unobserve(el);
+					}
+				}
+			},
+			{ threshold: 0.5 },
+		);
+
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [value, suffix]);
+
+	return (
+		<div className="flex flex-col items-center px-4 pt-8 text-center md:pt-0">
+			<span ref={ref} className="text-stat-value text-[64px] leading-none text-primary tabular-nums">
+				0
+			</span>
+			<span className="text-headline-xl mt-2 text-on-surface">{label}</span>
+			<p className="text-body-md mt-1 text-text-muted">{desc}</p>
+		</div>
+	);
+}
+
+function animateCounter(el: HTMLSpanElement, target: number, suffix: string) {
+	const duration = 2000;
+	const stepTime = Math.max(Math.floor(duration / target), 10);
+	let current = 0;
+	const timer = setInterval(() => {
+		current += 1;
+		el.innerText = `${current}${current >= target ? suffix : ""}`;
+		if (current >= target) {
+			clearInterval(timer);
+		}
+	}, stepTime);
+}
+
+/* ============ ACTIVITIES / NEWS ============ */
+
+function ActivitiesSection() {
+	return (
+		<section className="bg-surface py-20">
+			<div className="container">
+				{/* Section header */}
+				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
+					<div className="flex flex-col gap-1">
+						<span className="text-label-caps text-primary">As Nossas Modalidades</span>
+						<h2 className="text-headline-xl text-on-surface">{t("pages.home.sportsTitle")}</h2>
+					</div>
+					<Link
+						to="/horarios"
+						className="text-label-caps flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
+					>
+						Ver Horários
+						<span className="material-symbols-outlined text-[16px]">east</span>
+					</Link>
+				</div>
+
+				{/* Editorial layout */}
+				<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+					{/* Main */}
+					<article className="group cursor-pointer lg:col-span-8">
+						<Link to="/futsal" className="block">
+							<div className="relative mb-6 aspect-video w-full overflow-hidden border border-outline">
+								<img
+									src="/images/futsal/futsal1.jpeg"
+									alt="Futsal ADCCA"
+									className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+								/>
+								<div className="absolute left-4 top-4 bg-primary px-3 py-1">
+									<span className="text-label-caps text-[10px] text-white">Destaque</span>
+								</div>
+							</div>
+							<div className="flex flex-col gap-3">
+								<div className="text-label-caps flex items-center gap-4 text-text-muted">
+									<span>Época 2025/26</span>
+									<span className="h-1 w-1 rounded-full bg-outline" />
+									<span className="text-primary">Futsal</span>
+								</div>
+								<h3 className="font-display text-[36px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[40px]">
+									{t("pages.home.futsalDesc")}
+								</h3>
+							</div>
+						</Link>
+					</article>
+
+					{/* Sidebar */}
+					<div className="flex flex-col gap-8 lg:col-span-4 lg:border-l lg:border-outline lg:pl-6">
+						<SidebarArticle
+							to="/danca"
+							image="/images/adcca/adcca3.jpeg"
+							date="Dança"
+							title={t("pages.home.danceDesc")}
+						/>
+						<SidebarArticle
+							to="/voleibol"
+							date="Voleibol"
+							title={t("pages.home.volleyballDesc")}
+						/>
+					</div>
+				</div>
+			</div>
+		</section>
+	);
+}
+
+function SidebarArticle({
+	to,
+	image,
+	date,
+	title,
+}: Readonly<{ to: string; image?: string; date: string; title: string }>) {
+	return (
+		<Link to={to} className="group flex cursor-pointer flex-col gap-3">
+			{image && (
+				<div className="aspect-[16/9] w-full overflow-hidden border border-outline">
+					<img
+						src={image}
+						alt=""
+						className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+					/>
+				</div>
+			)}
+			<div className="text-label-caps flex items-center gap-4 text-[10px] text-text-muted">
+				<span className="text-primary">{date}</span>
+			</div>
+			<h4 className="text-headline-lg text-[20px] leading-tight text-on-surface transition group-hover:text-primary">
+				{title}
+			</h4>
+		</Link>
+	);
+}
+
+/* ============ SPONSORS ============ */
+
+function SponsorsSection() {
+	return (
+		<section className="border-y border-outline bg-surface py-16">
+			<div className="container">
+				<h2 className="text-label-caps mb-10 text-center text-text-muted">
+					{t("pages.home.sponsorsTitle")}
+				</h2>
+				<div className="flex flex-wrap items-center justify-center gap-10">
+					<SponsorLogo src="/sponsors/bruma.png" alt="Bruma" href="https://www.bruma.pt/" />
+					<SponsorLogo src="/sponsors/ferfichapa.png" alt="Ferfichapa" href="https://www.perfichapa.com/" />
+					<SponsorLogo src="/sponsors/formacao_saraiva.png" alt="Formação Saraiva" href="https://www.formacaosaraiva.pt/" />
+					<SponsorLogo src="/sponsors/kanimambo.png" alt="Kanimambo" href="https://www.facebook.com/kanimambostirso/" />
+					<SponsorLogo src="/sponsors/medsky.png" alt="Medsky" href="https://www.medsky.pt/" />
+					<SponsorLogo src="/sponsors/twins_socks.png" alt="Twins Socks" href="https://www.facebook.com/twinssocks/" />
+				</div>
+			</div>
+		</section>
 	);
 }
 
