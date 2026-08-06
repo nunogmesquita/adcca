@@ -159,6 +159,7 @@ export function EnrollmentPage() {
 		storageKey: "enrollment:new",
 		getSnapshot,
 		restoreSnapshot,
+		enabled: step !== "athlete",
 	});
 
 	function handleAthleteNext() {

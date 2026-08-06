@@ -9,17 +9,20 @@ const DEBOUNCE_MS = 500;
  * @param key - localStorage key for this form
  * @param state - current form state to persist
  * @param setState - setter to hydrate restored state
- * @returns { clearPersistedState, isHydrated }
+ * @param options.enabled - only start persisting once enabled is true (default: true)
+ * @returns { clearPersistedState }
  */
 export function useFormPersistence<T>(
 	key: string,
 	state: T,
 	setState: (value: T) => void,
+	options?: { enabled?: boolean },
 ): { clearPersistedState: () => void } {
+	const enabled = options?.enabled ?? true;
 	const hydratedRef = useRef(false);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	// Hydrate from localStorage on mount (once)
+	// Hydrate from localStorage on mount (once), only if there's saved data
 	useEffect(() => {
 		if (hydratedRef.current) return;
 		hydratedRef.current = true;
@@ -36,9 +39,9 @@ export function useFormPersistence<T>(
 		}
 	}, [key, setState]);
 
-	// Debounced write on state change (skip first render before hydration)
+	// Debounced write on state change — only when enabled
 	useEffect(() => {
-		if (!hydratedRef.current) return;
+		if (!hydratedRef.current || !enabled) return;
 
 		if (timerRef.current !== null) {
 			clearTimeout(timerRef.current);
@@ -57,7 +60,7 @@ export function useFormPersistence<T>(
 				clearTimeout(timerRef.current);
 			}
 		};
-	}, [key, state]);
+	}, [key, state, enabled]);
 
 	const clearPersistedState = useCallback(() => {
 		if (timerRef.current !== null) {

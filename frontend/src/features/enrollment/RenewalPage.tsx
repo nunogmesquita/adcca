@@ -164,6 +164,7 @@ export function RenewalPage() {
 		storageKey: `enrollment:renewal:${id}`,
 		getSnapshot,
 		restoreSnapshot,
+		enabled: step !== "athlete",
 	});
 
 	// Load renewal data from API only if nothing was restored from localStorage

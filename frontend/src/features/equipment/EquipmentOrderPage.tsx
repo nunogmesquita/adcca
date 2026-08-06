@@ -9,8 +9,8 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
-import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { PageHero } from "@/components/ui";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
@@ -59,6 +59,7 @@ export function EquipmentOrderPage() {
 		"enrollment:equipment",
 		formState,
 		restoreState,
+		{ enabled: step !== "search" },
 	);
 
 	// Auto-load items when athleteId is set (from URL, restore, or search)

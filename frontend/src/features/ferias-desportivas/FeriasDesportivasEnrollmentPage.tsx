@@ -12,8 +12,8 @@ import {
 	type TierSelection,
 } from "@/api/feriasDesportivas";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
-import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { PageHero } from "@/components/ui";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -114,6 +114,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		"enrollment:ferias",
 		formState,
 		restoreState,
+		{ enabled: step !== "editionCards" },
 	);
 
 	useEffect(() => {

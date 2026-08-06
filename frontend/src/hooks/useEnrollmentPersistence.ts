@@ -32,6 +32,8 @@ interface UseEnrollmentPersistenceOptions {
 	getSnapshot: () => EnrollmentPersistedState;
 	/** Restore form from persisted snapshot */
 	restoreSnapshot: (data: EnrollmentPersistedState) => void;
+	/** Only persist once enabled is true (default: true) */
+	enabled?: boolean;
 }
 
 /**
@@ -44,6 +46,7 @@ export function useEnrollmentPersistence({
 	storageKey,
 	getSnapshot,
 	restoreSnapshot,
+	enabled = true,
 }: UseEnrollmentPersistenceOptions) {
 	const [hydrated, setHydrated] = useState(false);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,9 +67,9 @@ export function useEnrollmentPersistence({
 		setHydrated(true);
 	}, [storageKey, restoreSnapshot]);
 
-	// Debounced persist after hydration
+	// Debounced persist after hydration — only when enabled
 	useEffect(() => {
-		if (!hydrated) return;
+		if (!hydrated || !enabled) return;
 
 		if (timerRef.current !== null) {
 			clearTimeout(timerRef.current);

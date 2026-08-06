@@ -7,8 +7,8 @@ import {
 	submitColoniaEnrollment,
 } from "@/api/colonias";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
-import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { PageHero } from "@/components/ui";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -107,6 +107,7 @@ export function ColoniasEnrollmentPage() {
 		"enrollment:colonias",
 		formState,
 		restoreState,
+		{ enabled: step !== "childType" },
 	);
 
 	useEffect(() => {
