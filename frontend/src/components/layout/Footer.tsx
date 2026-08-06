@@ -89,6 +89,7 @@ function SocialIcon({
 			aria-label={label}
 			className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-secondary hover:text-white"
 		>
+			<span className="sr-only">{label}</span>
 			<svg
 				width="18"
 				height="18"

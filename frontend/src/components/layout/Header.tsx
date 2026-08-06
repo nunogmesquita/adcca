@@ -5,13 +5,14 @@ import { t } from "@/i18n";
 
 export function Header() {
 	const [menuOpen, setMenuOpen] = useState(false);
-	const location = useLocation();
+	const { pathname } = useLocation();
 	const overlayRef = useRef<HTMLDivElement>(null);
 
 	// Close on route change
+	// biome-ignore lint/correctness/useExhaustiveDependencies: close menu on route change
 	useEffect(() => {
 		setMenuOpen(false);
-	}, [location.pathname]);
+	}, [pathname]);
 
 	// Escape key close + focus trap
 	useEffect(() => {
@@ -65,10 +66,7 @@ export function Header() {
 						<DesktopNavItem to="/ferias-desportivas" label={t("navigation.feriasDesportivas")} />
 						<DesktopNavItem to="/hoopi" label={t("navigation.hoopi")} />
 						<DesktopNavItem to="/prolongamento" label={t("navigation.prolongamento")} />
-						<DesktopNavItem
-							to="/festas-de-aniversario"
-							label={t("navigation.birthdayParties")}
-						/>
+						<DesktopNavItem to="/festas-de-aniversario" label={t("navigation.birthdayParties")} />
 					</DesktopDropdown>
 					<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
 					<DesktopDropdown label={t("navigation.enrollments")}>
@@ -115,22 +113,34 @@ export function Header() {
 			<div
 				ref={overlayRef}
 				className={`fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy transition-all duration-300 lg:hidden ${
-					menuOpen
-						? "opacity-100 translate-y-0"
-						: "pointer-events-none opacity-0 -translate-y-4"
+					menuOpen ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 -translate-y-4"
 				}`}
 				aria-hidden={!menuOpen}
 			>
 				{/* Top bar in overlay */}
 				<div className="flex items-center justify-between p-5">
-					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto brightness-0 invert" />
+					<img
+						src="/images/logo-adcca.png"
+						alt="ADCCA"
+						className="h-10 w-auto brightness-0 invert"
+					/>
 					<button
 						type="button"
 						onClick={() => setMenuOpen(false)}
 						className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white"
 						aria-label="Fechar menu"
 					>
-						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+						<svg
+							width="20"
+							height="20"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="2"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+							aria-hidden="true"
+						>
 							<line x1="18" y1="6" x2="6" y2="18" />
 							<line x1="6" y1="6" x2="18" y2="18" />
 						</svg>
@@ -150,17 +160,28 @@ export function Header() {
 					</MobileGroup>
 
 					<MobileGroup title={t("navigation.otherActivities")}>
-						<MobileNavItem to="/ferias-desportivas" label={t("navigation.feriasDesportivas")} icon="☀️" />
+						<MobileNavItem
+							to="/ferias-desportivas"
+							label={t("navigation.feriasDesportivas")}
+							icon="☀️"
+						/>
 						<MobileNavItem to="/hoopi" label={t("navigation.hoopi")} icon="🏅" />
 						<MobileNavItem to="/prolongamento" label={t("navigation.prolongamento")} icon="📚" />
-						<MobileNavItem to="/festas-de-aniversario" label={t("navigation.birthdayParties")} icon="🎉" />
+						<MobileNavItem
+							to="/festas-de-aniversario"
+							label={t("navigation.birthdayParties")}
+							icon="🎉"
+						/>
 					</MobileGroup>
 
 					<MobileNavItem to="/horarios" label={t("navigation.schedules")} />
 
 					<MobileGroup title={t("navigation.enrollments")}>
 						<MobileNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} />
-						<MobileNavItem to="/inscricoes/ferias-desportivas" label={t("navigation.enrollmentsFeriasDesportivas")} />
+						<MobileNavItem
+							to="/inscricoes/ferias-desportivas"
+							label={t("navigation.enrollmentsFeriasDesportivas")}
+						/>
 						<MobileNavItem to="/inscricoes/colonias" label={t("navigation.enrollmentsColonias")} />
 					</MobileGroup>
 
@@ -234,7 +255,9 @@ function MobileNavItem({
 			to={to}
 			className={({ isActive }) =>
 				`flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-semibold transition ${
-					isActive ? "bg-white/10 text-secondary" : "text-white/90 hover:bg-white/5 hover:text-white"
+					isActive
+						? "bg-white/10 text-secondary"
+						: "text-white/90 hover:bg-white/5 hover:text-white"
 				}`
 			}
 		>
@@ -244,10 +267,7 @@ function MobileNavItem({
 	);
 }
 
-function MobileGroup({
-	title,
-	children,
-}: Readonly<{ title: string; children: React.ReactNode }>) {
+function MobileGroup({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
 	return (
 		<div>
 			<span className="mb-2 block px-3 text-xs font-bold uppercase tracking-widest text-white/50">

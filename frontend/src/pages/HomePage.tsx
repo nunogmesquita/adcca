@@ -10,12 +10,42 @@ const heroImages = [
 ];
 
 const activities = [
-	{ to: "/futsal", icon: "/images/futsal.svg", title: "navigation.futsal", desc: "pages.home.futsalDesc" },
-	{ to: "/voleibol", icon: "/images/voleibol.svg", title: "navigation.volleyball", desc: "pages.home.volleyballDesc" },
-	{ to: "/xadrez", icon: "/images/xadrez.svg", title: "navigation.chess", desc: "pages.home.chessDesc" },
-	{ to: "/danca", icon: "/images/danca.svg", title: "navigation.dance", desc: "pages.home.danceDesc" },
-	{ to: "/hoopi", icon: "/images/hoopi.svg", title: "navigation.hoopi", desc: "pages.home.hoopiDesc" },
-	{ to: "/ferias-desportivas", icon: "/images/ferias.svg", title: "navigation.feriasDesportivas", desc: "pages.home.holidaysDesc" },
+	{
+		to: "/futsal",
+		icon: "/images/futsal.svg",
+		title: "navigation.futsal",
+		desc: "pages.home.futsalDesc",
+	},
+	{
+		to: "/voleibol",
+		icon: "/images/voleibol.svg",
+		title: "navigation.volleyball",
+		desc: "pages.home.volleyballDesc",
+	},
+	{
+		to: "/xadrez",
+		icon: "/images/xadrez.svg",
+		title: "navigation.chess",
+		desc: "pages.home.chessDesc",
+	},
+	{
+		to: "/danca",
+		icon: "/images/danca.svg",
+		title: "navigation.dance",
+		desc: "pages.home.danceDesc",
+	},
+	{
+		to: "/hoopi",
+		icon: "/images/hoopi.svg",
+		title: "navigation.hoopi",
+		desc: "pages.home.hoopiDesc",
+	},
+	{
+		to: "/ferias-desportivas",
+		icon: "/images/ferias.svg",
+		title: "navigation.feriasDesportivas",
+		desc: "pages.home.holidaysDesc",
+	},
 ] as const;
 
 export function HomePage() {
@@ -26,9 +56,7 @@ export function HomePage() {
 				<h1 className="font-display text-7xl font-semibold text-white md:text-8xl">
 					{t("pages.home.heroTitle")}
 				</h1>
-				<p className="mt-2 font-heading text-lg text-white/90">
-					{t("pages.home.heroSubtitle")}
-				</p>
+				<p className="mt-2 font-heading text-lg text-white/90">{t("pages.home.heroSubtitle")}</p>
 				<p className="mx-auto mt-4 max-w-md text-base text-white/75">
 					{t("pages.home.heroDescription")}
 				</p>
@@ -104,11 +132,27 @@ export function HomePage() {
 					</h2>
 					<div className="flex flex-wrap items-center justify-center gap-10">
 						<SponsorLogo src="/sponsors/bruma.png" alt="Bruma" href="https://www.bruma.pt/" />
-						<SponsorLogo src="/sponsors/ferfichapa.png" alt="Ferfichapa" href="https://www.perfichapa.com/" />
-						<SponsorLogo src="/sponsors/formacao_saraiva.png" alt="Formação Saraiva" href="https://www.formacaosaraiva.pt/" />
-						<SponsorLogo src="/sponsors/kanimambo.png" alt="Kanimambo" href="https://www.facebook.com/kanimambostirso/" />
+						<SponsorLogo
+							src="/sponsors/ferfichapa.png"
+							alt="Ferfichapa"
+							href="https://www.perfichapa.com/"
+						/>
+						<SponsorLogo
+							src="/sponsors/formacao_saraiva.png"
+							alt="Formação Saraiva"
+							href="https://www.formacaosaraiva.pt/"
+						/>
+						<SponsorLogo
+							src="/sponsors/kanimambo.png"
+							alt="Kanimambo"
+							href="https://www.facebook.com/kanimambostirso/"
+						/>
 						<SponsorLogo src="/sponsors/medsky.png" alt="Medsky" href="https://www.medsky.pt/" />
-						<SponsorLogo src="/sponsors/twins_socks.png" alt="Twins Socks" href="https://www.facebook.com/twinssocks/" />
+						<SponsorLogo
+							src="/sponsors/twins_socks.png"
+							alt="Twins Socks"
+							href="https://www.facebook.com/twinssocks/"
+						/>
 					</div>
 				</div>
 			</section>
@@ -119,9 +163,7 @@ export function HomePage() {
 function StatItem({ value, label }: Readonly<{ value: string; label: string }>) {
 	return (
 		<div>
-			<span className="font-sport text-4xl font-extrabold text-secondary md:text-5xl">
-				{value}
-			</span>
+			<span className="font-sport text-4xl font-extrabold text-secondary md:text-5xl">{value}</span>
 			<span className="mt-1 block font-heading text-sm text-white/80">{label}</span>
 		</div>
 	);
@@ -144,15 +186,8 @@ function ActivityCard({
 			className="group relative overflow-hidden rounded-xl border border-border bg-white p-7 text-center transition hover:-translate-y-1 hover:border-secondary hover:shadow-lg"
 		>
 			<div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-primary to-secondary opacity-0 transition-opacity group-hover:opacity-100" />
-			<img
-				src={icon}
-				alt=""
-				aria-hidden="true"
-				className="mx-auto mb-4 h-14 w-14 object-contain"
-			/>
-			<h3 className="font-sport text-base font-bold uppercase tracking-tight text-navy">
-				{title}
-			</h3>
+			<img src={icon} alt="" aria-hidden="true" className="mx-auto mb-4 h-14 w-14 object-contain" />
+			<h3 className="font-sport text-base font-bold uppercase tracking-tight text-navy">{title}</h3>
 			<p className="mt-2 text-xs leading-relaxed text-text-light">{description}</p>
 		</Link>
 	);
@@ -164,6 +199,7 @@ function SponsorLogo({ src, alt, href }: Readonly<{ src: string; alt: string; hr
 			<img
 				src={src}
 				alt={alt}
+				loading="lazy"
 				className="h-12 w-auto object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0"
 			/>
 		</a>
