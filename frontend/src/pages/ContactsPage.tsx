@@ -1,4 +1,4 @@
-import { PageHero, PhotoGrid, SectionDivider } from "@/components/ui";
+import { PageHero } from "@/components/ui";
 import { t } from "@/i18n";
 
 const pavilhaoPhotos = [
@@ -14,9 +14,12 @@ export function ContactsPage() {
 				image="/images/pavilhao/pavilhao2.jpg"
 				title={t("pages.contacts.title")}
 				subtitle={t("pages.contacts.subtitle")}
+				label="Informações"
+				overlay="navy"
 			/>
 
-			<section className="py-12">
+			{/* Contact cards */}
+			<section className="bg-surface py-20">
 				<div className="container">
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<ContactCard
@@ -37,15 +40,25 @@ export function ContactsPage() {
 				</div>
 			</section>
 
-			<SectionDivider topColor="white" bottomColor="light" direction="right" />
-
 			{/* Facilities */}
-			<section className="bg-bg-light py-12">
+			<section className="border-t border-outline bg-surface-dim py-20">
 				<div className="container">
-					<h2 className="mb-6 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy md:text-3xl">
-						Nossas Instalações
-					</h2>
-					<PhotoGrid images={pavilhaoPhotos} columns={3} />
+					<div className="mb-10 flex flex-col gap-2">
+						<span className="text-label-caps text-primary">Instalações</span>
+						<h2 className="text-headline-xl text-on-surface">Nossas Instalações</h2>
+					</div>
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+						{pavilhaoPhotos.map((photo) => (
+							<div key={photo.src} className="group overflow-hidden border border-outline">
+								<img
+									src={photo.src}
+									alt={photo.alt}
+									loading="lazy"
+									className="aspect-[4/3] h-auto w-full object-cover transition-transform duration-500 grayscale group-hover:scale-105 group-hover:grayscale-0"
+								/>
+							</div>
+						))}
+					</div>
 				</div>
 			</section>
 		</div>
@@ -66,11 +79,10 @@ function ContactCard({
 	phones: string[];
 }>) {
 	return (
-		<div className="rounded-2xl border border-border border-l-4 border-l-navy bg-white p-6 transition hover:shadow-md">
-			<h3 className="mb-4 font-sport text-lg font-bold uppercase tracking-tight text-navy">
-				{title}
-			</h3>
-			<div className="mb-5 h-56 overflow-hidden rounded-xl border border-border">
+		<div className="border border-outline border-l-4 border-l-navy bg-surface p-6 transition hover:border-l-primary">
+			<h3 className="text-label-caps mb-4 text-on-surface">{title}</h3>
+
+			<div className="mb-5 h-56 overflow-hidden border border-outline">
 				<iframe
 					src={mapSrc}
 					title={title}
@@ -79,24 +91,40 @@ function ContactCard({
 					className="h-full w-full border-0"
 				/>
 			</div>
-			<div className="space-y-2 text-sm text-text">
-				<div className="flex items-start gap-2">
-					<span>📍</span>
-					<span>{address}</span>
-				</div>
-				<div className="flex items-start gap-2">
-					<span>✉️</span>
-					<a href={`mailto:${email}`} className="font-medium text-primary hover:opacity-70">
-						{email}
-					</a>
-				</div>
+
+			<div className="space-y-3">
+				<ContactRow icon="location_on" text={address} />
+				<ContactRow
+					icon="mail"
+					text={email}
+					href={`mailto:${email}`}
+				/>
 				{phones.map((phone) => (
-					<div key={phone} className="flex items-start gap-2">
-						<span>📞</span>
-						<span>{phone}</span>
-					</div>
+					<ContactRow key={phone} icon="call" text={phone} />
 				))}
 			</div>
 		</div>
 	);
+}
+
+function ContactRow({
+	icon,
+	text,
+	href,
+}: Readonly<{ icon: string; text: string; href?: string }>) {
+	const content = (
+		<div className="flex items-start gap-3">
+			<span className="material-symbols-outlined mt-0.5 text-[18px] text-primary">{icon}</span>
+			<span className="text-body-md text-on-surface-variant">{text}</span>
+		</div>
+	);
+
+	if (href) {
+		return (
+			<a href={href} className="block transition hover:text-primary">
+				{content}
+			</a>
+		);
+	}
+	return content;
 }
