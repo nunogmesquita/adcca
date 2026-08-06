@@ -22,7 +22,7 @@ export function NavButtons({
 			<button
 				type="button"
 				onClick={onBack}
-				className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
+				className="text-label-caps cursor-pointer text-text-muted transition hover:text-on-surface"
 			>
 				{backLabel}
 			</button>
@@ -31,7 +31,7 @@ export function NavButtons({
 					type="button"
 					onClick={onNext}
 					disabled={!canProceed}
-					className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer"
+					className="cursor-pointer bg-primary px-6 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
 				>
 					{nextLabel}
 				</button>

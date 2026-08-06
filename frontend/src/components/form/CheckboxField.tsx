@@ -14,20 +14,20 @@ export function CheckboxField({
 	if (!editing) {
 		return (
 			<div>
-				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">{checked ? "Sim" : "Não"}</p>
+				<p className="text-label-caps mb-1 text-on-surface-variant">{label}</p>
+				<p className="text-body-md text-on-surface">{checked ? "Sim" : "Não"}</p>
 			</div>
 		);
 	}
 
 	return (
 		<div className="flex items-center gap-2 pt-5">
-			<label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+			<label className="flex cursor-pointer items-center gap-2 text-sm text-on-surface">
 				<input
 					type="checkbox"
 					checked={checked}
 					onChange={(e) => onChange(e.target.checked)}
-					className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+					className="checkbox-primary"
 				/>
 				{label}
 			</label>

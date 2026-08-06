@@ -31,8 +31,8 @@ export function Field({
 	if (!editing) {
 		return (
 			<div className={spanClass}>
-				<p className="text-xs font-medium text-text-light mb-1">{label}</p>
-				<p className="text-sm text-gray-800">
+				<p className="text-label-caps mb-1 text-on-surface-variant">{label}</p>
+				<p className="text-body-md text-on-surface">
 					{type === "date" && value
 						? new Date(value).toLocaleDateString("pt-PT")
 						: value || "\u2014"}
@@ -43,9 +43,11 @@ export function Field({
 
 	return (
 		<div className={spanClass}>
-			<label className="text-xs font-medium text-text-light mb-1 block">
-				{label}
-				{required && <span className="text-primary"> *</span>}
+			<label className="block">
+				<span className="text-label-caps mb-1 block text-on-surface-variant">
+					{label}
+					{required && <span className="text-primary"> *</span>}
+				</span>
 				<input
 					type={type}
 					value={value}
@@ -55,11 +57,11 @@ export function Field({
 					inputMode={digitsOnly ? "numeric" : undefined}
 					maxLength={maxLength}
 					required={required}
-					className={`mt-1 w-full rounded border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none ${showError ? "border-red-400" : "border-border"}`}
+					className={`mt-1 w-full border bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:outline-none ${showError ? "border-primary" : "border-outline focus:border-primary"}`}
 				/>
 			</label>
 			{showError && errorMessage && (
-				<span className="mt-1 block text-xs text-red-500">{errorMessage}</span>
+				<span className="mt-1 block text-xs text-primary">{errorMessage}</span>
 			)}
 		</div>
 	);
