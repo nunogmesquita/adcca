@@ -20,36 +20,46 @@ export function CTABlock({
 	secondaryAction,
 	variant = "light",
 }: CTABlockProps) {
-	const wrapperClass =
-		variant === "navy"
-			? "rounded-2xl bg-navy p-8 text-center md:p-12"
-			: "rounded-2xl border border-border bg-bg-light p-8 text-center md:p-12";
-
-	const titleClass =
-		variant === "navy"
-			? "font-sport text-2xl font-bold uppercase tracking-tight text-white md:text-3xl"
-			: "font-sport text-2xl font-bold uppercase tracking-tight text-primary md:text-3xl";
-
-	const descClass =
-		variant === "navy" ? "mt-3 text-sm text-white/75" : "mt-3 text-sm text-text-light";
+	const isNavy = variant === "navy";
 
 	return (
-		<div className={wrapperClass}>
-			<h2 className={titleClass}>{title}</h2>
-			{description && <p className={descClass}>{description}</p>}
-			<div className="mt-6 flex flex-wrap justify-center gap-3">
+		<div
+			className={`p-8 text-center md:p-12 ${
+				isNavy
+					? "bg-navy"
+					: "border border-outline bg-surface-dim"
+			}`}
+		>
+			<h2
+				className={`text-headline-xl ${
+					isNavy ? "text-white" : "text-primary"
+				}`}
+			>
+				{title}
+			</h2>
+			{description && (
+				<p
+					className={`text-body-md mt-4 ${
+						isNavy ? "text-white/70" : "text-on-surface-variant"
+					}`}
+				>
+					{description}
+				</p>
+			)}
+			<div className="mt-8 flex flex-wrap justify-center gap-4">
 				<Link
 					to={primaryAction.to}
-					className="rounded-lg bg-secondary px-7 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-secondary-dark hover:shadow-lg"
+					className="inline-flex items-center gap-2 bg-secondary px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
 				>
 					{primaryAction.label}
+					<span className="material-symbols-outlined text-[16px]">arrow_forward</span>
 				</Link>
 				{secondaryAction && (
 					<Link
 						to={secondaryAction.to}
-						className={`rounded-lg border-2 px-7 py-3 text-sm font-semibold transition ${
-							variant === "navy"
-								? "border-white/40 text-white hover:bg-white/15"
+						className={`inline-flex items-center gap-2 border px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest transition ${
+							isNavy
+								? "border-white/40 text-white hover:bg-white/10"
 								: "border-primary text-primary hover:bg-primary hover:text-white"
 						}`}
 					>
