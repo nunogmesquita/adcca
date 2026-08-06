@@ -8,22 +8,32 @@ export function ExtensionPage() {
 				image="/images/adcca/adcca6.jpeg"
 				title={t("pages.extension.title")}
 				subtitle={t("pages.extension.subtitle")}
+				label="Serviços"
 			/>
 
-			<section className="py-12">
+			<section className="bg-surface py-20">
 				<div className="container">
 					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.extension.description.map((paragraph) => (
-							<p key={paragraph} className="text-sm leading-relaxed text-text">
+							<p key={paragraph} className="text-body-lg text-on-surface-variant">
 								{paragraph}
 							</p>
 						))}
-						<ul className="ml-5 list-disc space-y-1 text-sm text-text">
-							{pt.pages.extension.activities.map((item) => (
-								<li key={item}>{item}</li>
-							))}
-						</ul>
-						<p className="text-sm leading-relaxed text-text">{pt.pages.extension.outro}</p>
+
+						{/* Activities */}
+						<div className="mt-8 border border-outline bg-surface-dim p-6">
+							<h3 className="text-label-caps mb-4 text-on-surface">Atividades Incluídas</h3>
+							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+								{pt.pages.extension.activities.map((item) => (
+									<li key={item} className="text-body-md flex items-center gap-2 text-on-surface-variant">
+										<span className="material-symbols-outlined text-[16px] text-primary">check</span>
+										{item}
+									</li>
+								))}
+							</ul>
+						</div>
+
+						<p className="text-body-md text-on-surface-variant">{pt.pages.extension.outro}</p>
 					</div>
 				</div>
 			</section>

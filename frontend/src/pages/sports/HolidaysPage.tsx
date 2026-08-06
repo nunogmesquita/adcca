@@ -8,14 +8,15 @@ export function HolidaysPage() {
 				image="/images/adcca/adcca4.jpeg"
 				title={t("pages.holidays.title")}
 				subtitle={t("pages.holidays.subtitle")}
+				label="Atividades"
 				overlay="primary"
 			/>
 
-			<section className="py-12">
+			<section className="bg-surface py-20">
 				<div className="container">
 					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.holidays.description.map((paragraph) => (
-							<p key={paragraph} className="text-sm leading-relaxed text-text">
+							<p key={paragraph} className="text-body-lg text-on-surface-variant">
 								{paragraph}
 							</p>
 						))}
