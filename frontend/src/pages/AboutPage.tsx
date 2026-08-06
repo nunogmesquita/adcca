@@ -1,22 +1,20 @@
+import { PageHero, SectionDivider } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function AboutPage() {
 	return (
 		<div>
-			{/* Hero */}
-			<section className="bg-primary py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.about.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">{t("pages.about.subtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca8.jpeg"
+				title={t("pages.about.title")}
+				subtitle={t("pages.about.subtitle")}
+				overlay="dark"
+			/>
 
-			{/* Main text */}
+			{/* Intro */}
 			<section className="py-12">
 				<div className="container">
-					<div className="mx-auto max-w-3xl rounded-xl bg-primary p-8 text-white/90">
+					<div className="mx-auto max-w-3xl rounded-2xl bg-navy p-8 text-white/90">
 						{pt.pages.about.intro.map((paragraph, i) => (
 							<p
 								key={paragraph}
@@ -37,18 +35,20 @@ export function AboutPage() {
 				</div>
 			</section>
 
+			<SectionDivider topColor="white" bottomColor="light" direction="left" />
+
 			{/* Mission / Vision */}
 			<section className="bg-bg-light py-12">
 				<div className="container">
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-						<div className="rounded-xl border border-border bg-white p-8">
-							<h3 className="mb-3 font-display text-4xl text-primary">
+						<div className="rounded-2xl border-l-4 border-l-navy border border-border bg-white p-8 transition hover:shadow-md">
+							<h3 className="mb-3 font-sport text-xl font-bold uppercase tracking-tight text-navy">
 								{t("pages.about.missionTitle")}
 							</h3>
 							<p className="text-sm leading-relaxed text-text">{t("pages.about.missionText")}</p>
 						</div>
-						<div className="rounded-xl border border-border bg-white p-8">
-							<h3 className="mb-3 font-display text-4xl text-primary">
+						<div className="rounded-2xl border-l-4 border-l-secondary border border-border bg-white p-8 transition hover:shadow-md">
+							<h3 className="mb-3 font-sport text-xl font-bold uppercase tracking-tight text-navy">
 								{t("pages.about.visionTitle")}
 							</h3>
 							<p className="text-sm leading-relaxed text-text">{t("pages.about.visionText")}</p>
@@ -57,10 +57,28 @@ export function AboutPage() {
 				</div>
 			</section>
 
-			{/* Board */}
+			<SectionDivider topColor="light" bottomColor="white" direction="right" />
+
+			{/* Technical Team */}
 			<section className="py-12">
 				<div className="container">
-					<h2 className="mb-8 text-center font-display text-4xl text-primary">
+					<h2 className="mb-8 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy md:text-3xl">
+						Equipa Técnica
+					</h2>
+					<div className="mx-auto max-w-4xl overflow-hidden rounded-2xl shadow-lg">
+						<img
+							src="/images/equipa_tecnica.jpeg"
+							alt="Equipa técnica ADCCA"
+							className="h-auto w-full object-cover"
+						/>
+					</div>
+				</div>
+			</section>
+
+			{/* Board */}
+			<section className="bg-bg-light py-12">
+				<div className="container">
+					<h2 className="mb-8 text-center font-sport text-2xl font-bold uppercase tracking-tight text-navy md:text-3xl">
 						{t("pages.about.boardTitle")}
 					</h2>
 					<div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -103,8 +121,8 @@ function BoardCard({
 	members: { role: string; name: string }[];
 }>) {
 	return (
-		<div className="rounded-xl bg-bg-light p-6 text-center">
-			<h4 className="mb-3 font-heading text-lg font-semibold text-gray-800">{title}</h4>
+		<div className="rounded-2xl border border-border bg-white p-6 text-center transition hover:-translate-y-0.5 hover:shadow-md">
+			<h4 className="mb-3 font-heading text-lg font-semibold text-navy">{title}</h4>
 			<ul className="space-y-1">
 				{members.map((m) => (
 					<li key={m.name} className="text-sm text-text">
