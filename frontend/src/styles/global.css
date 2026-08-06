@@ -5,6 +5,8 @@
 	--color-primary-dark: #8b0000;
 	--color-secondary: #ff9245;
 	--color-secondary-dark: #e07d2e;
+	--color-navy: #22293c;
+	--color-navy-light: #2d3548;
 	--color-blue: #1a73e8;
 	--color-text: #54595f;
 	--color-text-light: #777777;
@@ -15,6 +17,7 @@
 	--font-body: "Roboto", sans-serif;
 	--font-heading: "Roboto Slab", serif;
 	--font-display: "Reenie Beanie", cursive;
+	--font-sport: "Montserrat", sans-serif;
 }
 
 @layer base {
@@ -97,5 +100,43 @@
 	input[type="checkbox"].checkbox-primary:focus-visible {
 		outline: 2px solid var(--color-primary);
 		outline-offset: 2px;
+	}
+
+	/* Sporty angle dividers */
+	.section-angle-bottom {
+		clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3vw), 0 100%);
+	}
+
+	.section-angle-top {
+		clip-path: polygon(0 3vw, 100% 0, 100% 100%, 0 100%);
+	}
+
+	.section-angle-both {
+		clip-path: polygon(0 3vw, 100% 0, 100% calc(100% - 3vw), 0 100%);
+	}
+
+	/* Overlay utilities */
+	.overlay-dark {
+		background: linear-gradient(
+			to bottom,
+			rgba(34, 41, 60, 0.75) 0%,
+			rgba(34, 41, 60, 0.85) 100%
+		);
+	}
+
+	.overlay-primary {
+		background: linear-gradient(
+			to bottom right,
+			rgba(179, 9, 9, 0.8) 0%,
+			rgba(139, 0, 0, 0.9) 100%
+		);
+	}
+
+	.overlay-navy {
+		background: linear-gradient(
+			to bottom,
+			rgba(34, 41, 60, 0.85) 0%,
+			rgba(34, 41, 60, 0.95) 100%
+		);
 	}
 }
