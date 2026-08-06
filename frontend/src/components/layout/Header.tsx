@@ -207,9 +207,9 @@ function DesktopNavItem({ to, label }: Readonly<{ to: string; label: string }>) 
 		<NavLink
 			to={to}
 			className={({ isActive }) =>
-				`relative text-sm font-semibold transition hover:text-navy ${
+				`relative block rounded-md px-3 py-2 text-sm font-semibold transition hover:bg-bg-light hover:text-navy ${
 					isActive ? "text-primary" : "text-text"
-				} after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-0 after:bg-navy after:transition-all hover:after:w-full`
+				}`
 			}
 		>
 			{label}
@@ -236,7 +236,7 @@ function DesktopDropdown({
 					<path d="M3 5l3 3 3-3" />
 				</svg>
 			</span>
-			<div className="invisible absolute left-0 top-full z-50 min-w-48 translate-y-2 rounded-xl border border-border bg-white p-2 opacity-0 shadow-xl transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+			<div className="invisible absolute left-0 top-full z-50 flex min-w-48 translate-y-2 flex-col gap-0.5 rounded-xl border border-border bg-white p-2 opacity-0 shadow-xl transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
 				{children}
 			</div>
 		</div>
