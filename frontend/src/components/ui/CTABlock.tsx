@@ -25,24 +25,12 @@ export function CTABlock({
 	return (
 		<div
 			className={`p-8 text-center md:p-12 ${
-				isNavy
-					? "bg-navy"
-					: "border border-outline bg-surface-dim"
+				isNavy ? "bg-navy" : "border border-outline bg-surface-dim"
 			}`}
 		>
-			<h2
-				className={`text-headline-xl ${
-					isNavy ? "text-white" : "text-primary"
-				}`}
-			>
-				{title}
-			</h2>
+			<h2 className={`text-headline-xl ${isNavy ? "text-white" : "text-primary"}`}>{title}</h2>
 			{description && (
-				<p
-					className={`text-body-md mt-4 ${
-						isNavy ? "text-white/70" : "text-on-surface-variant"
-					}`}
-				>
+				<p className={`text-body-md mt-4 ${isNavy ? "text-white/70" : "text-on-surface-variant"}`}>
 					{description}
 				</p>
 			)}

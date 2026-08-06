@@ -25,9 +25,7 @@ export function DancePage() {
 						<h1 className="text-display-mobile lg:text-display-lg text-white">
 							{t("pages.dance.title")}
 						</h1>
-						<p className="text-body-lg max-w-xl text-white/80">
-							{t("pages.dance.subtitle")}
-						</p>
+						<p className="text-body-lg max-w-xl text-white/80">{t("pages.dance.subtitle")}</p>
 					</div>
 				</div>
 			</section>

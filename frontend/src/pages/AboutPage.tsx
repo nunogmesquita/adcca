@@ -6,13 +6,19 @@ export function AboutPage() {
 			{/* Hero */}
 			<section className="relative overflow-hidden bg-navy py-20 lg:py-28">
 				{/* Decorative radial */}
-				<div className="pointer-events-none absolute inset-0 z-0 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 10% 20%, #b30909 0%, transparent 40%)" }} />
+				<div
+					className="pointer-events-none absolute inset-0 z-0 opacity-20"
+					style={{
+						backgroundImage: "radial-gradient(circle at 10% 20%, #b30909 0%, transparent 40%)",
+					}}
+				/>
 				<div className="container relative z-10">
 					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
 						<div className="flex flex-col gap-6 md:col-span-8">
 							<span className="text-label-caps text-secondary">Quem Somos</span>
 							<h1 className="text-display-mobile lg:text-display-lg text-white">
-								Disciplina,<br />
+								Disciplina,
+								<br />
 								<span className="italic text-secondary">Superação</span> &<br />
 								Compromisso.
 							</h1>

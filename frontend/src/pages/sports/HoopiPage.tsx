@@ -25,9 +25,7 @@ export function HoopiPage() {
 						<h1 className="text-display-mobile lg:text-display-lg text-white">
 							{t("pages.hoopi.title")}
 						</h1>
-						<p className="text-body-lg max-w-xl text-white/80">
-							{t("pages.hoopi.subtitle")}
-						</p>
+						<p className="text-body-lg max-w-xl text-white/80">{t("pages.hoopi.subtitle")}</p>
 					</div>
 				</div>
 			</section>
@@ -49,8 +47,13 @@ export function HoopiPage() {
 							<h3 className="text-label-caps mb-4 text-on-surface">Atividades Incluídas</h3>
 							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 								{pt.pages.hoopi.activities.map((item) => (
-									<li key={item} className="flex items-center gap-2 text-body-md text-on-surface-variant">
-										<span className="material-symbols-outlined text-[16px] text-primary">check</span>
+									<li
+										key={item}
+										className="flex items-center gap-2 text-body-md text-on-surface-variant"
+									>
+										<span className="material-symbols-outlined text-[16px] text-primary">
+											check
+										</span>
 										{item}
 									</li>
 								))}

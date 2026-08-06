@@ -137,7 +137,11 @@ export function Header() {
 
 					<MobileGroup title={t("navigation.sports")}>
 						<MobileNavItem to="/futsal" label={t("navigation.futsal")} icon="sports_soccer" />
-						<MobileNavItem to="/voleibol" label={t("navigation.volleyball")} icon="sports_volleyball" />
+						<MobileNavItem
+							to="/voleibol"
+							label={t("navigation.volleyball")}
+							icon="sports_volleyball"
+						/>
 						<MobileNavItem to="/xadrez" label={t("navigation.chess")} icon="chess" />
 						<MobileNavItem to="/danca" label={t("navigation.dance")} icon="theater_comedy" />
 					</MobileGroup>
@@ -149,7 +153,11 @@ export function Header() {
 							icon="sunny"
 						/>
 						<MobileNavItem to="/hoopi" label={t("navigation.hoopi")} icon="sports" />
-						<MobileNavItem to="/prolongamento" label={t("navigation.prolongamento")} icon="menu_book" />
+						<MobileNavItem
+							to="/prolongamento"
+							label={t("navigation.prolongamento")}
+							icon="menu_book"
+						/>
 						<MobileNavItem
 							to="/festas-de-aniversario"
 							label={t("navigation.birthdayParties")}
@@ -191,9 +199,7 @@ function DesktopNavItem({ to, label }: Readonly<{ to: string; label: string }>) 
 			to={to}
 			className={({ isActive }) =>
 				`text-label-caps relative block px-1 py-2 transition hover:text-on-surface ${
-					isActive
-						? "border-b-2 border-primary text-primary"
-						: "text-on-surface-variant"
+					isActive ? "border-b-2 border-primary text-primary" : "text-on-surface-variant"
 				}`
 			}
 		>
@@ -248,9 +254,7 @@ function MobileNavItem({
 function MobileGroup({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
 	return (
 		<div>
-			<span className="text-label-caps mb-2 block px-3 text-white/50">
-				{title}
-			</span>
+			<span className="text-label-caps mb-2 block px-3 text-white/50">{title}</span>
 			<div className="flex flex-col gap-1">{children}</div>
 		</div>
 	);

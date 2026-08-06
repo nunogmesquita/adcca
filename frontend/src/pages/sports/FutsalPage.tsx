@@ -34,9 +34,7 @@ export function FutsalPage() {
 						<h1 className="text-display-mobile lg:text-display-lg text-white">
 							{t("pages.futsal.title")}
 						</h1>
-						<p className="text-body-lg max-w-xl text-white/80">
-							{t("pages.futsal.subtitle")}
-						</p>
+						<p className="text-body-lg max-w-xl text-white/80">{t("pages.futsal.subtitle")}</p>
 					</div>
 				</div>
 			</section>
@@ -48,7 +46,9 @@ export function FutsalPage() {
 						<div className="flex flex-col gap-6 lg:col-span-7">
 							<div className="flex items-center gap-2">
 								<span className="material-symbols-outlined text-primary">location_on</span>
-								<span className="text-label-caps text-on-surface">Pavilhão Colégio das Caldinhas</span>
+								<span className="text-label-caps text-on-surface">
+									Pavilhão Colégio das Caldinhas
+								</span>
 							</div>
 							<div className="space-y-4">
 								{pt.pages.futsal.description.map((paragraph) => (
@@ -69,7 +69,10 @@ export function FutsalPage() {
 						{/* Photo grid */}
 						<div className="grid grid-cols-2 gap-3 lg:col-span-5">
 							{futsalPhotos.slice(0, 4).map((src) => (
-								<div key={src} className="group aspect-square overflow-hidden border border-outline">
+								<div
+									key={src}
+									className="group aspect-square overflow-hidden border border-outline"
+								>
 									<img
 										src={src}
 										alt="Futsal ADCCA"

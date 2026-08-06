@@ -1,7 +1,7 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { CTABlock } from "@/components/ui";
 import { t } from "@/i18n";
-import { useEffect, useRef } from "react";
 
 export function HomePage() {
 	return (
@@ -64,9 +64,12 @@ function HeroSection() {
 					</div>
 
 					<h1 className="text-display-mobile lg:text-display-lg text-on-surface">
-						Mais, Mais,<br />
-						<span className="italic text-primary">Mais!</span><br />
-						Inscrições<br />
+						Mais, Mais,
+						<br />
+						<span className="italic text-primary">Mais!</span>
+						<br />
+						Inscrições
+						<br />
 						Abertas.
 					</h1>
 
@@ -202,12 +205,17 @@ function QuickLinkCard({
 			<div className="flex-1">
 				<span className="text-label-caps mb-4 block opacity-70">{label}</span>
 				<h3 className={`text-headline-lg leading-tight transition ${hoverTitle}`}>
-					{title.split(" ").slice(0, 2).join("\n").split("\n").map((line, i) => (
-						<span key={line}>
-							{i > 0 && <br />}
-							{line}{" "}
-						</span>
-					))}
+					{title
+						.split(" ")
+						.slice(0, 2)
+						.join("\n")
+						.split("\n")
+						.map((line, i) => (
+							<span key={line}>
+								{i > 0 && <br />}
+								{line}{" "}
+							</span>
+						))}
 					{title.split(" ").slice(2).join(" ")}
 				</h3>
 			</div>
@@ -269,7 +277,10 @@ function StatItem({
 
 	return (
 		<div className="flex flex-col items-center px-4 pt-8 text-center md:pt-0">
-			<span ref={ref} className="text-stat-value text-[64px] leading-none text-primary tabular-nums">
+			<span
+				ref={ref}
+				className="text-stat-value text-[64px] leading-none text-primary tabular-nums"
+			>
 				0
 			</span>
 			<span className="text-headline-xl mt-2 text-on-surface">{label}</span>
@@ -348,11 +359,7 @@ function ActivitiesSection() {
 							date="Dança"
 							title={t("pages.home.danceDesc")}
 						/>
-						<SidebarArticle
-							to="/voleibol"
-							date="Voleibol"
-							title={t("pages.home.volleyballDesc")}
-						/>
+						<SidebarArticle to="/voleibol" date="Voleibol" title={t("pages.home.volleyballDesc")} />
 					</div>
 				</div>
 			</div>
@@ -398,11 +405,27 @@ function SponsorsSection() {
 				</h2>
 				<div className="flex flex-wrap items-center justify-center gap-10">
 					<SponsorLogo src="/sponsors/bruma.png" alt="Bruma" href="https://www.bruma.pt/" />
-					<SponsorLogo src="/sponsors/ferfichapa.png" alt="Ferfichapa" href="https://www.perfichapa.com/" />
-					<SponsorLogo src="/sponsors/formacao_saraiva.png" alt="Formação Saraiva" href="https://www.formacaosaraiva.pt/" />
-					<SponsorLogo src="/sponsors/kanimambo.png" alt="Kanimambo" href="https://www.facebook.com/kanimambostirso/" />
+					<SponsorLogo
+						src="/sponsors/ferfichapa.png"
+						alt="Ferfichapa"
+						href="https://www.perfichapa.com/"
+					/>
+					<SponsorLogo
+						src="/sponsors/formacao_saraiva.png"
+						alt="Formação Saraiva"
+						href="https://www.formacaosaraiva.pt/"
+					/>
+					<SponsorLogo
+						src="/sponsors/kanimambo.png"
+						alt="Kanimambo"
+						href="https://www.facebook.com/kanimambostirso/"
+					/>
 					<SponsorLogo src="/sponsors/medsky.png" alt="Medsky" href="https://www.medsky.pt/" />
-					<SponsorLogo src="/sponsors/twins_socks.png" alt="Twins Socks" href="https://www.facebook.com/twinssocks/" />
+					<SponsorLogo
+						src="/sponsors/twins_socks.png"
+						alt="Twins Socks"
+						href="https://www.facebook.com/twinssocks/"
+					/>
 				</div>
 			</div>
 		</section>

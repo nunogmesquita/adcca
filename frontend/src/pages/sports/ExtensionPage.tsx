@@ -25,8 +25,13 @@ export function ExtensionPage() {
 							<h3 className="text-label-caps mb-4 text-on-surface">Atividades Incluídas</h3>
 							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 								{pt.pages.extension.activities.map((item) => (
-									<li key={item} className="text-body-md flex items-center gap-2 text-on-surface-variant">
-										<span className="material-symbols-outlined text-[16px] text-primary">check</span>
+									<li
+										key={item}
+										className="text-body-md flex items-center gap-2 text-on-surface-variant"
+									>
+										<span className="material-symbols-outlined text-[16px] text-primary">
+											check
+										</span>
 										{item}
 									</li>
 								))}

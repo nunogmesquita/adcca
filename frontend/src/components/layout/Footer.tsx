@@ -37,11 +37,7 @@ export function Footer() {
 					<div className="flex flex-col gap-4">
 						<span className="text-label-caps text-white/50">Redes Sociais</span>
 						<div className="flex gap-3">
-							<SocialLink
-								href="https://www.facebook.com/ADCCA"
-								label="Facebook"
-								icon="public"
-							/>
+							<SocialLink href="https://www.facebook.com/ADCCA" label="Facebook" icon="public" />
 							<SocialLink
 								href="https://www.instagram.com/adcca_oficial/"
 								label="Instagram"
@@ -89,10 +85,7 @@ export function Footer() {
 
 function FooterLink({ to, label }: Readonly<{ to: string; label: string }>) {
 	return (
-		<Link
-			to={to}
-			className="text-body-md text-white/80 transition hover:text-secondary"
-		>
+		<Link to={to} className="text-body-md text-white/80 transition hover:text-secondary">
 			{label}
 		</Link>
 	);

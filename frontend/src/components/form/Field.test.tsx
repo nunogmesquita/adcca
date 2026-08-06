@@ -147,6 +147,6 @@ describe("Field", () => {
 
 		// Then
 		const input = screen.getByLabelText(/CC/);
-		expect(input.className).toContain("border-red-400");
+		expect(input.className).toContain("border-primary");
 	});
 });

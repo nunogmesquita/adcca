@@ -19,9 +19,7 @@ export function ChessPage() {
 						<h1 className="text-display-mobile lg:text-display-lg text-white">
 							{t("pages.chess.title")}
 						</h1>
-						<p className="text-body-lg max-w-xl text-white/80">
-							{t("pages.chess.subtitle")}
-						</p>
+						<p className="text-body-lg max-w-xl text-white/80">{t("pages.chess.subtitle")}</p>
 					</div>
 				</div>
 			</section>

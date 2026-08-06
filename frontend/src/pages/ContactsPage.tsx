@@ -94,11 +94,7 @@ function ContactCard({
 
 			<div className="space-y-3">
 				<ContactRow icon="location_on" text={address} />
-				<ContactRow
-					icon="mail"
-					text={email}
-					href={`mailto:${email}`}
-				/>
+				<ContactRow icon="mail" text={email} href={`mailto:${email}`} />
 				{phones.map((phone) => (
 					<ContactRow key={phone} icon="call" text={phone} />
 				))}
@@ -107,11 +103,7 @@ function ContactCard({
 	);
 }
 
-function ContactRow({
-	icon,
-	text,
-	href,
-}: Readonly<{ icon: string; text: string; href?: string }>) {
+function ContactRow({ icon, text, href }: Readonly<{ icon: string; text: string; href?: string }>) {
 	const content = (
 		<div className="flex items-start gap-3">
 			<span className="material-symbols-outlined mt-0.5 text-[18px] text-primary">{icon}</span>

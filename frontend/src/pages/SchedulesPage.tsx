@@ -79,11 +79,11 @@ export function SchedulesPage() {
 					<div className="flex max-w-2xl flex-col gap-4">
 						<span className="text-label-caps text-secondary">Época 2025/26</span>
 						<h1 className="text-display-mobile md:text-display-lg text-white">
-							Horários<br /><span className="text-white/60">De Treino</span>
+							Horários
+							<br />
+							<span className="text-white/60">De Treino</span>
 						</h1>
-						<p className="text-body-lg mt-2 text-white/70">
-							{t("pages.schedules.subtitle")}
-						</p>
+						<p className="text-body-lg mt-2 text-white/70">{t("pages.schedules.subtitle")}</p>
 					</div>
 					<div className="flex flex-col gap-4 sm:flex-row">
 						<a
@@ -93,7 +93,9 @@ export function SchedulesPage() {
 							className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
 						>
 							<span className="text-label-caps">Inscrições</span>
-							<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">arrow_forward</span>
+							<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
+								arrow_forward
+							</span>
 						</a>
 					</div>
 				</div>
@@ -110,7 +112,9 @@ export function SchedulesPage() {
 						>
 							<option value="">{t("common.all")}</option>
 							{allBirthYears.map((y) => (
-								<option key={y} value={y}>{y}</option>
+								<option key={y} value={y}>
+									{y}
+								</option>
 							))}
 						</FilterSelect>
 						<FilterSelect
@@ -120,7 +124,9 @@ export function SchedulesPage() {
 						>
 							<option value="">{t("common.all")}</option>
 							{allSchoolYears.map((y) => (
-								<option key={y} value={y}>{schoolYearLabel(y)}</option>
+								<option key={y} value={y}>
+									{schoolYearLabel(y)}
+								</option>
 							))}
 						</FilterSelect>
 						<FilterSelect
@@ -130,7 +136,9 @@ export function SchedulesPage() {
 						>
 							<option value="">{t("common.allFeminine")}</option>
 							{allSports.map((s) => (
-								<option key={s} value={s}>{s}</option>
+								<option key={s} value={s}>
+									{s}
+								</option>
 							))}
 						</FilterSelect>
 						<div className="flex items-end">
@@ -183,7 +191,9 @@ export function SchedulesPage() {
 
 					{filtered.length === 0 && (
 						<div className="flex flex-col items-center justify-center py-20 text-center">
-							<span className="material-symbols-outlined mb-4 text-[48px] text-text-muted">search_off</span>
+							<span className="material-symbols-outlined mb-4 text-[48px] text-text-muted">
+								search_off
+							</span>
 							<h3 className="text-headline-lg text-on-surface">Nenhum horário encontrado</h3>
 							<p className="text-body-md mt-2 max-w-md text-text-muted">
 								{t("pages.schedules.noActivities")}
@@ -210,10 +220,14 @@ export function SchedulesPage() {
 			<section className="bg-secondary py-12">
 				<div className="container flex flex-col items-center justify-between gap-8 md:flex-row">
 					<div className="flex items-center gap-6">
-						<span className="material-symbols-outlined text-[48px] text-white">event_available</span>
+						<span className="material-symbols-outlined text-[48px] text-white">
+							event_available
+						</span>
 						<div>
 							<h2 className="text-headline-lg uppercase text-white">Início da Época</h2>
-							<p className="text-body-md text-white/80">Todos os treinos iniciam na semana de 1 de Setembro de 2025.</p>
+							<p className="text-body-md text-white/80">
+								Todos os treinos iniciam na semana de 1 de Setembro de 2025.
+							</p>
 						</div>
 					</div>
 					<a
@@ -286,7 +300,9 @@ function ActivityGrid({
 								key={`sub-${activity.sport}`}
 								className="col-span-full mb-2 mt-8 flex items-center gap-3"
 							>
-								<div className={`h-[2px] w-8 ${variant === "hoopi" ? "bg-secondary" : "bg-primary"}`} />
+								<div
+									className={`h-[2px] w-8 ${variant === "hoopi" ? "bg-secondary" : "bg-primary"}`}
+								/>
 								<span className="text-label-caps text-on-surface">{prefix}</span>
 							</div>
 						)}
@@ -321,7 +337,9 @@ function ActivityCard({
 					<span className={`text-label-caps ${accentColor}`}>{activity.sport}</span>
 					<h3 className="text-headline-lg mt-1 text-on-surface">{activity.level}</h3>
 				</div>
-				<span className={`${badgeBg} px-2 py-1 font-mono text-[10px] font-semibold uppercase text-white`}>
+				<span
+					className={`${badgeBg} px-2 py-1 font-mono text-[10px] font-semibold uppercase text-white`}
+				>
 					{formatBirthYears(activity.birthYears)}
 				</span>
 			</div>
@@ -339,9 +357,7 @@ function ActivityCard({
 						<div className="font-mono text-xs font-semibold text-on-surface">
 							{s.startTime} - {s.endTime}
 						</div>
-						<div className="ml-auto text-right text-xs text-text-muted">
-							{activity.location}
-						</div>
+						<div className="ml-auto text-right text-xs text-text-muted">{activity.location}</div>
 					</div>
 				))}
 			</div>
@@ -362,7 +378,9 @@ function ActivityCard({
 			)}
 
 			{/* Price */}
-			<span className={`mt-4 self-start ${badgeBg} px-3 py-1 font-mono text-xs font-semibold text-white`}>
+			<span
+				className={`mt-4 self-start ${badgeBg} px-3 py-1 font-mono text-xs font-semibold text-white`}
+			>
 				{t("pages.schedules.cardPrice", { price: activity.price })}
 			</span>
 		</a>
@@ -374,7 +392,9 @@ function ActivityCard({
 function InfoRow({ text }: Readonly<{ text: string }>) {
 	return (
 		<li className="flex items-start gap-2 border-b border-outline pb-2 text-body-md text-on-surface-variant last:border-b-0">
-			<span className="material-symbols-outlined mt-0.5 text-[14px] text-primary">check_circle</span>
+			<span className="material-symbols-outlined mt-0.5 text-[14px] text-primary">
+				check_circle
+			</span>
 			<span>{text}</span>
 		</li>
 	);

@@ -47,19 +47,9 @@ export function PageHero({
 			<div className={`absolute inset-0 ${overlayClasses[overlay]}`} />
 			<div className={`container relative z-10 ${heightClasses[height]}`}>
 				<div className="flex max-w-3xl flex-col gap-4">
-					{label && (
-						<span className="text-label-caps text-secondary">
-							{label}
-						</span>
-					)}
-					<h1 className="text-display-mobile lg:text-display-lg text-white">
-						{title}
-					</h1>
-					{subtitle && (
-						<p className="text-body-lg max-w-xl text-white/80">
-							{subtitle}
-						</p>
-					)}
+					{label && <span className="text-label-caps text-secondary">{label}</span>}
+					<h1 className="text-display-mobile lg:text-display-lg text-white">{title}</h1>
+					{subtitle && <p className="text-body-lg max-w-xl text-white/80">{subtitle}</p>}
 					{children && <div className="mt-4">{children}</div>}
 				</div>
 			</div>

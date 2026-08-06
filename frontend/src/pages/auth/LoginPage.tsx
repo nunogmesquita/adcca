@@ -36,19 +36,17 @@ export function LoginPage() {
 	}
 
 	return (
-		<div className="flex min-h-screen items-center justify-center bg-bg-light">
-			<div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
+		<div className="flex min-h-screen items-center justify-center bg-surface-dim">
+			<div className="w-full max-w-sm border border-outline bg-surface p-8">
 				<div className="mb-6 text-center">
 					<img src="/images/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
-					<h1 className="mt-4 font-heading text-xl font-semibold text-gray-800">
-						{t("auth.login.title")}
-					</h1>
-					<p className="mt-1 text-xs text-text-light">{t("auth.login.subtitle")}</p>
+					<h1 className="text-headline-lg mt-4 text-on-surface">{t("auth.login.title")}</h1>
+					<p className="mt-1 text-xs text-text-muted">{t("auth.login.subtitle")}</p>
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="email">
+						<label className="text-label-caps mb-1 block text-on-surface-variant" htmlFor="email">
 							{t("auth.login.emailLabel")}
 						</label>
 						<input
@@ -62,7 +60,10 @@ export function LoginPage() {
 						/>
 					</div>
 					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="password">
+						<label
+							className="text-label-caps mb-1 block text-on-surface-variant"
+							htmlFor="password"
+						>
 							{t("auth.login.passwordLabel")}
 						</label>
 						<input
@@ -77,9 +78,7 @@ export function LoginPage() {
 					</div>
 
 					{error && (
-						<div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700">
-							{error}
-						</div>
+						<div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">{error}</div>
 					)}
 
 					<Button

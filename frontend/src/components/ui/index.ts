@@ -5,7 +5,6 @@ export { ConfirmDialog } from "./ConfirmDialog";
 export { CTABlock } from "./CTABlock";
 export { Dialog, DialogFooter } from "./Dialog";
 export { EmptyState } from "./EmptyState";
-export { HeroCarousel } from "./HeroCarousel";
 export { MultiSelectFilter } from "./MultiSelectFilter";
 export { PageHero } from "./PageHero";
 export { PhotoAvatar } from "./PhotoAvatar";
