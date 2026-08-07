@@ -5,7 +5,7 @@ export function HolidaysPage() {
 	return (
 		<div>
 			<PageHero
-				image="/images/adcca/adcca4.jpeg"
+				image="/images/ferias-desportivas/ferias_desportivas2.jpeg"
 				title={t("pages.holidays.title")}
 				subtitle={t("pages.holidays.subtitle")}
 				label={t("pages.holidays.heroLabel")}

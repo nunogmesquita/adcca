@@ -174,7 +174,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	return (
 		<div>
 			<PageHero
-				image="/images/voleibol/voleibol6.jpg"
+				image="/images/ferias-desportivas/ferias_desportivas1.jpeg"
 				title={t("ferias.pageTitle")}
 				subtitle={t("ferias.pageSubtitle")}
 			/>
