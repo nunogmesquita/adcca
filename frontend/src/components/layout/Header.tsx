@@ -74,7 +74,7 @@ export function Header() {
 					</DesktopDropdown>
 					<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
 					<DesktopDropdown label={t("navigation.enrollments")}>
-						<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} />
+						<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
 						<DesktopNavItem
 							to="/inscricoes/ferias-desportivas"
 							label={t("navigation.enrollmentsFeriasDesportivas")}
@@ -168,7 +168,7 @@ export function Header() {
 					<MobileNavItem to="/horarios" label={t("navigation.schedules")} />
 
 					<MobileGroup title={t("navigation.enrollments")}>
-						<MobileNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} />
+						<MobileNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
 						<MobileNavItem
 							to="/inscricoes/ferias-desportivas"
 							label={t("navigation.enrollmentsFeriasDesportivas")}
@@ -193,10 +193,11 @@ export function Header() {
 
 /* === Desktop components === */
 
-function DesktopNavItem({ to, label }: Readonly<{ to: string; label: string }>) {
+function DesktopNavItem({ to, label, end }: Readonly<{ to: string; label: string; end?: boolean }>) {
 	return (
 		<NavLink
 			to={to}
+			end={end}
 			className={({ isActive }) =>
 				`text-label-caps relative block px-1 py-2 transition hover:text-on-surface ${
 					isActive ? "border-b-2 border-primary text-primary" : "text-on-surface-variant"
@@ -233,10 +234,12 @@ function MobileNavItem({
 	to,
 	label,
 	icon,
-}: Readonly<{ to: string; label: string; icon?: string }>) {
+	end,
+}: Readonly<{ to: string; label: string; icon?: string; end?: boolean }>) {
 	return (
 		<NavLink
 			to={to}
+			end={end}
 			className={({ isActive }) =>
 				`flex items-center gap-3 px-3 py-2.5 text-sm font-semibold transition ${
 					isActive
