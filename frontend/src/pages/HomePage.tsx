@@ -135,14 +135,13 @@ function QuickLinksSection() {
 				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
 					<div className="flex flex-col gap-1">
 						<span className="text-label-caps text-primary">{t("pages.home.quickLinksLabel")}</span>
-						<h2 className="text-headline-xl text-on-surface">{t("pages.home.quickLinksTitle")}</h2>
 					</div>
 				</div>
 
 				<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
 					{/* Card 1 - Evaluation form */}
 					<QuickLinkCard
-						to="/inscricoes"
+						to="https://docs.google.com/forms/d/e/1FAIpQLSfw0Rq1dzqdCe_QgyeGGmPp3Zb1oMYx3cHG4E2WN_qR-yDSFA/viewform?usp=header"
 						label={t("pages.home.quickLinkFormLabel")}
 						title={t("pages.home.quickLinkFormTitle")}
 						action={t("pages.home.quickLinkFormAction")}
@@ -198,6 +197,8 @@ function QuickLinkCard({
 	return (
 		<Link
 			to={to}
+			target="_blank"
+			rel="noopener noreferrer"
 			className={`group relative flex aspect-square flex-col overflow-hidden p-8 transition hover:shadow-lg ${base}`}
 		>
 			{/* BG icon */}
@@ -242,18 +243,20 @@ function StatsSection() {
 			<div className="container relative z-10">
 				<div className="grid grid-cols-1 divide-y divide-outline md:grid-cols-3 md:divide-x md:divide-y-0">
 					<StatItem
-						value={450}
+						value={300}
 						suffix="+"
 						label={t("pages.home.statAthletes")}
 						desc={t("pages.home.statAthletesDesc")}
 					/>
 					<StatItem
-						value={4}
+						value={8}
+						suffix="+"
 						label={t("pages.home.statSports")}
 						desc={t("pages.home.statSportsDesc")}
 					/>
 					<StatItem
-						value={25}
+						value={15}
+						suffix="+"
 						label={t("pages.home.statYears")}
 						desc={t("pages.home.statYearsDesc")}
 					/>

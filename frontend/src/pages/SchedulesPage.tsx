@@ -87,9 +87,7 @@ export function SchedulesPage() {
 					</div>
 					<div className="flex flex-col gap-4 sm:flex-row">
 						<a
-							href="https://docs.google.com/forms/d/e/1FAIpQLSfMSsCapc49E7pLPUk2zuql-OnoypUZuWFNlsMAo20Vu5m3gw/viewform?usp=dialog"
-							target="_blank"
-							rel="noopener noreferrer"
+							href="/inscricoes"
 							className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
 						>
 							<span className="text-label-caps">{t("pages.schedules.heroCta")}</span>
@@ -153,21 +151,6 @@ export function SchedulesPage() {
 					</div>
 				</div>
 			</section>
-
-			{/* Enrollment banner */}
-			<div className="container mt-8">
-				<div className="flex flex-wrap items-center justify-between gap-4 bg-primary p-5">
-					<span className="text-body-lg font-semibold text-white">
-						{t("pages.schedules.enrollBanner")}
-					</span>
-					<a
-						href="/inscricoes"
-						className="bg-secondary px-6 py-3 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
-					>
-						{t("pages.schedules.enrollNow")}
-					</a>
-				</div>
-			</div>
 
 			{/* Results count */}
 			<div className="container">

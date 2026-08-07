@@ -14,7 +14,6 @@ export function Footer() {
 							className="h-12 w-auto object-contain"
 						/>
 					</div>
-					<p className="text-body-md max-w-xs text-white/70">{t("footer.description")}</p>
 				</div>
 
 				{/* Navigation */}
@@ -29,12 +28,12 @@ export function Footer() {
 					</nav>
 				</div>
 
-				{/* Social + Newsletter */}
+				{/* Social */}
 				<div className="flex flex-col gap-6 md:col-span-4">
 					<div className="flex flex-col gap-4">
 						<span className="text-label-caps text-white/50">{t("footer.socialMedia")}</span>
 						<div className="flex gap-3">
-							<SocialLink href="https://www.facebook.com/ADCCA" label="Facebook" icon="public" />
+							<SocialLink href="https://www.facebook.com/ADCCA" label="Facebook" icon="facebook" />
 							<SocialLink
 								href="https://www.instagram.com/adcca_oficial/"
 								label="Instagram"
@@ -48,22 +47,6 @@ export function Footer() {
 						</div>
 					</div>
 
-					<div className="flex flex-col gap-3">
-						<span className="text-label-caps text-white/50">{t("footer.newsletter")}</span>
-						<div className="flex gap-2">
-							<input
-								type="email"
-								placeholder={t("footer.emailPlaceholder")}
-								className="flex-1 border border-white/20 bg-white/5 px-4 py-2 text-sm text-white placeholder:text-white/40 focus:border-secondary focus:outline-none"
-							/>
-							<button
-								type="button"
-								className="text-label-caps bg-secondary px-5 py-2 text-white transition hover:bg-secondary-dark"
-							>
-								{t("footer.send")}
-							</button>
-						</div>
-					</div>
 				</div>
 			</div>
 

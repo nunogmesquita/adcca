@@ -22,11 +22,11 @@ export function AboutPage() {
 									.map((line, i) => (
 										<span key={line}>
 											{i > 0 && <br />}
-											{line.includes("Superação") ? (
+											{line.includes("o que") ? (
 												<>
-													{line.split("Superação")[0]}
-													<span className="italic text-secondary">Superação</span>
-													{line.split("Superação")[1]}
+													{line.split("o que")[0]}
+													<span className="italic text-secondary">o que</span>
+													{line.split("o que")[1]}
 												</>
 											) : (
 												line
