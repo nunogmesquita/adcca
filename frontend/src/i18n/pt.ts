@@ -176,6 +176,13 @@ export const pt = {
 			danceDesc: "Expressão livre do movimento para os mais novos",
 			hoopiDesc: "Patinagem, Ténis, Xadrez — quartas à tarde",
 			holidaysDesc: "Atividades nas interrupções letivas",
+			newsLabel: "Notícias",
+			newsTitle: "Últimas notícias",
+			newsLoading: "A carregar notícias...",
+			newsEmpty: "Sem notícias disponíveis.",
+			newsError: "Não foi possível carregar as notícias.",
+			newsReadMore: "Ler notícia",
+			newsExternalLink: "Ver ligação externa",
 			ctaTitle: "Inscrições abertas para a Época 2026/2027",
 			ctaDescription:
 				"Encontre a atividade ideal para o seu filho(a). Consulte os horários e inscreva-se.",

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { CTABlock } from "@/components/ui";
+import { NewsSection } from "@/features/home/NewsSection";
 import { t } from "@/i18n";
 
 export function HomePage() {
@@ -15,8 +16,8 @@ export function HomePage() {
 			{/* Stats */}
 			<StatsSection />
 
-			{/* Activities / News Editorial */}
-			<ActivitiesSection />
+			{/* News editorial */}
+			<NewsSection />
 
 			{/* Sponsors */}
 			<SponsorsSection />
@@ -318,104 +319,6 @@ function animateCounter(el: HTMLSpanElement, target: number, suffix: string) {
 			clearInterval(timer);
 		}
 	}, stepTime);
-}
-
-/* ============ ACTIVITIES / NEWS ============ */
-
-function ActivitiesSection() {
-	return (
-		<section className="bg-surface py-20">
-			<div className="container">
-				{/* Section header */}
-				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
-					<div className="flex flex-col gap-1">
-						<span className="text-label-caps text-primary">{t("pages.home.sportsLabel")}</span>
-						<h2 className="text-headline-xl text-on-surface">{t("pages.home.sportsTitle")}</h2>
-					</div>
-					<Link
-						to="/horarios"
-						className="text-label-caps flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
-					>
-						{t("pages.home.sportsViewSchedules")}
-						<span className="material-symbols-outlined text-[16px]">east</span>
-					</Link>
-				</div>
-
-				{/* Editorial layout */}
-				<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-					{/* Main */}
-					<article className="group cursor-pointer lg:col-span-8">
-						<Link to="/futsal" className="block">
-							<div className="relative mb-6 aspect-video w-full overflow-hidden border border-outline">
-								<img
-									src="/images/futsal/futsal13.jpeg"
-									alt="Futsal ADCCA"
-									className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-								/>
-								<div className="absolute left-4 top-4 bg-primary px-3 py-1">
-									<span className="text-label-caps text-[10px] text-white">
-										{t("pages.home.sportsFeaturedBadge")}
-									</span>
-								</div>
-							</div>
-							<div className="flex flex-col gap-3">
-								<div className="text-label-caps flex items-center gap-4 text-text-muted">
-									<span>{t("pages.home.sportsFeaturedMeta")}</span>
-									<span className="h-1 w-1 rounded-full bg-outline" />
-									<span className="text-primary">{t("navigation.futsal")}</span>
-								</div>
-								<h3 className="font-display text-[36px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[40px]">
-									{t("pages.home.futsalDesc")}
-								</h3>
-							</div>
-						</Link>
-					</article>
-
-					{/* Sidebar */}
-					<div className="flex flex-col gap-8 lg:col-span-4 lg:border-l lg:border-outline lg:pl-6">
-						<SidebarArticle
-							to="/danca"
-							image="/images/adcca/adcca3.jpeg"
-							date={t("navigation.dance")}
-							title={t("pages.home.danceDesc")}
-						/>
-						<SidebarArticle
-							to="/voleibol"
-							date={t("navigation.volleyball")}
-							title={t("pages.home.volleyballDesc")}
-						/>
-					</div>
-				</div>
-			</div>
-		</section>
-	);
-}
-
-function SidebarArticle({
-	to,
-	image,
-	date,
-	title,
-}: Readonly<{ to: string; image?: string; date: string; title: string }>) {
-	return (
-		<Link to={to} className="group flex cursor-pointer flex-col gap-3">
-			{image && (
-				<div className="aspect-[16/9] w-full overflow-hidden border border-outline">
-					<img
-						src={image}
-						alt=""
-						className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-					/>
-				</div>
-			)}
-			<div className="text-label-caps flex items-center gap-4 text-[10px] text-text-muted">
-				<span className="text-primary">{date}</span>
-			</div>
-			<h4 className="text-headline-lg text-[20px] leading-tight text-on-surface transition group-hover:text-primary">
-				{title}
-			</h4>
-		</Link>
-	);
 }
 
 /* ============ SPONSORS ============ */
