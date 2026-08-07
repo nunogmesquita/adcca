@@ -323,13 +323,13 @@ function ActivityCard({
 			className="group flex flex-col border border-outline bg-surface p-6 transition-all duration-300 hover:border-primary/50 hover:shadow-[0_0_15px_rgba(179,9,9,0.08)]"
 		>
 			{/* Header */}
-			<div className="flex items-start justify-between">
-				<div className="flex flex-col">
+			<div className="flex items-start justify-between gap-3">
+				<div className="flex min-w-0 flex-col">
 					<span className={`text-label-caps ${accentColor}`}>{activity.sport}</span>
 					<h3 className="text-headline-lg mt-1 text-on-surface">{activity.level}</h3>
 				</div>
 				<span
-					className={`${badgeBg} px-2 py-1 font-mono text-[10px] font-semibold uppercase text-white`}
+					className={`${badgeBg} shrink-0 whitespace-nowrap px-2 py-1 font-mono text-[10px] font-semibold uppercase text-white`}
 				>
 					{formatBirthYears(activity.birthYears)}
 				</span>
