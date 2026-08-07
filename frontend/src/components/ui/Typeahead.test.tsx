@@ -179,3 +179,153 @@ describe("Typeahead", () => {
 		expect(input).toHaveAttribute("aria-autocomplete", "list");
 	});
 });
+
+describe("Typeahead - Entity Picker Mode", () => {
+	const selectedItem = { id: "1", label: "João Silva", sublabel: "15/05/2017 · EE: Maria Silva" };
+
+	it("should render selected card when value is provided", () => {
+		// Given / When
+		render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={vi.fn()}
+			/>,
+		);
+
+		// Then
+		expect(screen.getByText("João Silva")).toBeInTheDocument();
+		expect(screen.getByText("15/05/2017 · EE: Maria Silva")).toBeInTheDocument();
+		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+	});
+
+	it("should show clear button on selected card", () => {
+		// Given / When
+		render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={vi.fn()}
+				clearLabel="Remover"
+			/>,
+		);
+
+		// Then
+		expect(screen.getByText("Remover")).toBeInTheDocument();
+	});
+
+	it("should call onClear and show search input when clear button is clicked", async () => {
+		// Given
+		const onClear = vi.fn();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const { rerender } = render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={onClear}
+			/>,
+		);
+
+		// When
+		await user.click(screen.getByRole("button"));
+
+		// Then
+		expect(onClear).toHaveBeenCalledTimes(1);
+
+		// Simulate parent clearing the value
+		rerender(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={null}
+				onClear={onClear}
+			/>,
+		);
+		expect(screen.getByRole("combobox")).toBeInTheDocument();
+	});
+
+	it("should render custom selected card via renderSelected", () => {
+		// Given / When
+		render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={vi.fn()}
+				renderSelected={(item, clear) => (
+					<div data-testid="custom-card">
+						<span>{item.label}</span>
+						<button type="button" onClick={clear}>X</button>
+					</div>
+				)}
+			/>,
+		);
+
+		// Then
+		expect(screen.getByTestId("custom-card")).toBeInTheDocument();
+		expect(screen.getByText("João Silva")).toBeInTheDocument();
+		expect(screen.getByText("X")).toBeInTheDocument();
+	});
+
+	it("should call onClear via custom renderSelected clear callback", async () => {
+		// Given
+		const onClear = vi.fn();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={onClear}
+				renderSelected={(item, clear) => (
+					<div>
+						<span>{item.label}</span>
+						<button type="button" onClick={clear}>X</button>
+					</div>
+				)}
+			/>,
+		);
+
+		// When
+		await user.click(screen.getByText("X"));
+
+		// Then
+		expect(onClear).toHaveBeenCalledTimes(1);
+	});
+
+	it("should not render search input when value is provided", () => {
+		// Given / When
+		render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={selectedItem}
+				onClear={vi.fn()}
+			/>,
+		);
+
+		// Then
+		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+	});
+
+	it("should render only the label when sublabel is not provided", () => {
+		// Given
+		const itemNoSublabel = { id: "2", label: "Maria Santos" };
+
+		// When
+		render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={itemNoSublabel}
+				onClear={vi.fn()}
+			/>,
+		);
+
+		// Then
+		expect(screen.getByText("Maria Santos")).toBeInTheDocument();
+	});
+});

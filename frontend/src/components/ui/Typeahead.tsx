@@ -1,5 +1,5 @@
 import type React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 
 export interface TypeaheadItem {
@@ -16,6 +16,14 @@ interface TypeaheadProps {
 	onSelect: (item: TypeaheadItem) => void;
 	noResultsText?: string;
 	loadingText?: string;
+	/** Currently selected item — when set, shows the selected card instead of the input */
+	value?: TypeaheadItem | null;
+	/** Callback to clear the selected value and return to search mode */
+	onClear?: () => void;
+	/** Custom render for the selected entity card. Falls back to a default card layout. */
+	renderSelected?: (item: TypeaheadItem, onClear: () => void) => ReactNode;
+	/** Label for the clear/remove button in the default selected card */
+	clearLabel?: string;
 }
 
 export function Typeahead({
@@ -26,6 +34,10 @@ export function Typeahead({
 	onSelect,
 	noResultsText = t("common.noResultsShort"),
 	loadingText = t("common.searching"),
+	value,
+	onClear,
+	renderSelected,
+	clearLabel = t("common.remove"),
 }: Readonly<TypeaheadProps>) {
 	const [query, setQuery] = useState("");
 	const [results, setResults] = useState<TypeaheadItem[]>([]);
@@ -88,19 +100,49 @@ export function Typeahead({
 			e.preventDefault();
 			const selected = results[activeIdx];
 			if (selected) {
-				onSelect(selected);
-				setOpen(false);
-				setQuery(selected.label);
+				selectItem(selected);
 			}
 		} else if (e.key === "Escape") {
 			setOpen(false);
 		}
 	}
 
-	function handleSelect(item: TypeaheadItem) {
+	function selectItem(item: TypeaheadItem) {
 		onSelect(item);
 		setQuery(item.label);
 		setOpen(false);
+	}
+
+	function handleClear() {
+		setQuery("");
+		setResults([]);
+		setOpen(false);
+		setActiveIdx(-1);
+		onClear?.();
+	}
+
+	// If a value is provided, show the selected entity card
+	if (value) {
+		if (renderSelected) {
+			return <>{renderSelected(value, handleClear)}</>;
+		}
+		return (
+			<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
+				<div className="flex-1">
+					<p className="text-sm font-medium text-gray-800">{value.label}</p>
+					{value.sublabel && (
+						<p className="text-xs text-text-light">{value.sublabel}</p>
+					)}
+				</div>
+				<button
+					type="button"
+					onClick={handleClear}
+					className="text-xs text-primary hover:underline cursor-pointer"
+				>
+					{clearLabel}
+				</button>
+			</div>
+		);
 	}
 
 	const showDropdown = open && query.length >= minChars;
@@ -145,7 +187,7 @@ export function Typeahead({
 							role="option"
 							tabIndex={-1}
 							aria-selected={i === activeIdx}
-							onMouseDown={() => handleSelect(item)}
+							onMouseDown={() => selectItem(item)}
 							className={`cursor-pointer px-3 py-2 text-sm ${i === activeIdx ? "bg-primary/10 text-primary" : "text-gray-800 hover:bg-bg-light"}`}
 						>
 							<span className="font-medium">{item.label}</span>
