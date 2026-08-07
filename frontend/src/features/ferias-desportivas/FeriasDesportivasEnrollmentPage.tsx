@@ -173,14 +173,15 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	return (
 		<div>
-			<PageHero title={t("ferias.pageTitle")} subtitle={t("ferias.pageSubtitle")} height="short" />
+			<PageHero
+				image="/images/voleibol/voleibol6.jpg"
+				title={t("ferias.pageTitle")}
+				subtitle={t("ferias.pageSubtitle")}
+			/>
 
 			<div className="container max-w-2xl py-10">
 				{step === "editionCards" && (
-					<EditionCardsStep
-						editions={allEditions}
-						onSelect={handleEditionCardSelect}
-					/>
+					<EditionCardsStep editions={allEditions} onSelect={handleEditionCardSelect} />
 				)}
 
 				{step === "childType" && (

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, PageHero } from "@/components/ui";
 import { t } from "@/i18n";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";
@@ -73,37 +73,29 @@ export function SchedulesPage() {
 	return (
 		<div>
 			{/* Hero */}
-			<section className="relative overflow-hidden bg-navy py-16 lg:py-20">
-				<img
-					src="/images/voleibol/voleibol6.jpg"
-					alt=""
-					aria-hidden="true"
-					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
-				/>
-				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
-				<div className="container relative z-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-					<div className="flex max-w-2xl flex-col gap-4">
-						<span className="text-label-caps text-secondary">{t("pages.schedules.heroLabel")}</span>
-						<h1 className="text-display-mobile md:text-display-lg text-white">
-							{t("pages.schedules.heroTitle")}
-							<br />
-							<span className="text-white/60">{t("pages.schedules.heroTitleSuffix")}</span>
-						</h1>
-						<p className="text-body-lg mt-2 text-white/70">{t("pages.schedules.subtitle")}</p>
-					</div>
-					<div className="flex flex-col gap-4 sm:flex-row">
-						<a
-							href="/inscricoes"
-							className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
-						>
-							<span className="text-label-caps">{t("pages.schedules.heroCta")}</span>
-							<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
-								arrow_forward
-							</span>
-						</a>
-					</div>
-				</div>
-			</section>
+			<PageHero
+				image="/images/voleibol/voleibol6.jpg"
+				label={t("pages.schedules.heroLabel")}
+				title={
+					<>
+						{t("pages.schedules.heroTitle")}
+						<br />
+						<span className="text-white/60">{t("pages.schedules.heroTitleSuffix")}</span>
+					</>
+				}
+				subtitle={t("pages.schedules.subtitle")}
+				aside={
+					<a
+						href="/inscricoes"
+						className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
+					>
+						<span className="text-label-caps">{t("pages.schedules.heroCta")}</span>
+						<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
+							arrow_forward
+						</span>
+					</a>
+				}
+			/>
 
 			{/* Sticky filter bar */}
 			<section className="sticky top-20 z-40 border-b border-outline bg-surface/90 px-4 py-6 backdrop-blur-md lg:px-16">

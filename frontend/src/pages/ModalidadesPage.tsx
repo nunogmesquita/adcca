@@ -37,7 +37,6 @@ export function ModalidadesPage() {
 				label={t("pages.modalidades.heroLabel")}
 				title={`${t("pages.modalidades.heroTitle")} ${t("pages.modalidades.heroTitleSuffix")}`}
 				subtitle={pt.pages.modalidades.heroDescription.join(" ")}
-				height="tall"
 			/>
 
 			{/* Modalities Grid */}

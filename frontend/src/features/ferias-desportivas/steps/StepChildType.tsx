@@ -9,6 +9,10 @@ interface StepChildTypeProps {
 
 export function StepChildType(props: Readonly<StepChildTypeProps>) {
 	return (
-		<SharedStepChildType texts={pt.ferias.stepChildType} backLabel={props.onBack ? t("common.back") : undefined} {...props} />
+		<SharedStepChildType
+			texts={pt.ferias.stepChildType}
+			backLabel={props.onBack ? t("common.back") : undefined}
+			{...props}
+		/>
 	);
 }

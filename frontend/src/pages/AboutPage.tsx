@@ -1,62 +1,49 @@
+import { PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function AboutPage() {
 	return (
 		<div>
 			{/* Hero */}
-			<section className="relative overflow-hidden bg-navy py-20 lg:py-28">
-				{/* Background image */}
-				<img
-					src="/images/adcca/adcca8.jpeg"
-					alt=""
-					aria-hidden="true"
-					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
-				/>
-				{/* Overlay */}
-				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
-				<div className="container relative z-10">
-					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-						<div className="flex flex-col gap-6 md:col-span-8">
-							<span className="text-label-caps text-secondary">{t("pages.about.heroLabel")}</span>
-							<h1 className="text-display-mobile lg:text-display-lg text-white">
-								{t("pages.about.heroHeadline")
-									.split("\n")
-									.map((line, i) => (
-										<span key={line}>
-											{i > 0 && <br />}
-											{line.includes("o que") ? (
-												<>
-													{line.split("o que")[0]}
-													<span className="italic text-secondary">o que</span>
-													{line.split("o que")[1]}
-												</>
-											) : (
-												line
-											)}
-										</span>
-									))}
-							</h1>
-							<p className="text-body-lg max-w-2xl border-l-2 border-secondary pl-6 text-white/80">
-								<span className="font-bold text-white">Quem é que nós somos?</span> Colégio!
-								<br />
-								<br />
-								<span className="font-bold text-white">O que é que nós queremos?</span> Mais, mais,
-								mais!
-							</p>
-						</div>
-						<div className="flex items-end justify-end md:col-span-4">
-							<div className="border border-white/20 bg-white/5 p-6">
-								<span className="text-stat-value text-[64px] leading-none text-secondary">
-									{t("pages.about.statValue")}
-								</span>
-								<span className="text-label-caps mt-2 block text-white/60">
-									{t("pages.about.statCaption")}
-								</span>
-							</div>
-						</div>
+			<PageHero
+				image="/images/adcca/adcca8.jpeg"
+				label={t("pages.about.heroLabel")}
+				title={t("pages.about.heroHeadline")
+					.split("\n")
+					.map((line, i) => (
+						<span key={line}>
+							{i > 0 && <br />}
+							{line.includes("o que") ? (
+								<>
+									{line.split("o que")[0]}
+									<span className="italic text-secondary">o que</span>
+									{line.split("o que")[1]}
+								</>
+							) : (
+								line
+							)}
+						</span>
+					))}
+				subtitle={
+					<span className="text-body-lg max-w-2xl border-l-2 border-secondary pl-6 text-white/80">
+						<span className="font-bold text-white">Quem é que nós somos?</span> Colégio!
+						<br />
+						<br />
+						<span className="font-bold text-white">O que é que nós queremos?</span> Mais, mais,
+						mais!
+					</span>
+				}
+				aside={
+					<div className="border border-white/20 bg-white/5 p-6">
+						<span className="text-stat-value text-[64px] leading-none text-secondary">
+							{t("pages.about.statValue")}
+						</span>
+						<span className="text-label-caps mt-2 block text-white/60">
+							{t("pages.about.statCaption")}
+						</span>
 					</div>
-				</div>
-			</section>
+				}
+			/>
 
 			{/* Large team image */}
 			<section className="bg-surface-dim px-4 py-12 lg:px-16">

@@ -238,7 +238,11 @@ export function RenewalPage() {
 	}
 
 	const pageHeader = (
-		<PageHero title={t("enrollment.pageTitle")} subtitle={t("enrollment.season")} height="short" />
+		<PageHero
+			image="/images/adcca/adcca10.jpg"
+			title={t("enrollment.pageTitle")}
+			subtitle={t("enrollment.season")}
+		/>
 	);
 
 	if (loadingData) {

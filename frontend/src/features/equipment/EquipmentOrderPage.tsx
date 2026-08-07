@@ -121,9 +121,9 @@ export function EquipmentOrderPage() {
 	return (
 		<div>
 			<PageHero
+				image="/images/adcca/adcca10.jpg"
 				title={t("equipment.pageTitle")}
 				subtitle={t("equipment.pageSubtitle")}
-				height="short"
 			/>
 
 			<div className="container max-w-2xl py-10">

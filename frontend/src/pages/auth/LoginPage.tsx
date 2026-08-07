@@ -45,58 +45,60 @@ export function LoginPage() {
 					{t("common.back")}
 				</Link>
 				<div className="border border-outline bg-surface p-8">
-				<div className="mb-6 text-center">
-					<img src="/images/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
-					<h1 className="text-headline-lg mt-4 text-on-surface">{t("auth.login.title")}</h1>
-					<p className="mt-1 text-xs text-text-muted">{t("auth.login.subtitle")}</p>
-				</div>
-
-				<form onSubmit={handleSubmit} className="space-y-4">
-					<div>
-						<label className="text-label-caps mb-1 block text-on-surface-variant" htmlFor="email">
-							{t("auth.login.emailLabel")}
-						</label>
-						<input
-							id="email"
-							type="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							placeholder={t("auth.login.emailPlaceholder")}
-							required
-							className="form-input"
-						/>
+					<div className="mb-6 text-center">
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
+						<h1 className="text-headline-lg mt-4 text-on-surface">{t("auth.login.title")}</h1>
+						<p className="mt-1 text-xs text-text-muted">{t("auth.login.subtitle")}</p>
 					</div>
-					<div>
-						<label
-							className="text-label-caps mb-1 block text-on-surface-variant"
-							htmlFor="password"
+
+					<form onSubmit={handleSubmit} className="space-y-4">
+						<div>
+							<label className="text-label-caps mb-1 block text-on-surface-variant" htmlFor="email">
+								{t("auth.login.emailLabel")}
+							</label>
+							<input
+								id="email"
+								type="email"
+								value={email}
+								onChange={(e) => setEmail(e.target.value)}
+								placeholder={t("auth.login.emailPlaceholder")}
+								required
+								className="form-input"
+							/>
+						</div>
+						<div>
+							<label
+								className="text-label-caps mb-1 block text-on-surface-variant"
+								htmlFor="password"
+							>
+								{t("auth.login.passwordLabel")}
+							</label>
+							<input
+								id="password"
+								type="password"
+								value={password}
+								onChange={(e) => setPassword(e.target.value)}
+								placeholder="••••••••"
+								required
+								className="form-input"
+							/>
+						</div>
+
+						{error && (
+							<div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">
+								{error}
+							</div>
+						)}
+
+						<Button
+							type="submit"
+							loading={loading}
+							loadingText={t("auth.login.submitting")}
+							className="w-full"
 						>
-							{t("auth.login.passwordLabel")}
-						</label>
-						<input
-							id="password"
-							type="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-							placeholder="••••••••"
-							required
-							className="form-input"
-						/>
-					</div>
-
-					{error && (
-						<div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">{error}</div>
-					)}
-
-					<Button
-						type="submit"
-						loading={loading}
-						loadingText={t("auth.login.submitting")}
-						className="w-full"
-					>
-						{t("auth.login.submitBtn")}
-					</Button>
-				</form>
+							{t("auth.login.submitBtn")}
+						</Button>
+					</form>
 				</div>
 			</div>
 		</div>

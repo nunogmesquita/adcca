@@ -24,9 +24,9 @@ export function RenewalSearchPage() {
 	return (
 		<div>
 			<PageHero
+				image="/images/adcca/adcca10.jpg"
 				title={t("enrollment.pageTitle")}
 				subtitle={t("enrollment.season")}
-				height="short"
 			/>
 
 			<div className="container max-w-2xl py-10">

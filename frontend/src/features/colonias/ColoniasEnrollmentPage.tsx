@@ -147,9 +147,9 @@ export function ColoniasEnrollmentPage() {
 	return (
 		<div>
 			<PageHero
+				image="/images/colonias/colonias7.jpg"
 				title={t("colonias.pageTitle")}
 				subtitle={t("colonias.pageSubtitle")}
-				height="short"
 			/>
 
 			<div className="container max-w-2xl py-10">
