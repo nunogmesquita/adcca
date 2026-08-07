@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
 import {
 	type FinancialDashboard,
 	type FinancialPeriod,
@@ -80,23 +79,7 @@ export function FinancialDashboardPage() {
 
 	return (
 		<div className="space-y-6">
-			<div className="flex items-center justify-between">
-				<h1 className="text-2xl font-semibold text-gray-800">{t("admin.financial.title")}</h1>
-				<div className="flex gap-2">
-					<Link
-						to="/admin/financeiro/registos"
-						className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-bg-light"
-					>
-						{t("admin.financial.entries.title")}
-					</Link>
-					<Link
-						to="/admin/financeiro/categorias"
-						className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-bg-light"
-					>
-						{t("admin.financial.categories.title")}
-					</Link>
-				</div>
-			</div>
+			<h1 className="text-2xl font-semibold text-gray-800">{t("admin.financial.title")}</h1>
 
 			<div className="flex items-center justify-between">
 				<PeriodFilter
