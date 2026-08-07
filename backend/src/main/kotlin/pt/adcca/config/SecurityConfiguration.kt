@@ -51,6 +51,8 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.OPTIONS).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/news").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/news/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/documents/public-upload-url").permitAll()

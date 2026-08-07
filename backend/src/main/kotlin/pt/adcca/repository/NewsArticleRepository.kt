@@ -6,5 +6,7 @@ import java.util.UUID
 
 interface NewsArticleRepository : JpaRepository<NewsArticle, UUID> {
 
+    fun findAllByOrderByPublishedAtDesc(): List<NewsArticle>
+
     fun findByVisibleTrueOrderByPublishedAtDesc(): List<NewsArticle>
 }

@@ -34,6 +34,7 @@ class DocumentService(
         fileSize: Long,
     ): UploadUrlResponse {
         validateFileSize(fileSize)
+        validateNewsImageContentType(docType, contentType)
 
         // Remove existing doc for same slot (handles both PENDING and ACTIVE replacement)
         val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
@@ -117,6 +118,20 @@ class DocumentService(
         documentRepository.delete(document)
     }
 
+    @Transactional(readOnly = true)
+    fun validateNewsImage(documentId: UUID, newsArticleId: UUID) {
+        val document = documentRepository.findById(documentId).orElse(null)
+        val isValidNewsImage = document?.let {
+            it.entityType == EntityType.NEWS &&
+                it.entityId == newsArticleId &&
+                it.docType == DocumentType.NEWS_IMAGE &&
+                it.status == DocumentStatus.ACTIVE
+        } ?: false
+        if (!isValidNewsImage) {
+            throw BadRequestException(Messages.NEWS_IMAGE_INVALID)
+        }
+    }
+
     private fun toResponse(document: Document): DocumentResponse {
         val downloadUrl = if (document.status == DocumentStatus.ACTIVE) {
             val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
@@ -143,6 +158,12 @@ class DocumentService(
             throw BadRequestException(
                 Messages.MAX_SIZE_DOCUMENT.format(storageProperties.maxFileSizeBytes / BYTES_PER_MB),
             )
+        }
+    }
+
+    private fun validateNewsImageContentType(docType: DocumentType, contentType: String) {
+        if (docType == DocumentType.NEWS_IMAGE && !contentType.startsWith("image/")) {
+            throw BadRequestException(Messages.DOCUMENT_CONTENT_TYPE_INVALID)
         }
     }
 

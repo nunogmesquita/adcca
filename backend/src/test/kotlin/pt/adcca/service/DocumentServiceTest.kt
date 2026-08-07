@@ -98,6 +98,24 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `requestUpload rejects non-image news upload`() {
+        // Given
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+
+        // When / Then
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.NEWS,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.NEWS_IMAGE,
+                fileName = "article.pdf",
+                contentType = "application/pdf",
+                fileSize = 1024,
+            )
+        }
+    }
+
+    @Test
     fun `requestUpload removes existing PENDING doc for same slot`() {
         // Given
         val entityId = UUID.randomUUID()
@@ -207,6 +225,46 @@ class DocumentServiceTest {
         // When/Then
         assertThrows<NotFoundException> {
             documentService.confirmUpload(docId)
+        }
+    }
+
+    @Test
+    fun `validateNewsImage accepts active image owned by article`() {
+        // Given
+        val newsArticleId = UUID.randomUUID()
+        val documentId = UUID.randomUUID()
+        val document = Document(
+            entityType = EntityType.NEWS,
+            entityId = newsArticleId,
+            docType = DocumentType.NEWS_IMAGE,
+            fileName = "article.png",
+            contentType = "image/png",
+            s3Key = "documents/NEWS/$newsArticleId/NEWS_IMAGE/article.png",
+            status = DocumentStatus.ACTIVE,
+        )
+        whenever(documentRepository.findById(documentId)).thenReturn(Optional.of(document))
+
+        // When / Then
+        documentService.validateNewsImage(documentId, newsArticleId)
+    }
+
+    @Test
+    fun `validateNewsImage rejects image from another article`() {
+        // Given
+        val document = Document(
+            entityType = EntityType.NEWS,
+            entityId = UUID.randomUUID(),
+            docType = DocumentType.NEWS_IMAGE,
+            fileName = "article.png",
+            contentType = "image/png",
+            s3Key = "documents/NEWS/other/NEWS_IMAGE/article.png",
+            status = DocumentStatus.ACTIVE,
+        )
+        whenever(documentRepository.findById(any())).thenReturn(Optional.of(document))
+
+        // When / Then
+        assertThrows<BadRequestException> {
+            documentService.validateNewsImage(UUID.randomUUID(), UUID.randomUUID())
         }
     }
 
