@@ -1,6 +1,7 @@
 import type { AthleteListItem } from "@/api/athletes";
 import { fetchAthletes } from "@/api/athletes";
 import { Badge } from "@/components/ui";
+import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -19,30 +20,30 @@ export type AthleteSortField =
 	| "totalMonthlyFee";
 
 export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField>["columns"] = [
-	{ key: "name", label: "Atleta", toggleable: false },
-	{ key: "birthDate", label: "Nascimento" },
-	{ key: "gender", label: "Género", defaultVisible: false },
-	{ key: "schoolYear", label: "Ano escolar" },
-	{ key: "phone", label: "Contacto", defaultVisible: false },
-	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
-	{ key: "parentName", label: "EE" },
-	{ key: "parentEmail", label: "Email EE", defaultVisible: false },
-	{ key: "activeSports", label: "Modalidades" },
-	{ key: "enrollmentCount", label: "Inscrições" },
-	{ key: "siblingCount", label: "Irmãos" },
-	{ key: "totalMonthlyFee", label: "Mensalidade" },
+	{ key: "name", label: t("admin.athletes.columns.name"), toggleable: false },
+	{ key: "birthDate", label: t("admin.athletes.columns.birthDate") },
+	{ key: "gender", label: t("admin.athletes.columns.gender"), defaultVisible: false },
+	{ key: "schoolYear", label: t("admin.athletes.columns.schoolYear") },
+	{ key: "phone", label: t("admin.athletes.columns.phone"), defaultVisible: false },
+	{ key: "isCaldinhasStudent", label: t("admin.athletes.columns.isCaldinhasStudent"), defaultVisible: false },
+	{ key: "parentName", label: t("admin.athletes.columns.parentName") },
+	{ key: "parentEmail", label: t("admin.athletes.columns.parentEmail"), defaultVisible: false },
+	{ key: "activeSports", label: t("admin.athletes.columns.activeSports") },
+	{ key: "enrollmentCount", label: t("admin.athletes.columns.enrollmentCount") },
+	{ key: "siblingCount", label: t("admin.athletes.columns.siblingCount") },
+	{ key: "totalMonthlyFee", label: t("admin.athletes.columns.totalMonthlyFee") },
 ];
 
 export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> = {
 	fetchFn: fetchAthletes,
 	columns: ATHLETES_COLUMNS,
 	defaultSortField: "name",
-	searchPlaceholder: "Nome do atleta ou EE...",
+	searchPlaceholder: t("admin.athletes.searchPlaceholder"),
 	filters: [
 		{
 			key: "sport",
-			label: "Modalidade",
-			placeholder: "Todas",
+			label: t("admin.athletes.filterSport"),
+			placeholder: t("admin.athletes.filterSportAll"),
 			getOptions: (items) => {
 				const sports = new Set<string>();
 				for (const a of items as AthleteListItem[]) for (const s of a.activeSports) sports.add(s);
@@ -53,8 +54,8 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 		},
 		{
 			key: "gender",
-			label: "Género",
-			placeholder: "Todos",
+			label: t("admin.athletes.filterGender"),
+			placeholder: t("admin.athletes.filterGenderAll"),
 			id: "filter-gender",
 			options: [
 				{ value: "M", label: "Masculino" },
@@ -63,8 +64,8 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 		},
 		{
 			key: "schoolYear",
-			label: "Ano escolar",
-			placeholder: "Todos",
+			label: t("admin.athletes.filterSchoolYear"),
+			placeholder: t("admin.athletes.filterSchoolYearAll"),
 			getOptions: (items) => {
 				const years = new Set<string>();
 				for (const a of items as AthleteListItem[]) if (a.schoolYear) years.add(a.schoolYear);
@@ -75,11 +76,11 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 		},
 		{
 			key: "caldinhas",
-			label: "Aluno CC",
-			placeholder: "Todos",
+			label: t("admin.athletes.filterCaldinhas"),
+			placeholder: t("admin.athletes.filterCaldinhasAll"),
 			options: [
-				{ value: "yes", label: "Sim" },
-				{ value: "no", label: "Não" },
+				{ value: "yes", label: t("common.yes") },
+				{ value: "no", label: t("common.no") },
 			],
 		},
 	],

@@ -1,6 +1,7 @@
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchAdminEnrollments } from "@/api/enrollments";
 import { Badge } from "@/components/ui";
+import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -31,27 +32,27 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	EnrollmentSubmissionAdmin,
 	EnrollmentSortField
 >["columns"] = [
-	{ key: "athleteName", label: "Atleta", toggleable: false },
-	{ key: "birthDate", label: "Nascimento" },
-	{ key: "gender", label: "Género", defaultVisible: false },
-	{ key: "schoolYear", label: "Ano escolar" },
-	{ key: "phone", label: "Contacto", defaultVisible: false },
-	{ key: "nif", label: "NIF", defaultVisible: false },
-	{ key: "cc", label: "CC", defaultVisible: false },
-	{ key: "niss", label: "NISS", defaultVisible: false },
-	{ key: "healthNumber", label: "Utente", defaultVisible: false },
-	{ key: "address", label: "Morada", defaultVisible: false },
-	{ key: "zipCode", label: "Código Postal", defaultVisible: false },
-	{ key: "city", label: "Localidade", defaultVisible: false },
-	{ key: "height", label: "Altura", defaultVisible: false },
-	{ key: "weight", label: "Peso", defaultVisible: false },
-	{ key: "isCaldinhasStudent", label: "Aluno CC", defaultVisible: false },
-	{ key: "parentName", label: "EE" },
-	{ key: "parentEmail", label: "Email" },
-	{ key: "selections", label: "Atividades" },
-	{ key: "hasSibling", label: "Irmão Inscrito", defaultVisible: false },
-	{ key: "isCoachChild", label: "Filho treinador", defaultVisible: false },
-	{ key: "createdAt", label: "Data inscrição" },
+	{ key: "athleteName", label: t("admin.enrollments.config.colAthlete"), toggleable: false },
+	{ key: "birthDate", label: t("admin.enrollments.config.colBirth") },
+	{ key: "gender", label: t("admin.enrollments.config.colGender"), defaultVisible: false },
+	{ key: "schoolYear", label: t("admin.enrollments.config.colSchoolYear") },
+	{ key: "phone", label: t("admin.enrollments.config.colPhone"), defaultVisible: false },
+	{ key: "nif", label: t("admin.enrollments.config.colNif"), defaultVisible: false },
+	{ key: "cc", label: t("admin.enrollments.config.colCc"), defaultVisible: false },
+	{ key: "niss", label: t("admin.enrollments.config.colNiss"), defaultVisible: false },
+	{ key: "healthNumber", label: t("admin.enrollments.config.colUtente"), defaultVisible: false },
+	{ key: "address", label: t("admin.enrollments.config.colAddress"), defaultVisible: false },
+	{ key: "zipCode", label: t("admin.enrollments.config.colZipCode"), defaultVisible: false },
+	{ key: "city", label: t("admin.enrollments.config.colCity"), defaultVisible: false },
+	{ key: "height", label: t("admin.enrollments.config.colHeight"), defaultVisible: false },
+	{ key: "weight", label: t("admin.enrollments.config.colWeight"), defaultVisible: false },
+	{ key: "isCaldinhasStudent", label: t("admin.enrollments.config.colCaldinhas"), defaultVisible: false },
+	{ key: "parentName", label: t("admin.enrollments.config.colParent") },
+	{ key: "parentEmail", label: t("admin.enrollments.config.colEmail") },
+	{ key: "selections", label: t("admin.enrollments.config.colSelections") },
+	{ key: "hasSibling", label: t("admin.enrollments.config.colSibling"), defaultVisible: false },
+	{ key: "isCoachChild", label: t("admin.enrollments.config.colCoachChild"), defaultVisible: false },
+	{ key: "createdAt", label: t("admin.enrollments.config.colCreatedAt") },
 ];
 
 export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, EnrollmentSortField> = {
@@ -59,13 +60,13 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 	columns: ENROLLMENTS_COLUMNS,
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
-	searchPlaceholder: "Nome do atleta ou EE...",
+	searchPlaceholder: t("admin.enrollments.config.searchPlaceholder"),
 	useSeasons: true,
 	filters: [
 		{
 			key: "sport",
-			label: "Modalidade",
-			placeholder: "Todas",
+			label: t("admin.enrollments.config.filterSport"),
+			placeholder: t("admin.enrollments.config.filterSportAll"),
 			getOptions: (items) => {
 				const sports = new Set<string>();
 				for (const e of items as EnrollmentSubmissionAdmin[])
@@ -77,8 +78,8 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		},
 		{
 			key: "gender",
-			label: "Género",
-			placeholder: "Todos",
+			label: t("admin.enrollments.config.filterGender"),
+			placeholder: t("admin.enrollments.config.filterGenderAll"),
 			options: [
 				{ value: "M", label: "Masculino" },
 				{ value: "F", label: "Feminino" },
@@ -86,8 +87,8 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		},
 		{
 			key: "schoolYear",
-			label: "Ano escolar",
-			placeholder: "Todos",
+			label: t("admin.enrollments.config.filterSchoolYear"),
+			placeholder: t("admin.enrollments.config.filterSchoolYearAll"),
 			getOptions: (items) => {
 				const years = new Set<string>();
 				for (const e of items as EnrollmentSubmissionAdmin[])
@@ -99,20 +100,20 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		},
 		{
 			key: "sibling",
-			label: "Irmão",
-			placeholder: "Todos",
+			label: t("admin.enrollments.config.filterSibling"),
+			placeholder: t("admin.enrollments.config.filterSiblingAll"),
 			options: [
-				{ value: "yes", label: "Sim" },
-				{ value: "no", label: "Não" },
+				{ value: "yes", label: t("common.yes") },
+				{ value: "no", label: t("common.no") },
 			],
 		},
 		{
 			key: "coachChild",
-			label: "Filho trein.",
-			placeholder: "Todos",
+			label: t("admin.enrollments.config.filterCoachChild"),
+			placeholder: t("admin.enrollments.config.filterCoachChildAll"),
 			options: [
-				{ value: "yes", label: "Sim" },
-				{ value: "no", label: "Não" },
+				{ value: "yes", label: t("common.yes") },
+				{ value: "no", label: t("common.no") },
 			],
 		},
 	],

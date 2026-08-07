@@ -16,27 +16,27 @@ export type ActivitySortField =
 	| "enrolledAthleteCount";
 
 export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, ActivitySortField>["columns"] = [
-	{ key: "sport", label: "Modalidade", toggleable: false },
-	{ key: "level", label: "Escalão" },
-	{ key: "schedule", label: "Horário" },
-	{ key: "coach", label: "Treinador" },
-	{ key: "price", label: "Preço" },
-	{ key: "program", label: "Programa" },
-	{ key: "location", label: "Local" },
-	{ key: "enrolledAthleteCount", label: "Atletas" },
+	{ key: "sport", label: t("admin.activities.config.colSport"), toggleable: false },
+	{ key: "level", label: t("admin.activities.config.colLevel") },
+	{ key: "schedule", label: t("admin.activities.config.colSchedule") },
+	{ key: "coach", label: t("admin.activities.config.colCoach") },
+	{ key: "price", label: t("admin.activities.config.colPrice") },
+	{ key: "program", label: t("admin.activities.config.colProgram") },
+	{ key: "location", label: t("admin.activities.config.colLocation") },
+	{ key: "enrolledAthleteCount", label: t("admin.activities.config.colAthletes") },
 ];
 
 export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField> = {
 	fetchFn: fetchAdminActivities,
 	columns: ACTIVITIES_COLUMNS,
 	defaultSortField: "sport",
-	searchPlaceholder: "Modalidade ou escalão...",
+	searchPlaceholder: t("admin.activities.config.searchPlaceholder"),
 	useSeasons: true,
 	filters: [
 		{
 			key: "sport",
-			label: "Modalidade",
-			placeholder: "Todas",
+			label: t("admin.activities.config.colSport"),
+			placeholder: t("admin.activities.config.filterSportAll"),
 			getOptions: (items) =>
 				[...new Set((items as AdminActivity[]).map((a) => a.sport))]
 					.sort((a, b) => a.localeCompare(b, "pt"))
@@ -44,8 +44,8 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 		},
 		{
 			key: "coach",
-			label: "Treinador",
-			placeholder: "Todos",
+			label: t("admin.activities.config.colCoach"),
+			placeholder: t("admin.activities.config.filterCoachAll"),
 			getOptions: (items) => {
 				const coaches = new Set<string>();
 				for (const a of items as AdminActivity[]) if (a.coach) coaches.add(a.coach);
@@ -59,8 +59,8 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 		},
 		{
 			key: "program",
-			label: "Programa",
-			placeholder: "Todos",
+			label: t("admin.activities.config.colProgram"),
+			placeholder: t("admin.activities.config.filterProgramAll"),
 			getOptions: (items) =>
 				[...new Set((items as AdminActivity[]).map((a) => a.program))]
 					.sort((a, b) => a.localeCompare(b))
@@ -68,8 +68,8 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 		},
 		{
 			key: "location",
-			label: "Local",
-			placeholder: "Todos",
+			label: t("admin.activities.config.colLocation"),
+			placeholder: t("admin.activities.config.filterLocationAll"),
 			getOptions: (items) =>
 				[...new Set((items as AdminActivity[]).map((a) => a.location))]
 					.sort((a, b) => a.localeCompare(b, "pt"))
