@@ -45,13 +45,13 @@ function HeroSection() {
 			{/* BG Image */}
 			<div className="absolute inset-0 z-0">
 				<img
-					src="/images/adcca/adcca1.jpeg"
+					src="/images/adcca/adcca2.jpeg"
 					alt=""
 					aria-hidden="true"
 					className="h-full w-full object-cover opacity-50 mix-blend-luminosity"
 				/>
-				<div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/80 to-transparent" />
-				<div className="absolute inset-0 bg-gradient-to-r from-surface-dim via-surface-dim/60 to-transparent" />
+				<div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent" />
+				<div className="absolute inset-0 bg-gradient-to-r from-surface-dim via-surface-dim/20 to-transparent" />
 			</div>
 
 			<div className="container relative z-10 flex flex-col gap-8 py-20 md:flex-row md:items-end md:justify-between">
@@ -197,8 +197,8 @@ function QuickLinkCard({
 	return (
 		<Link
 			to={to}
-			target="_blank"
-			rel="noopener noreferrer"
+			target={to.startsWith("http") ? "_blank" : undefined}
+			rel={to.startsWith("http") ? "noopener noreferrer" : undefined}
 			className={`group relative flex aspect-square flex-col overflow-hidden p-8 transition hover:shadow-lg ${base}`}
 		>
 			{/* BG icon */}
@@ -349,7 +349,7 @@ function ActivitiesSection() {
 						<Link to="/futsal" className="block">
 							<div className="relative mb-6 aspect-video w-full overflow-hidden border border-outline">
 								<img
-									src="/images/futsal/futsal1.jpeg"
+									src="/images/futsal/futsal13.jpeg"
 									alt="Futsal ADCCA"
 									className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
 								/>
