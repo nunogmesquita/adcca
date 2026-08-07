@@ -138,7 +138,7 @@ export function AboutPage() {
 						<BoardCard
 							title={t("pages.about.boardAssembly")}
 							members={[
-								{ role: t("pages.about.rolePresident"), name: "P. António Valério, SJ" },
+								{ role: t("pages.about.rolePresident"), name: "P. Samuel Afonso, SJ" },
 								{ role: t("pages.about.roleSecretary"), name: "Sílvia Lobo" },
 								{ role: t("pages.about.roleSecretary"), name: "Carlos Fernandes" },
 							]}

@@ -288,7 +288,7 @@ export const pt = {
 		futsal: {
 			title: "Futsal",
 			subtitle: "Dos Petizes aos Juniores — competição na AF Braga",
-			heroCategory: "Competição · Masc / Fem",
+			heroCategory: "Competição · Masc / Misto",
 			location: "Pavilhão Colégio das Caldinhas",
 			viewSchedules: "Ver Horários",
 			description: [
@@ -305,7 +305,7 @@ export const pt = {
 		volleyball: {
 			title: "Voleibol",
 			subtitle: "Federadas na Associação de Voleibol de Braga",
-			heroCategory: "Formação · Fem",
+			heroCategory: "Competição · Fem",
 			location: "Pavilhão Gimnodesportivo",
 			viewSchedules: "Ver Horários",
 			description: [
@@ -319,8 +319,8 @@ export const pt = {
 		},
 		chess: {
 			title: "Xadrez",
-			subtitle: "Iniciação e competição — do 1.º ao 12.º ano",
-			heroCategory: "Mente",
+			subtitle: "Do 1.º ao 12.º ano",
+			heroCategory: "Iniciação e Competição",
 			location: "Salas de Estudo - Caldinhas",
 			viewSchedules: "Ver Horários",
 			description: [
