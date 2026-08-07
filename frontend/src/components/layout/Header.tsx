@@ -46,70 +46,72 @@ export function Header() {
 	}, [menuOpen]);
 
 	return (
-		<header className="fixed top-0 z-50 w-full border-b border-outline bg-surface/90 backdrop-blur-md">
-			<div className="mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
-				{/* Logo */}
-				<Link to="/" className="flex items-center gap-3">
-					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto object-contain" />
-					<span className="hidden font-display text-2xl uppercase tracking-tight text-on-surface sm:block">
-						ADCCA
-					</span>
-				</Link>
-
-				{/* Desktop nav */}
-				<nav className="hidden items-center gap-8 lg:flex">
-					<DesktopNavItem to="/" label={t("navigation.home")} />
-					<DesktopNavItem to="/quem-somos" label={t("navigation.about")} />
-					<DesktopDropdown label={t("navigation.sports")}>
-						<DesktopNavItem to="/futsal" label={t("navigation.futsal")} />
-						<DesktopNavItem to="/voleibol" label={t("navigation.volleyball")} />
-						<DesktopNavItem to="/xadrez" label={t("navigation.chess")} />
-						<DesktopNavItem to="/danca" label={t("navigation.dance")} />
-					</DesktopDropdown>
-					<DesktopDropdown label={t("navigation.otherActivities")}>
-						<DesktopNavItem to="/ferias-desportivas" label={t("navigation.feriasDesportivas")} />
-						<DesktopNavItem to="/hoopi" label={t("navigation.hoopi")} />
-						<DesktopNavItem to="/prolongamento" label={t("navigation.prolongamento")} />
-						<DesktopNavItem to="/festas-de-aniversario" label={t("navigation.birthdayParties")} />
-					</DesktopDropdown>
-					<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
-					<DesktopDropdown label={t("navigation.enrollments")}>
-						<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
-						<DesktopNavItem
-							to="/inscricoes/ferias-desportivas"
-							label={t("navigation.enrollmentsFeriasDesportivas")}
-						/>
-						<DesktopNavItem to="/inscricoes/colonias" label={t("navigation.enrollmentsColonias")} />
-					</DesktopDropdown>
-					<DesktopNavItem to="/contactos" label={t("navigation.contacts")} />
-				</nav>
-
-				{/* Right side */}
-				<div className="flex items-center gap-3">
-					<Link
-						to="/login"
-						className="flex h-10 w-10 items-center justify-center bg-primary text-white transition hover:bg-primary-dark"
-					>
-						<span className="material-symbols-outlined text-[20px]">person</span>
+		<>
+			<header className="fixed top-0 z-50 w-full border-b border-outline bg-surface/90 backdrop-blur-md">
+				<div className="mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
+					{/* Logo */}
+					<Link to="/" className="flex items-center gap-3">
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto object-contain" />
+						<span className="hidden font-display text-2xl uppercase tracking-tight text-on-surface sm:block">
+							ADCCA
+						</span>
 					</Link>
 
-					{/* Mobile hamburger */}
-					<button
-						type="button"
-						className={`flex h-10 w-10 items-center justify-center text-on-surface lg:hidden ${menuOpen ? "hidden" : ""}`}
-						onClick={() => setMenuOpen(true)}
-						aria-label={t("navigation.openMenu")}
-						aria-expanded={menuOpen}
-					>
-						<span className="material-symbols-outlined text-[24px]">menu</span>
-					</button>
-				</div>
-			</div>
+					{/* Desktop nav */}
+					<nav className="hidden items-center gap-8 lg:flex">
+						<DesktopNavItem to="/" label={t("navigation.home")} />
+						<DesktopNavItem to="/quem-somos" label={t("navigation.about")} />
+						<DesktopDropdown label={t("navigation.sports")}>
+							<DesktopNavItem to="/futsal" label={t("navigation.futsal")} />
+							<DesktopNavItem to="/voleibol" label={t("navigation.volleyball")} />
+							<DesktopNavItem to="/xadrez" label={t("navigation.chess")} />
+							<DesktopNavItem to="/danca" label={t("navigation.dance")} />
+						</DesktopDropdown>
+						<DesktopDropdown label={t("navigation.otherActivities")}>
+							<DesktopNavItem to="/ferias-desportivas" label={t("navigation.feriasDesportivas")} />
+							<DesktopNavItem to="/hoopi" label={t("navigation.hoopi")} />
+							<DesktopNavItem to="/prolongamento" label={t("navigation.prolongamento")} />
+							<DesktopNavItem to="/festas-de-aniversario" label={t("navigation.birthdayParties")} />
+						</DesktopDropdown>
+						<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
+						<DesktopDropdown label={t("navigation.enrollments")}>
+							<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
+							<DesktopNavItem
+								to="/inscricoes/ferias-desportivas"
+								label={t("navigation.enrollmentsFeriasDesportivas")}
+							/>
+							<DesktopNavItem to="/inscricoes/colonias" label={t("navigation.enrollmentsColonias")} />
+						</DesktopDropdown>
+						<DesktopNavItem to="/contactos" label={t("navigation.contacts")} />
+					</nav>
 
-			{/* Mobile full-screen overlay */}
+					{/* Right side */}
+					<div className="flex items-center gap-3">
+						<Link
+							to="/login"
+							className="flex h-10 w-10 items-center justify-center bg-primary text-white transition hover:bg-primary-dark"
+						>
+							<span className="material-symbols-outlined text-[20px]">person</span>
+						</Link>
+
+						{/* Mobile hamburger */}
+						<button
+							type="button"
+							className={`flex h-10 w-10 items-center justify-center text-on-surface lg:hidden ${menuOpen ? "hidden" : ""}`}
+							onClick={() => setMenuOpen(true)}
+							aria-label={t("navigation.openMenu")}
+							aria-expanded={menuOpen}
+						>
+							<span className="material-symbols-outlined text-[24px]">menu</span>
+						</button>
+					</div>
+				</div>
+			</header>
+
+			{/* Mobile full-screen overlay — outside header to avoid backdrop-filter stacking context */}
 			<div
 				ref={overlayRef}
-				className={`fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy transition-all duration-300 lg:hidden ${
+				className={`fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-navy transition-[transform,opacity] duration-300 lg:hidden ${
 					menuOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-4 opacity-0"
 				}`}
 				aria-hidden={!menuOpen}
@@ -187,7 +189,7 @@ export function Header() {
 					</Link>
 				</nav>
 			</div>
-		</header>
+		</>
 	);
 }
 
