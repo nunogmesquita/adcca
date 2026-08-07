@@ -45,6 +45,7 @@ export function AdminFilterBar({
 					onChange={(v) => onFilterChange(f.key, v)}
 					options={filterOptions[f.key] ?? f.options ?? []}
 					placeholder={f.placeholder}
+					id={f.id}
 				/>
 			))}
 		</FilterBar>
