@@ -15,12 +15,24 @@ export function AboutPage() {
 				<div className="container relative z-10">
 					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
 						<div className="flex flex-col gap-6 md:col-span-8">
-							<span className="text-label-caps text-secondary">Quem Somos</span>
+							<span className="text-label-caps text-secondary">{t("pages.about.heroLabel")}</span>
 							<h1 className="text-display-mobile lg:text-display-lg text-white">
-								Disciplina,
-								<br />
-								<span className="italic text-secondary">Superação</span> &<br />
-								Compromisso.
+								{t("pages.about.heroHeadline")
+									.split("\n")
+									.map((line, i) => (
+										<span key={line}>
+											{i > 0 && <br />}
+											{line.includes("Superação") ? (
+												<>
+													{line.split("Superação")[0]}
+													<span className="italic text-secondary">Superação</span>
+													{line.split("Superação")[1]}
+												</>
+											) : (
+												line
+											)}
+										</span>
+									))}
 							</h1>
 							<p className="text-body-lg max-w-2xl border-l-2 border-secondary pl-6 text-white/80">
 								{pt.pages.about.intro[0]}
@@ -28,8 +40,12 @@ export function AboutPage() {
 						</div>
 						<div className="flex items-end justify-end md:col-span-4">
 							<div className="border border-white/20 bg-white/5 p-6">
-								<span className="text-stat-value text-[64px] leading-none text-secondary">20+</span>
-								<span className="text-label-caps mt-2 block text-white/60">Anos de Excelência</span>
+								<span className="text-stat-value text-[64px] leading-none text-secondary">
+									{t("pages.about.statValue")}
+								</span>
+								<span className="text-label-caps mt-2 block text-white/60">
+									{t("pages.about.statCaption")}
+								</span>
 							</div>
 						</div>
 					</div>
@@ -42,7 +58,7 @@ export function AboutPage() {
 					<div className="group relative w-full overflow-hidden border border-outline">
 						<img
 							src="/images/equipa_tecnica.jpeg"
-							alt="Equipa técnica ADCCA"
+							alt={t("pages.about.heroImageAlt")}
 							className="h-auto w-full object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
 						/>
 					</div>
@@ -79,23 +95,23 @@ export function AboutPage() {
 						<div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:col-span-8">
 							<ValueCard
 								icon="sports_score"
-								title="Formação Integral"
+								title={t("pages.about.valueFormation")}
 								description={t("pages.about.missionText")}
 							/>
 							<ValueCard
 								icon="group"
-								title="Espírito de Equipa"
-								description="Fomentar o convívio, a entreajuda e o respeito mútuo, construindo uma comunidade forte e coesa em torno do desporto."
+								title={t("pages.about.valueTeamSpirit")}
+								description={t("pages.about.valueTeamSpiritDesc")}
 								offset
 							/>
 							<ValueCard
 								icon="trending_up"
-								title="Superação Contínua"
-								description="Incentivar a procura constante pela melhoria, celebrando o esforço e a dedicação tanto nas vitórias como nos desafios."
+								title={t("pages.about.valueSuperacao")}
+								description={t("pages.about.valueSuperacaoDesc")}
 							/>
 							<ValueCard
 								icon="verified"
-								title="Rigor e Disciplina"
+								title={t("pages.about.valueRigor")}
 								description={t("pages.about.visionText")}
 								offset
 							/>

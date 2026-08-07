@@ -8,7 +8,7 @@ export function HolidaysPage() {
 				image="/images/adcca/adcca4.jpeg"
 				title={t("pages.holidays.title")}
 				subtitle={t("pages.holidays.subtitle")}
-				label="Atividades"
+				label={t("pages.holidays.heroLabel")}
 				overlay="primary"
 			/>
 

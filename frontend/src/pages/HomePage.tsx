@@ -60,17 +60,22 @@ function HeroSection() {
 					{/* Badge */}
 					<div className="inline-flex items-center gap-2 bg-primary px-4 py-2">
 						<div className="h-2 w-2 animate-pulse rounded-full bg-secondary" />
-						<span className="text-label-caps text-white">Época 2025/2026</span>
+						<span className="text-label-caps text-white">{t("pages.home.heroBadge")}</span>
 					</div>
 
 					<h1 className="text-display-mobile lg:text-display-lg text-on-surface">
-						Mais, Mais,
-						<br />
-						<span className="italic text-primary">Mais!</span>
-						<br />
-						Inscrições
-						<br />
-						Abertas.
+						{t("pages.home.heroHeadline")
+							.split("\n")
+							.map((line, i) => (
+								<span key={line}>
+									{i > 0 && <br />}
+									{line.includes("Mais!") ? (
+										<span className="italic text-primary">{line}</span>
+									) : (
+										line
+									)}
+								</span>
+							))}
 					</h1>
 
 					<p className="text-body-lg max-w-md border-l-2 border-outline py-2 pl-6 text-on-surface-variant">
@@ -97,21 +102,19 @@ function HeroSection() {
 				{/* Quick Info Box */}
 				<div className="hidden w-80 flex-col gap-6 border border-outline bg-surface/90 p-6 backdrop-blur-sm lg:flex">
 					<h3 className="text-label-caps border-b border-outline pb-2 text-on-surface-variant">
-						Próxima Atividade
+						{t("pages.home.nextActivity")}
 					</h3>
 					<div>
 						<p className="text-headline-lg leading-tight text-on-surface">
-							Férias Desportivas Verão
+							{t("pages.home.nextActivityTitle")}
 						</p>
-						<p className="text-body-md mt-2 text-text-muted">
-							Garante o teu lugar nas atividades de Verão.
-						</p>
+						<p className="text-body-md mt-2 text-text-muted">{t("pages.home.nextActivityDesc")}</p>
 					</div>
 					<Link
 						to="/ferias-desportivas"
 						className="text-label-caps group flex items-center gap-1 text-primary transition hover:text-primary-dark"
 					>
-						Saber mais
+						{t("pages.home.nextActivityLink")}
 						<span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-1">
 							east
 						</span>
@@ -131,8 +134,8 @@ function QuickLinksSection() {
 				{/* Section header */}
 				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
 					<div className="flex flex-col gap-1">
-						<span className="text-label-caps text-primary">Acessos Rápidos</span>
-						<h2 className="text-headline-xl text-on-surface">Gestão & Info</h2>
+						<span className="text-label-caps text-primary">{t("pages.home.quickLinksLabel")}</span>
+						<h2 className="text-headline-xl text-on-surface">{t("pages.home.quickLinksTitle")}</h2>
 					</div>
 				</div>
 
@@ -140,18 +143,18 @@ function QuickLinksSection() {
 					{/* Card 1 - Evaluation form */}
 					<QuickLinkCard
 						to="/inscricoes"
-						label="Formulário"
-						title="Avaliação Época 2025/26"
-						action="Preencher"
+						label={t("pages.home.quickLinkFormLabel")}
+						title={t("pages.home.quickLinkFormTitle")}
+						action={t("pages.home.quickLinkFormAction")}
 						icon="sports_soccer"
 					/>
 
 					{/* Card 2 - Equipment (highlighted) */}
 					<QuickLinkCard
 						to="/inscricoes/equipamentos"
-						label="Loja Online"
-						title="Encomenda Equipamentos"
-						action="Aceder"
+						label={t("pages.home.quickLinkShopLabel")}
+						title={t("pages.home.quickLinkShopTitle")}
+						action={t("pages.home.quickLinkShopAction")}
 						icon="apparel"
 						highlighted
 					/>
@@ -159,9 +162,9 @@ function QuickLinksSection() {
 					{/* Card 3 - Férias */}
 					<QuickLinkCard
 						to="/ferias-desportivas"
-						label="Atividades"
-						title="Férias Desportivas"
-						action="Inscrever"
+						label={t("pages.home.quickLinkHolidaysLabel")}
+						title={t("pages.home.quickLinkHolidaysTitle")}
+						action={t("pages.home.quickLinkHolidaysAction")}
 						icon="celebration"
 					/>
 				</div>
@@ -238,9 +241,22 @@ function StatsSection() {
 
 			<div className="container relative z-10">
 				<div className="grid grid-cols-1 divide-y divide-outline md:grid-cols-3 md:divide-x md:divide-y-0">
-					<StatItem value={450} suffix="+" label="Atletas" desc="Em constante evolução diária." />
-					<StatItem value={4} label="Modalidades" desc="Dança, Futsal, Voleibol e Xadrez." />
-					<StatItem value={25} label="Anos" desc="De história e dedicação ao desporto." />
+					<StatItem
+						value={450}
+						suffix="+"
+						label={t("pages.home.statAthletes")}
+						desc={t("pages.home.statAthletesDesc")}
+					/>
+					<StatItem
+						value={4}
+						label={t("pages.home.statSports")}
+						desc={t("pages.home.statSportsDesc")}
+					/>
+					<StatItem
+						value={25}
+						label={t("pages.home.statYears")}
+						desc={t("pages.home.statYearsDesc")}
+					/>
 				</div>
 			</div>
 		</section>
@@ -311,14 +327,14 @@ function ActivitiesSection() {
 				{/* Section header */}
 				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
 					<div className="flex flex-col gap-1">
-						<span className="text-label-caps text-primary">As Nossas Modalidades</span>
+						<span className="text-label-caps text-primary">{t("pages.home.sportsLabel")}</span>
 						<h2 className="text-headline-xl text-on-surface">{t("pages.home.sportsTitle")}</h2>
 					</div>
 					<Link
 						to="/horarios"
 						className="text-label-caps flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 					>
-						Ver Horários
+						{t("pages.home.sportsViewSchedules")}
 						<span className="material-symbols-outlined text-[16px]">east</span>
 					</Link>
 				</div>
@@ -335,14 +351,16 @@ function ActivitiesSection() {
 									className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
 								/>
 								<div className="absolute left-4 top-4 bg-primary px-3 py-1">
-									<span className="text-label-caps text-[10px] text-white">Destaque</span>
+									<span className="text-label-caps text-[10px] text-white">
+										{t("pages.home.sportsFeaturedBadge")}
+									</span>
 								</div>
 							</div>
 							<div className="flex flex-col gap-3">
 								<div className="text-label-caps flex items-center gap-4 text-text-muted">
-									<span>Época 2025/26</span>
+									<span>{t("pages.home.sportsFeaturedMeta")}</span>
 									<span className="h-1 w-1 rounded-full bg-outline" />
-									<span className="text-primary">Futsal</span>
+									<span className="text-primary">{t("navigation.futsal")}</span>
 								</div>
 								<h3 className="font-display text-[36px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[40px]">
 									{t("pages.home.futsalDesc")}
@@ -356,10 +374,14 @@ function ActivitiesSection() {
 						<SidebarArticle
 							to="/danca"
 							image="/images/adcca/adcca3.jpeg"
-							date="Dança"
+							date={t("navigation.dance")}
 							title={t("pages.home.danceDesc")}
 						/>
-						<SidebarArticle to="/voleibol" date="Voleibol" title={t("pages.home.volleyballDesc")} />
+						<SidebarArticle
+							to="/voleibol"
+							date={t("navigation.volleyball")}
+							title={t("pages.home.volleyballDesc")}
+						/>
 					</div>
 				</div>
 			</div>

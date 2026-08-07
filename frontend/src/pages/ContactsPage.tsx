@@ -1,10 +1,10 @@
 import { PageHero } from "@/components/ui";
-import { t } from "@/i18n";
+import { pt, t } from "@/i18n";
 
 const pavilhaoPhotos = [
-	{ src: "/images/pavilhao/pavilhao1.jpg", alt: "Pavilhão ADCCA" },
-	{ src: "/images/pavilhao/pavilhao2.jpg", alt: "Pavilhão interior" },
-	{ src: "/images/pavilhao/pavilhao3.jpg", alt: "Pavilhão vista" },
+	{ src: "/images/pavilhao/pavilhao1.jpg", altKey: "facilitiesAltPavilhao" as const },
+	{ src: "/images/pavilhao/pavilhao2.jpg", altKey: "facilitiesAltInterior" as const },
+	{ src: "/images/pavilhao/pavilhao3.jpg", altKey: "facilitiesAltVista" as const },
 ];
 
 export function ContactsPage() {
@@ -14,7 +14,7 @@ export function ContactsPage() {
 				image="/images/pavilhao/pavilhao2.jpg"
 				title={t("pages.contacts.title")}
 				subtitle={t("pages.contacts.subtitle")}
-				label="Informações"
+				label={t("pages.contacts.infoLabel")}
 				overlay="navy"
 			/>
 
@@ -24,17 +24,17 @@ export function ContactsPage() {
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<ContactCard
 							title={t("pages.contacts.activityLocation")}
-							mapSrc="https://maps.google.com/maps?q=Col%C3%A9gio%20das%20Caldinhas&t=m&z=15&output=embed&iwloc=near"
-							address="Rua do Instituto Nun'Alvres, 54, 4780-035 Areias"
-							email="info@adcca.pt"
-							phones={["+351 915 448 873", "+351 252 830 900"]}
+							mapSrc={pt.pages.contacts.activityMapUrl}
+							address={pt.pages.contacts.activityAddress}
+							email={pt.pages.contacts.email}
+							phones={[pt.pages.contacts.phone1, pt.pages.contacts.phone2]}
 						/>
 						<ContactCard
 							title={t("pages.contacts.headquarters")}
-							mapSrc="https://maps.google.com/maps?q=Rua%20Adriano%20Pinto%20Basto%20Famalicao&t=m&z=15&output=embed&iwloc=near"
-							address="Rua Adriano Pinto Basto, 161 2.º Trás, 4760-901 V.N. Famalicão"
-							email="info@adcca.pt"
-							phones={["+351 915 448 873", "+351 252 830 900"]}
+							mapSrc={pt.pages.contacts.headquartersMapUrl}
+							address={pt.pages.contacts.headquartersAddress}
+							email={pt.pages.contacts.email}
+							phones={[pt.pages.contacts.phone1, pt.pages.contacts.phone2]}
 						/>
 					</div>
 				</div>
@@ -44,15 +44,19 @@ export function ContactsPage() {
 			<section className="border-t border-outline bg-surface-dim py-20">
 				<div className="container">
 					<div className="mb-10 flex flex-col gap-2">
-						<span className="text-label-caps text-primary">Instalações</span>
-						<h2 className="text-headline-xl text-on-surface">Nossas Instalações</h2>
+						<span className="text-label-caps text-primary">
+							{t("pages.contacts.facilitiesLabel")}
+						</span>
+						<h2 className="text-headline-xl text-on-surface">
+							{t("pages.contacts.facilitiesTitle")}
+						</h2>
 					</div>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 						{pavilhaoPhotos.map((photo) => (
 							<div key={photo.src} className="group overflow-hidden border border-outline">
 								<img
 									src={photo.src}
-									alt={photo.alt}
+									alt={pt.pages.contacts[photo.altKey]}
 									loading="lazy"
 									className="aspect-[4/3] h-auto w-full object-cover transition-transform duration-500 grayscale group-hover:scale-105 group-hover:grayscale-0"
 								/>

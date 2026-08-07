@@ -8,7 +8,7 @@ export function BirthdaysPage() {
 				image="/images/adcca/adcca7.jpeg"
 				title={t("pages.birthdays.title")}
 				subtitle={t("pages.birthdays.subtitle")}
-				label="Festas"
+				label={t("pages.birthdays.heroLabel")}
 				overlay="dark"
 			/>
 
@@ -23,7 +23,9 @@ export function BirthdaysPage() {
 
 						{/* Highlights */}
 						<div className="mt-8 border border-outline bg-surface-dim p-6">
-							<h3 className="text-label-caps mb-4 text-on-surface">O Que Incluímos</h3>
+							<h3 className="text-label-caps mb-4 text-on-surface">
+								{t("pages.birthdays.highlightsTitle")}
+							</h3>
 							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 								{pt.pages.birthdays.highlights.map((item) => (
 									<li

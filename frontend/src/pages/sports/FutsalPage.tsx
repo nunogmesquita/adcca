@@ -29,7 +29,9 @@ export function FutsalPage() {
 					<div className="flex max-w-3xl flex-col gap-4">
 						<div className="flex items-center gap-4">
 							<div className="h-[1px] w-12 bg-secondary" />
-							<span className="text-label-caps text-secondary">Competição · Masc / Fem</span>
+							<span className="text-label-caps text-secondary">
+								{t("pages.futsal.heroCategory")}
+							</span>
 						</div>
 						<h1 className="text-display-mobile lg:text-display-lg text-white">
 							{t("pages.futsal.title")}
@@ -47,7 +49,7 @@ export function FutsalPage() {
 							<div className="flex items-center gap-2">
 								<span className="material-symbols-outlined text-primary">location_on</span>
 								<span className="text-label-caps text-on-surface">
-									Pavilhão Colégio das Caldinhas
+									{t("pages.futsal.location")}
 								</span>
 							</div>
 							<div className="space-y-4">
@@ -61,7 +63,7 @@ export function FutsalPage() {
 								to="/horarios"
 								className="mt-4 inline-flex items-center justify-between bg-navy px-6 py-4 text-white transition hover:bg-primary"
 							>
-								<span className="text-label-caps">Ver Horários</span>
+								<span className="text-label-caps">{t("pages.futsal.viewSchedules")}</span>
 								<span className="material-symbols-outlined ml-4">arrow_forward</span>
 							</Link>
 						</div>

@@ -20,7 +20,9 @@ export function VolleyballPage() {
 					<div className="flex max-w-3xl flex-col gap-4">
 						<div className="flex items-center gap-4">
 							<div className="h-[1px] w-12 bg-secondary" />
-							<span className="text-label-caps text-secondary">Formação · Fem</span>
+							<span className="text-label-caps text-secondary">
+								{t("pages.volleyball.heroCategory")}
+							</span>
 						</div>
 						<h1 className="text-display-mobile lg:text-display-lg text-white">
 							{t("pages.volleyball.title")}
@@ -36,7 +38,9 @@ export function VolleyballPage() {
 					<div className="mx-auto max-w-3xl">
 						<div className="mb-6 flex items-center gap-2">
 							<span className="material-symbols-outlined text-primary">location_on</span>
-							<span className="text-label-caps text-on-surface">Pavilhão Gimnodesportivo</span>
+							<span className="text-label-caps text-on-surface">
+								{t("pages.volleyball.location")}
+							</span>
 						</div>
 						<div className="space-y-4">
 							{pt.pages.volleyball.description.map((paragraph) => (
@@ -49,7 +53,7 @@ export function VolleyballPage() {
 							to="/horarios"
 							className="mt-8 inline-flex items-center justify-between bg-navy px-6 py-4 text-white transition hover:bg-primary"
 						>
-							<span className="text-label-caps">Ver Horários</span>
+							<span className="text-label-caps">{t("pages.volleyball.viewSchedules")}</span>
 							<span className="material-symbols-outlined ml-4">arrow_forward</span>
 						</Link>
 					</div>

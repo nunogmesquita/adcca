@@ -124,7 +124,7 @@ export function Header() {
 						type="button"
 						onClick={() => setMenuOpen(false)}
 						className="flex h-10 w-10 items-center justify-center text-white"
-						aria-label="Fechar menu"
+						aria-label={t("navigation.closeMenu")}
 					>
 						<span className="material-symbols-outlined text-[24px]">close</span>
 					</button>

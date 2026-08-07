@@ -8,7 +8,7 @@ export function ExtensionPage() {
 				image="/images/adcca/adcca6.jpeg"
 				title={t("pages.extension.title")}
 				subtitle={t("pages.extension.subtitle")}
-				label="Serviços"
+				label={t("pages.extension.heroLabel")}
 			/>
 
 			<section className="bg-surface py-20">
@@ -22,7 +22,9 @@ export function ExtensionPage() {
 
 						{/* Activities */}
 						<div className="mt-8 border border-outline bg-surface-dim p-6">
-							<h3 className="text-label-caps mb-4 text-on-surface">Atividades Incluídas</h3>
+							<h3 className="text-label-caps mb-4 text-on-surface">
+								{t("pages.extension.activitiesTitle")}
+							</h3>
 							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 								{pt.pages.extension.activities.map((item) => (
 									<li

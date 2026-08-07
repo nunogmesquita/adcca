@@ -77,11 +77,11 @@ export function SchedulesPage() {
 				<div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent" />
 				<div className="container relative z-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
 					<div className="flex max-w-2xl flex-col gap-4">
-						<span className="text-label-caps text-secondary">Época 2025/26</span>
+						<span className="text-label-caps text-secondary">{t("pages.schedules.heroLabel")}</span>
 						<h1 className="text-display-mobile md:text-display-lg text-white">
-							Horários
+							{t("pages.schedules.heroTitle")}
 							<br />
-							<span className="text-white/60">De Treino</span>
+							<span className="text-white/60">{t("pages.schedules.heroTitleSuffix")}</span>
 						</h1>
 						<p className="text-body-lg mt-2 text-white/70">{t("pages.schedules.subtitle")}</p>
 					</div>
@@ -92,7 +92,7 @@ export function SchedulesPage() {
 							rel="noopener noreferrer"
 							className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
 						>
-							<span className="text-label-caps">Inscrições</span>
+							<span className="text-label-caps">{t("pages.schedules.heroCta")}</span>
 							<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
 								arrow_forward
 							</span>
@@ -149,7 +149,7 @@ export function SchedulesPage() {
 					</div>
 					<div className="flex items-center gap-2 text-text-muted">
 						<span className="material-symbols-outlined text-[16px]">info</span>
-						<span className="text-label-caps">Horários sujeitos a alterações</span>
+						<span className="text-label-caps">{t("pages.schedules.filterNotice")}</span>
 					</div>
 				</div>
 			</section>
@@ -194,7 +194,9 @@ export function SchedulesPage() {
 							<span className="material-symbols-outlined mb-4 text-[48px] text-text-muted">
 								search_off
 							</span>
-							<h3 className="text-headline-lg text-on-surface">Nenhum horário encontrado</h3>
+							<h3 className="text-headline-lg text-on-surface">
+								{t("pages.schedules.emptyTitle")}
+							</h3>
 							<p className="text-body-md mt-2 max-w-md text-text-muted">
 								{t("pages.schedules.noActivities")}
 							</p>
@@ -224,17 +226,17 @@ export function SchedulesPage() {
 							event_available
 						</span>
 						<div>
-							<h2 className="text-headline-lg uppercase text-white">Início da Época</h2>
-							<p className="text-body-md text-white/80">
-								Todos os treinos iniciam na semana de 1 de Setembro de 2025.
-							</p>
+							<h2 className="text-headline-lg uppercase text-white">
+								{t("pages.schedules.seasonStartTitle")}
+							</h2>
+							<p className="text-body-md text-white/80">{t("pages.schedules.seasonStartDesc")}</p>
 						</div>
 					</div>
 					<a
 						href="/inscricoes"
 						className="border-2 border-white bg-transparent px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-white hover:text-navy"
 					>
-						Garantir Vaga
+						{t("pages.schedules.seasonStartCta")}
 					</a>
 				</div>
 			</section>

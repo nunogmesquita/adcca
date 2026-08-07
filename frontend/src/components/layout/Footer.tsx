@@ -14,15 +14,12 @@ export function Footer() {
 							className="h-12 w-auto object-contain"
 						/>
 					</div>
-					<p className="text-body-md max-w-xs text-white/70">
-						Formação desportiva de excelência no Colégio das Caldinhas. Disciplina, superação e
-						compromisso.
-					</p>
+					<p className="text-body-md max-w-xs text-white/70">{t("footer.description")}</p>
 				</div>
 
 				{/* Navigation */}
 				<div className="flex flex-col gap-4 md:col-span-4">
-					<span className="text-label-caps text-white/50">Navegação</span>
+					<span className="text-label-caps text-white/50">{t("footer.navigation")}</span>
 					<nav className="flex flex-col gap-2">
 						<FooterLink to="/" label={t("navigation.home")} />
 						<FooterLink to="/quem-somos" label={t("navigation.about")} />
@@ -35,7 +32,7 @@ export function Footer() {
 				{/* Social + Newsletter */}
 				<div className="flex flex-col gap-6 md:col-span-4">
 					<div className="flex flex-col gap-4">
-						<span className="text-label-caps text-white/50">Redes Sociais</span>
+						<span className="text-label-caps text-white/50">{t("footer.socialMedia")}</span>
 						<div className="flex gap-3">
 							<SocialLink href="https://www.facebook.com/ADCCA" label="Facebook" icon="public" />
 							<SocialLink
@@ -52,18 +49,18 @@ export function Footer() {
 					</div>
 
 					<div className="flex flex-col gap-3">
-						<span className="text-label-caps text-white/50">Newsletter</span>
+						<span className="text-label-caps text-white/50">{t("footer.newsletter")}</span>
 						<div className="flex gap-2">
 							<input
 								type="email"
-								placeholder="O seu email"
+								placeholder={t("footer.emailPlaceholder")}
 								className="flex-1 border border-white/20 bg-white/5 px-4 py-2 text-sm text-white placeholder:text-white/40 focus:border-secondary focus:outline-none"
 							/>
 							<button
 								type="button"
 								className="text-label-caps bg-secondary px-5 py-2 text-white transition hover:bg-secondary-dark"
 							>
-								Enviar
+								{t("footer.send")}
 							</button>
 						</div>
 					</div>
@@ -74,8 +71,7 @@ export function Footer() {
 			<div className="border-t border-white/10">
 				<div className="mx-auto max-w-7xl px-4 py-6 text-center lg:px-16">
 					<p className="text-label-caps text-white/40">
-						© {new Date().getFullYear()} ADCCA - Associação Desportiva do Colégio das Caldinhas.
-						Todos os direitos reservados.
+						{t("footer.copyright", { year: new Date().getFullYear() })}
 					</p>
 				</div>
 			</div>

@@ -66,6 +66,7 @@ export const pt = {
 		contacts: "Contactos",
 		login: "Área Reservada",
 		openMenu: "Abrir menu",
+		closeMenu: "Fechar menu",
 		futsal: "Futsal",
 		volleyball: "Voleibol",
 		chess: "Xadrez",
@@ -74,6 +75,18 @@ export const pt = {
 		hoopi: "Hoopi",
 		prolongamento: "Prolongamento",
 		birthdayParties: "Festas de aniversário",
+	},
+
+	footer: {
+		description:
+			"Formação desportiva de excelência no Colégio das Caldinhas. Disciplina, superação e compromisso.",
+		navigation: "Navegação",
+		socialMedia: "Redes Sociais",
+		newsletter: "Newsletter",
+		emailPlaceholder: "O seu email",
+		send: "Enviar",
+		copyright:
+			"© {{year}} ADCCA - Associação Desportiva do Colégio das Caldinhas. Todos os direitos reservados.",
 	},
 
 	data: {
@@ -130,12 +143,36 @@ export const pt = {
 			heroSubtitle: "Associação Desportiva do Colégio das Caldinhas",
 			heroDescription:
 				"Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal, social e humana.",
+			heroBadge: "Época 2025/2026",
+			heroHeadline: "Mais, Mais,\nMais!\nInscrições\nAbertas.",
 			enrollBtn: "Inscrições 2026/2027",
 			schedulesBtn: "Ver horários",
+			nextActivity: "Próxima Atividade",
+			nextActivityTitle: "Férias Desportivas Verão",
+			nextActivityDesc: "Garante o teu lugar nas atividades de Verão.",
+			nextActivityLink: "Saber mais",
+			quickLinksLabel: "Acessos Rápidos",
+			quickLinksTitle: "Gestão & Info",
+			quickLinkFormLabel: "Formulário",
+			quickLinkFormTitle: "Avaliação Época 2025/26",
+			quickLinkFormAction: "Preencher",
+			quickLinkShopLabel: "Loja Online",
+			quickLinkShopTitle: "Encomenda Equipamentos",
+			quickLinkShopAction: "Aceder",
+			quickLinkHolidaysLabel: "Atividades",
+			quickLinkHolidaysTitle: "Férias Desportivas",
+			quickLinkHolidaysAction: "Inscrever",
 			statAthletes: "Atletas",
+			statAthletesDesc: "Em constante evolução diária.",
 			statSports: "Modalidades",
-			statYears: "Anos de existência",
+			statSportsDesc: "Dança, Futsal, Voleibol e Xadrez.",
+			statYears: "Anos",
+			statYearsDesc: "De história e dedicação ao desporto.",
+			sportsLabel: "As Nossas Modalidades",
 			sportsTitle: "Modalidades",
+			sportsViewSchedules: "Ver Horários",
+			sportsFeaturedBadge: "Destaque",
+			sportsFeaturedMeta: "Época 2025/26",
 			futsalDesc: "Dos Petizes aos Juniores, competição na AF Braga",
 			volleyballDesc: "Minis a Iniciadas, federadas na AV Braga",
 			chessDesc: "Iniciação e competição, do 1.º ao 12.º ano",
@@ -154,6 +191,21 @@ export const pt = {
 			subtitle: "Entre em contacto connosco",
 			activityLocation: "Local de atividade",
 			headquarters: "Sede",
+			infoLabel: "Informações",
+			facilitiesLabel: "Instalações",
+			facilitiesTitle: "Nossas Instalações",
+			activityAddress: "Rua do Instituto Nun'Alvres, 54, 4780-035 Areias",
+			headquartersAddress: "Rua Adriano Pinto Basto, 161 2.º Trás, 4760-901 V.N. Famalicão",
+			email: "info@adcca.pt",
+			phone1: "+351 915 448 873",
+			phone2: "+351 252 830 900",
+			activityMapUrl:
+				"https://maps.google.com/maps?q=Col%C3%A9gio%20das%20Caldinhas&t=m&z=15&output=embed&iwloc=near",
+			headquartersMapUrl:
+				"https://maps.google.com/maps?q=Rua%20Adriano%20Pinto%20Basto%20Famalicao&t=m&z=15&output=embed&iwloc=near",
+			facilitiesAltPavilhao: "Pavilhão ADCCA",
+			facilitiesAltInterior: "Pavilhão interior",
+			facilitiesAltVista: "Pavilhão vista",
 		},
 		notFound: {
 			title: "404",
@@ -163,6 +215,15 @@ export const pt = {
 		schedules: {
 			title: "Horários e Atividades 2026/2027",
 			subtitle: "Encontre a atividade ideal para o seu filho(a)",
+			heroLabel: "Época 2025/26",
+			heroTitle: "Horários",
+			heroTitleSuffix: "De Treino",
+			heroCta: "Inscrições",
+			filterNotice: "Horários sujeitos a alterações",
+			emptyTitle: "Nenhum horário encontrado",
+			seasonStartTitle: "Início da Época",
+			seasonStartDesc: "Todos os treinos iniciam na semana de 1 de Setembro de 2025.",
+			seasonStartCta: "Garantir Vaga",
 			filterBirthYear: "Ano de Nascimento",
 			filterSchoolYear: "Ano Escolar",
 			filterSport: "Modalidade",
@@ -190,6 +251,19 @@ export const pt = {
 		about: {
 			title: "Quem Somos",
 			subtitle: "Quem Somos? Colégio. O que queremos? Mais, Mais, Mais!",
+			heroLabel: "Quem Somos",
+			heroHeadline: "Disciplina,\nSuperação &\nCompromisso.",
+			heroImageAlt: "Equipa técnica ADCCA",
+			statValue: "20+",
+			statCaption: "Anos de Excelência",
+			valueFormation: "Formação Integral",
+			valueTeamSpirit: "Espírito de Equipa",
+			valueTeamSpiritDesc:
+				"Fomentar o convívio, a entreajuda e o respeito mútuo, construindo uma comunidade forte e coesa em torno do desporto.",
+			valueSuperacao: "Superação Contínua",
+			valueSuperacaoDesc:
+				"Incentivar a procura constante pela melhoria, celebrando o esforço e a dedicação tanto nas vitórias como nos desafios.",
+			valueRigor: "Rigor e Disciplina",
 			intro: [
 				"Somos uma associação onde é possível jogar futsal, voleibol, xadrez, … mas não somos só isso.",
 				"Somos um grupo de alunos interessados no desporto e em crescer no desporto, e essa até parece uma boa definição, mas é deveras pequena.",
@@ -222,6 +296,9 @@ export const pt = {
 		futsal: {
 			title: "Futsal",
 			subtitle: "Dos Petizes aos Juniores — competição na AF Braga",
+			heroCategory: "Competição · Masc / Fem",
+			location: "Pavilhão Colégio das Caldinhas",
+			viewSchedules: "Ver Horários",
 			description: [
 				"A modalidade de futsal surge na ADCCA, aquando a sua fundação. Na época de 2011/2012 foram constituídos os escalões de infantis e iniciados que iniciaram a sua competição federada, no campeonato distrital de Braga.",
 				"Estes dois grupos de atletas, vinham a trabalhar juntos há já algumas épocas, competindo no campeonato concelhio de Santo Tirso, onde alcançaram vários títulos como campeonatos, taças e supertaças, nos escalões mais tenros da modalidade.",
@@ -236,6 +313,9 @@ export const pt = {
 		volleyball: {
 			title: "Voleibol",
 			subtitle: "Federadas na Associação de Voleibol de Braga",
+			heroCategory: "Formação · Fem",
+			location: "Pavilhão Gimnodesportivo",
+			viewSchedules: "Ver Horários",
 			description: [
 				"Dois anos depois de ter sido fundada a ADCCA, a modalidade de voleibol surge nos quadros desta Associação como modalidade federada na Associação de Voleibol de Braga, ao participar em torneios regulares no escalão de minis B, na época desportiva 2013/2014. Este grupo de atletas viria a ser pioneiro na representação da ADCCA, nos campeonatos de infantis, iniciadas e cadetes, deste mesmo distrito.",
 				"Anos mais tarde, a modalidade viria a ter maior representatividade com a presença em torneios como o Torneio da Cidade do Funchal, o AMB Volleyball Cup, os Jogos Internacionais da Festa das Famílias do Colégio São João de Brito, entre outros.",
@@ -248,6 +328,9 @@ export const pt = {
 		chess: {
 			title: "Xadrez",
 			subtitle: "Iniciação e competição — do 1.º ao 12.º ano",
+			heroCategory: "Mente",
+			location: "Salas de Estudo - Caldinhas",
+			viewSchedules: "Ver Horários",
 			description: [
 				"O Xadrez foi a terceira modalidade a fazer parte da ADCCA. Na época de 2014/2015, a Direção da ADCCA, sempre em estreita ligação com o Colégio das Caldinhas, decidiu dar um passo importante na criação de um grupo de atletas com participação regular em torneios de desporto escolar, torneios organizados pelas cidades limítrofes do Colégio e competições organizadas pelos colégios da Companhia de Jesus.",
 				"Com atletas dos 6 aos 18 anos e com um grande envolvimento das respetivas famílias, o Xadrez teve já envolvidos mais de 50 atletas nos últimos 5 anos.",
@@ -260,6 +343,9 @@ export const pt = {
 		dance: {
 			title: "Dança Criativa",
 			subtitle: "Expressão livre do movimento criativo",
+			heroCategory: "Arte & Desporto",
+			location: "Estúdio de Dança - Caldinhas",
+			viewSchedules: "Ver Horários",
 			description: [
 				"Depois de estudadas as necessidades e os maiores interesses por parte das famílias dos nossos atletas e alunos mais novos, em Setembro de 2019 a ADCCA, em comunicação com a Associação Pró-Infância Nuno Álvares (APINA) criou dois grupos de alunas com idades entre os 3 e os 6 anos, na modalidade de Ballet.",
 				"Pelas mãos da Alexandra Machado, a ADCCA viu assim aumentada a sua oferta desportiva, através de uma modalidade que trabalha o rigor e a disciplina das nossas crianças, desenvolvendo aspetos fundamentais como a sua memória, postura, socialização, autoconfiança, entre outros.",
@@ -273,6 +359,9 @@ export const pt = {
 		hoopi: {
 			title: "Hoopi",
 			subtitle: "Programa de Desenvolvimento Integral — quartas-feiras à tarde",
+			heroCategory: "Programa Multisport",
+			activitiesTitle: "Atividades Incluídas",
+			viewSchedules: "Ver Horários",
 			description: [
 				"O Programa de Desenvolvimento Integral (Hoopi), constitui-se como uma parte fundamental da Associação Desportiva do Colégio das Caldinhas (ADCCA), integrado no Projeto Educativo do Colégio das Caldinhas. Procura potenciar aprendizagens e fomentar valores que complementem as vivências curriculares.",
 				"Destinam-se a crianças com idades compreendidas entre os 6 e os 12 anos, sejam elas alunos do 1.º e 2.º CEB do INA ou escolas da comunidade envolvente. Têm inscrição obrigatória com uma fidelização mínima de um período escolar e desenvolvem-se às quartas-feiras à tarde, entre as 15h e as 17h.",
@@ -286,6 +375,7 @@ export const pt = {
 		holidays: {
 			title: "Férias Desportivas",
 			subtitle: "Atividades nas interrupções letivas para crianças dos 6 aos 13 anos",
+			heroLabel: "Atividades",
 			description: [
 				"As Férias Culturais e Desportivas são atividades organizadas pela Associação Desportiva Colégio das Caldinhas (ADCCA), abertas a todas as crianças com idades compreendidas entre os 6 e os 13 anos (para alunos internos ou externos às escolas que integram o Centro Educativo do Colégio das Caldinhas).",
 				"Nas interrupções letivas de Natal, da Páscoa, no Verão e antes do regresso às aulas, a ADCCA inspira-se em imaginários lúdicos e divertidos para preparar atividades que ajudem as nossas crianças, atendendo às suas características, a viver mais e melhor centradas, cada uma destas épocas festivas, sempre com atenção aos outros e ao mundo que os rodeia.",
@@ -294,6 +384,8 @@ export const pt = {
 		extension: {
 			title: "Prolongamento",
 			subtitle: "Acompanhamento após as aulas para alunos do 1.º e 2.º Ciclo",
+			heroLabel: "Serviços",
+			activitiesTitle: "Atividades Incluídas",
 			description: [
 				"Através da estreita ligação que a ADCCA mantém com o Centro Educativo do Colégio das Caldinhas e as suas respetivas escolas que o constituem, o serviço de prolongamento dos alunos do Instituto Nun'Álvres (INA), está sob a alçada da ADCCA.",
 				"Trata-se do acompanhamento e dinamização das atividades, após o término das aulas para os alunos do 1.º e 2.º Ciclo de ensino, do INA. Diariamente, entre as 17h e as 19h, os alunos do INA são acompanhados em dois momentos diferentes:",
@@ -313,6 +405,8 @@ export const pt = {
 		birthdays: {
 			title: "Festas de Aniversário",
 			subtitle: "Party in Company — celebrar a vida da melhor maneira",
+			heroLabel: "Festas",
+			highlightsTitle: "O Que Incluímos",
 			description: [
 				"A vida é uma festa! A vida de quem mais gostamos é uma festa que não tem fim!",
 				"Celebrar a vida é o que fazemos de melhor! O projeto Party in Company foi pensado para ajudar os alunos e amigos do Colégio das Caldinhas a celebrar a vida da melhor maneira possível... com os seus, entre os seus, na sua casa-mãe e com os maiores dos amigos!",
