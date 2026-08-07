@@ -12,7 +12,7 @@ import {
 	type TierSelection,
 } from "@/api/feriasDesportivas";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
-import { PageHero } from "@/components/ui";
+import { Badge, PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
@@ -332,9 +332,9 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 									</p>
 									{isOpen ? (
 										<>
-											<span className="mt-2 inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+											<Badge variant="green" className="mt-2 rounded-full px-2">
 												{t("ferias.editionCards.open")}
-											</span>
+											</Badge>
 											{edition.maxCapacity && (
 												<p className="mt-1 text-xs text-text-light">
 													{t("ferias.editionCards.spots", {
@@ -344,9 +344,9 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 											)}
 										</>
 									) : (
-										<span className="mt-2 inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-600">
+										<Badge variant="red" className="mt-2 rounded-full px-2">
 											{t("ferias.editionCards.closed")}
-										</span>
+										</Badge>
 									)}
 								</>
 							) : (

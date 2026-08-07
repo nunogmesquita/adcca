@@ -8,7 +8,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "@/api/admin";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
 
@@ -115,9 +115,9 @@ export function SeasonsSection() {
 							<div className="flex items-center gap-2">
 								<span className="text-sm font-medium text-gray-800">{s.name}</span>
 								{s.active && (
-									<span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">
+									<Badge variant="green" className="rounded-full px-2 text-[10px] font-semibold">
 										{t("admin.settings.seasons.active")}
-									</span>
+									</Badge>
 								)}
 							</div>
 							{!s.active && (

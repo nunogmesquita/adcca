@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
+import { Badge } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -128,9 +129,9 @@ export function ParentDetailPage() {
 											{a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR/mês` : "—"}
 										</span>
 										{a.hasAthleteOverride && (
-											<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-700">
+											<Badge variant="purple">
 												{t("admin.parents.detail.fixed")}
-											</span>
+											</Badge>
 										)}
 										<button
 											type="button"
@@ -165,9 +166,9 @@ export function ParentDetailPage() {
 																	{ef.monthlyFee.toFixed(2)} EUR
 																</span>
 																{ef.isOverridden && (
-																	<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs text-purple-700">
+																	<Badge variant="purple">
 																		{t("admin.parents.detail.fixed")}
-																	</span>
+																	</Badge>
 																)}
 															</div>
 														</div>
