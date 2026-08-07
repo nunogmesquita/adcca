@@ -56,6 +56,7 @@ import pt.adcca.repository.LocationRepository
 import pt.adcca.repository.ProgramRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.service.ActivityService
+import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.CoachService
 import pt.adcca.service.CognitoService
@@ -71,6 +72,7 @@ import java.util.UUID
 @Suppress("TooManyFunctions")
 class AdminController(
     private val activityService: ActivityService,
+    private val adminEnrollmentService: AdminEnrollmentService,
     private val athleteService: AthleteService,
     private val coachService: CoachService,
     private val cognitoService: CognitoService,
@@ -552,7 +554,7 @@ class AdminController(
         @RequestParam(required = false) season: String?,
     ): List<EnrollmentSubmissionAdminResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
-        return activityService.getEnrollmentsBySeason(targetSeason)
+        return adminEnrollmentService.getEnrollmentsBySeason(targetSeason)
     }
 
     @PostMapping("/enrollments")
@@ -562,7 +564,7 @@ class AdminController(
         @Valid @RequestBody request: CreateAdminEnrollmentRequest,
     ): EnrollmentSubmissionAdminResponse {
         val targetSeason = season ?: seasonService.getActiveSeason().name
-        return activityService.createAdminEnrollment(
+        return adminEnrollmentService.createAdminEnrollment(
             season = targetSeason,
             request = request,
         )
@@ -573,7 +575,7 @@ class AdminController(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateAdminEnrollmentRequest,
     ): EnrollmentSubmissionAdminResponse {
-        return activityService.updateAdminEnrollment(
+        return adminEnrollmentService.updateAdminEnrollment(
             submissionId = id,
             request = request,
         )
@@ -581,7 +583,7 @@ class AdminController(
 
     @DeleteMapping("/enrollments/{id}")
     fun deleteEnrollment(@PathVariable id: UUID): DeleteEnrollmentResponse {
-        activityService.deleteAdminEnrollment(id)
+        adminEnrollmentService.deleteAdminEnrollment(id)
         return DeleteEnrollmentResponse(
             deleted = true,
             message = Messages.DELETED_ENROLLMENT,
