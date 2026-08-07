@@ -1,33 +1,46 @@
+import { PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function BirthdaysPage() {
 	return (
 		<div>
-			<section className="bg-primary bg-[url('/images/festas.svg')] bg-cover bg-center py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.birthdays.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">
-						{t("pages.birthdays.subtitle")}
-					</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca7.jpeg"
+				title={t("pages.birthdays.title")}
+				subtitle={t("pages.birthdays.subtitle")}
+				label={t("pages.birthdays.heroLabel")}
+			/>
 
-			<section className="py-12">
+			<section className="bg-surface py-20">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-3">
+					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.birthdays.description.map((paragraph) => (
-							<p key={paragraph} className="text-sm leading-relaxed text-text">
+							<p key={paragraph} className="text-body-lg text-on-surface-variant">
 								{paragraph}
 							</p>
 						))}
-						<ul className="ml-5 list-disc space-y-1 text-sm text-text">
-							{pt.pages.birthdays.highlights.map((item) => (
-								<li key={item}>{item}</li>
-							))}
-						</ul>
-						<p className="text-sm leading-relaxed text-text">{pt.pages.birthdays.outro}</p>
+
+						{/* Highlights */}
+						<div className="mt-8 border border-outline bg-surface-dim p-6">
+							<h3 className="text-label-caps mb-4 text-on-surface">
+								{t("pages.birthdays.highlightsTitle")}
+							</h3>
+							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+								{pt.pages.birthdays.highlights.map((item) => (
+									<li
+										key={item}
+										className="text-body-md flex items-center gap-2 text-on-surface-variant"
+									>
+										<span className="material-symbols-outlined text-[16px] text-primary">
+											check
+										</span>
+										{item}
+									</li>
+								))}
+							</ul>
+						</div>
+
+						<p className="text-body-md text-on-surface-variant">{pt.pages.birthdays.outro}</p>
 					</div>
 				</div>
 			</section>

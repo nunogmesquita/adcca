@@ -12,6 +12,7 @@ import {
 	type TierSelection,
 } from "@/api/feriasDesportivas";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
+import { PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
@@ -113,6 +114,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		"enrollment:ferias",
 		formState,
 		restoreState,
+		{ enabled: step !== "editionCards" },
 	);
 
 	useEffect(() => {
@@ -171,22 +173,15 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	return (
 		<div>
-			<section className="bg-primary py-10 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("ferias.pageTitle")}
-					</h1>
-					<p className="mt-1 text-sm text-white/85">{t("ferias.pageSubtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/voleibol/voleibol6.jpg"
+				title={t("ferias.pageTitle")}
+				subtitle={t("ferias.pageSubtitle")}
+			/>
 
 			<div className="container max-w-2xl py-10">
 				{step === "editionCards" && (
-					<EditionCardsStep
-						editions={allEditions}
-						onSelect={handleEditionCardSelect}
-						onBack={() => navigate("/inscricoes")}
-					/>
+					<EditionCardsStep editions={allEditions} onSelect={handleEditionCardSelect} />
 				)}
 
 				{step === "childType" && (
@@ -273,10 +268,9 @@ export function FeriasDesportivasEnrollmentPage() {
 interface EditionCardsStepProps {
 	editions: FeriasDesportivasEdition[];
 	onSelect: (edition: FeriasDesportivasEdition) => void;
-	onBack: () => void;
 }
 
-function EditionCardsStep({ editions, onSelect, onBack }: Readonly<EditionCardsStepProps>) {
+function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps>) {
 	// Group editions by type. Show one card per type.
 	const editionsByType = useMemo(() => {
 		const map: Partial<Record<FeriasDesportivasType, FeriasDesportivasEdition>> = {};
@@ -361,16 +355,6 @@ function EditionCardsStep({ editions, onSelect, onBack }: Readonly<EditionCardsS
 						</button>
 					);
 				})}
-			</div>
-
-			<div className="pt-4">
-				<button
-					type="button"
-					onClick={onBack}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					{t("common.back")}
-				</button>
 			</div>
 		</div>
 	);

@@ -1,51 +1,81 @@
+import type { ReactNode } from "react";
+import { FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
 import { Link } from "react-router";
 import { t } from "@/i18n";
 
 export function Footer() {
 	return (
-		<footer className="mt-16 bg-primary py-8">
-			<div className="container flex flex-col items-center justify-between gap-5 md:flex-row">
-				<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
+		<footer className="border-t border-outline bg-navy">
+			<div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 md:flex-row md:items-center md:justify-between lg:px-16">
+				{/* Logo */}
+				<img src="/images/logo-adcca.png" alt="ADCCA Logo" className="h-10 w-auto object-contain" />
 
-				<div className="flex gap-4">
-					<a
-						href="https://www.facebook.com/ADCCA"
-						target="_blank"
-						rel="noopener noreferrer"
-						className="text-xs font-medium text-secondary transition hover:opacity-80"
-					>
-						Facebook
-					</a>
-					<a
-						href="https://www.instagram.com/adcca_oficial/"
-						target="_blank"
-						rel="noopener noreferrer"
-						className="text-xs font-medium text-secondary transition hover:opacity-80"
-					>
-						Instagram
-					</a>
-					<a
-						href="https://www.youtube.com/channel/UC06sguMNY6tsRohMdsuBLCQ"
-						target="_blank"
-						rel="noopener noreferrer"
-						className="text-xs font-medium text-secondary transition hover:opacity-80"
-					>
-						YouTube
-					</a>
+				{/* Navigation */}
+				<div className="flex flex-col gap-2">
+					<span className="text-label-caps text-white/50">{t("footer.navigation")}</span>
+					<nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
+						<FooterLink to="/" label={t("navigation.home")} />
+						<FooterLink to="/quem-somos" label={t("navigation.about")} />
+						<FooterLink to="/horarios" label={t("navigation.schedules")} />
+						<FooterLink to="/inscricoes" label={t("navigation.enrollments")} />
+						<FooterLink to="/contactos" label={t("navigation.contacts")} />
+					</nav>
 				</div>
 
-				<div className="flex gap-4">
-					<Link to="/quem-somos" className="text-xs text-white/70 transition hover:text-white">
-						{t("navigation.about")}
-					</Link>
-					<Link to="/horarios" className="text-xs text-white/70 transition hover:text-white">
-						{t("navigation.schedules")}
-					</Link>
-					<Link to="/contactos" className="text-xs text-white/70 transition hover:text-white">
-						{t("navigation.contacts")}
-					</Link>
+				{/* Social */}
+				<div className="flex gap-3">
+					<SocialLink
+						href="https://www.facebook.com/ADCCA"
+						label="Facebook"
+						icon={<FaFacebook />}
+					/>
+					<SocialLink
+						href="https://www.instagram.com/adcca_oficial/"
+						label="Instagram"
+						icon={<FaInstagram />}
+					/>
+					<SocialLink
+						href="https://www.youtube.com/channel/UC06sguMNY6tsRohMdsuBLCQ"
+						label="YouTube"
+						icon={<FaYoutube />}
+					/>
+				</div>
+			</div>
+
+			{/* Copyright */}
+			<div className="border-t border-white/10">
+				<div className="mx-auto max-w-7xl px-4 py-4 text-center lg:px-16">
+					<p className="text-label-caps text-white/40">
+						{t("footer.copyright", { year: new Date().getFullYear() })}
+					</p>
 				</div>
 			</div>
 		</footer>
+	);
+}
+
+function FooterLink({ to, label }: Readonly<{ to: string; label: string }>) {
+	return (
+		<Link to={to} className="text-body-md text-white/80 transition hover:text-secondary">
+			{label}
+		</Link>
+	);
+}
+
+function SocialLink({
+	href,
+	label,
+	icon,
+}: Readonly<{ href: string; label: string; icon: ReactNode }>) {
+	return (
+		<a
+			href={href}
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label={label}
+			className="flex h-9 w-9 items-center justify-center border border-white/20 text-[18px] text-white/70 transition hover:border-secondary hover:text-secondary"
+		>
+			{icon}
+		</a>
 	);
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
-import { Button } from "@/components/ui";
+import { Button, PageHero } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
 import { useEnrollmentPersistence } from "@/hooks/useEnrollmentPersistence";
@@ -164,6 +164,7 @@ export function RenewalPage() {
 		storageKey: `enrollment:renewal:${id}`,
 		getSnapshot,
 		restoreSnapshot,
+		enabled: step !== "athlete",
 	});
 
 	// Load renewal data from API only if nothing was restored from localStorage
@@ -237,14 +238,11 @@ export function RenewalPage() {
 	}
 
 	const pageHeader = (
-		<section className="bg-primary py-10 text-center">
-			<div className="container">
-				<h1 className="font-display text-5xl font-semibold text-white">
-					{t("enrollment.pageTitle")}
-				</h1>
-				<p className="mt-1 text-sm text-white/85">{t("enrollment.season")}</p>
-			</div>
-		</section>
+		<PageHero
+			image="/images/adcca/adcca10.jpg"
+			title={t("enrollment.pageTitle")}
+			subtitle={t("enrollment.season")}
+		/>
 	);
 
 	if (loadingData) {

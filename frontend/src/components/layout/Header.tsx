@@ -1,136 +1,202 @@
 import type React from "react";
-import { useState } from "react";
-import { Link, NavLink } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 import { t } from "@/i18n";
 
 export function Header() {
 	const [menuOpen, setMenuOpen] = useState(false);
+	const { pathname } = useLocation();
+	const overlayRef = useRef<HTMLDivElement>(null);
+
+	// Close on route change
+	// biome-ignore lint/correctness/useExhaustiveDependencies: close menu on route change
+	useEffect(() => {
+		setMenuOpen(false);
+	}, [pathname]);
+
+	// Escape key close + focus trap
+	useEffect(() => {
+		if (!menuOpen) return;
+		document.body.style.overflow = "hidden";
+
+		function onKeyDown(e: KeyboardEvent) {
+			if (e.key === "Escape") setMenuOpen(false);
+			if (e.key === "Tab" && overlayRef.current) {
+				const focusable = overlayRef.current.querySelectorAll<HTMLElement>(
+					'a, button, [tabindex]:not([tabindex="-1"])',
+				);
+				if (focusable.length === 0) return;
+				const first = focusable[0];
+				const last = focusable[focusable.length - 1];
+				if (e.shiftKey && document.activeElement === first) {
+					e.preventDefault();
+					last?.focus();
+				} else if (!e.shiftKey && document.activeElement === last) {
+					e.preventDefault();
+					first?.focus();
+				}
+			}
+		}
+
+		document.addEventListener("keydown", onKeyDown);
+		return () => {
+			document.body.style.overflow = "";
+			document.removeEventListener("keydown", onKeyDown);
+		};
+	}, [menuOpen]);
 
 	return (
-		<header className="sticky top-0 z-50 border-b-2 border-border bg-white">
-			<div className="container flex items-center justify-between py-3">
-				<Link to="/">
-					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-12 w-auto" />
-				</Link>
-
-				{/* Nav */}
-				<nav
-					className={`${
-						menuOpen ? "flex" : "hidden"
-					} absolute left-0 right-0 top-full flex-col gap-3 border-b-2 border-border bg-white p-5 md:relative md:top-auto md:flex md:flex-row md:items-center md:gap-6 md:border-0 md:p-0`}
-				>
-					<NavItem to="/" label={t("navigation.home")} onClick={() => setMenuOpen(false)} />
-					<NavItem
-						to="/quem-somos"
-						label={t("navigation.about")}
-						onClick={() => setMenuOpen(false)}
-					/>
-
-					<Dropdown label={t("navigation.sports")}>
-						<NavItem
-							to="/futsal"
-							label={t("navigation.futsal")}
-							onClick={() => setMenuOpen(false)}
-						/>
-						<NavItem
-							to="/voleibol"
-							label={t("navigation.volleyball")}
-							onClick={() => setMenuOpen(false)}
-						/>
-						<NavItem
-							to="/xadrez"
-							label={t("navigation.chess")}
-							onClick={() => setMenuOpen(false)}
-						/>
-						<NavItem to="/danca" label={t("navigation.dance")} onClick={() => setMenuOpen(false)} />
-					</Dropdown>
-
-					<Dropdown label={t("navigation.otherActivities")}>
-						<NavItem
-							to="/ferias-desportivas"
-							label={t("navigation.feriasDesportivas")}
-							onClick={() => setMenuOpen(false)}
-						/>
-						<NavItem to="/hoopi" label={t("navigation.hoopi")} onClick={() => setMenuOpen(false)} />
-						<NavItem
-							to="/prolongamento"
-							label={t("navigation.prolongamento")}
-							onClick={() => setMenuOpen(false)}
-						/>
-						<NavItem
-							to="/festas-de-aniversario"
-							label={t("navigation.birthdayParties")}
-							onClick={() => setMenuOpen(false)}
-						/>
-					</Dropdown>
-
-					<NavItem
-						to="/horarios"
-						label={t("navigation.schedules")}
-						onClick={() => setMenuOpen(false)}
-					/>
-					<Dropdown label={t("navigation.enrollments")}>
-						<NavItem
-							to="/inscricoes"
-							label={t("navigation.enrollmentsSeason")}
-							onClick={() => setMenuOpen(false)}
-						/>
-						<NavItem
-							to="/inscricoes/ferias-desportivas"
-							label={t("navigation.enrollmentsFeriasDesportivas")}
-							onClick={() => setMenuOpen(false)}
-						/>
-						<NavItem
-							to="/inscricoes/colonias"
-							label={t("navigation.enrollmentsColonias")}
-							onClick={() => setMenuOpen(false)}
-						/>
-					</Dropdown>
-					<NavItem
-						to="/contactos"
-						label={t("navigation.contacts")}
-						onClick={() => setMenuOpen(false)}
-					/>
-				</nav>
-
-				<div className="flex items-center gap-3">
-					{/* Login button */}
-					<Link
-						to="/login"
-						className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark"
-					>
-						{t("navigation.login")}
+		<>
+			<header className="fixed top-0 z-50 w-full border-b border-outline bg-surface/90 backdrop-blur-md">
+				<div className="mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
+					{/* Logo */}
+					<Link to="/" className="flex items-center gap-3">
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto object-contain" />
+						<span className="hidden font-display text-2xl uppercase tracking-tight text-on-surface sm:block">
+							ADCCA
+						</span>
 					</Link>
 
-					{/* Mobile toggle */}
+					{/* Desktop nav */}
+					<nav className="hidden items-center gap-8 lg:flex">
+						<DesktopNavItem to="/" label={t("navigation.home")} />
+						<DesktopNavItem to="/quem-somos" label={t("navigation.about")} />
+						<DesktopNavItem to="/modalidades" label={t("navigation.modalidades")} />
+						<DesktopDropdown label={t("navigation.otherActivities")}>
+							<DesktopNavItem to="/ferias-desportivas" label={t("navigation.feriasDesportivas")} />
+							<DesktopNavItem to="/hoopi" label={t("navigation.hoopi")} />
+							<DesktopNavItem to="/prolongamento" label={t("navigation.prolongamento")} />
+							<DesktopNavItem to="/festas-de-aniversario" label={t("navigation.birthdayParties")} />
+						</DesktopDropdown>
+						<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
+						<DesktopDropdown label={t("navigation.enrollments")}>
+							<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
+							<DesktopNavItem
+								to="/inscricoes/ferias-desportivas"
+								label={t("navigation.enrollmentsFeriasDesportivas")}
+							/>
+							<DesktopNavItem
+								to="/inscricoes/colonias"
+								label={t("navigation.enrollmentsColonias")}
+							/>
+						</DesktopDropdown>
+						<DesktopNavItem to="/contactos" label={t("navigation.contacts")} />
+					</nav>
+
+					{/* Right side */}
+					<div className="flex items-center gap-3">
+						<Link
+							to="/login"
+							className="flex h-10 w-10 items-center justify-center bg-primary text-white transition hover:bg-primary-dark"
+						>
+							<span className="material-symbols-outlined text-[20px]">person</span>
+						</Link>
+
+						{/* Mobile hamburger */}
+						<button
+							type="button"
+							className={`flex h-10 w-10 items-center justify-center text-on-surface lg:hidden ${menuOpen ? "hidden" : ""}`}
+							onClick={() => setMenuOpen(true)}
+							aria-label={t("navigation.openMenu")}
+							aria-expanded={menuOpen}
+						>
+							<span className="material-symbols-outlined text-[24px]">menu</span>
+						</button>
+					</div>
+				</div>
+			</header>
+
+			{/* Mobile full-screen overlay — outside header to avoid backdrop-filter stacking context */}
+			<div
+				ref={overlayRef}
+				className={`fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-navy transition-[transform,opacity] duration-300 lg:hidden ${
+					menuOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-4 opacity-0"
+				}`}
+				aria-hidden={!menuOpen}
+			>
+				{/* Top bar in overlay */}
+				<div className="flex items-center justify-between p-5">
+					<Link to="/" className="flex items-center gap-3">
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
+						<span className="font-display text-xl uppercase text-white">ADCCA</span>
+					</Link>
 					<button
 						type="button"
-						className="flex flex-col gap-1 p-2 md:hidden"
-						onClick={() => setMenuOpen(!menuOpen)}
-						aria-label={t("navigation.openMenu")}
-						aria-expanded={menuOpen}
+						onClick={() => setMenuOpen(false)}
+						className="flex h-10 w-10 items-center justify-center text-white"
+						aria-label={t("navigation.closeMenu")}
 					>
-						<span className="block h-0.5 w-6 rounded bg-text transition" />
-						<span className="block h-0.5 w-6 rounded bg-text transition" />
-						<span className="block h-0.5 w-6 rounded bg-text transition" />
+						<span className="material-symbols-outlined text-[24px]">close</span>
 					</button>
 				</div>
+
+				{/* Menu content */}
+				<nav className="flex flex-1 flex-col gap-6 px-6 pb-8">
+					<MobileNavItem to="/" label={t("navigation.home")} />
+					<MobileNavItem to="/quem-somos" label={t("navigation.about")} />
+
+					<MobileNavItem to="/modalidades" label={t("navigation.modalidades")} icon="sports" />
+
+					<MobileGroup title={t("navigation.otherActivities")}>
+						<MobileNavItem
+							to="/ferias-desportivas"
+							label={t("navigation.feriasDesportivas")}
+							icon="sunny"
+						/>
+						<MobileNavItem to="/hoopi" label={t("navigation.hoopi")} icon="sports" />
+						<MobileNavItem
+							to="/prolongamento"
+							label={t("navigation.prolongamento")}
+							icon="menu_book"
+						/>
+						<MobileNavItem
+							to="/festas-de-aniversario"
+							label={t("navigation.birthdayParties")}
+							icon="celebration"
+						/>
+					</MobileGroup>
+
+					<MobileNavItem to="/horarios" label={t("navigation.schedules")} />
+
+					<MobileGroup title={t("navigation.enrollments")}>
+						<MobileNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
+						<MobileNavItem
+							to="/inscricoes/ferias-desportivas"
+							label={t("navigation.enrollmentsFeriasDesportivas")}
+						/>
+						<MobileNavItem to="/inscricoes/colonias" label={t("navigation.enrollmentsColonias")} />
+					</MobileGroup>
+
+					<MobileNavItem to="/contactos" label={t("navigation.contacts")} />
+
+					{/* CTA */}
+					<Link
+						to="/inscricoes"
+						className="mt-4 block bg-secondary py-4 text-center font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
+					>
+						{t("navigation.enrollmentsSeason")}
+					</Link>
+				</nav>
 			</div>
-		</header>
+		</>
 	);
 }
 
-function NavItem({
+/* === Desktop components === */
+
+function DesktopNavItem({
 	to,
 	label,
-	onClick,
-}: Readonly<{ to: string; label: string; onClick?: () => void }>) {
+	end,
+}: Readonly<{ to: string; label: string; end?: boolean }>) {
 	return (
 		<NavLink
 			to={to}
-			onClick={onClick}
+			end={end}
 			className={({ isActive }) =>
-				`text-sm font-semibold transition hover:text-primary ${isActive ? "text-primary" : "text-text"}`
+				`text-label-caps relative block px-1 py-2 transition hover:text-on-surface ${
+					isActive ? "border-b-2 border-primary text-primary" : "text-on-surface-variant"
+				}`
 			}
 		>
 			{label}
@@ -138,15 +204,56 @@ function NavItem({
 	);
 }
 
-function Dropdown({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
+function DesktopDropdown({
+	label,
+	children,
+}: Readonly<{ label: string; children: React.ReactNode }>) {
 	return (
 		<div className="group relative">
-			<span className="cursor-pointer text-sm font-semibold text-text transition hover:text-primary">
+			<span className="text-label-caps flex cursor-pointer items-center gap-1 px-1 py-2 text-on-surface-variant transition hover:text-on-surface">
 				{label}
+				<span className="material-symbols-outlined text-[14px] transition-transform group-hover:rotate-180">
+					arrow_drop_down
+				</span>
 			</span>
-			<div className="left-0 z-50 hidden min-w-45 flex-col rounded-lg border border-border bg-white p-2 shadow-lg group-hover:flex md:absolute md:top-full">
+			<div className="invisible absolute left-0 top-full z-50 flex min-w-48 translate-y-2 flex-col gap-0.5 border border-outline bg-surface p-2 opacity-0 shadow-lg transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
 				{children}
 			</div>
+		</div>
+	);
+}
+
+/* === Mobile components === */
+
+function MobileNavItem({
+	to,
+	label,
+	icon,
+	end,
+}: Readonly<{ to: string; label: string; icon?: string; end?: boolean }>) {
+	return (
+		<NavLink
+			to={to}
+			end={end}
+			className={({ isActive }) =>
+				`flex items-center gap-3 px-3 py-2.5 text-sm font-semibold transition ${
+					isActive
+						? "border-l-2 border-secondary bg-white/10 text-secondary"
+						: "text-white/90 hover:bg-white/5 hover:text-white"
+				}`
+			}
+		>
+			{icon && <span className="material-symbols-outlined text-[20px]">{icon}</span>}
+			{label}
+		</NavLink>
+	);
+}
+
+function MobileGroup({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
+	return (
+		<div>
+			<span className="text-label-caps mb-2 block px-3 text-white/50">{title}</span>
+			<div className="flex flex-col gap-1">{children}</div>
 		</div>
 	);
 }

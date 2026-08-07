@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
+import { PageHero } from "@/components/ui";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
 import { useEnrollmentPersistence } from "@/hooks/useEnrollmentPersistence";
@@ -158,6 +159,7 @@ export function EnrollmentPage() {
 		storageKey: "enrollment:new",
 		getSnapshot,
 		restoreSnapshot,
+		enabled: step !== "athlete",
 	});
 
 	function handleAthleteNext() {
@@ -171,14 +173,11 @@ export function EnrollmentPage() {
 
 	return (
 		<div>
-			<section className="bg-primary py-10 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("enrollment.pageTitle")}
-					</h1>
-					<p className="mt-1 text-sm text-white/85">{t("enrollment.season")}</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca10.jpg"
+				title={t("enrollment.pageTitle")}
+				subtitle={t("enrollment.season")}
+			/>
 
 			<div className="container max-w-2xl py-10">
 				<EnrollmentSteps

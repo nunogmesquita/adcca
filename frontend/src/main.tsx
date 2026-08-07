@@ -4,11 +4,13 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { TokenProviderInit } from "./auth/TokenProviderInit";
+import { ScrollToTop } from "./components/ScrollToTop";
 import "./styles/global.css";
 
 createRoot(document.getElementById("root") as HTMLElement).render(
 	<StrictMode>
 		<BrowserRouter>
+			<ScrollToTop />
 			<AuthProvider>
 				<TokenProviderInit />
 				<App />

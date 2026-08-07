@@ -16,14 +16,15 @@ const variantClasses: Record<ButtonVariant, string> = {
 	secondary: "bg-secondary text-white hover:bg-secondary-dark disabled:opacity-50",
 	danger: "border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50",
 	destructive: "bg-red-600 text-white hover:bg-red-700 disabled:opacity-50",
-	outline: "border border-border bg-white text-text hover:bg-bg-light disabled:opacity-50",
-	ghost: "text-text-light hover:text-primary hover:bg-bg-light disabled:opacity-50",
+	outline:
+		"border border-outline bg-surface text-on-surface hover:bg-surface-dim disabled:opacity-50",
+	ghost: "text-text-muted hover:text-primary hover:bg-surface-dim disabled:opacity-50",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
 	sm: "px-3 py-1.5 text-xs",
-	md: "px-4 py-2 text-sm",
-	lg: "px-6 py-3 text-base",
+	md: "px-5 py-2.5 text-sm",
+	lg: "px-8 py-4 text-base",
 };
 
 export function Button({
@@ -40,7 +41,7 @@ export function Button({
 		<button
 			type="button"
 			disabled={disabled || loading}
-			className={`rounded-lg font-semibold transition cursor-pointer ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+			className={`font-mono text-xs font-semibold uppercase tracking-widest transition cursor-pointer ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
 			{...props}
 		>
 			{loading ? (loadingText ?? children) : children}

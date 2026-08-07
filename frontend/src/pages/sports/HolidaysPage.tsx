@@ -1,24 +1,21 @@
+import { PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function HolidaysPage() {
 	return (
 		<div>
-			<section className="bg-primary bg-[url('/images/ferias.svg')] bg-cover bg-center py-12 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("pages.holidays.title")}
-					</h1>
-					<p className="mt-2 font-heading text-base text-white/80">
-						{t("pages.holidays.subtitle")}
-					</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca4.jpeg"
+				title={t("pages.holidays.title")}
+				subtitle={t("pages.holidays.subtitle")}
+				label={t("pages.holidays.heroLabel")}
+			/>
 
-			<section className="py-12">
+			<section className="bg-surface py-20">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-3">
+					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.holidays.description.map((paragraph) => (
-							<p key={paragraph} className="text-sm leading-relaxed text-text">
+							<p key={paragraph} className="text-body-lg text-on-surface-variant">
 								{paragraph}
 							</p>
 						))}

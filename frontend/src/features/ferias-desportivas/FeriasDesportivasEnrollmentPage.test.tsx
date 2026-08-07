@@ -37,7 +37,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
 	});
 
-	it("restores step and data from localStorage on mount", () => {
+	it("does not restore step from localStorage on fresh mount", () => {
 		const stored = {
 			step: "parent",
 			isAdccaAthlete: false,
@@ -58,8 +58,8 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		// Parent step should be visible (has email field)
-		expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+		// Should show the first step (edition cards), not the persisted parent step
+		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
 	});
 
 	it("does not restore success step from localStorage", () => {

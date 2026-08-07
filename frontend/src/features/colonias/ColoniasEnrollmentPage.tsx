@@ -7,6 +7,7 @@ import {
 	submitColoniaEnrollment,
 } from "@/api/colonias";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
+import { PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
@@ -106,6 +107,7 @@ export function ColoniasEnrollmentPage() {
 		"enrollment:colonias",
 		formState,
 		restoreState,
+		{ enabled: step !== "childType" },
 	);
 
 	useEffect(() => {
@@ -144,14 +146,11 @@ export function ColoniasEnrollmentPage() {
 
 	return (
 		<div>
-			<section className="bg-primary py-10 text-center">
-				<div className="container">
-					<h1 className="font-display text-5xl font-semibold text-white">
-						{t("colonias.pageTitle")}
-					</h1>
-					<p className="mt-1 text-sm text-white/85">{t("colonias.pageSubtitle")}</p>
-				</div>
-			</section>
+			<PageHero
+				image="/images/colonias/colonias7.jpg"
+				title={t("colonias.pageTitle")}
+				subtitle={t("colonias.pageSubtitle")}
+			/>
 
 			<div className="container max-w-2xl py-10">
 				{step === "childType" && (
@@ -164,7 +163,6 @@ export function ColoniasEnrollmentPage() {
 							setIsAdccaAthlete(false);
 							setStep("childInfo");
 						}}
-						onBack={() => navigate("/")}
 					/>
 				)}
 

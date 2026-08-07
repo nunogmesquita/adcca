@@ -38,18 +38,19 @@ export function ChangePasswordPage() {
 	}
 
 	return (
-		<div className="flex min-h-screen items-center justify-center bg-bg-light">
-			<div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
+		<div className="flex min-h-screen items-center justify-center bg-surface-dim">
+			<div className="w-full max-w-sm border border-outline bg-surface p-8">
 				<div className="mb-6 text-center">
-					<h1 className="font-heading text-xl font-semibold text-gray-800">
-						{t("auth.changePassword.title")}
-					</h1>
-					<p className="mt-1 text-xs text-text-light">{t("auth.changePassword.subtitle")}</p>
+					<h1 className="text-headline-lg text-on-surface">{t("auth.changePassword.title")}</h1>
+					<p className="mt-1 text-xs text-text-muted">{t("auth.changePassword.subtitle")}</p>
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<div>
-						<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="new-password">
+						<label
+							className="text-label-caps mb-1 block text-on-surface-variant"
+							htmlFor="new-password"
+						>
 							{t("auth.changePassword.newPasswordLabel")}
 						</label>
 						<input
@@ -65,7 +66,7 @@ export function ChangePasswordPage() {
 					</div>
 					<div>
 						<label
-							className="mb-1 block text-sm font-medium text-gray-800"
+							className="text-label-caps mb-1 block text-on-surface-variant"
 							htmlFor="confirm-password"
 						>
 							{t("auth.changePassword.confirmPasswordLabel")}
@@ -83,9 +84,7 @@ export function ChangePasswordPage() {
 					</div>
 
 					{error && (
-						<div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700">
-							{error}
-						</div>
+						<div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">{error}</div>
 					)}
 
 					<Button
