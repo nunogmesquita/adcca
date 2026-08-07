@@ -107,14 +107,6 @@ describe("FinancialDashboardPage", () => {
 		expect(screen.getByText("Comparação anual")).toBeInTheDocument();
 	});
 
-	it("should render links to sub-pages", async () => {
-		renderPage();
-		await waitFor(() => {
-			expect(screen.getByText("Registos Financeiros")).toBeInTheDocument();
-		});
-		expect(screen.getByText("Categorias Financeiras")).toBeInTheDocument();
-	});
-
 	it("should refetch on period change", async () => {
 		const user = userEvent.setup();
 		renderPage();

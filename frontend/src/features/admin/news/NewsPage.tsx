@@ -8,7 +8,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { NewsForm } from "./NewsForm";
-import { type NewsSortField, createNewsCellRenderer, newsConfig } from "./news.config";
+import { createNewsCellRenderer, type NewsSortField, newsConfig } from "./news.config";
 
 export function NewsPage() {
 	const navigate = useNavigate();
@@ -20,9 +20,7 @@ export function NewsPage() {
 		(article: NewsArticle) => {
 			// Optimistic update: flip visibility locally without re-fetching
 			list.setItems((prev) =>
-				prev.map((item) =>
-					item.id === article.id ? { ...item, visible: !item.visible } : item,
-				),
+				prev.map((item) => (item.id === article.id ? { ...item, visible: !item.visible } : item)),
 			);
 			// Persist the change; revert on failure
 			updateNewsArticleVisibility(article.id, !article.visible).catch(() => {
