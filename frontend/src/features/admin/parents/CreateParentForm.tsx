@@ -84,11 +84,11 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 			error={error}
 			maxWidth="max-w-2xl"
 		>
-			<FormSection title="Dados Pessoais">
+			<FormSection title={t("admin.parents.form.sectionPersonal")}>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<Field label="Nome" value={name} onChange={setName} required />
+					<Field label={t("admin.parents.form.nameLabel")} value={name} onChange={setName} required />
 					<Field
-						label="Email"
+						label={t("admin.parents.form.emailLabel")}
 						value={email}
 						type="email"
 						onChange={setEmail}
@@ -97,7 +97,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 						required
 					/>
 					<Field
-						label="Contacto"
+						label={t("admin.parents.form.phoneLabel")}
 						value={phone}
 						onChange={setPhone}
 						maxLength={9}
@@ -106,7 +106,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 						errorMessage={msg.invalidPhone}
 					/>
 					<Field
-						label="NIF"
+						label={t("admin.parents.form.nifLabel")}
 						value={nif}
 						onChange={setNif}
 						maxLength={9}
@@ -114,10 +114,10 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 						validate={validateNif}
 						errorMessage={msg.invalidNif}
 					/>
-					<Field label="CC" value={cc} onChange={setCc} maxLength={13} />
-					<Field label="Validade CC" value={ccValidity} type="date" onChange={setCcValidity} />
+					<Field label={t("admin.parents.form.ccLabel")} value={cc} onChange={setCc} maxLength={13} />
+					<Field label={t("admin.parents.form.ccValidityLabel")} value={ccValidity} type="date" onChange={setCcValidity} />
 					<SelectField
-						label="Parentesco"
+						label={t("admin.parents.form.relationLabel")}
 						value={relation}
 						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
 						onChange={setRelation}

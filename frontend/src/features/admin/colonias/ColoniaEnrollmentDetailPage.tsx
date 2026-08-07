@@ -9,6 +9,7 @@ import type { ColoniaEnrollmentResponse } from "@/api/colonias";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
+import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -59,12 +60,12 @@ export function ColoniaEnrollmentDetailPage() {
 			{({ enrollment, editing, editObservations, setEditObservations }) => (
 				<>
 					{/* Child section */}
-					<DetailSection title="Criança">
+					<DetailSection title={t("admin.colonias.detail.sectionChild")}>
 						{editing ? (
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 								<div>
 									<label htmlFor="editChildName" className="text-xs text-text-light">
-										Nome
+										{t("admin.colonias.detail.labelName")}
 									</label>
 									<input
 										id="editChildName"
@@ -76,7 +77,7 @@ export function ColoniaEnrollmentDetailPage() {
 								</div>
 								<div>
 									<label htmlFor="editChildBirthDate" className="text-xs text-text-light">
-										Data de nascimento
+										{t("admin.colonias.detail.labelBirthDate")}
 									</label>
 									<input
 										id="editChildBirthDate"
@@ -89,7 +90,7 @@ export function ColoniaEnrollmentDetailPage() {
 								</div>
 								<div>
 									<label htmlFor="editSchoolYear" className="text-xs text-text-light">
-										Ano escolar
+										{t("admin.colonias.detail.labelSchoolYear")}
 									</label>
 									<input
 										id="editSchoolYear"
@@ -102,36 +103,36 @@ export function ColoniaEnrollmentDetailPage() {
 							</div>
 						) : (
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-								<DetailField label="Nome" value={enrollment.childName} />
+								<DetailField label={t("admin.colonias.detail.labelName")} value={enrollment.childName} />
 								<DetailField
-									label="Data de nascimento"
+									label={t("admin.colonias.detail.labelBirthDate")}
 									value={formatDate(enrollment.childBirthDate)}
 								/>
-								<DetailField label="Ano escolar" value={enrollment.schoolYear ?? "—"} />
+								<DetailField label={t("admin.colonias.detail.labelSchoolYear")} value={enrollment.schoolYear ?? "—"} />
 							</div>
 						)}
 					</DetailSection>
 
 					{/* Parent section */}
-					<DetailSection title="Encarregado de Educação">
+					<DetailSection title={t("admin.colonias.detail.sectionParent")}>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<DetailField label="Nome" value={enrollment.parentName} />
-							<DetailField label="Email" value={enrollment.parentEmail} />
+							<DetailField label={t("admin.colonias.detail.labelName")} value={enrollment.parentName} />
+							<DetailField label={t("admin.colonias.detail.labelEmail")} value={enrollment.parentEmail} />
 						</div>
 					</DetailSection>
 
 					{/* Payment section */}
-					<DetailSection title="Pagamento">
+					<DetailSection title={t("admin.colonias.detail.sectionPayment")}>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-							<DetailField label="Edição" value={enrollment.editionName} />
-							<DetailField label="Valor" value={`${enrollment.amount.toFixed(2)} €`} />
-							<DetailField label="Mês de faturação" value={enrollment.billingMonth} />
+							<DetailField label={t("admin.colonias.detail.labelEdition")} value={enrollment.editionName} />
+							<DetailField label={t("admin.colonias.detail.labelAmount")} value={`${enrollment.amount.toFixed(2)} €`} />
+							<DetailField label={t("admin.colonias.detail.labelBillingMonth")} value={enrollment.billingMonth} />
 						</div>
 					</DetailSection>
 
 					{/* Observations */}
 					{editing && (
-						<DetailSection title="Observações">
+						<DetailSection title={t("admin.colonias.detail.sectionObservations")}>
 							<textarea
 								value={editObservations}
 								onChange={(e) => setEditObservations(e.target.value)}
@@ -141,7 +142,7 @@ export function ColoniaEnrollmentDetailPage() {
 						</DetailSection>
 					)}
 					{!editing && enrollment.observations && (
-						<DetailSection title="Observações">
+						<DetailSection title={t("admin.colonias.detail.sectionObservations")}>
 							<p className="text-sm text-gray-800 whitespace-pre-wrap">
 								{enrollment.observations}
 							</p>
