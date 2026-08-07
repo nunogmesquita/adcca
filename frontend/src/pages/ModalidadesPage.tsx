@@ -35,7 +35,7 @@ export function ModalidadesPage() {
 			<PageHero
 				image="/images/adcca/adcca9.jpg"
 				label={t("pages.modalidades.heroLabel")}
-				title={`${t("pages.modalidades.heroTitle")} ${t("pages.modalidades.heroTitleSuffix")}`}
+				title={`${t("pages.modalidades.heroTitle")}`}
 				subtitle={pt.pages.modalidades.heroDescription.join(" ")}
 			/>
 

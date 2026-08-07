@@ -256,7 +256,7 @@ export const pt = {
 			title: "Quem Somos",
 			subtitle: "Quem Somos? Colégio. O que queremos? Mais, Mais, Mais!",
 			heroLabel: "Quem Somos",
-			heroHeadline: "Honra,\no que\nAcreditas.",
+			heroHeadline: "Honra\no que\nAcreditas",
 			heroImageAlt: "Equipa técnica ADCCA",
 			statValue: "15+",
 			statCaption: "Anos de Excelência",
@@ -288,7 +288,6 @@ export const pt = {
 		modalidades: {
 			heroLabel: "Formação Desportiva",
 			heroTitle: "Modalidades",
-			heroTitleSuffix: "De Excelência",
 			heroDescription: [
 				"Descubra as nossas ofertas formativas.",
 				"No Colégio das Caldinhas, desenvolvemos atletas com rigor, disciplina e paixão.",
