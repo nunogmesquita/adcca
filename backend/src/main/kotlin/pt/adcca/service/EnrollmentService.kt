@@ -15,7 +15,6 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -161,20 +160,20 @@ class EnrollmentService(
     }
 
     private fun createAthlete(request: AthleteRequest, parent: Parent): Athlete {
-        val athlete = Athlete(
-            name = request.name.trim(),
+        val athlete = AthleteFactory.create(
+            name = request.name,
             birthDate = request.birthDate,
-            gender = Gender.valueOf(request.gender),
+            gender = request.gender,
             schoolYear = request.schoolYear,
-            nif = request.nif?.ifBlank { null },
-            cc = request.cc?.ifBlank { null },
+            nif = request.nif,
+            cc = request.cc,
             ccValidity = request.ccValidity,
-            niss = request.niss?.ifBlank { null },
-            healthNumber = request.healthNumber?.ifBlank { null },
-            address = request.address?.trim()?.ifBlank { null },
-            zipCode = request.zipCode?.trim()?.ifBlank { null },
-            city = request.city?.trim()?.ifBlank { null },
-            phone = request.phone?.ifBlank { null },
+            niss = request.niss,
+            healthNumber = request.healthNumber,
+            address = request.address,
+            zipCode = request.zipCode,
+            city = request.city,
+            phone = request.phone,
             height = request.height,
             weight = request.weight,
             isCaldinhasStudent = request.isCaldinhasStudent,

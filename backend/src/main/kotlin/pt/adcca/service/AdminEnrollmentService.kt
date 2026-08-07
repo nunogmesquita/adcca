@@ -176,19 +176,19 @@ class AdminEnrollmentService(
     }
 
     private fun createAthleteForAdmin(request: AdminAthleteRequest, parent: Parent): Athlete {
-        val athlete = Athlete(
-            name = request.name.trim(),
+        val athlete = AthleteFactory.create(
+            name = request.name,
             birthDate = request.birthDate,
-            gender = Gender.valueOf(request.gender),
+            gender = request.gender,
             schoolYear = request.schoolYear,
-            nif = request.nif?.ifBlank { null },
-            cc = request.cc?.ifBlank { null },
-            niss = request.niss?.ifBlank { null },
-            healthNumber = request.healthNumber?.ifBlank { null },
-            address = request.address?.trim()?.ifBlank { null },
-            zipCode = request.zipCode?.trim()?.ifBlank { null },
-            city = request.city?.trim()?.ifBlank { null },
-            phone = request.phone?.ifBlank { null },
+            nif = request.nif,
+            cc = request.cc,
+            niss = request.niss,
+            healthNumber = request.healthNumber,
+            address = request.address,
+            zipCode = request.zipCode,
+            city = request.city,
+            phone = request.phone,
             height = request.height,
             weight = request.weight,
             isCaldinhasStudent = request.isCaldinhasStudent,
