@@ -75,7 +75,7 @@ export function SchedulesPage() {
 			{/* Hero */}
 			<section className="relative overflow-hidden bg-navy py-16 lg:py-20">
 				<img
-					src="/images/adcca/adcca2.jpeg"
+					src="/images/voleibol/voleibol6.jpg"
 					alt=""
 					aria-hidden="true"
 					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"

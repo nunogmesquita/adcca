@@ -1,36 +1,16 @@
 import { Link } from "react-router";
-import { CTABlock } from "@/components/ui";
+import { CTABlock, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 export function HoopiPage() {
 	return (
 		<div>
-			{/* Hero */}
-			<section className="relative flex min-h-[60vh] items-end overflow-hidden bg-navy pb-20">
-				<div className="absolute inset-0 z-0">
-					<img
-						src="/images/adcca/adcca2.jpeg"
-						alt=""
-						aria-hidden="true"
-						className="h-full w-full object-cover opacity-40 mix-blend-luminosity"
-					/>
-					<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
-				</div>
-				<div className="container relative z-10">
-					<div className="flex max-w-3xl flex-col gap-4">
-						<div className="flex items-center gap-4">
-							<div className="h-[1px] w-12 bg-secondary" />
-							<span className="text-label-caps text-secondary">
-								{t("pages.hoopi.heroCategory")}
-							</span>
-						</div>
-						<h1 className="text-display-mobile lg:text-display-lg text-white">
-							{t("pages.hoopi.title")}
-						</h1>
-						<p className="text-body-lg max-w-xl text-white/80">{t("pages.hoopi.subtitle")}</p>
-					</div>
-				</div>
-			</section>
+			<PageHero
+				image="/images/adcca/adcca2.jpeg"
+				title={t("pages.hoopi.title")}
+				subtitle={t("pages.hoopi.subtitle")}
+				label={t("pages.hoopi.heroCategory")}
+			/>
 
 			{/* Description */}
 			<section className="bg-surface py-20">

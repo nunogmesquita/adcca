@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 
 export function HomePage() {
 	return (
-		<div className="-mt-20">
+		<div>
 			{/* Hero */}
 			<HeroSection />
 
@@ -41,16 +41,16 @@ export function HomePage() {
 
 function HeroSection() {
 	return (
-		<section className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-navy pt-20">
+		<section className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-navy">
 			{/* BG Image */}
 			<div className="absolute inset-0 z-0">
 				<img
 					src="/images/adcca/adcca2.jpeg"
 					alt=""
 					aria-hidden="true"
-					className="h-full w-full object-cover opacity-40 mix-blend-luminosity"
+					className="h-full w-full object-cover"
 				/>
-				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
+				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/60 to-navy/30" />
 			</div>
 
 			<div className="container relative z-10 flex flex-col gap-8 py-20 md:flex-row md:items-end md:justify-between">
