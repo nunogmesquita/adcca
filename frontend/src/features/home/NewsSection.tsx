@@ -48,12 +48,9 @@ export function NewsSection() {
 		return () => window.clearInterval(timer);
 	}, [articles.length, paused]);
 
-	const goTo = useCallback(
-		(index: number) => {
-			setActiveIndex(index);
-		},
-		[],
-	);
+	const goTo = useCallback((index: number) => {
+		setActiveIndex(index);
+	}, []);
 
 	const goNext = useCallback(() => {
 		setActiveIndex((current) => (current + 1) % articles.length);
@@ -97,7 +94,8 @@ export function NewsSection() {
 				)}
 
 				{featured && (
-					<div
+					<section
+						aria-label={t("pages.home.newsTitle")}
 						className="relative"
 						onMouseEnter={() => setPaused(true)}
 						onMouseLeave={() => setPaused(false)}
@@ -113,11 +111,12 @@ export function NewsSection() {
 								style={{ transform: `translateX(-${activeIndex * 100}%)` }}
 							>
 								{articles.map((article) => (
-									<div key={article.id} className="w-full shrink-0" aria-hidden={article.id !== featured.id}>
-										<CarouselSlide
-											article={article}
-											onRead={() => setSelectedArticle(article)}
-										/>
+									<div
+										key={article.id}
+										className="w-full shrink-0"
+										aria-hidden={article.id !== featured.id}
+									>
+										<CarouselSlide article={article} onRead={() => setSelectedArticle(article)} />
 									</div>
 								))}
 							</div>
@@ -132,7 +131,9 @@ export function NewsSection() {
 									aria-label="Notícia anterior"
 									className="absolute left-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:-left-4"
 								>
-									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">chevron_left</span>
+									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">
+										chevron_left
+									</span>
 								</button>
 								<button
 									type="button"
@@ -140,14 +141,20 @@ export function NewsSection() {
 									aria-label="Próxima notícia"
 									className="absolute right-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:-right-4"
 								>
-									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">chevron_right</span>
+									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">
+										chevron_right
+									</span>
 								</button>
 							</>
 						)}
 
 						{/* Dot indicators */}
 						{articles.length > 1 && (
-							<div className="mt-8 flex items-center justify-center gap-2" role="tablist" aria-label="Navegação de notícias">
+							<div
+								className="mt-8 flex items-center justify-center gap-2"
+								role="tablist"
+								aria-label="Navegação de notícias"
+							>
 								{articles.map((article, index) => (
 									<button
 										key={article.id}
@@ -165,7 +172,7 @@ export function NewsSection() {
 								))}
 							</div>
 						)}
-					</div>
+					</section>
 				)}
 			</div>
 
@@ -226,9 +233,7 @@ function CarouselSlide({
 		>
 			<NewsImage article={article} />
 			<div className="flex flex-col gap-4">
-				<span className="text-label-caps text-primary">
-					{formatNewsDate(article.publishedAt)}
-				</span>
+				<span className="text-label-caps text-primary">{formatNewsDate(article.publishedAt)}</span>
 				<h3 className="font-display text-[28px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[36px]">
 					{article.title}
 				</h3>
