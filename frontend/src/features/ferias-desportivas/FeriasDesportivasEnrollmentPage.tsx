@@ -180,7 +180,6 @@ export function FeriasDesportivasEnrollmentPage() {
 					<EditionCardsStep
 						editions={allEditions}
 						onSelect={handleEditionCardSelect}
-						onBack={() => navigate("/")}
 					/>
 				)}
 
@@ -268,10 +267,9 @@ export function FeriasDesportivasEnrollmentPage() {
 interface EditionCardsStepProps {
 	editions: FeriasDesportivasEdition[];
 	onSelect: (edition: FeriasDesportivasEdition) => void;
-	onBack: () => void;
 }
 
-function EditionCardsStep({ editions, onSelect, onBack }: Readonly<EditionCardsStepProps>) {
+function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps>) {
 	// Group editions by type. Show one card per type.
 	const editionsByType = useMemo(() => {
 		const map: Partial<Record<FeriasDesportivasType, FeriasDesportivasEdition>> = {};
@@ -356,16 +354,6 @@ function EditionCardsStep({ editions, onSelect, onBack }: Readonly<EditionCardsS
 						</button>
 					);
 				})}
-			</div>
-
-			<div className="pt-4">
-				<button
-					type="button"
-					onClick={onBack}
-					className="text-sm text-primary hover:underline cursor-pointer"
-				>
-					{t("common.back")}
-				</button>
 			</div>
 		</div>
 	);

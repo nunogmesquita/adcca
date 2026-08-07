@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 interface StepChildTypeProps {
 	onSelectExisting: () => void;
 	onSelectNew: () => void;
-	onBack: () => void;
+	onBack?: () => void;
 }
 
 export function StepChildType(props: Readonly<StepChildTypeProps>) {
@@ -18,7 +18,7 @@ export function StepChildType(props: Readonly<StepChildTypeProps>) {
 				newChild: t("colonias.stepChildType.newChild"),
 				newChildDesc: t("colonias.stepChildType.newChildDesc"),
 			}}
-			backLabel={t("common.back")}
+			backLabel={props.onBack ? t("common.back") : undefined}
 			{...props}
 		/>
 	);

@@ -163,7 +163,6 @@ export function ColoniasEnrollmentPage() {
 							setIsAdccaAthlete(false);
 							setStep("childInfo");
 						}}
-						onBack={() => navigate("/")}
 					/>
 				)}
 

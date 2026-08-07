@@ -9,10 +9,10 @@ interface StepChildTypeTexts {
 
 interface StepChildTypeProps {
 	texts: StepChildTypeTexts;
-	backLabel: string;
+	backLabel?: string;
 	onSelectExisting: () => void;
 	onSelectNew: () => void;
-	onBack: () => void;
+	onBack?: () => void;
 }
 
 export function StepChildType({
@@ -48,15 +48,17 @@ export function StepChildType({
 					<p className="mt-1 text-xs text-text-light">{texts.newChildDesc}</p>
 				</button>
 			</div>
-			<div className="pt-4">
-				<button
-					type="button"
-					onClick={onBack}
-					className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
-				>
-					{backLabel}
-				</button>
-			</div>
+			{onBack && backLabel && (
+				<div className="pt-4">
+					<button
+						type="button"
+						onClick={onBack}
+						className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
+					>
+						{backLabel}
+					</button>
+				</div>
+			)}
 		</div>
 	);
 }
