@@ -1,7 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { Link } from "react-router";
-import { PageHero } from "@/components/ui";
+import { ImageLightbox, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 type ModalidadeKey = "futsal" | "volleyball" | "chess" | "dance" | "gymnastics" | "swimming";
@@ -99,7 +99,12 @@ export function ModalidadesPage() {
 			/>
 
 			{/* Image Lightbox */}
-			{lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
+			<ImageLightbox
+				open={!!lightbox}
+				src={lightbox ?? ""}
+				alt=""
+				onClose={() => setLightbox(null)}
+			/>
 		</div>
 	);
 }
@@ -272,24 +277,3 @@ function ModalidadeDialog({ open, onClose, data }: Readonly<ModalidadeDialogProp
 	);
 }
 
-/* === Lightbox Component === */
-
-function Lightbox({ src, onClose }: Readonly<{ src: string; onClose: () => void }>) {
-	return (
-		<button
-			type="button"
-			aria-label="Close"
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
-			onClick={onClose}
-		>
-			<button
-				type="button"
-				aria-label="Image"
-				className="cursor-default"
-				onClick={(e) => e.stopPropagation()}
-			>
-				<img src={src} alt="" className="max-h-[90vh] max-w-[90vw] object-contain shadow-2xl" />
-			</button>
-		</button>
-	);
-}

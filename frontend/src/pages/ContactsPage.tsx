@@ -1,5 +1,5 @@
 import React from "react";
-import { PageHero } from "@/components/ui";
+import { ImageLightbox, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 const pavilhaoPhotos = [
@@ -77,34 +77,15 @@ export function ContactsPage() {
 				</div>
 			</section>
 
-			{lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
+			{lightbox && (
+				<ImageLightbox
+					open
+					src={lightbox}
+					alt=""
+					onClose={() => setLightbox(null)}
+				/>
+			)}
 		</div>
-	);
-}
-
-function Lightbox({ src, onClose }: Readonly<{ src: string; onClose: () => void }>) {
-	React.useEffect(() => {
-		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-		document.addEventListener("keydown", onKey);
-		return () => document.removeEventListener("keydown", onKey);
-	}, [onClose]);
-
-	return (
-		<button
-			type="button"
-			aria-label="Close"
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
-			onClick={onClose}
-		>
-			<button
-				type="button"
-				aria-label="Image"
-				className="cursor-default"
-				onClick={(e) => e.stopPropagation()}
-			>
-				<img src={src} alt="" className="max-h-[90vh] max-w-[90vw] object-contain shadow-2xl" />
-			</button>
-		</button>
 	);
 }
 
