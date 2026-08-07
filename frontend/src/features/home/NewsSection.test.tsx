@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NewsArticle } from "@/api/news";
 import { NewsSection } from "./NewsSection";
@@ -32,26 +32,39 @@ describe("NewsSection", () => {
 		mockFetchPublicNews.mockResolvedValue(articles);
 	});
 
-	it("shows one featured article and at most three secondary articles", async () => {
+	it("shows all articles in the carousel with the first one active", async () => {
 		render(<NewsSection />);
 
-		const featured = await screen.findByTestId("featured-news");
-		expect(within(featured).getByText("Notícia 1")).toBeInTheDocument();
-		expect(screen.getAllByTestId("secondary-news")).toHaveLength(3);
-		expect(screen.getByText("Notícia 2")).toBeInTheDocument();
-		expect(screen.queryByText("Notícia 5")).not.toBeInTheDocument();
+		// Wait for the first article to appear
+		expect(await screen.findByRole("button", { name: "Notícia 1" })).toBeInTheDocument();
+
+		// All article titles are rendered in the DOM (even if aria-hidden on inactive slides)
+		for (const article of articles) {
+			expect(screen.getByText(article.title)).toBeInTheDocument();
+		}
+
+		// Navigation dots are present for all articles
+		const dots = screen.getAllByRole("tab");
+		expect(dots).toHaveLength(5);
+		expect(dots[0]).toHaveAttribute("aria-selected", "true");
 	});
 
-	it("rotates the featured article every five seconds", async () => {
+	it("rotates the active article every five seconds", async () => {
 		vi.useFakeTimers();
 		render(<NewsSection />);
 
 		await act(async () => {
 			await Promise.resolve();
 		});
-		expect(within(screen.getByTestId("featured-news")).getByText("Notícia 1")).toBeInTheDocument();
+
+		// First dot is active
+		const dots = screen.getAllByRole("tab");
+		expect(dots[0]).toHaveAttribute("aria-selected", "true");
+
+		// After 5 seconds, second dot becomes active
 		act(() => vi.advanceTimersByTime(5000));
-		expect(within(screen.getByTestId("featured-news")).getByText("Notícia 2")).toBeInTheDocument();
+		expect(dots[1]).toHaveAttribute("aria-selected", "true");
+		expect(dots[0]).toHaveAttribute("aria-selected", "false");
 	});
 
 	it("opens a full-news reader and exposes a safe external link", async () => {

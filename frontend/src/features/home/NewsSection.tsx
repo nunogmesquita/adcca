@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchPublicNews, type NewsArticle } from "@/api/news";
 import { Button, Dialog } from "@/components/ui";
 import { t } from "@/i18n";
@@ -18,6 +18,7 @@ export function NewsSection() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
 	const [paused, setPaused] = useState(false);
+	const touchStartX = useRef<number | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -47,8 +48,39 @@ export function NewsSection() {
 		return () => window.clearInterval(timer);
 	}, [articles.length, paused]);
 
+	const goTo = useCallback(
+		(index: number) => {
+			setActiveIndex(index);
+		},
+		[],
+	);
+
+	const goNext = useCallback(() => {
+		setActiveIndex((current) => (current + 1) % articles.length);
+	}, [articles.length]);
+
+	const goPrev = useCallback(() => {
+		setActiveIndex((current) => (current - 1 + articles.length) % articles.length);
+	}, [articles.length]);
+
+	const handleTouchStart = (e: React.TouchEvent) => {
+		const touch = e.touches[0];
+		if (touch) touchStartX.current = touch.clientX;
+	};
+
+	const handleTouchEnd = (e: React.TouchEvent) => {
+		if (touchStartX.current === null) return;
+		const touch = e.changedTouches[0];
+		if (!touch) return;
+		const diff = touchStartX.current - touch.clientX;
+		if (Math.abs(diff) > 50) {
+			if (diff > 0) goNext();
+			else goPrev();
+		}
+		touchStartX.current = null;
+	};
+
 	const featured = articles[activeIndex];
-	const secondaryArticles = articles.filter((_, index) => index !== activeIndex).slice(0, 3);
 
 	return (
 		<section className="bg-surface py-20">
@@ -63,59 +95,73 @@ export function NewsSection() {
 				{!loading && !error && articles.length === 0 && (
 					<p className="text-body-md text-text-muted">{t("pages.home.newsEmpty")}</p>
 				)}
-				{featured && (
-					<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-						<article
-							data-testid="featured-news"
-							className="lg:col-span-8"
-							onMouseEnter={() => setPaused(true)}
-							onMouseLeave={() => setPaused(false)}
-							onFocus={() => setPaused(true)}
-							onBlur={() => setPaused(false)}
-						>
-							<button
-								type="button"
-								aria-label={featured.title}
-								onClick={() => setSelectedArticle(featured)}
-								className="group block w-full cursor-pointer text-left"
-							>
-								<NewsImage article={featured} large />
-								<div className="mt-6 flex flex-col gap-3">
-									<span className="text-label-caps text-primary">
-										{formatNewsDate(featured.publishedAt)}
-									</span>
-									<h3 className="font-display text-[36px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[40px]">
-										{featured.title}
-									</h3>
-									<p className="text-body-lg text-text-muted">{featured.summary}</p>
-									<span className="text-label-caps flex items-center gap-2 text-on-surface transition group-hover:text-primary">
-										{t("pages.home.newsReadMore")}
-										<span className="material-symbols-outlined text-[16px]">east</span>
-									</span>
-								</div>
-							</button>
-						</article>
 
-						{secondaryArticles.length > 0 && (
-							<div className="flex flex-col gap-8 lg:col-span-4 lg:border-l lg:border-outline lg:pl-6">
-								{secondaryArticles.map((article) => (
-									<article key={article.id} data-testid="secondary-news">
-										<button
-											type="button"
-											aria-label={article.title}
-											onClick={() => setSelectedArticle(article)}
-											className="group flex w-full cursor-pointer flex-col gap-3 text-left"
-										>
-											<NewsImage article={article} />
-											<span className="text-label-caps text-primary">
-												{formatNewsDate(article.publishedAt)}
-											</span>
-											<h4 className="text-headline-lg text-[20px] leading-tight text-on-surface transition group-hover:text-primary">
-												{article.title}
-											</h4>
-											<p className="text-body-md text-text-muted">{article.summary}</p>
-										</button>
-									</article>
+				{featured && (
+					<div
+						className="relative"
+						onMouseEnter={() => setPaused(true)}
+						onMouseLeave={() => setPaused(false)}
+						onFocus={() => setPaused(true)}
+						onBlur={() => setPaused(false)}
+						onTouchStart={handleTouchStart}
+						onTouchEnd={handleTouchEnd}
+					>
+						{/* Carousel content */}
+						<div className="relative overflow-hidden">
+							<div
+								className="flex transition-transform duration-500 ease-in-out"
+								style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+							>
+								{articles.map((article) => (
+									<div key={article.id} className="w-full shrink-0" aria-hidden={article.id !== featured.id}>
+										<CarouselSlide
+											article={article}
+											onRead={() => setSelectedArticle(article)}
+										/>
+									</div>
+								))}
+							</div>
+						</div>
+
+						{/* Navigation arrows */}
+						{articles.length > 1 && (
+							<>
+								<button
+									type="button"
+									onClick={goPrev}
+									aria-label="Notícia anterior"
+									className="absolute left-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:-left-4"
+								>
+									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">chevron_left</span>
+								</button>
+								<button
+									type="button"
+									onClick={goNext}
+									aria-label="Próxima notícia"
+									className="absolute right-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:-right-4"
+								>
+									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">chevron_right</span>
+								</button>
+							</>
+						)}
+
+						{/* Dot indicators */}
+						{articles.length > 1 && (
+							<div className="mt-8 flex items-center justify-center gap-2" role="tablist" aria-label="Navegação de notícias">
+								{articles.map((article, index) => (
+									<button
+										key={article.id}
+										type="button"
+										role="tab"
+										aria-selected={index === activeIndex}
+										aria-label={`Notícia ${index + 1}: ${article.title}`}
+										onClick={() => goTo(index)}
+										className={`h-2.5 rounded-full transition-all duration-300 ${
+											index === activeIndex
+												? "w-8 bg-primary"
+												: "w-2.5 bg-gray-300 hover:bg-gray-400"
+										}`}
+									/>
 								))}
 							</div>
 						)}
@@ -167,18 +213,40 @@ export function NewsSection() {
 	);
 }
 
-function NewsImage({
+function CarouselSlide({
 	article,
-	large = false,
-}: Readonly<{ article: NewsArticle; large?: boolean }>) {
-	const containerClass = large
-		? "relative aspect-video w-full overflow-hidden border border-outline"
-		: "aspect-video w-full overflow-hidden border border-outline";
+	onRead,
+}: Readonly<{ article: NewsArticle; onRead: () => void }>) {
+	return (
+		<button
+			type="button"
+			aria-label={article.title}
+			onClick={onRead}
+			className="group grid w-full cursor-pointer grid-cols-1 gap-8 text-left md:grid-cols-2 md:items-center"
+		>
+			<NewsImage article={article} />
+			<div className="flex flex-col gap-4">
+				<span className="text-label-caps text-primary">
+					{formatNewsDate(article.publishedAt)}
+				</span>
+				<h3 className="font-display text-[28px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[36px]">
+					{article.title}
+				</h3>
+				<p className="text-body-lg text-text-muted">{article.summary}</p>
+				<span className="text-label-caps flex items-center gap-2 text-on-surface transition group-hover:text-primary">
+					{t("pages.home.newsReadMore")}
+					<span className="material-symbols-outlined text-[16px]">east</span>
+				</span>
+			</div>
+		</button>
+	);
+}
 
+function NewsImage({ article }: Readonly<{ article: NewsArticle }>) {
 	if (!article.imageUrl) {
 		return (
 			<div
-				className={`${containerClass} flex items-center justify-center bg-navy`}
+				className="flex aspect-video w-full items-center justify-center overflow-hidden border border-outline bg-navy"
 				aria-hidden="true"
 			>
 				<span className="font-display text-3xl text-white/40">ADCCA</span>
@@ -187,7 +255,7 @@ function NewsImage({
 	}
 
 	return (
-		<div className={containerClass}>
+		<div className="aspect-video w-full overflow-hidden border border-outline">
 			<img
 				src={article.imageUrl}
 				alt=""
