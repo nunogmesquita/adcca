@@ -25,7 +25,11 @@ export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField
 	{ key: "gender", label: t("admin.athletes.columns.gender"), defaultVisible: false },
 	{ key: "schoolYear", label: t("admin.athletes.columns.schoolYear") },
 	{ key: "phone", label: t("admin.athletes.columns.phone"), defaultVisible: false },
-	{ key: "isCaldinhasStudent", label: t("admin.athletes.columns.isCaldinhasStudent"), defaultVisible: false },
+	{
+		key: "isCaldinhasStudent",
+		label: t("admin.athletes.columns.isCaldinhasStudent"),
+		defaultVisible: false,
+	},
 	{ key: "parentName", label: t("admin.athletes.columns.parentName") },
 	{ key: "parentEmail", label: t("admin.athletes.columns.parentEmail"), defaultVisible: false },
 	{ key: "activeSports", label: t("admin.athletes.columns.activeSports") },

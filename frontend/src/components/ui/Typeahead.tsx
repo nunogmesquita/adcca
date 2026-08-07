@@ -130,9 +130,7 @@ export function Typeahead({
 			<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
 				<div className="flex-1">
 					<p className="text-sm font-medium text-gray-800">{value.label}</p>
-					{value.sublabel && (
-						<p className="text-xs text-text-light">{value.sublabel}</p>
-					)}
+					{value.sublabel && <p className="text-xs text-text-light">{value.sublabel}</p>}
 				</div>
 				<button
 					type="button"

@@ -19,7 +19,12 @@ const variantClasses: Record<BadgeVariant, string> = {
 	blue: "bg-blue-100 text-blue-700",
 };
 
-export function Badge({ variant = "primary", children, className = "", title }: Readonly<BadgeProps>) {
+export function Badge({
+	variant = "primary",
+	children,
+	className = "",
+	title,
+}: Readonly<BadgeProps>) {
 	return (
 		<span
 			className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${variantClasses[variant]} ${className}`}

@@ -46,12 +46,20 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	{ key: "city", label: t("admin.enrollments.config.colCity"), defaultVisible: false },
 	{ key: "height", label: t("admin.enrollments.config.colHeight"), defaultVisible: false },
 	{ key: "weight", label: t("admin.enrollments.config.colWeight"), defaultVisible: false },
-	{ key: "isCaldinhasStudent", label: t("admin.enrollments.config.colCaldinhas"), defaultVisible: false },
+	{
+		key: "isCaldinhasStudent",
+		label: t("admin.enrollments.config.colCaldinhas"),
+		defaultVisible: false,
+	},
 	{ key: "parentName", label: t("admin.enrollments.config.colParent") },
 	{ key: "parentEmail", label: t("admin.enrollments.config.colEmail") },
 	{ key: "selections", label: t("admin.enrollments.config.colSelections") },
 	{ key: "hasSibling", label: t("admin.enrollments.config.colSibling"), defaultVisible: false },
-	{ key: "isCoachChild", label: t("admin.enrollments.config.colCoachChild"), defaultVisible: false },
+	{
+		key: "isCoachChild",
+		label: t("admin.enrollments.config.colCoachChild"),
+		defaultVisible: false,
+	},
 	{ key: "createdAt", label: t("admin.enrollments.config.colCreatedAt") },
 ];
 

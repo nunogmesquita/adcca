@@ -36,7 +36,9 @@ export function Dialog({
 						className={`fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-outline bg-white p-0 shadow-xl ${maxWidth}`}
 					>
 						{/* Header */}
-						<div className={`flex items-center justify-between border-b border-outline p-6 ${headerClassName}`}>
+						<div
+							className={`flex items-center justify-between border-b border-outline p-6 ${headerClassName}`}
+						>
 							<DialogPrimitive.Title className="font-display text-2xl uppercase text-white">
 								{title}
 							</DialogPrimitive.Title>

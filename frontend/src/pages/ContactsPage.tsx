@@ -77,14 +77,7 @@ export function ContactsPage() {
 				</div>
 			</section>
 
-			{lightbox && (
-				<ImageLightbox
-					open
-					src={lightbox}
-					alt=""
-					onClose={() => setLightbox(null)}
-				/>
-			)}
+			{lightbox && <ImageLightbox open src={lightbox} alt="" onClose={() => setLightbox(null)} />}
 		</div>
 	);
 }

@@ -122,13 +122,10 @@ export async function updateEquipmentOrderStatus(
 	id: string,
 	status: string,
 ): Promise<EquipmentOrderResponse> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/status`,
-		{
-			method: "PUT",
-			body: JSON.stringify({ status }),
-		},
-	);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/status`, {
+		method: "PUT",
+		body: JSON.stringify({ status }),
+	});
 	return response.json();
 }
 
@@ -153,13 +150,10 @@ export async function bulkUpdateEquipmentOrders(request: {
 	status?: string;
 	paymentStatus?: string;
 }): Promise<EquipmentOrderResponse[]> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`,
-		{
-			method: "PUT",
-			body: JSON.stringify(request),
-		},
-	);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
 	return response.json();
 }
 
@@ -169,13 +163,10 @@ export async function overrideEquipmentOrderAmount(
 	amount: number | null,
 	reason: string | null,
 ): Promise<EquipmentOrderResponse> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/override`,
-		{
-			method: "PUT",
-			body: JSON.stringify({ amount, reason }),
-		},
-	);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/override`, {
+		method: "PUT",
+		body: JSON.stringify({ amount, reason }),
+	});
 	return response.json();
 }
 
@@ -209,12 +200,9 @@ export async function updateEquipmentOrderItems(
 	id: string,
 	items: OrderItemDto[],
 ): Promise<EquipmentOrderResponse> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`,
-		{
-			method: "PUT",
-			body: JSON.stringify({ items }),
-		},
-	);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`, {
+		method: "PUT",
+		body: JSON.stringify({ items }),
+	});
 	return response.json();
 }

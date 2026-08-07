@@ -205,13 +205,7 @@ function ModalidadeDialog({ open, onClose, data }: Readonly<ModalidadeDialogProp
 	if (!data) return null;
 
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
-			title={data.title}
-			variant="branded"
-			maxWidth="max-w-2xl"
-		>
+		<Dialog open={open} onClose={onClose} title={data.title} variant="branded" maxWidth="max-w-2xl">
 			{/* Body */}
 			<div className="max-h-[60vh] space-y-8 overflow-y-auto p-6 md:p-8">
 				{/* Conquests */}
@@ -266,4 +260,3 @@ function ModalidadeDialog({ open, onClose, data }: Readonly<ModalidadeDialogProp
 		</Dialog>
 	);
 }
-

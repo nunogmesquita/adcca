@@ -9,5 +9,5 @@ export { ImageLightbox } from "./ImageLightbox";
 export { MultiSelectFilter } from "./MultiSelectFilter";
 export { PageHero } from "./PageHero";
 export { PhotoAvatar } from "./PhotoAvatar";
-export { Typeahead } from "./Typeahead";
 export type { TypeaheadItem } from "./Typeahead";
+export { Typeahead } from "./Typeahead";

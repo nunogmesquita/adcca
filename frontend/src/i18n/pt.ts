@@ -533,7 +533,8 @@ export const pt = {
 				"Selecione as atividades em que pretende inscrever {{article}} {{name}}. ({{count}} disponíveis) *",
 			discountNote: "* Desconto de 20% aplicável a atletas inscritos em mais que uma modalidade.",
 			conflictTitle: "Conflito de horários",
-			conflictMessage: "A atividade {{incoming}} tem horário sobreposto com {{existing}} ({{schedule}}).",
+			conflictMessage:
+				"A atividade {{incoming}} tem horário sobreposto com {{existing}} ({{schedule}}).",
 			conflictQuestion: "Deseja continuar com a inscrição mesmo assim?",
 			noActivities: "Nenhuma atividade disponível para os dados indicados.",
 		},

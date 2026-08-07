@@ -1,6 +1,11 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useEnrollmentSnapshots, type SnapshotSetters, type SnapshotValues } from "./useEnrollmentSnapshots";
+import type { EnrollmentPersistedState } from "@/hooks/useEnrollmentPersistence";
+import {
+	type SnapshotSetters,
+	type SnapshotValues,
+	useEnrollmentSnapshots,
+} from "./useEnrollmentSnapshots";
 
 function createValues(overrides: Partial<SnapshotValues> = {}): SnapshotValues {
 	return {
@@ -129,7 +134,9 @@ describe("useEnrollmentSnapshots", () => {
 			expect(setters.setParentName).toHaveBeenCalledWith("Maria");
 			expect(setters.setParentEmail).toHaveBeenCalledWith("maria@test.com");
 			expect(setters.setParentNif).toHaveBeenCalledWith("987654321");
-			expect(setters.setSelections).toHaveBeenCalledWith([{ sport: "Voleibol", level: "INICIADOS" }]);
+			expect(setters.setSelections).toHaveBeenCalledWith([
+				{ sport: "Voleibol", level: "INICIADOS" },
+			]);
 			expect(setters.setHasSibling).toHaveBeenCalledWith(false);
 			expect(setters.setIsCoachChild).toHaveBeenCalledWith(true);
 			expect(setters.setObservations).toHaveBeenCalledWith("Restored");
@@ -142,7 +149,9 @@ describe("useEnrollmentSnapshots", () => {
 			const { result } = renderHook(() => useEnrollmentSnapshots(values, setters));
 
 			// When
-			result.current.restoreSnapshot({ step: "invalid_step" } as any);
+			result.current.restoreSnapshot({
+				step: "invalid_step",
+			} as unknown as EnrollmentPersistedState);
 
 			// Then
 			expect(setters.setStep).not.toHaveBeenCalled();
@@ -155,7 +164,9 @@ describe("useEnrollmentSnapshots", () => {
 			const { result } = renderHook(() => useEnrollmentSnapshots(values, setters));
 
 			// When — partial snapshot with no parent data
-			result.current.restoreSnapshot({ step: "athlete" } as any);
+			result.current.restoreSnapshot({
+				step: "athlete",
+			} as unknown as EnrollmentPersistedState);
 
 			// Then
 			expect(setters.setStep).toHaveBeenCalledWith("athlete");
@@ -171,7 +182,9 @@ describe("useEnrollmentSnapshots", () => {
 			const { result } = renderHook(() => useEnrollmentSnapshots(values, setters));
 
 			// When
-			result.current.restoreSnapshot({ hasSibling: false } as any);
+			result.current.restoreSnapshot({
+				hasSibling: false,
+			} as unknown as EnrollmentPersistedState);
 
 			// Then — false !== undefined, so it should be restored
 			expect(setters.setHasSibling).toHaveBeenCalledWith(false);

@@ -186,12 +186,7 @@ describe("Typeahead - Entity Picker Mode", () => {
 	it("should render selected card when value is provided", () => {
 		// Given / When
 		render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={selectedItem}
-				onClear={vi.fn()}
-			/>,
+			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={selectedItem} onClear={vi.fn()} />,
 		);
 
 		// Then
@@ -221,12 +216,7 @@ describe("Typeahead - Entity Picker Mode", () => {
 		const onClear = vi.fn();
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		const { rerender } = render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={selectedItem}
-				onClear={onClear}
-			/>,
+			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={selectedItem} onClear={onClear} />,
 		);
 
 		// When
@@ -236,14 +226,7 @@ describe("Typeahead - Entity Picker Mode", () => {
 		expect(onClear).toHaveBeenCalledTimes(1);
 
 		// Simulate parent clearing the value
-		rerender(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={null}
-				onClear={onClear}
-			/>,
-		);
+		rerender(<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={null} onClear={onClear} />);
 		expect(screen.getByRole("combobox")).toBeInTheDocument();
 	});
 
@@ -258,7 +241,9 @@ describe("Typeahead - Entity Picker Mode", () => {
 				renderSelected={(item, clear) => (
 					<div data-testid="custom-card">
 						<span>{item.label}</span>
-						<button type="button" onClick={clear}>X</button>
+						<button type="button" onClick={clear}>
+							X
+						</button>
 					</div>
 				)}
 			/>,
@@ -283,7 +268,9 @@ describe("Typeahead - Entity Picker Mode", () => {
 				renderSelected={(item, clear) => (
 					<div>
 						<span>{item.label}</span>
-						<button type="button" onClick={clear}>X</button>
+						<button type="button" onClick={clear}>
+							X
+						</button>
 					</div>
 				)}
 			/>,
@@ -299,12 +286,7 @@ describe("Typeahead - Entity Picker Mode", () => {
 	it("should not render search input when value is provided", () => {
 		// Given / When
 		render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={selectedItem}
-				onClear={vi.fn()}
-			/>,
+			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={selectedItem} onClear={vi.fn()} />,
 		);
 
 		// Then
@@ -317,12 +299,7 @@ describe("Typeahead - Entity Picker Mode", () => {
 
 		// When
 		render(
-			<Typeahead
-				onSearch={vi.fn()}
-				onSelect={vi.fn()}
-				value={itemNoSublabel}
-				onClear={vi.fn()}
-			/>,
+			<Typeahead onSearch={vi.fn()} onSelect={vi.fn()} value={itemNoSublabel} onClear={vi.fn()} />,
 		);
 
 		// Then

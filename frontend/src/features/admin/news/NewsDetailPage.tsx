@@ -47,7 +47,12 @@ export function NewsDetailPage() {
 	if (error || !article) {
 		return (
 			<div>
-				<Button variant="ghost" size="sm" onClick={() => navigate("/admin/noticias")} className="mb-4">
+				<Button
+					variant="ghost"
+					size="sm"
+					onClick={() => navigate("/admin/noticias")}
+					className="mb-4"
+				>
 					← {t("admin.news.backToNews")}
 				</Button>
 				<p className="text-sm text-red-600">{error ?? t("admin.news.notFound")}</p>

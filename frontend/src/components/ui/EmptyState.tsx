@@ -5,10 +5,16 @@ interface EmptyStateProps {
 	variant?: "inline" | "card";
 }
 
-export function EmptyState({ message, className = "", variant = "inline" }: Readonly<EmptyStateProps>) {
+export function EmptyState({
+	message,
+	className = "",
+	variant = "inline",
+}: Readonly<EmptyStateProps>) {
 	if (variant === "card") {
 		return (
-			<div className={`rounded-lg bg-bg-light p-6 text-center text-sm text-text-light ${className}`}>
+			<div
+				className={`rounded-lg bg-bg-light p-6 text-center text-sm text-text-light ${className}`}
+			>
 				{message}
 			</div>
 		);

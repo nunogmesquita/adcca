@@ -56,7 +56,11 @@ export function CreateColoniaEnrollmentForm() {
 	const selectedParent = selectedParentId ? parents.find((p) => p.id === selectedParentId) : null;
 
 	const athleteTypeaheadValue: TypeaheadItem | null = selectedAthlete
-		? { id: selectedAthlete.id, label: selectedAthlete.name, sublabel: `${selectedAthlete.birthDate} · EE: ${selectedAthlete.parentName}` }
+		? {
+				id: selectedAthlete.id,
+				label: selectedAthlete.name,
+				sublabel: `${selectedAthlete.birthDate} · EE: ${selectedAthlete.parentName}`,
+			}
 		: null;
 
 	const parentTypeaheadValue: TypeaheadItem | null = selectedParent

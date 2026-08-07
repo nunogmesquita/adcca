@@ -208,9 +208,7 @@ export function FeriasEnrollmentDetailPage() {
 					)}
 					{!editing && enrollment.observations && (
 						<DetailSection title={t("admin.feriasDesportivas.detail.observations")}>
-							<p className="text-sm text-gray-800 whitespace-pre-wrap">
-								{enrollment.observations}
-							</p>
+							<p className="text-sm text-gray-800 whitespace-pre-wrap">{enrollment.observations}</p>
 						</DetailSection>
 					)}
 				</>

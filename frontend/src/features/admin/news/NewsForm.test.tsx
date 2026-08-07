@@ -47,7 +47,10 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
 	await user.type(screen.getByLabelText(/texto completo/i), createdArticle.body);
 }
 
-async function renderAndSubmitWithImage(user: ReturnType<typeof userEvent.setup>, onSaved: ReturnType<typeof vi.fn>) {
+async function renderAndSubmitWithImage(
+	user: ReturnType<typeof userEvent.setup>,
+	onSaved: ReturnType<typeof vi.fn>,
+) {
 	render(<NewsForm onSaved={onSaved} onCancel={vi.fn()} />);
 	await fillRequiredFields(user);
 	await user.upload(

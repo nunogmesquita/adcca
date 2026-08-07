@@ -49,11 +49,7 @@ export function EditionInfoBar({
 				</Badge>
 			</div>
 			<div className="flex items-center gap-2">
-				<Button
-					variant={isOpen ? "danger" : "outline"}
-					size="sm"
-					onClick={onToggleOpen}
-				>
+				<Button variant={isOpen ? "danger" : "outline"} size="sm" onClick={onToggleOpen}>
 					{toggleLabel}
 				</Button>
 				<Button variant="outline" size="sm" onClick={onEdit}>

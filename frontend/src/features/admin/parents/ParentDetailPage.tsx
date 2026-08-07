@@ -45,7 +45,12 @@ export function ParentDetailPage() {
 	if (!detail) {
 		return (
 			<div>
-				<Button variant="ghost" size="sm" onClick={() => navigate("/admin/encarregados-educacao")} className="mb-4">
+				<Button
+					variant="ghost"
+					size="sm"
+					onClick={() => navigate("/admin/encarregados-educacao")}
+					className="mb-4"
+				>
 					← {t("admin.parents.backToList")}
 				</Button>
 				<p className="text-sm text-red-600">{t("admin.parents.notFound")}</p>
@@ -125,9 +130,7 @@ export function ParentDetailPage() {
 											{a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR/mês` : "—"}
 										</span>
 										{a.hasAthleteOverride && (
-											<Badge variant="purple">
-												{t("admin.parents.detail.fixed")}
-											</Badge>
+											<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
 										)}
 										<button
 											type="button"
@@ -162,9 +165,7 @@ export function ParentDetailPage() {
 																	{ef.monthlyFee.toFixed(2)} EUR
 																</span>
 																{ef.isOverridden && (
-																	<Badge variant="purple">
-																		{t("admin.parents.detail.fixed")}
-																	</Badge>
+																	<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
 																)}
 															</div>
 														</div>

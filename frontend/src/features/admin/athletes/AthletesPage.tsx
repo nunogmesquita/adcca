@@ -2,8 +2,8 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
-import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { Button, EmptyState } from "@/components/ui";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import {
 	BulkPdfDialog,

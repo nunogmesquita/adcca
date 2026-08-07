@@ -86,7 +86,12 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 		>
 			<FormSection title={t("admin.parents.form.sectionPersonal")}>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<Field label={t("admin.parents.form.nameLabel")} value={name} onChange={setName} required />
+					<Field
+						label={t("admin.parents.form.nameLabel")}
+						value={name}
+						onChange={setName}
+						required
+					/>
 					<Field
 						label={t("admin.parents.form.emailLabel")}
 						value={email}
@@ -114,8 +119,18 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 						validate={validateNif}
 						errorMessage={msg.invalidNif}
 					/>
-					<Field label={t("admin.parents.form.ccLabel")} value={cc} onChange={setCc} maxLength={13} />
-					<Field label={t("admin.parents.form.ccValidityLabel")} value={ccValidity} type="date" onChange={setCcValidity} />
+					<Field
+						label={t("admin.parents.form.ccLabel")}
+						value={cc}
+						onChange={setCc}
+						maxLength={13}
+					/>
+					<Field
+						label={t("admin.parents.form.ccValidityLabel")}
+						value={ccValidity}
+						type="date"
+						onChange={setCcValidity}
+					/>
 					<SelectField
 						label={t("admin.parents.form.relationLabel")}
 						value={relation}

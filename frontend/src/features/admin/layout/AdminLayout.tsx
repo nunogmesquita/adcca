@@ -49,12 +49,21 @@ export function AdminLayout() {
 						</SidebarSection>
 						<SidebarLink to="/admin/aniversarios" label={t("admin.layout.birthdays")} />
 						<SidebarLink to="/admin/noticias" label={t("admin.layout.news")} />
-						<SidebarLink to="/admin/ferias-desportivas" label={t("admin.layout.feriasDesportivas")} />
+						<SidebarLink
+							to="/admin/ferias-desportivas"
+							label={t("admin.layout.feriasDesportivas")}
+						/>
 						<SidebarLink to="/admin/colonias" label={t("admin.layout.colonias")} />
 						<SidebarLink to="/admin/equipa-tecnica" label={t("admin.layout.coaches")} />
 						<SidebarSection label={t("admin.layout.financial")} to="/admin/financeiro">
-							<SidebarLink to="/admin/financeiro/registos" label={t("admin.layout.financialEntries")} />
-							<SidebarLink to="/admin/financeiro/categorias" label={t("admin.layout.financialCategories")} />
+							<SidebarLink
+								to="/admin/financeiro/registos"
+								label={t("admin.layout.financialEntries")}
+							/>
+							<SidebarLink
+								to="/admin/financeiro/categorias"
+								label={t("admin.layout.financialCategories")}
+							/>
 						</SidebarSection>
 					</nav>
 				</div>

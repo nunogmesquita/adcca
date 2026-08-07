@@ -21,7 +21,8 @@ const config = {
 	backLabel: "Voltar às Colónias",
 	cancelButtonLabel: "Cancelar inscrição",
 	cancelDialogTitle: "Cancelar inscrição",
-	cancelDialogMessage: "Tem a certeza que pretende cancelar esta inscrição? Esta ação não pode ser revertida.",
+	cancelDialogMessage:
+		"Tem a certeza que pretende cancelar esta inscrição? Esta ação não pode ser revertida.",
 	cancelDialogConfirm: "Cancelar inscrição",
 	deleteDialogTitle: "Eliminar inscrição",
 	deleteDialogMessage: "Tem a certeza que pretende eliminar permanentemente esta inscrição?",
@@ -103,12 +104,18 @@ export function ColoniaEnrollmentDetailPage() {
 							</div>
 						) : (
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-								<DetailField label={t("admin.colonias.detail.labelName")} value={enrollment.childName} />
+								<DetailField
+									label={t("admin.colonias.detail.labelName")}
+									value={enrollment.childName}
+								/>
 								<DetailField
 									label={t("admin.colonias.detail.labelBirthDate")}
 									value={formatDate(enrollment.childBirthDate)}
 								/>
-								<DetailField label={t("admin.colonias.detail.labelSchoolYear")} value={enrollment.schoolYear ?? "—"} />
+								<DetailField
+									label={t("admin.colonias.detail.labelSchoolYear")}
+									value={enrollment.schoolYear ?? "—"}
+								/>
 							</div>
 						)}
 					</DetailSection>
@@ -116,17 +123,32 @@ export function ColoniaEnrollmentDetailPage() {
 					{/* Parent section */}
 					<DetailSection title={t("admin.colonias.detail.sectionParent")}>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<DetailField label={t("admin.colonias.detail.labelName")} value={enrollment.parentName} />
-							<DetailField label={t("admin.colonias.detail.labelEmail")} value={enrollment.parentEmail} />
+							<DetailField
+								label={t("admin.colonias.detail.labelName")}
+								value={enrollment.parentName}
+							/>
+							<DetailField
+								label={t("admin.colonias.detail.labelEmail")}
+								value={enrollment.parentEmail}
+							/>
 						</div>
 					</DetailSection>
 
 					{/* Payment section */}
 					<DetailSection title={t("admin.colonias.detail.sectionPayment")}>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-							<DetailField label={t("admin.colonias.detail.labelEdition")} value={enrollment.editionName} />
-							<DetailField label={t("admin.colonias.detail.labelAmount")} value={`${enrollment.amount.toFixed(2)} €`} />
-							<DetailField label={t("admin.colonias.detail.labelBillingMonth")} value={enrollment.billingMonth} />
+							<DetailField
+								label={t("admin.colonias.detail.labelEdition")}
+								value={enrollment.editionName}
+							/>
+							<DetailField
+								label={t("admin.colonias.detail.labelAmount")}
+								value={`${enrollment.amount.toFixed(2)} €`}
+							/>
+							<DetailField
+								label={t("admin.colonias.detail.labelBillingMonth")}
+								value={enrollment.billingMonth}
+							/>
 						</div>
 					</DetailSection>
 
@@ -143,9 +165,7 @@ export function ColoniaEnrollmentDetailPage() {
 					)}
 					{!editing && enrollment.observations && (
 						<DetailSection title={t("admin.colonias.detail.sectionObservations")}>
-							<p className="text-sm text-gray-800 whitespace-pre-wrap">
-								{enrollment.observations}
-							</p>
+							<p className="text-sm text-gray-800 whitespace-pre-wrap">{enrollment.observations}</p>
 						</DetailSection>
 					)}
 				</>

@@ -234,9 +234,7 @@ export function FeriasDesportivasAdminPage() {
 					}
 					editLabel={t("admin.feriasDesportivas.editEdition")}
 					onToggleOpen={handleToggleOpen}
-					onEdit={() =>
-						navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)
-					}
+					onEdit={() => navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)}
 				/>
 			)}
 
