@@ -5,13 +5,15 @@ export function AboutPage() {
 		<div>
 			{/* Hero */}
 			<section className="relative overflow-hidden bg-navy py-20 lg:py-28">
-				{/* Decorative radial */}
-				<div
-					className="pointer-events-none absolute inset-0 z-0 opacity-20"
-					style={{
-						backgroundImage: "radial-gradient(circle at 10% 20%, #b30909 0%, transparent 40%)",
-					}}
+				{/* Background image */}
+				<img
+					src="/images/adcca/adcca9.jpg"
+					alt=""
+					aria-hidden="true"
+					className="absolute inset-0 h-full w-full object-cover opacity-60 mix-blend-luminosity"
 				/>
+				{/* Overlay */}
+				<div className="absolute inset-0 overlay-navy" />
 				<div className="container relative z-10">
 					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
 						<div className="flex flex-col gap-6 md:col-span-8">
@@ -35,7 +37,12 @@ export function AboutPage() {
 									))}
 							</h1>
 							<p className="text-body-lg max-w-2xl border-l-2 border-secondary pl-6 text-white/80">
-								{pt.pages.about.intro[0]}
+								<span className="font-bold text-white">Quem é que nós somos?</span>{" "}
+								Colégio!
+								<br />
+								<br />
+								<span className="font-bold text-white">O que é que nós queremos?</span>{" "}
+								Mais, mais, mais!
 							</p>
 						</div>
 						<div className="flex items-end justify-end md:col-span-4">
@@ -65,17 +72,12 @@ export function AboutPage() {
 				</div>
 			</section>
 
-			{/* Intro text */}
+			{/* Quem Somos — All intro text consolidated */}
 			<section className="bg-surface py-20">
 				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-4">
+					<div className="mx-auto max-w-3xl space-y-6">
 						{pt.pages.about.intro.map((paragraph) => (
 							<p key={paragraph} className="text-body-lg text-on-surface-variant">
-								{paragraph}
-							</p>
-						))}
-						{pt.pages.about.more.map((paragraph) => (
-							<p key={paragraph} className="text-body-md text-on-surface-variant">
 								{paragraph}
 							</p>
 						))}
@@ -86,36 +88,68 @@ export function AboutPage() {
 			{/* Mission & Values */}
 			<section className="bg-surface-dim py-20">
 				<div className="container">
+					{/* Mission */}
 					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
 						<div className="flex flex-col gap-4 md:col-span-4">
 							<h2 className="text-headline-lg inline-block border-b-2 border-primary pb-4 uppercase text-on-surface">
 								{t("pages.about.missionTitle")}
 							</h2>
 						</div>
-						<div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:col-span-8">
-							<ValueCard
-								icon="sports_score"
-								title={t("pages.about.valueFormation")}
-								description={t("pages.about.missionText")}
-							/>
-							<ValueCard
-								icon="group"
-								title={t("pages.about.valueTeamSpirit")}
-								description={t("pages.about.valueTeamSpiritDesc")}
-								offset
-							/>
-							<ValueCard
-								icon="trending_up"
-								title={t("pages.about.valueSuperacao")}
-								description={t("pages.about.valueSuperacaoDesc")}
-							/>
-							<ValueCard
-								icon="verified"
-								title={t("pages.about.valueRigor")}
-								description={t("pages.about.visionText")}
-								offset
-							/>
+						<div className="flex flex-col gap-6 md:col-span-8">
+							<div className="border border-outline bg-surface p-8 transition-all duration-300 hover:border-primary hover:shadow-[0_0_15px_rgba(179,9,9,0.1)]">
+								<span className="material-symbols-outlined mb-4 text-4xl text-primary">
+									sports_score
+								</span>
+								<p className="text-body-lg text-on-surface-variant">
+									{t("pages.about.missionText")}
+								</p>
+							</div>
 						</div>
+					</div>
+
+					{/* Vision */}
+					<div className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-12">
+						<div className="flex flex-col gap-4 md:col-span-4">
+							<h2 className="text-headline-lg inline-block border-b-2 border-primary pb-4 uppercase text-on-surface">
+								{t("pages.about.visionTitle")}
+							</h2>
+						</div>
+						<div className="flex flex-col gap-6 md:col-span-8">
+							<div className="border border-outline bg-surface p-8 transition-all duration-300 hover:border-primary hover:shadow-[0_0_15px_rgba(179,9,9,0.1)]">
+								<span className="material-symbols-outlined mb-4 text-4xl text-primary">
+									visibility
+								</span>
+								<p className="text-body-lg text-on-surface-variant">
+									{t("pages.about.visionText")}
+								</p>
+							</div>
+						</div>
+					</div>
+
+				</div>
+			</section>
+
+			{/* Manual de Boas Práticas CTA */}
+			<section className="bg-navy py-16">
+				<div className="container">
+					<div className="flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
+						<div className="flex flex-col gap-3">
+							<span className="text-label-caps text-secondary">
+								{t("pages.about.manualLabel")}
+							</span>
+							<p className="text-body-lg max-w-xl text-white/80">
+								{t("pages.about.manualDescription")}
+							</p>
+						</div>
+						<a
+							href="/docs/manual_boas_praticas.pdf"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex items-center gap-2 border border-secondary bg-secondary/10 px-6 py-3 text-body-md font-semibold text-secondary transition-all duration-300 hover:bg-secondary hover:text-white"
+						>
+							<span className="material-symbols-outlined text-xl">description</span>
+							{t("pages.about.manualLabel")}
+						</a>
 					</div>
 				</div>
 			</section>
@@ -154,23 +188,6 @@ export function AboutPage() {
 					</div>
 				</div>
 			</section>
-		</div>
-	);
-}
-
-function ValueCard({
-	icon,
-	title,
-	description,
-	offset = false,
-}: Readonly<{ icon: string; title: string; description: string; offset?: boolean }>) {
-	return (
-		<div
-			className={`flex flex-col gap-4 border border-outline bg-surface p-8 transition-all duration-300 hover:border-primary hover:shadow-[0_0_15px_rgba(179,9,9,0.1)] ${offset ? "md:translate-y-8" : ""}`}
-		>
-			<span className="material-symbols-outlined text-4xl text-primary">{icon}</span>
-			<h3 className="text-body-lg font-bold uppercase text-on-surface">{title}</h3>
-			<p className="text-body-md text-on-surface-variant">{description}</p>
 		</div>
 	);
 }

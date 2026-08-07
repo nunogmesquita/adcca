@@ -248,28 +248,12 @@ export const pt = {
 			heroImageAlt: "Equipa técnica ADCCA",
 			statValue: "15+",
 			statCaption: "Anos de Excelência",
-			valueFormation: "Formação Integral",
-			valueTeamSpirit: "Espírito de Equipa",
-			valueTeamSpiritDesc:
-				"Fomentar o convívio, a entreajuda e o respeito mútuo, construindo uma comunidade forte e coesa em torno do desporto.",
-			valueSuperacao: "Superação Contínua",
-			valueSuperacaoDesc:
-				"Incentivar a procura constante pela melhoria, celebrando o esforço e a dedicação tanto nas vitórias como nos desafios.",
-			valueRigor: "Rigor e Disciplina",
 			intro: [
-				"Somos uma associação onde é possível jogar futsal, voleibol, xadrez, … mas não somos só isso.",
-				"Somos um grupo de alunos interessados no desporto e em crescer no desporto, e essa até parece uma boa definição, mas é deveras pequena.",
-				"Também somos um grupo de amigos, mas isso também não chega para nos definir.",
-				"Quem somos nós afinal?",
-				"Somos alguém com vontade, que acredita na bondade, que teima em manter na moda o respeito e a boa educação, que tem gosto pelo trabalho de equipa, para quem faz sentido o espírito de sacrifício e o respeito pelo outro, colega ou adversário. Somos crianças e jovens, rapazes e raparigas, que gostam de passar tempo juntos e que se divertem a aprender. Tentamos ser atentos aos outros, abertos a todos, exercitamos a aceitação e a integração de quem é diferente. Vestimos de azul e de azul somos todos iguais.",
-				"Somos de um Colégio da Companhia de Jesus e é isso!",
-			],
-			more: [
-				"Mais, mais, mais? Mas mais o quê?",
-				"Se queremos mais vitórias? Queremos, mas não somos só jogos, competições, taças e torneios. Não é isso!",
-				"Se queremos ser melhores jogadores? Queremos, mas sem um ego maior que nós ou com falta de respeito pelo valor dos outros, quer sejam colegas ou adversários.",
-				"Se queremos mais golos ou mais pontos? Queremos, e trabalhamos a cada treino para os conseguirmos de forma mais eficaz. Mas é mais importante que eles surjam do resultado do nosso esforço e trabalho diários.",
-				'Este "Mais, mais, mais!" não é nosso. É de S. Francisco Xavier. Nós queremos é ser um bocadinho à medida dele. A medida dele é de entrega de vida. De sacrifício. De reconhecimento de um Amor maior que transforma e que, por isso se tem de mostrar a todos.',
+				"Na Associação Desportiva do Colégio das Caldinhas acreditamos que o desporto é muito mais do que competir. É uma forma de crescer, aprender e formar pessoas.",
+				"Através da prática desportiva procuramos contribuir para o desenvolvimento pessoal, social e religioso dos nossos atletas, promovendo valores como o respeito, a amizade, o espírito de equipa, a dedicação, a humildade e o compromisso.",
+				"Queremos vencer, melhorar e superar desafios. Trabalhamos diariamente para alcançar os nossos objetivos, mas sabemos que o verdadeiro sucesso não se mede apenas pelos resultados. Mede-se pela forma como jogamos, pelo respeito que demonstramos pelos colegas e adversários e pela pessoa que nos tornamos ao longo do caminho.",
+				"O nosso lema, \"Mais, Mais, Mais\", inspira-se em São Francisco Xavier e no ideal inaciano do magis: dar sempre o melhor de nós, procurando crescer continuamente e colocar os nossos talentos ao serviço dos outro",
+				"Na ADCCA, queremos formar melhores atletas, mas, acima de tudo, melhores pessoas.",
 			],
 			missionTitle: "Missão",
 			missionText:
@@ -277,6 +261,10 @@ export const pt = {
 			visionTitle: "Visão",
 			visionText:
 				"A visão da Associação Desportiva do Colégio das Caldinhas é ser reconhecida como uma referência na promoção do desporto como ferramenta de desenvolvimento integral dos seus participantes. Acreditamos que, através da prática desportiva, podemos formar cidadãos mais completos, capazes de lidar com as exigências do mundo atual.",
+			valuesTitle: "Valores",
+			manualLabel: "Manual de Boas Práticas",
+			manualDescription:
+				"Consulte o nosso Manual de Boas Práticas para conhecer os princípios que orientam toda a atividade da ADCCA.",
 			boardTitle: "Órgãos Sociais",
 			boardDirection: "Direção",
 			boardAssembly: "Assembleia Geral",
