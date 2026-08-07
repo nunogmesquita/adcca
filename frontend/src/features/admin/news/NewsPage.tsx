@@ -1,6 +1,6 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useNavigate } from "react-router";
-import { deleteNewsArticle, type NewsArticle } from "@/api/news";
+import { deleteNewsArticle, type NewsArticle, updateNewsArticleVisibility } from "@/api/news";
 import { DataTable } from "@/components/table/DataTable";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
@@ -8,13 +8,35 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { NewsForm } from "./NewsForm";
-import { type NewsSortField, newsConfig, renderNewsCell } from "./news.config";
+import { type NewsSortField, createNewsCellRenderer, newsConfig } from "./news.config";
 
 export function NewsPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const list = useAdminList<NewsArticle, NewsSortField>(newsConfig);
+
+	const handleToggleVisibility = useCallback(
+		(article: NewsArticle) => {
+			// Optimistic update: flip visibility locally without re-fetching
+			list.setItems((prev) =>
+				prev.map((item) =>
+					item.id === article.id ? { ...item, visible: !item.visible } : item,
+				),
+			);
+			// Persist the change; revert on failure
+			updateNewsArticleVisibility(article.id, !article.visible).catch(() => {
+				list.setItems((prev) =>
+					prev.map((item) =>
+						item.id === article.id ? { ...item, visible: article.visible } : item,
+					),
+				);
+			});
+		},
+		[list],
+	);
+
+	const renderCell = createNewsCellRenderer(handleToggleVisibility);
 
 	if (showCreateForm) {
 		return (
@@ -70,7 +92,7 @@ export function NewsPage() {
 				<DataTable
 					columns={newsConfig.columns}
 					rows={list.sorted}
-					renderCell={renderNewsCell}
+					renderCell={renderCell}
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
