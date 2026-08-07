@@ -56,7 +56,7 @@ class FinancialReportService(
             profitLossPerMonth = getProfitLossPerMonth(dateFrom, dateTo, monthFrom, monthTo),
             revenueByCategoryBreakdown = getRevenueByCategoryBreakdown(dateFrom, dateTo, monthFrom, monthTo),
             costByCategoryBreakdown = getCostByCategoryBreakdown(dateFrom, dateTo),
-            yearOverYear = getYearOverYear(dateFrom, dateTo),
+            yearOverYear = getYearOverYear(dateFrom),
         )
     }
 
@@ -162,9 +162,6 @@ class FinancialReportService(
 
     private fun getYearOverYear(
         dateFrom: LocalDate,
-        @Suppress(
-            "UnusedParameter",
-        ) dateTo: LocalDate,
     ): YearOverYearResponse {
         val currentYear = dateFrom.year
         val previousYear = currentYear - 1
