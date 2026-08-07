@@ -533,6 +533,8 @@ export const pt = {
 				"Selecione as atividades em que pretende inscrever {{article}} {{name}}. ({{count}} disponíveis) *",
 			discountNote: "* Desconto de 20% aplicável a atletas inscritos em mais que uma modalidade.",
 			conflictTitle: "Conflito de horários",
+			conflictMessage: "A atividade {{incoming}} tem horário sobreposto com {{existing}} ({{schedule}}).",
+			conflictQuestion: "Deseja continuar com a inscrição mesmo assim?",
 			noActivities: "Nenhuma atividade disponível para os dados indicados.",
 		},
 
@@ -685,6 +687,28 @@ export const pt = {
 	},
 
 	admin: {
+		layout: {
+			orgName: "Associação Desportiva do Colégio das Caldinhas",
+			dashboard: "Dashboard",
+			athletes: "Atletas",
+			parents: "EE",
+			equipment: "Equipamentos",
+			activities: "Atividades",
+			teams: "Equipas",
+			schedules: "Horários",
+			enrollments: "Inscrições",
+			birthdays: "Aniversários",
+			news: "Notícias",
+			feriasDesportivas: "Férias Desportivas",
+			colonias: "Colónias",
+			coaches: "Equipa Técnica",
+			financial: "Financeiro",
+			financialEntries: "Registos",
+			financialCategories: "Categorias",
+			settings: "Configurações",
+			profile: "O meu perfil",
+			logout: "Terminar sessão",
+		},
 		dashboard: {
 			title: "Dashboard",
 			subtitle: "Visão geral da época ativa",

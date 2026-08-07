@@ -137,26 +137,20 @@ function ConflictDialog({
 			{conflict && (
 				<>
 					<p className="text-sm text-text-light">
-						A atividade{" "}
-						<span className="font-semibold text-gray-800">
-							{conflict.incoming.sport}
-							{conflict.incoming.levelDisplayName && ` (${conflict.incoming.levelDisplayName})`}
-						</span>{" "}
-						tem horário sobreposto com{" "}
-						<span className="font-semibold text-gray-800">
-							{conflict.existing.sport}
-							{conflict.existing.levelDisplayName && ` (${conflict.existing.levelDisplayName})`}
-						</span>{" "}
-						({weekdayLabel(conflict.weekday)} {conflict.startTime}-{conflict.endTime}).
+						{t("enrollment.stepActivities.conflictMessage", {
+							incoming: `${conflict.incoming.sport}${conflict.incoming.levelDisplayName ? ` (${conflict.incoming.levelDisplayName})` : ""}`,
+							existing: `${conflict.existing.sport}${conflict.existing.levelDisplayName ? ` (${conflict.existing.levelDisplayName})` : ""}`,
+							schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
+						})}
 					</p>
 					<p className="mt-2 text-sm text-text-light">
-						Deseja continuar com a inscrição mesmo assim?
+						{t("enrollment.stepActivities.conflictQuestion")}
 					</p>
 					<DialogFooter>
 						<Button variant="ghost" onClick={onCancel}>
-							Cancelar
+							{t("common.cancel")}
 						</Button>
-						<Button onClick={onConfirm}>Confirmar</Button>
+						<Button onClick={onConfirm}>{t("common.confirm")}</Button>
 					</DialogFooter>
 				</>
 			)}

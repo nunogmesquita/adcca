@@ -20,7 +20,7 @@ export async function authFetch(url: string, options?: RequestInit): Promise<Res
 	const response = await fetch(url, { ...options, headers });
 	if (response.status === 401) {
 		window.location.href = "/login";
-		throw new Error("Sessão expirada");
+		throw new Error("Session expired");
 	}
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);

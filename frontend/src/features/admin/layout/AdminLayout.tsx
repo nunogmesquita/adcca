@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
+import { t } from "@/i18n";
 
 export function AdminLayout() {
 	const { user, logout } = useAuth();
@@ -27,7 +28,7 @@ export function AdminLayout() {
 						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto shrink-0" />
 						<div>
 							<p className="text-[11px] font-semibold leading-tight text-gray-800">
-								Associação Desportiva do Colégio das Caldinhas
+								{t("admin.layout.orgName")}
 							</p>
 							<p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-light">
 								Admin{user?.name ? ` · ${user.name}` : ""}
@@ -36,24 +37,24 @@ export function AdminLayout() {
 					</div>
 
 					<nav className="space-y-1">
-						<SidebarLink to="/admin" end label="Dashboard" />
-						<SidebarSection label="Atletas" to="/admin/atletas">
-							<SidebarLink to="/admin/encarregados-educacao" label="EE" />
-							<SidebarLink to="/admin/equipamentos" label="Equipamentos" />
+						<SidebarLink to="/admin" end label={t("admin.layout.dashboard")} />
+						<SidebarSection label={t("admin.layout.athletes")} to="/admin/atletas">
+							<SidebarLink to="/admin/encarregados-educacao" label={t("admin.layout.parents")} />
+							<SidebarLink to="/admin/equipamentos" label={t("admin.layout.equipment")} />
 						</SidebarSection>
-						<SidebarSection label="Atividades" to="/admin/atividades">
-							<SidebarLink to="/admin/equipas" label="Equipas" />
-							<SidebarLink to="/admin/horarios" label="Horários" />
-							<SidebarLink to="/admin/inscricoes" label="Inscrições" />
+						<SidebarSection label={t("admin.layout.activities")} to="/admin/atividades">
+							<SidebarLink to="/admin/equipas" label={t("admin.layout.teams")} />
+							<SidebarLink to="/admin/horarios" label={t("admin.layout.schedules")} />
+							<SidebarLink to="/admin/inscricoes" label={t("admin.layout.enrollments")} />
 						</SidebarSection>
-						<SidebarLink to="/admin/aniversarios" label="Aniversários" />
-						<SidebarLink to="/admin/noticias" label="Notícias" />
-						<SidebarLink to="/admin/ferias-desportivas" label="Férias Desportivas" />
-						<SidebarLink to="/admin/colonias" label="Colónias" />
-						<SidebarLink to="/admin/equipa-tecnica" label="Equipa Técnica" />
-						<SidebarSection label="Financeiro" to="/admin/financeiro">
-							<SidebarLink to="/admin/financeiro/registos" label="Registos" />
-							<SidebarLink to="/admin/financeiro/categorias" label="Categorias" />
+						<SidebarLink to="/admin/aniversarios" label={t("admin.layout.birthdays")} />
+						<SidebarLink to="/admin/noticias" label={t("admin.layout.news")} />
+						<SidebarLink to="/admin/ferias-desportivas" label={t("admin.layout.feriasDesportivas")} />
+						<SidebarLink to="/admin/colonias" label={t("admin.layout.colonias")} />
+						<SidebarLink to="/admin/equipa-tecnica" label={t("admin.layout.coaches")} />
+						<SidebarSection label={t("admin.layout.financial")} to="/admin/financeiro">
+							<SidebarLink to="/admin/financeiro/registos" label={t("admin.layout.financialEntries")} />
+							<SidebarLink to="/admin/financeiro/categorias" label={t("admin.layout.financialCategories")} />
 						</SidebarSection>
 					</nav>
 				</div>
@@ -64,20 +65,20 @@ export function AdminLayout() {
 						to="/admin/configuracoes"
 						className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
 					>
-						Configurações
+						{t("admin.layout.settings")}
 					</Link>
 					<Link
 						to="/admin/perfil"
 						className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
 					>
-						O meu perfil
+						{t("admin.layout.profile")}
 					</Link>
 					<button
 						type="button"
 						onClick={logout}
 						className="mt-2 text-xs font-medium text-primary hover:underline cursor-pointer"
 					>
-						Terminar sessão
+						{t("admin.layout.logout")}
 					</button>
 				</div>
 			</aside>
