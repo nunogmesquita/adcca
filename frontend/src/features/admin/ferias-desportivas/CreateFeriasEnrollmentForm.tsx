@@ -7,6 +7,7 @@ import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDespor
 import { CheckboxField, Field, FormSection } from "@/components/form";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { yesterdayIso } from "@/utils/validation";
 
 export function CreateFeriasEnrollmentForm() {
 	const navigate = useNavigate();
@@ -211,6 +212,7 @@ export function CreateFeriasEnrollmentForm() {
 							value={childBirthDate}
 							type="date"
 							onChange={setChildBirthDate}
+							max={yesterdayIso()}
 							required
 						/>
 					</div>

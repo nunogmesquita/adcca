@@ -7,6 +7,7 @@ interface FieldProps {
 	editing?: boolean;
 	onChange: (value: string) => void;
 	maxLength?: number;
+	max?: string;
 	validate?: (v: string) => boolean;
 	errorMessage?: string;
 	colSpan?: number;
@@ -21,6 +22,7 @@ export function Field({
 	editing = true,
 	onChange,
 	maxLength,
+	max,
 	validate,
 	errorMessage,
 	colSpan,
@@ -56,6 +58,7 @@ export function Field({
 					}
 					inputMode={digitsOnly ? "numeric" : undefined}
 					maxLength={maxLength}
+					max={max}
 					required={required}
 					className={`mt-1 w-full border bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:outline-none ${showError ? "border-primary" : "border-outline focus:border-primary"}`}
 				/>

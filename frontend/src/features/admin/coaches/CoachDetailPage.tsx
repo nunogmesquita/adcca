@@ -16,7 +16,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
-import { validateCc, validateNif } from "@/utils/validation.ts";
+import { validateCc, validateNif, yesterdayIso } from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
@@ -229,6 +229,7 @@ export function CoachDetailPage() {
 						value={form.birthDate ?? ""}
 						type="date"
 						editing={editing}
+						max={yesterdayIso()}
 						onChange={(v) => setForm({ ...form, birthDate: v || null })}
 					/>
 					<Field

@@ -13,6 +13,7 @@ import { fetchParents, type ParentListItem } from "@/api/parents";
 import { Field, FormSection } from "@/components/form";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { yesterdayIso } from "@/utils/validation";
 
 export function CreateColoniaEnrollmentForm() {
 	const navigate = useNavigate();
@@ -296,6 +297,7 @@ export function CreateColoniaEnrollmentForm() {
 							value={childBirthDate}
 							type="date"
 							onChange={setChildBirthDate}
+							max={yesterdayIso()}
 							required
 						/>
 						<Field label="Ano escolar" value={schoolYear} onChange={setSchoolYear} />

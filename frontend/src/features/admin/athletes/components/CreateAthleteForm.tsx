@@ -15,6 +15,7 @@ import {
 	validateNiss,
 	validatePhone,
 	validateZipCode,
+	yesterdayIso,
 } from "@/utils/validation";
 
 interface CreateAthleteFormProps {
@@ -149,6 +150,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						value={birthDate}
 						type="date"
 						onChange={setBirthDate}
+						max={yesterdayIso()}
 						required
 					/>
 					<SelectField

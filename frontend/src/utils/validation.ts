@@ -51,6 +51,13 @@ export function timesOverlap(startA: string, endA: string, startB: string, endB:
 	return toMin(startA) < toMin(endB) && toMin(startB) < toMin(endA);
 }
 
+/** Returns yesterday's date as an ISO string (YYYY-MM-DD) for use as max on birthDate inputs. */
+export function yesterdayIso(): string {
+	const d = new Date();
+	d.setDate(d.getDate() - 1);
+	return d.toISOString().slice(0, 10);
+}
+
 // --- Validation error messages (consistent across all forms) ---
 
 export const validationMessages = {

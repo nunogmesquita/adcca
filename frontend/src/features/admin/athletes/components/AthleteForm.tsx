@@ -12,6 +12,7 @@ import {
 	validateNiss,
 	validatePhone,
 	validateZipCode,
+	yesterdayIso,
 } from "@/utils/validation";
 
 const SCHOOL_YEAR_OPTIONS = [
@@ -67,6 +68,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						type="date"
 						required
 						editing={editing}
+						max={yesterdayIso()}
 						onChange={(v) => set({ birthDate: v })}
 					/>
 					<SelectField

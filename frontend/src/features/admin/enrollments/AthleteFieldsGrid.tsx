@@ -7,6 +7,7 @@ import {
 	validateNif,
 	validateNiss,
 	validatePhone,
+	yesterdayIso,
 } from "@/utils/validation";
 
 interface AthleteFieldsGridProps {
@@ -84,6 +85,7 @@ export function AthleteFieldsGrid({
 				value={birthDate}
 				type="date"
 				editing={editing}
+				max={yesterdayIso()}
 				onChange={onBirthDate}
 				required
 			/>

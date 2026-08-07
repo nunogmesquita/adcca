@@ -2,6 +2,7 @@ import type { ActivityGroupResponse } from "@/api/client.ts";
 import { NavButtons } from "@/components/form";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { t } from "@/i18n";
+import { yesterdayIso } from "@/utils/validation";
 import { Field } from "../components/Field";
 import { ToggleBtn } from "../components/ToggleBtn";
 import { validateCc, validateNif } from "../enrollment.utils";
@@ -117,6 +118,7 @@ export function StepAthlete({
 						<input
 							type="date"
 							value={birthDate}
+							max={yesterdayIso()}
 							onChange={(e) => setBirthDate(e.target.value)}
 							className="form-input"
 						/>

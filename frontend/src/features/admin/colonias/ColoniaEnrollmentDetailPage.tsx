@@ -13,6 +13,7 @@ import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
+import { yesterdayIso } from "@/utils/validation";
 
 export function ColoniaEnrollmentDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -175,6 +176,7 @@ export function ColoniaEnrollmentDetailPage() {
 									id="editChildBirthDate"
 									type="date"
 									value={editChildBirthDate}
+									max={yesterdayIso()}
 									onChange={(e) => setEditChildBirthDate(e.target.value)}
 									className="form-input mt-1 w-full"
 								/>

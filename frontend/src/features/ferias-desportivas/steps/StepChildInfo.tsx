@@ -1,5 +1,6 @@
 import { Field, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import { yesterdayIso } from "@/utils/validation";
 
 interface StepChildInfoProps {
 	childName: string;
@@ -38,6 +39,7 @@ export function StepChildInfo({
 					value={childBirthDate}
 					type="date"
 					onChange={setChildBirthDate}
+					max={yesterdayIso()}
 					required
 				/>
 			</div>

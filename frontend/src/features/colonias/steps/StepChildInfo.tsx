@@ -1,5 +1,6 @@
 import { Field, NavButtons, SelectField } from "@/components/form";
 import { t } from "@/i18n";
+import { yesterdayIso } from "@/utils/validation";
 
 const COLONIA_SCHOOL_YEARS = [
 	{ value: "ANO_3", label: "3.º Ano" },
@@ -47,6 +48,7 @@ export function StepChildInfo({
 					value={childBirthDate}
 					type="date"
 					onChange={setChildBirthDate}
+					max={yesterdayIso()}
 					required
 				/>
 				<SelectField
