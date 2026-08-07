@@ -44,16 +44,13 @@ import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { ContactsPage } from "./pages/ContactsPage";
 import { HomePage } from "./pages/HomePage";
+import { ModalidadesPage } from "./pages/ModalidadesPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SchedulesPage } from "./pages/SchedulesPage";
 import { BirthdaysPage } from "./pages/sports/BirthdaysPage";
-import { ChessPage } from "./pages/sports/ChessPage";
-import { DancePage } from "./pages/sports/DancePage";
 import { ExtensionPage } from "./pages/sports/ExtensionPage";
-import { FutsalPage } from "./pages/sports/FutsalPage";
 import { HolidaysPage } from "./pages/sports/HolidaysPage";
 import { HoopiPage } from "./pages/sports/HoopiPage";
-import { VolleyballPage } from "./pages/sports/VolleyballPage";
 
 export function App() {
 	return (
@@ -62,10 +59,7 @@ export function App() {
 			<Route element={<Layout />}>
 				<Route index element={<HomePage />} />
 				<Route path="quem-somos" element={<AboutPage />} />
-				<Route path="futsal" element={<FutsalPage />} />
-				<Route path="voleibol" element={<VolleyballPage />} />
-				<Route path="xadrez" element={<ChessPage />} />
-				<Route path="danca" element={<DancePage />} />
+				<Route path="modalidades" element={<ModalidadesPage />} />
 				<Route path="horarios" element={<SchedulesPage />} />
 				<Route path="inscricoes" element={<EnrollmentTypePage />} />
 				<Route path="inscricoes/novo" element={<EnrollmentPage />} />

@@ -207,7 +207,8 @@ export const pt = {
 		notFound: {
 			label: "Erro 404",
 			title: "Página não encontrada",
-			message: "A página que procura não existe ou foi movida. Verifique o endereço ou volte à página inicial.",
+			message:
+				"A página que procura não existe ou foi movida. Verifique o endereço ou volte à página inicial.",
 			backHome: "Voltar à página inicial",
 		},
 		schedules: {
@@ -256,7 +257,7 @@ export const pt = {
 				"Na Associação Desportiva do Colégio das Caldinhas acreditamos que o desporto é muito mais do que competir. É uma forma de crescer, aprender e formar pessoas.",
 				"Através da prática desportiva procuramos contribuir para o desenvolvimento pessoal, social e religioso dos nossos atletas, promovendo valores como o respeito, a amizade, o espírito de equipa, a dedicação, a humildade e o compromisso.",
 				"Queremos vencer, melhorar e superar desafios. Trabalhamos diariamente para alcançar os nossos objetivos, mas sabemos que o verdadeiro sucesso não se mede apenas pelos resultados. Mede-se pela forma como jogamos, pelo respeito que demonstramos pelos colegas e adversários e pela pessoa que nos tornamos ao longo do caminho.",
-				"O nosso lema, \"Mais, Mais, Mais\", inspira-se em São Francisco Xavier e no ideal inaciano do magis: dar sempre o melhor de nós, procurando crescer continuamente e colocar os nossos talentos ao serviço dos outro",
+				'O nosso lema, "Mais, Mais, Mais", inspira-se em São Francisco Xavier e no ideal inaciano do magis: dar sempre o melhor de nós, procurando crescer continuamente e colocar os nossos talentos ao serviço dos outro',
 				"Na ADCCA, queremos formar melhores atletas, mas, acima de tudo, melhores pessoas.",
 			],
 			missionTitle: "Missão",
@@ -281,8 +282,10 @@ export const pt = {
 			heroLabel: "Formação Desportiva",
 			heroTitle: "Modalidades",
 			heroTitleSuffix: "De Excelência",
-			heroDescription:
-				"Descubra as nossas ofertas formativas. No Colégio das Caldinhas, desenvolvemos atletas com rigor, disciplina e paixão.",
+			heroDescription: [
+				"Descubra as nossas ofertas formativas.",
+				"No Colégio das Caldinhas, desenvolvemos atletas com rigor, disciplina e paixão.",
+			],
 			viewMore: "+ Ver Mais",
 			dialogClose: "Fechar",
 			dialogConquestsTitle: "Conquistas",
@@ -295,9 +298,9 @@ export const pt = {
 			futsal: {
 				title: "Futsal",
 				badge: "Competição",
-				genders: "Masc / Misto",
+				genders: "Masculino / Misto",
 				description:
-					"Velocidade, técnica e inteligência tática. A nossa escola de Futsal prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
+					"A nossa escola de Futsal prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
 				location: "Pavilhão Colégio das Caldinhas",
 				conquests: [
 					"Campeão Distrital de Iniciados (2014/2015, 2017/2018)",
@@ -314,11 +317,11 @@ export const pt = {
 			},
 			volleyball: {
 				title: "Voleibol",
-				badge: "Formação",
-				genders: "Fem",
+				badge: "Competição",
+				genders: "Feminino",
 				description:
-					"Trabalho de equipa e coordenação levados ao limite. O Voleibol na ADCCA foca-se na técnica base sólida e na leitura de jogo.",
-				location: "Pavilhão Gimnodesportivo",
+					"A nossa escola de Voleibol prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
+				location: "Pavilhão Colégio das Caldinhas",
 				conquests: [
 					"Presença no Torneio da Cidade do Funchal",
 					"Participação na AMB Volleyball Cup",
@@ -332,11 +335,11 @@ export const pt = {
 			},
 			chess: {
 				title: "Xadrez",
-				badge: "Mente",
-				genders: "Misto",
+				badge: "Competição",
+				genders: "Formação / Iniciação",
 				description:
 					"Concentração, estratégia e pensamento crítico. O Xadrez na ADCCA desenvolve a capacidade analítica dos nossos jovens desde o 1.º ao 12.º ano.",
-				location: "Salas de Estudo - Caldinhas",
+				location: "Sala de Xadrez",
 				conquests: [
 					"Participação regular em torneios de desporto escolar",
 					"Presença em competições organizadas pelos colégios da Companhia de Jesus",
@@ -351,10 +354,9 @@ export const pt = {
 			dance: {
 				title: "Dança Criativa",
 				badge: "Arte & Desporto",
-				genders: "Fem",
-				description:
-					"Expressão livre do movimento criativo. A Dança na ADCCA trabalha o rigor, a disciplina e a criatividade das nossas crianças.",
-				location: "Estúdio de Dança - Caldinhas",
+				genders: "Misto",
+				description: "Expressão livre do movimento criativo em pareceria com a escola Groove.",
+				location: "Ginásio Pequeno",
 				conquests: [
 					"Apresentações em eventos do Colégio das Caldinhas",
 					"Participação em espetáculos de final de ano",
@@ -371,11 +373,9 @@ export const pt = {
 				badge: "Formação",
 				genders: "Misto",
 				description:
-					"Flexibilidade, coordenação e força. A Ginástica na ADCCA desenvolve a motricidade global e específica das crianças num ambiente seguro e estimulante.",
-				location: "Pavilhão Colégio das Caldinhas",
-				conquests: [
-					"Participação em encontros de ginástica do desporto escolar",
-				],
+					"A Ginástica na ADCCA desenvolve a motricidade global e específica das crianças num ambiente seguro e estimulante.",
+				location: "Ginásio Pequeno",
+				conquests: ["Participação em encontros de ginástica do desporto escolar"],
 				notes: [
 					"Modalidade indicada para o desenvolvimento motor das crianças.",
 					"Complementar a outras atividades desportivas.",
@@ -384,13 +384,11 @@ export const pt = {
 			swimming: {
 				title: "Adaptação ao Meio Aquático",
 				badge: "Formação",
-				genders: "Misto",
+				genders: "Segurança / Lazer",
 				description:
-					"Adaptação e confiança no meio aquático. Programa de iniciação à natação para os mais pequenos, com acompanhamento especializado.",
-				location: "Piscina - Caldinhas",
-				conquests: [
-					"Programa reconhecido pela comunidade escolar",
-				],
+					"Programa de iniciação à natação para os mais pequenos, com acompanhamento especializado.",
+				location: "Piscina das Termas das Caldas da Saúde",
+				conquests: ["Programa reconhecido pela comunidade escolar"],
 				notes: [
 					"Obrigatória a presença de um adulto na piscina para bebés.",
 					"Foco na adaptação e segurança no meio aquático.",

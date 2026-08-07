@@ -61,12 +61,7 @@ export function Header() {
 					<nav className="hidden items-center gap-8 lg:flex">
 						<DesktopNavItem to="/" label={t("navigation.home")} />
 						<DesktopNavItem to="/quem-somos" label={t("navigation.about")} />
-						<DesktopDropdown label={t("navigation.sports")}>
-							<DesktopNavItem to="/futsal" label={t("navigation.futsal")} />
-							<DesktopNavItem to="/voleibol" label={t("navigation.volleyball")} />
-							<DesktopNavItem to="/xadrez" label={t("navigation.chess")} />
-							<DesktopNavItem to="/danca" label={t("navigation.dance")} />
-						</DesktopDropdown>
+						<DesktopNavItem to="/modalidades" label={t("navigation.modalidades")} />
 						<DesktopDropdown label={t("navigation.otherActivities")}>
 							<DesktopNavItem to="/ferias-desportivas" label={t("navigation.feriasDesportivas")} />
 							<DesktopNavItem to="/hoopi" label={t("navigation.hoopi")} />
@@ -80,7 +75,10 @@ export function Header() {
 								to="/inscricoes/ferias-desportivas"
 								label={t("navigation.enrollmentsFeriasDesportivas")}
 							/>
-							<DesktopNavItem to="/inscricoes/colonias" label={t("navigation.enrollmentsColonias")} />
+							<DesktopNavItem
+								to="/inscricoes/colonias"
+								label={t("navigation.enrollmentsColonias")}
+							/>
 						</DesktopDropdown>
 						<DesktopNavItem to="/contactos" label={t("navigation.contacts")} />
 					</nav>
@@ -137,16 +135,7 @@ export function Header() {
 					<MobileNavItem to="/" label={t("navigation.home")} />
 					<MobileNavItem to="/quem-somos" label={t("navigation.about")} />
 
-					<MobileGroup title={t("navigation.sports")}>
-						<MobileNavItem to="/futsal" label={t("navigation.futsal")} icon="sports_soccer" />
-						<MobileNavItem
-							to="/voleibol"
-							label={t("navigation.volleyball")}
-							icon="sports_volleyball"
-						/>
-						<MobileNavItem to="/xadrez" label={t("navigation.chess")} icon="chess" />
-						<MobileNavItem to="/danca" label={t("navigation.dance")} icon="theater_comedy" />
-					</MobileGroup>
+					<MobileNavItem to="/modalidades" label={t("navigation.modalidades")} icon="sports" />
 
 					<MobileGroup title={t("navigation.otherActivities")}>
 						<MobileNavItem
@@ -195,7 +184,11 @@ export function Header() {
 
 /* === Desktop components === */
 
-function DesktopNavItem({ to, label, end }: Readonly<{ to: string; label: string; end?: boolean }>) {
+function DesktopNavItem({
+	to,
+	label,
+	end,
+}: Readonly<{ to: string; label: string; end?: boolean }>) {
 	return (
 		<NavLink
 			to={to}

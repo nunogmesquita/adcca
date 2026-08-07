@@ -7,7 +7,7 @@ export function AboutPage() {
 			<section className="relative overflow-hidden bg-navy py-20 lg:py-28">
 				{/* Background image */}
 				<img
-					src="/images/adcca/adcca9.jpg"
+					src="/images/adcca/adcca8.jpeg"
 					alt=""
 					aria-hidden="true"
 					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
@@ -37,12 +37,11 @@ export function AboutPage() {
 									))}
 							</h1>
 							<p className="text-body-lg max-w-2xl border-l-2 border-secondary pl-6 text-white/80">
-								<span className="font-bold text-white">Quem é que nós somos?</span>{" "}
-								Colégio!
+								<span className="font-bold text-white">Quem é que nós somos?</span> Colégio!
 								<br />
 								<br />
-								<span className="font-bold text-white">O que é que nós queremos?</span>{" "}
-								Mais, mais, mais!
+								<span className="font-bold text-white">O que é que nós queremos?</span> Mais, mais,
+								mais!
 							</p>
 						</div>
 						<div className="flex items-end justify-end md:col-span-4">
@@ -125,7 +124,6 @@ export function AboutPage() {
 							</div>
 						</div>
 					</div>
-
 				</div>
 			</section>
 
@@ -134,9 +132,7 @@ export function AboutPage() {
 				<div className="container">
 					<div className="flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
 						<div className="flex flex-col gap-3">
-							<span className="text-label-caps text-secondary">
-								{t("pages.about.manualLabel")}
-							</span>
+							<span className="text-label-caps text-secondary">{t("pages.about.manualLabel")}</span>
 							<p className="text-body-lg max-w-xl text-white/80">
 								{t("pages.about.manualDescription")}
 							</p>
