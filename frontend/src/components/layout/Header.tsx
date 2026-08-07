@@ -47,7 +47,7 @@ export function Header() {
 
 	return (
 		<header className="fixed top-0 z-50 w-full border-b border-outline bg-surface/90 backdrop-blur-md">
-			<div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 lg:px-16">
+			<div className="mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
 				{/* Logo */}
 				<Link to="/" className="flex items-center gap-3">
 					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto object-contain" />
