@@ -202,20 +202,16 @@ class ParentService(
 
         val hasAthleteOverride = athlete.feeOverrideAmount != null
 
-        // Compute per-enrollment fee breakdowns
-        val activeEnrollmentCount = activeEnrollments.size
-        val hasSibling = activeEnrollments.any { it.submission.hasSibling } ||
-            athlete.siblings.isNotEmpty() ||
-            athleteRepository.findByParentId(athlete.parent.id!!).size > 1
-        val isCoachChild = activeEnrollments.any { it.submission.isCoachChild }
+        // Use shared discount context resolution
+        val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
 
         val enrollmentFees = activeEnrollments.map { enrollment ->
             val breakdown = feeCalculationService.computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
-                hasSibling = hasSibling,
-                isCoachChild = isCoachChild,
-                activeEnrollmentCount = activeEnrollmentCount,
+                hasSibling = discountContext.hasSibling,
+                isCoachChild = discountContext.isCoachChild,
+                activeEnrollmentCount = discountContext.activeEnrollmentCount,
             )
             ParentAthleteEnrollmentFeeResponse(
                 enrollmentId = enrollment.id.toString(),
