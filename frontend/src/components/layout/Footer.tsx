@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
 import { Link } from "react-router";
 import { t } from "@/i18n";
 
@@ -33,20 +35,23 @@ export function Footer() {
 					<div className="flex flex-col gap-4">
 						<span className="text-label-caps text-white/50">{t("footer.socialMedia")}</span>
 						<div className="flex gap-3">
-							<SocialLink href="https://www.facebook.com/ADCCA" label="Facebook" icon="facebook" />
+							<SocialLink
+								href="https://www.facebook.com/ADCCA"
+								label="Facebook"
+								icon={<FaFacebook />}
+							/>
 							<SocialLink
 								href="https://www.instagram.com/adcca_oficial/"
 								label="Instagram"
-								icon="photo_camera"
+								icon={<FaInstagram />}
 							/>
 							<SocialLink
 								href="https://www.youtube.com/channel/UC06sguMNY6tsRohMdsuBLCQ"
 								label="YouTube"
-								icon="play_circle"
+								icon={<FaYoutube />}
 							/>
 						</div>
 					</div>
-
 				</div>
 			</div>
 
@@ -74,16 +79,16 @@ function SocialLink({
 	href,
 	label,
 	icon,
-}: Readonly<{ href: string; label: string; icon: string }>) {
+}: Readonly<{ href: string; label: string; icon: ReactNode }>) {
 	return (
 		<a
 			href={href}
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={label}
-			className="flex h-10 w-10 items-center justify-center border border-white/20 text-white/70 transition hover:border-secondary hover:text-secondary"
+			className="flex h-10 w-10 items-center justify-center border border-white/20 text-[20px] text-white/70 transition hover:border-secondary hover:text-secondary"
 		>
-			<span className="material-symbols-outlined text-[20px]">{icon}</span>
+			{icon}
 		</a>
 	);
 }
