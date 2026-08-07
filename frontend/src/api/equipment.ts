@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+import { API_BASE_URL, authFetch } from "@/api/authFetch";
 
 // --- Types ---
 
@@ -68,10 +68,7 @@ export interface EquipmentItemsBySportResponse {
 
 /** Fetch all items (admin catalog) */
 export async function fetchEquipmentItems(): Promise<EquipmentItem[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/items`);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch equipment: ${response.status}`);
-	}
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items`);
 	return response.json();
 }
 
@@ -91,15 +88,10 @@ export async function fetchEquipmentItemsForAthlete(
 export async function submitEquipmentOrder(
 	request: CreateEquipmentOrderRequest,
 ): Promise<EquipmentOrderResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders`, {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(request),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao submeter encomenda: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -115,20 +107,13 @@ export async function fetchAllEquipmentOrders(params?: {
 	if (params?.coachId) searchParams.set("coachId", params.coachId);
 	const qs = searchParams.toString();
 	const suffix = qs ? `?${qs}` : "";
-	const url = `${API_BASE_URL}/api/v1/admin/equipment/orders${suffix}`;
-	const response = await fetch(url);
-	if (!response.ok) {
-		throw new Error(`Erro ao carregar encomendas: ${response.status}`);
-	}
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders${suffix}`);
 	return response.json();
 }
 
 /** Fetch a single equipment order by ID (admin) */
 export async function fetchEquipmentOrderById(id: string): Promise<EquipmentOrderResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}`);
-	if (!response.ok) {
-		throw new Error(`Erro ao carregar encomenda: ${response.status}`);
-	}
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}`);
 	return response.json();
 }
 
@@ -137,15 +122,13 @@ export async function updateEquipmentOrderStatus(
 	id: string,
 	status: string,
 ): Promise<EquipmentOrderResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/status`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ status }),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao atualizar estado: ${response.status}`);
-	}
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/status`,
+		{
+			method: "PUT",
+			body: JSON.stringify({ status }),
+		},
+	);
 	return response.json();
 }
 
@@ -154,18 +137,13 @@ export async function updateEquipmentOrderPaymentStatus(
 	id: string,
 	paymentStatus: string,
 ): Promise<EquipmentOrderResponse> {
-	const response = await fetch(
+	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/payment-status`,
 		{
 			method: "PUT",
-			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ paymentStatus }),
 		},
 	);
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao atualizar pagamento: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -175,15 +153,13 @@ export async function bulkUpdateEquipmentOrders(request: {
 	status?: string;
 	paymentStatus?: string;
 }): Promise<EquipmentOrderResponse[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(request),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao atualizar encomendas: ${response.status}`);
-	}
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`,
+		{
+			method: "PUT",
+			body: JSON.stringify(request),
+		},
+	);
 	return response.json();
 }
 
@@ -193,15 +169,13 @@ export async function overrideEquipmentOrderAmount(
 	amount: number | null,
 	reason: string | null,
 ): Promise<EquipmentOrderResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/override`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ amount, reason }),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao atualizar valor: ${response.status}`);
-	}
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/override`,
+		{
+			method: "PUT",
+			body: JSON.stringify({ amount, reason }),
+		},
+	);
 	return response.json();
 }
 
@@ -214,27 +188,19 @@ export interface KitGroupResponse {
 
 /** Fetch all kit groups with prices (admin) */
 export async function fetchKitGroups(): Promise<KitGroupResponse[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/kit-groups`);
-	if (!response.ok) {
-		throw new Error(`Erro ao carregar kits: ${response.status}`);
-	}
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/kit-groups`);
 	return response.json();
 }
 
 /** Update kit group price (admin) */
 export async function updateKitGroupPrice(name: string, price: number): Promise<KitGroupResponse> {
-	const response = await fetch(
+	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/equipment/kit-groups/${encodeURIComponent(name)}/price`,
 		{
 			method: "PUT",
-			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ price }),
 		},
 	);
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao atualizar preço: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -243,14 +209,12 @@ export async function updateEquipmentOrderItems(
 	id: string,
 	items: OrderItemDto[],
 ): Promise<EquipmentOrderResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ items }),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao atualizar artigos: ${response.status}`);
-	}
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`,
+		{
+			method: "PUT",
+			body: JSON.stringify({ items }),
+		},
+	);
 	return response.json();
 }
