@@ -92,6 +92,10 @@ object Messages {
     const val DOCUMENT_NOT_FOUND = "Documento não encontrado"
     const val DOCUMENT_FILE_NOT_FOUND = "Ficheiro não encontrado no armazenamento"
 
+    // News
+    const val NEWS_ARTICLE_NOT_FOUND = "Notícia não encontrada: %s"
+    const val NEWS_IMAGE_INVALID = "Imagem de notícia inválida"
+
     // Fee suspension
     const val FEE_SUSPENSION_NOT_FOUND = "Suspensão não encontrada: %s"
     const val FEE_SUSPENSION_END_BEFORE_START = "Data de fim não pode ser anterior à data de início"

@@ -98,6 +98,24 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `requestUpload rejects non-image news upload`() {
+        // Given
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+
+        // When / Then
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.NEWS,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.NEWS_IMAGE,
+                fileName = "article.pdf",
+                contentType = "application/pdf",
+                fileSize = 1024,
+            )
+        }
+    }
+
+    @Test
     fun `requestUpload removes existing PENDING doc for same slot`() {
         // Given
         val entityId = UUID.randomUUID()
@@ -162,6 +180,34 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `requestUpload keeps existing NEWS image while a replacement is pending`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            invocation.getArgument<Document>(0).apply { id = UUID.randomUUID() }
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        // When
+        documentService.requestUpload(
+            entityType = EntityType.NEWS,
+            entityId = entityId,
+            docType = DocumentType.NEWS_IMAGE,
+            fileName = "replacement.webp",
+            contentType = "image/webp",
+            fileSize = 1024,
+        )
+
+        // Then
+        verify(documentRepository, never()).findByEntityTypeAndEntityIdAndDocType(any(), any(), any())
+        verify(documentRepository, never()).delete(any<Document>())
+        verify(storageService, never()).deleteObject(any())
+    }
+
+    @Test
     fun `confirmUpload marks document as ACTIVE when object exists`() {
         // Given
         val docId = UUID.randomUUID()
@@ -207,6 +253,46 @@ class DocumentServiceTest {
         // When/Then
         assertThrows<NotFoundException> {
             documentService.confirmUpload(docId)
+        }
+    }
+
+    @Test
+    fun `validateNewsImage accepts active image owned by article`() {
+        // Given
+        val newsArticleId = UUID.randomUUID()
+        val documentId = UUID.randomUUID()
+        val document = Document(
+            entityType = EntityType.NEWS,
+            entityId = newsArticleId,
+            docType = DocumentType.NEWS_IMAGE,
+            fileName = "article.png",
+            contentType = "image/png",
+            s3Key = "documents/NEWS/$newsArticleId/NEWS_IMAGE/article.png",
+            status = DocumentStatus.ACTIVE,
+        )
+        whenever(documentRepository.findById(documentId)).thenReturn(Optional.of(document))
+
+        // When / Then
+        documentService.validateNewsImage(documentId, newsArticleId)
+    }
+
+    @Test
+    fun `validateNewsImage rejects image from another article`() {
+        // Given
+        val document = Document(
+            entityType = EntityType.NEWS,
+            entityId = UUID.randomUUID(),
+            docType = DocumentType.NEWS_IMAGE,
+            fileName = "article.png",
+            contentType = "image/png",
+            s3Key = "documents/NEWS/other/NEWS_IMAGE/article.png",
+            status = DocumentStatus.ACTIVE,
+        )
+        whenever(documentRepository.findById(any())).thenReturn(Optional.of(document))
+
+        // When / Then
+        assertThrows<BadRequestException> {
+            documentService.validateNewsImage(UUID.randomUUID(), UUID.randomUUID())
         }
     }
 

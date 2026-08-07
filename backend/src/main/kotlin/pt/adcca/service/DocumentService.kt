@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.StorageProperties
 import pt.adcca.controller.dto.DocumentResponse
@@ -34,15 +35,10 @@ class DocumentService(
         fileSize: Long,
     ): UploadUrlResponse {
         validateFileSize(fileSize)
+        validateNewsImageContentType(docType, contentType)
 
-        // Remove existing doc for same slot (handles both PENDING and ACTIVE replacement)
-        val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
-        if (existing != null) {
-            if (existing.status == DocumentStatus.ACTIVE) {
-                storageService.deleteObject(existing.s3Key)
-            }
-            documentRepository.delete(existing)
-            documentRepository.flush()
+        if (!isNewsImage(entityType, docType)) {
+            removeExistingDocument(entityType, entityId, docType)
         }
 
         val extension = fileName.substringAfterLast('.', "bin")
@@ -110,12 +106,48 @@ class DocumentService(
 
     @Transactional
     fun deleteDocument(documentId: UUID) {
+        deleteDocumentInternal(documentId)
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    fun deleteDocumentAfterArticleCommit(documentId: UUID) {
+        deleteDocumentInternal(documentId)
+    }
+
+    @Transactional(readOnly = true)
+    fun validateNewsImage(documentId: UUID, newsArticleId: UUID) {
+        val document = documentRepository.findById(documentId).orElse(null)
+        val isValidNewsImage = document?.let {
+            it.entityType == EntityType.NEWS &&
+                it.entityId == newsArticleId &&
+                it.docType == DocumentType.NEWS_IMAGE &&
+                it.status == DocumentStatus.ACTIVE
+        } ?: false
+        if (!isValidNewsImage) {
+            throw BadRequestException(Messages.NEWS_IMAGE_INVALID)
+        }
+    }
+
+    private fun removeExistingDocument(entityType: EntityType, entityId: UUID, docType: DocumentType) {
+        val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
+            ?: return
+        if (existing.status == DocumentStatus.ACTIVE) {
+            storageService.deleteObject(existing.s3Key)
+        }
+        documentRepository.delete(existing)
+        documentRepository.flush()
+    }
+
+    private fun deleteDocumentInternal(documentId: UUID) {
         val document = documentRepository.findById(documentId)
             .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
 
         storageService.deleteObject(document.s3Key)
         documentRepository.delete(document)
     }
+
+    private fun isNewsImage(entityType: EntityType, docType: DocumentType): Boolean =
+        entityType == EntityType.NEWS && docType == DocumentType.NEWS_IMAGE
 
     private fun toResponse(document: Document): DocumentResponse {
         val downloadUrl = if (document.status == DocumentStatus.ACTIVE) {
@@ -143,6 +175,12 @@ class DocumentService(
             throw BadRequestException(
                 Messages.MAX_SIZE_DOCUMENT.format(storageProperties.maxFileSizeBytes / BYTES_PER_MB),
             )
+        }
+    }
+
+    private fun validateNewsImageContentType(docType: DocumentType, contentType: String) {
+        if (docType == DocumentType.NEWS_IMAGE && !contentType.startsWith("image/")) {
+            throw BadRequestException(Messages.DOCUMENT_CONTENT_TYPE_INVALID)
         }
     }
 

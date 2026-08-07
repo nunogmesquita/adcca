@@ -26,6 +26,8 @@ import { FinancialEntriesPage } from "./features/admin/financial/entries/Financi
 import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
+import { NewsDetailPage } from "./features/admin/news/NewsDetailPage";
+import { NewsPage } from "./features/admin/news/NewsPage";
 import { ParentDetailPage } from "./features/admin/parents/ParentDetailPage";
 import { ParentsPage } from "./features/admin/parents/ParentsPage";
 import { AdminSchedulesPage } from "./features/admin/schedules/SchedulesPage";
@@ -101,6 +103,8 @@ export function App() {
 				<Route path="inscricoes/:id" element={<EnrollmentsPage />} />
 				<Route path="atividades" element={<ActivitiesPage />} />
 				<Route path="atividades/:id" element={<ActivityDetailPage />} />
+				<Route path="noticias" element={<NewsPage />} />
+				<Route path="noticias/:id" element={<NewsDetailPage />} />
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />

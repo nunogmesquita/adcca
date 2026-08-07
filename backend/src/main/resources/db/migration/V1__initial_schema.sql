@@ -75,6 +75,23 @@ CREATE TABLE activities (
     updated_at TIMESTAMPTZ NOT NULL
 );
 
+-- News articles
+CREATE TABLE news_articles (
+    id UUID PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    summary VARCHAR(500) NOT NULL,
+    body TEXT NOT NULL,
+    image_document_id UUID,
+    external_link VARCHAR(500),
+    visible BOOLEAN NOT NULL DEFAULT FALSE,
+    published_at DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX idx_news_articles_visible_published_at
+    ON news_articles(visible, published_at DESC);
+
 -- Enrollment Submissions (groups enrollments from a single form)
 CREATE TABLE enrollment_submissions (
     id UUID PRIMARY KEY,
@@ -452,9 +469,12 @@ CREATE TABLE documents (
     status VARCHAR(10) NOT NULL DEFAULT 'PENDING',
     uploaded_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL,
-    updated_at TIMESTAMPTZ NOT NULL,
-    UNIQUE (entity_type, entity_id, doc_type)
+    updated_at TIMESTAMPTZ NOT NULL
 );
+
+CREATE UNIQUE INDEX uq_documents_non_news_image_slot
+    ON documents(entity_type, entity_id, doc_type)
+    WHERE NOT (entity_type = 'NEWS' AND doc_type = 'NEWS_IMAGE');
 
 CREATE INDEX idx_documents_entity ON documents(entity_type, entity_id);
 

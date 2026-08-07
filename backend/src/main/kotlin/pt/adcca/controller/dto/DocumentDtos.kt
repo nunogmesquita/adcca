@@ -9,14 +9,14 @@ import pt.adcca.error.Messages
 
 data class RequestUploadUrlRequest(
     @field:NotBlank(message = Messages.DOCUMENT_ENTITY_TYPE_REQUIRED)
-    @field:Pattern(regexp = "^(ATHLETE|PARENT|COACH)$", message = Messages.DOCUMENT_ENTITY_TYPE_INVALID)
+    @field:Pattern(regexp = "^(ATHLETE|PARENT|COACH|NEWS)$", message = Messages.DOCUMENT_ENTITY_TYPE_INVALID)
     val entityType: String,
 
     @field:NotBlank(message = Messages.DOCUMENT_ENTITY_ID_REQUIRED)
     val entityId: String,
 
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
-    @field:Pattern(regexp = "^(PHOTO|CITIZEN_CARD)$", message = Messages.DOCUMENT_TYPE_INVALID)
+    @field:Pattern(regexp = "^(PHOTO|CITIZEN_CARD|NEWS_IMAGE)$", message = Messages.DOCUMENT_TYPE_INVALID)
     val docType: String,
 
     @field:NotBlank(message = Messages.NAME_REQUIRED)
@@ -25,7 +25,7 @@ data class RequestUploadUrlRequest(
 
     @field:NotBlank(message = Messages.DOCUMENT_CONTENT_TYPE_REQUIRED)
     @field:Pattern(
-        regexp = "^(image/jpeg|image/png|application/pdf)$",
+        regexp = "^(image/jpeg|image/png|image/webp|application/pdf)$",
         message = Messages.DOCUMENT_CONTENT_TYPE_INVALID,
     )
     val contentType: String,
