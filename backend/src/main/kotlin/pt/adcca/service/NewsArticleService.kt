@@ -2,6 +2,8 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.controller.dto.CreateNewsArticleRequest
 import pt.adcca.controller.dto.NewsArticleResponse
 import pt.adcca.controller.dto.UpdateNewsArticleRequest
@@ -47,10 +49,8 @@ class NewsArticleService(
     @Transactional
     fun update(id: UUID, request: UpdateNewsArticleRequest): NewsArticle {
         val article = findById(id)
+        val previousImageDocumentId = article.imageDocumentId
         request.imageDocumentId?.let { documentService.validateNewsImage(it, id) }
-        if (request.imageDocumentId == null && article.imageDocumentId != null) {
-            documentService.deleteDocument(article.imageDocumentId!!)
-        }
 
         article.title = request.title.trim()
         article.summary = request.summary.trim()
@@ -59,7 +59,12 @@ class NewsArticleService(
         article.externalLink = request.externalLink?.trim()?.ifBlank { null }
         article.visible = request.visible
         article.publishedAt = request.publishedAt
-        return newsArticleRepository.save(article)
+        val saved = newsArticleRepository.save(article)
+
+        if (previousImageDocumentId != null && previousImageDocumentId != request.imageDocumentId) {
+            deleteDocumentAfterCommit(previousImageDocumentId)
+        }
+        return saved
     }
 
     @Transactional
@@ -72,12 +77,27 @@ class NewsArticleService(
     @Transactional
     fun delete(id: UUID) {
         val article = findById(id)
-        article.imageDocumentId?.let(documentService::deleteDocument)
         newsArticleRepository.delete(article)
+        article.imageDocumentId?.let(::deleteDocumentAfterCommit)
     }
 
     fun toResponse(article: NewsArticle): NewsArticleResponse {
         val imageUrl = article.imageDocumentId?.let(documentService::getDownloadUrl)
         return article.toResponse(imageUrl)
+    }
+
+    private fun deleteDocumentAfterCommit(documentId: UUID) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            documentService.deleteDocumentAfterArticleCommit(documentId)
+            return
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() {
+                    documentService.deleteDocumentAfterArticleCommit(documentId)
+                }
+            },
+        )
     }
 }

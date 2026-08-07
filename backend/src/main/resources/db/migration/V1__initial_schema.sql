@@ -469,9 +469,12 @@ CREATE TABLE documents (
     status VARCHAR(10) NOT NULL DEFAULT 'PENDING',
     uploaded_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL,
-    updated_at TIMESTAMPTZ NOT NULL,
-    UNIQUE (entity_type, entity_id, doc_type)
+    updated_at TIMESTAMPTZ NOT NULL
 );
+
+CREATE UNIQUE INDEX uq_documents_non_news_image_slot
+    ON documents(entity_type, entity_id, doc_type)
+    WHERE NOT (entity_type = 'NEWS' AND doc_type = 'NEWS_IMAGE');
 
 CREATE INDEX idx_documents_entity ON documents(entity_type, entity_id);
 

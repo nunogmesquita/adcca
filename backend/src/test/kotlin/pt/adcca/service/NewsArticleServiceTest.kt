@@ -11,6 +11,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.controller.dto.CreateNewsArticleRequest
 import pt.adcca.controller.dto.UpdateNewsArticleRequest
 import pt.adcca.error.NotFoundException
@@ -105,6 +106,26 @@ class NewsArticleServiceTest {
     }
 
     @Test
+    fun `update defers previous image deletion until after commit`() {
+        val previousImageDocumentId = UUID.randomUUID()
+        val replacementImageDocumentId = UUID.randomUUID()
+        val article = newsArticle(imageDocumentId = previousImageDocumentId)
+        whenever(newsArticleRepository.findById(article.id!!)).thenReturn(Optional.of(article))
+        whenever(newsArticleRepository.save(article)).thenReturn(article)
+
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            newsArticleService.update(article.id!!, updateRequest(imageDocumentId = replacementImageDocumentId))
+
+            verify(documentService, never()).deleteDocumentAfterArticleCommit(previousImageDocumentId)
+            TransactionSynchronizationManager.getSynchronizations().single().afterCommit()
+            verify(documentService).deleteDocumentAfterArticleCommit(previousImageDocumentId)
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
+    }
+
+    @Test
     fun `update removes previous image when request clears it`() {
         val imageDocumentId = UUID.randomUUID()
         val article = newsArticle(imageDocumentId = imageDocumentId)
@@ -114,7 +135,7 @@ class NewsArticleServiceTest {
         newsArticleService.update(article.id!!, updateRequest())
 
         assertEquals(null, article.imageDocumentId)
-        verify(documentService).deleteDocument(imageDocumentId)
+        verify(documentService).deleteDocumentAfterArticleCommit(imageDocumentId)
     }
 
     @Test
@@ -129,14 +150,14 @@ class NewsArticleServiceTest {
     }
 
     @Test
-    fun `delete removes image and article`() {
+    fun `delete removes image and article after commit`() {
         val imageDocumentId = UUID.randomUUID()
         val article = newsArticle(imageDocumentId = imageDocumentId)
         whenever(newsArticleRepository.findById(article.id!!)).thenReturn(Optional.of(article))
 
         newsArticleService.delete(article.id!!)
 
-        verify(documentService).deleteDocument(imageDocumentId)
+        verify(documentService).deleteDocumentAfterArticleCommit(imageDocumentId)
         verify(newsArticleRepository).delete(article)
     }
 

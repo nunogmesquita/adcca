@@ -180,6 +180,34 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `requestUpload keeps existing NEWS image while a replacement is pending`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            invocation.getArgument<Document>(0).apply { id = UUID.randomUUID() }
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        // When
+        documentService.requestUpload(
+            entityType = EntityType.NEWS,
+            entityId = entityId,
+            docType = DocumentType.NEWS_IMAGE,
+            fileName = "replacement.webp",
+            contentType = "image/webp",
+            fileSize = 1024,
+        )
+
+        // Then
+        verify(documentRepository, never()).findByEntityTypeAndEntityIdAndDocType(any(), any(), any())
+        verify(documentRepository, never()).delete(any<Document>())
+        verify(storageService, never()).deleteObject(any())
+    }
+
+    @Test
     fun `confirmUpload marks document as ACTIVE when object exists`() {
         // Given
         val docId = UUID.randomUUID()

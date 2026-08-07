@@ -1,0 +1,103 @@
+import { type ReactNode, useState } from "react";
+import { useNavigate } from "react-router";
+import { deleteNewsArticle, type NewsArticle } from "@/api/news";
+import { DataTable } from "@/components/table/DataTable";
+import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
+import { EmptyState } from "@/components/ui";
+import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { t } from "@/i18n";
+import { NewsForm } from "./NewsForm";
+import { type NewsSortField, newsConfig, renderNewsCell } from "./news.config";
+
+export function NewsPage() {
+	const navigate = useNavigate();
+	const [showCreateForm, setShowCreateForm] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
+	const list = useAdminList<NewsArticle, NewsSortField>(newsConfig);
+
+	if (showCreateForm) {
+		return (
+			<NewsForm
+				onSaved={() => {
+					setShowCreateForm(false);
+					list.refresh();
+					navigate("/admin/noticias");
+				}}
+				onCancel={() => setShowCreateForm(false)}
+			/>
+		);
+	}
+
+	const filters = newsConfig.filters ?? [];
+	let content: ReactNode;
+	if (list.loading) {
+		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+	} else if (list.items.length === 0) {
+		content = <EmptyState message={t("admin.news.emptyState")} className="mt-6" />;
+	} else {
+		content = (
+			<div className="mt-6">
+				<FilterBar
+					search={list.search}
+					onSearchChange={list.setSearch}
+					searchPlaceholder={newsConfig.searchPlaceholder}
+					hasActiveFilters={list.hasActiveFilters}
+					onClearFilters={list.clearFilters}
+				>
+					{filters.map((filter) => (
+						<FilterSelect
+							key={filter.key}
+							label={filter.label}
+							value={list.filterValues[filter.key] ?? ""}
+							onChange={(value) => list.setFilterValue(filter.key, value)}
+							options={list.filterOptions[filter.key] ?? filter.options ?? []}
+							placeholder={filter.placeholder}
+						/>
+					))}
+				</FilterBar>
+
+				{deleteError && <p className="mb-3 text-sm text-red-600">{deleteError}</p>}
+				{list.hasActiveFilters && (
+					<p className="mb-2 text-xs text-text-light">
+						{t("admin.news.countFiltered", {
+							filtered: String(list.filtered.length),
+							total: String(list.items.length),
+						})}
+					</p>
+				)}
+
+				<DataTable
+					columns={newsConfig.columns}
+					rows={list.sorted}
+					renderCell={renderNewsCell}
+					sortField={list.sortField}
+					sortDir={list.sortDir}
+					onSort={list.handleSort}
+					onRowClick={(article) => navigate(`/admin/noticias/${article.id}`)}
+					exportTitle={t("admin.news.title")}
+					exportColumns={list.exportColumns}
+					exportData={list.exportData}
+					entityLabel={t("admin.news.countLabel")}
+					onBulkDelete={(ids) => {
+						setDeleteError(null);
+						void Promise.all([...ids].map(deleteNewsArticle))
+							.catch(() => setDeleteError(t("admin.news.errorDeleting")))
+							.finally(list.refresh);
+					}}
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<AdminListPage
+			title={t("admin.news.title")}
+			subtitle={t("admin.news.subtitle")}
+			createLabel={t("admin.news.createLabel")}
+			onCreate={() => setShowCreateForm(true)}
+		>
+			{content}
+		</AdminListPage>
+	);
+}
