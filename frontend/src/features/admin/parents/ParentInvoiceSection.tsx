@@ -6,7 +6,7 @@ import {
 	type InvoiceListItem,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { Badge } from "@/components/ui";
+import { Badge, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface ParentInvoiceSectionProps {
@@ -42,7 +42,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	}
 
 	if (invoices.length === 0) {
-		return <p className="text-sm text-text-light">{t("admin.parents.invoices.noInvoices")}</p>;
+		return <EmptyState message={t("admin.parents.invoices.noInvoices")} />;
 	}
 
 	return (

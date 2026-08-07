@@ -1,5 +1,6 @@
 import type { ColoniaEdition } from "@/api/colonias";
 import { NavButtons } from "@/components/form";
+import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface StepEditionSelectProps {
@@ -25,9 +26,7 @@ export function StepEditionSelect({
 			<p className="text-sm text-text-light">{t("colonias.stepEdition.subtitle")}</p>
 
 			{editions.length === 0 && (
-				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					{t("colonias.stepEdition.closed")}
-				</div>
+				<EmptyState variant="card" message={t("colonias.stepEdition.closed")} />
 			)}
 
 			<div className="space-y-3">

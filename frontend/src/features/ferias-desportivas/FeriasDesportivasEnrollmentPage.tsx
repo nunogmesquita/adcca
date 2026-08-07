@@ -12,7 +12,7 @@ import {
 	type TierSelection,
 } from "@/api/feriasDesportivas";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
-import { Badge, PageHero } from "@/components/ui";
+import { Badge, EmptyState, PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
@@ -297,9 +297,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 			<p className="text-sm text-text-light">{t("ferias.editionCards.subtitle")}</p>
 
 			{!hasAnyEdition && (
-				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					{t("ferias.editionCards.noEditions")}
-				</div>
+				<EmptyState variant="card" message={t("ferias.editionCards.noEditions")} />
 			)}
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
