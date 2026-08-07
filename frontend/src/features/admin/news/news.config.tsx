@@ -81,11 +81,6 @@ export function createNewsCellRenderer(onToggleVisibility?: (article: NewsArticl
 	};
 }
 
-/** @deprecated Use createNewsCellRenderer instead */
-export function renderNewsCell(article: NewsArticle, field: NewsSortField) {
-	return createNewsCellRenderer()(article, field);
-}
-
 export function VisibilityBadge({ visible }: Readonly<{ visible: boolean }>) {
 	return (
 		<span

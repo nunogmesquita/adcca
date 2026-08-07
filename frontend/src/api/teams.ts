@@ -75,11 +75,6 @@ export async function fetchTeams(sport: string, season?: string, level?: string)
 	return response.json();
 }
 
-export async function fetchTeamsByActivity(activityId: string): Promise<Team[]> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams/by-activity/${activityId}`);
-	return response.json();
-}
-
 export interface AvailableAthlete {
 	id: string;
 	name: string;
@@ -159,16 +154,4 @@ export async function updateJerseyNumber(
 	);
 	return response.json();
 }
-
-export async function assignCoachesToTeam(
-	teamId: string,
-	request: AssignCoachesRequest,
-): Promise<Team> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams/${teamId}/coaches`, {
-		method: "PUT",
-		body: JSON.stringify(request),
-	});
-	return response.json();
-}
-
 export { setTokenProvider as setTeamsTokenProvider } from "./authFetch";
