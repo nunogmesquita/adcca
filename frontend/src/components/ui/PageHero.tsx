@@ -1,6 +1,5 @@
 import type React from "react";
 
-type OverlayVariant = "dark" | "primary" | "navy";
 type HeroHeight = "tall" | "medium" | "short";
 
 interface PageHeroProps {
@@ -8,16 +7,9 @@ interface PageHeroProps {
 	readonly title: string;
 	readonly subtitle?: string;
 	readonly label?: string;
-	readonly overlay?: OverlayVariant;
 	readonly height?: HeroHeight;
 	readonly children?: React.ReactNode;
 }
-
-const overlayClasses: Record<OverlayVariant, string> = {
-	dark: "overlay-dark",
-	primary: "overlay-primary",
-	navy: "overlay-navy",
-};
 
 const heightClasses: Record<HeroHeight, string> = {
 	tall: "py-28 md:py-40",
@@ -30,7 +22,6 @@ export function PageHero({
 	title,
 	subtitle,
 	label,
-	overlay = "primary",
 	height = "medium",
 	children,
 }: PageHeroProps) {
@@ -41,10 +32,10 @@ export function PageHero({
 					src={image}
 					alt=""
 					aria-hidden="true"
-					className="absolute inset-0 h-full w-full object-cover opacity-60 mix-blend-luminosity"
+					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
 				/>
 			)}
-			<div className={`absolute inset-0 ${overlayClasses[overlay]}`} />
+			<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
 			<div className={`container relative z-10 ${heightClasses[height]}`}>
 				<div className="flex max-w-3xl flex-col gap-4">
 					{label && <span className="text-label-caps text-secondary">{label}</span>}

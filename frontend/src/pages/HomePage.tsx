@@ -41,17 +41,16 @@ export function HomePage() {
 
 function HeroSection() {
 	return (
-		<section className="relative flex min-h-[85vh] w-full items-center overflow-hidden pt-20">
+		<section className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-navy pt-20">
 			{/* BG Image */}
 			<div className="absolute inset-0 z-0">
 				<img
 					src="/images/adcca/adcca2.jpeg"
 					alt=""
 					aria-hidden="true"
-					className="h-full w-full object-cover opacity-50 mix-blend-luminosity"
+					className="h-full w-full object-cover opacity-40 mix-blend-luminosity"
 				/>
-				<div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent" />
-				<div className="absolute inset-0 bg-gradient-to-r from-surface-dim via-surface-dim/20 to-transparent" />
+				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
 			</div>
 
 			<div className="container relative z-10 flex flex-col gap-8 py-20 md:flex-row md:items-end md:justify-between">
@@ -63,14 +62,14 @@ function HeroSection() {
 						<span className="text-label-caps text-white">{t("pages.home.heroBadge")}</span>
 					</div>
 
-					<h1 className="text-display-mobile lg:text-display-lg text-on-surface">
+					<h1 className="text-display-mobile lg:text-display-lg text-white">
 						{t("pages.home.heroHeadline")
 							.split("\n")
 							.map((line, i) => (
 								<span key={line}>
 									{i > 0 && <br />}
 									{line.includes("Mais!") ? (
-										<span className="italic text-primary">{line}</span>
+										<span className="italic text-secondary">{line}</span>
 									) : (
 										line
 									)}
@@ -78,7 +77,7 @@ function HeroSection() {
 							))}
 					</h1>
 
-					<p className="text-body-lg max-w-md border-l-2 border-outline py-2 pl-6 text-on-surface-variant">
+					<p className="text-body-lg max-w-md border-l-2 border-white/30 py-2 pl-6 text-white/80">
 						{t("pages.home.heroDescription")}
 					</p>
 
@@ -92,7 +91,7 @@ function HeroSection() {
 						</Link>
 						<Link
 							to="/horarios"
-							className="inline-flex items-center gap-2 border border-outline px-8 py-5 font-display text-xl uppercase text-on-surface transition hover:bg-surface-container"
+							className="inline-flex items-center gap-2 border border-white/30 px-8 py-5 font-display text-xl uppercase text-white transition hover:bg-white/10"
 						>
 							{t("pages.home.schedulesBtn")}
 						</Link>
@@ -100,19 +99,19 @@ function HeroSection() {
 				</div>
 
 				{/* Quick Info Box */}
-				<div className="hidden w-80 flex-col gap-6 border border-outline bg-surface/90 p-6 backdrop-blur-sm lg:flex">
-					<h3 className="text-label-caps border-b border-outline pb-2 text-on-surface-variant">
+				<div className="hidden w-80 flex-col gap-6 border border-white/20 bg-navy/80 p-6 backdrop-blur-sm lg:flex">
+					<h3 className="text-label-caps border-b border-white/20 pb-2 text-white/70">
 						{t("pages.home.nextActivity")}
 					</h3>
 					<div>
-						<p className="text-headline-lg leading-tight text-on-surface">
+						<p className="text-headline-lg leading-tight text-white">
 							{t("pages.home.nextActivityTitle")}
 						</p>
-						<p className="text-body-md mt-2 text-text-muted">{t("pages.home.nextActivityDesc")}</p>
+						<p className="text-body-md mt-2 text-white/70">{t("pages.home.nextActivityDesc")}</p>
 					</div>
 					<Link
 						to="/ferias-desportivas"
-						className="text-label-caps group flex items-center gap-1 text-primary transition hover:text-primary-dark"
+						className="text-label-caps group flex items-center gap-1 text-secondary transition hover:text-secondary-dark"
 					>
 						{t("pages.home.nextActivityLink")}
 						<span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-1">

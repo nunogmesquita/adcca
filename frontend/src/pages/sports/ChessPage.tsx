@@ -8,7 +8,7 @@ export function ChessPage() {
 			{/* Hero */}
 			<section className="relative flex min-h-[60vh] items-end overflow-hidden bg-navy pb-20">
 				<div className="absolute inset-0 z-0">
-					<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/60" />
+					<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
 				</div>
 				<div className="container relative z-10">
 					<div className="flex max-w-3xl flex-col gap-4">

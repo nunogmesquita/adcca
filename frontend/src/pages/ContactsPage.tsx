@@ -18,7 +18,6 @@ export function ContactsPage() {
 				title={t("pages.contacts.title")}
 				subtitle={t("pages.contacts.subtitle")}
 				label={t("pages.contacts.infoLabel")}
-				overlay="navy"
 			/>
 
 			{/* Contact cards */}

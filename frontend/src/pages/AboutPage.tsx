@@ -10,10 +10,10 @@ export function AboutPage() {
 					src="/images/adcca/adcca9.jpg"
 					alt=""
 					aria-hidden="true"
-					className="absolute inset-0 h-full w-full object-cover opacity-60 mix-blend-luminosity"
+					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
 				/>
 				{/* Overlay */}
-				<div className="absolute inset-0 overlay-navy" />
+				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
 				<div className="container relative z-10">
 					<div className="grid grid-cols-1 gap-8 md:grid-cols-12">
 						<div className="flex flex-col gap-6 md:col-span-8">

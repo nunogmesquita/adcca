@@ -9,7 +9,6 @@ export function HolidaysPage() {
 				title={t("pages.holidays.title")}
 				subtitle={t("pages.holidays.subtitle")}
 				label={t("pages.holidays.heroLabel")}
-				overlay="primary"
 			/>
 
 			<section className="bg-surface py-20">

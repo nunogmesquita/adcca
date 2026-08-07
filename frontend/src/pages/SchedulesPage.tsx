@@ -73,8 +73,14 @@ export function SchedulesPage() {
 	return (
 		<div>
 			{/* Hero */}
-			<section className="relative bg-navy py-16 lg:py-20">
-				<div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent" />
+			<section className="relative overflow-hidden bg-navy py-16 lg:py-20">
+				<img
+					src="/images/adcca/adcca2.jpeg"
+					alt=""
+					aria-hidden="true"
+					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
+				/>
+				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
 				<div className="container relative z-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
 					<div className="flex max-w-2xl flex-col gap-4">
 						<span className="text-label-caps text-secondary">{t("pages.schedules.heroLabel")}</span>

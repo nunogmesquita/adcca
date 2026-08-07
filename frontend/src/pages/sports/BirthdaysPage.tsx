@@ -9,7 +9,6 @@ export function BirthdaysPage() {
 				title={t("pages.birthdays.title")}
 				subtitle={t("pages.birthdays.subtitle")}
 				label={t("pages.birthdays.heroLabel")}
-				overlay="dark"
 			/>
 
 			<section className="bg-surface py-20">
