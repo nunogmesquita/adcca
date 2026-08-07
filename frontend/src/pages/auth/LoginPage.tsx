@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
@@ -36,8 +36,15 @@ export function LoginPage() {
 	}
 
 	return (
-		<div className="flex min-h-screen items-center justify-center bg-surface-dim">
-			<div className="w-full max-w-sm border border-outline bg-surface p-8">
+		<div className="flex min-h-screen items-center justify-center bg-surface-dim px-4">
+			<div className="w-full max-w-sm">
+				<Link
+					to="/"
+					className="mb-4 inline-flex items-center text-xs font-medium text-text-muted transition hover:text-primary"
+				>
+					{t("common.back")}
+				</Link>
+				<div className="border border-outline bg-surface p-8">
 				<div className="mb-6 text-center">
 					<img src="/images/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
 					<h1 className="text-headline-lg mt-4 text-on-surface">{t("auth.login.title")}</h1>
@@ -90,6 +97,7 @@ export function LoginPage() {
 						{t("auth.login.submitBtn")}
 					</Button>
 				</form>
+				</div>
 			</div>
 		</div>
 	);
