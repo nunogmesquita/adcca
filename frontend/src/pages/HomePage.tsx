@@ -450,6 +450,11 @@ function SponsorsSection() {
 						alt="Twins Socks"
 						href="https://www.facebook.com/twinssocks/"
 					/>
+					<SponsorLogo
+						src="/sponsors/groove.jpeg"
+						alt="Groove"
+						href="https://groovespot.pt/"
+					/>
 				</div>
 			</div>
 		</section>
