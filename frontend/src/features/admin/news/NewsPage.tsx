@@ -2,8 +2,8 @@ import { type ReactNode, useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { deleteNewsArticle, type NewsArticle, updateNewsArticleVisibility } from "@/api/news";
 import { DataTable } from "@/components/table/DataTable";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
@@ -58,24 +58,17 @@ export function NewsPage() {
 	} else {
 		content = (
 			<div className="mt-6">
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={newsConfig.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
-				>
-					{filters.map((filter) => (
-						<FilterSelect
-							key={filter.key}
-							label={filter.label}
-							value={list.filterValues[filter.key] ?? ""}
-							onChange={(value) => list.setFilterValue(filter.key, value)}
-							options={list.filterOptions[filter.key] ?? filter.options ?? []}
-							placeholder={filter.placeholder}
-						/>
-					))}
-				</FilterBar>
+					filters={filters}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
+				/>
 
 				{deleteError && <p className="mb-3 text-sm text-red-600">{deleteError}</p>}
 				{list.hasActiveFilters && (

@@ -2,8 +2,8 @@ import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ParentListItem } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
-import { FilterBar } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
@@ -36,12 +36,16 @@ export function ParentsPage() {
 	} else {
 		content = (
 			<>
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={parentsConfig.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
+					filters={parentsConfig.filters ?? []}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
 				/>
 
 				<DataTable

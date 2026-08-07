@@ -9,7 +9,7 @@ import {
 	updateEntry,
 } from "@/api/financial";
 import { DataTable } from "@/components/table/DataTable";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { Button, EmptyState } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -109,28 +109,17 @@ export function FinancialEntriesPage() {
 	} else {
 		content = (
 			<>
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={config.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
-				>
-					<FilterSelect
-						label={t("admin.financial.categories.type")}
-						value={list.filterValues.type ?? ""}
-						onChange={(v) => list.setFilterValue("type", v)}
-						options={config.filters?.[0]?.options ?? []}
-						placeholder={t("common.all")}
-					/>
-					<FilterSelect
-						label={t("admin.financial.entries.category")}
-						value={list.filterValues.category ?? ""}
-						onChange={(v) => list.setFilterValue("category", v)}
-						options={config.filters?.[1]?.options ?? []}
-						placeholder={t("common.all")}
-					/>
-				</FilterBar>
+					filters={config.filters ?? []}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
+				/>
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">

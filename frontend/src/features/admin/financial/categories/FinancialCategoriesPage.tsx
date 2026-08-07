@@ -6,7 +6,7 @@ import {
 	updateCategory,
 } from "@/api/financial";
 import { DataTable } from "@/components/table/DataTable";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { EmptyState } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -56,21 +56,17 @@ export function FinancialCategoriesPage() {
 	} else {
 		content = (
 			<>
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={categoriesConfig.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
-				>
-					<FilterSelect
-						label={t("admin.financial.categories.type")}
-						value={list.filterValues.type ?? ""}
-						onChange={(v) => list.setFilterValue("type", v)}
-						options={categoriesConfig.filters?.[0]?.options ?? []}
-						placeholder={t("common.all")}
-					/>
-				</FilterBar>
+					filters={categoriesConfig.filters ?? []}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
+				/>
 
 				<DataTable
 					columns={categoriesConfig.columns}
