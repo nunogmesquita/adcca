@@ -7,7 +7,7 @@ import {
 	updateFeriasEnrollment,
 } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
-import { ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -141,13 +141,9 @@ export function FeriasEnrollmentDetailPage() {
 				saving={saving}
 				extraActions={
 					canCancel && !editing ? (
-						<button
-							type="button"
-							onClick={() => setShowCancel(true)}
-							className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition cursor-pointer"
-						>
+						<Button variant="danger" size="sm" onClick={() => setShowCancel(true)}>
 							{t("admin.feriasDesportivas.detail.cancelConfirm")}
-						</button>
+						</Button>
 					) : undefined
 				}
 				error={error}

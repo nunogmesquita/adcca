@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Badge } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -45,13 +45,9 @@ export function ParentDetailPage() {
 	if (!detail) {
 		return (
 			<div>
-				<button
-					type="button"
-					onClick={() => navigate("/admin/encarregados-educacao")}
-					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
-				>
+				<Button variant="ghost" size="sm" onClick={() => navigate("/admin/encarregados-educacao")} className="mb-4">
 					← {t("admin.parents.backToList")}
-				</button>
+				</Button>
 				<p className="text-sm text-red-600">{t("admin.parents.notFound")}</p>
 			</div>
 		);

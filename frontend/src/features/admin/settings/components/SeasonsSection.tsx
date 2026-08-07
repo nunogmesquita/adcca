@@ -122,20 +122,12 @@ export function SeasonsSection() {
 							</div>
 							{!s.active && (
 								<div className="flex items-center gap-2">
-									<button
-										type="button"
-										onClick={() => handleActivate(s)}
-										className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer"
-									>
+									<Button variant="ghost" size="sm" onClick={() => handleActivate(s)}>
 										{t("admin.settings.seasons.setActive")}
-									</button>
-									<button
-										type="button"
-										onClick={() => setConfirmDelete(s)}
-										className="rounded bg-red-50 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
-									>
+									</Button>
+									<Button variant="danger" size="sm" onClick={() => setConfirmDelete(s)}>
 										{t("common.delete")}
-									</button>
+									</Button>
 								</div>
 							)}
 						</div>

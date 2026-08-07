@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui";
+
 interface StepChildTypeTexts {
 	title: string;
 	subtitle: string;
@@ -50,13 +52,9 @@ export function StepChildType({
 			</div>
 			{onBack && backLabel && (
 				<div className="pt-4">
-					<button
-						type="button"
-						onClick={onBack}
-						className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
-					>
+					<Button variant="ghost" size="sm" onClick={onBack}>
 						{backLabel}
-					</button>
+					</Button>
 				</div>
 			)}
 		</div>
