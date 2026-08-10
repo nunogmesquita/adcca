@@ -8,6 +8,7 @@ import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRenewalResponse
+import pt.adcca.controller.dto.WhatsAppGroupLinkDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -76,12 +77,25 @@ class EnrollmentService(
         val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
         emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
 
+        // Collect WhatsApp group links from enrolled activities
+        val whatsappLinks = savedSubmission.enrollments
+            .mapNotNull { enrollment ->
+                enrollment.activity.whatsappGroupLink?.let { link ->
+                    WhatsAppGroupLinkDto(
+                        sport = enrollment.activity.sport,
+                        level = enrollment.activity.level,
+                        link = link,
+                    )
+                }
+            }
+
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
             athleteId = athlete.id.toString(),
             parentId = parent.id.toString(),
             enrollmentCount = submission.enrollments.size,
             athleteName = athlete.name,
+            whatsappLinks = whatsappLinks,
         )
     }
 

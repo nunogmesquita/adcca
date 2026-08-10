@@ -67,6 +67,9 @@ import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.ParentService
 import pt.adcca.service.SeasonService
 import java.util.UUID
+import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
+import pt.adcca.controller.dto.UpdateWhatsAppLinkRequest
+import pt.adcca.controller.dto.WhatsAppLinkResponse
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -301,10 +304,10 @@ class AdminController(
     @Transactional(readOnly = true)
     fun getWhatsAppLinks(
         @RequestParam(required = false) season: String?,
-    ): List<pt.adcca.controller.dto.WhatsAppLinkResponse> {
+    ): List<WhatsAppLinkResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
         return activityService.getActivitiesBySeason(targetSeason).map {
-            pt.adcca.controller.dto.WhatsAppLinkResponse(
+            WhatsAppLinkResponse(
                 activityId = it.id.toString(),
                 sport = it.sport,
                 level = it.level,
@@ -317,12 +320,12 @@ class AdminController(
     @PutMapping("/activities/{id}/whatsapp-link")
     fun updateWhatsAppLink(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: pt.adcca.controller.dto.UpdateWhatsAppLinkRequest,
-    ): pt.adcca.controller.dto.WhatsAppLinkResponse {
+        @Valid @RequestBody request: UpdateWhatsAppLinkRequest,
+    ): WhatsAppLinkResponse {
         val activity = activityService.getActivityById(id)
         activity.whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null }
         activityRepository.save(activity)
-        return pt.adcca.controller.dto.WhatsAppLinkResponse(
+        return WhatsAppLinkResponse(
             activityId = activity.id.toString(),
             sport = activity.sport,
             level = activity.level,
@@ -333,7 +336,7 @@ class AdminController(
 
     @GetMapping("/activities/{id}/athletes")
     @Transactional(readOnly = true)
-    fun getActivityAthletes(@PathVariable id: UUID): List<pt.adcca.controller.dto.ActivityEnrolledAthleteResponse> {
+    fun getActivityAthletes(@PathVariable id: UUID): List<ActivityEnrolledAthleteResponse> {
         val enrollments = enrollmentRepository.findByActivityId(id)
             .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
 
@@ -342,7 +345,7 @@ class AdminController(
             val suspended = feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
                 feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
                 feeSuspensionService.isParentSuspended(athlete.parent.id!!)
-            pt.adcca.controller.dto.ActivityEnrolledAthleteResponse(
+            ActivityEnrolledAthleteResponse(
                 athleteId = athlete.id.toString(),
                 athleteName = athlete.name,
                 birthDate = athlete.birthDate.toString(),

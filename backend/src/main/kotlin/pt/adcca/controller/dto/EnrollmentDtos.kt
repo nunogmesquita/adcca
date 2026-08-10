@@ -150,4 +150,11 @@ data class EnrollmentSubmissionResponse(
     val parentId: String,
     val enrollmentCount: Int,
     val athleteName: String,
+    val whatsappLinks: List<WhatsAppGroupLinkDto> = emptyList(),
+)
+
+data class WhatsAppGroupLinkDto(
+    val sport: String,
+    val level: String,
+    val link: String,
 )
