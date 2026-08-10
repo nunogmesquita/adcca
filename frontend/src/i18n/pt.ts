@@ -653,7 +653,7 @@ export const pt = {
 			consentImage:
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
 			observations: "Observações (opcional)",
-			observationsPlaceholder: "Alguma informação adicional que considere relevante...",
+			observationsPlaceholder: "Alguma informação adicional que considere relevante",
 			submitBtn: "Submeter inscrição",
 			submitting: "A submeter...",
 		},
@@ -668,7 +668,7 @@ export const pt = {
 
 		hoopi: {
 			title: "Projeto Hoopi",
-			info: "O projeto Hoopi destina-se aos alunos 1º e 2ºCEB.\nO modelo adotado nas atividades Hoopi, permite que os alunos tenham em cada sessão:\n- Uma breve explicação da atividade;\n- Uma atividade física/desportiva/lúdica;\n- Um momento de reflexão sobre a atividade e os aspetos fundamentais, trabalhados na mesma;\n- Um desafio para a semana, de acordo com as características da atividade;\n\nO valor da frequência mensal nas atividades (fidelização mínima de um período letivo) é de 25€.\n\nEstas atividades destinam-se aos alunos do 1º e 2º CEB e cada uma delas terá o limite mínimo e máximo de inscrições, consoante a natureza da própria atividade.\nPara a seleção dos alunos, será tida em conta a ordem de inscrição.\n\nObrigado!",
+			info: "O projeto Hoopi destina-se aos alunos 1º e 2ºCEB.\nO modelo adotado nas atividades Hoopi, permite que os alunos tenham em cada sessão:\n- Uma breve explicação da atividade;\n- Uma atividade física/desportiva/lúdica;\n- Um momento de reflexão sobre a atividade e os aspetos fundamentais, trabalhados na mesma;\n- Um desafio para a semana, de acordo com as características da atividade;\nO valor da frequência mensal nas atividades (fidelização mínima de um período letivo) é de 25€.\n\nEstas atividades destinam-se aos alunos do 1º e 2º CEB e cada uma delas terá o limite mínimo e máximo de inscrições, consoante a natureza da própria atividade.\nPara a seleção dos alunos, será tida em conta a ordem de inscrição.\n\nObrigado!",
 			continueBtn: "Entendi, continuar →",
 		},
 

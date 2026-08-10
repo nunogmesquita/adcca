@@ -32,7 +32,7 @@ export function BirthdayEmailSection({
 							type="checkbox"
 							checked={form.birthdayEmailEnabled}
 							onChange={(e) => onChange({ ...form, birthdayEmailEnabled: e.target.checked })}
-							className="h-4 w-4 checkbox-primary"
+							className="checkbox-primary"
 						/>
 						<span className="text-sm text-gray-800">
 							{t("admin.settings.birthdayEmail.toggle")}
