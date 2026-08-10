@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { CTABlock } from "@/components/ui";
 import { NewsSection } from "@/features/home/NewsSection";
@@ -40,26 +40,108 @@ export function HomePage() {
 
 /* ============ HERO ============ */
 
+const HERO_IMAGES = [
+	"/images/adcca/adcca2.jpeg",
+	"/images/adcca/adcca1.jpeg",
+	"/images/adcca/adcca8.jpeg",
+];
+const HERO_AUTO_ROTATE_MS = 6000;
+
 function HeroSection() {
+	const [activeIndex, setActiveIndex] = useState(0);
+	const [paused, setPaused] = useState(false);
+	const touchStartX = useRef<number | null>(null);
+
+	useEffect(() => {
+		if (paused) return;
+		const timer = window.setInterval(() => {
+			setActiveIndex((current) => (current + 1) % HERO_IMAGES.length);
+		}, HERO_AUTO_ROTATE_MS);
+		return () => window.clearInterval(timer);
+	}, [paused]);
+
+	const goNext = useCallback(() => {
+		setActiveIndex((current) => (current + 1) % HERO_IMAGES.length);
+	}, []);
+
+	const goPrev = useCallback(() => {
+		setActiveIndex((current) => (current - 1 + HERO_IMAGES.length) % HERO_IMAGES.length);
+	}, []);
+
+	const handleTouchStart = (e: React.TouchEvent) => {
+		const touch = e.touches[0];
+		if (touch) touchStartX.current = touch.clientX;
+	};
+
+	const handleTouchEnd = (e: React.TouchEvent) => {
+		if (touchStartX.current === null) return;
+		const touch = e.changedTouches[0];
+		if (!touch) return;
+		const diff = touchStartX.current - touch.clientX;
+		if (Math.abs(diff) > 50) {
+			if (diff > 0) goNext();
+			else goPrev();
+		}
+		touchStartX.current = null;
+	};
+
 	return (
-		<section className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-navy">
-			{/* BG Image */}
+		<section
+			className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-navy"
+			onMouseEnter={() => setPaused(true)}
+			onMouseLeave={() => setPaused(false)}
+			onTouchStart={handleTouchStart}
+			onTouchEnd={handleTouchEnd}
+			aria-roledescription="carousel"
+			aria-label="Imagens do clube"
+		>
+			{/* BG Image Carousel */}
 			<div className="absolute inset-0 z-0">
-				<img
-					src="/images/adcca/adcca2.jpeg"
-					alt=""
-					aria-hidden="true"
-					className="h-full w-full object-cover"
-				/>
+				{HERO_IMAGES.map((src, index) => (
+					<img
+						key={src}
+						src={src}
+						alt=""
+						aria-hidden="true"
+						className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+							index === activeIndex ? "opacity-100" : "opacity-0"
+						}`}
+					/>
+				))}
 				<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/60 to-navy/30" />
 			</div>
+
+			{/* Navigation arrows */}
+			<button
+				type="button"
+				onClick={goPrev}
+				aria-label="Imagem anterior"
+				className="absolute left-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/20 backdrop-blur-sm transition hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+			>
+				<span className="material-symbols-outlined text-[24px] leading-none text-white">
+					chevron_left
+				</span>
+			</button>
+			<button
+				type="button"
+				onClick={goNext}
+				aria-label="Próxima imagem"
+				className="absolute right-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/20 backdrop-blur-sm transition hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+			>
+				<span className="material-symbols-outlined text-[24px] leading-none text-white">
+					chevron_right
+				</span>
+			</button>
 
 			<div className="container relative z-10 flex flex-col gap-8 py-20 md:flex-row md:items-end md:justify-between">
 				{/* Main content */}
 				<div className="flex flex-1 flex-col items-start gap-6">
 					{/* Badge */}
 					<div className="inline-flex items-center gap-2 bg-primary px-4 py-2">
-						<div className="h-2 w-2 animate-pulse rounded-full bg-secondary" />
+						<span className="relative flex h-3 w-3">
+							<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-75" />
+							<span className="relative inline-flex h-3 w-3 rounded-full bg-secondary" />
+						</span>
 						<span className="text-label-caps text-white">{t("pages.home.heroBadge")}</span>
 					</div>
 
@@ -78,7 +160,7 @@ function HeroSection() {
 							))}
 					</h1>
 
-					<p className="text-body-lg max-w-md border-l-2 border-white/30 py-2 pl-6 text-white/80">
+					<p className="text-body-lg max-w-xl border-l-2 border-secondary py-2 pl-6 text-white/80">
 						{t("pages.home.heroDescription")}
 					</p>
 
@@ -120,6 +202,29 @@ function HeroSection() {
 						</span>
 					</Link>
 				</div>
+			</div>
+
+			{/* Dot indicators */}
+			<div
+				className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2"
+				role="tablist"
+				aria-label="Navegação de imagens"
+			>
+				{HERO_IMAGES.map((src, index) => (
+					<button
+						key={src}
+						type="button"
+						role="tab"
+						aria-selected={index === activeIndex}
+						aria-label={`Imagem ${index + 1}`}
+						onClick={() => setActiveIndex(index)}
+						className={`h-2.5 rounded-full transition-all duration-300 ${
+							index === activeIndex
+								? "w-8 bg-white"
+								: "w-2.5 bg-white/40 hover:bg-white/60"
+						}`}
+					/>
+				))}
 			</div>
 		</section>
 	);
