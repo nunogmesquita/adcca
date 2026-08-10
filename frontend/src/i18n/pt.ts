@@ -48,7 +48,7 @@ export const pt = {
 		noCoach: "Sem treinador",
 		enrollmentSuccess: {
 			emailSent:
-				"Verifique a sua caixa de correio. Foi enviado um email de confirmação com o resumo da inscrição.",
+				"Verifique a sua caixa de correio.\nFoi enviado um email de confirmação com o resumo da inscrição.",
 			conclude: "Concluir",
 		},
 	},
@@ -63,6 +63,7 @@ export const pt = {
 		enrollmentsSeason: "Época 2026/2027",
 		enrollmentsFeriasDesportivas: "Férias Desportivas",
 		enrollmentsColonias: "Colónias",
+		enrollmentsEquipamentos: "Equipamentos",
 		contacts: "Contactos",
 		login: "Área Reservada",
 		openMenu: "Abrir menu",
@@ -1936,7 +1937,7 @@ export const pt = {
 		stepInfo: {
 			title: "Informação importante",
 			content:
-				"Caros pais,\n\nNo caso dos NOVOS atletas inscritos nas modalidades da ADCCA será obrigatória a aquisição de um kit de material, de acordo com a modalidade/escalão. Nestes casos, devem selecionar a modalidade em questão.\n\nPara os atletas que já tenham adquirido este(s) kit em ano(s) anterior(es), podem adquirir apenas o(s) artigo(s) que necessitarem ou estiverem em falta, selecionando a opção dos artigos extra. Nesta secção estão todos os artigos que dispomos no momento.\n\nSalientamos que todos os atletas que estão inscritos em mais do que uma modalidade, apenas precisam de adquirir o kit da modalidade que contempla mais artigos.\n\nRelativamente às modalidades em que os atletas terão um número associado na camisola, a escolha desse número será feita, internamente, com o respetivo treinador de equipa, procurando assim evitar a repetição de números. Em caso de escolha do mesmo número, manteremos o critério da antiguidade na equipa.\n\nOs artigos serão personalizados com emblema bordado e/ou nome e número, no caso das camisolas de jogo.\n\nAlguma dúvida que surja, podem enviar-nos email ou contactar diretamente um dos treinadores.",
+				"Caros pais,\n\nNo caso dos novos atletas inscritos nas modalidades da ADCCA será obrigatória a aquisição de um kit de material, de acordo com a modalidade/escalão.\n\nPara os atletas que já tenham adquirido este(s) kit em ano(s) anterior(es), podem adquirir apenas o(s) artigo(s) que necessitem ou estiverem em falta.\n\nSalientamos que todos os atletas que estão inscritos em mais do que uma modalidade, apenas precisam de adquirir o kit da modalidade que contempla mais artigos.\n\nAlguns artigos serão personalizados com emblema bordado e/ou nome e número, como é o caso das camisolas de jogo.",
 		},
 		stepItems: {
 			title: "Escolha os artigos",
@@ -1955,6 +1956,7 @@ export const pt = {
 			title: "Resumo da encomenda",
 			athlete: "Atleta",
 			totalLabel: "Total",
+			size: "Tamanho",
 			submitButton: "Confirmar encomenda",
 			submitting: "A submeter...",
 			successTitle: "Encomenda registada!",

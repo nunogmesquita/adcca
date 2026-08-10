@@ -46,8 +46,12 @@ export function StepOrderSummary({
 							<div key={sel.itemId} className="flex justify-between text-sm">
 								<span>
 									{item?.name}
-									{sel.size && <span className="ml-1 text-xs text-text-light">({sel.size})</span>} ×{" "}
-									{sel.quantity}
+									{sel.size && (
+										<span className="ml-1 text-xs text-text-light">
+											({t("equipment.stepSummary.size")}: {sel.size})
+										</span>
+									)}{" "}
+									× {sel.quantity}
 								</span>
 								<span>{((item?.price ?? 0) * sel.quantity).toFixed(2)} EUR</span>
 							</div>

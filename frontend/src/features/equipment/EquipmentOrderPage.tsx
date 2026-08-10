@@ -133,7 +133,7 @@ export function EquipmentOrderPage() {
 							title={t("equipment.stepSearch.title")}
 							subtitle={t("equipment.stepSearch.subtitle")}
 							onSelect={handleAthleteSelect}
-							onBack={() => navigate("/inscricoes")}
+							onBack={() => navigate("/")}
 						/>
 						{loadError && <p className="mt-4 text-sm text-red-600">{loadError}</p>}
 					</>

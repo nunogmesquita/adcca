@@ -14,6 +14,7 @@ import {
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
 import { Badge, EmptyState, PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -48,6 +49,8 @@ export function FeriasDesportivasEnrollmentPage() {
 	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("editionCards");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
+
+	useStepHistory({ step, setStep, initialStep: "editionCards", exitSteps: ["success"] });
 
 	// Child data
 	const [childName, setChildName] = useState("");
