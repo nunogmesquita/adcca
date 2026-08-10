@@ -48,7 +48,7 @@ export const pt = {
 		noCoach: "Sem treinador",
 		enrollmentSuccess: {
 			emailSent:
-				"Verifique a sua caixa de correio. Foi enviado um email de confirmação com o resumo da inscrição.",
+				"Verifique a sua caixa de correio.\nFoi enviado um email de confirmação com o resumo da inscrição.",
 			conclude: "Concluir",
 		},
 	},

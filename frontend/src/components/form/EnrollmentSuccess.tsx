@@ -28,7 +28,7 @@ export function EnrollmentSuccess({
 			</div>
 
 			<div className="rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-center">
-				<p className="text-sm text-green-800">{t("common.enrollmentSuccess.emailSent")}</p>
+				<p className="whitespace-pre-line text-sm text-green-800">{t("common.enrollmentSuccess.emailSent")}</p>
 			</div>
 
 			{children}
