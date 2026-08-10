@@ -12,7 +12,7 @@ export function StepInfo({ onBack, onNext }: Readonly<StepInfoProps>) {
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">
 				{t("equipment.stepInfo.title")}
 			</h2>
-			<div className="rounded-lg border border-border bg-bg-light p-5 text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+			<div className="rounded-lg border border-border bg-bg-light p-5 text-sm text-gray-700 whitespace-pre-line leading-relaxed text-justify">
 				{t("equipment.stepInfo.content")}
 			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed />
