@@ -200,5 +200,21 @@
 		outline-offset: 2px;
 	}
 
+	/* Sponsor carousel infinite scroll */
+	@keyframes scroll-left {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-50%);
+		}
+	}
 
+	.animate-scroll-left {
+		animation: scroll-left 25s linear infinite;
+	}
+
+	.animate-scroll-left:hover {
+		animation-play-state: paused;
+	}
 }

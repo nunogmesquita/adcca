@@ -426,6 +426,28 @@ function animateCounter(el: HTMLSpanElement, target: number, suffix: string) {
 
 /* ============ SPONSORS ============ */
 
+const SPONSORS = [
+	{ src: "/sponsors/bruma.png", alt: "Bruma", href: "https://www.bruma.pt/" },
+	{ src: "/sponsors/ferfichapa.png", alt: "Ferfichapa", href: "https://www.perfichapa.com/" },
+	{
+		src: "/sponsors/formacao_saraiva.png",
+		alt: "Formação Saraiva",
+		href: "https://www.formacaosaraiva.pt/",
+	},
+	{
+		src: "/sponsors/kanimambo.png",
+		alt: "Kanimambo",
+		href: "https://www.facebook.com/kanimambostirso/",
+	},
+	{ src: "/sponsors/medsky.png", alt: "Medsky", href: "https://www.medsky.pt/" },
+	{
+		src: "/sponsors/twins_socks.png",
+		alt: "Twins Socks",
+		href: "https://www.facebook.com/twinssocks/",
+	},
+	{ src: "/sponsors/groove.jpeg", alt: "Groove", href: "https://groovespot.pt/" },
+];
+
 function SponsorsSection() {
 	return (
 		<section className="border-y border-outline bg-surface py-16">
@@ -433,45 +455,50 @@ function SponsorsSection() {
 				<h2 className="text-label-caps mb-10 text-center text-text-muted">
 					{t("pages.home.sponsorsTitle")}
 				</h2>
-				<div className="flex flex-wrap items-center justify-center gap-10">
-					<SponsorLogo src="/sponsors/bruma.png" alt="Bruma" href="https://www.bruma.pt/" />
-					<SponsorLogo
-						src="/sponsors/ferfichapa.png"
-						alt="Ferfichapa"
-						href="https://www.perfichapa.com/"
-					/>
-					<SponsorLogo
-						src="/sponsors/formacao_saraiva.png"
-						alt="Formação Saraiva"
-						href="https://www.formacaosaraiva.pt/"
-					/>
-					<SponsorLogo
-						src="/sponsors/kanimambo.png"
-						alt="Kanimambo"
-						href="https://www.facebook.com/kanimambostirso/"
-					/>
-					<SponsorLogo src="/sponsors/medsky.png" alt="Medsky" href="https://www.medsky.pt/" />
-					<SponsorLogo
-						src="/sponsors/twins_socks.png"
-						alt="Twins Socks"
-						href="https://www.facebook.com/twinssocks/"
-					/>
-					<SponsorLogo src="/sponsors/groove.jpeg" alt="Groove" href="https://groovespot.pt/" />
+			</div>
+			{/* Full-width overflow hidden carousel */}
+			<div className="relative overflow-hidden">
+				{/* Fade edges */}
+				<div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-surface to-transparent" />
+				<div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-surface to-transparent" />
+
+				{/* Scrolling track: duplicated items for seamless loop */}
+				<div className="animate-scroll-left flex w-max items-center gap-16 px-8">
+					{SPONSORS.map((sponsor) => (
+						<a
+							key={`first-${sponsor.alt}`}
+							href={sponsor.href}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="flex h-16 w-40 shrink-0 items-center justify-center"
+						>
+							<img
+								src={sponsor.src}
+								alt={sponsor.alt}
+								loading="lazy"
+								className="max-h-full max-w-full object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0"
+							/>
+						</a>
+					))}
+					{SPONSORS.map((sponsor) => (
+						<a
+							key={`second-${sponsor.alt}`}
+							href={sponsor.href}
+							target="_blank"
+							rel="noopener noreferrer"
+							tabIndex={-1}
+							className="flex h-16 w-40 shrink-0 items-center justify-center"
+						>
+							<img
+								src={sponsor.src}
+								alt={sponsor.alt}
+								loading="lazy"
+								className="max-h-full max-w-full object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0"
+							/>
+						</a>
+					))}
 				</div>
 			</div>
 		</section>
-	);
-}
-
-function SponsorLogo({ src, alt, href }: Readonly<{ src: string; alt: string; href: string }>) {
-	return (
-		<a href={href} target="_blank" rel="noopener noreferrer">
-			<img
-				src={src}
-				alt={alt}
-				loading="lazy"
-				className="h-12 w-auto object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0"
-			/>
-		</a>
 	);
 }
