@@ -1956,6 +1956,7 @@ export const pt = {
 			title: "Resumo da encomenda",
 			athlete: "Atleta",
 			totalLabel: "Total",
+			size: "Tamanho",
 			submitButton: "Confirmar encomenda",
 			submitting: "A submeter...",
 			successTitle: "Encomenda registada!",
