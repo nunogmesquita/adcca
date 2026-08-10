@@ -14,4 +14,8 @@ class Season(
     @Column(name = "is_active", nullable = false)
     var isActive: Boolean = false,
 
+    /** Google Calendar ID for the season-level shared calendar */
+    @Column(name = "google_calendar_id", length = 255)
+    var googleCalendarId: String? = null,
+
 ) : BaseEntity()

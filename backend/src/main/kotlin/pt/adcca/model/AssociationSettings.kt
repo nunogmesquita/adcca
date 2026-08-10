@@ -36,4 +36,7 @@ class AssociationSettings(
 
     @Column(name = "birthday_email_enabled", nullable = false)
     var birthdayEmailEnabled: Boolean = false,
+
+    @Column(name = "revoke_calendar_on_cancel", nullable = false)
+    var revokeCalendarOnCancel: Boolean = false,
 )

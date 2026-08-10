@@ -67,6 +67,10 @@ class Activity(
     @Column(name = "annual_enrollment_fee", precision = 10, scale = 2)
     var annualEnrollmentFee: BigDecimal? = null,
 
+    /** WhatsApp group invite link for this activity (optional) */
+    @Column(name = "whatsapp_group_link", length = 500)
+    var whatsappGroupLink: String? = null,
+
     @OneToMany(mappedBy = "activity")
     var enrollments: MutableList<Enrollment> = mutableListOf(),
 

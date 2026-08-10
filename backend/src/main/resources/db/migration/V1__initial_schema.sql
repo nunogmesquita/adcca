@@ -71,6 +71,7 @@ CREATE TABLE activities (
     note TEXT,
     insurance_fee DECIMAL(10,2),
     annual_enrollment_fee DECIMAL(10,2),
+    whatsapp_group_link VARCHAR(500),
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -321,6 +322,7 @@ CREATE TABLE seasons (
     id UUID PRIMARY KEY,
     name VARCHAR(20) NOT NULL UNIQUE,
     is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    google_calendar_id VARCHAR(255),
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -367,6 +369,7 @@ CREATE TABLE teams (
     name VARCHAR(100) NOT NULL,
     schedule JSONB DEFAULT NULL,
     activity_id UUID NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+    google_calendar_id VARCHAR(255),
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
     UNIQUE (activity_id, name)
@@ -382,10 +385,18 @@ CREATE TABLE association_settings (
     sibling_coach_child_cumulative      BOOLEAN NOT NULL DEFAULT FALSE,
     multi_activity_coach_child_cumulative BOOLEAN NOT NULL DEFAULT FALSE,
     birthday_email_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    revoke_calendar_on_cancel BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT single_row CHECK (id = 1)
 );
 
 INSERT INTO association_settings (id) VALUES (1);
+
+CREATE TABLE google_calendar_editors (
+    id UUID PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
 
 CREATE TABLE athlete_siblings (
     athlete_id UUID NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
