@@ -24,7 +24,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 const sizeClasses: Record<ButtonSize, string> = {
 	sm: "px-3 py-1.5 text-xs",
 	md: "px-5 py-2.5 text-sm",
-	lg: "px-8 py-4 text-base",
+	lg: "px-7 py-3.5 text-sm",
 };
 
 export function Button({
@@ -41,7 +41,7 @@ export function Button({
 		<button
 			type="button"
 			disabled={disabled || loading}
-			className={`font-mono text-xs font-semibold uppercase tracking-widest transition cursor-pointer ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+			className={`font-body font-semibold uppercase tracking-widest transition cursor-pointer ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
 			{...props}
 		>
 			{loading ? (loadingText ?? children) : children}

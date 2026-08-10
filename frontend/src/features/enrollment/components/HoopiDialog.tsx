@@ -11,7 +11,7 @@ export function HoopiDialog({ onClose }: Readonly<HoopiDialogProps>) {
 			<h3 className="mb-3 font-heading text-lg font-semibold text-secondary">
 				{t("enrollment.hoopi.title")}
 			</h3>
-			<p className="whitespace-pre-line text-sm leading-relaxed text-text">
+			<p className="whitespace-pre-line text-sm leading-relaxed text-text text-justify">
 				{t("enrollment.hoopi.info")}
 			</p>
 			<Button variant="secondary" onClick={onClose}>

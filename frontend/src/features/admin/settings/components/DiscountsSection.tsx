@@ -81,7 +81,7 @@ export function DiscountsSection({
 							type="checkbox"
 							checked={anyPairActive()}
 							onChange={handleCumulativeToggle}
-							className="h-4 w-4 checkbox-primary"
+							className="checkbox-primary"
 						/>
 						<span className="text-sm text-gray-800">
 							{t("admin.settings.discounts.cumulative")}
@@ -188,7 +188,7 @@ function CumulativeDialog({
 							type="checkbox"
 							checked={!!local[p.key]}
 							onChange={() => toggle(p.key)}
-							className="h-4 w-4 checkbox-primary"
+							className="checkbox-primary"
 						/>
 						<span className="text-sm text-gray-800">{p.label}</span>
 					</label>

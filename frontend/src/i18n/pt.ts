@@ -48,7 +48,7 @@ export const pt = {
 		noCoach: "Sem treinador",
 		enrollmentSuccess: {
 			emailSent:
-				"Foi enviado um email de confirmação com o resumo da inscrição. Verifique a sua caixa de correio.",
+				"Verifique a sua caixa de correio. Foi enviado um email de confirmação com o resumo da inscrição.",
 			conclude: "Concluir",
 		},
 	},
@@ -75,6 +75,7 @@ export const pt = {
 		gymnastics: "Ginástica",
 		swimming: "Adaptação ao Meio Aquático",
 		feriasDesportivas: "Férias desportivas",
+		colonias: "Colónias de férias",
 		hoopi: "Hoopi",
 		prolongamento: "Prolongamento",
 		birthdayParties: "Festas de aniversário",
@@ -89,7 +90,6 @@ export const pt = {
 
 	data: {
 		schoolYears: {
-			VERDINHOS: "Verdinhos",
 			VERDES: "Verdes",
 			LARANJAS: "Laranjas",
 			AMARELOS: "Amarelos",
@@ -137,8 +137,6 @@ export const pt = {
 
 	pages: {
 		home: {
-			heroTitle: "ADCCA",
-			heroSubtitle: "Associação Desportiva do Colégio das Caldinhas",
 			heroDescription:
 				"Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal, social e humana.",
 			heroBadge: "Época 2026/2027",
@@ -156,9 +154,9 @@ export const pt = {
 			quickLinkShopLabel: "Loja Online",
 			quickLinkShopTitle: "Encomenda Equipamentos",
 			quickLinkShopAction: "Aceder",
-			quickLinkHolidaysLabel: "Atividades",
-			quickLinkHolidaysTitle: "Férias Desportivas",
-			quickLinkHolidaysAction: "Inscrever",
+			quickLinkFeriasDesportivasLabel: "Atividades",
+			quickLinkFeriasDesportivasTitle: "Férias Desportivas",
+			quickLinkFeriasDesportivasAction: "Inscrever",
 			statAthletes: "Atletas",
 			statAthletesDesc: "Em constante evolução diária.",
 			statSports: "Modalidades",
@@ -175,7 +173,7 @@ export const pt = {
 			chessDesc: "Iniciação e competição, do 1.º ao 12.º ano",
 			danceDesc: "Expressão livre do movimento para os mais novos",
 			hoopiDesc: "Patinagem, Ténis, Xadrez — quartas à tarde",
-			holidaysDesc: "Atividades nas interrupções letivas",
+			feriasDesportivasDesc: "Atividades nas interrupções letivas",
 			newsLabel: "Notícias",
 			newsTitle: "Últimas notícias",
 			newsLoading: "A carregar notícias...",
@@ -210,6 +208,23 @@ export const pt = {
 			facilitiesAltPavilhao: "Pavilhão ADCCA",
 			facilitiesAltInterior: "Pavilhão interior",
 			facilitiesAltVista: "Pavilhão vista",
+			contactTitle: "Envie-nos uma mensagem",
+			contactSubtitle: "Tem alguma questão ou pretende mais informações? Contacte-nos!",
+			contactName: "Nome",
+			contactNamePlaceholder: "O seu nome",
+			contactEmail: "Email",
+			contactEmailPlaceholder: "O seu email (opcional)",
+			contactPhone: "Telefone",
+			contactPhonePlaceholder: "O seu contacto telefónico",
+			contactMessage: "Mensagem",
+			contactMessagePlaceholder: "Diga-nos como podemos ajudar...",
+			contactSubmit: "Enviar mensagem",
+			contactSubmitting: "A enviar...",
+			contactSuccess: "Mensagem enviada com sucesso! Entraremos em contacto brevemente.",
+			contactError: "Erro ao enviar mensagem. Tente novamente.",
+			contactDirectTitle: "Ou contacte-nos diretamente",
+			contactEmail2: "info@adcca.pt",
+			contactPhone1: "+351 915 448 873",
 		},
 		notFound: {
 			label: "Erro 404",
@@ -240,9 +255,9 @@ export const pt = {
 			discount:
 				"Desconto de 20% para irmãos e/ou atletas que frequentem mais do que uma modalidade.",
 			feeTeamSports:
-				"Taxa de inscrição (Futsal, Voleibol): 30 €/ano — inclui exame médico e seguro desportivo.",
+				"Taxa de inscrição (Futsal, Voleibol): 30€/ano — inclui exame médico e seguro desportivo.",
 			feeIndividualSports:
-				"Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi): 20 €/ano — inclui seguro desportivo.",
+				"Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi): 20€/ano — inclui seguro desportivo.",
 			feeBabies: "Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina.",
 			cardSchedule: "Horário",
 			cardCoach: "Treinador",
@@ -288,10 +303,7 @@ export const pt = {
 		modalidades: {
 			heroLabel: "Formação Desportiva",
 			heroTitle: "Modalidades",
-			heroDescription: [
-				"Descubra as nossas ofertas formativas.",
-				"No Colégio das Caldinhas, desenvolvemos atletas com rigor, disciplina e paixão.",
-			],
+			heroDescription: "Descubra as nossas ofertas desportivas.",
 			viewMore: "+ Ver Mais",
 			dialogClose: "Fechar",
 			dialogConquestsTitle: "Conquistas",
@@ -414,18 +426,41 @@ export const pt = {
 				"Atualmente, fazem parte da oferta formativa as seguintes atividades:",
 			],
 			activities: ["Patinagem", "Ténis", "Xadrez"],
-			ctaTitle: "Interessado no Hoopi?",
+			ctaTitle: "Inscrições Abertas",
 			ctaDescription: "Consulte os horários e atividades disponíveis.",
-			ctaBtn: "Ver horários do Hoopi",
+			ctaBtn: "Inscrever agora",
 		},
-		holidays: {
+		feriasDesportivas: {
 			title: "Férias Desportivas",
 			subtitle: "Atividades nas interrupções letivas para crianças dos 6 aos 13 anos",
 			heroLabel: "Atividades",
+			typesTitle: "As nossas edições",
 			description: [
 				"As Férias Culturais e Desportivas são atividades organizadas pela Associação Desportiva Colégio das Caldinhas (ADCCA), abertas a todas as crianças com idades compreendidas entre os 6 e os 13 anos (para alunos internos ou externos às escolas que integram o Centro Educativo do Colégio das Caldinhas).",
 				"Nas interrupções letivas de Natal, da Páscoa, no Verão e antes do regresso às aulas, a ADCCA inspira-se em imaginários lúdicos e divertidos para preparar atividades que ajudem as nossas crianças, atendendo às suas características, a viver mais e melhor centradas, cada uma destas épocas festivas, sempre com atenção aos outros e ao mundo que os rodeia.",
 			],
+			ctaTitle: "Inscrições Abertas",
+			ctaDescription: "Garanta já o lugar do seu filho nas próximas Férias Desportivas.",
+			ctaBtn: "Inscrever agora",
+			ctaClosedTitle: "Inscrições Encerradas",
+			ctaClosedDescription:
+				"De momento não existem inscrições abertas para Férias Desportivas. Fique atento às próximas edições.",
+			galleryTitle: "Galeria",
+			gallerySubtitle: "Momentos das nossas Férias Desportivas",
+		},
+		colonias: {
+			title: "Colónias de Férias",
+			subtitle: "Atividades de férias para crianças em ambiente seguro e divertido",
+			heroLabel: "Atividades",
+			description: ["Placeholder — descrição das Colónias de Férias da ADCCA."],
+			ctaTitle: "Inscrições Abertas",
+			ctaDescription: "Garanta já o lugar do seu filho nas próximas Colónias de Férias.",
+			ctaBtn: "Inscrever agora",
+			ctaClosedTitle: "Inscrições Encerradas",
+			ctaClosedDescription:
+				"De momento não existem inscrições abertas para Colónias de Férias. Fique atento às próximas edições.",
+			galleryTitle: "Galeria",
+			gallerySubtitle: "Momentos das nossas Colónias de Férias",
 		},
 		extension: {
 			title: "Prolongamento",
@@ -436,7 +471,6 @@ export const pt = {
 				"Através da estreita ligação que a ADCCA mantém com o Centro Educativo do Colégio das Caldinhas e as suas respetivas escolas que o constituem, o serviço de prolongamento dos alunos do Instituto Nun'Álvres (INA), está sob a alçada da ADCCA.",
 				"Trata-se do acompanhamento e dinamização das atividades, após o término das aulas para os alunos do 1.º e 2.º Ciclo de ensino, do INA. Diariamente, entre as 17h e as 19h, os alunos do INA são acompanhados em dois momentos diferentes:",
 				"O primeiro é constituído por um tempo onde lancham e um tempo onde realizam os seus trabalhos casa e as suas tarefas escolares, diárias.",
-				"Num segundo momento, são dinamizadas atividades, tendo por base as seguintes categorias:",
 			],
 			activities: [
 				"Jogos de tabuleiro",
@@ -454,7 +488,7 @@ export const pt = {
 			heroLabel: "Festas",
 			highlightsTitle: "O Que Incluímos",
 			description: [
-				"A vida é uma festa! A vida de quem mais gostamos é uma festa que não tem fim!",
+				"A vida de quem mais gostamos é uma festa que não tem fim!",
 				"Celebrar a vida é o que fazemos de melhor! O projeto Party in Company foi pensado para ajudar os alunos e amigos do Colégio das Caldinhas a celebrar a vida da melhor maneira possível... com os seus, entre os seus, na sua casa-mãe e com os maiores dos amigos!",
 				"Connosco a regra é SER FELIZ e AGRADECIDO! Ora vê se te anima:",
 			],
@@ -466,6 +500,26 @@ export const pt = {
 				"Somos felizes porque fazemos memória e criámos memórias",
 			],
 			outro: "A tua festa ajudará ainda a animar a vida de outro como tu!",
+			galleryTitle: "Momentos de Festa",
+			gallerySubtitle: "Algumas das festas que já celebrámos",
+			contactTitle: "Mais Informações",
+			contactSubtitle:
+				"Tem interesse em organizar uma festa de aniversário connosco? Envie-nos uma mensagem!",
+			contactName: "Nome",
+			contactNamePlaceholder: "O seu nome",
+			contactEmail: "Email",
+			contactEmailPlaceholder: "O seu email (opcional)",
+			contactPhone: "Telefone",
+			contactPhonePlaceholder: "O seu contacto telefónico",
+			contactMessage: "Mensagem",
+			contactMessagePlaceholder: "Diga-nos o que pretende...",
+			contactSubmit: "Enviar mensagem",
+			contactSubmitting: "A enviar...",
+			contactSuccess: "Mensagem enviada com sucesso! Entraremos em contacto brevemente.",
+			contactError: "Erro ao enviar mensagem. Tente novamente.",
+			contactDirectTitle: "Ou contacte-nos diretamente",
+			contactEmail2: "info@adcca.pt",
+			contactPhone1: "+351 915 448 873",
 		},
 	},
 
@@ -599,7 +653,7 @@ export const pt = {
 			consentImage:
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
 			observations: "Observações (opcional)",
-			observationsPlaceholder: "Alguma informação adicional que considere relevante...",
+			observationsPlaceholder: "Alguma informação adicional que considere relevante",
 			submitBtn: "Submeter inscrição",
 			submitting: "A submeter...",
 		},
@@ -614,7 +668,7 @@ export const pt = {
 
 		hoopi: {
 			title: "Projeto Hoopi",
-			info: "O projeto Hoopi destina-se aos alunos 1º e 2ºCEB.\nO modelo adotado nas atividades Hoopi, permite que os alunos tenham em cada sessão:\n- Uma breve explicação da atividade;\n- Uma atividade física/desportiva/lúdica;\n- Um momento de reflexão sobre a atividade e os aspetos fundamentais, trabalhados na mesma;\n- Um desafio para a semana, de acordo com as características da atividade;\n\nO valor da frequência mensal nas atividades (fidelização mínima de um período letivo) é de 25€.\n\nEstas atividades destinam-se aos alunos do 1º e 2º CEB e cada uma delas terá o limite mínimo e máximo de inscrições, consoante a natureza da própria atividade.\nPara a seleção dos alunos, será tida em conta a ordem de inscrição.\n\nObrigado!",
+			info: "O projeto Hoopi destina-se aos alunos 1º e 2ºCEB.\nO modelo adotado nas atividades Hoopi, permite que os alunos tenham em cada sessão:\n- Uma breve explicação da atividade;\n- Uma atividade física/desportiva/lúdica;\n- Um momento de reflexão sobre a atividade e os aspetos fundamentais, trabalhados na mesma;\n- Um desafio para a semana, de acordo com as características da atividade;\nO valor da frequência mensal nas atividades (fidelização mínima de um período letivo) é de 25€.\n\nEstas atividades destinam-se aos alunos do 1º e 2º CEB e cada uma delas terá o limite mínimo e máximo de inscrições, consoante a natureza da própria atividade.\nPara a seleção dos alunos, será tida em conta a ordem de inscrição.\n\nObrigado!",
 			continueBtn: "Entendi, continuar →",
 		},
 
@@ -1828,6 +1882,7 @@ export const pt = {
 	colonias: {
 		pageTitle: "Colónias de Férias",
 		pageSubtitle: "Inscrição nas colónias de férias da ADCCA",
+		noEditions: "De momento não existem inscrições abertas para Colónias de Férias.",
 		stepChildType: {
 			title: "Tipo de inscrição",
 			subtitle: "A criança já é atleta da ADCCA?",

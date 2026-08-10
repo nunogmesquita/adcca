@@ -62,7 +62,7 @@ export function AboutPage() {
 				<div className="container">
 					<div className="mx-auto max-w-3xl space-y-6">
 						{pt.pages.about.intro.map((paragraph) => (
-							<p key={paragraph} className="text-body-lg text-on-surface-variant">
+							<p key={paragraph} className="text-body-lg text-on-surface-variant text-justify">
 								{paragraph}
 							</p>
 						))}
@@ -85,7 +85,7 @@ export function AboutPage() {
 								<span className="material-symbols-outlined mb-4 text-4xl text-primary">
 									sports_score
 								</span>
-								<p className="text-body-lg text-on-surface-variant">
+								<p className="text-body-lg text-on-surface-variant text-justify">
 									{t("pages.about.missionText")}
 								</p>
 							</div>
@@ -104,7 +104,7 @@ export function AboutPage() {
 								<span className="material-symbols-outlined mb-4 text-4xl text-primary">
 									visibility
 								</span>
-								<p className="text-body-lg text-on-surface-variant">
+								<p className="text-body-lg text-on-surface-variant text-justify">
 									{t("pages.about.visionText")}
 								</p>
 							</div>

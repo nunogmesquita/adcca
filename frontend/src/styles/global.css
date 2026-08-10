@@ -168,10 +168,13 @@
 	input[type="checkbox"].checkbox-primary {
 		appearance: none;
 		-webkit-appearance: none;
-		width: 1rem;
-		height: 1rem;
-		border: 1px solid var(--color-outline);
-		border-radius: 0;
+		width: 1.25rem;
+		min-width: 1.25rem;
+		height: 1.25rem;
+		min-height: 1.25rem;
+		flex-shrink: 0;
+		border: 2px solid var(--color-outline);
+		border-radius: 0.25rem;
 		background-color: var(--color-surface);
 		cursor: pointer;
 		position: relative;
@@ -186,10 +189,10 @@
 	input[type="checkbox"].checkbox-primary:checked::after {
 		content: "";
 		position: absolute;
-		left: 4px;
+		left: 5px;
 		top: 1px;
-		width: 5px;
-		height: 9px;
+		width: 6px;
+		height: 10px;
 		border: solid #fff;
 		border-width: 0 2px 2px 0;
 		transform: rotate(45deg);
@@ -200,5 +203,21 @@
 		outline-offset: 2px;
 	}
 
+	/* Sponsor carousel infinite scroll */
+	@keyframes scroll-left {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-50%);
+		}
+	}
 
+	.animate-scroll-left {
+		animation: scroll-left 25s linear infinite;
+	}
+
+	.animate-scroll-left:hover {
+		animation-play-state: paused;
+	}
 }

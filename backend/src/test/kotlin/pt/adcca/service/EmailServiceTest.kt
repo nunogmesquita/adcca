@@ -42,6 +42,7 @@ class EmailServiceTest {
             emailTemplateRepository = emailTemplateRepository,
             senderEmail = "noreply@adcca.pt",
             enabled = enabled,
+            contactRecipient = "info@adcca.pt",
         )
     }
 

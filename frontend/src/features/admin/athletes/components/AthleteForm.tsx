@@ -16,7 +16,6 @@ import {
 } from "@/utils/validation";
 
 const SCHOOL_YEAR_OPTIONS = [
-	{ value: "VERDINHOS", label: "Verdinhos" },
 	{ value: "VERDES", label: "Verdes" },
 	{ value: "LARANJAS", label: "Laranjas" },
 	{ value: "AMARELOS", label: "Amarelos" },

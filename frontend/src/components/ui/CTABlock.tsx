@@ -11,6 +11,7 @@ interface CTABlockProps {
 	readonly primaryAction: CTAAction;
 	readonly secondaryAction?: CTAAction;
 	readonly variant?: "light" | "navy";
+	readonly disabled?: boolean;
 }
 
 export function CTABlock({
@@ -19,6 +20,7 @@ export function CTABlock({
 	primaryAction,
 	secondaryAction,
 	variant = "light",
+	disabled = false,
 }: CTABlockProps) {
 	const isNavy = variant === "navy";
 
@@ -35,13 +37,23 @@ export function CTABlock({
 				</p>
 			)}
 			<div className="mt-8 flex flex-wrap justify-center gap-4">
-				<Link
-					to={primaryAction.to}
-					className="inline-flex items-center gap-2 bg-secondary px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
-				>
-					{primaryAction.label}
-					<span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-				</Link>
+				{disabled ? (
+					<span
+						className="inline-flex cursor-not-allowed items-center gap-2 bg-outline px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-on-surface-variant opacity-60"
+						aria-disabled="true"
+					>
+						{primaryAction.label}
+						<span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+					</span>
+				) : (
+					<Link
+						to={primaryAction.to}
+						className="inline-flex items-center gap-2 bg-secondary px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
+					>
+						{primaryAction.label}
+						<span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+					</Link>
+				)}
 				{secondaryAction && (
 					<Link
 						to={secondaryAction.to}

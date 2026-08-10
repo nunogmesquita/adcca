@@ -1,7 +1,6 @@
 import { pt } from "@/i18n";
 
 export const SCHOOL_YEARS = [
-	{ key: "VERDINHOS", label: pt.data.schoolYears.VERDINHOS },
 	{ key: "VERDES", label: pt.data.schoolYears.VERDES },
 	{ key: "LARANJAS", label: pt.data.schoolYears.LARANJAS },
 	{ key: "AMARELOS", label: pt.data.schoolYears.AMARELOS },

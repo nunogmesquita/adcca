@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import { Dialog, ImageLightbox, PageHero } from "@/components/ui";
+import { Button, CTABlock, Dialog, ImageLightbox, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 type ModalidadeKey = "futsal" | "volleyball" | "chess" | "dance" | "gymnastics" | "swimming";
@@ -35,7 +34,7 @@ export function ModalidadesPage() {
 				image="/images/adcca/adcca9.jpg"
 				label={t("pages.modalidades.heroLabel")}
 				title={`${t("pages.modalidades.heroTitle")}`}
-				subtitle={pt.pages.modalidades.heroDescription.join(" ")}
+				subtitle={pt.pages.modalidades.heroDescription}
 			/>
 
 			{/* Modalities Grid */}
@@ -60,33 +59,15 @@ export function ModalidadesPage() {
 			</section>
 
 			{/* CTA */}
-			<section className="bg-primary py-16">
+			<section className="py-16">
 				<div className="container">
-					<div className="flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
-						<div>
-							<h2 className="font-display text-2xl uppercase text-white md:text-3xl">
-								{t("pages.modalidades.ctaTitle")}
-							</h2>
-							<p className="text-body-md mt-2 text-white/80">
-								{t("pages.modalidades.ctaDescription")}
-							</p>
-						</div>
-						<div className="flex flex-wrap gap-4">
-							<Link
-								to="/horarios"
-								className="inline-flex items-center gap-2 border border-white/40 px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-white/10"
-							>
-								{t("pages.modalidades.ctaSchedules")}
-							</Link>
-							<Link
-								to="/inscricoes"
-								className="inline-flex items-center gap-2 bg-navy px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-navy/80"
-							>
-								{t("pages.modalidades.ctaEnroll")}
-								<span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-							</Link>
-						</div>
-					</div>
+					<CTABlock
+						title={t("pages.modalidades.ctaTitle")}
+						description={t("pages.modalidades.ctaDescription")}
+						primaryAction={{ label: t("pages.modalidades.ctaEnroll"), to: "/inscricoes" }}
+						secondaryAction={{ label: t("pages.modalidades.ctaSchedules"), to: "/horarios" }}
+						variant="navy"
+					/>
 				</div>
 			</section>
 
@@ -169,7 +150,7 @@ function ModalidadeCard({
 					</span>
 				</div>
 
-				<p className="text-body-md text-on-surface-variant">{data.description}</p>
+				<p className="text-body-md text-on-surface-variant text-justify">{data.description}</p>
 
 				<div className="mt-auto flex items-center gap-2 border-t border-outline pt-4">
 					<span className="material-symbols-outlined text-primary text-[20px]">location_on</span>
@@ -178,16 +159,14 @@ function ModalidadeCard({
 					</span>
 				</div>
 
-				<button
-					type="button"
+				<Button
+					variant="ghost"
+					size="lg"
 					onClick={onViewMore}
-					className="inline-flex cursor-pointer items-center justify-between bg-surface-dim px-6 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-on-surface transition-colors hover:bg-primary hover:text-white"
+					className="w-full !bg-surface-dim !text-on-surface hover:!bg-primary hover:!text-white justify-center"
 				>
 					{t("pages.modalidades.viewMore")}
-					<span className="material-symbols-outlined transition-transform group-hover:translate-x-2">
-						arrow_forward
-					</span>
-				</button>
+				</Button>
 			</div>
 		</article>
 	);
@@ -249,13 +228,9 @@ function ModalidadeDialog({ open, onClose, data }: Readonly<ModalidadeDialogProp
 
 			{/* Footer */}
 			<div className="border-t border-outline p-6">
-				<button
-					type="button"
-					onClick={onClose}
-					className="w-full cursor-pointer bg-navy px-6 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary"
-				>
+				<Button variant="primary" size="lg" onClick={onClose} className="w-full">
 					{t("pages.modalidades.dialogClose")}
-				</button>
+				</Button>
 			</div>
 		</Dialog>
 	);

@@ -16,7 +16,14 @@ export function ImageLightbox({ open, onClose, src, alt }: Readonly<ImageLightbo
 		<DialogPrimitive.Root open={open} onOpenChange={(o) => !o && onClose()}>
 			<DialogPrimitive.Portal>
 				<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/70 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-				<DialogPrimitive.Content className="fixed inset-0 z-50 flex items-center justify-center p-4">
+				<DialogPrimitive.Content
+					className="fixed inset-0 z-50 flex items-center justify-center p-4"
+					onPointerDownOutside={(e) => e.preventDefault()}
+					onClick={(e) => {
+						// Close when clicking the backdrop area (not the image or close button)
+						if (e.target === e.currentTarget) onClose();
+					}}
+				>
 					<DialogPrimitive.Title className="sr-only">{alt}</DialogPrimitive.Title>
 					<img
 						src={src}

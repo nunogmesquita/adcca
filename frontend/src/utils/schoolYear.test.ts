@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import { formatDate, formatSchoolYear } from "./schoolYear";
 
 describe("formatSchoolYear", () => {
-	it("should format VERDINHOS to display label", () => {
-		expect(formatSchoolYear("VERDINHOS")).toBe("Verdinhos");
-	});
-
 	it("should format ANO_1 to 1.º Ano", () => {
 		expect(formatSchoolYear("ANO_1")).toBe("1.º Ano");
 	});

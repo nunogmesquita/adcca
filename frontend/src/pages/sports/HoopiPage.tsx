@@ -18,7 +18,7 @@ export function HoopiPage() {
 					<div className="mx-auto max-w-3xl">
 						<div className="space-y-4">
 							{pt.pages.hoopi.description.map((paragraph) => (
-								<p key={paragraph} className="text-body-lg text-on-surface-variant">
+								<p key={paragraph} className="text-body-lg text-on-surface-variant text-justify">
 									{paragraph}
 								</p>
 							))}
@@ -56,8 +56,8 @@ export function HoopiPage() {
 			</section>
 
 			{/* CTA */}
-			<section className="bg-surface-dim py-20">
-				<div className="container max-w-2xl">
+			<section className="py-16">
+				<div className="container">
 					<CTABlock
 						title={t("pages.hoopi.ctaTitle")}
 						description={t("pages.hoopi.ctaDescription")}

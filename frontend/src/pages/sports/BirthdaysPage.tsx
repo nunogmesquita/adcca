@@ -1,5 +1,15 @@
-import { PageHero } from "@/components/ui";
+import { ContactForm } from "@/components/ContactForm";
+import { PageHero, PhotoGallery } from "@/components/ui";
 import { pt, t } from "@/i18n";
+
+const galleryImages = [
+	{ src: "/images/birthdays/birthdays1.jpg", alt: "Festa de aniversário 1" },
+	{ src: "/images/birthdays/birthdays2.jpg", alt: "Festa de aniversário 2" },
+	{ src: "/images/birthdays/birthdays3.jpg", alt: "Festa de aniversário 3" },
+	{ src: "/images/birthdays/birthdays4.jpg", alt: "Festa de aniversário 4" },
+	{ src: "/images/birthdays/birthdays5.jpg", alt: "Festa de aniversário 5" },
+	{ src: "/images/birthdays/birthdays6.jpg", alt: "Festa de aniversário 6" },
+];
 
 export function BirthdaysPage() {
 	return (
@@ -15,7 +25,7 @@ export function BirthdaysPage() {
 				<div className="container">
 					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.birthdays.description.map((paragraph) => (
-							<p key={paragraph} className="text-body-lg text-on-surface-variant">
+							<p key={paragraph} className="text-body-lg text-on-surface-variant text-justify">
 								{paragraph}
 							</p>
 						))}
@@ -44,6 +54,15 @@ export function BirthdaysPage() {
 					</div>
 				</div>
 			</section>
+
+			<PhotoGallery
+				title={pt.pages.birthdays.galleryTitle}
+				subtitle={pt.pages.birthdays.gallerySubtitle}
+				images={galleryImages}
+				columns={3}
+			/>
+
+			<ContactForm subject="Festas de Aniversário" translationPrefix="pages.birthdays" />
 		</div>
 	);
 }

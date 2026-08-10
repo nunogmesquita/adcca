@@ -64,6 +64,7 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.POST, "/api/v1/colonias/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/equipment/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/equipment/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
                     .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
                     .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")
                     .requestMatchers("/api/v1/**").authenticated()
