@@ -18,7 +18,7 @@ export function HoopiPage() {
 					<div className="mx-auto max-w-3xl">
 						<div className="space-y-4">
 							{pt.pages.hoopi.description.map((paragraph) => (
-								<p key={paragraph} className="text-body-lg text-on-surface-variant">
+								<p key={paragraph} className="text-body-lg text-on-surface-variant text-justify">
 									{paragraph}
 								</p>
 							))}

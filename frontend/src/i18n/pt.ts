@@ -409,9 +409,9 @@ export const pt = {
 				"Atualmente, fazem parte da oferta formativa as seguintes atividades:",
 			],
 			activities: ["Patinagem", "Ténis", "Xadrez"],
-			ctaTitle: "Interessado no Hoopi?",
+			ctaTitle: "Inscrições Abertas",
 			ctaDescription: "Consulte os horários e atividades disponíveis.",
-			ctaBtn: "Ver horários do Hoopi",
+			ctaBtn: "Inscrever agora",
 		},
 		feriasDesportivas: {
 			title: "Férias Desportivas",
