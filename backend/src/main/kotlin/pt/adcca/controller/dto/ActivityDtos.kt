@@ -51,6 +51,9 @@ data class CreateActivityRequest(
 
     @field:Positive(message = Messages.ACTIVITY_ENROLLMENT_FEE_POSITIVE)
     val annualEnrollmentFee: BigDecimal? = null,
+
+    @field:Size(max = 500)
+    val whatsappGroupLink: String? = null,
 )
 
 data class UpdateActivityRequest(
@@ -84,12 +87,28 @@ data class UpdateActivityRequest(
 
     @field:Positive(message = Messages.ACTIVITY_ENROLLMENT_FEE_POSITIVE)
     val annualEnrollmentFee: BigDecimal? = null,
+
+    @field:Size(max = 500)
+    val whatsappGroupLink: String? = null,
 )
 
 data class ScheduleSlotRequest(
     val weekday: String,
     val startTime: String,
     val endTime: String,
+)
+
+data class WhatsAppLinkResponse(
+    val activityId: String,
+    val sport: String,
+    val level: String,
+    val season: String,
+    val whatsappGroupLink: String?,
+)
+
+data class UpdateWhatsAppLinkRequest(
+    @field:Size(max = 500)
+    val whatsappGroupLink: String?,
 )
 
 data class CreateSeasonRequest(

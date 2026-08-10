@@ -102,6 +102,7 @@ data class ActivityResponse(
     val note: String?,
     val insuranceFee: Double?,
     val annualEnrollmentFee: Double?,
+    val whatsappGroupLink: String? = null,
     val enrolledAthleteCount: Int = 0,
     val suspendedAthleteCount: Int = 0,
 )
@@ -130,6 +131,7 @@ private fun Activity.toResponse() = ActivityResponse(
     note = note,
     insuranceFee = insuranceFee?.toDouble(),
     annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
+    whatsappGroupLink = whatsappGroupLink,
 )
 
 private fun ScheduleSlot.toResponse() = ScheduleSlotResponse(

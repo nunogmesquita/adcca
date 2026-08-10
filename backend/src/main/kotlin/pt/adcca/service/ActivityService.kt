@@ -54,6 +54,7 @@ class ActivityService(
         note: String?,
         insuranceFee: BigDecimal?,
         annualEnrollmentFee: BigDecimal?,
+        whatsappGroupLink: String? = null,
     ): Activity {
         val activity = Activity(
             sport = sport,
@@ -70,6 +71,7 @@ class ActivityService(
             note = note,
             insuranceFee = insuranceFee,
             annualEnrollmentFee = annualEnrollmentFee,
+            whatsappGroupLink = whatsappGroupLink,
         )
         val saved = activityRepository.save(activity)
 
@@ -94,6 +96,7 @@ class ActivityService(
         note: String?,
         insuranceFee: BigDecimal?,
         annualEnrollmentFee: BigDecimal?,
+        whatsappGroupLink: String? = null,
     ): Activity {
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
@@ -110,6 +113,7 @@ class ActivityService(
         activity.note = note
         activity.insuranceFee = insuranceFee
         activity.annualEnrollmentFee = annualEnrollmentFee
+        activity.whatsappGroupLink = whatsappGroupLink
 
         return activityRepository.save(activity)
     }
