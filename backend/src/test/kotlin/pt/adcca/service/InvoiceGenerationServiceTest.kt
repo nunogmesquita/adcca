@@ -113,6 +113,9 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(athletes)
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
+        whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
+            DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
+        )
         whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(emptyList())
         whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, "2026-10"))
             .thenReturn(emptyList())

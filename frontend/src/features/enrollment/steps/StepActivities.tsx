@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
 import { NavButtons } from "@/components/form";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import { timesOverlap } from "@/utils/validation.ts";
@@ -137,26 +137,20 @@ function ConflictDialog({
 			{conflict && (
 				<>
 					<p className="text-sm text-text-light">
-						A atividade{" "}
-						<span className="font-semibold text-gray-800">
-							{conflict.incoming.sport}
-							{conflict.incoming.levelDisplayName && ` (${conflict.incoming.levelDisplayName})`}
-						</span>{" "}
-						tem horário sobreposto com{" "}
-						<span className="font-semibold text-gray-800">
-							{conflict.existing.sport}
-							{conflict.existing.levelDisplayName && ` (${conflict.existing.levelDisplayName})`}
-						</span>{" "}
-						({weekdayLabel(conflict.weekday)} {conflict.startTime}-{conflict.endTime}).
+						{t("enrollment.stepActivities.conflictMessage", {
+							incoming: `${conflict.incoming.sport}${conflict.incoming.levelDisplayName ? ` (${conflict.incoming.levelDisplayName})` : ""}`,
+							existing: `${conflict.existing.sport}${conflict.existing.levelDisplayName ? ` (${conflict.existing.levelDisplayName})` : ""}`,
+							schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
+						})}
 					</p>
 					<p className="mt-2 text-sm text-text-light">
-						Deseja continuar com a inscrição mesmo assim?
+						{t("enrollment.stepActivities.conflictQuestion")}
 					</p>
 					<DialogFooter>
 						<Button variant="ghost" onClick={onCancel}>
-							Cancelar
+							{t("common.cancel")}
 						</Button>
-						<Button onClick={onConfirm}>Confirmar</Button>
+						<Button onClick={onConfirm}>{t("common.confirm")}</Button>
 					</DialogFooter>
 				</>
 			)}
@@ -251,9 +245,7 @@ export function StepActivities({
 			</div>
 
 			{available.length === 0 && (
-				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					{t("enrollment.stepActivities.noActivities")}
-				</div>
+				<EmptyState variant="card" message={t("enrollment.stepActivities.noActivities")} />
 			)}
 
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={selections.length > 0} />

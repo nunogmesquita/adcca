@@ -77,12 +77,22 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 			error={error}
 			maxWidth="max-w-2xl"
 		>
-			<FormSection title="Dados Pessoais">
+			<FormSection title={t("admin.coaches.form.sectionPersonal")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<Field label="Nome" value={name} onChange={setName} required />
-					<Field label="Data de nascimento" value={birthDate} type="date" onChange={setBirthDate} />
 					<Field
-						label="Contacto"
+						label={t("admin.coaches.form.labelName")}
+						value={name}
+						onChange={setName}
+						required
+					/>
+					<Field
+						label={t("admin.coaches.form.labelBirthDate")}
+						value={birthDate}
+						type="date"
+						onChange={setBirthDate}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelPhone")}
 						value={phone}
 						onChange={setPhone}
 						maxLength={9}
@@ -91,7 +101,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 						errorMessage={msg.invalidPhone}
 					/>
 					<Field
-						label="Email"
+						label={t("admin.coaches.form.labelEmail")}
 						value={email}
 						type="email"
 						onChange={setEmail}
@@ -99,7 +109,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 						errorMessage={msg.invalidEmail}
 					/>
 					<Field
-						label="NIF"
+						label={t("admin.coaches.form.labelNif")}
 						value={nif}
 						onChange={setNif}
 						maxLength={9}
@@ -107,9 +117,14 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 						validate={validateNif}
 						errorMessage={msg.invalidNif}
 					/>
-					<Field label="CC" value={cc} onChange={setCc} maxLength={12} />
 					<Field
-						label="Honorário mensal (€)"
+						label={t("admin.coaches.form.labelCc")}
+						value={cc}
+						onChange={setCc}
+						maxLength={12}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelMonthlyPayment")}
 						value={monthlyPayment}
 						type="number"
 						onChange={setMonthlyPayment}

@@ -1,7 +1,6 @@
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { Link } from "react-router";
-import { PageHero } from "@/components/ui";
+import { Dialog, ImageLightbox, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 type ModalidadeKey = "futsal" | "volleyball" | "chess" | "dance" | "gymnastics" | "swimming";
@@ -99,7 +98,12 @@ export function ModalidadesPage() {
 			/>
 
 			{/* Image Lightbox */}
-			{lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
+			<ImageLightbox
+				open={!!lightbox}
+				src={lightbox ?? ""}
+				alt=""
+				onClose={() => setLightbox(null)}
+			/>
 		</div>
 	);
 }
@@ -201,95 +205,58 @@ function ModalidadeDialog({ open, onClose, data }: Readonly<ModalidadeDialogProp
 	if (!data) return null;
 
 	return (
-		<DialogPrimitive.Root open={open} onOpenChange={(o) => !o && onClose()}>
-			<DialogPrimitive.Portal>
-				<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-				<DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-outline bg-white p-0 shadow-xl">
-					{/* Header */}
-					<div className="flex items-center justify-between border-b border-outline bg-navy p-6">
-						<DialogPrimitive.Title className="font-display text-2xl uppercase text-white">
-							{data.title}
-						</DialogPrimitive.Title>
-						<DialogPrimitive.Close className="flex h-10 w-10 cursor-pointer items-center justify-center text-white transition hover:text-secondary">
-							<span className="material-symbols-outlined">close</span>
-						</DialogPrimitive.Close>
-					</div>
+		<Dialog open={open} onClose={onClose} title={data.title} variant="branded" maxWidth="max-w-2xl">
+			{/* Body */}
+			<div className="max-h-[60vh] space-y-8 overflow-y-auto p-6 md:p-8">
+				{/* Conquests */}
+				<div>
+					<h3 className="flex items-center gap-2 font-mono text-sm font-semibold uppercase tracking-widest text-primary">
+						<span className="material-symbols-outlined text-[20px]">emoji_events</span>
+						{t("pages.modalidades.dialogConquestsTitle")}
+					</h3>
+					<ul className="mt-4 space-y-3">
+						{data.conquests.map((conquest) => (
+							<li
+								key={conquest}
+								className="flex items-center gap-3 text-body-md text-on-surface-variant"
+							>
+								<span className="h-2 w-2 shrink-0 bg-primary" />
+								{conquest}
+							</li>
+						))}
+					</ul>
+				</div>
 
-					{/* Body */}
-					<div className="max-h-[60vh] space-y-8 overflow-y-auto p-6 md:p-8">
-						{/* Conquests */}
-						<div>
-							<h3 className="flex items-center gap-2 font-mono text-sm font-semibold uppercase tracking-widest text-primary">
-								<span className="material-symbols-outlined text-[20px]">emoji_events</span>
-								{t("pages.modalidades.dialogConquestsTitle")}
-							</h3>
-							<ul className="mt-4 space-y-3">
-								{data.conquests.map((conquest) => (
-									<li
-										key={conquest}
-										className="flex items-center gap-3 text-body-md text-on-surface-variant"
-									>
-										<span className="h-2 w-2 shrink-0 bg-primary" />
-										{conquest}
-									</li>
-								))}
-							</ul>
-						</div>
+				{/* Notes */}
+				<div>
+					<h3 className="flex items-center gap-2 font-mono text-sm font-semibold uppercase tracking-widest text-on-surface">
+						<span className="material-symbols-outlined text-[20px]">info</span>
+						{t("pages.modalidades.dialogNotesTitle")}
+					</h3>
+					<ul className="mt-4 space-y-3">
+						{data.notes.map((note) => (
+							<li
+								key={note}
+								className="flex items-center gap-3 text-body-md text-on-surface-variant"
+							>
+								<span className="h-2 w-2 shrink-0 bg-outline" />
+								{note}
+							</li>
+						))}
+					</ul>
+				</div>
+			</div>
 
-						{/* Notes */}
-						<div>
-							<h3 className="flex items-center gap-2 font-mono text-sm font-semibold uppercase tracking-widest text-on-surface">
-								<span className="material-symbols-outlined text-[20px]">info</span>
-								{t("pages.modalidades.dialogNotesTitle")}
-							</h3>
-							<ul className="mt-4 space-y-3">
-								{data.notes.map((note) => (
-									<li
-										key={note}
-										className="flex items-center gap-3 text-body-md text-on-surface-variant"
-									>
-										<span className="h-2 w-2 shrink-0 bg-outline" />
-										{note}
-									</li>
-								))}
-							</ul>
-						</div>
-					</div>
-
-					{/* Footer */}
-					<div className="border-t border-outline p-6">
-						<button
-							type="button"
-							onClick={onClose}
-							className="w-full cursor-pointer bg-navy px-6 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary"
-						>
-							{t("pages.modalidades.dialogClose")}
-						</button>
-					</div>
-				</DialogPrimitive.Content>
-			</DialogPrimitive.Portal>
-		</DialogPrimitive.Root>
-	);
-}
-
-/* === Lightbox Component === */
-
-function Lightbox({ src, onClose }: Readonly<{ src: string; onClose: () => void }>) {
-	return (
-		<button
-			type="button"
-			aria-label="Close"
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
-			onClick={onClose}
-		>
-			<button
-				type="button"
-				aria-label="Image"
-				className="cursor-default"
-				onClick={(e) => e.stopPropagation()}
-			>
-				<img src={src} alt="" className="max-h-[90vh] max-w-[90vw] object-contain shadow-2xl" />
-			</button>
-		</button>
+			{/* Footer */}
+			<div className="border-t border-outline p-6">
+				<button
+					type="button"
+					onClick={onClose}
+					className="w-full cursor-pointer bg-navy px-6 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary"
+				>
+					{t("pages.modalidades.dialogClose")}
+				</button>
+			</div>
+		</Dialog>
 	);
 }

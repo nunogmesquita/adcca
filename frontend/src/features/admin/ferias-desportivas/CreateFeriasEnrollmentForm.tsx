@@ -1,10 +1,11 @@
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
 import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FormSection } from "@/components/form";
+import { Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
@@ -22,7 +23,6 @@ export function CreateFeriasEnrollmentForm() {
 	const [childBirthDate, setChildBirthDate] = useState("");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 	const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
-	const [athleteSearch, setAthleteSearch] = useState("");
 
 	// Parent info (for non-athletes)
 	const [parentName, setParentName] = useState("");
@@ -46,20 +46,35 @@ export function CreateFeriasEnrollmentForm() {
 		fetchAthletes().then(setAthletes);
 	}, [editionId]);
 
-	const filteredAthletes = useMemo(
-		() => filterAthletesBySearch(athletes, athleteSearch),
-		[athletes, athleteSearch],
-	);
-
 	const selectedAthlete = selectedAthleteId
 		? athletes.find((a) => a.id === selectedAthleteId)
 		: null;
 
-	function handleAthleteSelect(athlete: AthleteListItem) {
+	const athleteTypeaheadValue: TypeaheadItem | null = selectedAthlete
+		? {
+				id: selectedAthlete.id,
+				label: selectedAthlete.name,
+				sublabel: `${selectedAthlete.birthDate} · EE: ${selectedAthlete.parentName}`,
+			}
+		: null;
+
+	const searchAthletes = useCallback(
+		async (query: string): Promise<TypeaheadItem[]> => {
+			return filterAthletesBySearch(athletes, query).map((a) => ({
+				id: a.id,
+				label: a.name,
+				sublabel: `${a.birthDate} · EE: ${a.parentName}`,
+			}));
+		},
+		[athletes],
+	);
+
+	function handleAthleteSelect(item: TypeaheadItem) {
+		const athlete = athletes.find((a) => a.id === item.id);
+		if (!athlete) return;
 		setSelectedAthleteId(athlete.id);
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
-		setAthleteSearch("");
 	}
 
 	function handleAthleteClear() {
@@ -149,55 +164,15 @@ export function CreateFeriasEnrollmentForm() {
 					/>
 				</div>
 
-				{isAdccaAthlete && selectedAthlete && (
-					<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
-						<div className="flex-1">
-							<p className="text-sm font-medium text-gray-800">{selectedAthlete.name}</p>
-							<p className="text-xs text-text-light">
-								{selectedAthlete.birthDate} · EE: {selectedAthlete.parentName}
-							</p>
-						</div>
-						<button
-							type="button"
-							onClick={handleAthleteClear}
-							className="text-xs text-primary hover:underline cursor-pointer"
-						>
-							{t("common.remove")}
-						</button>
-					</div>
-				)}
-				{isAdccaAthlete && !selectedAthlete && (
-					<div className="space-y-2">
-						<input
-							type="text"
-							value={athleteSearch}
-							onChange={(e) => setAthleteSearch(e.target.value)}
-							placeholder={t("admin.feriasDesportivas.form.athleteSearch")}
-							className="form-input w-full"
-						/>
-						{filteredAthletes.length > 0 && (
-							<div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-								{filteredAthletes.map((a) => (
-									<button
-										key={a.id}
-										type="button"
-										onClick={() => handleAthleteSelect(a)}
-										className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg-light transition cursor-pointer"
-									>
-										<div>
-											<p className="text-sm text-gray-800">{a.name}</p>
-											<p className="text-xs text-text-light">
-												{a.birthDate} · EE: {a.parentName}
-											</p>
-										</div>
-									</button>
-								))}
-							</div>
-						)}
-						{filteredAthletes.length === 0 && athleteSearch.trim() && (
-							<p className="text-xs text-text-light">{t("common.noResults")}</p>
-						)}
-					</div>
+				{isAdccaAthlete && (
+					<Typeahead
+						placeholder={t("admin.feriasDesportivas.form.athleteSearch")}
+						onSearch={searchAthletes}
+						onSelect={handleAthleteSelect}
+						value={athleteTypeaheadValue}
+						onClear={handleAthleteClear}
+						minChars={1}
+					/>
 				)}
 				{!isAdccaAthlete && (
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

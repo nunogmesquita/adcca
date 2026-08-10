@@ -47,6 +47,19 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
 	await user.type(screen.getByLabelText(/texto completo/i), createdArticle.body);
 }
 
+async function renderAndSubmitWithImage(
+	user: ReturnType<typeof userEvent.setup>,
+	onSaved: ReturnType<typeof vi.fn>,
+) {
+	render(<NewsForm onSaved={onSaved} onCancel={vi.fn()} />);
+	await fillRequiredFields(user);
+	await user.upload(
+		screen.getByLabelText(/selecionar imagem/i),
+		new File(["image"], "news.png", { type: "image/png" }),
+	);
+	await user.click(screen.getByRole("button", { name: /criar notícia/i }));
+}
+
 describe("NewsForm", () => {
 	afterEach(cleanup);
 
@@ -61,13 +74,7 @@ describe("NewsForm", () => {
 		mockUploadNewsImage.mockResolvedValue({ id: "document-1" });
 		mockUpdateNewsArticle.mockResolvedValue({ ...createdArticle, imageDocumentId: "document-1" });
 
-		render(<NewsForm onSaved={onSaved} onCancel={vi.fn()} />);
-		await fillRequiredFields(user);
-		await user.upload(
-			screen.getByLabelText(/selecionar imagem/i),
-			new File(["image"], "news.png", { type: "image/png" }),
-		);
-		await user.click(screen.getByRole("button", { name: /criar notícia/i }));
+		await renderAndSubmitWithImage(user, onSaved);
 		await waitFor(() =>
 			expect(onSaved).toHaveBeenCalledWith({ ...createdArticle, imageDocumentId: "document-1" }),
 		);
@@ -105,13 +112,7 @@ describe("NewsForm", () => {
 			.mockResolvedValueOnce({ id: "document-1" });
 		mockUpdateNewsArticle.mockResolvedValue({ ...createdArticle, imageDocumentId: "document-1" });
 
-		render(<NewsForm onSaved={onSaved} onCancel={vi.fn()} />);
-		await fillRequiredFields(user);
-		await user.upload(
-			screen.getByLabelText(/selecionar imagem/i),
-			new File(["image"], "news.png", { type: "image/png" }),
-		);
-		await user.click(screen.getByRole("button", { name: /criar notícia/i }));
+		await renderAndSubmitWithImage(user, onSaved);
 		await screen.findByText("Upload failed");
 		await user.click(screen.getByRole("button", { name: /criar notícia/i }));
 		await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));

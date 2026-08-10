@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
-import { Badge } from "@/components/ui";
+import { Badge, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import {
 	formatDate,
@@ -49,7 +49,7 @@ export function EquipmentOrdersSection({
 	}
 
 	if (orders.length === 0) {
-		return <p className="text-sm text-text-light">{t("admin.equipment.noOrders")}</p>;
+		return <EmptyState message={t("admin.equipment.noOrders")} />;
 	}
 
 	return (

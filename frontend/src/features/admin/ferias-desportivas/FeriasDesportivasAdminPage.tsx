@@ -18,6 +18,7 @@ import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
@@ -210,47 +211,31 @@ export function FeriasDesportivasAdminPage() {
 
 			{/* Edition info bar */}
 			{currentEdition && (
-				<div className="mt-4 flex items-center justify-between rounded-lg border border-border bg-white px-4 py-3">
-					<div className="flex items-center gap-4 text-sm">
-						<span className="font-medium text-gray-800">{currentEdition.name}</span>
-						<span className="text-text-light">
-							{currentEdition.startDate} — {currentEdition.endDate}
-						</span>
-						{currentEdition.maxCapacity && (
-							<span className="text-text-light">
-								{t("admin.feriasDesportivas.spots", {
+				<EditionInfoBar
+					className="mt-4"
+					name={currentEdition.name}
+					startDate={currentEdition.startDate}
+					endDate={currentEdition.endDate}
+					capacityLabel={
+						currentEdition.maxCapacity
+							? t("admin.feriasDesportivas.spots", {
 									count: String(currentEdition.enrollmentCount),
 									max: String(currentEdition.maxCapacity),
-								})}
-							</span>
-						)}
-					</div>
-					<div className="flex items-center gap-2">
-						<span
-							className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-								currentEdition.isOpen ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-							}`}
-						>
-							{currentEdition.isOpen
-								? t("admin.feriasDesportivas.editionOpen")
-								: t("admin.feriasDesportivas.editionClosed")}
-						</span>
-						<Button variant="outline" size="sm" onClick={handleToggleOpen}>
-							{currentEdition.isOpen
-								? t("admin.feriasDesportivas.closeEdition")
-								: t("admin.feriasDesportivas.openEdition")}
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() =>
-								navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)
-							}
-						>
-							{t("admin.feriasDesportivas.editEdition")}
-						</Button>
-					</div>
-				</div>
+								})
+							: undefined
+					}
+					isOpen={currentEdition.isOpen}
+					openLabel={t("admin.feriasDesportivas.editionOpen")}
+					closedLabel={t("admin.feriasDesportivas.editionClosed")}
+					toggleLabel={
+						currentEdition.isOpen
+							? t("admin.feriasDesportivas.closeEdition")
+							: t("admin.feriasDesportivas.openEdition")
+					}
+					editLabel={t("admin.feriasDesportivas.editEdition")}
+					onToggleOpen={handleToggleOpen}
+					onEdit={() => navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)}
+				/>
 			)}
 
 			{content}

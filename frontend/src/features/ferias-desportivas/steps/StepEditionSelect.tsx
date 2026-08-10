@@ -1,5 +1,6 @@
 import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
 import { NavButtons } from "@/components/form";
+import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface StepEditionSelectProps {
@@ -57,9 +58,7 @@ export function StepEditionSelect({
 			<p className="text-sm text-text-light">{t("ferias.stepEdition.subtitle")}</p>
 
 			{editions.length === 0 && (
-				<div className="rounded-lg bg-bg-light p-6 text-center text-sm text-text-light">
-					{t("ferias.stepEdition.closed")}
-				</div>
+				<EmptyState variant="card" message={t("ferias.stepEdition.closed")} />
 			)}
 
 			<div className="space-y-3">

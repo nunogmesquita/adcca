@@ -100,12 +100,11 @@ class InvoiceGenerationService(
         val settings = settingsService.getSettings()
         athletes
             .filter { !feeSuspensionService.isAthleteSuspended(it.id!!) }
-            .forEach { athlete -> processAthleteFees(athlete, athletes.size, settings, invoice, lineItems) }
+            .forEach { athlete -> processAthleteFees(athlete, settings, invoice, lineItems) }
     }
 
     private fun processAthleteFees(
         athlete: Athlete,
-        totalAthletes: Int,
         settings: AssociationSettings,
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
@@ -120,15 +119,22 @@ class InvoiceGenerationService(
             return
         }
 
-        val activeCount = enrollments.size
-        val hasSibling = enrollments.any { it.submission.hasSibling } ||
-            athlete.siblings.isNotEmpty() || totalAthletes > 1
-        val isCoachChild = enrollments.any { it.submission.isCoachChild }
+        // Use shared discount context resolution
+        val discountContext = feeCalculationService.resolveDiscountContext(athlete, enrollments)
 
         enrollments
             .filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
             .forEach { enrollment ->
-                addMonthlyFee(enrollment, settings, hasSibling, isCoachChild, activeCount, athlete, invoice, lineItems)
+                addMonthlyFee(
+                    enrollment,
+                    settings,
+                    discountContext.hasSibling,
+                    discountContext.isCoachChild,
+                    discountContext.activeEnrollmentCount,
+                    athlete,
+                    invoice,
+                    lineItems,
+                )
                 addFirstMonthFees(enrollment, athlete, invoice, lineItems)
             }
     }

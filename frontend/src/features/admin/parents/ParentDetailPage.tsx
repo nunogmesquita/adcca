@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
+import { Badge, Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -44,13 +45,14 @@ export function ParentDetailPage() {
 	if (!detail) {
 		return (
 			<div>
-				<button
-					type="button"
+				<Button
+					variant="ghost"
+					size="sm"
 					onClick={() => navigate("/admin/encarregados-educacao")}
-					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
+					className="mb-4"
 				>
 					← {t("admin.parents.backToList")}
-				</button>
+				</Button>
 				<p className="text-sm text-red-600">{t("admin.parents.notFound")}</p>
 			</div>
 		);
@@ -128,9 +130,7 @@ export function ParentDetailPage() {
 											{a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR/mês` : "—"}
 										</span>
 										{a.hasAthleteOverride && (
-											<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-700">
-												{t("admin.parents.detail.fixed")}
-											</span>
+											<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
 										)}
 										<button
 											type="button"
@@ -165,9 +165,7 @@ export function ParentDetailPage() {
 																	{ef.monthlyFee.toFixed(2)} EUR
 																</span>
 																{ef.isOverridden && (
-																	<span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs text-purple-700">
-																		{t("admin.parents.detail.fixed")}
-																	</span>
+																	<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
 																)}
 															</div>
 														</div>

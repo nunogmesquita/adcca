@@ -40,7 +40,7 @@ interface ParentFields {
 	whatsApp: boolean | null;
 }
 
-interface SubmitFields {
+export interface SubmitFields {
 	athlete: AthleteFields;
 	parent: ParentFields;
 	selections: { sport: string; level: string }[];

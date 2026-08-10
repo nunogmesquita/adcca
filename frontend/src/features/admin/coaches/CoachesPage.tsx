@@ -2,8 +2,8 @@ import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Coach } from "@/api/coaches";
 import { DataTable } from "@/components/table/DataTable";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { EmptyState } from "@/components/ui";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
@@ -36,22 +36,17 @@ export function CoachesPage() {
 	} else {
 		content = (
 			<>
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={coachesConfig.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
-				>
-					<FilterSelect
-						label={t("admin.coaches.filterSport")}
-						value={list.filterValues.sport ?? ""}
-						onChange={(v) => list.setFilterValue("sport", v)}
-						options={list.filterOptions.sport ?? []}
-						placeholder={t("admin.coaches.filterSportAll")}
-						id="filter-sport"
-					/>
-				</FilterBar>
+					filters={coachesConfig.filters ?? []}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
+				/>
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">

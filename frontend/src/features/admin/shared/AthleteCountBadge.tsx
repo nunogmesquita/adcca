@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui";
+
 interface AthleteCountBadgeProps {
 	/** Number of active (non-suspended) athletes */
 	activeCount: number;
@@ -20,19 +22,13 @@ export function AthleteCountBadge({
 
 	return (
 		<span className="inline-flex items-center gap-1">
-			<span
-				className="inline-block rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"
-				title="Ativo"
-			>
+			<Badge variant="green" title="Ativo" className="px-2">
 				{activeCount}
-			</span>
+			</Badge>
 			{suspendedCount > 0 && (
-				<span
-					className="inline-block rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700"
-					title="Suspenso"
-				>
+				<Badge variant="red" title="Suspenso" className="px-2">
 					({suspendedCount})
-				</span>
+				</Badge>
 			)}
 		</span>
 	);

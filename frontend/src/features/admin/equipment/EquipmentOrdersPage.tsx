@@ -3,8 +3,8 @@ import { useNavigate } from "react-router";
 import { bulkUpdateEquipmentOrders, type EquipmentOrderResponse } from "@/api/equipment";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { Button, EmptyState } from "@/components/ui";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
@@ -93,24 +93,17 @@ export function EquipmentOrdersPage() {
 	} else {
 		content = (
 			<div className="mt-6">
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={equipmentOrdersConfig.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
-				>
-					{filters.map((f) => (
-						<FilterSelect
-							key={f.key}
-							label={f.label}
-							value={list.filterValues[f.key] ?? ""}
-							onChange={(v) => list.setFilterValue(f.key, v)}
-							options={list.filterOptions[f.key] ?? f.options ?? []}
-							placeholder={f.placeholder}
-						/>
-					))}
-				</FilterBar>
+					filters={filters}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
+				/>
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">

@@ -75,10 +75,11 @@ class RecurringEntrySchedulerTest {
         assertEquals(1, count)
         verify(entryRepository).save(argThat<FinancialEntry> {
             this.parentEntry == template &&
-                this.date == LocalDate.of(2024, 6, 1) &&
-                this.isRecurring == false &&
-                this.amount == BigDecimal("150.00") &&
-                this.description == "Monthly maintenance"
+                    this.date == LocalDate.of(
+                2024,
+                6,
+                1
+            ) && !this.isRecurring && this.amount == BigDecimal("150.00") && this.description == "Monthly maintenance"
         })
     }
 

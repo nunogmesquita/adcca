@@ -169,8 +169,7 @@ data class CreateAdminEnrollmentRequest(
     var parent: AdminParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    @field:Valid
-    val selections: List<AdminEnrollmentSelectionRequest>,
+    val selections: List<@Valid AdminEnrollmentSelectionRequest>,
 
     @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
     var hasSibling: Boolean,
@@ -191,8 +190,7 @@ data class UpdateAdminEnrollmentRequest(
     var parent: AdminParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    @field:Valid
-    val selections: List<AdminEnrollmentSelectionRequest>,
+    val selections: List<@Valid AdminEnrollmentSelectionRequest>,
 
     @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
     var hasSibling: Boolean,

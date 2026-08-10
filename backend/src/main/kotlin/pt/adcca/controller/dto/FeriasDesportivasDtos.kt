@@ -36,8 +36,7 @@ data class CreateFeriasDesportivasEditionRequest(
     val maxCapacity: Int? = null,
 
     @field:NotEmpty(message = Messages.FERIAS_TIERS_REQUIRED)
-    @field:Valid
-    val tiers: List<PriceTierDto>,
+    val tiers: List<@Valid PriceTierDto>,
 )
 
 data class UpdateFeriasDesportivasEditionRequest(
@@ -59,8 +58,7 @@ data class UpdateFeriasDesportivasEditionRequest(
     val maxCapacity: Int? = null,
 
     @field:NotEmpty(message = Messages.FERIAS_TIERS_REQUIRED)
-    @field:Valid
-    val tiers: List<PriceTierDto>,
+    val tiers: List<@Valid PriceTierDto>,
 )
 
 data class PriceTierDto(

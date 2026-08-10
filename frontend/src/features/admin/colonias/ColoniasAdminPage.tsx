@@ -12,6 +12,7 @@ import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
@@ -160,40 +161,19 @@ export function ColoniasAdminPage() {
 		>
 			{/* Edition info bar */}
 			{currentEdition && (
-				<div className="flex items-center justify-between rounded-lg border border-border bg-white px-4 py-3">
-					<div className="flex items-center gap-4 text-sm">
-						<span className="font-medium text-gray-800">{currentEdition.name}</span>
-						<span className="text-text-light">
-							{currentEdition.startDate} — {currentEdition.endDate}
-						</span>
-						<span className="text-text-light">
-							{currentEdition.enrollmentCount}/{currentEdition.maxCapacity} vagas
-						</span>
-						<span
-							className={`inline-block h-2 w-2 rounded-full ${currentEdition.isOpen ? "bg-green-500" : "bg-red-400"}`}
-							title={currentEdition.isOpen ? "Inscrições abertas" : "Inscrições fechadas"}
-						/>
-					</div>
-					<div className="flex items-center gap-2">
-						<button
-							type="button"
-							onClick={handleToggleOpen}
-							className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-								currentEdition.isOpen
-									? "border-red-200 text-red-600 hover:bg-red-50"
-									: "border-green-200 text-green-600 hover:bg-green-50"
-							}`}
-						>
-							{currentEdition.isOpen ? "Fechar inscrições" : "Abrir inscrições"}
-						</button>
-						<Button
-							variant="outline"
-							onClick={() => navigate(`/admin/colonias/editions/${currentEdition.id}/edit`)}
-						>
-							Editar edição
-						</Button>
-					</div>
-				</div>
+				<EditionInfoBar
+					name={currentEdition.name}
+					startDate={currentEdition.startDate}
+					endDate={currentEdition.endDate}
+					capacityLabel={`${currentEdition.enrollmentCount}/${currentEdition.maxCapacity} vagas`}
+					isOpen={currentEdition.isOpen}
+					openLabel="Inscrições abertas"
+					closedLabel="Inscrições fechadas"
+					toggleLabel={currentEdition.isOpen ? "Fechar inscrições" : "Abrir inscrições"}
+					editLabel="Editar edição"
+					onToggleOpen={handleToggleOpen}
+					onEdit={() => navigate(`/admin/colonias/editions/${currentEdition.id}/edit`)}
+				/>
 			)}
 
 			{content}

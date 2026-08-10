@@ -23,8 +23,7 @@ data class CreateEnrollmentRequest(
     var parent: ParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    @field:Valid
-    val selections: List<ActivitySelectionRequest>,
+    val selections: List<@Valid ActivitySelectionRequest>,
 
     @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
     var hasSibling: Boolean,

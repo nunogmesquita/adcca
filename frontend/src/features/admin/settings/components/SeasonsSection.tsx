@@ -8,7 +8,7 @@ import {
 	fetchSeasons,
 	type Season,
 } from "@/api/admin";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
 
@@ -115,27 +115,19 @@ export function SeasonsSection() {
 							<div className="flex items-center gap-2">
 								<span className="text-sm font-medium text-gray-800">{s.name}</span>
 								{s.active && (
-									<span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">
+									<Badge variant="green" className="rounded-full px-2 text-[10px] font-semibold">
 										{t("admin.settings.seasons.active")}
-									</span>
+									</Badge>
 								)}
 							</div>
 							{!s.active && (
 								<div className="flex items-center gap-2">
-									<button
-										type="button"
-										onClick={() => handleActivate(s)}
-										className="rounded bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer"
-									>
+									<Button variant="ghost" size="sm" onClick={() => handleActivate(s)}>
 										{t("admin.settings.seasons.setActive")}
-									</button>
-									<button
-										type="button"
-										onClick={() => setConfirmDelete(s)}
-										className="rounded bg-red-50 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer"
-									>
+									</Button>
+									<Button variant="danger" size="sm" onClick={() => setConfirmDelete(s)}>
 										{t("common.delete")}
-									</button>
+									</Button>
 								</div>
 							)}
 						</div>

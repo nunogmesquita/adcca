@@ -2,8 +2,8 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
-import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import { Button, EmptyState } from "@/components/ui";
+import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import {
 	BulkPdfDialog,
@@ -163,25 +163,17 @@ export function AthletesPage() {
 	} else {
 		tableContent = (
 			<>
-				<FilterBar
+				<AdminFilterBar
 					search={list.search}
 					onSearchChange={list.setSearch}
 					searchPlaceholder={athletesConfig.searchPlaceholder}
 					hasActiveFilters={list.hasActiveFilters}
 					onClearFilters={list.clearFilters}
-				>
-					{filters.map((f) => (
-						<FilterSelect
-							key={f.key}
-							label={f.label}
-							value={list.filterValues[f.key] ?? ""}
-							onChange={(v) => list.setFilterValue(f.key, v)}
-							options={list.filterOptions[f.key] ?? f.options ?? []}
-							placeholder={f.placeholder}
-							id={f.id}
-						/>
-					))}
-				</FilterBar>
+					filters={filters}
+					filterValues={list.filterValues}
+					onFilterChange={list.setFilterValue}
+					filterOptions={list.filterOptions}
+				/>
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">

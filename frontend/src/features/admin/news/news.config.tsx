@@ -1,5 +1,6 @@
 import type { NewsArticle } from "@/api/news";
 import { fetchAdminNews } from "@/api/news";
+import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -81,20 +82,11 @@ export function createNewsCellRenderer(onToggleVisibility?: (article: NewsArticl
 	};
 }
 
-/** @deprecated Use createNewsCellRenderer instead */
-export function renderNewsCell(article: NewsArticle, field: NewsSortField) {
-	return createNewsCellRenderer()(article, field);
-}
-
 export function VisibilityBadge({ visible }: Readonly<{ visible: boolean }>) {
 	return (
-		<span
-			className={`rounded px-1.5 py-0.5 text-xs font-medium ${
-				visible ? "bg-primary/10 text-primary" : "bg-gray-100 text-text-light"
-			}`}
-		>
+		<Badge variant={visible ? "primary" : "gray"}>
 			{visible ? t("admin.news.visible") : t("admin.news.hidden")}
-		</span>
+		</Badge>
 	);
 }
 

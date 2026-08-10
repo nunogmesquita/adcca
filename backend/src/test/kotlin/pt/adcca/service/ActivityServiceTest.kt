@@ -46,6 +46,9 @@ class ActivityServiceTest {
     @InjectMocks
     private lateinit var activityService: ActivityService
 
+    @InjectMocks
+    private lateinit var adminEnrollmentService: AdminEnrollmentService
+
     @Mock
     private lateinit var activityRepository: ActivityRepository
     @Mock
@@ -349,7 +352,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
         // When
-        val result = activityService.createAdminEnrollment(
+        val result = adminEnrollmentService.createAdminEnrollment(
             season = "2026/2027",
             request = request,
         )
@@ -395,7 +398,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
         // When
-        val result = activityService.createAdminEnrollment(
+        val result = adminEnrollmentService.createAdminEnrollment(
             season = "2026/2027",
             request = request,
         )
@@ -420,7 +423,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenReturn(submission)
 
         // When
-        val result = activityService.createAdminEnrollment(
+        val result = adminEnrollmentService.createAdminEnrollment(
             season = "2026/2027",
             request = request,
         )
@@ -447,7 +450,7 @@ class ActivityServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            activityService.createAdminEnrollment(
+            adminEnrollmentService.createAdminEnrollment(
                 season = "2026/2027",
                 request = request,
             )
@@ -480,7 +483,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = activityService.updateAdminEnrollment(
+        val result = adminEnrollmentService.updateAdminEnrollment(
             submissionId = submissionId,
             request = updateRequest,
         )
@@ -510,7 +513,7 @@ class ActivityServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            activityService.updateAdminEnrollment(
+            adminEnrollmentService.updateAdminEnrollment(
                 submissionId = unknownId,
                 request = updateRequest,
             )
@@ -528,7 +531,7 @@ class ActivityServiceTest {
         whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
 
         // When
-        activityService.deleteAdminEnrollment(submissionId)
+        adminEnrollmentService.deleteAdminEnrollment(submissionId)
 
         // Then
         verify(enrollmentSubmissionRepository).delete(submission)
@@ -542,7 +545,7 @@ class ActivityServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            activityService.deleteAdminEnrollment(unknownId)
+            adminEnrollmentService.deleteAdminEnrollment(unknownId)
         }
     }
 }

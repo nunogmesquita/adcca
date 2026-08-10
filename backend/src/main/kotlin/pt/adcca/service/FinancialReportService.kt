@@ -56,7 +56,7 @@ class FinancialReportService(
             profitLossPerMonth = getProfitLossPerMonth(dateFrom, dateTo, monthFrom, monthTo),
             revenueByCategoryBreakdown = getRevenueByCategoryBreakdown(dateFrom, dateTo, monthFrom, monthTo),
             costByCategoryBreakdown = getCostByCategoryBreakdown(dateFrom, dateTo),
-            yearOverYear = getYearOverYear(dateFrom, dateTo),
+            yearOverYear = getYearOverYear(dateFrom),
         )
     }
 
@@ -105,20 +105,9 @@ class FinancialReportService(
             .associate { it[0] as String to it[1] as BigDecimal }
 
         // Custom entries per month and type
-        val entriesPerMonth = entryRepository.sumAmountPerMonthAndType(dateFrom, dateTo)
-        val revenueMap = mutableMapOf<String, BigDecimal>()
-        val costMap = mutableMapOf<String, BigDecimal>()
-
-        for (row in entriesPerMonth) {
-            val month = row[0] as String
-            val type = row[1].toString()
-            val amount = row[2] as BigDecimal
-            if (type == "REVENUE") {
-                revenueMap[month] = (revenueMap[month] ?: BigDecimal.ZERO).add(amount)
-            } else {
-                costMap[month] = (costMap[month] ?: BigDecimal.ZERO).add(amount)
-            }
-        }
+        val (revenueMap, costMap) = partitionEntriesByType(
+            entryRepository.sumAmountPerMonthAndType(dateFrom, dateTo),
+        )
 
         // Merge all months
         val allMonths = (invoiceRevenueMap.keys + revenueMap.keys + costMap.keys)
@@ -173,9 +162,6 @@ class FinancialReportService(
 
     private fun getYearOverYear(
         dateFrom: LocalDate,
-        @Suppress(
-            "UnusedParameter",
-        ) dateTo: LocalDate,
     ): YearOverYearResponse {
         val currentYear = dateFrom.year
         val previousYear = currentYear - 1
@@ -200,20 +186,9 @@ class FinancialReportService(
         val invoiceRevenueMap = invoiceRepository.getRevenuePerMonthBetween(monthFrom, monthTo)
             .associate { it[0] as String to it[1] as BigDecimal }
 
-        val entriesPerMonth = entryRepository.sumAmountPerMonthAndType(yearStart, yearEnd)
-        val revenueMap = mutableMapOf<String, BigDecimal>()
-        val costMap = mutableMapOf<String, BigDecimal>()
-
-        for (row in entriesPerMonth) {
-            val month = row[0] as String
-            val type = row[1].toString()
-            val amount = row[2] as BigDecimal
-            if (type == "REVENUE") {
-                revenueMap[month] = (revenueMap[month] ?: BigDecimal.ZERO).add(amount)
-            } else {
-                costMap[month] = (costMap[month] ?: BigDecimal.ZERO).add(amount)
-            }
-        }
+        val (revenueMap, costMap) = partitionEntriesByType(
+            entryRepository.sumAmountPerMonthAndType(yearStart, yearEnd),
+        )
 
         return (1..DECEMBER).map { monthNum ->
             val month = YearMonth.of(year, monthNum).format(MONTH_FORMAT)
@@ -293,6 +268,26 @@ class FinancialReportService(
             }
             cb.and(*predicates.toTypedArray())
         }
+    }
+
+    private fun partitionEntriesByType(
+        rows: List<Array<Any>>,
+    ): Pair<Map<String, BigDecimal>, Map<String, BigDecimal>> {
+        val revenueMap = mutableMapOf<String, BigDecimal>()
+        val costMap = mutableMapOf<String, BigDecimal>()
+
+        for (row in rows) {
+            val month = row[0] as String
+            val type = row[1].toString()
+            val amount = row[2] as BigDecimal
+            if (type == "REVENUE") {
+                revenueMap[month] = (revenueMap[month] ?: BigDecimal.ZERO).add(amount)
+            } else {
+                costMap[month] = (costMap[month] ?: BigDecimal.ZERO).add(amount)
+            }
+        }
+
+        return revenueMap to costMap
     }
 
     companion object {
