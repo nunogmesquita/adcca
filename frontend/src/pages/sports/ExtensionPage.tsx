@@ -15,7 +15,7 @@ export function ExtensionPage() {
 				<div className="container">
 					<div className="mx-auto max-w-3xl space-y-4">
 						{pt.pages.extension.description.map((paragraph) => (
-							<p key={paragraph} className="text-body-lg text-on-surface-variant">
+							<p key={paragraph} className="text-body-lg text-on-surface-variant text-justify">
 								{paragraph}
 							</p>
 						))}
@@ -40,7 +40,7 @@ export function ExtensionPage() {
 							</ul>
 						</div>
 
-						<p className="text-body-md text-on-surface-variant">{pt.pages.extension.outro}</p>
+						<p className="text-body-lg text-on-surface-variant text-justify">{pt.pages.extension.outro}</p>
 					</div>
 				</div>
 			</section>

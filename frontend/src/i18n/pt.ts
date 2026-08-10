@@ -439,7 +439,6 @@ export const pt = {
 				"Através da estreita ligação que a ADCCA mantém com o Centro Educativo do Colégio das Caldinhas e as suas respetivas escolas que o constituem, o serviço de prolongamento dos alunos do Instituto Nun'Álvres (INA), está sob a alçada da ADCCA.",
 				"Trata-se do acompanhamento e dinamização das atividades, após o término das aulas para os alunos do 1.º e 2.º Ciclo de ensino, do INA. Diariamente, entre as 17h e as 19h, os alunos do INA são acompanhados em dois momentos diferentes:",
 				"O primeiro é constituído por um tempo onde lancham e um tempo onde realizam os seus trabalhos casa e as suas tarefas escolares, diárias.",
-				"Num segundo momento, são dinamizadas atividades, tendo por base as seguintes categorias:",
 			],
 			activities: [
 				"Jogos de tabuleiro",
