@@ -243,7 +243,6 @@ function MobileNavItem({
 				}`
 			}
 		>
-			{icon && <span className="material-symbols-outlined text-[20px]">{icon}</span>}
 			{label}
 		</NavLink>
 	);
