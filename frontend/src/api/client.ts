@@ -96,12 +96,19 @@ export interface CreateEnrollmentRequest {
 	observations?: string;
 }
 
+export interface WhatsAppGroupLink {
+	sport: string;
+	level: string;
+	link: string;
+}
+
 export interface EnrollmentSubmissionResponse {
 	submissionId: string;
 	athleteId: string;
 	parentId: string;
 	enrollmentCount: number;
 	athleteName: string;
+	whatsappLinks: WhatsAppGroupLink[];
 }
 
 export async function submitEnrollment(

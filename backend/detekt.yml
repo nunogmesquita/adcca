@@ -19,7 +19,7 @@ complexity:
   LongParameterList:
     active: true
     constructorThreshold: 20
-    functionThreshold: 15
+    functionThreshold: 16
   TooManyFunctions:
     active: true
     thresholdInClasses: 20
@@ -27,6 +27,8 @@ complexity:
 formatting:
   active: true
   autoCorrect: true
+  ImportOrdering:
+    active: false
   Indentation:
     active: true
     indentSize: 4

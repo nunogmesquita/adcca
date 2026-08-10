@@ -250,4 +250,115 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             jsonPath("$.athleteName") { value("Pedro CC Validity") }
         }
     }
+
+    @Test
+    fun `Should return whatsappLinks when activities have links configured`() {
+        // Given
+        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
+
+        val suffix = System.nanoTime()
+        activityRepository.saveAndFlush(
+            Activity(
+                sport = "Voleibol",
+                level = "WA-IT-$suffix",
+                season = "2026/2027",
+                schedule = emptyList(),
+                price = BigDecimal("28.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2015, 2016),
+                schoolYears = listOf("ANO_5"),
+            ).apply {
+                whatsappGroupLink = "https://chat.whatsapp.com/voleibol123"
+            },
+        )
+
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "WA Athlete $suffix",
+                birthDate = LocalDate.of(2016, 3, 15),
+                gender = "F",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "WA Parent $suffix",
+                email = "wa-parent-$suffix@example.com",
+                phone = "916789012",
+                relation = "MAE",
+                whatsAppConsent = true,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Voleibol", level = "WA-IT-$suffix")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.whatsappLinks") { isArray() }
+            jsonPath("$.whatsappLinks.length()") { value(1) }
+            jsonPath("$.whatsappLinks[0].sport") { value("Voleibol") }
+            jsonPath("$.whatsappLinks[0].level") { value("WA-IT-$suffix") }
+            jsonPath("$.whatsappLinks[0].link") { value("https://chat.whatsapp.com/voleibol123") }
+        }
+    }
+
+    @Test
+    fun `Should return empty whatsappLinks when activities have no links`() {
+        // Given
+        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
+
+        val suffix = System.nanoTime()
+        activityRepository.saveAndFlush(
+            Activity(
+                sport = "Xadrez",
+                level = "WA-NONE-$suffix",
+                season = "2026/2027",
+                schedule = emptyList(),
+                price = BigDecimal("20.00"),
+                location = "Sala Xadrez",
+                program = "Regular",
+                birthYears = listOf(2015, 2016),
+                schoolYears = listOf("ANO_5"),
+            ),
+        )
+
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "NoWA Athlete $suffix",
+                birthDate = LocalDate.of(2016, 7, 10),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = true,
+            ),
+            parent = ParentRequest(
+                name = "NoWA Parent $suffix",
+                email = "nowa-parent-$suffix@example.com",
+                phone = "917890123",
+                relation = "PAI",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Xadrez", level = "WA-NONE-$suffix")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.whatsappLinks") { isArray() }
+            jsonPath("$.whatsappLinks.length()") { value(0) }
+        }
+    }
 }

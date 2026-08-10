@@ -49,6 +49,7 @@ function activityToForm(activity: AdminActivity) {
 		insuranceFee: activity.insuranceFee != null ? String(activity.insuranceFee) : "",
 		annualEnrollmentFee:
 			activity.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
+		whatsappGroupLink: activity.whatsappGroupLink || "",
 	};
 }
 
@@ -77,6 +78,7 @@ export function ActivityDetailPage() {
 	const [note, setNote] = useState("");
 	const [insuranceFee, setInsuranceFee] = useState("");
 	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
+	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
 
 	// Reference data
 	const [sports, setSports] = useState<string[]>([]);
@@ -98,6 +100,7 @@ export function ActivityDetailPage() {
 		setNote(f.note);
 		setInsuranceFee(f.insuranceFee);
 		setAnnualEnrollmentFee(f.annualEnrollmentFee);
+		setWhatsappGroupLink(f.whatsappGroupLink);
 	}, []);
 
 	useEffect(() => {
@@ -173,6 +176,7 @@ export function ActivityDetailPage() {
 				annualEnrollmentFee: annualEnrollmentFee
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
+				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
 			});
 			setActivity(updated);
 			resetForm(updated);
@@ -259,6 +263,8 @@ export function ActivityDetailPage() {
 						setInsuranceFee={setInsuranceFee}
 						annualEnrollmentFee={annualEnrollmentFee}
 						setAnnualEnrollmentFee={setAnnualEnrollmentFee}
+						whatsappGroupLink={whatsappGroupLink}
+						setWhatsappGroupLink={setWhatsappGroupLink}
 						sports={sports}
 						setSports={setSports}
 						locations={locations}
@@ -301,6 +307,21 @@ export function ActivityDetailPage() {
 											price: String(activity.annualEnrollmentFee),
 										})}
 									/>
+								)}
+								{activity.whatsappGroupLink && (
+									<div>
+										<p className="text-xs text-text-light">
+											{t("admin.activities.detail.whatsappLink")}
+										</p>
+										<a
+											href={activity.whatsappGroupLink}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="text-sm text-primary hover:underline break-all"
+										>
+											{t("admin.activities.detail.whatsappOpen")}
+										</a>
+									</div>
 								)}
 							</div>
 						</DetailSection>

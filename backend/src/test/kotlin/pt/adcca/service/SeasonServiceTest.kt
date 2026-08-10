@@ -12,6 +12,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
 import java.util.Optional
@@ -32,6 +33,12 @@ class SeasonServiceTest {
 
     @Mock
     private lateinit var activityRepository: ActivityRepository
+
+    @Mock
+    private lateinit var googleCalendarService: GoogleCalendarService
+
+    @Mock
+    private lateinit var googleCalendarEditorRepository: GoogleCalendarEditorRepository
 
     @Test
     fun `Should create a new season`() {
@@ -141,5 +148,67 @@ class SeasonServiceTest {
 
         // Then
         verify(activityRepository).save(any<Activity>())
+    }
+
+    // --- activateSeason + Google Calendar ---
+
+    @Test
+    fun `activateSeason creates season calendar when googleCalendarId is null`() {
+        // Given
+        val seasonId = UUID.randomUUID()
+        val season = Season(name = "2026/2027").apply { id = seasonId }
+        whenever(seasonRepository.findById(seasonId)).thenReturn(Optional.of(season))
+        whenever(seasonRepository.save(any<Season>())).thenAnswer { it.arguments[0] }
+        whenever(googleCalendarService.createCalendar("ADCCA - 2026/2027")).thenReturn("season-cal-id")
+        whenever(googleCalendarEditorRepository.findAll()).thenReturn(
+            listOf(pt.adcca.model.GoogleCalendarEditor(email = "editor@adcca.pt")),
+        )
+
+        // When
+        val result = seasonService.activateSeason(seasonId)
+
+        // Then
+        assertTrue(result.isActive)
+        assertEquals("season-cal-id", result.googleCalendarId)
+        verify(googleCalendarService).createCalendar("ADCCA - 2026/2027")
+        verify(googleCalendarService).shareWithWriter("season-cal-id", "editor@adcca.pt")
+    }
+
+    @Test
+    fun `activateSeason skips calendar creation when googleCalendarId already set`() {
+        // Given
+        val seasonId = UUID.randomUUID()
+        val season = Season(name = "2026/2027").apply {
+            id = seasonId
+            googleCalendarId = "existing-cal-id"
+        }
+        whenever(seasonRepository.findById(seasonId)).thenReturn(Optional.of(season))
+        whenever(seasonRepository.save(any<Season>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = seasonService.activateSeason(seasonId)
+
+        // Then
+        assertTrue(result.isActive)
+        assertEquals("existing-cal-id", result.googleCalendarId)
+        verify(googleCalendarService, org.mockito.kotlin.never()).createCalendar(any())
+    }
+
+    @Test
+    fun `activateSeason handles calendar creation failure gracefully`() {
+        // Given
+        val seasonId = UUID.randomUUID()
+        val season = Season(name = "2026/2027").apply { id = seasonId }
+        whenever(seasonRepository.findById(seasonId)).thenReturn(Optional.of(season))
+        whenever(seasonRepository.save(any<Season>())).thenAnswer { it.arguments[0] }
+        whenever(googleCalendarService.createCalendar("ADCCA - 2026/2027")).thenReturn(null)
+
+        // When
+        val result = seasonService.activateSeason(seasonId)
+
+        // Then
+        assertTrue(result.isActive)
+        assertEquals(null, result.googleCalendarId)
+        verify(googleCalendarService, org.mockito.kotlin.never()).shareWithWriter(any(), any())
     }
 }

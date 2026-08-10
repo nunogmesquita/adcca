@@ -15,6 +15,7 @@ import { EmailTemplatesSection } from "./components/EmailTemplatesSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
+import { WhatsAppLinksSection } from "./components/WhatsAppLinksSection";
 
 export function SettingsPage() {
 	const [form, setForm] = useState<AssociationSettings | null>(null);
@@ -89,6 +90,7 @@ export function SettingsPage() {
 				</div>
 			</div>
 			<SportsLocationsSection />
+			<WhatsAppLinksSection />
 			<EquipmentPricesSection />
 			<EmailTemplatesSection />
 			<AdminInviteSection />

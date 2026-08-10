@@ -235,7 +235,7 @@ describe("useEnrollmentSubmit", () => {
 		});
 
 		// Then
-		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456");
+		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", []);
 	});
 
 	it("should set submitError on failure", async () => {

@@ -2,12 +2,14 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRenewalResponse
+import pt.adcca.controller.dto.WhatsAppGroupLinkDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -15,6 +17,7 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -32,6 +35,8 @@ class EnrollmentService(
     private val activityRepository: ActivityRepository,
     private val teamService: TeamService,
     private val emailService: EmailService,
+    private val googleCalendarService: GoogleCalendarService,
+    private val googleCalendarProperties: GoogleCalendarProperties,
 ) {
 
     @Transactional
@@ -70,11 +75,26 @@ class EnrollmentService(
         // Auto-link siblings if same parent already has other athletes
         autoLinkSiblings(athlete, parent, submission)
 
+        // Fire-and-forget: share Google Calendars with parent
+        shareCalendarsWithParent(savedSubmission, activeSeason, parent.email)
+
         createCognitoAccount(parent.name, parent.email)
 
         // Send confirmation email
         val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
         emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
+
+        // Collect WhatsApp group links from enrolled activities
+        val whatsappLinks = savedSubmission.enrollments
+            .mapNotNull { enrollment ->
+                enrollment.activity.whatsappGroupLink?.let { link ->
+                    WhatsAppGroupLinkDto(
+                        sport = enrollment.activity.sport,
+                        level = enrollment.activity.level,
+                        link = link,
+                    )
+                }
+            }
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
@@ -82,6 +102,7 @@ class EnrollmentService(
             parentId = parent.id.toString(),
             enrollmentCount = submission.enrollments.size,
             athleteName = athlete.name,
+            whatsappLinks = whatsappLinks,
         )
     }
 
@@ -157,6 +178,40 @@ class EnrollmentService(
             }
         }
         athleteRepository.save(athlete)
+    }
+
+    /**
+     * Shares relevant Google Calendars with the parent (fire-and-forget).
+     * - Futsal/Voleibol: team calendar + season calendar
+     * - Other sports: season calendar only
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun shareCalendarsWithParent(
+        submission: EnrollmentSubmission,
+        season: Season,
+        parentEmail: String,
+    ) {
+        try {
+            // Share season calendar with parent (all sports)
+            season.googleCalendarId?.let { calId ->
+                googleCalendarService.shareWithReader(calId, parentEmail)
+            }
+
+            // Share team calendars for calendar sports
+            val calendarSports = googleCalendarProperties.calendarSports
+            submission.enrollments
+                .filter { it.activity.sport in calendarSports }
+                .forEach { enrollment ->
+                    val team = teamService.getOrCreateDefaultTeam(enrollment.activity.id!!)
+                    team.googleCalendarId?.let { calId ->
+                        googleCalendarService.shareWithReader(calId, parentEmail)
+                    }
+                }
+        } catch (e: Exception) {
+            // Never fail enrollment due to calendar sharing
+            org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
+                .error("Failed to share calendars with {}: {}", parentEmail, e.message)
+        }
     }
 
     private fun createAthlete(request: AthleteRequest, parent: Parent): Athlete {

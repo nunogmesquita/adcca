@@ -52,7 +52,13 @@ export interface SubmitFields {
 	observations: string;
 }
 
-export function useEnrollmentSubmit(onSuccess: (athleteId: string, parentId: string) => void) {
+export function useEnrollmentSubmit(
+	onSuccess: (
+		athleteId: string,
+		parentId: string,
+		whatsappLinks: { sport: string; level: string; link: string }[],
+	) => void,
+) {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -102,7 +108,7 @@ export function useEnrollmentSubmit(onSuccess: (athleteId: string, parentId: str
 
 		try {
 			const result = await submitEnrollment(request);
-			onSuccess(result.athleteId, result.parentId);
+			onSuccess(result.athleteId, result.parentId, result.whatsappLinks ?? []);
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
 		} finally {

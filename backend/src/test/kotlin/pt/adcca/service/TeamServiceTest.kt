@@ -38,6 +38,8 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import pt.adcca.config.GoogleCalendarProperties
+import pt.adcca.repository.GoogleCalendarEditorRepository
 
 @ExtendWith(MockitoExtension::class)
 class TeamServiceTest {
@@ -65,6 +67,15 @@ class TeamServiceTest {
 
     @Mock
     private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var googleCalendarService: GoogleCalendarService
+
+    @Mock
+    private lateinit var googleCalendarProperties: GoogleCalendarProperties
+
+    @Mock
+    private lateinit var googleCalendarEditorRepository: GoogleCalendarEditorRepository
 
     // --- Helper functions ---
 
@@ -678,6 +689,7 @@ class TeamServiceTest {
             saved.id = UUID.randomUUID()
             saved
         }
+        whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal", "Voleibol"))
 
         // When
         val result = teamService.getOrCreateDefaultTeam(activity.id!!)
@@ -835,5 +847,76 @@ class TeamServiceTest {
         assertEquals(1, result.size)
         assertEquals("Tomás", result[0].name)
         verify(enrollmentRepository).findActiveBySeasonAndSportAndLevel("2026/2027", "Futsal", "Petizes")
+    }
+
+    // --- Google Calendar auto-creation tests ---
+
+    @Test
+    fun `Should create Google Calendar when sport is in calendarSports`() {
+        // Given
+        val activity = createActivity(sport = "Futsal", level = "PETIZES")
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(emptyList())
+        whenever(teamRepository.save(any<Team>())).thenAnswer { invocation ->
+            val saved = invocation.arguments[0] as Team
+            if (saved.id == null) saved.id = UUID.randomUUID()
+            saved
+        }
+        whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal", "Voleibol"))
+        whenever(googleCalendarService.createCalendar("PETIZES — 2026/2027")).thenReturn("cal-new-id")
+        whenever(googleCalendarEditorRepository.findAll()).thenReturn(
+            listOf(pt.adcca.model.GoogleCalendarEditor(email = "admin@adcca.pt")),
+        )
+
+        // When
+        val result = teamService.getOrCreateDefaultTeam(activity.id!!)
+
+        // Then
+        assertEquals("cal-new-id", result.googleCalendarId)
+        verify(googleCalendarService).createCalendar("PETIZES — 2026/2027")
+        verify(googleCalendarService).shareWithWriter("cal-new-id", "admin@adcca.pt")
+    }
+
+    @Test
+    fun `Should NOT create Google Calendar when sport is NOT in calendarSports`() {
+        // Given
+        val activity = createActivity(sport = "Xadrez", level = "INICIACAO")
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(emptyList())
+        whenever(teamRepository.save(any<Team>())).thenAnswer { invocation ->
+            val saved = invocation.arguments[0] as Team
+            if (saved.id == null) saved.id = UUID.randomUUID()
+            saved
+        }
+        whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal", "Voleibol"))
+
+        // When
+        val result = teamService.getOrCreateDefaultTeam(activity.id!!)
+
+        // Then
+        assertNull(result.googleCalendarId)
+        verify(googleCalendarService, org.mockito.kotlin.never()).createCalendar(any())
+    }
+
+    @Test
+    fun `Should NOT create Google Calendar when calendar creation returns null`() {
+        // Given
+        val activity = createActivity(sport = "Voleibol", level = "MINIS")
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(emptyList())
+        whenever(teamRepository.save(any<Team>())).thenAnswer { invocation ->
+            val saved = invocation.arguments[0] as Team
+            if (saved.id == null) saved.id = UUID.randomUUID()
+            saved
+        }
+        whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal", "Voleibol"))
+        whenever(googleCalendarService.createCalendar("MINIS — 2026/2027")).thenReturn(null)
+
+        // When
+        val result = teamService.getOrCreateDefaultTeam(activity.id!!)
+
+        // Then
+        assertNull(result.googleCalendarId)
+        verify(googleCalendarService, org.mockito.kotlin.never()).shareWithWriter(any(), any())
     }
 }

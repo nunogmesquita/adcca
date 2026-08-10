@@ -49,6 +49,7 @@ import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.SportEntity
 import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Weekday
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -66,6 +67,9 @@ import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.ParentService
 import pt.adcca.service.SeasonService
 import java.util.UUID
+import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
+import pt.adcca.controller.dto.UpdateWhatsAppLinkRequest
+import pt.adcca.controller.dto.WhatsAppLinkResponse
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -86,6 +90,7 @@ class AdminController(
     private val programRepository: ProgramRepository,
     private val settingsRepository: AssociationSettingsRepository,
     private val enrollmentRepository: EnrollmentRepository,
+    private val activityRepository: ActivityRepository,
 ) {
 
     // --- Settings ---
@@ -230,6 +235,7 @@ class AdminController(
             note = request.note?.trim()?.ifBlank { null },
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
+            whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
         )
         return activity.toAdminResponse(enrolledAthleteCount = 0)
     }
@@ -259,6 +265,7 @@ class AdminController(
             note = request.note?.trim()?.ifBlank { null },
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
+            whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
         )
         val count = enrollmentRepository.findByActivityId(id)
             .count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
@@ -293,9 +300,43 @@ class AdminController(
         }
     }
 
+    @GetMapping("/activities/whatsapp-links")
+    @Transactional(readOnly = true)
+    fun getWhatsAppLinks(
+        @RequestParam(required = false) season: String?,
+    ): List<WhatsAppLinkResponse> {
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return activityService.getActivitiesBySeason(targetSeason).map {
+            WhatsAppLinkResponse(
+                activityId = it.id.toString(),
+                sport = it.sport,
+                level = it.level,
+                season = it.season,
+                whatsappGroupLink = it.whatsappGroupLink,
+            )
+        }
+    }
+
+    @PutMapping("/activities/{id}/whatsapp-link")
+    fun updateWhatsAppLink(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateWhatsAppLinkRequest,
+    ): WhatsAppLinkResponse {
+        val activity = activityService.getActivityById(id)
+        activity.whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null }
+        activityRepository.save(activity)
+        return WhatsAppLinkResponse(
+            activityId = activity.id.toString(),
+            sport = activity.sport,
+            level = activity.level,
+            season = activity.season,
+            whatsappGroupLink = activity.whatsappGroupLink,
+        )
+    }
+
     @GetMapping("/activities/{id}/athletes")
     @Transactional(readOnly = true)
-    fun getActivityAthletes(@PathVariable id: UUID): List<pt.adcca.controller.dto.ActivityEnrolledAthleteResponse> {
+    fun getActivityAthletes(@PathVariable id: UUID): List<ActivityEnrolledAthleteResponse> {
         val enrollments = enrollmentRepository.findByActivityId(id)
             .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
 
@@ -304,7 +345,7 @@ class AdminController(
             val suspended = feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
                 feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
                 feeSuspensionService.isParentSuspended(athlete.parent.id!!)
-            pt.adcca.controller.dto.ActivityEnrolledAthleteResponse(
+            ActivityEnrolledAthleteResponse(
                 athleteId = athlete.id.toString(),
                 athleteName = athlete.name,
                 birthDate = athlete.birthDate.toString(),
@@ -581,6 +622,11 @@ class AdminController(
         )
     }
 
+    @PutMapping("/enrollments/{id}/cancel")
+    fun cancelEnrollment(@PathVariable id: UUID) {
+        adminEnrollmentService.cancelEnrollment(id)
+    }
+
     @DeleteMapping("/enrollments/{id}")
     fun deleteEnrollment(@PathVariable id: UUID): DeleteEnrollmentResponse {
         adminEnrollmentService.deleteAdminEnrollment(id)
@@ -626,6 +672,7 @@ private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0, suspendedAth
     note = note,
     insuranceFee = insuranceFee?.toDouble(),
     annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
+    whatsappGroupLink = whatsappGroupLink,
     enrolledAthleteCount = enrolledAthleteCount,
     suspendedAthleteCount = suspendedAthleteCount,
 )

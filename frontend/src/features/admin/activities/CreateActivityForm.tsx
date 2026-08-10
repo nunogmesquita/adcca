@@ -54,6 +54,7 @@ export function CreateActivityForm({
 	const [note, setNote] = useState("");
 	const [insuranceFee, setInsuranceFee] = useState("");
 	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
+	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
 
 	useEffect(() => {
 		fetchSports()
@@ -96,6 +97,7 @@ export function CreateActivityForm({
 				annualEnrollmentFee: annualEnrollmentFee
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
+				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
 			});
 			onSave();
 		} catch (err) {
@@ -148,6 +150,8 @@ export function CreateActivityForm({
 				setInsuranceFee={setInsuranceFee}
 				annualEnrollmentFee={annualEnrollmentFee}
 				setAnnualEnrollmentFee={setAnnualEnrollmentFee}
+				whatsappGroupLink={whatsappGroupLink}
+				setWhatsappGroupLink={setWhatsappGroupLink}
 				sports={sports}
 				setSports={setSports}
 				locations={locations}

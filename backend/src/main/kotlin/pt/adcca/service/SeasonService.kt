@@ -8,6 +8,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
 import java.util.UUID
 
@@ -15,6 +16,8 @@ import java.util.UUID
 class SeasonService(
     private val seasonRepository: SeasonRepository,
     private val activityRepository: ActivityRepository,
+    private val googleCalendarService: GoogleCalendarService,
+    private val googleCalendarEditorRepository: GoogleCalendarEditorRepository,
 ) {
 
     fun getAllSeasons(): List<Season> {
@@ -77,7 +80,21 @@ class SeasonService(
             .orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }
         seasonRepository.deactivateAll()
         season.isActive = true
-        return seasonRepository.save(season)
+        val saved = seasonRepository.save(season)
+
+        // Auto-create season calendar if not already set
+        if (saved.googleCalendarId == null) {
+            val calendarId = googleCalendarService.createCalendar("ADCCA - ${saved.name}")
+            if (calendarId != null) {
+                saved.googleCalendarId = calendarId
+                seasonRepository.save(saved)
+                googleCalendarEditorRepository.findAll().forEach { editor ->
+                    googleCalendarService.shareWithWriter(calendarId, editor.email)
+                }
+            }
+        }
+
+        return saved
     }
 
     @Transactional

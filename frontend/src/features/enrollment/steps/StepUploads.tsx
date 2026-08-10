@@ -18,6 +18,7 @@ interface StepUploadsProps {
 	parentId: string;
 	athleteName: string;
 	athleteGender: string;
+	whatsappLinks: { sport: string; level: string; link: string }[];
 	onConclude: () => void;
 }
 
@@ -33,6 +34,7 @@ export function StepUploads({
 	parentId,
 	athleteName,
 	athleteGender,
+	whatsappLinks,
 	onConclude,
 }: Readonly<StepUploadsProps>) {
 	const article = athleteGender === "M" ? "do" : "da";
@@ -64,6 +66,38 @@ export function StepUploads({
 			subtitle={t("enrollment.stepUploads.successSubtitle")}
 			onConclude={onConclude}
 		>
+			{whatsappLinks.length > 0 && (
+				<div className="rounded-xl border border-green-200 bg-green-50 p-6 space-y-3">
+					<div className="flex items-center gap-2">
+						<span className="text-xl">💬</span>
+						<h3 className="text-sm font-semibold text-gray-800">
+							{t("enrollment.stepUploads.whatsappTitle")}
+						</h3>
+					</div>
+					<p className="text-xs text-text-light">
+						{t("enrollment.stepUploads.whatsappDescription")}
+					</p>
+					<div className="space-y-2">
+						{whatsappLinks.map((link) => (
+							<a
+								key={`${link.sport}-${link.level}`}
+								href={link.link}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="flex items-center justify-between rounded-lg border border-green-300 bg-white px-4 py-3 transition hover:bg-green-50"
+							>
+								<span className="text-sm font-medium text-gray-800">
+									{link.sport} — {link.level}
+								</span>
+								<span className="text-xs font-semibold text-green-700">
+									{t("enrollment.stepUploads.whatsappJoinBtn")} →
+								</span>
+							</a>
+						))}
+					</div>
+				</div>
+			)}
+
 			<div className="rounded-xl border border-border bg-bg-light p-6 space-y-4">
 				<h3 className="text-sm font-semibold text-gray-800">{t("enrollment.stepUploads.title")}</h3>
 				<p className="text-xs text-text-light">{t("enrollment.stepUploads.uploadNote")}</p>

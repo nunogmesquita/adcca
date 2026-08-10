@@ -11,8 +11,10 @@ import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
@@ -33,6 +35,11 @@ class AdminEnrollmentService(
     private val sportRepository: SportRepository,
     private val parentService: ParentService,
     private val teamService: TeamService,
+    private val googleCalendarService: GoogleCalendarService,
+    private val googleCalendarProperties: GoogleCalendarProperties,
+    private val settingsRepository: pt.adcca.repository.AssociationSettingsRepository,
+    private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository,
+    private val seasonRepository: pt.adcca.repository.SeasonRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -146,6 +153,59 @@ class AdminEnrollmentService(
 
         val saved = enrollmentSubmissionRepository.save(submission)
         return mapToAdminResponse(saved)
+    }
+
+    @Transactional
+    fun cancelEnrollment(enrollmentId: UUID) {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+
+        if (enrollment.status == pt.adcca.model.EnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
+        }
+
+        enrollment.status = pt.adcca.model.EnrollmentStatus.CANCELLED
+        enrollmentRepository.save(enrollment)
+
+        // Revoke calendar access if configured
+        val settings = settingsRepository.findById(1L).orElse(null)
+        if (settings?.revokeCalendarOnCancel == true) {
+            revokeCalendarsForEnrollment(enrollment)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun revokeCalendarsForEnrollment(enrollment: pt.adcca.model.Enrollment) {
+        try {
+            val parentEmail = enrollment.submission.parent.email
+            val activity = enrollment.activity
+
+            // Revoke team calendar for calendar sports
+            if (activity.sport in googleCalendarProperties.calendarSports) {
+                val team = teamService.getOrCreateDefaultTeam(activity.id!!)
+                team.googleCalendarId?.let { calId ->
+                    googleCalendarService.revokeAccess(calId, parentEmail)
+                }
+            }
+
+            // Revoke season calendar only if parent has no other active enrollments
+            val parentId = enrollment.submission.parent.id!!
+            val otherActive = enrollmentRepository.findAll()
+                .filter { it.submission.parent.id == parentId }
+                .filter { it.id != enrollment.id }
+                .any { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+
+            if (!otherActive) {
+                val season = seasonRepository.findByName(activity.season).orElse(null)
+                season?.googleCalendarId?.let { calId ->
+                    googleCalendarService.revokeAccess(calId, parentEmail)
+                }
+            }
+        } catch (e: Exception) {
+            // Fire-and-forget: never fail cancellation due to calendar revocation
+            org.slf4j.LoggerFactory.getLogger(AdminEnrollmentService::class.java)
+                .error("Failed to revoke calendars on enrollment cancellation: {}", e.message)
+        }
     }
 
     @Transactional

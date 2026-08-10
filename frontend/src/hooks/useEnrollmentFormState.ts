@@ -43,16 +43,19 @@ export function useEnrollmentFormState({
 	const [submissionResult, setSubmissionResult] = useState<{
 		athleteId: string;
 		parentId: string;
+		whatsappLinks: { sport: string; level: string; link: string }[];
 	} | null>(null);
 
 	const { activities, loading: activitiesLoading } = useActivityGroups();
 	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
 
-	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit((athleteId, parentId) => {
-		setSubmissionResult({ athleteId, parentId });
-		onSubmitSuccess(athleteId, parentId);
-	});
+	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit(
+		(athleteId, parentId, whatsappLinks) => {
+			setSubmissionResult({ athleteId, parentId, whatsappLinks });
+			onSubmitSuccess(athleteId, parentId);
+		},
+	);
 
 	return {
 		selections,

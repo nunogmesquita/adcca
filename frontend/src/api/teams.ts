@@ -31,6 +31,8 @@ export interface Team {
 	coaches: TeamCoach[];
 	athletes: TeamAthlete[];
 	schedule: TeamScheduleSlot[];
+	googleCalendarId: string | null;
+	googleCalendarUrl: string | null;
 }
 
 export interface ScheduleSlotRequest {
