@@ -1,0 +1,217 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useStepHistory } from "./useStepHistory";
+
+describe("useStepHistory", () => {
+	let pushStateMock: ReturnType<typeof vi.fn>;
+	let replaceStateMock: ReturnType<typeof vi.fn>;
+
+	beforeEach(() => {
+		pushStateMock = vi.fn();
+		replaceStateMock = vi.fn();
+		window.history.pushState = pushStateMock;
+		window.history.replaceState = replaceStateMock;
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("should replace history state with initialStep on mount", () => {
+		// Given / When
+		renderHook(() =>
+			useStepHistory({
+				step: "athlete",
+				setStep: vi.fn(),
+				initialStep: "athlete",
+			}),
+		);
+
+		// Then
+		expect(replaceStateMock).toHaveBeenCalledWith({ step: "athlete" }, "");
+	});
+
+	it("should push history entry when step advances", () => {
+		// Given
+		const { rerender } = renderHook(
+			({ step }) =>
+				useStepHistory({
+					step,
+					setStep: vi.fn(),
+					initialStep: "athlete",
+				}),
+			{ initialProps: { step: "athlete" as string } },
+		);
+
+		pushStateMock.mockClear();
+
+		// When
+		rerender({ step: "activities" });
+
+		// Then
+		expect(pushStateMock).toHaveBeenCalledWith({ step: "activities" }, "");
+	});
+
+	it("should not push history on initial render (same step)", () => {
+		// Given / When
+		renderHook(() =>
+			useStepHistory({
+				step: "athlete",
+				setStep: vi.fn(),
+				initialStep: "athlete",
+			}),
+		);
+
+		// Then — only replaceState for initialization, no pushState
+		expect(pushStateMock).not.toHaveBeenCalled();
+	});
+
+	it("should call setStep when popstate fires with valid step state", () => {
+		// Given
+		const setStep = vi.fn();
+		renderHook(() =>
+			useStepHistory({
+				step: "activities",
+				setStep,
+				initialStep: "athlete",
+			}),
+		);
+
+		// When — simulate browser back
+		act(() => {
+			const event = new PopStateEvent("popstate", {
+				state: { step: "athlete" },
+			});
+			window.dispatchEvent(event);
+		});
+
+		// Then
+		expect(setStep).toHaveBeenCalledWith("athlete");
+	});
+
+	it("should not push history when step change is triggered by popstate", () => {
+		// Given
+		let currentStep = "activities" as string;
+		const setStep = vi.fn((s: string) => {
+			currentStep = s;
+		});
+
+		const { rerender } = renderHook(
+			({ step }) =>
+				useStepHistory({
+					step,
+					setStep,
+					initialStep: "athlete",
+				}),
+			{ initialProps: { step: currentStep } },
+		);
+
+		pushStateMock.mockClear();
+
+		// When — simulate popstate (browser back)
+		act(() => {
+			const event = new PopStateEvent("popstate", {
+				state: { step: "athlete" },
+			});
+			window.dispatchEvent(event);
+		});
+
+		// Then rerender with the new step (as the page component would do)
+		rerender({ step: "athlete" });
+
+		// Should NOT push history since this was triggered by popstate
+		expect(pushStateMock).not.toHaveBeenCalled();
+	});
+
+	it("should replace history (not push) for exit steps", () => {
+		// Given
+		const { rerender } = renderHook(
+			({ step }) =>
+				useStepHistory({
+					step,
+					setStep: vi.fn(),
+					initialStep: "athlete",
+					exitSteps: ["uploads", "success"],
+				}),
+			{ initialProps: { step: "summary" as string } },
+		);
+
+		pushStateMock.mockClear();
+		replaceStateMock.mockClear();
+
+		// When — transition to an exit step
+		rerender({ step: "uploads" });
+
+		// Then — should replace, not push
+		expect(replaceStateMock).toHaveBeenCalledWith({ step: "uploads" }, "");
+		expect(pushStateMock).not.toHaveBeenCalled();
+	});
+
+	it("should not call setStep when popstate has no step state", () => {
+		// Given
+		const setStep = vi.fn();
+		renderHook(() =>
+			useStepHistory({
+				step: "activities",
+				setStep,
+				initialStep: "athlete",
+			}),
+		);
+
+		// When — popstate with null state (navigating away from the page)
+		act(() => {
+			const event = new PopStateEvent("popstate", { state: null });
+			window.dispatchEvent(event);
+		});
+
+		// Then
+		expect(setStep).not.toHaveBeenCalled();
+	});
+
+	it("should push history entries for multiple step transitions", () => {
+		// Given
+		const { rerender } = renderHook(
+			({ step }) =>
+				useStepHistory({
+					step,
+					setStep: vi.fn(),
+					initialStep: "athlete",
+				}),
+			{ initialProps: { step: "athlete" as string } },
+		);
+
+		pushStateMock.mockClear();
+
+		// When — advance through several steps
+		rerender({ step: "activities" });
+		rerender({ step: "extra" });
+		rerender({ step: "parent" });
+
+		// Then — three pushState calls
+		expect(pushStateMock).toHaveBeenCalledTimes(3);
+		expect(pushStateMock).toHaveBeenNthCalledWith(1, { step: "activities" }, "");
+		expect(pushStateMock).toHaveBeenNthCalledWith(2, { step: "extra" }, "");
+		expect(pushStateMock).toHaveBeenNthCalledWith(3, { step: "parent" }, "");
+	});
+
+	it("should clean up popstate listener on unmount", () => {
+		// Given
+		const setStep = vi.fn();
+		const removeEventListenerSpy = vi.spyOn(window, "removeEventListener");
+
+		const { unmount } = renderHook(() =>
+			useStepHistory({
+				step: "athlete",
+				setStep,
+				initialStep: "athlete",
+			}),
+		);
+
+		// When
+		unmount();
+
+		// Then
+		expect(removeEventListenerSpy).toHaveBeenCalledWith("popstate", expect.any(Function));
+		removeEventListenerSpy.mockRestore();
+	});
+});
