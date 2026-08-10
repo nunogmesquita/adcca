@@ -150,7 +150,7 @@ function ModalidadeCard({
 					</span>
 				</div>
 
-				<p className="text-body-md text-on-surface-variant">{data.description}</p>
+				<p className="text-body-md text-on-surface-variant text-justify">{data.description}</p>
 
 				<div className="mt-auto flex items-center gap-2 border-t border-outline pt-4">
 					<span className="material-symbols-outlined text-primary text-[20px]">location_on</span>
