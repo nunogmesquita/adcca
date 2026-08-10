@@ -40,7 +40,9 @@ export function ExtensionPage() {
 							</ul>
 						</div>
 
-						<p className="text-body-lg text-on-surface-variant text-justify">{pt.pages.extension.outro}</p>
+						<p className="text-body-lg text-on-surface-variant text-justify">
+							{pt.pages.extension.outro}
+						</p>
 					</div>
 				</div>
 			</section>
