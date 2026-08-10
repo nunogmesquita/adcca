@@ -56,8 +56,8 @@ export function HoopiPage() {
 			</section>
 
 			{/* CTA */}
-			<section className="bg-surface-dim py-20">
-				<div className="container max-w-2xl">
+			<section className="py-16">
+				<div className="container">
 					<CTABlock
 						title={t("pages.hoopi.ctaTitle")}
 						description={t("pages.hoopi.ctaDescription")}
