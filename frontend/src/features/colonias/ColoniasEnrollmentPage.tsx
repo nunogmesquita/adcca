@@ -7,7 +7,7 @@ import {
 	submitColoniaEnrollment,
 } from "@/api/colonias";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
-import { PageHero } from "@/components/ui";
+import { EmptyState, PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
@@ -55,6 +55,7 @@ export function ColoniasEnrollmentPage() {
 
 	// Edition
 	const [editions, setEditions] = useState<ColoniaEdition[]>([]);
+	const [editionsLoaded, setEditionsLoaded] = useState(false);
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [observations, setObservations] = useState("");
 
@@ -113,7 +114,8 @@ export function ColoniasEnrollmentPage() {
 	useEffect(() => {
 		fetchOpenColoniaEditions()
 			.then(setEditions)
-			.catch(() => setEditions([]));
+			.catch(() => setEditions([]))
+			.finally(() => setEditionsLoaded(true));
 	}, []);
 
 	async function handleSubmit() {
@@ -153,82 +155,91 @@ export function ColoniasEnrollmentPage() {
 			/>
 
 			<div className="container max-w-2xl py-10">
-				{step === "childType" && (
-					<StepChildType
-						onSelectExisting={() => {
-							setIsAdccaAthlete(true);
-							setStep("athleteSearch");
-						}}
-						onSelectNew={() => {
-							setIsAdccaAthlete(false);
-							setStep("childInfo");
-						}}
-					/>
-				)}
+				{editionsLoaded && editions.length === 0 ? (
+					<EmptyState variant="card" message={t("colonias.noEditions")} />
+				) : (
+					<>
+						{step === "childType" && (
+							<StepChildType
+								onSelectExisting={() => {
+									setIsAdccaAthlete(true);
+									setStep("athleteSearch");
+								}}
+								onSelectNew={() => {
+									setIsAdccaAthlete(false);
+									setStep("childInfo");
+								}}
+							/>
+						)}
 
-				{step === "athleteSearch" && (
-					<AthleteSearchStep onSelect={handleAthleteFound} onBack={() => setStep("childType")} />
-				)}
+						{step === "athleteSearch" && (
+							<AthleteSearchStep
+								onSelect={handleAthleteFound}
+								onBack={() => setStep("childType")}
+							/>
+						)}
 
-				{step === "childInfo" && (
-					<StepChildInfo
-						childName={childName}
-						setChildName={setChildName}
-						childBirthDate={childBirthDate}
-						setChildBirthDate={setChildBirthDate}
-						schoolYear={schoolYear}
-						setSchoolYear={setSchoolYear}
-						onBack={() => setStep("childType")}
-						onNext={() => setStep("parent")}
-					/>
-				)}
+						{step === "childInfo" && (
+							<StepChildInfo
+								childName={childName}
+								setChildName={setChildName}
+								childBirthDate={childBirthDate}
+								setChildBirthDate={setChildBirthDate}
+								schoolYear={schoolYear}
+								setSchoolYear={setSchoolYear}
+								onBack={() => setStep("childType")}
+								onNext={() => setStep("parent")}
+							/>
+						)}
 
-				{step === "parent" && (
-					<StepParentInfo
-						name={parentName}
-						setName={setParentName}
-						email={parentEmail}
-						setEmail={setParentEmail}
-						phone={parentPhone}
-						setPhone={setParentPhone}
-						onBack={() => setStep("childInfo")}
-						onNext={() => setStep("edition")}
-					/>
-				)}
+						{step === "parent" && (
+							<StepParentInfo
+								name={parentName}
+								setName={setParentName}
+								email={parentEmail}
+								setEmail={setParentEmail}
+								phone={parentPhone}
+								setPhone={setParentPhone}
+								onBack={() => setStep("childInfo")}
+								onNext={() => setStep("edition")}
+							/>
+						)}
 
-				{step === "edition" && (
-					<StepEditionSelect
-						editions={editions}
-						selectedEditionId={selectedEditionId}
-						setSelectedEditionId={setSelectedEditionId}
-						onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
-						onNext={() => setStep("summary")}
-					/>
-				)}
+						{step === "edition" && (
+							<StepEditionSelect
+								editions={editions}
+								selectedEditionId={selectedEditionId}
+								setSelectedEditionId={setSelectedEditionId}
+								onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
+								onNext={() => setStep("summary")}
+							/>
+						)}
 
-				{step === "summary" && (
-					<StepColoniaSummary
-						childName={childName}
-						childBirthDate={childBirthDate}
-						schoolYear={schoolYear}
-						parentName={parentName}
-						parentEmail={parentEmail}
-						edition={editions.find((e) => e.id === selectedEditionId) ?? null}
-						observations={observations}
-						setObservations={setObservations}
-						submitting={submitting}
-						submitError={submitError}
-						onBack={() => setStep("edition")}
-						onSubmit={handleSubmit}
-					/>
-				)}
+						{step === "summary" && (
+							<StepColoniaSummary
+								childName={childName}
+								childBirthDate={childBirthDate}
+								schoolYear={schoolYear}
+								parentName={parentName}
+								parentEmail={parentEmail}
+								edition={editions.find((e) => e.id === selectedEditionId) ?? null}
+								observations={observations}
+								setObservations={setObservations}
+								submitting={submitting}
+								submitError={submitError}
+								onBack={() => setStep("edition")}
+								onSubmit={handleSubmit}
+							/>
+						)}
 
-				{step === "success" && (
-					<EnrollmentSuccess
-						title={t("colonias.stepSummary.successTitle")}
-						subtitle={t("colonias.stepSummary.successMessage")}
-						onConclude={() => navigate("/")}
-					/>
+						{step === "success" && (
+							<EnrollmentSuccess
+								title={t("colonias.stepSummary.successTitle")}
+								subtitle={t("colonias.stepSummary.successMessage")}
+								onConclude={() => navigate("/")}
+							/>
+						)}
+					</>
 				)}
 			</div>
 		</div>

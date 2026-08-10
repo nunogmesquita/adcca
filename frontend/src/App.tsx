@@ -51,6 +51,7 @@ import { ModalidadesPage } from "./pages/ModalidadesPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SchedulesPage } from "./pages/SchedulesPage";
 import { BirthdaysPage } from "./pages/sports/BirthdaysPage";
+import { ColoniasPage } from "./pages/sports/ColoniasPage";
 import { ExtensionPage } from "./pages/sports/ExtensionPage";
 import { FeriasDesportivasPage } from "./pages/sports/FeriasDesportivasPage.tsx";
 import { HoopiPage } from "./pages/sports/HoopiPage";
@@ -75,6 +76,7 @@ export function App() {
 				<Route path="hoopi" element={<HoopiPage />} />
 				<Route path="prolongamento" element={<ExtensionPage />} />
 				<Route path="ferias-desportivas" element={<FeriasDesportivasPage />} />
+				<Route path="colonias" element={<ColoniasPage />} />
 				<Route path="festas-de-aniversario" element={<BirthdaysPage />} />
 				<Route path="contactos" element={<ContactsPage />} />
 				<Route path="*" element={<NotFoundPage />} />

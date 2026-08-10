@@ -75,6 +75,7 @@ export const pt = {
 		gymnastics: "Ginástica",
 		swimming: "Adaptação ao Meio Aquático",
 		feriasDesportivas: "Férias desportivas",
+		colonias: "Colónias de férias",
 		hoopi: "Hoopi",
 		prolongamento: "Prolongamento",
 		birthdayParties: "Festas de aniversário",
@@ -429,6 +430,20 @@ export const pt = {
 				"De momento não existem inscrições abertas para Férias Desportivas. Fique atento às próximas edições.",
 			galleryTitle: "Galeria",
 			gallerySubtitle: "Momentos das nossas Férias Desportivas",
+		},
+		colonias: {
+			title: "Colónias de Férias",
+			subtitle: "Atividades de férias para crianças em ambiente seguro e divertido",
+			heroLabel: "Atividades",
+			description: ["Placeholder — descrição das Colónias de Férias da ADCCA."],
+			ctaTitle: "Inscrições Abertas",
+			ctaDescription: "Garanta já o lugar do seu filho nas próximas Colónias de Férias.",
+			ctaBtn: "Inscrever agora",
+			ctaClosedTitle: "Inscrições Encerradas",
+			ctaClosedDescription:
+				"De momento não existem inscrições abertas para Colónias de Férias. Fique atento às próximas edições.",
+			galleryTitle: "Galeria",
+			gallerySubtitle: "Momentos das nossas Colónias de Férias",
 		},
 		extension: {
 			title: "Prolongamento",
@@ -1850,6 +1865,7 @@ export const pt = {
 	colonias: {
 		pageTitle: "Colónias de Férias",
 		pageSubtitle: "Inscrição nas colónias de férias da ADCCA",
+		noEditions: "De momento não existem inscrições abertas para Colónias de Férias.",
 		stepChildType: {
 			title: "Tipo de inscrição",
 			subtitle: "A criança já é atleta da ADCCA?",
