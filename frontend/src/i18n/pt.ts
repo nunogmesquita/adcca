@@ -418,6 +418,7 @@ export const pt = {
 			title: "Férias Desportivas",
 			subtitle: "Atividades nas interrupções letivas para crianças dos 6 aos 13 anos",
 			heroLabel: "Atividades",
+			typesTitle: "As nossas edições",
 			description: [
 				"As Férias Culturais e Desportivas são atividades organizadas pela Associação Desportiva Colégio das Caldinhas (ADCCA), abertas a todas as crianças com idades compreendidas entre os 6 e os 13 anos (para alunos internos ou externos às escolas que integram o Centro Educativo do Colégio das Caldinhas).",
 				"Nas interrupções letivas de Natal, da Páscoa, no Verão e antes do regresso às aulas, a ADCCA inspira-se em imaginários lúdicos e divertidos para preparar atividades que ajudem as nossas crianças, atendendo às suas características, a viver mais e melhor centradas, cada uma destas épocas festivas, sempre com atenção aos outros e ao mundo que os rodeia.",
