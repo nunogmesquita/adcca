@@ -77,6 +77,10 @@ export function Header() {
 								to="/inscricoes/colonias"
 								label={t("navigation.enrollmentsColonias")}
 							/>
+							<DesktopNavItem
+								to="/inscricoes/equipamentos"
+								label={t("navigation.enrollmentsEquipamentos")}
+							/>
 						</DesktopDropdown>
 						<DesktopNavItem to="/contactos" label={t("navigation.contacts")} />
 					</nav>
@@ -164,6 +168,10 @@ export function Header() {
 							label={t("navigation.enrollmentsFeriasDesportivas")}
 						/>
 						<MobileNavItem to="/inscricoes/colonias" label={t("navigation.enrollmentsColonias")} />
+						<MobileNavItem
+							to="/inscricoes/equipamentos"
+							label={t("navigation.enrollmentsEquipamentos")}
+						/>
 					</MobileGroup>
 
 					<MobileNavItem to="/contactos" label={t("navigation.contacts")} />

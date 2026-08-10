@@ -24,12 +24,7 @@ export function StepType() {
 					description={t("enrollment.stepType.renewalDesc")}
 					onClick={() => navigate("/inscricoes/renovacao")}
 				/>
-				<EnrollmentCard
-					emoji="👕"
-					title={t("enrollment.stepType.equipmentTitle")}
-					description={t("enrollment.stepType.equipmentDesc")}
-					onClick={() => navigate("/inscricoes/equipamentos")}
-				/>
+
 			</div>
 		</div>
 	);

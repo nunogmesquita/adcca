@@ -63,6 +63,7 @@ export const pt = {
 		enrollmentsSeason: "Época 2026/2027",
 		enrollmentsFeriasDesportivas: "Férias Desportivas",
 		enrollmentsColonias: "Colónias",
+		enrollmentsEquipamentos: "Equipamentos",
 		contacts: "Contactos",
 		login: "Área Reservada",
 		openMenu: "Abrir menu",
