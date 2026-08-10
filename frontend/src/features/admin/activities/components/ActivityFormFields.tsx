@@ -40,6 +40,8 @@ interface ActivityFormFieldsProps {
 	setInsuranceFee: (v: string) => void;
 	annualEnrollmentFee: string;
 	setAnnualEnrollmentFee: (v: string) => void;
+	whatsappGroupLink: string;
+	setWhatsappGroupLink: (v: string) => void;
 	sports: string[];
 	setSports: (v: string[]) => void;
 	locations: string[];
@@ -77,6 +79,8 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 		setInsuranceFee,
 		annualEnrollmentFee,
 		setAnnualEnrollmentFee,
+		whatsappGroupLink,
+		setWhatsappGroupLink,
 		sports,
 		setSports,
 		locations,
@@ -397,6 +401,21 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 						className={fc}
 					/>
 				</div>
+			</div>
+
+			{/* WhatsApp Group Link */}
+			<div>
+				<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="whatsappGroupLink">
+					{t("admin.activities.form.whatsappLabel")}
+				</label>
+				<input
+					id="whatsappGroupLink"
+					type="url"
+					value={whatsappGroupLink}
+					onChange={(e) => setWhatsappGroupLink(e.target.value)}
+					placeholder={t("admin.activities.form.whatsappPlaceholder")}
+					className={fc}
+				/>
 			</div>
 		</div>
 	);

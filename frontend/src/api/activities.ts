@@ -16,6 +16,7 @@ export interface AdminActivity {
 	note: string | null;
 	insuranceFee: number | null;
 	annualEnrollmentFee: number | null;
+	whatsappGroupLink: string | null;
 	enrolledAthleteCount: number;
 	suspendedAthleteCount: number;
 }
@@ -35,6 +36,7 @@ export interface CreateActivityRequest {
 	note?: string;
 	insuranceFee?: number;
 	annualEnrollmentFee?: number;
+	whatsappGroupLink?: string;
 }
 
 export interface DeleteActivityResponse {
@@ -162,4 +164,36 @@ export async function deleteProgram(name: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/programs/${encodeURIComponent(name)}`, {
 		method: "DELETE",
 	});
+}
+
+// --- WhatsApp Links ---
+
+export interface WhatsAppLinkItem {
+	activityId: string;
+	sport: string;
+	level: string;
+	season: string;
+	whatsappGroupLink: string | null;
+}
+
+export async function fetchWhatsAppLinks(season?: string): Promise<WhatsAppLinkItem[]> {
+	const url = season
+		? `${API_BASE_URL}/api/v1/admin/activities/whatsapp-links?season=${encodeURIComponent(season)}`
+		: `${API_BASE_URL}/api/v1/admin/activities/whatsapp-links`;
+	const response = await authFetch(url);
+	return response.json();
+}
+
+export async function updateWhatsAppLink(
+	activityId: string,
+	whatsappGroupLink: string | null,
+): Promise<WhatsAppLinkItem> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/activities/${activityId}/whatsapp-link`,
+		{
+			method: "PUT",
+			body: JSON.stringify({ whatsappGroupLink }),
+		},
+	);
+	return response.json();
 }
