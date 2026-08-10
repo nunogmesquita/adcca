@@ -264,9 +264,9 @@ function QuickLinksSection() {
 					{/* Card 3 - Férias */}
 					<QuickLinkCard
 						to="/ferias-desportivas"
-						label={t("pages.home.quickLinkHolidaysLabel")}
-						title={t("pages.home.quickLinkHolidaysTitle")}
-						action={t("pages.home.quickLinkHolidaysAction")}
+						label={t("pages.home.quickLinkFeriasDesportivasLabel")}
+						title={t("pages.home.quickLinkFeriasDesportivasTitle")}
+						action={t("pages.home.quickLinkFeriasDesportivasAction")}
 						icon="celebration"
 					/>
 				</div>
