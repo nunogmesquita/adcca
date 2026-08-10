@@ -12,10 +12,12 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Weekday
+import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
@@ -30,6 +32,9 @@ class TeamService(
     private val coachRepository: CoachRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val seasonRepository: SeasonRepository,
+    private val googleCalendarService: GoogleCalendarService,
+    private val googleCalendarProperties: GoogleCalendarProperties,
+    private val googleCalendarEditorRepository: GoogleCalendarEditorRepository,
 ) {
 
     fun getTeamsBySeasonAndSport(season: String?, sport: String, level: String? = null): List<Team> {
@@ -236,7 +241,23 @@ class TeamService(
             coaches = listOfNotNull(activity.coach).toMutableSet(),
             schedule = null, // null = inherits activity schedule
         )
-        return teamRepository.save(team)
+        val savedTeam = teamRepository.save(team)
+
+        // Auto-create Google Calendar for calendar sports
+        if (activity.sport in googleCalendarProperties.calendarSports) {
+            val calendarSummary = "${activity.level} — ${activity.season}"
+            val calendarId = googleCalendarService.createCalendar(calendarSummary)
+            if (calendarId != null) {
+                savedTeam.googleCalendarId = calendarId
+                teamRepository.save(savedTeam)
+                // Share with all configured editors
+                googleCalendarEditorRepository.findAll().forEach { editor ->
+                    googleCalendarService.shareWithWriter(calendarId, editor.email)
+                }
+            }
+        }
+
+        return savedTeam
     }
 
     /**
