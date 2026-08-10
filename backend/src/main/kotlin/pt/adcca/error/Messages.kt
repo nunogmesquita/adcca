@@ -201,4 +201,11 @@ object Messages {
     // DTO validation — email template
     const val EMAIL_SUBJECT_REQUIRED = "Assunto é obrigatório"
     const val EMAIL_BODY_REQUIRED = "Corpo do email é obrigatório"
+
+    // Google Calendar
+    const val GOOGLE_CALENDAR_EDITOR_ALREADY_EXISTS = "Email já registado como editor"
+    const val GOOGLE_CALENDAR_EDITOR_NOT_FOUND = "Editor não encontrado: %s"
+    const val GOOGLE_CALENDAR_TEAM_NO_CALENDAR = "Equipa não tem calendário associado"
+    const val GOOGLE_CALENDAR_NO_ACTIVE_SEASON = "Nenhuma época ativa"
+    const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
 }

@@ -161,7 +161,7 @@ class AdminEnrollmentService(
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
         if (enrollment.status == pt.adcca.model.EnrollmentStatus.CANCELLED) {
-            throw BadRequestException("Inscrição já está cancelada")
+            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
 
         enrollment.status = pt.adcca.model.EnrollmentStatus.CANCELLED

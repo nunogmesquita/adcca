@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
+import pt.adcca.error.Messages
 
 data class GoogleCalendarSettingsResponse(
     val enabled: Boolean,
@@ -19,8 +20,8 @@ data class GoogleCalendarEditorResponse(
 )
 
 data class AddEditorRequest(
-    @field:NotBlank(message = "Email é obrigatório")
-    @field:Email(message = "Email inválido")
+    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
+    @field:Email(message = Messages.PARENT_EMAIL_INVALID)
     val email: String,
 )
 
@@ -40,8 +41,8 @@ data class SharedEmailResponse(
 )
 
 data class ShareCalendarRequest(
-    @field:NotBlank(message = "Email é obrigatório")
-    @field:Email(message = "Email inválido")
+    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
+    @field:Email(message = Messages.PARENT_EMAIL_INVALID)
     val email: String,
 )
 

@@ -22,6 +22,7 @@ import pt.adcca.controller.dto.SharedEmailResponse
 import pt.adcca.controller.dto.TeamCalendarResponse
 import pt.adcca.controller.dto.UpdateRevokeSettingRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.GoogleCalendarEditor
 import pt.adcca.repository.AssociationSettingsRepository
@@ -81,7 +82,7 @@ class GoogleCalendarController(
     @Transactional
     fun addEditor(@Valid @RequestBody request: AddEditorRequest): GoogleCalendarEditorResponse {
         if (editorRepository.existsByEmail(request.email)) {
-            throw BadRequestException("Email já registado como editor")
+            throw BadRequestException(Messages.GOOGLE_CALENDAR_EDITOR_ALREADY_EXISTS)
         }
         val editor = editorRepository.save(GoogleCalendarEditor(email = request.email.trim()))
 
@@ -107,7 +108,7 @@ class GoogleCalendarController(
     @Transactional
     fun removeEditor(@PathVariable email: String) {
         if (!editorRepository.existsByEmail(email)) {
-            throw NotFoundException("Editor não encontrado: $email")
+            throw NotFoundException(Messages.GOOGLE_CALENDAR_EDITOR_NOT_FOUND.format(email))
         }
 
         // Revoke access from all calendars
@@ -130,7 +131,7 @@ class GoogleCalendarController(
     @GetMapping("/teams/{teamId}/calendar")
     fun getTeamCalendar(@PathVariable teamId: UUID): TeamCalendarResponse {
         val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException("Equipa não encontrada: $teamId")
+            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
         val sharedEmails = team.googleCalendarId?.let { calId ->
             googleCalendarService.listSharedEmails(calId).map {
@@ -156,10 +157,10 @@ class GoogleCalendarController(
         @Valid @RequestBody request: ShareCalendarRequest,
     ): TeamCalendarResponse {
         val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException("Equipa não encontrada: $teamId")
+            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
         val calId = team.googleCalendarId
-            ?: throw BadRequestException("Equipa não tem calendário associado")
+            ?: throw BadRequestException(Messages.GOOGLE_CALENDAR_TEAM_NO_CALENDAR)
 
         googleCalendarService.shareWithReader(calId, request.email.trim())
         return getTeamCalendar(teamId)
@@ -169,10 +170,10 @@ class GoogleCalendarController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun revokeTeamCalendarShare(@PathVariable teamId: UUID, @PathVariable email: String) {
         val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException("Equipa não encontrada: $teamId")
+            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
         val calId = team.googleCalendarId
-            ?: throw BadRequestException("Equipa não tem calendário associado")
+            ?: throw BadRequestException(Messages.GOOGLE_CALENDAR_TEAM_NO_CALENDAR)
 
         googleCalendarService.revokeAccess(calId, email)
     }
@@ -182,7 +183,7 @@ class GoogleCalendarController(
     @GetMapping("/season/calendar")
     fun getSeasonCalendar(): SeasonCalendarResponse {
         val season = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException("Nenhuma época ativa") }
+            .orElseThrow { NotFoundException(Messages.GOOGLE_CALENDAR_NO_ACTIVE_SEASON) }
 
         val sharedCount = season.googleCalendarId?.let { calId ->
             googleCalendarService.listSharedEmails(calId).size
