@@ -61,11 +61,7 @@ export function StepUploads({
 	];
 
 	return (
-		<EnrollmentSuccess
-			title={t("enrollment.stepUploads.successTitle")}
-			subtitle={t("enrollment.stepUploads.successSubtitle")}
-			onConclude={onConclude}
-		>
+		<EnrollmentSuccess title={t("enrollment.stepUploads.successTitle")} onConclude={onConclude}>
 			{whatsappLinks.length > 0 && (
 				<div className="rounded-xl border border-green-200 bg-green-50 p-6 space-y-3">
 					<div className="flex items-center gap-2">
@@ -188,7 +184,7 @@ function PublicUploadSlot({ entityType, entityId, docType, label }: Readonly<Upl
 	}
 
 	return (
-		<div className="rounded-lg border border-border px-4 py-3">
+		<div className="rounded-lg border border-border bg-white px-4 py-3">
 			<div className="flex items-center justify-between">
 				<p className="text-sm font-medium text-gray-800">{label}</p>
 				<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
