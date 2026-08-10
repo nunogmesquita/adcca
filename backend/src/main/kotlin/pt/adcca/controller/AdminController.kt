@@ -622,6 +622,11 @@ class AdminController(
         )
     }
 
+    @PutMapping("/enrollments/{id}/cancel")
+    fun cancelEnrollment(@PathVariable id: UUID) {
+        adminEnrollmentService.cancelEnrollment(id)
+    }
+
     @DeleteMapping("/enrollments/{id}")
     fun deleteEnrollment(@PathVariable id: UUID): DeleteEnrollmentResponse {
         adminEnrollmentService.deleteAdminEnrollment(id)
