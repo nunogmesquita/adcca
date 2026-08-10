@@ -13,7 +13,17 @@ interface ContactFormData {
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
-export function ContactForm() {
+interface ContactFormProps {
+	/** Subject sent to the API (e.g. "Contacto Geral", "Festas de Aniversário") */
+	subject?: string;
+	/** Translation key prefix – "pages.contacts" or "pages.birthdays" */
+	translationPrefix?: "pages.contacts" | "pages.birthdays";
+}
+
+export function ContactForm({
+	subject = "Contacto Geral",
+	translationPrefix = "pages.contacts",
+}: ContactFormProps = {}) {
 	const [form, setForm] = useState<ContactFormData>({
 		name: "",
 		email: "",
@@ -23,6 +33,14 @@ export function ContactForm() {
 	const [status, setStatus] = useState<FormStatus>("idle");
 
 	const isValid = form.name.trim() !== "" && form.phone.trim() !== "";
+
+	// Resolve translations based on prefix
+	const translations =
+		translationPrefix === "pages.birthdays" ? pt.pages.birthdays : pt.pages.contacts;
+
+	function tk(key: string) {
+		return t(`${translationPrefix}.${key}` as never);
+	}
 
 	function handleChange(field: keyof ContactFormData, value: string) {
 		setForm((prev) => ({ ...prev, [field]: value }));
@@ -42,7 +60,7 @@ export function ContactForm() {
 					email: form.email.trim() || null,
 					phone: form.phone.trim(),
 					message: form.message.trim(),
-					subject: "Festas de Aniversário",
+					subject,
 				}),
 			});
 			if (!response.ok) {
@@ -62,9 +80,7 @@ export function ContactForm() {
 						<span className="material-symbols-outlined mb-4 text-[48px] text-primary">
 							check_circle
 						</span>
-						<p className="text-headline-sm text-on-surface">
-							{t("pages.birthdays.contactSuccess")}
-						</p>
+						<p className="text-headline-sm text-on-surface">{tk("contactSuccess")}</p>
 					</div>
 				</div>
 			</section>
@@ -76,12 +92,8 @@ export function ContactForm() {
 			<div className="container">
 				<div className="mx-auto max-w-2xl">
 					<div className="mb-10 text-center">
-						<h2 className="text-headline-lg text-on-surface">
-							{t("pages.birthdays.contactTitle")}
-						</h2>
-						<p className="text-body-md mt-2 text-on-surface-variant">
-							{t("pages.birthdays.contactSubtitle")}
-						</p>
+						<h2 className="text-headline-lg text-on-surface">{tk("contactTitle")}</h2>
+						<p className="text-body-md mt-2 text-on-surface-variant">{tk("contactSubtitle")}</p>
 					</div>
 
 					<form onSubmit={handleSubmit} className="space-y-5">
@@ -89,14 +101,14 @@ export function ContactForm() {
 						<div>
 							<label className="block">
 								<span className="text-label-caps mb-1 block text-on-surface-variant">
-									{t("pages.birthdays.contactName")}
+									{tk("contactName")}
 									<span className="text-primary"> *</span>
 								</span>
 								<input
 									type="text"
 									value={form.name}
 									onChange={(e) => handleChange("name", e.target.value)}
-									placeholder={pt.pages.birthdays.contactNamePlaceholder}
+									placeholder={translations.contactNamePlaceholder}
 									required
 									className="mt-1 w-full border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
 								/>
@@ -107,13 +119,13 @@ export function ContactForm() {
 						<div>
 							<label className="block">
 								<span className="text-label-caps mb-1 block text-on-surface-variant">
-									{t("pages.birthdays.contactEmail")}
+									{tk("contactEmail")}
 								</span>
 								<input
 									type="email"
 									value={form.email}
 									onChange={(e) => handleChange("email", e.target.value)}
-									placeholder={pt.pages.birthdays.contactEmailPlaceholder}
+									placeholder={translations.contactEmailPlaceholder}
 									className="mt-1 w-full border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
 								/>
 							</label>
@@ -123,14 +135,14 @@ export function ContactForm() {
 						<div>
 							<label className="block">
 								<span className="text-label-caps mb-1 block text-on-surface-variant">
-									{t("pages.birthdays.contactPhone")}
+									{tk("contactPhone")}
 									<span className="text-primary"> *</span>
 								</span>
 								<input
 									type="tel"
 									value={form.phone}
 									onChange={(e) => handleChange("phone", e.target.value)}
-									placeholder={pt.pages.birthdays.contactPhonePlaceholder}
+									placeholder={translations.contactPhonePlaceholder}
 									required
 									className="mt-1 w-full border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
 								/>
@@ -141,12 +153,12 @@ export function ContactForm() {
 						<div>
 							<label className="block">
 								<span className="text-label-caps mb-1 block text-on-surface-variant">
-									{t("pages.birthdays.contactMessage")}
+									{tk("contactMessage")}
 								</span>
 								<textarea
 									value={form.message}
 									onChange={(e) => handleChange("message", e.target.value)}
-									placeholder={pt.pages.birthdays.contactMessagePlaceholder}
+									placeholder={translations.contactMessagePlaceholder}
 									rows={4}
 									className="mt-1 w-full resize-y border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
 								/>
@@ -154,7 +166,7 @@ export function ContactForm() {
 						</div>
 
 						{status === "error" && (
-							<p className="text-body-sm text-red-600">{t("pages.birthdays.contactError")}</p>
+							<p className="text-body-sm text-red-600">{tk("contactError")}</p>
 						)}
 
 						<Button
@@ -162,33 +174,31 @@ export function ContactForm() {
 							variant="primary"
 							size="lg"
 							loading={status === "submitting"}
-							loadingText={pt.pages.birthdays.contactSubmitting}
+							loadingText={translations.contactSubmitting}
 							disabled={!isValid}
 							className="w-full"
 						>
-							{t("pages.birthdays.contactSubmit")}
+							{tk("contactSubmit")}
 						</Button>
 					</form>
 
 					{/* Direct contact info */}
 					<div className="mt-12 border-t border-outline pt-8 text-center">
-						<h3 className="text-label-caps mb-4 text-on-surface">
-							{t("pages.birthdays.contactDirectTitle")}
-						</h3>
+						<h3 className="text-label-caps mb-4 text-on-surface">{tk("contactDirectTitle")}</h3>
 						<div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-8">
 							<a
-								href={`mailto:${pt.pages.birthdays.contactEmail2}`}
+								href={`mailto:${translations.contactEmail2}`}
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 							>
 								<span className="material-symbols-outlined text-[18px]">mail</span>
-								{pt.pages.birthdays.contactEmail2}
+								{translations.contactEmail2}
 							</a>
 							<a
-								href={`tel:${pt.pages.birthdays.contactPhone1.replace(/\s/g, "")}`}
+								href={`tel:${translations.contactPhone1.replace(/\s/g, "")}`}
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 							>
 								<span className="material-symbols-outlined text-[18px]">call</span>
-								{pt.pages.birthdays.contactPhone1}
+								{translations.contactPhone1}
 							</a>
 						</div>
 					</div>

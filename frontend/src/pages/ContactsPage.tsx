@@ -1,4 +1,5 @@
 import React from "react";
+import { ContactForm } from "@/components/ContactForm";
 import { ImageLightbox, PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
@@ -78,6 +79,9 @@ export function ContactsPage() {
 			</section>
 
 			{lightbox && <ImageLightbox open src={lightbox} alt="" onClose={() => setLightbox(null)} />}
+
+			{/* Contact form */}
+			<ContactForm />
 		</div>
 	);
 }

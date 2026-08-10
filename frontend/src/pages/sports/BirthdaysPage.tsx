@@ -62,7 +62,7 @@ export function BirthdaysPage() {
 				columns={3}
 			/>
 
-			<ContactForm />
+			<ContactForm subject="Festas de Aniversário" translationPrefix="pages.birthdays" />
 		</div>
 	);
 }
