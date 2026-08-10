@@ -219,9 +219,7 @@ function HeroSection() {
 						aria-label={`Imagem ${index + 1}`}
 						onClick={() => setActiveIndex(index)}
 						className={`h-2.5 rounded-full transition-all duration-300 ${
-							index === activeIndex
-								? "w-8 bg-white"
-								: "w-2.5 bg-white/40 hover:bg-white/60"
+							index === activeIndex ? "w-8 bg-white" : "w-2.5 bg-white/40 hover:bg-white/60"
 						}`}
 					/>
 				))}

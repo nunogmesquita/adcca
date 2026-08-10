@@ -225,7 +225,7 @@ function DesktopDropdown({
 function MobileNavItem({
 	to,
 	label,
-	icon,
+	icon: _icon,
 	end,
 }: Readonly<{ to: string; label: string; icon?: string; end?: boolean }>) {
 	return (

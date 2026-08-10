@@ -137,8 +137,6 @@ export const pt = {
 
 	pages: {
 		home: {
-			heroTitle: "ADCCA",
-			heroSubtitle: "Associação Desportiva do Colégio das Caldinhas",
 			heroDescription:
 				"Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal, social e humana.",
 			heroBadge: "Época 2026/2027",
