@@ -286,10 +286,7 @@ export const pt = {
 		modalidades: {
 			heroLabel: "Formação Desportiva",
 			heroTitle: "Modalidades",
-			heroDescription: [
-				"Descubra as nossas ofertas formativas.",
-				"No Colégio das Caldinhas, desenvolvemos atletas com rigor, disciplina e paixão.",
-			],
+			heroDescription: "Descubra as nossas ofertas desportivas.",
 			viewMore: "+ Ver Mais",
 			dialogClose: "Fechar",
 			dialogConquestsTitle: "Conquistas",
