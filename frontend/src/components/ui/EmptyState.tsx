@@ -1,7 +1,7 @@
 interface EmptyStateProps {
 	message: string;
 	className?: string;
-	/** "inline" renders a plain text paragraph; "card" wraps in a rounded card with background */
+	/** "inline" renders a centered text block; "card" wraps in a prominent card with icon and background */
 	variant?: "inline" | "card";
 }
 
@@ -13,11 +13,18 @@ export function EmptyState({
 	if (variant === "card") {
 		return (
 			<div
-				className={`rounded-lg bg-bg-light p-6 text-center text-sm text-text-light ${className}`}
+				className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container p-10 text-center ${className}`}
 			>
-				{message}
+				<span className="material-symbols-outlined text-[40px] text-text-muted" aria-hidden="true">
+					inbox
+				</span>
+				<p className="text-body-md font-medium text-on-surface-variant">{message}</p>
 			</div>
 		);
 	}
-	return <p className={`text-sm text-text-light ${className}`}>{message}</p>;
+	return (
+		<p className={`py-6 text-center text-body-md text-on-surface-variant ${className}`}>
+			{message}
+		</p>
+	);
 }
