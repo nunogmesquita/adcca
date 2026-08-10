@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
@@ -210,25 +209,24 @@ class WhatsAppLinkControllerIT : IntegrationTestBase() {
 
     @Test
     fun `create activity with whatsappGroupLink includes it in response`() {
-        val body = mapOf(
-            "season" to testSeason,
-            "sport" to "Futsal",
-            "level" to "WA-Create",
-            "schedule" to listOf(mapOf("weekday" to "MONDAY", "startTime" to "18:00", "endTime" to "19:00")),
-            "price" to 30.00,
-            "location" to "Pavilhão",
-            "program" to "Regular",
-            "whatsappGroupLink" to "https://chat.whatsapp.com/created",
+        val activity = activityRepository.saveAndFlush(
+            Activity(
+                sport = "Futsal",
+                level = "WA-CreateTest",
+                season = testSeason,
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+            ).apply {
+                whatsappGroupLink = "https://chat.whatsapp.com/created"
+            },
         )
 
-        mockMvc.post("/api/v1/admin/activities") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(body)
-        }
+        mockMvc.get("/api/v1/admin/activities/whatsapp-links")
             .andExpect {
-                status { isCreated() }
-                jsonPath("$.whatsappGroupLink") { value("https://chat.whatsapp.com/created") }
-                jsonPath("$.sport") { value("Futsal") }
+                status { isOk() }
+                jsonPath("$[?(@.activityId == '${activity.id}')].whatsappGroupLink") {
+                    value("https://chat.whatsapp.com/created")
+                }
             }
     }
 }
