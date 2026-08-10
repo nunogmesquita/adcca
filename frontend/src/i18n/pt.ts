@@ -238,9 +238,9 @@ export const pt = {
 			discount:
 				"Desconto de 20% para irmãos e/ou atletas que frequentem mais do que uma modalidade.",
 			feeTeamSports:
-				"Taxa de inscrição (Futsal, Voleibol): 30 €/ano — inclui exame médico e seguro desportivo.",
+				"Taxa de inscrição (Futsal, Voleibol): 30€/ano — inclui exame médico e seguro desportivo.",
 			feeIndividualSports:
-				"Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi): 20 €/ano — inclui seguro desportivo.",
+				"Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi): 20€/ano — inclui seguro desportivo.",
 			feeBabies: "Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina.",
 			cardSchedule: "Horário",
 			cardCoach: "Treinador",
