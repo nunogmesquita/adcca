@@ -583,6 +583,10 @@ export const pt = {
 			uploadError: "Erro ao enviar",
 			equipmentCta: "Pretende encomendar equipamentos para este atleta?",
 			equipmentBtn: "Encomendar equipamento",
+			whatsappTitle: "Grupos WhatsApp",
+			whatsappDescription:
+				"Entre nos grupos WhatsApp das modalidades em que inscreveu o seu educando para receber informações importantes.",
+			whatsappJoinBtn: "Entrar no grupo",
 		},
 
 		stepSummary: {

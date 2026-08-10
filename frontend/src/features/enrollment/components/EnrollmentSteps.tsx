@@ -95,7 +95,11 @@ interface Props {
 	onAthleteBack: () => void;
 	onStepBack: (s: EnrollmentStep) => void;
 	onStepNext: (s: EnrollmentStep) => void;
-	submissionResult: { athleteId: string; parentId: string } | null;
+	submissionResult: {
+		athleteId: string;
+		parentId: string;
+		whatsappLinks: { sport: string; level: string; link: string }[];
+	} | null;
 	onConclude?: () => void;
 }
 
@@ -262,6 +266,7 @@ export function EnrollmentSteps({
 					parentId={submissionResult.parentId}
 					athleteName={athlete.shortName}
 					athleteGender={athlete.gender}
+					whatsappLinks={submissionResult.whatsappLinks}
 					onConclude={onConclude ?? (() => {})}
 				/>
 			)}
