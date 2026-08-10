@@ -9,6 +9,7 @@ import {
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
 import { EmptyState, PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -42,6 +43,8 @@ export function ColoniasEnrollmentPage() {
 	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("childType");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
+
+	useStepHistory({ step, setStep, initialStep: "childType", exitSteps: ["success"] });
 
 	// Child data
 	const [childName, setChildName] = useState("");
