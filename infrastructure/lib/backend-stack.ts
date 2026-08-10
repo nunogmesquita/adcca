@@ -71,6 +71,14 @@ export class BackendStack extends cdk.Stack {
 		// S3 documents bucket permissions
 		props.documentsBucket.grantReadWrite(instanceRole);
 
+		// SSM Parameter Store — Google Calendar service account credentials (existing parameter)
+		const googleCalendarCredentialsParam = cdk.aws_ssm.StringParameter.fromStringParameterName(
+			this,
+			"GoogleCalendarCredentials",
+			"/adcca/google-calendar-credentials",
+		);
+		googleCalendarCredentialsParam.grantRead(instanceRole);
+
 		// CloudWatch Logs — log group for backend application logs
 		const logGroup = new logs.LogGroup(this, "BackendLogGroup", {
 			logGroupName: "/adcca/backend",
@@ -125,6 +133,7 @@ export class BackendStack extends cdk.Stack {
 				`-e COGNITO_REGION=${this.region}`,
 				`-e APP_STORAGE_BUCKET_NAME=${props.documentsBucket.bucketName}`,
 				`-e APP_STORAGE_REGION=${this.region}`,
+				`-e GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME=${googleCalendarCredentialsParam.parameterName}`,
 				`${repository.repositoryUri}:latest`,
 			].join(" "),
 
