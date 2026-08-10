@@ -51,10 +51,7 @@ export function Header() {
 				<div className="mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
 					{/* Logo */}
 					<Link to="/" className="flex items-center gap-3">
-						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto object-contain" />
-						<span className="hidden font-display text-2xl uppercase tracking-tight text-on-surface sm:block">
-							ADCCA
-						</span>
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-11 w-auto object-contain" />
 					</Link>
 
 					{/* Desktop nav */}
@@ -87,7 +84,7 @@ export function Header() {
 					<div className="flex items-center gap-3">
 						<Link
 							to="/login"
-							className="flex h-10 w-10 items-center justify-center bg-primary text-white transition hover:bg-primary-dark"
+							className="flex h-11 w-11 items-center justify-center bg-primary text-white transition hover:bg-primary-dark"
 						>
 							<span className="material-symbols-outlined text-[20px]">person</span>
 						</Link>
