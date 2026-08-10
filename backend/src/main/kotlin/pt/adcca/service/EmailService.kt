@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
@@ -29,9 +30,53 @@ class EmailService(
     private val emailTemplateRepository: EmailTemplateRepository,
     @Value($$"${app.email.sender:noreply@adcca.pt}") private val senderEmail: String,
     @Value($$"${app.email.enabled:false}") private val enabled: Boolean,
+    @Value($$"${app.email.contact-recipient:info@adcca.pt}") private val contactRecipient: String,
 ) {
 
     private val log = LoggerFactory.getLogger(EmailService::class.java)
+
+    fun sendContactFormEmail(request: ContactRequest) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping contact form email from {}", request.name)
+            return
+        }
+
+        val formSubject = request.subject ?: "Contacto via website"
+        val subject = "[$formSubject] Mensagem de ${request.name}"
+
+        val html = buildContactEmailHtml(request)
+        sendEmail(contactRecipient, subject, html)
+        log.info("Contact form email sent from {} ({})", request.name, request.phone)
+    }
+
+    private fun buildContactEmailHtml(request: ContactRequest): String {
+        return """
+            <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+                <h2 style="color:#333">Nova mensagem de contacto</h2>
+                <table style="width:100%;border-collapse:collapse;margin:16px 0">
+                    <tr>
+                        <td style="padding:8px;font-weight:bold;border-bottom:1px solid #eee">Nome</td>
+                        <td style="padding:8px;border-bottom:1px solid #eee">${request.name}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:8px;font-weight:bold;border-bottom:1px solid #eee">Telefone</td>
+                        <td style="padding:8px;border-bottom:1px solid #eee">${request.phone}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:8px;font-weight:bold;border-bottom:1px solid #eee">Email</td>
+                        <td style="padding:8px;border-bottom:1px solid #eee">${request.email ?: "—"}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:8px;font-weight:bold;border-bottom:1px solid #eee">Assunto</td>
+                        <td style="padding:8px;border-bottom:1px solid #eee">${request.subject ?: "—"}</td>
+                    </tr>
+                </table>
+                <div style="background:#f9f9f9;padding:16px;border-left:3px solid #0066cc;margin:16px 0">
+                    <p style="margin:0;white-space:pre-wrap">${request.message ?: "Sem mensagem"}</p>
+                </div>
+            </div>
+        """.trimIndent()
+    }
 
     fun sendPaymentEmail(invoice: Invoice, parent: Parent, payLinkUrl: String) {
         if (!enabled) {

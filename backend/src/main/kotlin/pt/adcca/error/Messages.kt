@@ -19,6 +19,8 @@ object Messages {
     const val END_DATE_REQUIRED = "Data de fim é obrigatória"
     const val CAPACITY_REQUIRED = "Capacidade máxima é obrigatória"
     const val PHONE_INVALID = "Contacto inválido"
+    const val CONTACT_PHONE_REQUIRED = "Contacto telefónico é obrigatório"
+    const val CONTACT_EMAIL_INVALID = "Email inválido"
     const val REASON_REQUIRED = "Motivo é obrigatório"
     const val DELETED_ACTIVITY = "Atividade eliminada com sucesso"
     const val DELETE_ACTIVITY_CONFIRMATION = "Esta atividade tem '%s' inscrição(ões). Pretende eliminar mesmo assim?"
