@@ -7,6 +7,7 @@ import { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
 import { useEnrollmentPersistence } from "@/hooks/useEnrollmentPersistence";
 import { useEnrollmentSnapshots } from "@/hooks/useEnrollmentSnapshots";
 import { useEnrollmentStepNavigation } from "@/hooks/useEnrollmentStepNavigation";
+import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
@@ -19,6 +20,8 @@ export function RenewalPage() {
 	const { step, setStep, showHoopiDialog, setShowHoopiDialog } = nav;
 	const [loadingData, setLoadingData] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
+
+	useStepHistory({ step, setStep, initialStep: "athlete", exitSteps: ["uploads"] });
 
 	const athleteForm = useAthleteForm();
 	const {
