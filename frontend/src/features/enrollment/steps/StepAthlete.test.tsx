@@ -216,7 +216,7 @@ describe("StepAthlete", () => {
 		renderStepAthlete();
 
 		// Then
-		expect(screen.getByText("Verdinhos")).toBeInTheDocument();
+		expect(screen.getByText("Verdes")).toBeInTheDocument();
 		expect(screen.getByText("1.º Ano Faculdade")).toBeInTheDocument();
 	});
 });

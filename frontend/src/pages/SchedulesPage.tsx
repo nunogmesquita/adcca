@@ -7,7 +7,6 @@ import { schoolYearLabel, weekdayLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
 
 const SCHOOL_YEAR_ORDER = [
-	"VERDINHOS",
 	"VERDES",
 	"LARANJAS",
 	"AMARELOS",

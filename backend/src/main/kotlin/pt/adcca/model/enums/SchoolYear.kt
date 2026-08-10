@@ -1,7 +1,6 @@
 package pt.adcca.model.enums
 
 enum class SchoolYear {
-    VERDINHOS,
     VERDES,
     LARANJAS,
     AMARELOS,

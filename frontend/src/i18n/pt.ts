@@ -90,7 +90,6 @@ export const pt = {
 
 	data: {
 		schoolYears: {
-			VERDINHOS: "Verdinhos",
 			VERDES: "Verdes",
 			LARANJAS: "Laranjas",
 			AMARELOS: "Amarelos",

@@ -177,7 +177,7 @@ export function StepAthlete({
 							type="text"
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
-							placeholder="12345678 9 XX0"
+							placeholder="12345678 9XX0"
 							maxLength={13}
 							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
 						/>
