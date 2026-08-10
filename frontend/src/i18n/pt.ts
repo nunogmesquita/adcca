@@ -1451,6 +1451,7 @@ export const pt = {
 			exameMedico: "Exame Médico",
 			generateModelo2: "Gerar Modelo 2 para atletas desta equipa",
 			generateExameMedico: "Gerar Exame Médico para atletas desta equipa",
+			openCalendar: "Abrir calendário →",
 			dropHere: "Soltar aqui...",
 			dragToTeam: "Arraste atletas para esta equipa",
 			athleteCount: "{{count}} atleta(s)",
