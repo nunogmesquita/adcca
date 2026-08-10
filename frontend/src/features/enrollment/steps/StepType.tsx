@@ -24,7 +24,6 @@ export function StepType() {
 					description={t("enrollment.stepType.renewalDesc")}
 					onClick={() => navigate("/inscricoes/renovacao")}
 				/>
-
 			</div>
 		</div>
 	);
