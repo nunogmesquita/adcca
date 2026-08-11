@@ -42,10 +42,29 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1/admin/equipment")
 @Transactional(readOnly = true)
+@Suppress("TooManyFunctions")
 class EquipmentController(
     private val equipmentService: EquipmentService,
     private val equipmentOrderService: EquipmentOrderService,
 ) {
+
+    private fun buildImageUrlMap(orders: List<EquipmentOrder>): Map<String, String?> {
+        val allItemIds = orders.flatMap { it.items.map { item -> item.itemId } }.distinct()
+        if (allItemIds.isEmpty()) return emptyMap()
+        val uuids = allItemIds.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }
+        val items = equipmentService.findByIds(uuids)
+        return items.associate { it.id.toString() to it.imageUrl }
+    }
+
+    private fun EquipmentOrder.toResponseWithImages(): EquipmentOrderResponse {
+        val imageMap = buildImageUrlMap(listOf(this))
+        return this.toResponse(imageMap)
+    }
+
+    private fun List<EquipmentOrder>.toResponsesWithImages(): List<EquipmentOrderResponse> {
+        val imageMap = buildImageUrlMap(this)
+        return this.map { it.toResponse(imageMap) }
+    }
 
     // --- Catalog ---
 
@@ -186,7 +205,7 @@ class EquipmentController(
             recipientName = request.recipientName,
             items = request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
         )
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @GetMapping("/orders")
@@ -201,13 +220,13 @@ class EquipmentController(
             coachId != null -> equipmentOrderService.listByCoach(coachId)
             else -> equipmentOrderService.listAll()
         }
-        return orders.map { it.toResponse() }
+        return orders.toResponsesWithImages()
     }
 
     @GetMapping("/orders/{id}")
     fun getOrder(@PathVariable id: UUID): EquipmentOrderResponse {
         val order = equipmentOrderService.findById(id)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/{id}/status")
@@ -222,7 +241,7 @@ class EquipmentController(
             throw BadRequestException(Messages.EQUIPMENT_STATUS_INVALID.format(request.status))
         }
         val order = equipmentOrderService.updateStatus(id, newStatus)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/{id}/payment-status")
@@ -237,7 +256,7 @@ class EquipmentController(
             throw BadRequestException(Messages.EQUIPMENT_PAYMENT_STATUS_INVALID.format(request.paymentStatus))
         }
         val order = equipmentOrderService.updatePaymentStatus(id, newStatus)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/bulk-update")
@@ -261,7 +280,7 @@ class EquipmentController(
             }
         }
         val orders = equipmentOrderService.bulkUpdate(ids, status, paymentStatus)
-        return orders.map { it.toResponse() }
+        return orders.toResponsesWithImages()
     }
 
     @PutMapping("/orders/{id}/override")
@@ -271,7 +290,7 @@ class EquipmentController(
         @RequestBody request: OverrideEquipmentOrderAmountRequest,
     ): EquipmentOrderResponse {
         val order = equipmentOrderService.overrideAmount(id, request.amount, request.reason)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/{id}/items")
@@ -284,7 +303,7 @@ class EquipmentController(
             id,
             request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
         )
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 }
 
@@ -303,7 +322,9 @@ private fun EquipmentItem.toResponse() = EquipmentItemResponse(
     active = active,
 )
 
-private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(
+private fun EquipmentOrder.toResponse(
+    imageUrlMap: Map<String, String?> = emptyMap(),
+) = EquipmentOrderResponse(
     id = id.toString(),
     athleteId = athlete?.id?.toString(),
     athleteName = athlete?.name,
@@ -313,7 +334,16 @@ private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(
     coachName = coach?.name,
     recipientName = recipientName,
     items = items.map {
-        OrderItemResponseDto(it.itemId, it.name, it.quantity, it.price, it.size, it.isKitItem, it.kitGroup)
+        OrderItemResponseDto(
+            it.itemId,
+            it.name,
+            it.quantity,
+            it.price,
+            it.size,
+            it.isKitItem,
+            it.kitGroup,
+            imageUrlMap[it.itemId],
+        )
     },
     totalAmount = totalAmount,
     billingMonth = billingMonth,

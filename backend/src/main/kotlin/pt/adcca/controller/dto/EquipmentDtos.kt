@@ -75,6 +75,7 @@ data class OrderItemResponseDto(
     val size: String?,
     val isKitItem: Boolean = false,
     val kitGroup: String? = null,
+    val imageUrl: String? = null,
 )
 
 data class UpdateEquipmentOrderStatusRequest(

@@ -25,6 +25,9 @@ class EquipmentService(
     fun listAll(): List<EquipmentItem> = equipmentItemRepository.findAllByOrderBySortOrderAsc()
 
     @Transactional(readOnly = true)
+    fun findByIds(ids: List<UUID>): List<EquipmentItem> = equipmentItemRepository.findAllById(ids)
+
+    @Transactional(readOnly = true)
     fun findBySportAndLevel(sport: String, level: String): List<EquipmentItem> =
         equipmentItemRepository.findBySportAndLevel(sport, level)
 
