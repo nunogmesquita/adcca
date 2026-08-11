@@ -160,11 +160,11 @@ class AdminEnrollmentService(
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
-        if (enrollment.status == pt.adcca.model.EnrollmentStatus.CANCELLED) {
+        if (enrollment.status == EnrollmentStatus.CANCELLED) {
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
 
-        enrollment.status = pt.adcca.model.EnrollmentStatus.CANCELLED
+        enrollment.status = EnrollmentStatus.CANCELLED
         enrollmentRepository.save(enrollment)
 
         // Revoke calendar access if configured
@@ -175,7 +175,7 @@ class AdminEnrollmentService(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun revokeCalendarsForEnrollment(enrollment: pt.adcca.model.Enrollment) {
+    private fun revokeCalendarsForEnrollment(enrollment: Enrollment) {
         try {
             val parentEmail = enrollment.submission.parent.email
             val activity = enrollment.activity
@@ -193,7 +193,7 @@ class AdminEnrollmentService(
             val otherActive = enrollmentRepository.findAll()
                 .filter { it.submission.parent.id == parentId }
                 .filter { it.id != enrollment.id }
-                .any { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+                .any { it.status == EnrollmentStatus.ACTIVE }
 
             if (!otherActive) {
                 val season = seasonRepository.findByName(activity.season).orElse(null)

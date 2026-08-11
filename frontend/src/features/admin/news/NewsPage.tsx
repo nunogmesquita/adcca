@@ -19,9 +19,7 @@ export function NewsPage() {
 	const revertVisibility = useCallback(
 		(article: NewsArticle) => {
 			list.setItems((prev) =>
-				prev.map((item) =>
-					item.id === article.id ? { ...item, visible: article.visible } : item,
-				),
+				prev.map((item) => (item.id === article.id ? { ...item, visible: article.visible } : item)),
 			);
 		},
 		[list],

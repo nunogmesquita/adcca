@@ -65,11 +65,7 @@ export function WhatsAppLinksSection() {
 				</a>
 			);
 		}
-		return (
-			<span className="text-text-light italic">
-				{t("admin.settings.whatsapp.noLink")}
-			</span>
-		);
+		return <span className="text-text-light italic">{t("admin.settings.whatsapp.noLink")}</span>;
 	}
 
 	function renderContent() {
@@ -95,9 +91,7 @@ export function WhatsAppLinksSection() {
 							<tr key={item.activityId}>
 								<td className="py-2 pr-4 text-gray-800">{item.sport}</td>
 								<td className="py-2 pr-4 text-gray-800">{item.level}</td>
-								<td className="py-2 pr-4">
-									{renderLinkCell(item)}
-								</td>
+								<td className="py-2 pr-4">{renderLinkCell(item)}</td>
 								<td className="py-2">
 									{editingId === item.activityId ? (
 										<div className="flex gap-1">
