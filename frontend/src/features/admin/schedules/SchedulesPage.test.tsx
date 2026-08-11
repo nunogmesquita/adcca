@@ -439,6 +439,7 @@ describe("AdminSchedules", () => {
 	});
 
 	it("should handle activity with no coach without crashing", async () => {
+		const user = userEvent.setup();
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity({ id: "act-1", coach: null })]);
 
@@ -447,10 +448,14 @@ describe("AdminSchedules", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
 		});
+		const block = screen.getByText("Petizes").closest("[class*='absolute overflow-visible']");
+		const hoverTarget = block?.querySelector("[class*='absolute inset-0']");
+		await user.hover(hoverTarget!);
 		expect(screen.getByText("A definir")).toBeInTheDocument();
 	});
 
 	it("should handle activity with a note", async () => {
+		const user = userEvent.setup();
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([
 			makeActivity({ id: "act-1", note: "Inscrições limitadas" }),
@@ -461,6 +466,9 @@ describe("AdminSchedules", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Petizes")).toBeInTheDocument();
 		});
+		const block = screen.getByText("Petizes").closest("[class*='absolute overflow-visible']");
+		const hoverTarget = block?.querySelector("[class*='absolute inset-0']");
+		await user.hover(hoverTarget!);
 		expect(screen.getByText(/Inscrições limitadas/)).toBeInTheDocument();
 	});
 
