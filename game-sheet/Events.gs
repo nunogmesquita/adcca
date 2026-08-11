@@ -11,7 +11,7 @@ var SHEET_EVENTOS = 'Eventos';
  */
 var EVENT_TYPES_SIMPLES = {
   'Golo': {
-    outcomes: ['Jogada', 'Bola Parada', 'Contra-ataque', 'Penálti', 'Autogolo', 'Transição'],
+    outcomes: ['Ataque Organizado', 'Bola Parada', 'Penálti', 'Autogolo', 'Transição'],
     icon: '⚽'
   },
   'Remate': {
@@ -51,7 +51,7 @@ var EVENT_TYPES_SIMPLES = {
  */
 var EVENT_TYPES_AVANCADO = {
   'Golo': {
-    outcomes: ['Jogada', 'Bola Parada', 'Contra-ataque', 'Penálti', 'Autogolo', 'Transição'],
+    outcomes: ['Ataque Organizado', 'Bola Parada', 'Penálti', 'Autogolo', 'Transição'],
     icon: '⚽'
   },
   'Remate': {
