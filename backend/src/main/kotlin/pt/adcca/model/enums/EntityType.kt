@@ -5,4 +5,5 @@ enum class EntityType {
     PARENT,
     COACH,
     NEWS,
+    EQUIPMENT_ITEM,
 }

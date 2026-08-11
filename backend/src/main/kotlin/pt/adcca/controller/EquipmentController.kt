@@ -3,6 +3,7 @@ package pt.adcca.controller
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -13,12 +14,14 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
+import pt.adcca.controller.dto.CreateEquipmentItemRequest
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
+import pt.adcca.controller.dto.UpdateEquipmentItemRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
@@ -64,6 +67,51 @@ class EquipmentController(
         @Valid @RequestBody request: UpdateEquipmentPriceRequest,
     ): EquipmentItemResponse {
         return equipmentService.updatePrice(id, request.price).toResponse()
+    }
+
+    @GetMapping("/items/sizes")
+    fun listAvailableSizes(): List<String> = EquipmentService.AVAILABLE_SIZES
+
+    @PostMapping("/items")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createItem(@Valid @RequestBody request: CreateEquipmentItemRequest): EquipmentItemResponse {
+        return equipmentService.createItem(
+            name = request.name,
+            category = request.category,
+            sport = request.sport,
+            level = request.level,
+            price = request.price,
+            availableSizes = request.availableSizes,
+            sortOrder = request.sortOrder,
+            imageUrl = request.imageUrl,
+        ).toResponse()
+    }
+
+    @PutMapping("/items/{id}")
+    @Transactional
+    fun updateItem(
+        @PathVariable id: UUID,
+        @RequestBody request: UpdateEquipmentItemRequest,
+    ): EquipmentItemResponse {
+        return equipmentService.updateItem(
+            itemId = id,
+            name = request.name,
+            category = request.category,
+            sport = request.sport,
+            level = request.level,
+            price = request.price,
+            availableSizes = request.availableSizes,
+            sortOrder = request.sortOrder,
+            imageUrl = request.imageUrl,
+        ).toResponse()
+    }
+
+    @DeleteMapping("/items/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteItem(@PathVariable id: UUID) {
+        equipmentService.deactivateItem(id)
     }
 
     // --- Kit Groups ---

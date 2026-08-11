@@ -80,6 +80,81 @@ class EquipmentService(
     fun getKitGroupPrices(): Map<String, BigDecimal> {
         return kitGroupRepository.findAll().associate { it.name to it.price }
     }
+
+    // --- Item CRUD ---
+
+    companion object {
+        val AVAILABLE_SIZES = listOf(
+            "4", "6", "8", "10", "12", "14", "16",
+            "XS", "S", "M", "L", "XL", "XXL",
+            "4-6 (23-26)", "8-10 (27-30)", "10-12 (31-34)",
+            "12-14 (35-38)", "14-S (39-42)", "Adulto (43-46)",
+        )
+    }
+
+    @Transactional
+    fun createItem(
+        name: String,
+        category: String,
+        sport: String?,
+        level: String?,
+        price: BigDecimal,
+        availableSizes: List<String>?,
+        sortOrder: Int?,
+        imageUrl: String?,
+    ): EquipmentItem {
+        val maxOrder = sortOrder
+            ?: (
+                equipmentItemRepository.findAllByOrderBySortOrderAsc()
+                    .maxOfOrNull { it.sortOrder }?.plus(1) ?: 0
+                )
+        val item = EquipmentItem(
+            name = name,
+            category = category,
+            sport = sport,
+            level = level,
+            price = price,
+            availableSizes = availableSizes,
+            sortOrder = maxOrder,
+            imageUrl = imageUrl,
+        )
+        return equipmentItemRepository.save(item)
+    }
+
+    @Transactional
+    fun updateItem(
+        itemId: UUID,
+        name: String?,
+        category: String?,
+        sport: String?,
+        level: String?,
+        price: BigDecimal?,
+        availableSizes: List<String>?,
+        sortOrder: Int?,
+        imageUrl: String?,
+    ): EquipmentItem {
+        val item = equipmentItemRepository.findById(itemId)
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(itemId)) }
+
+        name?.let { item.name = it }
+        category?.let { item.category = it }
+        sport?.let { item.sport = it }
+        level?.let { item.level = it }
+        price?.let { item.price = it }
+        availableSizes?.let { item.availableSizes = it }
+        sortOrder?.let { item.sortOrder = it }
+        imageUrl?.let { item.imageUrl = it }
+
+        return equipmentItemRepository.save(item)
+    }
+
+    @Transactional
+    fun deactivateItem(itemId: UUID): EquipmentItem {
+        val item = equipmentItemRepository.findById(itemId)
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(itemId)) }
+        item.active = false
+        return equipmentItemRepository.save(item)
+    }
 }
 
 data class ItemsForAthlete(

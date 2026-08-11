@@ -180,4 +180,107 @@ class EquipmentServiceTest {
             service.findItemsForAthlete(athlete.id!!)
         }
     }
+
+    // --- Item CRUD tests ---
+
+    @Test
+    fun `createItem creates and saves new item`() {
+        whenever(equipmentItemRepository.findAllByOrderBySortOrderAsc()).thenReturn(
+            listOf(createItem("Existing", BigDecimal("10.00")).also { it.sortOrder = 5 }),
+        )
+        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+
+        val result = service.createItem(
+            name = "New Item",
+            category = "Extra",
+            sport = null,
+            level = null,
+            price = BigDecimal("15.00"),
+            availableSizes = listOf("S", "M", "L"),
+            sortOrder = null,
+            imageUrl = "/images/equipments/new.jpg",
+        )
+
+        assertEquals("New Item", result.name)
+        assertEquals("Extra", result.category)
+        assertEquals(BigDecimal("15.00"), result.price)
+        assertEquals(listOf("S", "M", "L"), result.availableSizes)
+        assertEquals(6, result.sortOrder) // auto-calculated: max(5) + 1
+        assertEquals("/images/equipments/new.jpg", result.imageUrl)
+        assertEquals(true, result.active)
+    }
+
+    @Test
+    fun `createItem uses explicit sortOrder when provided`() {
+        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+
+        val result = service.createItem(
+            name = "Item",
+            category = "Kit",
+            sport = "Futsal",
+            level = null,
+            price = BigDecimal("20.00"),
+            availableSizes = null,
+            sortOrder = 99,
+            imageUrl = null,
+        )
+
+        assertEquals(99, result.sortOrder)
+    }
+
+    @Test
+    fun `updateItem updates only provided fields`() {
+        val item = createItem("Original", BigDecimal("10.00"), "Futsal", true)
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateItem(
+            itemId = item.id!!,
+            name = "Updated Name",
+            category = null,
+            sport = null,
+            level = null,
+            price = BigDecimal("30.00"),
+            availableSizes = null,
+            sortOrder = null,
+            imageUrl = null,
+        )
+
+        assertEquals("Updated Name", result.name)
+        assertEquals(BigDecimal("30.00"), result.price)
+        assertEquals("Kit", result.category) // unchanged
+        assertEquals("Futsal", result.sport) // unchanged
+    }
+
+    @Test
+    fun `updateItem throws when item not found`() {
+        val id = UUID.randomUUID()
+        whenever(equipmentItemRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.updateItem(id, "Name", null, null, null, null, null, null, null)
+        }
+    }
+
+    @Test
+    fun `deactivateItem sets active to false`() {
+        val item = createItem("Item", BigDecimal("10.00"))
+        assertEquals(true, item.active)
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+
+        val result = service.deactivateItem(item.id!!)
+
+        assertEquals(false, result.active)
+    }
+
+    @Test
+    fun `deactivateItem throws when item not found`() {
+        val id = UUID.randomUUID()
+        whenever(equipmentItemRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.deactivateItem(id)
+        }
+    }
 }

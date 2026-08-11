@@ -4,4 +4,5 @@ enum class DocumentType {
     PHOTO,
     CITIZEN_CARD,
     NEWS_IMAGE,
+    EQUIPMENT_IMAGE,
 }
