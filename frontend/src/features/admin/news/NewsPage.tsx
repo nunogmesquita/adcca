@@ -16,6 +16,17 @@ export function NewsPage() {
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const list = useAdminList<NewsArticle, NewsSortField>(newsConfig);
 
+	const revertVisibility = useCallback(
+		(article: NewsArticle) => {
+			list.setItems((prev) =>
+				prev.map((item) =>
+					item.id === article.id ? { ...item, visible: article.visible } : item,
+				),
+			);
+		},
+		[list],
+	);
+
 	const handleToggleVisibility = useCallback(
 		(article: NewsArticle) => {
 			// Optimistic update: flip visibility locally without re-fetching
@@ -23,15 +34,11 @@ export function NewsPage() {
 				prev.map((item) => (item.id === article.id ? { ...item, visible: !item.visible } : item)),
 			);
 			// Persist the change; revert on failure
-			updateNewsArticleVisibility(article.id, !article.visible).catch(() => {
-				list.setItems((prev) =>
-					prev.map((item) =>
-						item.id === article.id ? { ...item, visible: article.visible } : item,
-					),
-				);
-			});
+			updateNewsArticleVisibility(article.id, !article.visible).catch(() =>
+				revertVisibility(article),
+			);
 		},
-		[list],
+		[list, revertVisibility],
 	);
 
 	const renderCell = createNewsCellRenderer(handleToggleVisibility);
