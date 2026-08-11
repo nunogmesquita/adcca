@@ -138,8 +138,12 @@ function ConflictDialog({
 				<>
 					<p className="text-sm text-text-light">
 						{t("enrollment.stepActivities.conflictMessage", {
-							incoming: `${conflict.incoming.sport}${conflict.incoming.levelDisplayName ? ` (${conflict.incoming.levelDisplayName})` : ""}`,
-							existing: `${conflict.existing.sport}${conflict.existing.levelDisplayName ? ` (${conflict.existing.levelDisplayName})` : ""}`,
+							incoming: conflict.incoming.levelDisplayName
+								? `${conflict.incoming.sport} (${conflict.incoming.levelDisplayName})`
+								: conflict.incoming.sport,
+							existing: conflict.existing.levelDisplayName
+								? `${conflict.existing.sport} (${conflict.existing.levelDisplayName})`
+								: conflict.existing.sport,
 							schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
 						})}
 					</p>

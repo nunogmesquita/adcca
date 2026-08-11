@@ -101,7 +101,9 @@ export async function fetchEntries(filters?: EntryFilters): Promise<FinancialEnt
 	if (filters?.recurring !== undefined) params.set("recurring", String(filters.recurring));
 
 	const qs = params.toString();
-	const url = `${API_BASE_URL}/api/v1/admin/financial/entries${qs ? `?${qs}` : ""}`;
+	const url = qs
+		? `${API_BASE_URL}/api/v1/admin/financial/entries?${qs}`
+		: `${API_BASE_URL}/api/v1/admin/financial/entries`;
 	const response = await authFetch(url);
 	return response.json();
 }

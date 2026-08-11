@@ -86,7 +86,9 @@ export async function fetchFinancialDashboard(
 	if (to) params.set("to", to);
 
 	const qs = params.toString();
-	const url = `${API_BASE_URL}/api/v1/admin/dashboard/financial${qs ? `?${qs}` : ""}`;
+	const url = qs
+		? `${API_BASE_URL}/api/v1/admin/dashboard/financial?${qs}`
+		: `${API_BASE_URL}/api/v1/admin/dashboard/financial`;
 	const response = await authFetch(url);
 	return response.json();
 }
@@ -115,7 +117,9 @@ export async function fetchFinancialExport(
 	if (type) params.set("type", type);
 
 	const qs = params.toString();
-	const url = `${API_BASE_URL}/api/v1/admin/dashboard/financial/export${qs ? `?${qs}` : ""}`;
+	const url = qs
+		? `${API_BASE_URL}/api/v1/admin/dashboard/financial/export?${qs}`
+		: `${API_BASE_URL}/api/v1/admin/dashboard/financial/export`;
 	const response = await authFetch(url);
 	return response.json();
 }
