@@ -291,6 +291,93 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 	setTimeout(doPrint, 300);
 }
 
+/**
+ * Print utility with image support. Columns with keys listed in `imageColumns`
+ * will be rendered as <img> thumbnails (40x40) instead of text.
+ */
+export function printTableWithImages(
+	title: string,
+	columns: ExportColumn[],
+	data: Record<string, string>[],
+	imageColumns: string[] = [],
+) {
+	const headerCells = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
+	const bodyRows = data
+		.map((row) => {
+			const cells = columns
+				.map((c) => {
+					const value = row[c.key] ?? "";
+					if (imageColumns.includes(c.key) && value) {
+						return `<td class="img-cell"><img src="${escapeHtml(value)}" width="40" height="40" style="object-fit:cover;border-radius:4px;" alt="" /></td>`;
+					}
+					return `<td>${escapeHtml(value)}</td>`;
+				})
+				.join("");
+			return `<tr>${cells}</tr>`;
+		})
+		.join("");
+	const printDate = new Date().toLocaleDateString("pt-PT");
+
+	const html = `
+		<!DOCTYPE html>
+		<html lang="pt">
+		<head>
+			<meta charset="UTF-8" />
+			<title>${title}</title>
+			<style>
+				body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
+				h1 { font-size: 18px; margin-bottom: 4px; }
+				.subtitle { font-size: 11px; color: #666; margin-bottom: 16px; }
+				table { width: 100%; border-collapse: collapse; font-size: 11px; }
+				th { background: #f3f4f6; text-align: left; padding: 6px 8px; border: 1px solid #e5e7eb; font-weight: 600; }
+				td { padding: 5px 8px; border: 1px solid #e5e7eb; vertical-align: middle; }
+				td.img-cell { padding: 3px 8px; width: 50px; }
+				tr:nth-child(even) { background: #f9fafb; }
+				@media print {
+					body { padding: 0; }
+					@page { margin: 1cm; }
+				}
+			</style>
+		</head>
+		<body>
+			<h1>${title}</h1>
+			<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
+			<table>
+				<thead>
+					<tr>${headerCells}</tr>
+				</thead>
+				<tbody>
+					${bodyRows}
+				</tbody>
+			</table>
+		</body>
+		</html>
+	`;
+
+	const iframe = document.createElement("iframe");
+	iframe.style.position = "fixed";
+	iframe.style.left = "-9999px";
+	iframe.style.top = "-9999px";
+	iframe.style.width = "0";
+	iframe.style.height = "0";
+	iframe.srcdoc = html;
+	document.body.appendChild(iframe);
+
+	let printed = false;
+	function doPrint() {
+		if (printed) return;
+		printed = true;
+		iframe.contentWindow?.focus();
+		iframe.contentWindow?.print();
+		setTimeout(() => {
+			if (iframe.parentNode) iframe.remove();
+		}, 1000);
+	}
+
+	iframe.onload = doPrint;
+	setTimeout(doPrint, 300);
+}
+
 // --- Helpers ---
 
 function escapeCsvField(value: string): string {
