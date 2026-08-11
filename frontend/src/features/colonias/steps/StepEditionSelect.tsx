@@ -31,7 +31,9 @@ export function StepEditionSelect({
 
 			<div className="space-y-3">
 				{editions.map((edition) => {
-					const spotsLeft = edition.maxCapacity - edition.enrollmentCount;
+					const spotsLeft = edition.maxCapacity
+						? edition.maxCapacity - edition.enrollmentCount
+						: null;
 					return (
 						<button
 							key={edition.id}
@@ -53,11 +55,13 @@ export function StepEditionSelect({
 								<span className="text-sm font-semibold text-gray-800">
 									{edition.price.toFixed(2)} EUR
 								</span>
-								<span className={`text-xs ${spotsLeft > 0 ? "text-secondary" : "text-red-600"}`}>
-									{spotsLeft > 0
-										? t("colonias.stepEdition.spotsRemaining", { count: String(spotsLeft) })
-										: t("colonias.stepEdition.full")}
-								</span>
+								{spotsLeft !== null && (
+									<span className={`text-xs ${spotsLeft > 0 ? "text-secondary" : "text-red-600"}`}>
+										{spotsLeft > 0
+											? t("colonias.stepEdition.spotsRemaining", { count: String(spotsLeft) })
+											: t("colonias.stepEdition.full")}
+									</span>
+								)}
 							</div>
 							{edition.observations && (
 								<p className="mt-2 text-xs text-text-light italic">{edition.observations}</p>

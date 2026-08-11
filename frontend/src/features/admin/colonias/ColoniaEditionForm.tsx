@@ -7,6 +7,7 @@ import {
 	fetchAdminColoniaEdition,
 	updateColoniaEdition,
 } from "@/api/adminColonias";
+import { fetchSeasons } from "@/api/seasons";
 import { Field, FormSection } from "@/components/form";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -32,6 +33,15 @@ export function ColoniaEditionForm() {
 	const [error, setError] = useState<string | null>(null);
 	const [showDelete, setShowDelete] = useState(false);
 
+	// Auto-resolve active season if not provided via query param
+	useEffect(() => {
+		if (season || isEdit) return;
+		fetchSeasons().then((seasons) => {
+			const active = seasons.find((s) => s.active);
+			if (active) setSeason(active.name);
+		});
+	}, [season, isEdit]);
+
 	// Load existing edition for edit mode
 	useEffect(() => {
 		if (!id) return;
@@ -43,7 +53,7 @@ export function ColoniaEditionForm() {
 				setStartDate(edition.startDate);
 				setEndDate(edition.endDate);
 				setPrice(edition.price.toString());
-				setMaxCapacity(edition.maxCapacity.toString());
+				setMaxCapacity(edition.maxCapacity?.toString() ?? "");
 				setObservations(edition.observations ?? "");
 			})
 			.catch((err) => setError(err.message))
@@ -63,7 +73,7 @@ export function ColoniaEditionForm() {
 					endDate,
 					season,
 					price: Number(price),
-					maxCapacity: Number(maxCapacity),
+					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
 					observations: observations || undefined,
 				});
 			} else {
@@ -73,7 +83,7 @@ export function ColoniaEditionForm() {
 					endDate,
 					season,
 					price: Number(price),
-					maxCapacity: Number(maxCapacity),
+					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
 					observations: observations || undefined,
 				});
 			}
@@ -123,7 +133,6 @@ export function ColoniaEditionForm() {
 				<FormSection title="Detalhes da edição">
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field label="Nome" value={name} onChange={setName} required />
-						<Field label="Época" value={season} onChange={setSeason} required />
 						<Field
 							label="Data de início"
 							value={startDate}
@@ -133,13 +142,15 @@ export function ColoniaEditionForm() {
 						/>
 						<Field label="Data de fim" value={endDate} type="date" onChange={setEndDate} required />
 						<Field label="Preço (€)" value={price} type="number" onChange={setPrice} required />
-						<Field
-							label="Capacidade máxima"
-							value={maxCapacity}
-							type="number"
-							onChange={setMaxCapacity}
-							required
-						/>
+						<div>
+							<Field
+								label="Capacidade máxima"
+								value={maxCapacity}
+								type="number"
+								onChange={setMaxCapacity}
+							/>
+							<p className="mt-1 text-xs text-text-light">Deixar vazio para ilimitado</p>
+						</div>
 					</div>
 					<div className="mt-4">
 						<Field label="Observações" value={observations} onChange={setObservations} />

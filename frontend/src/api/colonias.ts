@@ -9,7 +9,7 @@ export interface ColoniaEdition {
 	endDate: string;
 	season: string;
 	price: number;
-	maxCapacity: number;
+	maxCapacity: number | null;
 	observations: string | null;
 	isOpen: boolean;
 	enrollmentCount: number;

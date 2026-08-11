@@ -25,8 +25,8 @@ class ColoniaEdition(
     @Column(nullable = false, precision = 10, scale = 2)
     var price: BigDecimal,
 
-    @Column(name = "max_capacity", nullable = false)
-    var maxCapacity: Int,
+    @Column(name = "max_capacity")
+    var maxCapacity: Int? = null,
 
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,

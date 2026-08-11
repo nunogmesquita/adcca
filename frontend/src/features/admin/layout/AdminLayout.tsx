@@ -44,17 +44,15 @@ export function AdminLayout() {
 						</SidebarSection>
 						<SidebarSection label={t("admin.layout.activities")} to="/admin/atividades">
 							<SidebarLink to="/admin/equipas" label={t("admin.layout.teams")} />
+							<SidebarLink to="/admin/equipa-tecnica" label={t("admin.layout.coaches")} />
 							<SidebarLink to="/admin/horarios" label={t("admin.layout.schedules")} />
 							<SidebarLink to="/admin/inscricoes" label={t("admin.layout.enrollments")} />
+							<SidebarLink
+								to="/admin/ferias-desportivas"
+								label={t("admin.layout.feriasDesportivas")}
+							/>
+							<SidebarLink to="/admin/colonias" label={t("admin.layout.colonias")} />
 						</SidebarSection>
-						<SidebarLink to="/admin/aniversarios" label={t("admin.layout.birthdays")} />
-						<SidebarLink to="/admin/noticias" label={t("admin.layout.news")} />
-						<SidebarLink
-							to="/admin/ferias-desportivas"
-							label={t("admin.layout.feriasDesportivas")}
-						/>
-						<SidebarLink to="/admin/colonias" label={t("admin.layout.colonias")} />
-						<SidebarLink to="/admin/equipa-tecnica" label={t("admin.layout.coaches")} />
 						<SidebarSection label={t("admin.layout.financial")} to="/admin/financeiro">
 							<SidebarLink
 								to="/admin/financeiro/registos"
@@ -65,6 +63,8 @@ export function AdminLayout() {
 								label={t("admin.layout.financialCategories")}
 							/>
 						</SidebarSection>
+						<SidebarLink to="/admin/aniversarios" label={t("admin.layout.birthdays")} />
+						<SidebarLink to="/admin/noticias" label={t("admin.layout.news")} />
 					</nav>
 				</div>
 
@@ -78,7 +78,7 @@ export function AdminLayout() {
 					</Link>
 					<Link
 						to="/admin/google-calendar"
-						className="mt-1 block text-xs font-medium text-text-light hover:text-primary transition"
+						className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
 					>
 						{t("admin.layout.googleCalendar")}
 					</Link>

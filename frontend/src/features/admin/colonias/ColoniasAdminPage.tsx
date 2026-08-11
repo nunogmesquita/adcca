@@ -165,7 +165,11 @@ export function ColoniasAdminPage() {
 					name={currentEdition.name}
 					startDate={currentEdition.startDate}
 					endDate={currentEdition.endDate}
-					capacityLabel={`${currentEdition.enrollmentCount}/${currentEdition.maxCapacity} vagas`}
+					capacityLabel={
+						currentEdition.maxCapacity
+							? `${currentEdition.enrollmentCount}/${currentEdition.maxCapacity} vagas`
+							: `${currentEdition.enrollmentCount} inscrições`
+					}
 					isOpen={currentEdition.isOpen}
 					openLabel="Inscrições abertas"
 					closedLabel="Inscrições fechadas"

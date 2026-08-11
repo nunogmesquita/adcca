@@ -13,7 +13,7 @@ export interface CreateColoniaEditionRequest {
 	endDate: string;
 	season: string;
 	price: number;
-	maxCapacity: number;
+	maxCapacity?: number;
 	observations?: string;
 }
 
@@ -23,7 +23,7 @@ export interface UpdateColoniaEditionRequest {
 	endDate: string;
 	season: string;
 	price: number;
-	maxCapacity: number;
+	maxCapacity?: number;
 	observations?: string;
 }
 
