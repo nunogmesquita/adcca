@@ -13,6 +13,16 @@ function getSpreadsheet_() {
   return SpreadsheetApp.openById(SPREADSHEET_ID);
 }
 
+function getSpreadsheetUrl() {
+  try {
+    var ss = getSpreadsheet_();
+    return ss.getUrl();
+  } catch (e) {
+    Logger.log('getSpreadsheetUrl error: ' + e.message);
+    return null;
+  }
+}
+
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('⚽ Análise de Jogo')

@@ -262,6 +262,11 @@
     </div>
     <div class="stats-panel" id="sideStatsPanel">
       <h3>Estatísticas ao Vivo</h3>
+      <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e0e0e0;">
+        <a href="#" id="sheetLink" onclick="openOriginalSheet(event)" style="display: inline-block; font-size: 12px; color: #1976d2; text-decoration: none; font-weight: 600; padding: 6px 12px; background: #e3f2fd; border-radius: 6px; transition: background 0.2s;">
+          📊 Abrir Google Sheets
+        </a>
+      </div>
       <div id="sideStatsContent">A aguardar eventos...</div>
     </div>
   </div>
@@ -1266,6 +1271,21 @@
     }
 
     // === Utils ===
+    function openOriginalSheet(e) {
+      e.preventDefault();
+      google.script.run
+        .withSuccessHandler(function(url) {
+          if (url) {
+            window.open(url, '_blank');
+          } else {
+            showToast('⚠️ URL da folha não disponível');
+          }
+        })
+        .withFailureHandler(function(err) {
+          showToast('Erro ao abrir: ' + (err.message || err));
+        })
+        .getSpreadsheetUrl();
+    }
     function playerLabel(p) {
       let label = '';
       if (p.position === 'GR') label += '🧤 ';
