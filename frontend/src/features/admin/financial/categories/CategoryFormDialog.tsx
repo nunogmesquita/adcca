@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import type { FinancialCategory } from "@/api/financial";
 import { Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
@@ -36,7 +36,7 @@ export function CategoryFormDialog({
 		setError(null);
 	}, [category, open]);
 
-	async function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
 		if (!name.trim()) return;
 		setSaving(true);

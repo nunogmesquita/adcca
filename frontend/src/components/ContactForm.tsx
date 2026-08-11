@@ -1,5 +1,4 @@
-import type React from "react";
-import { useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { API_BASE_URL } from "@/api/authFetch";
 import { Button } from "@/components/ui";
 import { pt, t } from "@/i18n";
@@ -46,7 +45,7 @@ export function ContactForm({
 		setForm((prev) => ({ ...prev, [field]: value }));
 	}
 
-	async function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
 		if (!isValid) return;
 
