@@ -9,6 +9,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
+import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
 import {
 	type EquipmentOrderSortField,
@@ -22,6 +23,7 @@ export function EquipmentOrdersPage() {
 	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showExportDialog, setShowExportDialog] = useState(false);
+	const [showConfigDialog, setShowConfigDialog] = useState(false);
 
 	const filters = equipmentOrdersConfig.filters ?? [];
 
@@ -140,9 +142,14 @@ export function EquipmentOrdersPage() {
 			createLabel={t("admin.equipment.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={
-				<Button variant="outline" onClick={() => setShowExportDialog(true)}>
-					{t("admin.equipment.exportAdvanced")}
-				</Button>
+				<>
+					<Button variant="outline" onClick={() => setShowConfigDialog(true)}>
+						{t("admin.equipment.configBtn")}
+					</Button>
+					<Button variant="outline" onClick={() => setShowExportDialog(true)}>
+						{t("admin.equipment.exportAdvanced")}
+					</Button>
+				</>
 			}
 		>
 			{content}
@@ -151,6 +158,7 @@ export function EquipmentOrdersPage() {
 				onClose={() => setShowExportDialog(false)}
 				orders={list.filtered}
 			/>
+			<EquipmentConfigDialog open={showConfigDialog} onClose={() => setShowConfigDialog(false)} />
 		</AdminListPage>
 	);
 }
