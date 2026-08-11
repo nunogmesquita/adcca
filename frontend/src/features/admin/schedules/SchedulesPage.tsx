@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
@@ -215,7 +215,7 @@ export function AdminSchedulesPage() {
 									return (
 										<div
 											key={`${block.activity.id}-${block.weekday}-${block.startTime}`}
-											className={`group absolute overflow-visible rounded-md border-l-4 ${colors.border} ${colors.bg} px-2 py-1 shadow-sm`}
+											className={`absolute overflow-visible rounded-md border-l-4 ${colors.border} ${colors.bg} px-2 py-1 shadow-sm`}
 											style={{
 												top: `${topPx}px`,
 												height: `${heightPx}px`,
@@ -285,48 +285,80 @@ export function AdminSchedulesPage() {
 }
 
 function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
+	const triggerRef = useRef<HTMLDivElement>(null);
+	const tooltipRef = useRef<HTMLDivElement>(null);
+	const [visible, setVisible] = useState(false);
+	const [position, setPosition] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+
+	function show() {
+		if (!triggerRef.current) return;
+		const rect = triggerRef.current.getBoundingClientRect();
+		const tooltipWidth = 208; // w-52 = 13rem = 208px
+		const tooltipHeight = tooltipRef.current?.offsetHeight ?? 200;
+		const spaceBelow = window.innerHeight - rect.top;
+		const top = spaceBelow < tooltipHeight ? rect.bottom - tooltipHeight : rect.top;
+		const spaceRight = window.innerWidth - rect.right;
+		const left = spaceRight < tooltipWidth + 16 ? rect.left - tooltipWidth - 8 : rect.right + 8;
+		setPosition({ top, left });
+		setVisible(true);
+	}
+
+	function hide() {
+		setVisible(false);
+	}
+
 	return (
-		<div className="pointer-events-none absolute left-full top-0 z-50 ml-2 hidden w-52 rounded-lg border border-border bg-white p-3 shadow-lg group-hover:block">
-			<p className="text-xs font-semibold text-gray-800">
-				{block.activity.sport} — {block.activity.level}
-			</p>
-			<div className="mt-2 space-y-1 text-[11px] text-text">
-				<p>
-					<span className="font-medium">{t("admin.schedules.tooltipSchedule")}</span>{" "}
-					{block.startTime}–{block.endTime}
-				</p>
-				<p>
-					<span className="font-medium">{t("admin.schedules.tooltipLocation")}</span>{" "}
-					{block.activity.location}
-				</p>
-				<p>
-					<span className="font-medium">{t("admin.schedules.tooltipCoach")}</span>{" "}
-					{block.activity.coach ?? t("admin.activities.coachTbd")}
-				</p>
-				<p>
-					<span className="font-medium">{t("admin.schedules.tooltipProgram")}</span>{" "}
-					{block.activity.program}
-				</p>
-				{block.activity.birthYears.length > 0 && (
-					<p>
-						<span className="font-medium">{t("admin.schedules.tooltipBirth")}</span>{" "}
-						{block.activity.birthYears.join(", ")}
+		<>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: hover-only tooltip trigger, not interactive */}
+			<div ref={triggerRef} className="absolute inset-0" onMouseEnter={show} onMouseLeave={hide} />
+			{visible && (
+				<div
+					ref={tooltipRef}
+					className="pointer-events-none fixed z-[9999] w-52 rounded-lg border border-border bg-white p-3 shadow-lg"
+					style={{ top: `${position.top}px`, left: `${position.left}px` }}
+				>
+					<p className="text-xs font-semibold text-gray-800">
+						{block.activity.sport} — {block.activity.level}
 					</p>
-				)}
-				{block.activity.schoolYears.length > 0 && (
-					<p>
-						<span className="font-medium">{t("admin.schedules.tooltipSchool")}</span>{" "}
-						{block.activity.schoolYears.map((sy) => schoolYearLabel(sy)).join(", ")}
-					</p>
-				)}
-				<p>
-					<span className="font-medium">{t("admin.schedules.tooltipPrice")}</span>{" "}
-					{block.activity.price} €/mês
-				</p>
-				{block.activity.note && (
-					<p className="mt-1 italic text-amber-700">⚠️ {block.activity.note}</p>
-				)}
-			</div>
-		</div>
+					<div className="mt-2 space-y-1 text-[11px] text-text">
+						<p>
+							<span className="font-medium">{t("admin.schedules.tooltipSchedule")}</span>{" "}
+							{block.startTime}–{block.endTime}
+						</p>
+						<p>
+							<span className="font-medium">{t("admin.schedules.tooltipLocation")}</span>{" "}
+							{block.activity.location}
+						</p>
+						<p>
+							<span className="font-medium">{t("admin.schedules.tooltipCoach")}</span>{" "}
+							{block.activity.coach ?? t("admin.activities.coachTbd")}
+						</p>
+						<p>
+							<span className="font-medium">{t("admin.schedules.tooltipProgram")}</span>{" "}
+							{block.activity.program}
+						</p>
+						{block.activity.birthYears.length > 0 && (
+							<p>
+								<span className="font-medium">{t("admin.schedules.tooltipBirth")}</span>{" "}
+								{block.activity.birthYears.join(", ")}
+							</p>
+						)}
+						{block.activity.schoolYears.length > 0 && (
+							<p>
+								<span className="font-medium">{t("admin.schedules.tooltipSchool")}</span>{" "}
+								{block.activity.schoolYears.map((sy) => schoolYearLabel(sy)).join(", ")}
+							</p>
+						)}
+						<p>
+							<span className="font-medium">{t("admin.schedules.tooltipPrice")}</span>{" "}
+							{block.activity.price} €/mês
+						</p>
+						{block.activity.note && (
+							<p className="mt-1 italic text-amber-700">⚠️ {block.activity.note}</p>
+						)}
+					</div>
+				</div>
+			)}
+		</>
 	);
 }

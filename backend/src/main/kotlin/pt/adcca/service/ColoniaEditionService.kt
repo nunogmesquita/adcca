@@ -26,7 +26,7 @@ class ColoniaEditionService(
         endDate: LocalDate,
         season: String,
         price: BigDecimal,
-        maxCapacity: Int,
+        maxCapacity: Int?,
         observations: String?,
     ): ColoniaEdition {
         val edition = findById(editionId)

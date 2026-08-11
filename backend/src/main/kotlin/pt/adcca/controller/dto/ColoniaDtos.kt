@@ -27,9 +27,8 @@ data class CreateColoniaEditionRequest(
     @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
     val price: BigDecimal,
 
-    @field:NotNull(message = Messages.CAPACITY_REQUIRED)
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
-    val maxCapacity: Int,
+    val maxCapacity: Int? = null,
 
     val observations: String? = null,
 )
@@ -51,9 +50,8 @@ data class UpdateColoniaEditionRequest(
     @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
     val price: BigDecimal,
 
-    @field:NotNull(message = Messages.CAPACITY_REQUIRED)
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
-    val maxCapacity: Int,
+    val maxCapacity: Int? = null,
 
     val observations: String? = null,
 )
@@ -65,7 +63,7 @@ data class ColoniaEditionResponse(
     val endDate: String,
     val season: String,
     val price: BigDecimal,
-    val maxCapacity: Int,
+    val maxCapacity: Int?,
     val observations: String?,
     @get:JsonProperty("isOpen")
     val isOpen: Boolean,

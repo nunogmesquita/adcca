@@ -22,11 +22,13 @@ export function AthleteSearchStep({
 			id: a.id,
 			label: a.name,
 			sublabel: new Date(a.birthDate).toLocaleDateString("pt-PT"),
+			data: a,
 		}));
 	}, []);
 
 	function handleSelect(item: TypeaheadItem) {
-		onSelect({ id: item.id, name: item.label, birthDate: item.sublabel ?? "" });
+		const athlete = item.data as AthleteSearchResult;
+		onSelect(athlete);
 	}
 
 	return (

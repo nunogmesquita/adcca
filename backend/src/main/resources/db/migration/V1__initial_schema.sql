@@ -245,7 +245,7 @@ CREATE TABLE colonia_editions (
     end_date DATE NOT NULL,
     season VARCHAR(20) NOT NULL,
     price DECIMAL(10,2) NOT NULL,
-    max_capacity INTEGER NOT NULL,
+    max_capacity INTEGER,
     observations TEXT,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL,
