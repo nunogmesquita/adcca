@@ -2004,6 +2004,17 @@ export const pt = {
 			deleteTitle: "Eliminar fotografia",
 			deleteMessage: "Tem a certeza que pretende eliminar a fotografia?",
 		},
+		imageUpload: {
+			unsupportedType: "Tipo de ficheiro não suportado. Use JPG, PNG ou WebP.",
+			fileTooLarge: "Ficheiro excede {{maxSize}} MB.",
+			uploadError: "Erro ao enviar imagem",
+			clickToSelect: "Clique para selecionar imagem",
+			allowedFormats: "JPG, PNG ou WebP (máx. {{maxSize}} MB)",
+			preview: "Pré-visualização",
+			replace: "Substituir",
+			remove: "Remover",
+			ariaLabel: "Imagem do artigo",
+		},
 		multiSelectFilter: {
 			allCount: "Todos ({{count}})",
 			oneSelected: "{{count}} selecionado",

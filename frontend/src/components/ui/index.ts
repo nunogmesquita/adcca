@@ -6,6 +6,8 @@ export { CTABlock } from "./CTABlock";
 export { Dialog, DialogFooter } from "./Dialog";
 export { EmptyState } from "./EmptyState";
 export { ImageLightbox } from "./ImageLightbox";
+export { ImageUploadField } from "./ImageUploadField";
+export { MultiSelectChips } from "./MultiSelectChips";
 export { MultiSelectFilter } from "./MultiSelectFilter";
 export { PageHero } from "./PageHero";
 export { PhotoAvatar } from "./PhotoAvatar";
