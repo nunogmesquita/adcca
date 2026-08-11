@@ -15,14 +15,13 @@ vi.mock("@/api/activities", () => ({
 	fetchSports: vi.fn(),
 }));
 
+import { fetchSports } from "@/api/activities";
 import {
 	createKitGroup,
 	deleteKitGroup,
 	fetchEquipmentItems,
 	fetchKitGroups,
-	updateKitGroup,
 } from "@/api/equipment";
-import { fetchSports } from "@/api/activities";
 
 const mockFetchKitGroups = fetchKitGroups as ReturnType<typeof vi.fn>;
 const mockFetchItems = fetchEquipmentItems as ReturnType<typeof vi.fn>;

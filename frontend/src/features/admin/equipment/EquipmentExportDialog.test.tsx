@@ -158,9 +158,7 @@ describe("EquipmentExportDialog", () => {
 			},
 		];
 		const user = userEvent.setup();
-		render(
-			<EquipmentExportDialog open={true} onClose={vi.fn()} orders={ordersWithDuplicates} />,
-		);
+		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={ordersWithDuplicates} />);
 
 		await user.click(screen.getByText("Por artigo (agregado)"));
 		await user.click(screen.getByText("Imprimir"));

@@ -28,7 +28,7 @@ import {
 const mockFetchItems = fetchEquipmentItems as ReturnType<typeof vi.fn>;
 const mockFetchSizes = fetchAvailableSizes as ReturnType<typeof vi.fn>;
 const mockCreateItem = createEquipmentItem as ReturnType<typeof vi.fn>;
-const mockUpdateItem = updateEquipmentItem as ReturnType<typeof vi.fn>;
+const _mockUpdateItem = updateEquipmentItem as ReturnType<typeof vi.fn>;
 const mockDeleteItem = deleteEquipmentItem as ReturnType<typeof vi.fn>;
 
 afterEach(() => {

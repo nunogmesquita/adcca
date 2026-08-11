@@ -1481,7 +1481,8 @@ export const pt = {
 				editItem: "Editar artigo",
 				inactiveItems: "{{count}} artigo(s) inativo(s)",
 				deleteItemTitle: "Remover artigo",
-				deleteItemMessage: 'Tem a certeza que pretende remover "{{name}}"? O artigo ficará inativo mas encomendas existentes não serão afetadas.',
+				deleteItemMessage:
+					'Tem a certeza que pretende remover "{{name}}"? O artigo ficará inativo mas encomendas existentes não serão afetadas.',
 				imageLabel: "Imagem",
 				nameLabel: "Nome",
 				priceLabel: "Preço",
@@ -1493,7 +1494,8 @@ export const pt = {
 				editKit: "Editar kit",
 				kitCount: "{{count}} kit(s)",
 				deleteKitTitle: "Remover kit",
-				deleteKitMessage: 'Tem a certeza que pretende remover o kit "{{name}}"? Os artigos serão desassociados.',
+				deleteKitMessage:
+					'Tem a certeza que pretende remover o kit "{{name}}"? Os artigos serão desassociados.',
 				kitNameLabel: "Nome do kit",
 				kitPriceLabel: "Preço do kit",
 				kitSportLabel: "Modalidade",
@@ -1733,7 +1735,8 @@ export const pt = {
 				kitPrices: "Preços de kits",
 				itemPrices: "Preços de artigos individuais",
 				priceLabel: "Preço {{name}}",
-				fullConfigHint: "Para gestão completa de artigos e kits (criar, editar, imagens), use o botão \"Configurar\" na página de Equipamentos.",
+				fullConfigHint:
+					'Para gestão completa de artigos e kits (criar, editar, imagens), use o botão "Configurar" na página de Equipamentos.',
 			},
 			emailTemplates: {
 				title: "Templates de email",
