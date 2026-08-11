@@ -3,6 +3,7 @@ package pt.adcca.controller
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -13,16 +14,20 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
+import pt.adcca.controller.dto.CreateEquipmentItemRequest
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
+import pt.adcca.controller.dto.CreateKitGroupRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
+import pt.adcca.controller.dto.UpdateEquipmentItemRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentPriceRequest
+import pt.adcca.controller.dto.UpdateKitGroupRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.EquipmentItem
@@ -37,10 +42,29 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1/admin/equipment")
 @Transactional(readOnly = true)
+@Suppress("TooManyFunctions")
 class EquipmentController(
     private val equipmentService: EquipmentService,
     private val equipmentOrderService: EquipmentOrderService,
 ) {
+
+    private fun buildImageUrlMap(orders: List<EquipmentOrder>): Map<String, String?> {
+        val allItemIds = orders.flatMap { it.items.map { item -> item.itemId } }.distinct()
+        if (allItemIds.isEmpty()) return emptyMap()
+        val uuids = allItemIds.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }
+        val items = equipmentService.findByIds(uuids)
+        return items.associate { it.id.toString() to it.imageUrl }
+    }
+
+    private fun EquipmentOrder.toResponseWithImages(): EquipmentOrderResponse {
+        val imageMap = buildImageUrlMap(listOf(this))
+        return this.toResponse(imageMap)
+    }
+
+    private fun List<EquipmentOrder>.toResponsesWithImages(): List<EquipmentOrderResponse> {
+        val imageMap = buildImageUrlMap(this)
+        return this.map { it.toResponse(imageMap) }
+    }
 
     // --- Catalog ---
 
@@ -66,11 +90,59 @@ class EquipmentController(
         return equipmentService.updatePrice(id, request.price).toResponse()
     }
 
+    @GetMapping("/items/sizes")
+    fun listAvailableSizes(): List<String> = EquipmentService.AVAILABLE_SIZES
+
+    @PostMapping("/items")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createItem(@Valid @RequestBody request: CreateEquipmentItemRequest): EquipmentItemResponse {
+        return equipmentService.createItem(
+            name = request.name,
+            category = request.category,
+            sport = request.sport,
+            level = request.level,
+            price = request.price,
+            availableSizes = request.availableSizes,
+            sortOrder = request.sortOrder,
+            imageUrl = request.imageUrl,
+        ).toResponse()
+    }
+
+    @PutMapping("/items/{id}")
+    @Transactional
+    fun updateItem(
+        @PathVariable id: UUID,
+        @RequestBody request: UpdateEquipmentItemRequest,
+    ): EquipmentItemResponse {
+        return equipmentService.updateItem(
+            itemId = id,
+            name = request.name,
+            category = request.category,
+            sport = request.sport,
+            level = request.level,
+            price = request.price,
+            availableSizes = request.availableSizes,
+            sortOrder = request.sortOrder,
+            imageUrl = request.imageUrl,
+        ).toResponse()
+    }
+
+    @DeleteMapping("/items/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteItem(@PathVariable id: UUID) {
+        equipmentService.deactivateItem(id)
+    }
+
     // --- Kit Groups ---
 
     @GetMapping("/kit-groups")
     fun listKitGroups(): List<KitGroupResponse> {
-        return equipmentService.listKitGroups().map { KitGroupResponse(it.name, it.price) }
+        return equipmentService.listKitGroups().map { group ->
+            val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+            KitGroupResponse(group.name, group.price, group.sport, itemIds)
+        }
     }
 
     @PutMapping("/kit-groups/{name}/price")
@@ -80,7 +152,45 @@ class EquipmentController(
         @Valid @RequestBody request: UpdateEquipmentPriceRequest,
     ): KitGroupResponse {
         val group = equipmentService.updateKitGroupPrice(name, request.price)
-        return KitGroupResponse(group.name, group.price)
+        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
+    }
+
+    @PostMapping("/kit-groups")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createKitGroup(@Valid @RequestBody request: CreateKitGroupRequest): KitGroupResponse {
+        val group = equipmentService.createKitGroup(
+            name = request.name,
+            price = request.price,
+            sport = request.sport,
+            itemIds = request.itemIds.map { UUID.fromString(it) },
+        )
+        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
+    }
+
+    @PutMapping("/kit-groups/{name}")
+    @Transactional
+    fun updateKitGroup(
+        @PathVariable name: String,
+        @RequestBody request: UpdateKitGroupRequest,
+    ): KitGroupResponse {
+        val group = equipmentService.updateKitGroup(
+            name = name,
+            price = request.price,
+            sport = request.sport,
+            itemIds = request.itemIds?.map { UUID.fromString(it) },
+        )
+        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
+    }
+
+    @DeleteMapping("/kit-groups/{name}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteKitGroup(@PathVariable name: String) {
+        equipmentService.deleteKitGroup(name)
     }
 
     // --- Orders ---
@@ -95,7 +205,7 @@ class EquipmentController(
             recipientName = request.recipientName,
             items = request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
         )
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @GetMapping("/orders")
@@ -110,13 +220,13 @@ class EquipmentController(
             coachId != null -> equipmentOrderService.listByCoach(coachId)
             else -> equipmentOrderService.listAll()
         }
-        return orders.map { it.toResponse() }
+        return orders.toResponsesWithImages()
     }
 
     @GetMapping("/orders/{id}")
     fun getOrder(@PathVariable id: UUID): EquipmentOrderResponse {
         val order = equipmentOrderService.findById(id)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/{id}/status")
@@ -131,7 +241,7 @@ class EquipmentController(
             throw BadRequestException(Messages.EQUIPMENT_STATUS_INVALID.format(request.status))
         }
         val order = equipmentOrderService.updateStatus(id, newStatus)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/{id}/payment-status")
@@ -146,7 +256,7 @@ class EquipmentController(
             throw BadRequestException(Messages.EQUIPMENT_PAYMENT_STATUS_INVALID.format(request.paymentStatus))
         }
         val order = equipmentOrderService.updatePaymentStatus(id, newStatus)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/bulk-update")
@@ -170,7 +280,7 @@ class EquipmentController(
             }
         }
         val orders = equipmentOrderService.bulkUpdate(ids, status, paymentStatus)
-        return orders.map { it.toResponse() }
+        return orders.toResponsesWithImages()
     }
 
     @PutMapping("/orders/{id}/override")
@@ -180,7 +290,7 @@ class EquipmentController(
         @RequestBody request: OverrideEquipmentOrderAmountRequest,
     ): EquipmentOrderResponse {
         val order = equipmentOrderService.overrideAmount(id, request.amount, request.reason)
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 
     @PutMapping("/orders/{id}/items")
@@ -193,7 +303,7 @@ class EquipmentController(
             id,
             request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
         )
-        return order.toResponse()
+        return order.toResponseWithImages()
     }
 }
 
@@ -209,9 +319,12 @@ private fun EquipmentItem.toResponse() = EquipmentItemResponse(
     sortOrder = sortOrder,
     imageUrl = imageUrl,
     availableSizes = availableSizes,
+    active = active,
 )
 
-private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(
+private fun EquipmentOrder.toResponse(
+    imageUrlMap: Map<String, String?> = emptyMap(),
+) = EquipmentOrderResponse(
     id = id.toString(),
     athleteId = athlete?.id?.toString(),
     athleteName = athlete?.name,
@@ -221,7 +334,16 @@ private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(
     coachName = coach?.name,
     recipientName = recipientName,
     items = items.map {
-        OrderItemResponseDto(it.itemId, it.name, it.quantity, it.price, it.size, it.isKitItem, it.kitGroup)
+        OrderItemResponseDto(
+            it.itemId,
+            it.name,
+            it.quantity,
+            it.price,
+            it.size,
+            it.isKitItem,
+            it.kitGroup,
+            imageUrlMap[it.itemId],
+        )
     },
     totalAmount = totalAmount,
     billingMonth = billingMonth,

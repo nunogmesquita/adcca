@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import type { EquipmentOrderResponse } from "@/api/equipment";
-import { type ExportColumn, printTable } from "@/components/table/ExportDialog";
+import {
+	type ExportColumn,
+	printTable,
+	printTableWithImages,
+} from "@/components/table/ExportDialog";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
@@ -53,16 +57,19 @@ export function EquipmentExportDialog({
 		[filteredOrders],
 	);
 
-	// Mode B: aggregated per item
+	// Mode B: aggregated per item (with image, no price)
 	const perItemColumns: ExportColumn[] = [
+		{ key: "imageUrl", label: "Imagem" },
 		{ key: "name", label: "Artigo" },
 		{ key: "size", label: "Tamanho" },
 		{ key: "quantity", label: "Quantidade" },
-		{ key: "unitPrice", label: "Preço unit." },
 	];
 
 	const perItemData = useMemo(() => {
-		const map = new Map<string, { name: string; size: string; quantity: number; price: number }>();
+		const map = new Map<
+			string,
+			{ name: string; size: string; quantity: number; imageUrl: string }
+		>();
 		for (const order of filteredOrders) {
 			for (const item of order.items) {
 				const key = `${item.name}||${item.size ?? "—"}`;
@@ -74,7 +81,7 @@ export function EquipmentExportDialog({
 						name: item.name,
 						size: item.size ?? "—",
 						quantity: item.quantity,
-						price: item.price,
+						imageUrl: item.imageUrl ?? "",
 					});
 				}
 			}
@@ -82,17 +89,21 @@ export function EquipmentExportDialog({
 		return [...map.values()]
 			.sort((a, b) => a.name.localeCompare(b.name, "pt"))
 			.map((i) => ({
+				imageUrl: i.imageUrl,
 				name: i.name,
 				size: i.size,
 				quantity: String(i.quantity),
-				unitPrice: `${i.price.toFixed(2)} EUR`,
 			}));
 	}, [filteredOrders]);
 
 	function handleExport() {
 		const columns = mode === "per-order" ? perOrderColumns : perItemColumns;
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
-		printTable(t("admin.equipment.title"), columns, data);
+		if (mode === "per-item") {
+			printTableWithImages(t("admin.equipment.title"), columns, data, ["imageUrl"]);
+		} else {
+			printTable(t("admin.equipment.title"), columns, data);
+		}
 		onClose();
 	}
 

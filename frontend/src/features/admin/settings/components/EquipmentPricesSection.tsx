@@ -46,10 +46,15 @@ export function EquipmentPricesSection() {
 		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 	}
 
-	const extraItems = items.filter((i) => !i.isKitItem);
+	const extraItems = items.filter((i) => !i.isKitItem && i.active);
 
 	return (
 		<CollapsibleSection title={t("admin.settings.equipment.title")}>
+			{/* Link to full configuration */}
+			<div className="mb-4 rounded-lg border border-border bg-bg-light px-4 py-3">
+				<p className="text-xs text-text-light">{t("admin.settings.equipment.fullConfigHint")}</p>
+			</div>
+
 			{/* Kit group prices */}
 			<div className="space-y-3 mb-6">
 				<h3 className="text-xs font-semibold text-text-light uppercase">

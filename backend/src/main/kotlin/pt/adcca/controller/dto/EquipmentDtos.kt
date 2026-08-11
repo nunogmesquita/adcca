@@ -20,6 +20,7 @@ data class EquipmentItemResponse(
     val sortOrder: Int,
     val imageUrl: String?,
     val availableSizes: List<String>?,
+    val active: Boolean,
 )
 
 data class UpdateEquipmentPriceRequest(
@@ -74,6 +75,7 @@ data class OrderItemResponseDto(
     val size: String?,
     val isKitItem: Boolean = false,
     val kitGroup: String? = null,
+    val imageUrl: String? = null,
 )
 
 data class UpdateEquipmentOrderStatusRequest(
@@ -112,4 +114,61 @@ data class EquipmentItemsBySportResponse(
 data class KitGroupResponse(
     val name: String,
     val price: BigDecimal,
+    val sport: String?,
+    val itemIds: List<String>,
+)
+
+// --- Item CRUD ---
+
+data class CreateEquipmentItemRequest(
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    val name: String,
+
+    @field:NotBlank(message = "Categoria é obrigatória")
+    val category: String = "Extra",
+
+    val sport: String? = null,
+    val level: String? = null,
+
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:DecimalMin(value = "0.00", inclusive = true, message = Messages.PRICE_POSITIVE)
+    val price: BigDecimal,
+
+    val availableSizes: List<String>? = null,
+    val sortOrder: Int? = null,
+    val imageUrl: String? = null,
+)
+
+data class UpdateEquipmentItemRequest(
+    val name: String? = null,
+    val category: String? = null,
+    val sport: String? = null,
+    val level: String? = null,
+    val price: BigDecimal? = null,
+    val availableSizes: List<String>? = null,
+    val sortOrder: Int? = null,
+    val imageUrl: String? = null,
+)
+
+// --- Kit Group CRUD ---
+
+data class CreateKitGroupRequest(
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    val name: String,
+
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:DecimalMin(value = "0.00", inclusive = true, message = Messages.PRICE_POSITIVE)
+    val price: BigDecimal,
+
+    @field:NotBlank(message = Messages.SPORT_REQUIRED)
+    val sport: String,
+
+    @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
+    val itemIds: List<String>,
+)
+
+data class UpdateKitGroupRequest(
+    val price: BigDecimal? = null,
+    val sport: String? = null,
+    val itemIds: List<String>? = null,
 )

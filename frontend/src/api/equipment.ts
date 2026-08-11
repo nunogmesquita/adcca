@@ -14,6 +14,7 @@ export interface EquipmentItem {
 	sortOrder: number;
 	imageUrl: string | null;
 	availableSizes: string[] | null;
+	active: boolean;
 }
 
 export interface OrderItemDto {
@@ -56,6 +57,7 @@ export interface OrderItemResponseDto {
 	size: string | null;
 	isKitItem: boolean;
 	kitGroup: string | null;
+	imageUrl: string | null;
 }
 
 export interface EquipmentItemsBySportResponse {
@@ -175,6 +177,8 @@ export async function overrideEquipmentOrderAmount(
 export interface KitGroupResponse {
 	name: string;
 	price: number;
+	sport: string | null;
+	itemIds: string[];
 }
 
 /** Fetch all kit groups with prices (admin) */
@@ -205,4 +209,110 @@ export async function updateEquipmentOrderItems(
 		body: JSON.stringify({ items }),
 	});
 	return response.json();
+}
+
+// --- Item CRUD ---
+
+export interface CreateEquipmentItemRequest {
+	name: string;
+	category: string;
+	sport?: string | null;
+	level?: string | null;
+	price: number;
+	availableSizes?: string[] | null;
+	sortOrder?: number | null;
+	imageUrl?: string | null;
+}
+
+export interface UpdateEquipmentItemRequest {
+	name?: string;
+	category?: string;
+	sport?: string | null;
+	level?: string | null;
+	price?: number;
+	availableSizes?: string[] | null;
+	sortOrder?: number;
+	imageUrl?: string | null;
+}
+
+/** Fetch the global list of available sizes */
+export async function fetchAvailableSizes(): Promise<string[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/sizes`);
+	return response.json();
+}
+
+/** Create a new equipment item (admin) */
+export async function createEquipmentItem(
+	request: CreateEquipmentItemRequest,
+): Promise<EquipmentItem> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** Update an existing equipment item (admin) */
+export async function updateEquipmentItem(
+	id: string,
+	request: UpdateEquipmentItemRequest,
+): Promise<EquipmentItem> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/${id}`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** Soft-delete an equipment item (admin) */
+export async function deleteEquipmentItem(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/${id}`, {
+		method: "DELETE",
+	});
+}
+
+// --- Kit Group CRUD ---
+
+export interface CreateKitGroupRequest {
+	name: string;
+	price: number;
+	sport: string;
+	itemIds: string[];
+}
+
+export interface UpdateKitGroupRequest {
+	price?: number;
+	sport?: string;
+	itemIds?: string[];
+}
+
+/** Create a new kit group (admin) */
+export async function createKitGroup(request: CreateKitGroupRequest): Promise<KitGroupResponse> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/kit-groups`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** Update an existing kit group (admin) */
+export async function updateKitGroup(
+	name: string,
+	request: UpdateKitGroupRequest,
+): Promise<KitGroupResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/kit-groups/${encodeURIComponent(name)}`,
+		{
+			method: "PUT",
+			body: JSON.stringify(request),
+		},
+	);
+	return response.json();
+}
+
+/** Delete a kit group (admin) */
+export async function deleteKitGroup(name: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/kit-groups/${encodeURIComponent(name)}`, {
+		method: "DELETE",
+	});
 }

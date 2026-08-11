@@ -10,4 +10,10 @@ interface EquipmentItemRepository : JpaRepository<EquipmentItem, UUID> {
     fun findAllByOrderBySortOrderAsc(): List<EquipmentItem>
     fun findBySportInAndIsKitItemTrueOrderBySortOrderAsc(sports: Collection<String>): List<EquipmentItem>
     fun findByIsKitItemFalseOrderBySortOrderAsc(): List<EquipmentItem>
+
+    // Active-filtered queries for public-facing endpoints
+    fun findByActiveTrueOrderBySortOrderAsc(): List<EquipmentItem>
+    fun findByActiveTrueAndSportInAndIsKitItemTrueOrderBySortOrderAsc(sports: Collection<String>): List<EquipmentItem>
+    fun findByActiveTrueAndIsKitItemFalseOrderBySortOrderAsc(): List<EquipmentItem>
+    fun findByActiveTrueAndKitGroup(kitGroup: String): List<EquipmentItem>
 }

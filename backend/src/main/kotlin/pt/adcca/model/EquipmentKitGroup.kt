@@ -16,4 +16,7 @@ class EquipmentKitGroup(
 
     @Column(nullable = false, precision = 10, scale = 2)
     var price: BigDecimal,
+
+    @Column(length = 50)
+    var sport: String? = null,
 )
