@@ -11,6 +11,7 @@ import {
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
 import { PageHero } from "@/components/ui";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
@@ -29,6 +30,14 @@ export function EquipmentOrderPage() {
 	const navigate = useNavigate();
 	const { athleteId: urlAthleteId } = useParams<{ athleteId?: string }>();
 	const [step, setStep] = useState<Step>(urlAthleteId ? "info" : "search");
+
+	useStepHistory({
+		step,
+		setStep,
+		initialStep: urlAthleteId ? "info" : "search",
+		exitSteps: ["success"],
+	});
+
 	const [athleteId, setAthleteId] = useState(urlAthleteId ?? "");
 	const [athleteName, setAthleteName] = useState("");
 	const [itemsData, setItemsData] = useState<EquipmentItemsBySportResponse | null>(null);
