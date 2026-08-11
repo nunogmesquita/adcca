@@ -56,161 +56,106 @@ function createFields(overrides: Partial<SubmitFields> = {}): SubmitFields {
 	};
 }
 
+/** Sets up the default mock response and renders the hook. */
+function setup(
+	mockResponse = {
+		submissionId: "1",
+		athleteId: "a1",
+		parentId: "p1",
+		enrollmentCount: 1,
+		athleteName: "João",
+	},
+) {
+	mockedSubmit.mockResolvedValue(mockResponse);
+	const onSuccess = vi.fn();
+	const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+	return { result, onSuccess };
+}
+
 describe("useEnrollmentSubmit", () => {
 	it("should trim athlete and parent names", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
+		const { result } = setup({
 			submissionId: "1",
 			athleteId: "a1",
 			parentId: "p1",
 			enrollmentCount: 1,
 			athleteName: "João Silva",
 		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		const request = mockedSubmit.mock.calls[0][0];
 		expect(request.athlete.name).toBe("João Silva");
 		expect(request.parent.name).toBe("Ana Silva");
 	});
 
 	it("should lowercase parent email", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		expect(mockedSubmit.mock.calls[0][0].parent.email).toBe("ana.silva@email.com");
 	});
 
 	it("should map relation 'mae' to 'MAE'", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		expect(mockedSubmit.mock.calls[0][0].parent.relation).toBe("MAE");
 	});
 
 	it("should default unknown relation to 'OUTRO'", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 		const fields = createFields({ parent: { ...createFields().parent, relation: "unknown" } });
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(fields);
 		});
 
-		// Then
 		expect(mockedSubmit.mock.calls[0][0].parent.relation).toBe("OUTRO");
 	});
 
 	it("should convert height and weight strings to numbers", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		const athlete = mockedSubmit.mock.calls[0][0].athlete;
 		expect(athlete.height).toBe(140);
 		expect(athlete.weight).toBe(35);
 	});
 
 	it("should set height/weight to undefined when empty string", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 		const fields = createFields({
 			athlete: { ...createFields().athlete, height: "", weight: "" },
 		});
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(fields);
 		});
 
-		// Then
 		const athlete = mockedSubmit.mock.calls[0][0].athlete;
 		expect(athlete.height).toBeUndefined();
 		expect(athlete.weight).toBeUndefined();
 	});
 
 	it("should convert empty optional strings to undefined", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		const athlete = mockedSubmit.mock.calls[0][0].athlete;
 		expect(athlete.cc).toBeUndefined();
 		expect(athlete.niss).toBeUndefined();
@@ -218,44 +163,35 @@ describe("useEnrollmentSubmit", () => {
 	});
 
 	it("should call onSuccess with athleteId and parentId on success", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
+		const { result, onSuccess } = setup({
 			submissionId: "1",
 			athleteId: "a-123",
 			parentId: "p-456",
 			enrollmentCount: 1,
 			athleteName: "João",
 		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", []);
 	});
 
 	it("should set submitError on failure", async () => {
-		// Given
 		mockedSubmit.mockRejectedValue(new Error("NIF inválido"));
 		const onSuccess = vi.fn();
 		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		expect(result.current.submitError).toBe("NIF inválido");
 		expect(onSuccess).not.toHaveBeenCalled();
 	});
 
 	it("should set submitting to true during submission", async () => {
-		// Given
 		let resolvePromise: (v: unknown) => void;
 		mockedSubmit.mockReturnValue(
 			new Promise((r) => {
@@ -265,17 +201,14 @@ describe("useEnrollmentSubmit", () => {
 		const onSuccess = vi.fn();
 		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
 
-		// When
 		act(() => {
 			result.current.handleSubmit(createFields());
 		});
 
-		// Then
 		await waitFor(() => {
 			expect(result.current.submitting).toBe(true);
 		});
 
-		// Cleanup
 		await act(async () => {
 			resolvePromise!({
 				submissionId: "1",
@@ -289,47 +222,25 @@ describe("useEnrollmentSubmit", () => {
 	});
 
 	it("should map hasSibling null to false", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 		const fields = createFields({ hasSibling: null, isCoachChild: null });
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(fields);
 		});
 
-		// Then
 		expect(mockedSubmit.mock.calls[0][0].hasSibling).toBe(false);
 		expect(mockedSubmit.mock.calls[0][0].isCoachChild).toBe(false);
 	});
 
 	it("should map whatsApp null to false", async () => {
-		// Given
-		mockedSubmit.mockResolvedValue({
-			submissionId: "1",
-			athleteId: "a1",
-			parentId: "p1",
-			enrollmentCount: 1,
-			athleteName: "João",
-		});
-		const onSuccess = vi.fn();
-		const { result } = renderHook(() => useEnrollmentSubmit(onSuccess));
+		const { result } = setup();
 		const fields = createFields({ parent: { ...createFields().parent, whatsApp: null } });
 
-		// When
 		await act(async () => {
 			await result.current.handleSubmit(fields);
 		});
 
-		// Then
 		expect(mockedSubmit.mock.calls[0][0].parent.whatsAppConsent).toBe(false);
 	});
 });
