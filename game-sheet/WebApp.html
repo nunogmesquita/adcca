@@ -868,6 +868,10 @@
           if (outcome) msg += ' (' + outcome + ')';
           if (player) msg += ' [' + player + ']';
           if (eventName !== 'Substituição') showToast(msg);
+          // Reset team selection after event is recorded
+          state.selectedTeam = null;
+          document.getElementById('btnUs').className = 'team-btn';
+          document.getElementById('btnThem').className = 'team-btn';
           refreshSideStats();
         })
         .withFailureHandler(function(err) {
