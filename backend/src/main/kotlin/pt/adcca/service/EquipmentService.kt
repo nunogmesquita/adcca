@@ -155,6 +155,88 @@ class EquipmentService(
         item.active = false
         return equipmentItemRepository.save(item)
     }
+
+    // --- Kit Group CRUD ---
+
+    @Transactional
+    fun createKitGroup(
+        name: String,
+        price: BigDecimal,
+        sport: String,
+        itemIds: List<UUID>,
+    ): pt.adcca.model.EquipmentKitGroup {
+        val group = pt.adcca.model.EquipmentKitGroup(
+            name = name,
+            price = price,
+            sport = sport,
+        )
+        kitGroupRepository.save(group)
+
+        // Associate items with the new kit group
+        val items = equipmentItemRepository.findAllById(itemIds)
+        items.forEach { item ->
+            item.isKitItem = true
+            item.kitGroup = name
+            item.sport = sport
+        }
+        equipmentItemRepository.saveAll(items)
+
+        return group
+    }
+
+    @Transactional
+    fun updateKitGroup(
+        name: String,
+        price: BigDecimal?,
+        sport: String?,
+        itemIds: List<UUID>?,
+    ): pt.adcca.model.EquipmentKitGroup {
+        val group = kitGroupRepository.findById(name)
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_KIT_NOT_FOUND.format(name)) }
+
+        price?.let { group.price = it }
+        sport?.let { group.sport = it }
+        kitGroupRepository.save(group)
+
+        // Re-associate items if provided
+        if (itemIds != null) {
+            // Clear current items from this kit group
+            val currentItems = equipmentItemRepository.findByKitGroup(name)
+            currentItems.forEach { item ->
+                item.isKitItem = false
+                item.kitGroup = null
+            }
+            equipmentItemRepository.saveAll(currentItems)
+
+            // Assign new items to this kit group
+            val newItems = equipmentItemRepository.findAllById(itemIds)
+            val resolvedSport = sport ?: group.sport
+            newItems.forEach { item ->
+                item.isKitItem = true
+                item.kitGroup = name
+                if (resolvedSport != null) item.sport = resolvedSport
+            }
+            equipmentItemRepository.saveAll(newItems)
+        }
+
+        return group
+    }
+
+    @Transactional
+    fun deleteKitGroup(name: String) {
+        val group = kitGroupRepository.findById(name)
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_KIT_NOT_FOUND.format(name)) }
+
+        // Unlink items from this kit group
+        val items = equipmentItemRepository.findByKitGroup(name)
+        items.forEach { item ->
+            item.isKitItem = false
+            item.kitGroup = null
+        }
+        equipmentItemRepository.saveAll(items)
+
+        kitGroupRepository.delete(group)
+    }
 }
 
 data class ItemsForAthlete(

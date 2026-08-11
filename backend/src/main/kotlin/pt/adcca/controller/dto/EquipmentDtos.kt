@@ -148,3 +148,26 @@ data class UpdateEquipmentItemRequest(
     val sortOrder: Int? = null,
     val imageUrl: String? = null,
 )
+
+// --- Kit Group CRUD ---
+
+data class CreateKitGroupRequest(
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    val name: String,
+
+    @field:NotNull(message = Messages.PRICE_REQUIRED)
+    @field:DecimalMin(value = "0.00", inclusive = true, message = Messages.PRICE_POSITIVE)
+    val price: BigDecimal,
+
+    @field:NotBlank(message = Messages.SPORT_REQUIRED)
+    val sport: String,
+
+    @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
+    val itemIds: List<String>,
+)
+
+data class UpdateKitGroupRequest(
+    val price: BigDecimal? = null,
+    val sport: String? = null,
+    val itemIds: List<String>? = null,
+)

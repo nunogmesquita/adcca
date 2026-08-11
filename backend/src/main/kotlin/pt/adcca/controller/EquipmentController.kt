@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
 import pt.adcca.controller.dto.CreateEquipmentItemRequest
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
+import pt.adcca.controller.dto.CreateKitGroupRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.KitGroupResponse
@@ -26,6 +27,7 @@ import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentPriceRequest
+import pt.adcca.controller.dto.UpdateKitGroupRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.EquipmentItem
@@ -133,6 +135,43 @@ class EquipmentController(
         val group = equipmentService.updateKitGroupPrice(name, request.price)
         val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
         return KitGroupResponse(group.name, group.price, group.sport, itemIds)
+    }
+
+    @PostMapping("/kit-groups")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    fun createKitGroup(@Valid @RequestBody request: CreateKitGroupRequest): KitGroupResponse {
+        val group = equipmentService.createKitGroup(
+            name = request.name,
+            price = request.price,
+            sport = request.sport,
+            itemIds = request.itemIds.map { UUID.fromString(it) },
+        )
+        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
+    }
+
+    @PutMapping("/kit-groups/{name}")
+    @Transactional
+    fun updateKitGroup(
+        @PathVariable name: String,
+        @RequestBody request: UpdateKitGroupRequest,
+    ): KitGroupResponse {
+        val group = equipmentService.updateKitGroup(
+            name = name,
+            price = request.price,
+            sport = request.sport,
+            itemIds = request.itemIds?.map { UUID.fromString(it) },
+        )
+        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
+    }
+
+    @DeleteMapping("/kit-groups/{name}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteKitGroup(@PathVariable name: String) {
+        equipmentService.deleteKitGroup(name)
     }
 
     // --- Orders ---
