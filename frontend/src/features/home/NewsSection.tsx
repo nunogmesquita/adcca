@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchPublicNews, type NewsArticle } from "@/api/news";
 import { Button, Dialog } from "@/components/ui";
+import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
 
 const AUTO_ROTATE_MS = 5000;
@@ -18,7 +19,6 @@ export function NewsSection() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
 	const [paused, setPaused] = useState(false);
-	const touchStartX = useRef<number | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -60,22 +60,7 @@ export function NewsSection() {
 		setActiveIndex((current) => (current - 1 + articles.length) % articles.length);
 	}, [articles.length]);
 
-	const handleTouchStart = (e: React.TouchEvent) => {
-		const touch = e.touches[0];
-		if (touch) touchStartX.current = touch.clientX;
-	};
-
-	const handleTouchEnd = (e: React.TouchEvent) => {
-		if (touchStartX.current === null) return;
-		const touch = e.changedTouches[0];
-		if (!touch) return;
-		const diff = touchStartX.current - touch.clientX;
-		if (Math.abs(diff) > 50) {
-			if (diff > 0) goNext();
-			else goPrev();
-		}
-		touchStartX.current = null;
-	};
+	const { onTouchStart, onTouchEnd } = useSwipe({ onSwipeLeft: goNext, onSwipeRight: goPrev });
 
 	const featured = articles[activeIndex];
 
@@ -101,8 +86,8 @@ export function NewsSection() {
 						onMouseLeave={() => setPaused(false)}
 						onFocus={() => setPaused(true)}
 						onBlur={() => setPaused(false)}
-						onTouchStart={handleTouchStart}
-						onTouchEnd={handleTouchEnd}
+						onTouchStart={onTouchStart}
+						onTouchEnd={onTouchEnd}
 					>
 						{/* Carousel content */}
 						<div className="relative overflow-hidden">

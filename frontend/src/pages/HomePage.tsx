@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { CTABlock } from "@/components/ui";
 import { NewsSection } from "@/features/home/NewsSection";
+import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
 
 export function HomePage() {
@@ -50,7 +51,6 @@ const HERO_AUTO_ROTATE_MS = 6000;
 function HeroSection() {
 	const [activeIndex, setActiveIndex] = useState(0);
 	const [paused, setPaused] = useState(false);
-	const touchStartX = useRef<number | null>(null);
 
 	useEffect(() => {
 		if (paused) return;
@@ -68,30 +68,15 @@ function HeroSection() {
 		setActiveIndex((current) => (current - 1 + HERO_IMAGES.length) % HERO_IMAGES.length);
 	}, []);
 
-	const handleTouchStart = (e: React.TouchEvent) => {
-		const touch = e.touches[0];
-		if (touch) touchStartX.current = touch.clientX;
-	};
-
-	const handleTouchEnd = (e: React.TouchEvent) => {
-		if (touchStartX.current === null) return;
-		const touch = e.changedTouches[0];
-		if (!touch) return;
-		const diff = touchStartX.current - touch.clientX;
-		if (Math.abs(diff) > 50) {
-			if (diff > 0) goNext();
-			else goPrev();
-		}
-		touchStartX.current = null;
-	};
+	const { onTouchStart, onTouchEnd } = useSwipe({ onSwipeLeft: goNext, onSwipeRight: goPrev });
 
 	return (
 		<section
 			className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-navy"
 			onMouseEnter={() => setPaused(true)}
 			onMouseLeave={() => setPaused(false)}
-			onTouchStart={handleTouchStart}
-			onTouchEnd={handleTouchEnd}
+			onTouchStart={onTouchStart}
+			onTouchEnd={onTouchEnd}
 			aria-roledescription="carousel"
 			aria-label="Imagens do clube"
 		>
