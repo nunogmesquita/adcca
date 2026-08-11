@@ -23,11 +23,13 @@ import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
@@ -44,6 +46,7 @@ class FeriasDesportivasController(
     private val enrollmentService: FeriasDesportivasEnrollmentService,
     private val seasonService: SeasonService,
     private val parentService: ParentService,
+    private val athleteRepository: AthleteRepository,
 ) {
 
     // --- Admin: Editions ---
@@ -227,16 +230,26 @@ class FeriasDesportivasController(
     fun createEnrollment(
         @Valid @RequestBody request: PublicFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
-        val parent = parentService.findOrCreate(
-            email = request.parentEmail,
-            name = request.parentName,
-            phone = request.parentPhone,
-            nif = null,
-            cc = null,
-            ccValidity = null,
-            relation = ParentRelation.MAE,
-            whatsAppConsent = false,
-        )
+        val parent = if (!request.parentName.isNullOrBlank() && !request.parentEmail.isNullOrBlank()) {
+            // Non-athlete path: create or find parent from provided data
+            parentService.findOrCreate(
+                email = request.parentEmail,
+                name = request.parentName,
+                phone = request.parentPhone,
+                nif = null,
+                cc = null,
+                ccValidity = null,
+                relation = ParentRelation.MAE,
+                whatsAppConsent = false,
+            )
+        } else {
+            // Athlete path: resolve parent from the athlete's linked parent
+            val athleteId = request.athleteId?.let { UUID.fromString(it) }
+                ?: throw BadRequestException("Athlete ID is required when parent data is not provided")
+            val athlete = athleteRepository.findById(athleteId)
+                .orElseThrow { BadRequestException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
+            athlete.parent
+        }
         val enrollment = enrollmentService.enroll(
             editionId = UUID.fromString(request.editionId),
             parentId = parent.id!!,

@@ -55,6 +55,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	// Child data
 	const [childName, setChildName] = useState("");
 	const [childBirthDate, setChildBirthDate] = useState("");
+	const [athleteId, setAthleteId] = useState<string | null>(null);
 
 	// Parent data
 	const [parentName, setParentName] = useState("");
@@ -144,6 +145,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	}
 
 	function handleAthleteFound(athlete: AthleteSearchResult) {
+		setAthleteId(athlete.id);
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
 		setStep("edition");
@@ -161,8 +163,9 @@ export function FeriasDesportivasEnrollmentPage() {
 				isAdccaAthlete,
 				selectedTiers: tierSelections.filter((ts) => ts.quantity > 0),
 				observations: observations || undefined,
-				parentName,
-				parentEmail,
+				athleteId: athleteId || undefined,
+				parentName: parentName || undefined,
+				parentEmail: parentEmail || undefined,
 				parentPhone: parentPhone || undefined,
 			});
 			clearPersistedState();

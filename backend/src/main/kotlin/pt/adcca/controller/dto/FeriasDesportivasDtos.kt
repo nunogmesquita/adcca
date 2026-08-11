@@ -150,11 +150,9 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 
     val observations: String? = null,
 
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
-    val parentName: String,
+    val parentName: String? = null,
 
-    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
-    val parentEmail: String,
+    val parentEmail: String? = null,
 
     val parentPhone: String? = null,
 )

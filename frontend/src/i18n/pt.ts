@@ -733,7 +733,7 @@ export const pt = {
 			child: "Criança",
 			birthDate: "Data de nascimento",
 			adccaAthlete: "Atleta ADCCA",
-			guardian: "Encarregado",
+			guardian: "Encarregado de Educação",
 			edition: "Edição",
 			selectedPeriods: "Períodos selecionados",
 			totalLabel: "Total a pagar",

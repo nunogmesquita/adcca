@@ -6,6 +6,7 @@ export interface TypeaheadItem {
 	id: string;
 	label: string;
 	sublabel?: string;
+	data?: unknown;
 }
 
 interface TypeaheadProps {

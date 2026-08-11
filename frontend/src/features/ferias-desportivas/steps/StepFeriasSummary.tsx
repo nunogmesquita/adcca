@@ -58,7 +58,7 @@ export function StepFeriasSummary({
 				/>
 				<SummaryRow
 					label={t("ferias.stepSummary.guardian")}
-					value={`${parentName} (${parentEmail})`}
+					value={parentName ? `${parentName} (${parentEmail})` : "-"}
 				/>
 				<SummaryRow label={t("ferias.stepSummary.edition")} value={edition?.name ?? ""} />
 
