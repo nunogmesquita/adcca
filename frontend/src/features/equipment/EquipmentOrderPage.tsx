@@ -155,10 +155,12 @@ export function EquipmentOrderPage() {
 					/>
 				)}
 
-				{step === "summary" && (
+				{step === "summary" && itemsData && (
 					<StepOrderSummary
 						athleteName={athleteName}
 						items={getAllItems()}
+						kits={itemsData.kits}
+						kitPrices={itemsData.kitPrices}
 						selections={selections}
 						submitting={submitting}
 						submitError={submitError}

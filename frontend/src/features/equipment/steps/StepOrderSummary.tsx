@@ -5,6 +5,8 @@ import { t } from "@/i18n";
 interface StepOrderSummaryProps {
 	athleteName: string;
 	items: EquipmentItem[];
+	kits: Record<string, EquipmentItem[]>;
+	kitPrices: Record<string, number>;
 	selections: OrderItemDto[];
 	submitting: boolean;
 	submitError: string | null;
@@ -15,6 +17,8 @@ interface StepOrderSummaryProps {
 export function StepOrderSummary({
 	athleteName,
 	items,
+	kits,
+	kitPrices,
 	selections,
 	submitting,
 	submitError,
@@ -22,10 +26,45 @@ export function StepOrderSummary({
 	onSubmit,
 }: Readonly<StepOrderSummaryProps>) {
 	const selectedItems = selections.filter((s) => s.quantity > 0);
-	const totalPrice = selectedItems.reduce((sum, sel) => {
-		const item = items.find((i) => i.id === sel.itemId);
-		return sum + (item?.price ?? 0) * sel.quantity;
-	}, 0);
+
+	const sports = Object.keys(kits);
+
+	function isKitSelected(sport: string): boolean {
+		const kitItems = kits[sport] ?? [];
+		return (
+			kitItems.length > 0 &&
+			kitItems.every((item) => {
+				const sel = selections.find((s) => s.itemId === item.id);
+				return sel && sel.quantity > 0;
+			})
+		);
+	}
+
+	// Collect which items belong to a selected kit (to avoid double-counting)
+	const kitItemIds = new Set<string>();
+	for (const sport of sports) {
+		if (isKitSelected(sport)) {
+			for (const item of kits[sport] ?? []) {
+				kitItemIds.add(item.id);
+			}
+		}
+	}
+
+	// Total: kit prices for complete kits + individual prices for extras
+	const totalPrice = (() => {
+		let sum = 0;
+		for (const sport of sports) {
+			if (isKitSelected(sport)) {
+				sum += kitPrices[sport] ?? 0;
+			}
+		}
+		for (const sel of selectedItems) {
+			if (kitItemIds.has(sel.itemId)) continue;
+			const item = items.find((i) => i.id === sel.itemId);
+			sum += (item?.price ?? 0) * sel.quantity;
+		}
+		return sum;
+	})();
 
 	return (
 		<div className="space-y-5">
@@ -40,23 +79,61 @@ export function StepOrderSummary({
 				</div>
 
 				<div className="border-t border-border pt-3 space-y-1">
-					{selectedItems.map((sel) => {
-						const item = items.find((i) => i.id === sel.itemId);
+					{/* Render selected kits as grouped sections */}
+					{sports.map((sport) => {
+						if (!isKitSelected(sport)) return null;
+						const kitItems = kits[sport] ?? [];
+						const kitPrice = kitPrices[sport] ?? 0;
 						return (
-							<div key={sel.itemId} className="flex justify-between text-sm">
-								<span>
-									{item?.name}
-									{sel.size && (
-										<span className="ml-1 text-xs text-text-light">
-											({t("equipment.stepSummary.size")}: {sel.size})
-										</span>
-									)}{" "}
-									× {sel.quantity}
-								</span>
-								<span>{((item?.price ?? 0) * sel.quantity).toFixed(2)} EUR</span>
+							<div key={sport} className="space-y-0.5">
+								<div className="flex justify-between text-sm font-medium">
+									<span>Kit {sport}</span>
+									<span>{kitPrice.toFixed(2)} EUR</span>
+								</div>
+								{kitItems.map((item) => {
+									const sel = selectedItems.find((s) => s.itemId === item.id);
+									if (!sel) return null;
+									return (
+										<div
+											key={item.id}
+											className="flex justify-between text-xs text-text-light pl-3"
+										>
+											<span>
+												{item.name}
+												{sel.size && (
+													<span className="ml-1">
+														({t("equipment.stepSummary.size")}: {sel.size})
+													</span>
+												)}{" "}
+												× {sel.quantity}
+											</span>
+										</div>
+									);
+								})}
 							</div>
 						);
 					})}
+
+					{/* Render non-kit (extra) items individually */}
+					{selectedItems
+						.filter((sel) => !kitItemIds.has(sel.itemId))
+						.map((sel) => {
+							const item = items.find((i) => i.id === sel.itemId);
+							return (
+								<div key={sel.itemId} className="flex justify-between text-sm">
+									<span>
+										{item?.name}
+										{sel.size && (
+											<span className="ml-1 text-xs text-text-light">
+												({t("equipment.stepSummary.size")}: {sel.size})
+											</span>
+										)}{" "}
+										× {sel.quantity}
+									</span>
+									<span>{((item?.price ?? 0) * sel.quantity).toFixed(2)} EUR</span>
+								</div>
+							);
+						})}
 				</div>
 
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
