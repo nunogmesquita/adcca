@@ -1733,6 +1733,7 @@ export const pt = {
 				kitPrices: "Preços de kits",
 				itemPrices: "Preços de artigos individuais",
 				priceLabel: "Preço {{name}}",
+				fullConfigHint: "Para gestão completa de artigos e kits (criar, editar, imagens), use o botão \"Configurar\" na página de Equipamentos.",
 			},
 			emailTemplates: {
 				title: "Templates de email",
