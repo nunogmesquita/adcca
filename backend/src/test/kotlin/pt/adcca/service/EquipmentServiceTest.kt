@@ -154,9 +154,9 @@ class EquipmentServiceTest {
 
         val kitItem = createItem("Camisola Futsal", BigDecimal("25.00"), "Futsal", true)
         val extraItem = createItem("Mochila", BigDecimal("18.00"), null, false)
-        whenever(equipmentItemRepository.findBySportInAndIsKitItemTrueOrderBySortOrderAsc(listOf("Futsal")))
+        whenever(equipmentItemRepository.findByActiveTrueAndSportInAndIsKitItemTrueOrderBySortOrderAsc(listOf("Futsal")))
             .thenReturn(listOf(kitItem))
-        whenever(equipmentItemRepository.findByIsKitItemFalseOrderBySortOrderAsc())
+        whenever(equipmentItemRepository.findByActiveTrueAndIsKitItemFalseOrderBySortOrderAsc())
             .thenReturn(listOf(extraItem))
 
         val result = service.findItemsForAthlete(athlete.id!!)

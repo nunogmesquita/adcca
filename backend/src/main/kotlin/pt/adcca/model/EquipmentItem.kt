@@ -45,6 +45,9 @@ class EquipmentItem(
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "available_sizes", columnDefinition = "varchar[]")
     var availableSizes: List<String>? = null,
+
+    @Column(nullable = false)
+    var active: Boolean = true,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

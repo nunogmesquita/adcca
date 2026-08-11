@@ -40,4 +40,5 @@ private fun EquipmentItem.toResponse() = EquipmentItemResponse(
     sortOrder = sortOrder,
     imageUrl = imageUrl,
     availableSizes = availableSizes,
+    active = active,
 )

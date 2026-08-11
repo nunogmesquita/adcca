@@ -34,7 +34,7 @@ class EquipmentService(
 
     /**
      * Returns kit items grouped by sport (only sports the athlete is enrolled in)
-     * plus all extra (non-kit) items.
+     * plus all extra (non-kit) items. Only active items are returned.
      */
     @Transactional(readOnly = true)
     fun findItemsForAthlete(athleteId: UUID): ItemsForAthlete {
@@ -48,8 +48,8 @@ class EquipmentService(
         }
 
         val sports = activeEnrollments.map { it.activity.sport }.distinct()
-        val kitItems = equipmentItemRepository.findBySportInAndIsKitItemTrueOrderBySortOrderAsc(sports)
-        val extras = equipmentItemRepository.findByIsKitItemFalseOrderBySortOrderAsc()
+        val kitItems = equipmentItemRepository.findByActiveTrueAndSportInAndIsKitItemTrueOrderBySortOrderAsc(sports)
+        val extras = equipmentItemRepository.findByActiveTrueAndIsKitItemFalseOrderBySortOrderAsc()
 
         return ItemsForAthlete(
             kits = kitItems.groupBy { it.sport ?: "Outro" },

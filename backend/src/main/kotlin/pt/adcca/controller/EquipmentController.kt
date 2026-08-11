@@ -70,7 +70,10 @@ class EquipmentController(
 
     @GetMapping("/kit-groups")
     fun listKitGroups(): List<KitGroupResponse> {
-        return equipmentService.listKitGroups().map { KitGroupResponse(it.name, it.price) }
+        return equipmentService.listKitGroups().map { group ->
+            val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+            KitGroupResponse(group.name, group.price, group.sport, itemIds)
+        }
     }
 
     @PutMapping("/kit-groups/{name}/price")
@@ -80,7 +83,8 @@ class EquipmentController(
         @Valid @RequestBody request: UpdateEquipmentPriceRequest,
     ): KitGroupResponse {
         val group = equipmentService.updateKitGroupPrice(name, request.price)
-        return KitGroupResponse(group.name, group.price)
+        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
+        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
     }
 
     // --- Orders ---
@@ -209,6 +213,7 @@ private fun EquipmentItem.toResponse() = EquipmentItemResponse(
     sortOrder = sortOrder,
     imageUrl = imageUrl,
     availableSizes = availableSizes,
+    active = active,
 )
 
 private fun EquipmentOrder.toResponse() = EquipmentOrderResponse(

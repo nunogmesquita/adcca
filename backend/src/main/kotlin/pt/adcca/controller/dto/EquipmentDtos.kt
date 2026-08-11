@@ -20,6 +20,7 @@ data class EquipmentItemResponse(
     val sortOrder: Int,
     val imageUrl: String?,
     val availableSizes: List<String>?,
+    val active: Boolean,
 )
 
 data class UpdateEquipmentPriceRequest(
@@ -112,4 +113,6 @@ data class EquipmentItemsBySportResponse(
 data class KitGroupResponse(
     val name: String,
     val price: BigDecimal,
+    val sport: String?,
+    val itemIds: List<String>,
 )
