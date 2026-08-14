@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
@@ -19,12 +19,14 @@ import {
 
 export function EnrollmentsPage() {
 	const { id } = useParams<{ id: string }>();
+	const [searchParams] = useSearchParams();
+	const preselectedAthleteId = searchParams.get("athleteId");
 	const navigate = useNavigate();
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [editingEnrollment, setEditingEnrollment] = useState<EnrollmentSubmissionAdmin | null>(
 		null,
 	);
-	const [showCreateForm, setShowCreateForm] = useState(false);
+	const [showCreateForm, setShowCreateForm] = useState(!!preselectedAthleteId);
 
 	const list = useAdminList<EnrollmentSubmissionAdmin, EnrollmentSortField>(enrollmentsConfig);
 
@@ -56,6 +58,7 @@ export function EnrollmentsPage() {
 		return (
 			<CreateEnrollmentForm
 				season={list.selectedSeason}
+				preselectedAthleteId={preselectedAthleteId ?? undefined}
 				onSave={handleFormDone}
 				onCancel={() => {
 					setShowCreateForm(false);

@@ -1227,6 +1227,9 @@ export const pt = {
 				hasSibling: "Irmão inscrito",
 				isCoachChild: "Filho de treinador",
 				observationsLabel: "Observações",
+				athletePreselected: "Atleta pré-selecionado. Dados preenchidos automaticamente.",
+				athleteChange: "Alterar atleta",
+				athleteLoadError: "Erro ao carregar dados do atleta.",
 			},
 			config: {
 				colAthlete: "Atleta",
