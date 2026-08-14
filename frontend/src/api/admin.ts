@@ -76,7 +76,13 @@ export type {
 	ParentSearchResult,
 	UpdateParentRequest,
 } from "./parents";
-export { createParent, fetchParentById, fetchParents, searchParents, updateParent } from "./parents";
+export {
+	createParent,
+	fetchParentById,
+	fetchParents,
+	searchParents,
+	updateParent,
+} from "./parents";
 export type {
 	AthletePaymentOverview,
 	DiscountLine,

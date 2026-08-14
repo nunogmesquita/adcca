@@ -1,15 +1,9 @@
 import type React from "react";
 import { useCallback, useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
-import { searchAthletes, type AthleteSearchResult } from "@/api/client";
+import { type AthleteSearchResult, searchAthletes } from "@/api/client";
 import type { ParentSearchResult } from "@/api/parents";
-import {
-	CheckboxField,
-	Field,
-	FormSection,
-	ParentTypeahead,
-	SelectField,
-} from "@/components/form";
+import { CheckboxField, Field, FormSection, ParentTypeahead, SelectField } from "@/components/form";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -447,9 +441,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 									{selectedParent.athleteNames.length > 0 && (
 										<div className="sm:col-span-2">
 											<span className="text-text-light">Atletas:</span>{" "}
-											<span className="font-medium">
-												{selectedParent.athleteNames.join(", ")}
-											</span>
+											<span className="font-medium">{selectedParent.athleteNames.join(", ")}</span>
 										</div>
 									)}
 								</div>
@@ -496,9 +488,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 					)}
 
 					<div>
-						<p className="mb-2 text-xs text-text-light">
-							{t("admin.athletes.form.siblingsHint")}
-						</p>
+						<p className="mb-2 text-xs text-text-light">{t("admin.athletes.form.siblingsHint")}</p>
 						<Typeahead
 							placeholder={t("admin.athletes.siblings.searchPlaceholder")}
 							onSearch={handleSiblingSearch}

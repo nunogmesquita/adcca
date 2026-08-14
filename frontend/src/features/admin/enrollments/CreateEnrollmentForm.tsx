@@ -248,7 +248,13 @@ export function CreateEnrollmentForm({
 			{/* Parent section */}
 			<FormSection title={t("admin.enrollments.form.sectionParent")}>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<Field label="Nome" value={parentName} editing={!athletePreselected} onChange={setParentName} required />
+					<Field
+						label="Nome"
+						value={parentName}
+						editing={!athletePreselected}
+						onChange={setParentName}
+						required
+					/>
 					<Field
 						label="Email"
 						value={parentEmail}

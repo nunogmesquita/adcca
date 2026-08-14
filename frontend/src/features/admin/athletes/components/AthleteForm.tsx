@@ -43,7 +43,16 @@ interface AthleteFormProps {
 }
 
 export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormProps>) {
-	const parent = form.parent!;
+	const parent = form.parent ?? {
+		name: "",
+		email: "",
+		phone: null,
+		nif: null,
+		cc: null,
+		ccValidity: null,
+		relation: "PAI",
+		whatsAppConsent: false,
+	};
 
 	function set(patch: Partial<UpdateAthleteRequest>) {
 		onChange({ ...form, ...patch });
