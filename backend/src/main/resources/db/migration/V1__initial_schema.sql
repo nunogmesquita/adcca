@@ -5,7 +5,7 @@ CREATE TABLE parents (
     email VARCHAR(255) NOT NULL UNIQUE,
     phone VARCHAR(9),
     nif VARCHAR(9),
-    cc VARCHAR(12),
+    cc VARCHAR(13),
     relation VARCHAR(20) NOT NULL,
     whatsapp_consent BOOLEAN NOT NULL DEFAULT FALSE,
     cc_validity DATE,
@@ -21,7 +21,7 @@ CREATE TABLE athletes (
     gender VARCHAR(1) NOT NULL,
     school_year VARCHAR(50),
     nif VARCHAR(9),
-    cc VARCHAR(12),
+    cc VARCHAR(13),
     cc_validity DATE,
     niss VARCHAR(11),
     health_number VARCHAR(9),
@@ -48,7 +48,7 @@ CREATE TABLE coaches (
     phone VARCHAR(9),
     email VARCHAR(255),
     nif VARCHAR(9),
-    cc VARCHAR(12),
+    cc VARCHAR(13),
     monthly_payment NUMERIC(10, 2),
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
@@ -281,7 +281,8 @@ CREATE TABLE equipment_items (
     kit_group VARCHAR(100),
     sort_order INTEGER NOT NULL DEFAULT 0,
     image_url VARCHAR(255),
-    available_sizes VARCHAR[] DEFAULT NULL
+    available_sizes VARCHAR[] DEFAULT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 -- Equipment Orders
@@ -305,7 +306,8 @@ CREATE TABLE equipment_orders (
 -- Equipment Kit Groups (discounted kit prices)
 CREATE TABLE equipment_kit_groups (
     name VARCHAR(100) PRIMARY KEY,
-    price DECIMAL(10,2) NOT NULL
+    price DECIMAL(10,2) NOT NULL,
+    sport VARCHAR(50)
 );
 
 -- Email Templates
