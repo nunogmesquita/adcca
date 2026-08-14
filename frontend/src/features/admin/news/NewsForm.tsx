@@ -9,7 +9,7 @@ import {
 	updateNewsArticle,
 	uploadNewsImage,
 } from "@/api/news";
-import { Button } from "@/components/ui";
+import { Button, RichTextEditor } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 
@@ -177,13 +177,7 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 						<span className="mb-1 block text-sm font-medium text-gray-800">
 							{t("admin.news.form.body")} {t("common.required")}
 						</span>
-						<textarea
-							value={body}
-							onChange={(event) => setBody(event.target.value)}
-							required
-							rows={12}
-							className="w-full rounded border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
-						/>
+						<RichTextEditor value={body} onChange={setBody} />
 					</label>
 
 					<label>

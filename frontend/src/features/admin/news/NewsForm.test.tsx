@@ -27,6 +27,29 @@ vi.mock("@/api/news", () => ({
 
 vi.mock("@/api/documents", () => ({ deleteDocument: mockDeleteDocument }));
 
+// Mock the RichTextEditor since jsdom has limited contenteditable support.
+// The editor's own tests cover its functionality independently.
+let richTextOnChange: ((html: string) => void) | null = null;
+vi.mock("@/components/ui", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@/components/ui")>();
+	return {
+		...actual,
+		RichTextEditor: ({
+			value,
+			onChange,
+		}: { value: string; onChange: (html: string) => void }) => {
+			richTextOnChange = onChange;
+			return (
+				<textarea
+					aria-label="Texto completo"
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+				/>
+			);
+		},
+	};
+});
+
 const createdArticle: NewsArticle = {
 	id: "news-1",
 	title: "Nova notícia",
@@ -65,6 +88,7 @@ describe("NewsForm", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		richTextOnChange = null;
 	});
 
 	it("creates a hidden draft, uploads its image, and publishes the completed article", async () => {
