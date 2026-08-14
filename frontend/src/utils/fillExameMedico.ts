@@ -38,7 +38,6 @@ export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array
 		if (!value) return;
 		try {
 			const field = form.getTextField(name);
-			field.setFontSize(9);
 			field.setText(value);
 		} catch {
 			// field not found — ignore
