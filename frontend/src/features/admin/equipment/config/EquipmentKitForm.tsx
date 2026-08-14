@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import type { EquipmentItem, KitGroupResponse } from "@/api/equipment";
 import { Button } from "@/components/ui";
@@ -40,7 +41,7 @@ export function EquipmentKitForm({
 	const canSave =
 		name.trim() && price.trim() && Number(price) >= 0 && sport.trim() && selectedItemIds.length > 0;
 
-	function handleSubmit(e: React.FormEvent) {
+	function handleSubmit(e: React.SyntheticEvent) {
 		e.preventDefault();
 		if (!canSave) return;
 		onSave({
