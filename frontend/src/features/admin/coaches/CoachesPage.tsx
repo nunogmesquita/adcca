@@ -6,38 +6,19 @@ import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import {
-	BulkDocumentDownloadDialog,
-	type DocumentUrlResult,
-} from "@/features/admin/shared/BulkDocumentDownloadDialog";
+import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import {
+	buildDocumentFilename,
+	fetchEntityDocumentUrl,
+} from "@/features/admin/shared/documentUrlHelpers";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
-import { safeName } from "@/utils/pdfUtils";
 import { CreateCoachForm } from "./CreateCoachForm";
 import { type CoachSortField, coachesConfig, renderCoachCell } from "./coaches.config";
 
-async function fetchCoachDocumentUrl(
-	docType: "PHOTO" | "CITIZEN_CARD",
-	id: string,
-): Promise<DocumentUrlResult> {
-	const detail = await fetchCoachById(id);
-	if (docType === "PHOTO") {
-		const doc = detail.documents.find((d) => d.docType === "PHOTO");
-		return { url: detail.photoUrl ?? doc?.downloadUrl ?? null, fileName: doc?.fileName ?? null };
-	}
-	const doc = detail.documents.find((d) => d.docType === "CITIZEN_CARD");
-	return { url: doc?.downloadUrl ?? null, fileName: doc?.fileName ?? null };
-}
-
-function buildDocumentFilename(
-	prefix: string,
-	entity: { name: string },
-	doc: DocumentUrlResult,
-): string {
-	const extension = doc.fileName?.includes(".") ? doc.fileName.split(".").pop() : "pdf";
-	return `${prefix}_${safeName(entity.name)}.${extension}`;
-}
+const fetchCoachDocumentUrl = (docType: "PHOTO" | "CITIZEN_CARD", id: string) =>
+	fetchEntityDocumentUrl(fetchCoachById, docType, id);
 
 export function CoachesPage() {
 	const navigate = useNavigate();

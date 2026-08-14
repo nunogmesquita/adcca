@@ -6,16 +6,17 @@ import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import {
-	BulkDocumentDownloadDialog,
-	type DocumentUrlResult,
-} from "@/features/admin/shared/BulkDocumentDownloadDialog";
+import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import {
 	BulkPdfDialog,
 	type BulkPdfEntry,
 	type BulkPdfGroup,
 } from "@/features/admin/shared/BulkPdfDialog";
 import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import {
+	buildDocumentFilename,
+	fetchEntityDocumentUrl,
+} from "@/features/admin/shared/documentUrlHelpers";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
@@ -26,7 +27,6 @@ import {
 } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
-import { safeName } from "@/utils/pdfUtils";
 import { groupAthletesBySport } from "./athleteGrouping";
 import { type AthleteSortField, athletesConfig, renderAthleteCell } from "./athletes.config";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
@@ -53,27 +53,8 @@ function byLevel(a: AthleteListItem, b: AthleteListItem) {
 	);
 }
 
-async function fetchAthleteDocumentUrl(
-	docType: "PHOTO" | "CITIZEN_CARD",
-	id: string,
-): Promise<DocumentUrlResult> {
-	const detail = await fetchAthleteById(id);
-	if (docType === "PHOTO") {
-		const doc = detail.documents.find((d) => d.docType === "PHOTO");
-		return { url: detail.photoUrl ?? doc?.downloadUrl ?? null, fileName: doc?.fileName ?? null };
-	}
-	const doc = detail.documents.find((d) => d.docType === "CITIZEN_CARD");
-	return { url: doc?.downloadUrl ?? null, fileName: doc?.fileName ?? null };
-}
-
-function buildDocumentFilename(
-	prefix: string,
-	entity: { name: string },
-	doc: DocumentUrlResult,
-): string {
-	const extension = doc.fileName?.includes(".") ? doc.fileName.split(".").pop() : "pdf";
-	return `${prefix}_${safeName(entity.name)}.${extension}`;
-}
+const fetchAthleteDocumentUrl = (docType: "PHOTO" | "CITIZEN_CARD", id: string) =>
+	fetchEntityDocumentUrl(fetchAthleteById, docType, id);
 
 export function AthletesPage() {
 	const navigate = useNavigate();
