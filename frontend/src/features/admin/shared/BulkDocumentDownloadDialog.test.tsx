@@ -18,8 +18,8 @@ const ENTITIES = [
 	{ id: "2", name: "Bruno" },
 ];
 
-function makeFetchUrl(map: Record<string, string | null>) {
-	return vi.fn(async (id: string) => map[id] ?? null);
+function makeFetchUrl(map: Record<string, { url: string; fileName: string } | undefined>) {
+	return vi.fn(async (id: string) => map[id] ?? { url: null, fileName: null });
 }
 
 describe("BulkDocumentDownloadDialog", () => {
@@ -29,7 +29,10 @@ describe("BulkDocumentDownloadDialog", () => {
 				title="Fotos — Atletas"
 				subtitle="Selecione os atletas"
 				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": "https://s3/1.jpg", "2": "https://s3/2.jpg" })}
+				fetchDocumentUrl={makeFetchUrl({
+					"1": { url: "https://s3/1.jpg", fileName: "1.jpg" },
+					"2": { url: "https://s3/2.jpg", fileName: "2.jpg" },
+				})}
 				buildFilename={(e) => `${e.name}.jpg`}
 				defaultZipName="fotos.zip"
 				onClose={vi.fn()}
@@ -46,7 +49,10 @@ describe("BulkDocumentDownloadDialog", () => {
 				title="t"
 				subtitle="s"
 				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": "u1", "2": "u2" })}
+				fetchDocumentUrl={makeFetchUrl({
+					"1": { url: "u1", fileName: "1.jpg" },
+					"2": { url: "u2", fileName: "2.jpg" },
+				})}
 				buildFilename={(e) => `${e.name}.jpg`}
 				defaultZipName="fotos.zip"
 				onClose={vi.fn()}
@@ -61,7 +67,7 @@ describe("BulkDocumentDownloadDialog", () => {
 				title="t"
 				subtitle="s"
 				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": "u1" })}
+				fetchDocumentUrl={makeFetchUrl({ "1": { url: "u1", fileName: "1.jpg" } })}
 				buildFilename={(e) => `${e.name}.jpg`}
 				defaultZipName="fotos.zip"
 				onClose={vi.fn()}
@@ -81,14 +87,17 @@ describe("BulkDocumentDownloadDialog", () => {
 				title="t"
 				subtitle="s"
 				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": "u1", "2": "u2" })}
+				fetchDocumentUrl={makeFetchUrl({
+					"1": { url: "u1", fileName: "1.jpg" },
+					"2": { url: "u2", fileName: "2.jpg" },
+				})}
 				buildFilename={(e) => `${e.name}.jpg`}
 				defaultZipName="fotos.zip"
 				onClose={onClose}
 			/>,
 		);
 		await waitFor(() => expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeEnabled());
-		await user.click(screen.getByRole("button", { name: "ZIP seleção" }));
+		await userEvent.click(screen.getByRole("button", { name: "ZIP seleção" }));
 		await waitFor(() => expect(mockDownloadDocumentsZip).toHaveBeenCalledTimes(1));
 		const [entries, zipName] = mockDownloadDocumentsZip.mock.calls[0] as [
 			{ url: string; filename: string }[],
@@ -97,6 +106,7 @@ describe("BulkDocumentDownloadDialog", () => {
 		expect(entries).toHaveLength(2);
 		expect(zipName).toBe("fotos.zip");
 		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+		void user;
 	});
 
 	it("shows skipped message and does not close when documents are missing", async () => {
@@ -108,7 +118,7 @@ describe("BulkDocumentDownloadDialog", () => {
 				title="t"
 				subtitle="s"
 				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": "u1" })}
+				fetchDocumentUrl={makeFetchUrl({ "1": { url: "u1", fileName: "1.jpg" } })}
 				buildFilename={(e) => `${e.name}.jpg`}
 				defaultZipName="fotos.zip"
 				onClose={onClose}
@@ -127,7 +137,10 @@ describe("BulkDocumentDownloadDialog", () => {
 				title="t"
 				subtitle="s"
 				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": "u1", "2": "u2" })}
+				fetchDocumentUrl={makeFetchUrl({
+					"1": { url: "u1", fileName: "1.jpg" },
+					"2": { url: "u2", fileName: "2.jpg" },
+				})}
 				buildFilename={(e) => `${e.name}.jpg`}
 				defaultZipName="fotos.zip"
 				groups={[
@@ -156,7 +169,10 @@ describe("BulkDocumentDownloadDialog", () => {
 				title="t"
 				subtitle="s"
 				entities={ENTITIES}
-				fetchDocumentUrl={makeFetchUrl({ "1": "u1", "2": "u2" })}
+				fetchDocumentUrl={makeFetchUrl({
+					"1": { url: "u1", fileName: "1.jpg" },
+					"2": { url: "u2", fileName: "2.jpg" },
+				})}
 				buildFilename={(e) => `${e.name}.jpg`}
 				defaultZipName="fotos.zip"
 				onClose={onClose}

@@ -11,13 +11,20 @@ export interface DocumentDownloadEntity {
 	name: string;
 }
 
+export interface DocumentUrlResult {
+	url: string | null;
+	fileName: string | null;
+}
+
+const NO_DOCUMENT: DocumentUrlResult = { url: null, fileName: null };
+
 interface BulkDocumentDownloadDialogProps {
 	title: string;
 	subtitle: string;
 	entities: DocumentDownloadEntity[];
-	/** Resolves the pre-signed download URL for a given entity, or null if missing. */
-	fetchDocumentUrl: (id: string) => Promise<string | null>;
-	buildFilename: (entity: DocumentDownloadEntity) => string;
+	/** Resolves the pre-signed download URL and original file name for a given entity. */
+	fetchDocumentUrl: (id: string) => Promise<DocumentUrlResult>;
+	buildFilename: (entity: DocumentDownloadEntity, doc: DocumentUrlResult) => string;
 	/** Default zip name for the global selection download */
 	defaultZipName: string;
 	/**
@@ -44,7 +51,7 @@ export function BulkDocumentDownloadDialog({
 	onClose,
 }: Readonly<BulkDocumentDownloadDialogProps>) {
 	const { selected, toggle, toggleAll, toggleGroup } = useCheckboxSet(entities.map((e) => e.id));
-	const [urlMap, setUrlMap] = useState<Map<string, string | null>>(new Map());
+	const [docMap, setDocMap] = useState<Map<string, DocumentUrlResult>>(new Map());
 	const [loadingUrls, setLoadingUrls] = useState(true);
 	const [downloading, setDownloading] = useState(false);
 	const [skippedMessage, setSkippedMessage] = useState<string | null>(null);
@@ -61,7 +68,7 @@ export function BulkDocumentDownloadDialog({
 		Promise.all(entities.map(async (e) => [e.id, await fetchDocumentUrl(e.id)] as const)).then(
 			(pairs) => {
 				if (cancelled) return;
-				setUrlMap(new Map(pairs));
+				setDocMap(new Map(pairs));
 				setLoadingUrls(false);
 			},
 		);
@@ -76,7 +83,8 @@ export function BulkDocumentDownloadDialog({
 		for (const id of ids) {
 			const entity = entityMap.get(id);
 			if (!entity) continue;
-			entries.push({ url: urlMap.get(id) ?? null, filename: buildFilename(entity) });
+			const doc = docMap.get(id) ?? NO_DOCUMENT;
+			entries.push({ url: doc.url, filename: buildFilename(entity, doc) });
 		}
 		return entries;
 	};
@@ -160,7 +168,7 @@ export function BulkDocumentDownloadDialog({
 												entity={entityMap.get(id)}
 												checked={selected.has(id)}
 												onToggle={() => toggle(id)}
-												hasDocument={loadingUrls ? undefined : urlMap.get(id) != null}
+												hasDocument={loadingUrls ? undefined : docMap.get(id)?.url != null}
 											/>
 										))}
 									</div>
@@ -176,7 +184,7 @@ export function BulkDocumentDownloadDialog({
 								entity={e}
 								checked={selected.has(e.id)}
 								onToggle={() => toggle(e.id)}
-								hasDocument={loadingUrls ? undefined : urlMap.get(e.id) != null}
+								hasDocument={loadingUrls ? undefined : docMap.get(e.id)?.url != null}
 							/>
 						))}
 					</div>
