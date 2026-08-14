@@ -75,20 +75,22 @@ export function StepUploads({
 					</p>
 					<div className="space-y-2">
 						{whatsappLinks.map((link) => (
-							<a
+							<div
 								key={`${link.sport}-${link.level}`}
-								href={link.link}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="flex items-center justify-between rounded-lg border border-green-300 bg-white px-4 py-3 transition hover:bg-green-50"
+								className="flex items-center justify-between rounded-lg border border-green-300 bg-white px-4 py-3"
 							>
 								<span className="text-sm font-medium text-gray-800">
 									{link.sport} — {link.level}
 								</span>
-								<span className="text-xs font-semibold text-green-700">
+								<a
+									href={link.link}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="text-xs font-semibold text-green-700 hover:underline"
+								>
 									{t("enrollment.stepUploads.whatsappJoinBtn")} →
-								</span>
-							</a>
+								</a>
+							</div>
 						))}
 					</div>
 				</div>
