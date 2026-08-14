@@ -332,6 +332,9 @@ export function AthleteDetailPage() {
 
 	const extraActions = (
 		<>
+			<Button variant="outline" onClick={() => navigate(`/admin/inscricoes?athleteId=${athleteId}`)}>
+				{t("admin.athletes.enroll")}
+			</Button>
 			{hasFutsalEnrollment && (
 				<Button
 					variant="outline"

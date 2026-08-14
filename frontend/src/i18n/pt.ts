@@ -832,6 +832,7 @@ export const pt = {
 			deleteTitle: "Eliminar atleta",
 			deleteMessage: "Tem a certeza que pretende eliminar o atleta {{name}}?",
 			noSchoolYear: "Sem ano escolar",
+			enroll: "Inscrever",
 			modelo2: "Modelo 2",
 			exameMedico: "Exame Médico",
 			processing: "A processar...",
