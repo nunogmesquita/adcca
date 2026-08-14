@@ -1926,6 +1926,13 @@ export const pt = {
 		loading: "A procurar...",
 	},
 
+	parentSearch: {
+		placeholder: "Pesquisar encarregado por nome ou email...",
+		noResults: "Nenhum encarregado encontrado",
+		loading: "A procurar...",
+		clear: "Alterar",
+	},
+
 	confirmDialog: {
 		cancel: "Cancelar",
 		delete: "Eliminar",

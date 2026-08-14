@@ -72,9 +72,10 @@ export type {
 	ParentAthleteEnrollmentFee,
 	ParentDetail,
 	ParentListItem,
+	ParentSearchResult,
 	UpdateParentRequest,
 } from "./parents";
-export { createParent, fetchParentById, fetchParents, updateParent } from "./parents";
+export { createParent, fetchParentById, fetchParents, searchParents, updateParent } from "./parents";
 export type {
 	AthletePaymentOverview,
 	DiscountLine,
