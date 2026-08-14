@@ -311,6 +311,19 @@ class AthleteService(
         applyAthleteFields(athlete, request)
         val savedAthlete = athleteRepository.save(athlete)
 
+        // Link siblings bidirectionally
+        if (!request.siblingIds.isNullOrEmpty()) {
+            for (siblingId in request.siblingIds) {
+                if (siblingId == savedAthlete.id) continue
+                val sibling = athleteRepository.findById(siblingId)
+                    .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(siblingId)) }
+                savedAthlete.siblings.add(sibling)
+                sibling.siblings.add(savedAthlete)
+                athleteRepository.save(sibling)
+            }
+            athleteRepository.save(savedAthlete)
+        }
+
         return getAthleteById(savedAthlete.id!!)
     }
 

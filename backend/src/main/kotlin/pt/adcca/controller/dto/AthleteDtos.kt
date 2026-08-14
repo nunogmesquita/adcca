@@ -169,6 +169,8 @@ data class UpdateAthleteRequest(
 
     @field:jakarta.validation.Valid
     var parent: UpdateAthleteParentRequest? = null,
+
+    val siblingIds: List<java.util.UUID>? = null,
 )
 
 data class UpdateAthleteParentRequest(
