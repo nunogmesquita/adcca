@@ -1,7 +1,6 @@
 import type { useAthleteForm } from "@/hooks/useAthleteForm";
 import type { useEnrollmentFormState } from "@/hooks/useEnrollmentFormState";
 import type { useEnrollmentStepNavigation } from "@/hooks/useEnrollmentStepNavigation";
-import type { Step } from "./enrollment.constants";
 import type { NavigableStep } from "./enrollment.navigation";
 import { STEP_BACK, STEP_NEXT } from "./enrollment.navigation";
 
@@ -105,7 +104,7 @@ export function buildEnrollmentStepsProps({
 	return {
 		step,
 		maxStepIdx,
-		onStepClick: setStep as (s: Step) => void,
+		onStepClick: setStep,
 		showHoopiDialog,
 		onHoopiClose: () => {
 			setShowHoopiDialog(false);

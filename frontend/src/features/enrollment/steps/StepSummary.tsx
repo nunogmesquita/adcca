@@ -40,7 +40,7 @@ export function StepSummary({
 			</h2>
 			<p className="text-sm text-text-light">{t("enrollment.stepSummary.subtitle")}</p>
 
-			<div className="space-y-4 rounded-xl border border-border bg-bg-light p-5">
+			<div className="space-y-4 rounded-xl border border-border bg-white p-5">
 				<label className="flex items-start gap-3 cursor-pointer">
 					<input
 						type="checkbox"

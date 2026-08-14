@@ -1,5 +1,14 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, vi } from "vitest";
+
+// ─── Documentos dropdown helper ─────────────────────────────────────────────
+
+/** Opens the "Documentos" dropdown and clicks the item matching the given label/regex. */
+export async function openDocumentsMenuItem(itemMatcher: string | RegExp) {
+	await userEvent.click(screen.getByText("Documentos"));
+	await userEvent.click(screen.getByText(itemMatcher));
+}
 
 // ─── Shared mocks ────────────────────────────────────────────────────────────
 

@@ -31,11 +31,10 @@ export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	const pdfDoc = await PDFDocument.load(pdfBytes);
 	const form = pdfDoc.getForm();
 
-	const setText = (name: string, value: string | null | undefined, fontSize = 9) => {
+	const setText = (name: string, value: string | null | undefined) => {
 		if (!value) return;
 		try {
 			const field = form.getTextField(name);
-			field.setFontSize(fontSize);
 			field.setText(value);
 		} catch {
 			// field not found — ignore

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchPublicNews, type NewsArticle } from "@/api/news";
-import { Button, Dialog } from "@/components/ui";
+import { Button, Dialog, HtmlContent } from "@/components/ui";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
 
@@ -179,9 +179,7 @@ export function NewsSection() {
 						<p className="text-label-caps text-primary">
 							{formatNewsDate(selectedArticle.publishedAt)}
 						</p>
-						<p className="whitespace-pre-wrap text-body-md leading-7 text-on-surface">
-							{selectedArticle.body}
-						</p>
+						<HtmlContent html={selectedArticle.body} className="leading-7" />
 						{selectedArticle.externalLink && (
 							<a
 								href={selectedArticle.externalLink}

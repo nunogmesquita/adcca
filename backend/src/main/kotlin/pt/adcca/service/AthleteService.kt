@@ -277,21 +277,30 @@ class AthleteService(
         applyAthleteFields(athlete, request)
         athleteRepository.save(athlete)
 
-        ParentFieldUpdater.apply(athlete.parent, request.parent)
-        parentRepository.save(athlete.parent)
+        if (request.parent != null) {
+            ParentFieldUpdater.apply(athlete.parent, request.parent!!)
+            parentRepository.save(athlete.parent)
+        }
 
         return getAthleteById(id)
     }
 
     @Transactional
     fun createAthlete(request: UpdateAthleteRequest): AthleteDetailResponse {
-        val parent = Parent(
-            name = request.parent.name.trim(),
-            email = request.parent.email.trim().lowercase(),
-            relation = ParentRelation.valueOf(request.parent.relation),
-        )
-        ParentFieldUpdater.apply(parent, request.parent)
-        val savedParent = parentRepository.save(parent)
+        val savedParent = if (request.parentId != null) {
+            parentRepository.findById(request.parentId)
+                .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(request.parentId)) }
+        } else {
+            val parentData = request.parent
+                ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
+            val parent = Parent(
+                name = parentData.name.trim(),
+                email = parentData.email.trim().lowercase(),
+                relation = ParentRelation.valueOf(parentData.relation),
+            )
+            ParentFieldUpdater.apply(parent, parentData)
+            parentRepository.save(parent)
+        }
 
         val athlete = Athlete(
             name = request.name.trim(),
@@ -301,6 +310,19 @@ class AthleteService(
         )
         applyAthleteFields(athlete, request)
         val savedAthlete = athleteRepository.save(athlete)
+
+        // Link siblings bidirectionally
+        if (!request.siblingIds.isNullOrEmpty()) {
+            for (siblingId in request.siblingIds) {
+                if (siblingId == savedAthlete.id) continue
+                val sibling = athleteRepository.findById(siblingId)
+                    .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(siblingId)) }
+                savedAthlete.siblings.add(sibling)
+                sibling.siblings.add(savedAthlete)
+                athleteRepository.save(sibling)
+            }
+            athleteRepository.save(savedAthlete)
+        }
 
         return getAthleteById(savedAthlete.id!!)
     }

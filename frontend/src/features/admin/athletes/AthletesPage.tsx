@@ -1,15 +1,22 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
+import { fetchAthleteById } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import {
 	BulkPdfDialog,
 	type BulkPdfEntry,
 	type BulkPdfGroup,
 } from "@/features/admin/shared/BulkPdfDialog";
+import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import {
+	buildDocumentFilename,
+	fetchEntityDocumentUrl,
+} from "@/features/admin/shared/documentUrlHelpers";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
@@ -20,6 +27,7 @@ import {
 } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
+import { groupAthletesBySport } from "./athleteGrouping";
 import { type AthleteSortField, athletesConfig, renderAthleteCell } from "./athletes.config";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
 
@@ -45,11 +53,16 @@ function byLevel(a: AthleteListItem, b: AthleteListItem) {
 	);
 }
 
+const fetchAthleteDocumentUrl = (docType: "PHOTO" | "CITIZEN_CARD", id: string) =>
+	fetchEntityDocumentUrl(fetchAthleteById, docType, id);
+
 export function AthletesPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
 	const [showExameMedicoDialog, setShowExameMedicoDialog] = useState(false);
+	const [showFotosDialog, setShowFotosDialog] = useState(false);
+	const [showCcDialog, setShowCcDialog] = useState(false);
 
 	const list = useAdminList<AthleteListItem, AthleteSortField>(athletesConfig);
 
@@ -79,6 +92,21 @@ export function AthletesPage() {
 			zipName: `modelo2_${(formatLevel(key) || "escalao").toLowerCase()}.zip`,
 		}));
 	}, [futsalAthletes]);
+
+	const exameMedicoGroups = useMemo(() => {
+		const groups = groupAthletesBySport(athletesForExameMedico, "exame_medico");
+		return groups.length > 0 ? groups : undefined;
+	}, [athletesForExameMedico]);
+
+	const fotosGroups = useMemo(() => {
+		const groups = groupAthletesBySport(list.filtered, "fotos");
+		return groups.length > 0 ? groups : undefined;
+	}, [list.filtered]);
+
+	const ccGroups = useMemo(() => {
+		const groups = groupAthletesBySport(list.filtered, "cc");
+		return groups.length > 0 ? groups : undefined;
+	}, [list.filtered]);
 
 	// --- Entry builders ---
 	const buildModelo2Entry = (
@@ -139,18 +167,34 @@ export function AthletesPage() {
 	}
 
 	const actions = (
-		<>
-			{futsalAthletes.length > 0 && (
-				<Button variant="outline" onClick={() => setShowModelo2Dialog(true)}>
-					Modelo 2 Futsal ({futsalAthletes.length})
-				</Button>
-			)}
-			{athletesForExameMedico.length > 0 && (
-				<Button variant="outline" onClick={() => setShowExameMedicoDialog(true)}>
-					Exame Médico ({athletesForExameMedico.length})
-				</Button>
-			)}
-		</>
+		<DocumentsDropdown
+			items={[
+				{
+					key: "modelo2",
+					label: t("admin.athletes.modelo2Futsal"),
+					count: futsalAthletes.length,
+					onClick: () => setShowModelo2Dialog(true),
+				},
+				{
+					key: "exameMedico",
+					label: t("admin.athletes.exameMedico"),
+					count: athletesForExameMedico.length,
+					onClick: () => setShowExameMedicoDialog(true),
+				},
+				{
+					key: "fotos",
+					label: t("admin.documentsDropdown.fotos"),
+					count: list.filtered.length,
+					onClick: () => setShowFotosDialog(true),
+				},
+				{
+					key: "cc",
+					label: t("admin.documentsDropdown.citizenCard"),
+					count: list.filtered.length,
+					onClick: () => setShowCcDialog(true),
+				},
+			]}
+		/>
 	);
 
 	const filters = athletesConfig.filters ?? [];
@@ -231,7 +275,34 @@ export function AthletesPage() {
 					onPrint={(entries) => printExameMedicoBulk(entries.map((e) => e.data))}
 					onDownload={(entries, zipName) => downloadExameMedicoZip(entries, zipName)}
 					defaultZipName="exame_medico.zip"
+					groups={exameMedicoGroups}
 					onClose={() => setShowExameMedicoDialog(false)}
+				/>
+			)}
+			{showFotosDialog && (
+				<BulkDocumentDownloadDialog
+					title={t("admin.documentsDropdown.fotosTitle", { entity: t("admin.athletes.title") })}
+					subtitle={t("admin.documentsDropdown.selectSubtitle")}
+					entities={list.filtered}
+					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("PHOTO", id)}
+					buildFilename={(entity, doc) => buildDocumentFilename("foto", entity, doc)}
+					defaultZipName="fotos_atletas.zip"
+					groups={fotosGroups}
+					onClose={() => setShowFotosDialog(false)}
+				/>
+			)}
+			{showCcDialog && (
+				<BulkDocumentDownloadDialog
+					title={t("admin.documentsDropdown.citizenCardTitle", {
+						entity: t("admin.athletes.title"),
+					})}
+					subtitle={t("admin.documentsDropdown.selectSubtitle")}
+					entities={list.filtered}
+					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("CITIZEN_CARD", id)}
+					buildFilename={(entity, doc) => buildDocumentFilename("cc", entity, doc)}
+					defaultZipName="cc_atletas.zip"
+					groups={ccGroups}
+					onClose={() => setShowCcDialog(false)}
 				/>
 			)}
 		</AdminListPage>

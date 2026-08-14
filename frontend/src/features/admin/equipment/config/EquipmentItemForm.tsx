@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState } from "react";
 import type { EquipmentItem } from "@/api/equipment";
 import { Button, ImageUploadField, MultiSelectChips } from "@/components/ui";
@@ -36,7 +37,7 @@ export function EquipmentItemForm({
 
 	const canSave = name.trim() && price.trim() && Number(price) >= 0;
 
-	function handleSubmit(e: React.FormEvent) {
+	function handleSubmit(e: React.SyntheticEvent) {
 		e.preventDefault();
 		if (!canSave) return;
 		onSave({

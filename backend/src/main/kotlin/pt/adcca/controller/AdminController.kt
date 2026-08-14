@@ -28,6 +28,7 @@ import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.InviteAdminRequest
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
+import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.SeasonResponse
 import pt.adcca.controller.dto.SetFeeOverrideRequest
 import pt.adcca.controller.dto.SettingsResponse
@@ -520,6 +521,11 @@ class AdminController(
     @GetMapping("/parents")
     fun listParents(): List<ParentListResponse> {
         return parentService.getParents()
+    }
+
+    @GetMapping("/parents/search")
+    fun searchParents(@RequestParam query: String): List<ParentSearchResponse> {
+        return parentService.searchParents(query)
     }
 
     @GetMapping("/parents/{id}")

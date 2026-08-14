@@ -112,7 +112,8 @@ export interface UpdateAthleteRequest {
 	height?: number | null;
 	weight?: number | null;
 	isCaldinhasStudent: boolean;
-	parent: {
+	parentId?: string;
+	parent?: {
 		name: string;
 		email: string;
 		phone?: string | null;
@@ -122,6 +123,7 @@ export interface UpdateAthleteRequest {
 		relation: string;
 		whatsAppConsent: boolean;
 	};
+	siblingIds?: string[];
 }
 
 // --- API functions ---

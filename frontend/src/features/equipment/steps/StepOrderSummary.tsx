@@ -72,7 +72,7 @@ export function StepOrderSummary({
 				{t("equipment.stepSummary.title")}
 			</h2>
 
-			<div className="space-y-3 rounded-lg border border-border p-4">
+			<div className="space-y-3 rounded-lg border border-border bg-white p-4">
 				<div className="flex justify-between text-sm">
 					<span className="text-text-light">{t("equipment.stepSummary.athlete")}</span>
 					<span className="text-gray-800 font-medium">{athleteName}</span>

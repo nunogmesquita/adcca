@@ -66,6 +66,29 @@ export interface CreateParentRequest {
 
 export type UpdateParentRequest = CreateParentRequest;
 
+export interface ParentSearchResult {
+	id: string;
+	name: string;
+	email: string;
+	phone: string | null;
+	relation: string;
+	athleteNames: string[];
+	athletes: ParentSearchAthlete[];
+}
+
+export interface ParentSearchAthlete {
+	id: string;
+	name: string;
+	birthDate: string;
+}
+
+export async function searchParents(query: string): Promise<ParentSearchResult[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/parents/search?query=${encodeURIComponent(query)}`,
+	);
+	return response.json();
+}
+
 export async function fetchParents(): Promise<ParentListItem[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents`);
 	return response.json();

@@ -10,6 +10,7 @@ import {
 	mockFetchAthleteById,
 	mockFetchAthletes,
 	mockNavigate,
+	openDocumentsMenuItem,
 } from "./bulkDialog.test-utils";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -58,9 +59,18 @@ const TOO_YOUNG = makeListItem({ id: "a3", name: "Atleta Novo", birthDate: "2022
 async function openDialog(athletes = [ATHLETE_A, ATHLETE_B]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
 	render(<AthletesPage />);
-	await waitFor(() => expect(screen.getByText(/Exame Médico \(\d+\)/)).toBeInTheDocument());
-	await userEvent.click(screen.getByText(/Exame Médico \(\d+\)/));
+	await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+	await openDocumentsMenuItem("Exame Médico");
 	await waitFor(() => expect(screen.getByText("Exame Médico — Atletas")).toBeInTheDocument());
+}
+
+/** Reads the "(N)" count shown next to the Exame Médico Documentos dropdown item. */
+async function exameMedicoMenuCount(): Promise<string | null> {
+	await userEvent.click(screen.getByText("Documentos"));
+	const row = screen.getByText("Exame Médico").closest("button");
+	const count = row?.querySelector("span:last-child")?.textContent ?? null;
+	await userEvent.click(screen.getByText("Documentos")); // close menu again
+	return count;
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -82,25 +92,28 @@ describe("BulkExameMedicoDialog", () => {
 		vi.clearAllMocks();
 	});
 
-	// ── Button visibility ──────────────────────────────────────────────────
+	// ── Menu item visibility ────────────────────────────────────────────────
 
-	it("shows 'Exame Médico (N)' button with correct eligible count", async () => {
+	it("shows 'Exame Médico' menu item with correct eligible count", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, ATHLETE_B]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Exame Médico (2)")).toBeInTheDocument());
+		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await exameMedicoMenuCount()).toBe("(2)");
 	});
 
-	it("does not show 'Exame Médico' button when no eligible athletes exist", async () => {
+	it("does not show 'Exame Médico' menu item when no eligible athletes exist", async () => {
 		mockFetchAthletes.mockResolvedValue([TOO_YOUNG]);
 		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Atleta Novo")).toBeInTheDocument());
+		await userEvent.click(screen.getByText("Documentos"));
 		expect(screen.queryByText(/Exame Médico/)).not.toBeInTheDocument();
 	});
 
-	it("only counts eligible athletes (≥6) in button label", async () => {
+	it("only counts eligible athletes (≥6) in menu item label", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, TOO_YOUNG]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Exame Médico (1)")).toBeInTheDocument());
+		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await exameMedicoMenuCount()).toBe("(1)");
 	});
 
 	// ── Rendering ──────────────────────────────────────────────────────────
@@ -280,9 +293,10 @@ describe("BulkExameMedicoDialog", () => {
 		const user = userEvent.setup();
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, ATHLETE_B]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Exame Médico (2)")).toBeInTheDocument());
+		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await exameMedicoMenuCount()).toBe("(2)");
 		const searchInput = screen.getByPlaceholderText("Nome do atleta ou EE...");
 		await user.type(searchInput, "Atleta A");
-		await waitFor(() => expect(screen.getByText("Exame Médico (1)")).toBeInTheDocument());
+		await waitFor(async () => expect(await exameMedicoMenuCount()).toBe("(1)"));
 	});
 });

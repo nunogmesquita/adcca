@@ -1,5 +1,5 @@
 import type { ActivityGroupResponse } from "@/api/client";
-import type { Step } from "../enrollment.constants";
+import type { NavigableStep } from "../enrollment.navigation";
 import { StepActivities } from "../steps/StepActivities";
 import { StepAthlete } from "../steps/StepAthlete";
 import { StepExtra } from "../steps/StepExtra";
@@ -9,12 +9,10 @@ import { StepUploads } from "../steps/StepUploads";
 import { HoopiDialog } from "./HoopiDialog";
 import { StepIndicator } from "./StepIndicator";
 
-type EnrollmentStep = Exclude<Step, "type">;
-
 interface Props {
-	step: EnrollmentStep;
+	step: NavigableStep;
 	maxStepIdx: number;
-	onStepClick: (s: Step) => void;
+	onStepClick: (s: NavigableStep) => void;
 	showHoopiDialog: boolean;
 	onHoopiClose: () => void;
 	athlete: {
@@ -93,8 +91,8 @@ interface Props {
 	submitError: string | null;
 	onSubmit: () => void;
 	onAthleteBack: () => void;
-	onStepBack: (s: EnrollmentStep) => void;
-	onStepNext: (s: EnrollmentStep) => void;
+	onStepBack: (s: NavigableStep) => void;
+	onStepNext: (s: NavigableStep) => void;
 	submissionResult: {
 		athleteId: string;
 		parentId: string;

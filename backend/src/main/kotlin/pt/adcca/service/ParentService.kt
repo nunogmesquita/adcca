@@ -8,6 +8,8 @@ import pt.adcca.controller.dto.ParentAthleteResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentDocumentResponse
 import pt.adcca.controller.dto.ParentListResponse
+import pt.adcca.controller.dto.ParentSearchAthleteResponse
+import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
@@ -72,6 +74,33 @@ class ParentService(
                     relation = relation,
                     whatsAppConsent = whatsAppConsent,
                 ),
+            )
+        }
+    }
+
+    @Transactional(readOnly = true)
+    fun searchParents(query: String): List<ParentSearchResponse> {
+        if (query.isBlank() || query.length < 2) return emptyList()
+        val parents = parentRepository.searchByNameOrEmail(query.trim())
+        val allAthletes = athleteRepository.findAll()
+        val athletesByParent = allAthletes.groupBy { it.parent.id }
+
+        return parents.map { parent ->
+            val parentAthletes = athletesByParent[parent.id] ?: emptyList()
+            ParentSearchResponse(
+                id = parent.id.toString(),
+                name = parent.name,
+                email = parent.email,
+                phone = parent.phone,
+                relation = parent.relation.name,
+                athleteNames = parentAthletes.map { it.name },
+                athletes = parentAthletes.map {
+                    ParentSearchAthleteResponse(
+                        id = it.id.toString(),
+                        name = it.name,
+                        birthDate = it.birthDate.toString(),
+                    )
+                },
             )
         }
     }

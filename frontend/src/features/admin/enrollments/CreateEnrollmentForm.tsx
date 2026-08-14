@@ -1,6 +1,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { createAdminEnrollment, fetchSports } from "@/api/admin.ts";
+import { fetchAthleteById } from "@/api/athletes";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -20,12 +21,14 @@ import { useSelections } from "./useSelections";
 
 interface CreateEnrollmentFormProps {
 	season: string;
+	preselectedAthleteId?: string;
 	onSave: () => void;
 	onCancel: () => void;
 }
 
 export function CreateEnrollmentForm({
 	season,
+	preselectedAthleteId,
 	onSave,
 	onCancel,
 }: Readonly<CreateEnrollmentFormProps>) {
@@ -67,12 +70,51 @@ export function CreateEnrollmentForm({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [sports, setSports] = useState<string[]>([]);
+	const [athletePreselected, setAthletePreselected] = useState(false);
 
 	useEffect(() => {
 		fetchSports()
 			.then(setSports)
 			.catch(() => {});
 	}, []);
+
+	// Pre-fill from athlete if preselectedAthleteId is provided
+	useEffect(() => {
+		if (!preselectedAthleteId) return;
+		fetchAthleteById(preselectedAthleteId)
+			.then((athlete) => {
+				setAthleteName(athlete.name);
+				setBirthDate(athlete.birthDate);
+				setGender(athlete.gender);
+				setSchoolYear(athlete.schoolYear ?? "");
+				setAthleteNif(athlete.nif ?? "");
+				setAthleteCc(athlete.cc ?? "");
+				setAthleteNiss(athlete.niss ?? "");
+				setHealthNumber(athlete.healthNumber ?? "");
+				setAddress(athlete.address ?? "");
+				setZipCode(athlete.zipCode ?? "");
+				setCity(athlete.city ?? "");
+				setAthletePhone(athlete.phone ?? "");
+				setHeight(athlete.height ? String(athlete.height) : "");
+				setWeight(athlete.weight ? String(athlete.weight) : "");
+				setIsCaldinhasStudent(athlete.isCaldinhasStudent);
+				// Parent
+				setParentName(athlete.parent.name);
+				setParentEmail(athlete.parent.email);
+				setParentPhone(athlete.parent.phone ?? "");
+				setParentNif(athlete.parent.nif ?? "");
+				setParentCc(athlete.parent.cc ?? "");
+				setParentCcValidity(athlete.parent.ccValidity ?? "");
+				setRelation(athlete.parent.relation);
+				setWhatsAppConsent(athlete.parent.whatsAppConsent);
+				// Sibling discount
+				if (athlete.siblings.length > 0) setHasSibling(true);
+				setAthletePreselected(true);
+			})
+			.catch(() => {
+				setError(t("admin.enrollments.form.athleteLoadError"));
+			});
+	}, [preselectedAthleteId]);
 
 	function hasValidationErrors(): boolean {
 		const checks: [string, (v: string) => boolean][] = [
@@ -154,6 +196,20 @@ export function CreateEnrollmentForm({
 		>
 			{/* Athlete section */}
 			<FormSection title={t("admin.enrollments.form.sectionAthlete")}>
+				{athletePreselected && (
+					<div className="mb-3 flex items-center justify-between">
+						<p className="text-xs text-text-light">
+							{t("admin.enrollments.form.athletePreselected")}
+						</p>
+						<button
+							type="button"
+							onClick={() => setAthletePreselected(false)}
+							className="text-xs text-primary hover:underline cursor-pointer"
+						>
+							{t("admin.enrollments.form.athleteChange")}
+						</button>
+					</div>
+				)}
 				<AthleteFieldsGrid
 					athleteName={athleteName}
 					birthDate={birthDate}
@@ -170,6 +226,7 @@ export function CreateEnrollmentForm({
 					height={height}
 					weight={weight}
 					isCaldinhasStudent={isCaldinhasStudent}
+					editing={!athletePreselected}
 					onAthleteName={setAthleteName}
 					onBirthDate={setBirthDate}
 					onGender={setGender}
@@ -191,17 +248,25 @@ export function CreateEnrollmentForm({
 			{/* Parent section */}
 			<FormSection title={t("admin.enrollments.form.sectionParent")}>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<Field label="Nome" value={parentName} onChange={setParentName} required />
+					<Field
+						label="Nome"
+						value={parentName}
+						editing={!athletePreselected}
+						onChange={setParentName}
+						required
+					/>
 					<Field
 						label="Email"
 						value={parentEmail}
 						type="email"
+						editing={!athletePreselected}
 						onChange={setParentEmail}
 						required
 					/>
 					<Field
 						label="Contacto"
 						value={parentPhone}
+						editing={!athletePreselected}
 						onChange={setParentPhone}
 						maxLength={9}
 						digitsOnly
@@ -213,12 +278,14 @@ export function CreateEnrollmentForm({
 						label="Parentesco"
 						value={relation}
 						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+						editing={!athletePreselected}
 						onChange={setRelation}
 						required
 					/>
 					<Field
 						label="NIF"
 						value={parentNif}
+						editing={!athletePreselected}
 						onChange={setParentNif}
 						maxLength={9}
 						digitsOnly
@@ -228,6 +295,7 @@ export function CreateEnrollmentForm({
 					<Field
 						label="CC"
 						value={parentCc}
+						editing={!athletePreselected}
 						onChange={setParentCc}
 						maxLength={13}
 						validate={validateCc}
@@ -237,11 +305,13 @@ export function CreateEnrollmentForm({
 						label="Validade do CC"
 						value={parentCcValidity}
 						type="date"
+						editing={!athletePreselected}
 						onChange={setParentCcValidity}
 					/>
 					<CheckboxField
 						label="Consentimento WhatsApp"
 						checked={whatsAppConsent}
+						editing={!athletePreselected}
 						onChange={setWhatsAppConsent}
 					/>
 				</div>

@@ -203,6 +203,98 @@
 		outline-offset: 2px;
 	}
 
+	/* Prose content — restores semantic HTML styling inside rich-text rendered areas */
+	.prose-content {
+		font-size: 0.875rem;
+		line-height: 1.75;
+		color: var(--color-on-surface);
+	}
+
+	.prose-content h1 {
+		font-size: 1.75rem;
+		font-weight: 700;
+		margin-top: 1.5rem;
+		margin-bottom: 0.75rem;
+		line-height: 1.3;
+	}
+
+	.prose-content h2 {
+		font-size: 1.375rem;
+		font-weight: 700;
+		margin-top: 1.5rem;
+		margin-bottom: 0.5rem;
+		line-height: 1.3;
+	}
+
+	.prose-content h3 {
+		font-size: 1.125rem;
+		font-weight: 600;
+		margin-top: 1.25rem;
+		margin-bottom: 0.5rem;
+		line-height: 1.4;
+	}
+
+	.prose-content p {
+		margin-bottom: 0.75rem;
+	}
+
+	.prose-content strong,
+	.prose-content b {
+		font-weight: 700;
+	}
+
+	.prose-content em,
+	.prose-content i {
+		font-style: italic;
+	}
+
+	.prose-content ul {
+		list-style: disc;
+		padding-left: 1.5rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.prose-content ol {
+		list-style: decimal;
+		padding-left: 1.5rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.prose-content li {
+		margin-bottom: 0.25rem;
+	}
+
+	.prose-content a {
+		color: var(--color-primary);
+		text-decoration: underline;
+	}
+
+	.prose-content a:hover {
+		color: var(--color-primary-dark);
+	}
+
+	.prose-content blockquote {
+		border-left: 3px solid var(--color-outline);
+		padding-left: 1rem;
+		margin: 1rem 0;
+		color: var(--color-on-surface-variant);
+		font-style: italic;
+	}
+
+	.prose-content hr {
+		border: none;
+		border-top: 1px solid var(--color-outline);
+		margin: 1.5rem 0;
+	}
+
+	.prose-content > *:first-child {
+		margin-top: 0;
+	}
+
+	.prose-content > *:last-child {
+		margin-bottom: 0;
+	}
+
 	/* Sponsor carousel infinite scroll */
 	@keyframes scroll-left {
 		from {

@@ -165,9 +165,12 @@ data class UpdateAthleteRequest(
     @JsonProperty("isCaldinhasStudent")
     val isCaldinhasStudent: Boolean = false,
 
+    val parentId: java.util.UUID? = null,
+
     @field:jakarta.validation.Valid
-    @field:NotNull(message = Messages.PARENT_DATA_REQUIRED)
-    var parent: UpdateAthleteParentRequest,
+    var parent: UpdateAthleteParentRequest? = null,
+
+    val siblingIds: List<java.util.UUID>? = null,
 )
 
 data class UpdateAthleteParentRequest(

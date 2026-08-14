@@ -1,15 +1,14 @@
 import { useEffect, useRef } from "react";
 import { pt } from "@/i18n";
-import type { Step } from "../enrollment.constants";
-import { STEPS } from "../enrollment.constants";
+import { NAVIGABLE_STEPS, type NavigableStep } from "../enrollment.navigation";
 
 interface StepIndicatorProps {
-	current: Step;
+	current: NavigableStep;
 	maxStepIdx: number;
-	onStepClick: (s: Step) => void;
+	onStepClick: (s: NavigableStep) => void;
 }
 
-const STEP_LABELS: { key: Step; label: string }[] = STEPS.map((key) => ({
+const STEP_LABELS: { key: NavigableStep; label: string }[] = NAVIGABLE_STEPS.map((key) => ({
 	key,
 	label: pt.enrollment.steps[key],
 }));
