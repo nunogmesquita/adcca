@@ -265,30 +265,7 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 		</html>
 	`;
 
-	// Use a hidden iframe to avoid opening a new tab
-	const iframe = document.createElement("iframe");
-	iframe.style.position = "fixed";
-	iframe.style.left = "-9999px";
-	iframe.style.top = "-9999px";
-	iframe.style.width = "0";
-	iframe.style.height = "0";
-	iframe.srcdoc = html;
-	document.body.appendChild(iframe);
-
-	let printed = false;
-	function doPrint() {
-		if (printed) return;
-		printed = true;
-		iframe.contentWindow?.focus();
-		iframe.contentWindow?.print();
-		setTimeout(() => {
-			if (iframe.parentNode) iframe.remove();
-		}, 1000);
-	}
-
-	iframe.onload = doPrint;
-	// Fallback if onload doesn't fire
-	setTimeout(doPrint, 300);
+	printViaIframe(html);
 }
 
 /**
@@ -354,6 +331,13 @@ export function printTableWithImages(
 		</html>
 	`;
 
+	printViaIframe(html);
+}
+
+// --- Helpers ---
+
+/** Creates a hidden iframe, injects the given HTML, and triggers the browser print dialog. */
+function printViaIframe(html: string) {
 	const iframe = document.createElement("iframe");
 	iframe.style.position = "fixed";
 	iframe.style.left = "-9999px";
@@ -375,10 +359,9 @@ export function printTableWithImages(
 	}
 
 	iframe.onload = doPrint;
+	// Fallback if onload doesn't fire
 	setTimeout(doPrint, 300);
 }
-
-// --- Helpers ---
 
 function escapeCsvField(value: string): string {
 	if (value.includes(";") || value.includes('"') || value.includes("\n")) {
