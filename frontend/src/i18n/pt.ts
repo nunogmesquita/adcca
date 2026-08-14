@@ -747,6 +747,18 @@ export const pt = {
 	},
 
 	admin: {
+		documentsDropdown: {
+			label: "Documentos",
+			fotos: "Fotos",
+			citizenCard: "Cartão de Cidadão",
+			semDocumento: "sem documento",
+			fotosTitle: "Fotos — {{entity}}",
+			citizenCardTitle: "Cartão de Cidadão — {{entity}}",
+			selectSubtitle: "Selecione os registos e descarregue os documentos em ZIP.",
+			downloadSelection: "ZIP seleção",
+			downloadSelectionSingle: "Descarregar",
+			skippedMessage: "{{count}} documento(s) em falta e ignorado(s).",
+		},
 		layout: {
 			orgName: "Associação Desportiva do Colégio das Caldinhas",
 			dashboard: "Dashboard",

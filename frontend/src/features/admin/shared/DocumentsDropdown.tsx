@@ -1,0 +1,61 @@
+import { useState } from "react";
+import { Button } from "@/components/ui";
+import { t } from "@/i18n";
+
+export interface DocumentsDropdownItem {
+	key: string;
+	label: string;
+	count: number;
+	onClick: () => void;
+}
+
+interface DocumentsDropdownProps {
+	items: DocumentsDropdownItem[];
+}
+
+/**
+ * Click-to-open dropdown grouping document-related bulk actions
+ * (Modelo 2, Exame Médico, Fotos, Cartão de Cidadão, ...) under one button.
+ * Renders nothing if there are no items with a positive count.
+ */
+export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
+	const [open, setOpen] = useState(false);
+
+	const visibleItems = items.filter((item) => item.count > 0);
+	if (visibleItems.length === 0) return null;
+
+	return (
+		<div className="relative">
+			<Button variant="outline" onClick={() => setOpen((prev) => !prev)} aria-expanded={open}>
+				{t("admin.documentsDropdown.label")}
+				<span className="ml-1 text-[10px]">{open ? "▲" : "▼"}</span>
+			</Button>
+			{open && (
+				<>
+					<button
+						type="button"
+						className="fixed inset-0 z-40 cursor-default"
+						onClick={() => setOpen(false)}
+						aria-label={t("common.close")}
+					/>
+					<div className="absolute right-0 top-full z-50 mt-1 min-w-56 overflow-hidden rounded-lg border border-border bg-white py-1 shadow-lg">
+						{visibleItems.map((item) => (
+							<button
+								type="button"
+								key={item.key}
+								onClick={() => {
+									setOpen(false);
+									item.onClick();
+								}}
+								className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm text-gray-800 hover:bg-bg-light"
+							>
+								<span className="truncate">{item.label}</span>
+								<span className="text-xs text-text-light">({item.count})</span>
+							</button>
+						))}
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
