@@ -2,14 +2,7 @@ import Link from "@tiptap/extension-link";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useRef } from "react";
-import {
-	FaBold,
-	FaItalic,
-	FaLink,
-	FaListOl,
-	FaListUl,
-	FaUnlink,
-} from "react-icons/fa";
+import { FaBold, FaItalic, FaLink, FaListOl, FaListUl, FaUnlink } from "react-icons/fa";
 import { t } from "@/i18n";
 
 interface RichTextEditorProps {

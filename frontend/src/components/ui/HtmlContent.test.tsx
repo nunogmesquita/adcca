@@ -7,7 +7,7 @@ afterEach(cleanup);
 describe("HtmlContent", () => {
 	it("renders safe HTML elements correctly", () => {
 		const html =
-			'<h2>Title</h2><p>Hello <strong>world</strong></p><ul><li>Item 1</li><li>Item 2</li></ul>';
+			"<h2>Title</h2><p>Hello <strong>world</strong></p><ul><li>Item 1</li><li>Item 2</li></ul>";
 		render(<HtmlContent html={html} />);
 
 		expect(screen.getByText("Title")).toBeInTheDocument();

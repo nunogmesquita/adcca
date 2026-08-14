@@ -18,9 +18,7 @@ describe("RichTextEditor", () => {
 	});
 
 	it("renders existing HTML content in the editor", () => {
-		render(
-			<RichTextEditor value="<p>Hello <strong>world</strong></p>" onChange={vi.fn()} />,
-		);
+		render(<RichTextEditor value="<p>Hello <strong>world</strong></p>" onChange={vi.fn()} />);
 
 		expect(screen.getByText("Hello")).toBeInTheDocument();
 		expect(screen.getByText("world")).toBeInTheDocument();
