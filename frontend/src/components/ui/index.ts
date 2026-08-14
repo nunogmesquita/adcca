@@ -5,6 +5,7 @@ export { ConfirmDialog } from "./ConfirmDialog";
 export { CTABlock } from "./CTABlock";
 export { Dialog, DialogFooter } from "./Dialog";
 export { EmptyState } from "./EmptyState";
+export { HtmlContent } from "./HtmlContent";
 export { ImageLightbox } from "./ImageLightbox";
 export { ImageUploadField } from "./ImageUploadField";
 export { MultiSelectChips } from "./MultiSelectChips";
