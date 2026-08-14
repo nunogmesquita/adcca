@@ -9,7 +9,7 @@ export interface EquipmentItem {
 	sport: string | null;
 	level: string | null;
 	price: number;
-	isKitItem: boolean;
+	kitItem: boolean;
 	kitGroup: string | null;
 	sortOrder: number;
 	imageUrl: string | null;
@@ -55,7 +55,7 @@ export interface OrderItemResponseDto {
 	quantity: number;
 	price: number;
 	size: string | null;
-	isKitItem: boolean;
+	kitItem: boolean;
 	kitGroup: string | null;
 	imageUrl: string | null;
 }

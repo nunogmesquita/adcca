@@ -287,7 +287,7 @@ function EditableItemsSection({
 	}
 
 	function handleAddKit(kitGroup: string) {
-		const kitItems = catalog.filter((c) => c.isKitItem && c.kitGroup === kitGroup);
+		const kitItems = catalog.filter((c) => c.kitItem && c.kitGroup === kitGroup);
 		const newItems = kitItems
 			.filter((ki) => !editItems.some((ei) => ei.itemId === ki.id))
 			.map((ki) => ({ itemId: ki.id, quantity: 1, size: null }));
@@ -313,15 +313,15 @@ function EditableItemsSection({
 
 	// Available items not yet in the order
 	const availableItems = catalog.filter(
-		(c) => !c.isKitItem && !editItems.some((ei) => ei.itemId === c.id),
+		(c) => !c.kitItem && !editItems.some((ei) => ei.itemId === c.id),
 	);
 
 	// Available kit groups not fully in the order
-	const kitGroups = [...new Set(catalog.filter((c) => c.isKitItem).map((c) => c.kitGroup))].filter(
+	const kitGroups = [...new Set(catalog.filter((c) => c.kitItem).map((c) => c.kitGroup))].filter(
 		(g): g is string => !!g,
 	);
 	const availableKitGroups = kitGroups.filter((group) => {
-		const groupItems = catalog.filter((c) => c.isKitItem && c.kitGroup === group);
+		const groupItems = catalog.filter((c) => c.kitItem && c.kitGroup === group);
 		return groupItems.some((gi) => !editItems.some((ei) => ei.itemId === gi.id));
 	});
 
@@ -341,7 +341,7 @@ function EditableItemsSection({
 						{editItems.map((item) => {
 							const original = order.items.find((i) => i.itemId === item.itemId);
 							const catalogItem = getCatalogItem(item.itemId);
-							const isKit = original?.isKitItem ?? catalogItem?.isKitItem ?? false;
+							const isKit = original?.kitItem ?? catalogItem?.kitItem ?? false;
 							const sizes = catalogItem?.availableSizes ?? [];
 							const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
 
@@ -441,8 +441,8 @@ function EditableItemsSection({
 	}
 
 	// Group items by kit/extra
-	const kitItems = order.items.filter((i) => i.isKitItem);
-	const extraItems = order.items.filter((i) => !i.isKitItem);
+	const kitItems = order.items.filter((i) => i.kitItem);
+	const extraItems = order.items.filter((i) => !i.kitItem);
 	const displayKitGroups = [...new Set(kitItems.map((i) => i.kitGroup ?? "Kit"))];
 
 	return (

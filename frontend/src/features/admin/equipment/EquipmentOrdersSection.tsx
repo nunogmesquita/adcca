@@ -68,14 +68,24 @@ export function EquipmentOrdersSection({
 								</span>
 								<span className="text-xs text-text-light">{formatDate(order.createdAt)}</span>
 							</div>
-							<div className="text-xs text-text-light">
-								{order.items
-									.map((i) => {
-										const size = i.size ? ` (${i.size})` : "";
-										return `${i.name}${size} ×${i.quantity}`;
-									})
-									.join(", ")}
-							</div>
+							<ul className="text-xs text-text-light list-none m-0 p-0">
+								{order.items.map((i) => {
+									const size = i.size ? ` — Tamanho: ${i.size}` : "";
+									return (
+										<li key={i.itemId ?? i.name} className="flex items-center gap-1">
+											{i.kitItem && i.kitGroup && (
+												<span className="inline-block rounded bg-primary/10 px-1 py-0.5 text-[10px] font-semibold text-primary leading-none">
+													Kit {i.kitGroup}
+												</span>
+											)}
+											<span>
+												{i.name}
+												{size} ×{i.quantity}
+											</span>
+										</li>
+									);
+								})}
+							</ul>
 						</div>
 						<div className="flex items-center gap-2">
 							<Badge
