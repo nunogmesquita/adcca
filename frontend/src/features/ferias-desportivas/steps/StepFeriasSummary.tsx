@@ -49,7 +49,7 @@ export function StepFeriasSummary({
 				{t("ferias.stepSummary.title")}
 			</h2>
 
-			<div className="space-y-3 rounded-lg border border-border p-4">
+			<div className="space-y-3 rounded-lg border border-border bg-white p-4">
 				<SummaryRow label={t("ferias.stepSummary.child")} value={childName} />
 				<SummaryRow label={t("ferias.stepSummary.birthDate")} value={childBirthDate} />
 				<SummaryRow

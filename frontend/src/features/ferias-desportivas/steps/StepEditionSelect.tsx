@@ -89,7 +89,7 @@ export function StepEditionSelect({
 			</div>
 
 			{selectedEdition && (
-				<div className="mt-4 space-y-3 rounded-lg border border-border p-4">
+				<div className="mt-4 space-y-3 rounded-lg border border-border bg-white p-4">
 					<h3 className="text-sm font-semibold text-gray-700">
 						{t("ferias.stepEdition.availablePeriods")}
 					</h3>

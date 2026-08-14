@@ -96,7 +96,7 @@ export function StepUploads({
 				</div>
 			)}
 
-			<div className="rounded-xl border border-border bg-bg-light p-6 space-y-4">
+			<div className="rounded-xl border border-border bg-white p-6 space-y-4">
 				<h3 className="text-sm font-semibold text-gray-800">{t("enrollment.stepUploads.title")}</h3>
 				<p className="text-xs text-text-light">{t("enrollment.stepUploads.uploadNote")}</p>
 				<div className="space-y-3">

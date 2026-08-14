@@ -37,7 +37,7 @@ export function StepColoniaSummary({
 				{t("colonias.stepSummary.title")}
 			</h2>
 
-			<div className="space-y-3 rounded-lg border border-border p-4">
+			<div className="space-y-3 rounded-lg border border-border bg-white p-4">
 				<SummaryRow label={t("colonias.stepSummary.child")} value={childName} />
 				<SummaryRow label={t("colonias.stepSummary.birthDate")} value={childBirthDate} />
 				{schoolYear && (
