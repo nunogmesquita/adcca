@@ -10,6 +10,7 @@ import {
 	mockFetchAthleteById,
 	mockFetchAthletes,
 	mockNavigate,
+	openDocumentsMenuItem,
 } from "./bulkDialog.test-utils";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -71,9 +72,18 @@ const NO_LEVEL = makeListItem({
 async function openDialog(athletes = [PETIZ, BENJAMIM]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
 	render(<AthletesPage />);
-	await waitFor(() => expect(screen.getByText(/Modelo 2 Futsal/)).toBeInTheDocument());
-	await userEvent.click(screen.getByText(/Modelo 2 Futsal/));
+	await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+	await openDocumentsMenuItem("Modelo 2 Futsal");
 	await waitFor(() => expect(screen.getByText("Modelo 2 — Atletas Futsal")).toBeInTheDocument());
+}
+
+/** Reads the "(N)" count shown next to a Documentos dropdown item's label. */
+async function modelo2MenuCount(): Promise<string | null> {
+	await userEvent.click(screen.getByText("Documentos"));
+	const row = screen.getByText("Modelo 2 Futsal").closest("button");
+	const count = row?.querySelector("span:last-child")?.textContent ?? null;
+	await userEvent.click(screen.getByText("Documentos")); // close menu again
+	return count;
 }
 
 function levelGroup(label: string) {
@@ -362,9 +372,9 @@ describe("BulkModelo2Dialog", () => {
 		resolve();
 	});
 
-	// ── Button visibility ──────────────────────────────────────────────────
+	// ── Menu item visibility ────────────────────────────────────────────────
 
-	it("does not show 'Modelo 2 Futsal' button when no Futsal athletes exist", async () => {
+	it("does not show 'Modelo 2 Futsal' menu item when no Futsal athletes exist", async () => {
 		const nonFutsal = makeListItem({
 			id: "x1",
 			name: "Xadrez Atleta",
@@ -374,13 +384,15 @@ describe("BulkModelo2Dialog", () => {
 		mockFetchAthletes.mockResolvedValue([nonFutsal]);
 		render(<AthletesPage />);
 		await waitFor(() => expect(screen.getByText("Xadrez Atleta")).toBeInTheDocument());
+		await userEvent.click(screen.getByText("Documentos"));
 		expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument();
 	});
 
-	it("shows 'Modelo 2 Futsal (N)' button with correct count", async () => {
+	it("shows 'Modelo 2 Futsal' menu item with correct count", async () => {
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, INICIADO]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Modelo 2 Futsal (3)")).toBeInTheDocument());
+		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await modelo2MenuCount()).toBe("(3)");
 	});
 
 	it("count updates when sport filter hides some Futsal athletes", async () => {
@@ -393,10 +405,12 @@ describe("BulkModelo2Dialog", () => {
 		});
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, voleibol]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Modelo 2 Futsal (2)")).toBeInTheDocument());
+		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await modelo2MenuCount()).toBe("(2)");
 		// Filter by Voleibol — no Futsal athletes in filtered view
 		const sportSelect = screen.getByRole("combobox", { name: "Modalidade" });
 		await user.selectOptions(sportSelect, "Voleibol");
-		await waitFor(() => expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument());
+		await user.click(screen.getByText("Documentos"));
+		expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument();
 	});
 });
