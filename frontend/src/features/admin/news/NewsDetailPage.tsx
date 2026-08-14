@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { deleteNewsArticle, fetchAdminNewsArticle, type NewsArticle } from "@/api/news";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, HtmlContent } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -95,7 +95,7 @@ export function NewsDetailPage() {
 					</DetailSection>
 
 					<DetailSection title={t("admin.news.detail.body")}>
-						<p className="whitespace-pre-wrap text-sm leading-6 text-gray-800">{article.body}</p>
+						<HtmlContent html={article.body} />
 					</DetailSection>
 
 					<DetailSection title={t("admin.news.detail.details")}>
