@@ -1,7 +1,14 @@
 import type React from "react";
 import { useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
-import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
+import type { ParentSearchResult } from "@/api/parents";
+import {
+	CheckboxField,
+	Field,
+	FormSection,
+	ParentTypeahead,
+	SelectField,
+} from "@/components/form";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
@@ -17,6 +24,8 @@ import {
 	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation";
+
+type ParentMode = "create" | "link";
 
 interface CreateAthleteFormProps {
 	onSave: (id: string) => void;
@@ -59,12 +68,17 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		setIsCaldinhasStudent,
 	} = useAthleteForm();
 
-	// Parent
+	// Parent mode
+	const [parentMode, setParentMode] = useState<ParentMode>("create");
+	const [selectedParent, setSelectedParent] = useState<ParentSearchResult | null>(null);
+
+	// Parent (create mode)
 	const [parentName, setParentName] = useState("");
 	const [parentEmail, setParentEmail] = useState("");
 	const [parentPhone, setParentPhone] = useState("");
 	const [parentNif, setParentNif] = useState("");
 	const [parentCc, setParentCc] = useState("");
+	const [parentCcValidity, setParentCcValidity] = useState("");
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 
@@ -79,10 +93,17 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			[niss, validateNiss],
 			[healthNumber, validateHealthNumber],
 			[zipCode, validateZipCode],
-			[parentEmail, validateEmail],
-			[parentPhone, validatePhone],
-			[parentNif, validateNif],
 		];
+
+		// Only validate parent fields in create mode
+		if (parentMode === "create") {
+			checks.push(
+				[parentEmail, validateEmail],
+				[parentPhone, validatePhone],
+				[parentNif, validateNif],
+			);
+		}
+
 		return checks.some(([value, validate]) => value && !validate(value));
 	}
 
@@ -92,6 +113,13 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			setError(msg.formHasErrors);
 			return;
 		}
+
+		// Validate parent selection in link mode
+		if (parentMode === "link" && !selectedParent) {
+			setError(t("admin.athletes.form.parentRequired"));
+			return;
+		}
+
 		setLoading(true);
 		setError(null);
 		try {
@@ -112,15 +140,20 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				height: height ? Number(height) : null,
 				weight: weight ? Number(weight) : null,
 				isCaldinhasStudent: isCaldinhasStudent ?? false,
-				parent: {
-					name: parentName,
-					email: parentEmail,
-					phone: parentPhone || null,
-					nif: parentNif || null,
-					cc: parentCc || null,
-					relation,
-					whatsAppConsent,
-				},
+				parentId: parentMode === "link" ? selectedParent?.id : undefined,
+				parent:
+					parentMode === "create"
+						? {
+								name: parentName,
+								email: parentEmail,
+								phone: parentPhone || null,
+								nif: parentNif || null,
+								cc: parentCc || null,
+								ccValidity: parentCcValidity || null,
+								relation,
+								whatsAppConsent,
+							}
+						: undefined,
 			});
 			onSave(athlete.id);
 		} catch (err) {
@@ -131,6 +164,15 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			setLoading(false);
 		}
 	}
+
+	function handleParentModeChange(mode: ParentMode) {
+		setParentMode(mode);
+		if (mode === "create") {
+			setSelectedParent(null);
+		}
+	}
+
+	const relationLabel = RELATIONS.find((r) => r.key === selectedParent?.relation)?.label ?? "";
 
 	return (
 		<AdminEntityForm
@@ -237,49 +279,134 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			</FormSection>
 
 			<FormSection title="Encarregado de Educação">
-				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<Field label="Nome" value={parentName} onChange={setParentName} required />
-					<Field
-						label="Email"
-						value={parentEmail}
-						type="email"
-						onChange={setParentEmail}
-						validate={validateEmail}
-						errorMessage={msg.invalidEmail}
-						required
-					/>
-					<Field
-						label="Contacto"
-						value={parentPhone}
-						onChange={setParentPhone}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					<SelectField
-						label="Relação"
-						value={relation}
-						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
-						onChange={setRelation}
-						required
-					/>
-					<Field
-						label="NIF"
-						value={parentNif}
-						onChange={setParentNif}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<Field label="CC" value={parentCc} onChange={setParentCc} maxLength={13} />
-					<CheckboxField
-						label="Consentimento WhatsApp"
-						checked={whatsAppConsent}
-						onChange={setWhatsAppConsent}
-					/>
+				{/* Mode toggle */}
+				<div className="mb-4 flex gap-2">
+					<button
+						type="button"
+						onClick={() => handleParentModeChange("create")}
+						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+							parentMode === "create"
+								? "bg-primary text-white"
+								: "bg-bg-light text-text-light hover:bg-gray-200"
+						}`}
+					>
+						{t("admin.athletes.form.parentCreate")}
+					</button>
+					<button
+						type="button"
+						onClick={() => handleParentModeChange("link")}
+						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+							parentMode === "link"
+								? "bg-primary text-white"
+								: "bg-bg-light text-text-light hover:bg-gray-200"
+						}`}
+					>
+						{t("admin.athletes.form.parentLink")}
+					</button>
 				</div>
+
+				{parentMode === "create" && (
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+						<Field label="Nome" value={parentName} onChange={setParentName} required />
+						<Field
+							label="Email"
+							value={parentEmail}
+							type="email"
+							onChange={setParentEmail}
+							validate={validateEmail}
+							errorMessage={msg.invalidEmail}
+							required
+						/>
+						<Field
+							label="Contacto"
+							value={parentPhone}
+							onChange={setParentPhone}
+							maxLength={9}
+							digitsOnly
+							validate={validatePhone}
+							errorMessage={msg.invalidPhone}
+						/>
+						<SelectField
+							label="Relação"
+							value={relation}
+							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+							onChange={setRelation}
+							required
+						/>
+						<Field
+							label="NIF"
+							value={parentNif}
+							onChange={setParentNif}
+							maxLength={9}
+							digitsOnly
+							validate={validateNif}
+							errorMessage={msg.invalidNif}
+						/>
+						<Field label="CC" value={parentCc} onChange={setParentCc} maxLength={13} />
+						<Field
+							label="Validade CC"
+							value={parentCcValidity}
+							type="date"
+							onChange={setParentCcValidity}
+						/>
+						<CheckboxField
+							label="Consentimento WhatsApp"
+							checked={whatsAppConsent}
+							onChange={setWhatsAppConsent}
+						/>
+					</div>
+				)}
+
+				{parentMode === "link" && (
+					<div className="space-y-4">
+						<ParentTypeahead
+							onSelect={setSelectedParent}
+							value={selectedParent}
+							onClear={() => setSelectedParent(null)}
+						/>
+
+						{selectedParent && (
+							<div className="rounded-lg border border-border bg-bg-light p-4">
+								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+									<div>
+										<span className="text-text-light">Nome:</span>{" "}
+										<span className="font-medium">{selectedParent.name}</span>
+									</div>
+									<div>
+										<span className="text-text-light">Email:</span>{" "}
+										<span className="font-medium">{selectedParent.email}</span>
+									</div>
+									{selectedParent.phone && (
+										<div>
+											<span className="text-text-light">Contacto:</span>{" "}
+											<span className="font-medium">{selectedParent.phone}</span>
+										</div>
+									)}
+									<div>
+										<span className="text-text-light">Relação:</span>{" "}
+										<span className="font-medium">{relationLabel}</span>
+									</div>
+									{selectedParent.athleteNames.length > 0 && (
+										<div className="sm:col-span-2">
+											<span className="text-text-light">Atletas:</span>{" "}
+											<span className="font-medium">
+												{selectedParent.athleteNames.join(", ")}
+											</span>
+										</div>
+									)}
+								</div>
+								<a
+									href={`/admin/encarregados-educacao/${selectedParent.id}`}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="mt-3 inline-block text-xs text-primary hover:underline"
+								>
+									{t("admin.athletes.form.viewParentDetail")}
+								</a>
+							</div>
+						)}
+					</div>
+				)}
 			</FormSection>
 		</AdminEntityForm>
 	);

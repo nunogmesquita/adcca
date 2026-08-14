@@ -43,11 +43,13 @@ interface AthleteFormProps {
 }
 
 export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormProps>) {
+	const parent = form.parent!;
+
 	function set(patch: Partial<UpdateAthleteRequest>) {
 		onChange({ ...form, ...patch });
 	}
 	function setParent(patch: Partial<UpdateAthleteRequest["parent"]>) {
-		onChange({ ...form, parent: { ...form.parent, ...patch } });
+		onChange({ ...form, parent: { ...parent, ...patch } });
 	}
 
 	return (
@@ -195,14 +197,14 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label="Nome"
-						value={form.parent.name}
+						value={parent.name}
 						required
 						editing={editing}
 						onChange={(v) => setParent({ name: v })}
 					/>
 					<Field
 						label="Email"
-						value={form.parent.email}
+						value={parent.email}
 						type="email"
 						required
 						editing={editing}
@@ -212,7 +214,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 					/>
 					<Field
 						label="Contacto"
-						value={form.parent.phone ?? ""}
+						value={parent.phone ?? ""}
 						editing={editing}
 						onChange={(v) => setParent({ phone: v })}
 						maxLength={9}
@@ -222,7 +224,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 					/>
 					<Field
 						label="NIF"
-						value={form.parent.nif ?? ""}
+						value={parent.nif ?? ""}
 						editing={editing}
 						onChange={(v) => setParent({ nif: v || null })}
 						maxLength={9}
@@ -232,7 +234,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 					/>
 					<Field
 						label="CC"
-						value={form.parent.cc ?? ""}
+						value={parent.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setParent({ cc: v || null })}
 						maxLength={13}
@@ -241,14 +243,14 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 					/>
 					<Field
 						label="Validade CC"
-						value={form.parent.ccValidity ?? ""}
+						value={parent.ccValidity ?? ""}
 						type="date"
 						editing={editing}
 						onChange={(v) => setParent({ ccValidity: v || null })}
 					/>
 					<SelectField
 						label="Relação"
-						value={form.parent.relation}
+						value={parent.relation}
 						options={[
 							{ value: "PAI", label: "Pai" },
 							{ value: "MAE", label: "Mãe" },
@@ -261,7 +263,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 					/>
 					<CheckboxField
 						label={t("admin.athletes.form.whatsAppConsent")}
-						checked={form.parent.whatsAppConsent}
+						checked={parent.whatsAppConsent}
 						editing={editing}
 						onChange={(v) => setParent({ whatsAppConsent: v })}
 					/>

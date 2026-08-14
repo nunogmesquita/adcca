@@ -88,13 +88,15 @@ function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteReques
 		phone: form.phone || null,
 		height: form.height && form.height > 0 ? form.height : null,
 		weight: form.weight && form.weight > 0 ? form.weight : null,
-		parent: {
-			...form.parent,
-			phone: form.parent.phone || null,
-			nif: form.parent.nif || null,
-			cc: form.parent.cc || null,
-			ccValidity: form.parent.ccValidity || null,
-		},
+		parent: form.parent
+			? {
+					...form.parent,
+					phone: form.parent.phone || null,
+					nif: form.parent.nif || null,
+					cc: form.parent.cc || null,
+					ccValidity: form.parent.ccValidity || null,
+				}
+			: undefined,
 	};
 }
 
@@ -196,9 +198,9 @@ export function AthleteDetailPage() {
 			[form.niss, validateNiss],
 			[form.healthNumber, validateHealthNumber],
 			[form.zipCode, validateZipCode],
-			[form.parent.email, validateEmail],
-			[form.parent.phone, validatePhone],
-			[form.parent.nif, validateNif],
+			[form.parent?.email, validateEmail],
+			[form.parent?.phone, validatePhone],
+			[form.parent?.nif, validateNif],
 		];
 		return checks.some(([value, validate]) => value && !validate(value));
 	}

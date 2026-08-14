@@ -860,6 +860,10 @@ export const pt = {
 				caldinhasStudent: "Aluno das Caldinhas",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
+				parentCreate: "Criar novo",
+				parentLink: "Associar existente",
+				parentRequired: "Selecione um encarregado de educação.",
+				viewParentDetail: "Ver ficha completa →",
 			},
 			teams: {
 				noActiveEnrollments: "Sem inscrições ativas.",
