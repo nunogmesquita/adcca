@@ -1,20 +1,44 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ParentListItem } from "@/api/parents";
+import { fetchParentById } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import {
+	BulkDocumentDownloadDialog,
+	type DocumentUrlResult,
+} from "@/features/admin/shared/BulkDocumentDownloadDialog";
+import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
+import { safeName } from "@/utils/pdfUtils";
 import { CreateParentForm } from "./CreateParentForm";
 import { type ParentSortField, parentsConfig, renderParentCell } from "./parents.config";
+
+async function fetchParentCcUrl(id: string): Promise<DocumentUrlResult> {
+	const detail = await fetchParentById(id);
+	const doc = detail.documents?.find((d) => d.docType === "CITIZEN_CARD");
+	return { url: doc?.downloadUrl ?? null, fileName: doc?.fileName ?? null };
+}
+
+function buildCcFilename(entity: { name: string }, doc: DocumentUrlResult): string {
+	const extension = doc.fileName?.includes(".") ? doc.fileName.split(".").pop() : "pdf";
+	return `cc_${safeName(entity.name)}.${extension}`;
+}
 
 export function ParentsPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
+	const [showCcDialog, setShowCcDialog] = useState(false);
 
 	const list = useAdminList<ParentListItem, ParentSortField>(parentsConfig);
+
+	const alphabeticalParents = useMemo(
+		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
+		[list.filtered],
+	);
 
 	if (showCreateForm) {
 		return (
@@ -66,14 +90,42 @@ export function ParentsPage() {
 		);
 	}
 
+	const actions = (
+		<DocumentsDropdown
+			items={[
+				{
+					key: "cc",
+					label: t("admin.documentsDropdown.citizenCard"),
+					count: alphabeticalParents.length,
+					onClick: () => setShowCcDialog(true),
+				},
+			]}
+		/>
+	);
+
 	return (
 		<AdminListPage
 			title={t("admin.parents.title")}
 			subtitle={t("admin.parents.subtitle")}
 			createLabel={t("admin.parents.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
+			actions={actions}
 		>
 			{content}
+
+			{showCcDialog && (
+				<BulkDocumentDownloadDialog
+					title={t("admin.documentsDropdown.citizenCardTitle", {
+						entity: t("admin.parents.title"),
+					})}
+					subtitle={t("admin.documentsDropdown.selectSubtitle")}
+					entities={alphabeticalParents}
+					fetchDocumentUrl={fetchParentCcUrl}
+					buildFilename={buildCcFilename}
+					defaultZipName="cc_encarregados_educacao.zip"
+					onClose={() => setShowCcDialog(false)}
+				/>
+			)}
 		</AdminListPage>
 	);
 }
