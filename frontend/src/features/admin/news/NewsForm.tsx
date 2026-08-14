@@ -173,12 +173,12 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 						/>
 					</label>
 
-					<label className="sm:col-span-2">
+					<div className="sm:col-span-2">
 						<span className="mb-1 block text-sm font-medium text-gray-800">
 							{t("admin.news.form.body")} {t("common.required")}
 						</span>
 						<RichTextEditor value={body} onChange={setBody} />
-					</label>
+					</div>
 
 					<label>
 						<span className="mb-1 block text-sm font-medium text-gray-800">

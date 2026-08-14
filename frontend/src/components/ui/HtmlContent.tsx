@@ -34,6 +34,7 @@ export function HtmlContent({ html, className = "" }: Readonly<HtmlContentProps>
 	return (
 		<div
 			className={`prose-content ${className}`.trim()}
+			// biome-ignore lint/security/noDangerouslySetInnerHtml: content is sanitized by DOMPurify with a strict allowlist
 			dangerouslySetInnerHTML={{ __html: sanitized }}
 		/>
 	);
