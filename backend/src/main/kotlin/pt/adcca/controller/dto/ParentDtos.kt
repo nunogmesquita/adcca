@@ -88,6 +88,13 @@ data class ParentSearchResponse(
     val phone: String?,
     val relation: String,
     val athleteNames: List<String>,
+    val athletes: List<ParentSearchAthleteResponse>,
+)
+
+data class ParentSearchAthleteResponse(
+    val id: String,
+    val name: String,
+    val birthDate: String,
 )
 
 data class CreateParentRequest(

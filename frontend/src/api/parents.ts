@@ -73,6 +73,13 @@ export interface ParentSearchResult {
 	phone: string | null;
 	relation: string;
 	athleteNames: string[];
+	athletes: ParentSearchAthlete[];
+}
+
+export interface ParentSearchAthlete {
+	id: string;
+	name: string;
+	birthDate: string;
 }
 
 export async function searchParents(query: string): Promise<ParentSearchResult[]> {

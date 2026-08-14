@@ -123,6 +123,7 @@ export interface UpdateAthleteRequest {
 		relation: string;
 		whatsAppConsent: boolean;
 	};
+	siblingIds?: string[];
 }
 
 // --- API functions ---

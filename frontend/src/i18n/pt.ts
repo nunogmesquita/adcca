@@ -864,6 +864,8 @@ export const pt = {
 				parentLink: "Associar existente",
 				parentRequired: "Selecione um encarregado de educação.",
 				viewParentDetail: "Ver ficha completa →",
+				siblingsTitle: "Irmãos",
+				siblingsHint: "Pesquise e adicione irmãos já registados na ADCCA.",
 			},
 			teams: {
 				noActiveEnrollments: "Sem inscrições ativas.",

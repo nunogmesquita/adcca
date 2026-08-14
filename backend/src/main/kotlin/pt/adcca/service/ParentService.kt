@@ -8,6 +8,7 @@ import pt.adcca.controller.dto.ParentAthleteResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentDocumentResponse
 import pt.adcca.controller.dto.ParentListResponse
+import pt.adcca.controller.dto.ParentSearchAthleteResponse
 import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.error.BadRequestException
@@ -93,6 +94,13 @@ class ParentService(
                 phone = parent.phone,
                 relation = parent.relation.name,
                 athleteNames = parentAthletes.map { it.name },
+                athletes = parentAthletes.map {
+                    ParentSearchAthleteResponse(
+                        id = it.id.toString(),
+                        name = it.name,
+                        birthDate = it.birthDate.toString(),
+                    )
+                },
             )
         }
     }

@@ -1,6 +1,7 @@
 import type React from "react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
+import { searchAthletes, type AthleteSearchResult } from "@/api/client";
 import type { ParentSearchResult } from "@/api/parents";
 import {
 	CheckboxField,
@@ -9,6 +10,7 @@ import {
 	ParentTypeahead,
 	SelectField,
 } from "@/components/form";
+import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
@@ -26,6 +28,12 @@ import {
 } from "@/utils/validation";
 
 type ParentMode = "create" | "link";
+
+interface SiblingEntry {
+	id: string;
+	name: string;
+	birthDate: string;
+}
 
 interface CreateAthleteFormProps {
 	onSave: (id: string) => void;
@@ -81,6 +89,9 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	const [parentCcValidity, setParentCcValidity] = useState("");
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
+
+	// Siblings
+	const [selectedSiblings, setSelectedSiblings] = useState<SiblingEntry[]>([]);
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -154,6 +165,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 								whatsAppConsent,
 							}
 						: undefined,
+				siblingIds: selectedSiblings.length > 0 ? selectedSiblings.map((s) => s.id) : undefined,
 			});
 			onSave(athlete.id);
 		} catch (err) {
@@ -169,7 +181,53 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		setParentMode(mode);
 		if (mode === "create") {
 			setSelectedParent(null);
+			setSelectedSiblings([]);
 		}
+	}
+
+	function handleParentSelect(parent: ParentSearchResult) {
+		setSelectedParent(parent);
+		// Auto-suggest parent's athletes as siblings
+		if (parent.athletes.length > 0) {
+			setSelectedSiblings(
+				parent.athletes.map((a) => ({ id: a.id, name: a.name, birthDate: a.birthDate })),
+			);
+		}
+	}
+
+	function handleParentClear() {
+		setSelectedParent(null);
+		setSelectedSiblings([]);
+	}
+
+	function addSibling(sibling: SiblingEntry) {
+		if (!selectedSiblings.some((s) => s.id === sibling.id)) {
+			setSelectedSiblings((prev) => [...prev, sibling]);
+		}
+	}
+
+	function removeSibling(id: string) {
+		setSelectedSiblings((prev) => prev.filter((s) => s.id !== id));
+	}
+
+	const handleSiblingSearch = useCallback(
+		async (query: string): Promise<TypeaheadItem[]> => {
+			const results = await searchAthletes(query);
+			return results
+				.filter((a) => !selectedSiblings.some((s) => s.id === a.id))
+				.map((a) => ({
+					id: a.id,
+					label: a.name,
+					sublabel: new Date(a.birthDate).toLocaleDateString("pt-PT"),
+					data: a,
+				}));
+		},
+		[selectedSiblings],
+	);
+
+	function handleSiblingSelect(item: TypeaheadItem) {
+		const athlete = item.data as AthleteSearchResult;
+		addSibling({ id: athlete.id, name: athlete.name, birthDate: athlete.birthDate });
 	}
 
 	const relationLabel = RELATIONS.find((r) => r.key === selectedParent?.relation)?.label ?? "";
@@ -360,9 +418,9 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				{parentMode === "link" && (
 					<div className="space-y-4">
 						<ParentTypeahead
-							onSelect={setSelectedParent}
+							onSelect={handleParentSelect}
 							value={selectedParent}
-							onClear={() => setSelectedParent(null)}
+							onClear={handleParentClear}
 						/>
 
 						{selectedParent && (
@@ -407,6 +465,50 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						)}
 					</div>
 				)}
+			</FormSection>
+
+			<FormSection title={t("admin.athletes.form.siblingsTitle")}>
+				<div className="space-y-3">
+					{selectedSiblings.length > 0 && (
+						<div className="flex flex-wrap gap-2">
+							{selectedSiblings.map((sibling) => (
+								<div
+									key={sibling.id}
+									className="flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2"
+								>
+									<div>
+										<span className="text-sm font-medium">{sibling.name}</span>
+										<span className="ml-2 text-xs text-text-light">
+											{new Date(sibling.birthDate).toLocaleDateString("pt-PT")}
+										</span>
+									</div>
+									<button
+										type="button"
+										onClick={() => removeSibling(sibling.id)}
+										className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
+										title={t("common.remove")}
+									>
+										✕
+									</button>
+								</div>
+							))}
+						</div>
+					)}
+
+					<div>
+						<p className="mb-2 text-xs text-text-light">
+							{t("admin.athletes.form.siblingsHint")}
+						</p>
+						<Typeahead
+							placeholder={t("admin.athletes.siblings.searchPlaceholder")}
+							onSearch={handleSiblingSearch}
+							onSelect={handleSiblingSelect}
+							noResultsText={t("admin.athletes.siblings.noResults")}
+							loadingText={t("athleteSearch.loading")}
+							minChars={3}
+						/>
+					</div>
+				</div>
 			</FormSection>
 		</AdminEntityForm>
 	);

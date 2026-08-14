@@ -72,6 +72,7 @@ export type {
 	ParentAthleteEnrollmentFee,
 	ParentDetail,
 	ParentListItem,
+	ParentSearchAthlete,
 	ParentSearchResult,
 	UpdateParentRequest,
 } from "./parents";
