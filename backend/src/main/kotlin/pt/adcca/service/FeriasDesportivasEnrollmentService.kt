@@ -14,7 +14,11 @@ import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.ParentRepository
 import java.math.BigDecimal
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.WeekFields
+import java.util.Locale
 import java.util.UUID
 
 @Service
@@ -27,6 +31,85 @@ class FeriasDesportivasEnrollmentService(
     private val capacityHelper: EditionCapacityHelper,
 ) {
 
+    /**
+     * New day-based enrollment. Parents select specific dates; pricing is computed automatically.
+     * If all 5 weekdays of an ISO week are selected, the weekly rate applies for that week.
+     * Otherwise, individual days are charged at the daily rate.
+     */
+    @Transactional
+    fun enrollWithDays(
+        editionId: UUID,
+        parentId: UUID,
+        athleteId: UUID?,
+        childName: String,
+        childBirthDate: LocalDate,
+        isAdccaAthlete: Boolean,
+        selectedDays: List<LocalDate>,
+        observations: String?,
+    ): FeriasDesportivasEnrollment {
+        val edition = editionRepository.findById(editionId)
+            .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
+
+        capacityHelper.validateCapacity(
+            isOpen = edition.isOpen,
+            currentCount = enrollmentRepository.countByEditionId(editionId),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
+
+        val parent = parentRepository.findById(parentId)
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
+
+        val athlete = athleteId?.let {
+            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
+        }
+
+        if (selectedDays.isEmpty()) {
+            throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
+        }
+
+        // Validate days are within edition range and are weekdays
+        validateSelectedDays(selectedDays, edition)
+
+        // Calculate pricing
+        val pricing = calculateDayBasedPricing(edition, selectedDays, isAdccaAthlete)
+
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            athlete = athlete,
+            parent = parent,
+            childName = childName.trim(),
+            childBirthDate = childBirthDate,
+            isAdccaAthlete = isAdccaAthlete,
+            selectedTiers = pricing.legacyTiers,
+            selectedDays = selectedDays.sorted().map { it.toString() },
+            totalAmount = pricing.totalAmount,
+            billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
+            status = FeriasDesportivasEnrollmentStatus.PENDING,
+            observations = observations?.trim()?.ifBlank { null },
+        )
+
+        val saved = enrollmentRepository.save(enrollment)
+        capacityHelper.autoCloseIfFull(
+            currentCount = enrollmentRepository.countByEditionId(editionId),
+            maxCapacity = edition.maxCapacity,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
+
+        // Send confirmation email with day info
+        val dayLabels = formatDaysForEmail(selectedDays, pricing)
+        emailService.sendFeriasConfirmation(parent.email, parent.name, childName.trim(), edition.name, dayLabels)
+
+        return saved
+    }
+
+    /**
+     * Legacy tier-based enrollment (kept for backward compatibility).
+     */
     @Transactional
     fun enroll(
         editionId: UUID,
@@ -94,6 +177,136 @@ class FeriasDesportivasEnrollmentService(
         return saved
     }
 
+    // --- Pricing Logic ---
+
+    private fun validateSelectedDays(days: List<LocalDate>, edition: FeriasDesportivasEdition) {
+        for (day in days) {
+            if (day.isBefore(edition.startDate) || day.isAfter(edition.endDate)) {
+                throw BadRequestException(
+                    "O dia $day está fora do período da edição (${edition.startDate} - ${edition.endDate})",
+                )
+            }
+            if (day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY) {
+                throw BadRequestException("O dia $day é fim de semana e não pode ser selecionado")
+            }
+        }
+    }
+
+    /**
+     * Calculates pricing based on selected days:
+     * - Groups days by ISO week
+     * - If all 5 weekdays (Mon-Fri) of a week are selected AND within the edition range, apply weekly rate
+     * - Otherwise, apply daily rate for each day in that week
+     */
+    internal fun calculateDayBasedPricing(
+        edition: FeriasDesportivasEdition,
+        selectedDays: List<LocalDate>,
+        isAdccaAthlete: Boolean,
+    ): DayBasedPricingResult {
+        val dayPrice = if (isAdccaAthlete) {
+            edition.pricePerDayAthlete
+                ?: throw BadRequestException("Preço por dia não configurado para esta edição")
+        } else {
+            edition.pricePerDayNonAthlete
+                ?: throw BadRequestException("Preço por dia não configurado para esta edição")
+        }
+
+        val weekPrice = if (isAdccaAthlete) {
+            edition.pricePerWeekAthlete
+                ?: throw BadRequestException("Preço por semana não configurado para esta edição")
+        } else {
+            edition.pricePerWeekNonAthlete
+                ?: throw BadRequestException("Preço por semana não configurado para esta edição")
+        }
+
+        val weekFields = WeekFields.of(Locale.of("pt", "PT"))
+        val daysByWeek = selectedDays.sorted().groupBy { it.get(weekFields.weekOfWeekBasedYear()) }
+
+        var totalAmount = BigDecimal.ZERO
+        var fullWeeks = 0
+        var individualDays = 0
+        val weekBreakdown = mutableListOf<WeekPricingBreakdown>()
+
+        for ((weekNumber, daysInWeek) in daysByWeek) {
+            // Find all weekdays of this ISO week that fall within the edition range
+            val weekdaysInRange = getWeekdaysInEditionForWeek(weekNumber, weekFields, edition)
+            val isFullWeek = weekdaysInRange.isNotEmpty() &&
+                daysInWeek.sorted() == weekdaysInRange.sorted()
+
+            if (isFullWeek) {
+                totalAmount = totalAmount.add(weekPrice)
+                fullWeeks++
+                weekBreakdown.add(WeekPricingBreakdown(weekNumber, daysInWeek, true, weekPrice))
+            } else {
+                val weekTotal = dayPrice.multiply(BigDecimal(daysInWeek.size))
+                totalAmount = totalAmount.add(weekTotal)
+                individualDays += daysInWeek.size
+                weekBreakdown.add(WeekPricingBreakdown(weekNumber, daysInWeek, false, weekTotal))
+            }
+        }
+
+        // Build legacy tiers for backward compat display
+        val legacyTiers = mutableListOf<SelectedTier>()
+        if (fullWeeks > 0) {
+            legacyTiers.add(
+                SelectedTier(tierId = "week", label = "Semana completa", quantity = fullWeeks, unitPrice = weekPrice),
+            )
+        }
+        if (individualDays > 0) {
+            legacyTiers.add(
+                SelectedTier(tierId = "day", label = "Dia avulso", quantity = individualDays, unitPrice = dayPrice),
+            )
+        }
+
+        return DayBasedPricingResult(
+            totalAmount = totalAmount,
+            fullWeeks = fullWeeks,
+            individualDays = individualDays,
+            dayPrice = dayPrice,
+            weekPrice = weekPrice,
+            legacyTiers = legacyTiers,
+            weekBreakdown = weekBreakdown,
+        )
+    }
+
+    /**
+     * Given a week number, find all weekdays (Mon-Fri) that fall within the edition date range.
+     */
+    private fun getWeekdaysInEditionForWeek(
+        weekNumber: Int,
+        weekFields: WeekFields,
+        edition: FeriasDesportivasEdition,
+    ): List<LocalDate> {
+        val result = mutableListOf<LocalDate>()
+        var date = edition.startDate
+        while (!date.isAfter(edition.endDate)) {
+            if (date.get(weekFields.weekOfWeekBasedYear()) == weekNumber &&
+                date.dayOfWeek != DayOfWeek.SATURDAY &&
+                date.dayOfWeek != DayOfWeek.SUNDAY
+            ) {
+                result.add(date)
+            }
+            date = date.plusDays(1)
+        }
+        return result
+    }
+
+    private fun formatDaysForEmail(days: List<LocalDate>, pricing: DayBasedPricingResult): List<String> {
+        val formatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.of("pt", "PT"))
+        val labels = mutableListOf<String>()
+        if (pricing.fullWeeks > 0) {
+            labels.add("${pricing.fullWeeks} semana(s) completa(s): ${pricing.weekPrice} EUR/semana")
+        }
+        if (pricing.individualDays > 0) {
+            labels.add("${pricing.individualDays} dia(s) avulso(s): ${pricing.dayPrice} EUR/dia")
+        }
+        labels.add("Dias: ${days.sorted().joinToString(", ") { it.format(formatter) }}")
+        labels.add("Total: ${pricing.totalAmount} EUR")
+        return labels
+    }
+
+    // --- Legacy tier resolution ---
+
     private fun resolveTiers(
         edition: FeriasDesportivasEdition,
         selectedTiers: List<TierSelection>,
@@ -112,6 +325,8 @@ class FeriasDesportivasEnrollmentService(
             )
         }
     }
+
+    // --- Read / Update / Delete ---
 
     @Transactional(readOnly = true)
     fun listByEdition(editionId: UUID): List<FeriasDesportivasEnrollment> =
@@ -171,4 +386,21 @@ class FeriasDesportivasEnrollmentService(
 data class TierSelection(
     val tierId: String,
     val quantity: Int = 1,
+)
+
+data class DayBasedPricingResult(
+    val totalAmount: BigDecimal,
+    val fullWeeks: Int,
+    val individualDays: Int,
+    val dayPrice: BigDecimal,
+    val weekPrice: BigDecimal,
+    val legacyTiers: List<SelectedTier>,
+    val weekBreakdown: List<WeekPricingBreakdown>,
+)
+
+data class WeekPricingBreakdown(
+    val weekNumber: Int,
+    val days: List<LocalDate>,
+    val isFullWeek: Boolean,
+    val amount: BigDecimal,
 )
