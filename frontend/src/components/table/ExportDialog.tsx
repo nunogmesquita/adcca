@@ -90,19 +90,22 @@ export function ExportDialog({
 		const headers = exportCols.map((c) => c.label);
 		const rows = getExportData();
 
-		const doc = new jsPDF({ orientation: exportCols.length > 5 ? "landscape" : "portrait" });
+		const orientation = exportCols.length > 5 ? "landscape" : "portrait";
+		const doc = new jsPDF({ orientation });
+		const pageWidth = doc.internal.pageSize.getWidth();
 
-		// Try to load logo
+		// Try to load logo (top-right corner)
 		let startY = 28;
 		try {
-			const logoData = await loadImageAsBase64("/logo-adcca.png");
-			doc.addImage(logoData, "PNG", 14, 10, 20, 20);
+			const logoData = await loadImageAsBase64("/images/logo-adcca.png");
+			const logoSize = 20;
+			doc.addImage(logoData, "PNG", pageWidth - logoSize - 14, 10, logoSize, logoSize);
 			doc.setFontSize(14);
-			doc.text(title, 38, 18);
+			doc.text(title, 14, 18);
 			doc.setFontSize(9);
 			doc.text(
 				t("table.exportExportedAt", { date: new Date().toLocaleDateString("pt-PT") }),
-				38,
+				14,
 				25,
 			);
 			startY = 35;
@@ -238,8 +241,10 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 			<title>${title}</title>
 			<style>
 				body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
-				h1 { font-size: 18px; margin-bottom: 4px; }
-				.subtitle { font-size: 11px; color: #666; margin-bottom: 16px; }
+				.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+				.header-left h1 { font-size: 18px; margin: 0 0 4px 0; }
+				.header-left .subtitle { font-size: 11px; color: #666; margin: 0; }
+				.header-logo { width: 50px; height: 50px; object-fit: contain; }
 				table { width: 100%; border-collapse: collapse; font-size: 11px; }
 				th { background: #f3f4f6; text-align: left; padding: 6px 8px; border: 1px solid #e5e7eb; font-weight: 600; }
 				td { padding: 5px 8px; border: 1px solid #e5e7eb; }
@@ -251,8 +256,13 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 			</style>
 		</head>
 		<body>
-			<h1>${title}</h1>
-			<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
+			<div class="header">
+				<div class="header-left">
+					<h1>${title}</h1>
+					<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
+				</div>
+				<img src="/images/logo-adcca.png" class="header-logo" alt="ADCCA" />
+			</div>
 			<table>
 				<thead>
 					<tr>${headerCells}</tr>
@@ -303,8 +313,10 @@ export function printTableWithImages(
 			<title>${title}</title>
 			<style>
 				body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
-				h1 { font-size: 18px; margin-bottom: 4px; }
-				.subtitle { font-size: 11px; color: #666; margin-bottom: 16px; }
+				.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+				.header-left h1 { font-size: 18px; margin: 0 0 4px 0; }
+				.header-left .subtitle { font-size: 11px; color: #666; margin: 0; }
+				.header-logo { width: 50px; height: 50px; object-fit: contain; }
 				table { width: 100%; border-collapse: collapse; font-size: 11px; }
 				th { background: #f3f4f6; text-align: left; padding: 6px 8px; border: 1px solid #e5e7eb; font-weight: 600; }
 				td { padding: 5px 8px; border: 1px solid #e5e7eb; vertical-align: middle; }
@@ -317,8 +329,13 @@ export function printTableWithImages(
 			</style>
 		</head>
 		<body>
-			<h1>${title}</h1>
-			<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
+			<div class="header">
+				<div class="header-left">
+					<h1>${title}</h1>
+					<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
+				</div>
+				<img src="/images/logo-adcca.png" class="header-logo" alt="ADCCA" />
+			</div>
 			<table>
 				<thead>
 					<tr>${headerCells}</tr>
