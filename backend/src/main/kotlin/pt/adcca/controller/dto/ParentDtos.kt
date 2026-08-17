@@ -31,6 +31,7 @@ data class ParentListResponse(
     val athleteCount: Int,
     val athleteNames: List<String>,
     val totalMonthlyFee: Double?,
+    val deletedAt: String? = null,
 )
 
 data class ParentDetailResponse(
@@ -46,6 +47,7 @@ data class ParentDetailResponse(
     val athletes: List<ParentAthleteResponse>,
     val documents: List<ParentDocumentResponse>,
     val createdAt: String,
+    val deletedAt: String? = null,
 )
 
 data class ParentDocumentResponse(

@@ -552,6 +552,17 @@ class AdminController(
         return parentService.updateParent(id, request)
     }
 
+    @DeleteMapping("/parents/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteParent(@PathVariable id: UUID) {
+        parentService.softDeleteParent(id)
+    }
+
+    @PutMapping("/parents/{id}/restore")
+    fun restoreParent(@PathVariable id: UUID): ParentDetailResponse {
+        return parentService.restoreParent(id)
+    }
+
     // --- Athlete Payments ---
 
     @GetMapping("/athletes/{id}/payments")

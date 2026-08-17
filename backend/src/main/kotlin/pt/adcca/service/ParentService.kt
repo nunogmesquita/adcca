@@ -141,6 +141,7 @@ class ParentService(
                 athleteCount = parentAthletes.size,
                 athleteNames = parentAthletes.map { it.name },
                 totalMonthlyFee = totalMonthlyFee,
+                deletedAt = parent.deletedAt?.toString(),
             )
         }
     }
@@ -194,6 +195,26 @@ class ParentService(
         return mapToDetailResponse(saved)
     }
 
+    @Transactional
+    fun softDeleteParent(id: UUID) {
+        val parent = parentRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
+        parent.deletedAt = java.time.Instant.now()
+        parentRepository.save(parent)
+    }
+
+    @Transactional
+    fun restoreParent(id: UUID): ParentDetailResponse {
+        val parent = parentRepository.findByIdIncludingDeleted(id)
+            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
+        if (parent.deletedAt == null) {
+            throw BadRequestException(Messages.PARENT_NOT_DELETED.format(id))
+        }
+        parent.deletedAt = null
+        val saved = parentRepository.save(parent)
+        return mapToDetailResponse(saved)
+    }
+
     private fun mapToDetailResponse(parent: Parent): ParentDetailResponse {
         val athletes = athleteRepository.findByParentId(parent.id!!)
 
@@ -216,6 +237,7 @@ class ParentService(
             athletes = athleteResponses,
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
+            deletedAt = parent.deletedAt?.toString(),
         )
     }
 

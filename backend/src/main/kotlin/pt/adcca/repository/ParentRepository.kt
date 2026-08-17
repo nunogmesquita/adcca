@@ -18,4 +18,10 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
         """,
     )
     fun searchByNameOrEmail(query: String): List<Parent>
+
+    @Query("SELECT p FROM Parent p WHERE p.id = :id")
+    fun findByIdIncludingDeleted(id: UUID): Optional<Parent>
+
+    @Query("SELECT p FROM Parent p WHERE p.email = :email")
+    fun findByEmailIncludingDeleted(email: String): Optional<Parent>
 }

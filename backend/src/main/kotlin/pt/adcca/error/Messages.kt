@@ -55,6 +55,8 @@ object Messages {
     // Parent
     const val PARENT_NOT_FOUND = "Encarregado de educação não encontrado: %s"
     const val PARENT_EMAIL_EXISTS = "Já existe um encarregado de educação com o email '%s'"
+    const val PARENT_ALREADY_DELETED = "Encarregado de educação já foi eliminado: %s"
+    const val PARENT_NOT_DELETED = "Encarregado de educação não está arquivado: %s"
 
     // Coach
     const val COACH_NOT_FOUND = "Treinador não encontrado: %s"
