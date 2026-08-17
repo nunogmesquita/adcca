@@ -45,8 +45,8 @@ export function SelectField({
 
 	return (
 		<div>
-			<label className="block">
-				<span className="text-label-caps mb-1 block text-on-surface-variant">
+			<label className="flex flex-col">
+				<span className="text-label-caps mb-1 text-on-surface-variant">
 					{label}
 					{required && <span className="text-primary ml-0.5">*</span>}
 				</span>
