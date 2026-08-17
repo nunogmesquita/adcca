@@ -36,6 +36,8 @@ import { ProfilePage } from "./features/admin/settings/ProfilePage";
 import { SettingsPage } from "./features/admin/settings/SettingsPage";
 import { TeamsPage } from "./features/admin/teams/TeamsPage";
 import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
+import { AddActivityPage } from "./features/enrollment/AddActivityPage";
+import { AddActivitySearchPage } from "./features/enrollment/AddActivitySearchPage";
 import { EnrollmentPage } from "./features/enrollment/EnrollmentPage";
 import { EnrollmentTypePage } from "./features/enrollment/EnrollmentTypePage";
 import { RenewalPage } from "./features/enrollment/RenewalPage";
@@ -69,6 +71,8 @@ export function App() {
 				<Route path="inscricoes/novo" element={<EnrollmentPage />} />
 				<Route path="inscricoes/renovacao" element={<RenewalSearchPage />} />
 				<Route path="inscricoes/renovacao/:id" element={<RenewalPage />} />
+				<Route path="inscricoes/adicionar" element={<AddActivitySearchPage />} />
+				<Route path="inscricoes/adicionar/:id" element={<AddActivityPage />} />
 				<Route path="inscricoes/ferias-desportivas" element={<FeriasDesportivasEnrollmentPage />} />
 				<Route path="inscricoes/colonias" element={<ColoniasEnrollmentPage />} />
 				<Route path="inscricoes/equipamentos" element={<EquipmentOrderPage />} />
