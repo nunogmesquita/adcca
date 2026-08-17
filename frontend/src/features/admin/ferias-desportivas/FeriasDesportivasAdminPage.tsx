@@ -18,6 +18,7 @@ import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -35,6 +36,7 @@ export function FeriasDesportivasAdminPage() {
 	const [activeTab, setActiveTab] = useState<FeriasDesportivasType>("SEPTEMBER");
 	const [editions, setEditions] = useState<FeriasDesportivasEdition[]>([]);
 	const [loadingEditions, setLoadingEditions] = useState(false);
+	const [showAttendanceExport, setShowAttendanceExport] = useState(false);
 
 	// Load seasons
 	useEffect(() => {
@@ -158,6 +160,18 @@ export function FeriasDesportivasAdminPage() {
 					entityLabel="inscrições"
 					onBulkDelete={handleBulkDelete}
 				/>
+
+				{list.items.length > 0 && (
+					<div className="mt-3 flex justify-end">
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => setShowAttendanceExport(true)}
+						>
+							📋 Exportar Mapa de Presenças
+						</Button>
+					</div>
+				)}
 			</div>
 		);
 	}
@@ -239,6 +253,14 @@ export function FeriasDesportivasAdminPage() {
 			)}
 
 			{content}
+
+			{showAttendanceExport && currentEdition && (
+				<AttendanceExportDialog
+					edition={currentEdition}
+					enrollments={list.items}
+					onClose={() => setShowAttendanceExport(false)}
+				/>
+			)}
 		</AdminListPage>
 	);
 }

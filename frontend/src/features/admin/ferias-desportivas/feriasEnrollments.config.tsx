@@ -104,6 +104,9 @@ export function createFeriasEnrollmentsConfig(
 			parentName: e.parentName,
 			parentEmail: e.parentEmail,
 			isAdccaAthlete: e.isAdccaAthlete ? t("common.yes") : t("common.no"),
+			selectedDays: (e.selectedDays ?? []).length > 0
+				? `${e.selectedDays.length} dia(s)`
+				: "-",
 			totalAmount: `${e.totalAmount.toFixed(2)} EUR`,
 			status: statusLabel(e.status),
 			createdAt: formatDateTime(e.createdAt),
