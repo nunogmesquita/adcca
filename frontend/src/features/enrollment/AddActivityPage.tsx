@@ -69,6 +69,12 @@ export function AddActivityPage() {
 		return activities.filter((a) => !enrolledKeys.has(`${a.sport}::${a.level}`));
 	}, [activities, activeSports]);
 
+	// Get the activity details for already-enrolled sports (for greyed-out display)
+	const enrolledActivityDetails = useMemo(() => {
+		const enrolledKeys = new Set(activeSports.map((s) => `${s.sport}::${s.level}`));
+		return activities.filter((a) => enrolledKeys.has(`${a.sport}::${a.level}`));
+	}, [activities, activeSports]);
+
 	async function handleSubmit() {
 		if (!id) return;
 
@@ -139,6 +145,7 @@ export function AddActivityPage() {
 						athleteGender={athleteGender}
 						onBack={() => navigate("/inscricoes/adicionar")}
 						onNext={() => setStep("confirm")}
+						enrolledActivities={enrolledActivityDetails}
 					/>
 				)}
 

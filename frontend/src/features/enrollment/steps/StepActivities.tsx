@@ -27,6 +27,7 @@ interface StepActivitiesProps {
 	athleteGender: string;
 	onBack: () => void;
 	onNext: () => void;
+	enrolledActivities?: ActivityGroupResponse[];
 }
 
 // --- Helpers ---
@@ -122,6 +123,44 @@ function ActivityCard({
 	);
 }
 
+function EnrolledActivityCard({ activity }: Readonly<{ activity: ActivityGroupResponse }>) {
+	const label = activity.program === "Hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+
+	return (
+		<div className="w-full rounded-lg border-2 border-border bg-gray-50 p-4 text-left opacity-60">
+			<div className="flex items-center justify-between">
+				<div>
+					<div className="font-heading text-base font-semibold text-gray-500">{label}</div>
+					<div className="mt-0.5 text-xs font-medium text-gray-400">
+						{activity.levelDisplayName}
+					</div>
+					<div className="mt-2 space-y-1">
+						{activity.scheduleOptions.map((option) => {
+							const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
+							return (
+								<div
+									key={`${activity.sport}-${activity.level}-${optionKey}`}
+									className="text-xs text-gray-400"
+								>
+									{option.slots
+										.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+										.join(" | ")}
+								</div>
+							);
+						})}
+					</div>
+					<div className="mt-1 text-xs text-gray-400">
+						{activity.location} · {activity.price} EUR/mês
+					</div>
+				</div>
+				<div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-gray-300 bg-gray-300 text-white">
+					<span className="text-xs">✓</span>
+				</div>
+			</div>
+		</div>
+	);
+}
+
 function ConflictDialog({
 	conflict,
 	onConfirm,
@@ -175,6 +214,7 @@ export function StepActivities({
 	athleteGender,
 	onBack,
 	onNext,
+	enrolledActivities,
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
 
@@ -238,6 +278,14 @@ export function StepActivities({
 			</p>
 
 			<div className="max-h-100 space-y-3 overflow-y-auto pr-2">
+				{enrolledActivities &&
+					enrolledActivities.length > 0 &&
+					enrolledActivities.map((activity) => (
+						<EnrolledActivityCard
+							key={`enrolled-${activity.sport}-${activity.level}`}
+							activity={activity}
+						/>
+					))}
 				{available.map((activity) => (
 					<ActivityCard
 						key={`${activity.sport}-${activity.level}`}
