@@ -1,5 +1,6 @@
 import type { ParentListItem } from "@/api/parents";
 import { fetchParents } from "@/api/parents";
+import { Badge } from "@/components/ui";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -66,7 +67,16 @@ export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 export function renderParentCell(row: ParentListItem, key: ParentSortField) {
 	switch (key) {
 		case "name":
-			return <span className="font-medium text-gray-800">{row.name}</span>;
+			return (
+				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-gray-800"}`}>
+					{row.name}
+					{row.deletedAt && (
+						<Badge variant="gray" className="ml-2">
+							{t("admin.parents.archived")}
+						</Badge>
+					)}
+				</span>
+			);
 		case "email":
 			return row.email;
 		case "phone":

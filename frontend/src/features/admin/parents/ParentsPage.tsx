@@ -1,9 +1,9 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ParentListItem } from "@/api/parents";
-import { fetchParentById } from "@/api/parents";
+import { fetchParentById, fetchParents } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
-import { EmptyState } from "@/components/ui";
+import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import {
@@ -32,8 +32,19 @@ export function ParentsPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCcDialog, setShowCcDialog] = useState(false);
+	const [showArchived, setShowArchived] = useState(false);
 
-	const list = useAdminList<ParentListItem, ParentSortField>(parentsConfig);
+	const archivedConfig = useMemo(
+		() => ({
+			...parentsConfig,
+			fetchFn: () => fetchParents(true).then((items) => items.filter((p) => p.deletedAt != null)),
+		}),
+		[],
+	);
+
+	const list = useAdminList<ParentListItem, ParentSortField>(
+		showArchived ? archivedConfig : parentsConfig,
+	);
 
 	const alphabeticalParents = useMemo(
 		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
@@ -91,16 +102,24 @@ export function ParentsPage() {
 	}
 
 	const actions = (
-		<DocumentsDropdown
-			items={[
-				{
-					key: "cc",
-					label: t("admin.documentsDropdown.citizenCard"),
-					count: alphabeticalParents.length,
-					onClick: () => setShowCcDialog(true),
-				},
-			]}
-		/>
+		<>
+			<Button
+				variant={showArchived ? "primary" : "outline"}
+				onClick={() => setShowArchived(!showArchived)}
+			>
+				{showArchived ? t("admin.parents.showActive") : t("admin.parents.showArchived")}
+			</Button>
+			<DocumentsDropdown
+				items={[
+					{
+						key: "cc",
+						label: t("admin.documentsDropdown.citizenCard"),
+						count: alphabeticalParents.length,
+						onClick: () => setShowCcDialog(true),
+					},
+				]}
+			/>
+		</>
 	);
 
 	return (
