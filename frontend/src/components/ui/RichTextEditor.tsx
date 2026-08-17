@@ -47,7 +47,7 @@ export function RichTextEditor({ value, onChange, placeholder }: Readonly<RichTe
 		}
 		const currentHtml = editor.getHTML();
 		if (value !== currentHtml) {
-			editor.commands.setContent(value, false);
+			editor.commands.setContent(value, { emitUpdate: false });
 		}
 	}, [value, editor]);
 

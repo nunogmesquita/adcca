@@ -46,7 +46,7 @@ export function LineChartCard({
 							tickFormatter={(v) => `${v}€`}
 						/>
 						<Tooltip
-							formatter={(value: number) => [formatValue(value), ""]}
+							formatter={(value) => [formatValue(Number(value)), ""]}
 							contentStyle={{ fontSize: 12, borderRadius: 8 }}
 						/>
 						<Line

@@ -49,7 +49,7 @@ export function BarChartCard({ title, data, colors }: Readonly<BarChartCardProps
 							tickFormatter={(v) => `${v}€`}
 						/>
 						<Tooltip
-							formatter={(value: number) => [`${value.toFixed(2)} €`, ""]}
+							formatter={(value) => [`${Number(value).toFixed(2)} €`, ""]}
 							contentStyle={{ fontSize: 12, borderRadius: 8 }}
 						/>
 						<Legend wrapperStyle={{ fontSize: 11 }} />

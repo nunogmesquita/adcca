@@ -50,7 +50,7 @@ export function PieChartCard({
 								))}
 							</Pie>
 							<Tooltip
-								formatter={(value: number) => [`${value.toFixed(2)} €`, ""]}
+								formatter={(value) => [`${Number(value).toFixed(2)} €`, ""]}
 								contentStyle={{ fontSize: 12, borderRadius: 8 }}
 							/>
 						</PieChart>
