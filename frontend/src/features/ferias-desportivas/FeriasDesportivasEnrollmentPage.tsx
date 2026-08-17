@@ -9,7 +9,6 @@ import {
 	fetchAllFeriasDesportivasEditions,
 	fetchOpenFeriasDesportivasEditions,
 	submitFeriasDesportivasEnrollment,
-	type TierSelection,
 } from "@/api/feriasDesportivas";
 import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
 import { Badge, EmptyState, PageHero } from "@/components/ui";
@@ -18,7 +17,7 @@ import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
-import { StepEditionSelect } from "./steps/StepEditionSelect";
+import { StepDaySelect } from "./steps/StepDaySelect";
 import { StepFeriasSummary } from "./steps/StepFeriasSummary";
 import { StepParentInfo } from "./steps/StepParentInfo";
 
@@ -41,7 +40,7 @@ interface FeriasFormState {
 	parentEmail: string;
 	parentPhone: string;
 	selectedEditionId: string | null;
-	tierSelections: TierSelection[];
+	selectedDays: string[];
 	observations: string;
 }
 
@@ -62,11 +61,11 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [parentEmail, setParentEmail] = useState("");
 	const [parentPhone, setParentPhone] = useState("");
 
-	// Edition + tiers
+	// Edition + days
 	const [allEditions, setAllEditions] = useState<FeriasDesportivasEdition[]>([]);
 	const [openEditions, setOpenEditions] = useState<FeriasDesportivasEdition[]>([]);
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
-	const [tierSelections, setTierSelections] = useState<TierSelection[]>([]);
+	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
 
 	// Submission
@@ -84,7 +83,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			parentEmail,
 			parentPhone,
 			selectedEditionId,
-			tierSelections,
+			selectedDays,
 			observations,
 		}),
 		[
@@ -96,7 +95,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			parentEmail,
 			parentPhone,
 			selectedEditionId,
-			tierSelections,
+			selectedDays,
 			observations,
 		],
 	);
@@ -110,7 +109,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setParentEmail(data.parentEmail ?? "");
 		setParentPhone(data.parentPhone ?? "");
 		setSelectedEditionId(data.selectedEditionId ?? null);
-		setTierSelections(data.tierSelections ?? []);
+		setSelectedDays(data.selectedDays ?? []);
 		setObservations(data.observations ?? "");
 	}, []);
 
@@ -135,7 +134,7 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	function handleEditionCardSelect(edition: FeriasDesportivasEdition) {
 		setSelectedEditionId(edition.id);
-		setTierSelections(edition.tiers.map((tier) => ({ tierId: tier.id, quantity: 0 })));
+		setSelectedDays([]);
 		setStep("childType");
 	}
 
@@ -161,7 +160,7 @@ export function FeriasDesportivasEnrollmentPage() {
 				childName,
 				childBirthDate,
 				isAdccaAthlete,
-				selectedTiers: tierSelections.filter((ts) => ts.quantity > 0),
+				selectedDays,
 				observations: observations || undefined,
 				athleteId: athleteId || undefined,
 				parentName: parentName || undefined,
@@ -227,13 +226,13 @@ export function FeriasDesportivasEnrollmentPage() {
 				)}
 
 				{step === "edition" && (
-					<StepEditionSelect
+					<StepDaySelect
 						editions={openEditions}
 						isAdccaAthlete={isAdccaAthlete}
 						selectedEditionId={selectedEditionId}
 						setSelectedEditionId={setSelectedEditionId}
-						tierSelections={tierSelections}
-						setTierSelections={setTierSelections}
+						selectedDays={selectedDays}
+						setSelectedDays={setSelectedDays}
 						onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
 						onNext={() => setStep("summary")}
 					/>
@@ -247,7 +246,7 @@ export function FeriasDesportivasEnrollmentPage() {
 						parentName={parentName}
 						parentEmail={parentEmail}
 						edition={openEditions.find((e) => e.id === selectedEditionId) ?? null}
-						tierSelections={tierSelections}
+						selectedDays={selectedDays}
 						observations={observations}
 						setObservations={setObservations}
 						submitting={submitting}

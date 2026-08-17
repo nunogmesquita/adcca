@@ -1,4 +1,5 @@
-import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
+import { useMemo } from "react";
+import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 
@@ -9,13 +10,41 @@ interface StepFeriasSummaryProps {
 	parentName: string;
 	parentEmail: string;
 	edition: FeriasDesportivasEdition | null;
-	tierSelections: TierSelection[];
+	selectedDays: string[];
 	observations: string;
 	setObservations: (v: string) => void;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
 	onSubmit: () => void;
+}
+
+function getISOWeekNumber(dateStr: string): number {
+	const date = new Date(dateStr);
+	const temp = new Date(date.valueOf());
+	temp.setDate(temp.getDate() + 3 - ((temp.getDay() + 6) % 7));
+	const week1 = new Date(temp.getFullYear(), 0, 4);
+	return 1 + Math.round(((temp.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+}
+
+function getWeekdaysInRange(startDate: string, endDate: string): string[] {
+	const start = new Date(startDate);
+	const end = new Date(endDate);
+	const days: string[] = [];
+	const current = new Date(start);
+	while (current <= end) {
+		const dow = current.getDay();
+		if (dow >= 1 && dow <= 5) {
+			days.push(current.toISOString().slice(0, 10));
+		}
+		current.setDate(current.getDate() + 1);
+	}
+	return days;
+}
+
+function formatDayShort(dateStr: string): string {
+	const date = new Date(dateStr);
+	return date.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
 }
 
 export function StepFeriasSummary({
@@ -25,7 +54,7 @@ export function StepFeriasSummary({
 	parentName,
 	parentEmail,
 	edition,
-	tierSelections,
+	selectedDays,
 	observations,
 	setObservations,
 	submitting,
@@ -33,15 +62,42 @@ export function StepFeriasSummary({
 	onBack,
 	onSubmit,
 }: Readonly<StepFeriasSummaryProps>) {
-	const selectedTiers = tierSelections.filter((ts) => ts.quantity > 0);
-	const totalPrice = edition
-		? selectedTiers.reduce((sum, ts) => {
-				const tier = edition.tiers.find((tier) => tier.id === ts.tierId);
-				if (!tier) return sum;
-				const price = isAdccaAthlete ? tier.priceAthlete : tier.priceNonAthlete;
-				return sum + price * ts.quantity;
-			}, 0)
-		: 0;
+	const pricing = useMemo(() => {
+		if (!edition || selectedDays.length === 0) return { total: 0, fullWeeks: 0, individualDays: 0, dayPrice: 0, weekPrice: 0 };
+
+		const dayPrice = isAdccaAthlete
+			? (edition.pricePerDayAthlete ?? 0)
+			: (edition.pricePerDayNonAthlete ?? 0);
+		const weekPrice = isAdccaAthlete
+			? (edition.pricePerWeekAthlete ?? 0)
+			: (edition.pricePerWeekNonAthlete ?? 0);
+
+		const allWeekdays = getWeekdaysInRange(edition.startDate, edition.endDate);
+		const daysByWeek = new Map<number, string[]>();
+		for (const day of allWeekdays) {
+			const wn = getISOWeekNumber(day);
+			if (!daysByWeek.has(wn)) daysByWeek.set(wn, []);
+			daysByWeek.get(wn)!.push(day);
+		}
+
+		let total = 0;
+		let fullWeeks = 0;
+		let individualDays = 0;
+
+		for (const [, weekDays] of daysByWeek) {
+			const selectedInWeek = weekDays.filter((d) => selectedDays.includes(d));
+			if (selectedInWeek.length === 0) continue;
+			if (selectedInWeek.length === weekDays.length && weekDays.length === 5) {
+				total += weekPrice;
+				fullWeeks++;
+			} else {
+				total += selectedInWeek.length * dayPrice;
+				individualDays += selectedInWeek.length;
+			}
+		}
+
+		return { total, fullWeeks, individualDays, dayPrice, weekPrice };
+	}, [edition, selectedDays, isAdccaAthlete]);
 
 	return (
 		<div className="space-y-5">
@@ -64,30 +120,36 @@ export function StepFeriasSummary({
 
 				<div className="border-t border-border pt-3">
 					<p className="text-xs font-semibold text-gray-700 uppercase mb-2">
-						{t("ferias.stepSummary.selectedPeriods")}
+						Dias selecionados ({selectedDays.length})
 					</p>
-					{selectedTiers.map((ts) => {
-						const tier = edition?.tiers.find((t) => t.id === ts.tierId);
-						return (
-							<div key={ts.tierId} className="flex justify-between text-sm">
-								<span>
-									{tier?.label} × {ts.quantity}
-								</span>
-								<span>
-									{(
-										(isAdccaAthlete ? (tier?.priceAthlete ?? 0) : (tier?.priceNonAthlete ?? 0)) *
-										ts.quantity
-									).toFixed(2)}{" "}
-									EUR
-								</span>
-							</div>
-						);
-					})}
+					<div className="flex flex-wrap gap-1.5 mb-3">
+						{selectedDays.map((day) => (
+							<span
+								key={day}
+								className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+							>
+								{formatDayShort(day)}
+							</span>
+						))}
+					</div>
+
+					{pricing.fullWeeks > 0 && (
+						<div className="flex justify-between text-sm">
+							<span>{pricing.fullWeeks} semana(s) completa(s)</span>
+							<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
+						</div>
+					)}
+					{pricing.individualDays > 0 && (
+						<div className="flex justify-between text-sm">
+							<span>{pricing.individualDays} dia(s) avulso(s)</span>
+							<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
+						</div>
+					)}
 				</div>
 
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
 					<span>{t("ferias.stepSummary.totalLabel")}</span>
-					<span>{totalPrice.toFixed(2)} EUR</span>
+					<span>{pricing.total.toFixed(2)} EUR</span>
 				</div>
 			</div>
 
