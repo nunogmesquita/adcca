@@ -524,18 +524,26 @@ class AdminController(
     // --- Parents (Encarregados de Educação) ---
 
     @GetMapping("/parents")
-    fun listParents(): List<ParentListResponse> {
-        return parentService.getParents()
+    fun listParents(
+        @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
+    ): List<ParentListResponse> {
+        return parentService.getParents(includeDeleted)
     }
 
     @GetMapping("/parents/search")
-    fun searchParents(@RequestParam query: String): List<ParentSearchResponse> {
-        return parentService.searchParents(query)
+    fun searchParents(
+        @RequestParam query: String,
+        @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
+    ): List<ParentSearchResponse> {
+        return parentService.searchParents(query, includeDeleted)
     }
 
     @GetMapping("/parents/{id}")
-    fun getParent(@PathVariable id: UUID): ParentDetailResponse {
-        return parentService.getParentById(id)
+    fun getParent(
+        @PathVariable id: UUID,
+        @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
+    ): ParentDetailResponse {
+        return parentService.getParentById(id, includeDeleted)
     }
 
     @PostMapping("/parents")

@@ -1,0 +1,216 @@
+package pt.adcca.controller
+
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.put
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Athlete
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.ParentRepository
+import java.time.LocalDate
+import java.util.UUID
+
+class ParentSoftDeleteIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var mockMvc: MockMvc
+
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var athleteRepository: AthleteRepository
+
+    // --- Soft Delete ---
+
+    @Test
+    fun `should soft-delete a parent successfully`() {
+        val parent = createParent()
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        // Should not appear in normal GET
+        mockMvc.get("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `should return 404 when soft-deleting non-existent parent`() {
+        mockMvc.delete("/api/v1/admin/parents/${UUID.randomUUID()}")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `should return 404 when soft-deleting already-deleted parent`() {
+        val parent = createParent()
+
+        // First delete
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        // Second delete should return 404 (already filtered out by @SQLRestriction)
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `should exclude soft-deleted parents from list`() {
+        val parent = createParent()
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/parents")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${parent.id}')]") { isEmpty() }
+            }
+    }
+
+    @Test
+    fun `should exclude soft-deleted parents from search`() {
+        val parent = createParent(name = "UniqueSearchName${System.nanoTime()}")
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/parents/search?query=${parent.name}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${parent.id}')]") { isEmpty() }
+            }
+    }
+
+    // --- Restore ---
+
+    @Test
+    fun `should restore a soft-deleted parent`() {
+        val parent = createParent()
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        mockMvc.put("/api/v1/admin/parents/${parent.id}/restore")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(parent.id.toString()) }
+                jsonPath("$.name") { value(parent.name) }
+                jsonPath("$.deletedAt") { doesNotExist() }
+            }
+
+        // Should be accessible again via normal GET
+        mockMvc.get("/api/v1/admin/parents/${parent.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(parent.id.toString()) }
+            }
+    }
+
+    @Test
+    fun `should return 404 when restoring non-existent parent`() {
+        mockMvc.put("/api/v1/admin/parents/${UUID.randomUUID()}/restore")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `should return 400 when restoring a non-deleted parent`() {
+        val parent = createParent()
+
+        mockMvc.put("/api/v1/admin/parents/${parent.id}/restore")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    // --- Athletes remain active ---
+
+    @Test
+    fun `should keep athletes active after parent soft-delete`() {
+        val parent = createParent()
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = "Child of Deleted Parent",
+                birthDate = LocalDate.of(2015, 5, 10),
+                gender = Gender.M,
+                isCaldinhasStudent = false,
+                parent = parent,
+            ),
+        )
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        // Athlete should still be accessible
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.name") { value("Child of Deleted Parent") }
+            }
+    }
+
+    // --- List includes deleted when requested ---
+
+    @Test
+    fun `should include soft-deleted parents in list when includeDeleted is true`() {
+        val parent = createParent()
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/parents?includeDeleted=true")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${parent.id}')]") { isNotEmpty() }
+                jsonPath("$[?(@.id == '${parent.id}')].deletedAt") { isNotEmpty() }
+            }
+    }
+
+    @Test
+    fun `should include soft-deleted parents in search when includeDeleted is true`() {
+        val parent = createParent(name = "SearchDeleted${System.nanoTime()}")
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/parents/search?query=${parent.name}&includeDeleted=true")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${parent.id}')]") { isNotEmpty() }
+            }
+    }
+
+    // --- Detail of deleted parent accessible by ID (for restore UI) ---
+
+    @Test
+    fun `should return deleted parent detail when accessed with includeDeleted`() {
+        val parent = createParent()
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/parents/${parent.id}?includeDeleted=true")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(parent.id.toString()) }
+                jsonPath("$.deletedAt") { isNotEmpty() }
+            }
+    }
+
+    // --- Helpers ---
+
+    private fun createParent(
+        name: String = "Test Parent ${System.nanoTime()}",
+        email: String = "parent-${System.nanoTime()}@test.com",
+    ): Parent = parentRepository.save(
+        Parent(
+            name = name,
+            email = email,
+            relation = ParentRelation.PAI,
+        ),
+    )
+}

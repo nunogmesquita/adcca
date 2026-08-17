@@ -101,7 +101,7 @@ class ParentServiceTest {
         val athlete2 = createAthlete("Ana Silva", parent1)
         val athlete3 = createAthlete("Pedro Ferreira", parent2)
 
-        whenever(parentRepository.findAll()).thenReturn(listOf(parent1, parent2))
+        whenever(parentRepository.findAllActive()).thenReturn(listOf(parent1, parent2))
         whenever(athleteRepository.findAll()).thenReturn(listOf(athlete1, athlete2, athlete3))
 
         // When
@@ -125,7 +125,7 @@ class ParentServiceTest {
     @Test
     fun `Should return empty list when no parents exist`() {
         // Given
-        whenever(parentRepository.findAll()).thenReturn(emptyList())
+        whenever(parentRepository.findAllActive()).thenReturn(emptyList())
         whenever(athleteRepository.findAll()).thenReturn(emptyList())
 
         // When
@@ -142,7 +142,7 @@ class ParentServiceTest {
         val parentId = parent.id!!
         val athlete = createAthlete("Tomás Silva", parent)
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
 
@@ -199,7 +199,7 @@ class ParentServiceTest {
         enrollment.updatedAt = Instant.now()
         submission.enrollments.add(enrollment)
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
@@ -231,7 +231,7 @@ class ParentServiceTest {
     fun `Should throw NotFoundException for unknown parent ID`() {
         // Given
         val unknownId = UUID.randomUUID()
-        whenever(parentRepository.findById(unknownId)).thenReturn(Optional.empty())
+        whenever(parentRepository.findActiveById(unknownId)).thenReturn(Optional.empty())
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
@@ -245,7 +245,7 @@ class ParentServiceTest {
         val parent = createParent("Maria Silva", "maria@example.com")
         val parentId = parent.id!!
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
         whenever(settingsService.getSettings()).thenReturn(pt.adcca.model.AssociationSettings())
 
@@ -325,7 +325,7 @@ class ParentServiceTest {
             whatsAppConsent = false,
         )
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(parentRepository.findByEmail("maria.costa@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
             invocation.arguments[0] as Parent
@@ -356,7 +356,7 @@ class ParentServiceTest {
             relation = "MAE",
         )
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(otherParent))
 
         // When / Then
@@ -376,7 +376,7 @@ class ParentServiceTest {
             relation = "MAE",
         )
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
 
@@ -398,7 +398,7 @@ class ParentServiceTest {
             relation = "PAI",
         )
 
-        whenever(parentRepository.findById(unknownId)).thenReturn(Optional.empty())
+        whenever(parentRepository.findActiveById(unknownId)).thenReturn(Optional.empty())
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
@@ -452,7 +452,7 @@ class ParentServiceTest {
             whatsAppConsent = true,
         )
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
 
@@ -471,7 +471,7 @@ class ParentServiceTest {
         parent.ccValidity = LocalDate.of(2028, 3, 1)
         val parentId = parent.id!!
 
-        whenever(parentRepository.findById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
 
         // When

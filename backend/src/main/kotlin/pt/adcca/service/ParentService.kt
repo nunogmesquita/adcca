@@ -79,9 +79,13 @@ class ParentService(
     }
 
     @Transactional(readOnly = true)
-    fun searchParents(query: String): List<ParentSearchResponse> {
+    fun searchParents(query: String, includeDeleted: Boolean = false): List<ParentSearchResponse> {
         if (query.isBlank() || query.length < 2) return emptyList()
-        val parents = parentRepository.searchByNameOrEmail(query.trim())
+        val parents = if (includeDeleted) {
+            parentRepository.searchByNameOrEmailIncludingDeleted(query.trim())
+        } else {
+            parentRepository.searchByNameOrEmail(query.trim())
+        }
         val allAthletes = athleteRepository.findAll()
         val athletesByParent = allAthletes.groupBy { it.parent.id }
 
@@ -106,8 +110,12 @@ class ParentService(
     }
 
     @Transactional(readOnly = true)
-    fun getParents(): List<ParentListResponse> {
-        val parents = parentRepository.findAll()
+    fun getParents(includeDeleted: Boolean = false): List<ParentListResponse> {
+        val parents = if (includeDeleted) {
+            parentRepository.findAllIncludingDeleted()
+        } else {
+            parentRepository.findAllActive()
+        }
         val allAthletes = athleteRepository.findAll()
         val athletesByParent = allAthletes.groupBy { it.parent.id }
 
@@ -147,9 +155,12 @@ class ParentService(
     }
 
     @Transactional(readOnly = true)
-    fun getParentById(id: UUID): ParentDetailResponse {
-        val parent = parentRepository.findById(id)
-            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
+    fun getParentById(id: UUID, includeDeleted: Boolean = false): ParentDetailResponse {
+        val parent = if (includeDeleted) {
+            parentRepository.findByIdIncludingDeleted(id)
+        } else {
+            parentRepository.findActiveById(id)
+        }.orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
 
         return mapToDetailResponse(parent)
     }
@@ -179,7 +190,7 @@ class ParentService(
 
     @Transactional
     fun updateParent(id: UUID, request: UpdateParentRequest): ParentDetailResponse {
-        val parent = parentRepository.findById(id)
+        val parent = parentRepository.findActiveById(id)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
 
         val normalizedEmail = request.email.trim().lowercase()
@@ -197,7 +208,7 @@ class ParentService(
 
     @Transactional
     fun softDeleteParent(id: UUID) {
-        val parent = parentRepository.findById(id)
+        val parent = parentRepository.findActiveById(id)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
         parent.deletedAt = java.time.Instant.now()
         parentRepository.save(parent)
