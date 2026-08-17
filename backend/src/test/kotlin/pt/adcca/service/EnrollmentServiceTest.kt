@@ -51,6 +51,9 @@ class EnrollmentServiceTest {
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
 
     @Mock
+    private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
+
+    @Mock
     private lateinit var cognitoService: CognitoService
 
     @Mock
