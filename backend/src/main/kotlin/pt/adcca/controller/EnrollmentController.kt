@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ActivitySelectionRequest
+import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
@@ -30,6 +31,14 @@ class EnrollmentController(
         @Valid @RequestBody request: CreateEnrollmentRequest,
     ): EnrollmentSubmissionResponse {
         return enrollmentService.createEnrollment(request)
+    }
+
+    @PostMapping("/add-activity")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun addActivity(
+        @Valid @RequestBody request: AddActivityRequest,
+    ): EnrollmentSubmissionResponse {
+        return enrollmentService.addActivities(request)
     }
 
     @GetMapping("/athletes/search")

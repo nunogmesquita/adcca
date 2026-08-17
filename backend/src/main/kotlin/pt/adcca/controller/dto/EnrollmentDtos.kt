@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import pt.adcca.error.Messages
 import java.time.LocalDate
+import java.util.UUID
 
 data class CreateEnrollmentRequest(
 
@@ -157,4 +158,12 @@ data class WhatsAppGroupLinkDto(
     val sport: String,
     val level: String,
     val link: String,
+)
+
+data class AddActivityRequest(
+    @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
+    val athleteId: UUID,
+
+    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
+    val selections: List<@Valid ActivitySelectionRequest>,
 )

@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.ActivitySelectionRequest
+import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.AthleteSearchResult
@@ -25,6 +26,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
+import java.time.Instant
 import java.util.UUID
 
 @Service
@@ -101,6 +103,130 @@ class EnrollmentService(
 
         return EnrollmentSubmissionResponse(
             submissionId = savedSubmission.id.toString(),
+            athleteId = athlete.id.toString(),
+            parentId = parent.id.toString(),
+            enrollmentCount = submission.enrollments.size,
+            athleteName = athlete.name,
+            whatsappLinks = whatsappLinks,
+        )
+    }
+
+    @Transactional
+    fun addActivities(request: AddActivityRequest): EnrollmentSubmissionResponse {
+        val athlete = athleteRepository.findById(request.athleteId)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(request.athleteId)) }
+
+        val parent = athlete.parent
+
+        val activeSeason = seasonRepository.findByIsActiveTrue()
+            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+
+        // Check for duplicate enrollments
+        validateNoDuplicateEnrollments(athlete.id!!, activeSeason.name, request.selections)
+
+        // Get consents from the most recent submission for this athlete
+        val latestSubmission = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
+            .maxByOrNull { it.createdAt ?: Instant.MIN }
+
+        val submission =
+            buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)
+        val savedSubmission = enrollmentSubmissionRepository.save(submission)
+
+        // Side effects: team assignment, calendars, email
+        applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
+
+        return buildResponse(savedSubmission, athlete, parent)
+    }
+
+    private fun validateNoDuplicateEnrollments(
+        athleteId: UUID,
+        season: String,
+        selections: List<ActivitySelectionRequest>,
+    ) {
+        val currentEnrollments = enrollmentRepository.findActiveByAthleteIdAndSeason(athleteId, season)
+        val alreadyEnrolled = currentEnrollments.map { "${it.activity.sport}::${it.activity.level}" }.toSet()
+
+        for (sel in selections) {
+            if ("${sel.sport}::${sel.level}" in alreadyEnrolled) {
+                throw BadRequestException(Messages.ENROLLMENT_ACTIVITY_ALREADY_ENROLLED.format(sel.sport, sel.level))
+            }
+        }
+    }
+
+    private fun buildAddActivitySubmission(
+        athlete: Athlete,
+        parent: Parent,
+        season: String,
+        latestSubmission: EnrollmentSubmission?,
+        selections: List<ActivitySelectionRequest>,
+    ): EnrollmentSubmission {
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = season,
+            hasSibling = latestSubmission?.hasSibling ?: false,
+            isCoachChild = latestSubmission?.isCoachChild ?: false,
+            consentCancel = latestSubmission?.consentCancel ?: true,
+            consentData = latestSubmission?.consentData ?: true,
+            consentImage = latestSubmission?.consentImage,
+        )
+
+        val enrollments = selections.map { sel ->
+            val activity = activityRepository.findBySeasonAndSportAndLevel(
+                season = season,
+                sport = sel.sport,
+                level = sel.level,
+            ).firstOrNull()
+                ?: throw BadRequestException(
+                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
+                )
+            Enrollment(
+                submission = submission,
+                athlete = athlete,
+                activity = activity,
+            )
+        }
+        submission.enrollments.addAll(enrollments)
+        return submission
+    }
+
+    private fun applyEnrollmentSideEffects(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        season: Season,
+        parent: Parent,
+    ) {
+        submission.enrollments.forEach { enrollment ->
+            teamService.assignAthleteToDefaultTeam(
+                activityId = enrollment.activity.id!!,
+                athleteId = athlete.id!!,
+            )
+        }
+
+        shareCalendarsWithParent(submission, season, parent.email)
+
+        val activityLabels = submission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
+        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
+    }
+
+    private fun buildResponse(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        parent: Parent,
+    ): EnrollmentSubmissionResponse {
+        val whatsappLinks = submission.enrollments
+            .mapNotNull { enrollment ->
+                enrollment.activity.whatsappGroupLink?.let { link ->
+                    WhatsAppGroupLinkDto(
+                        sport = enrollment.activity.sport,
+                        level = enrollment.activity.level,
+                        link = link,
+                    )
+                }
+            }
+
+        return EnrollmentSubmissionResponse(
+            submissionId = submission.id.toString(),
             athleteId = athlete.id.toString(),
             parentId = parent.id.toString(),
             enrollmentCount = submission.enrollments.size,
