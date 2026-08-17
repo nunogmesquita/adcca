@@ -21,6 +21,12 @@ export interface PriceTier {
 	unit: string;
 }
 
+export interface DailyProgram {
+	id: string;
+	date: string;
+	programName: string | null;
+}
+
 export interface FeriasDesportivasEdition {
 	id: string;
 	name: string;
@@ -33,6 +39,11 @@ export interface FeriasDesportivasEdition {
 	isOpen: boolean;
 	enrollmentCount: number;
 	tiers: PriceTier[];
+	pricePerDayAthlete: number | null;
+	pricePerDayNonAthlete: number | null;
+	pricePerWeekAthlete: number | null;
+	pricePerWeekNonAthlete: number | null;
+	dailyPrograms: DailyProgram[];
 	createdAt: string | null;
 }
 
@@ -48,7 +59,8 @@ export interface CreateFeriasDesportivasEnrollmentRequest {
 	childName: string;
 	childBirthDate: string;
 	isAdccaAthlete: boolean;
-	selectedTiers: TierSelection[];
+	selectedTiers?: TierSelection[];
+	selectedDays?: string[];
 	observations?: string;
 	parentName?: string;
 	parentEmail?: string;
@@ -61,7 +73,8 @@ export interface PublicFeriasDesportivasEnrollmentRequest {
 	childName: string;
 	childBirthDate: string;
 	isAdccaAthlete: boolean;
-	selectedTiers: TierSelection[];
+	selectedTiers?: TierSelection[];
+	selectedDays?: string[];
 	observations?: string;
 	parentName?: string;
 	parentEmail?: string;
@@ -80,6 +93,7 @@ export interface FeriasDesportivasEnrollmentResponse {
 	childBirthDate: string;
 	isAdccaAthlete: boolean;
 	selectedTiers: { tierId: string; label: string; quantity: number; unitPrice: number }[];
+	selectedDays: string[];
 	totalAmount: number;
 	billingMonth: string;
 	status: string;

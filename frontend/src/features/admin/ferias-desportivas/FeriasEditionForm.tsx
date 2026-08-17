@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
 	createFeriasEdition,
@@ -7,6 +7,7 @@ import {
 	fetchAdminFeriasEdition,
 	updateFeriasEdition,
 } from "@/api/adminFeriasDesportivas";
+import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
@@ -17,12 +18,31 @@ import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 
-interface TierFormData {
-	key: string;
-	label: string;
-	priceAthlete: string;
-	priceNonAthlete: string;
-	unit: string;
+/**
+ * Returns all weekdays (Mon-Fri) between startDate and endDate inclusive.
+ */
+function getWeekdaysInRange(startDate: string, endDate: string): string[] {
+	if (!startDate || !endDate) return [];
+	const start = new Date(startDate);
+	const end = new Date(endDate);
+	const days: string[] = [];
+	const current = new Date(start);
+	while (current <= end) {
+		const dow = current.getDay();
+		if (dow >= 1 && dow <= 5) {
+			days.push(current.toISOString().slice(0, 10));
+		}
+		current.setDate(current.getDate() + 1);
+	}
+	return days;
+}
+
+function formatDateLabel(dateStr: string): string {
+	const date = new Date(dateStr);
+	const weekday = date.toLocaleDateString("pt-PT", { weekday: "short" });
+	const day = date.getDate();
+	const month = date.toLocaleDateString("pt-PT", { month: "short" });
+	return `${weekday}, ${day} ${month}`;
 }
 
 export function FeriasEditionForm() {
@@ -38,14 +58,44 @@ export function FeriasEditionForm() {
 	const [endDate, setEndDate] = useState("");
 	const [maxCapacity, setMaxCapacity] = useState("");
 	const [observations, setObservations] = useState("");
-	const [tiers, setTiers] = useState<TierFormData[]>([
-		{ key: crypto.randomUUID(), label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" },
-	]);
+
+	// Pricing
+	const [pricePerDayAthlete, setPricePerDayAthlete] = useState("");
+	const [pricePerDayNonAthlete, setPricePerDayNonAthlete] = useState("");
+	const [pricePerWeekAthlete, setPricePerWeekAthlete] = useState("");
+	const [pricePerWeekNonAthlete, setPricePerWeekNonAthlete] = useState("");
+
+	// Daily programs
+	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
 
 	const [loading, setLoading] = useState(false);
 	const [loadingData, setLoadingData] = useState(isEdit);
 	const [error, setError] = useState<string | null>(null);
 	const [showDelete, setShowDelete] = useState(false);
+
+	// Compute weekdays in the date range
+	const weekdays = useMemo(() => getWeekdaysInRange(startDate, endDate), [startDate, endDate]);
+
+	// Initialize daily programs when date range changes (only for new entries)
+	useEffect(() => {
+		if (!isEdit) {
+			setDailyPrograms((prev) => {
+				const updated = { ...prev };
+				for (const day of weekdays) {
+					if (!(day in updated)) {
+						updated[day] = "";
+					}
+				}
+				// Remove days outside range
+				for (const key of Object.keys(updated)) {
+					if (!weekdays.includes(key)) {
+						delete updated[key];
+					}
+				}
+				return updated;
+			});
+		}
+	}, [weekdays, isEdit]);
 
 	// Load existing edition for edit mode
 	useEffect(() => {
@@ -59,33 +109,24 @@ export function FeriasEditionForm() {
 				setEndDate(edition.endDate);
 				setMaxCapacity(edition.maxCapacity?.toString() ?? "");
 				setObservations(edition.observations ?? "");
-				setTiers(
-					edition.tiers.map((tier) => ({
-						key: crypto.randomUUID(),
-						label: tier.label,
-						priceAthlete: tier.priceAthlete.toString(),
-						priceNonAthlete: tier.priceNonAthlete.toString(),
-						unit: tier.unit,
-					})),
-				);
+				setPricePerDayAthlete(edition.pricePerDayAthlete?.toString() ?? "");
+				setPricePerDayNonAthlete(edition.pricePerDayNonAthlete?.toString() ?? "");
+				setPricePerWeekAthlete(edition.pricePerWeekAthlete?.toString() ?? "");
+				setPricePerWeekNonAthlete(edition.pricePerWeekNonAthlete?.toString() ?? "");
+
+				// Load daily programs
+				const programs: Record<string, string> = {};
+				for (const dp of edition.dailyPrograms ?? []) {
+					programs[dp.date] = dp.programName ?? "";
+				}
+				setDailyPrograms(programs);
 			})
 			.catch((err) => setError(err.message))
 			.finally(() => setLoadingData(false));
 	}, [id]);
 
-	function addTier() {
-		setTiers((prev) => [
-			...prev,
-			{ key: crypto.randomUUID(), label: "", priceAthlete: "", priceNonAthlete: "", unit: "DAY" },
-		]);
-	}
-
-	function removeTier(index: number) {
-		setTiers((prev) => prev.filter((_, i) => i !== index));
-	}
-
-	function updateTier(index: number, field: keyof TierFormData, value: string) {
-		setTiers((prev) => prev.map((tier, i) => (i === index ? { ...tier, [field]: value } : tier)));
+	function updateDailyProgram(date: string, value: string) {
+		setDailyPrograms((prev) => ({ ...prev, [date]: value }));
 	}
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
@@ -93,16 +134,13 @@ export function FeriasEditionForm() {
 		setLoading(true);
 		setError(null);
 
-		const tiersPayload = tiers
-			.filter((tier) => tier.label.trim())
-			.map((tier) => ({
-				label: tier.label.trim(),
-				priceAthlete: Number(tier.priceAthlete),
-				priceNonAthlete: Number(tier.priceNonAthlete),
-				unit: tier.unit,
-			}));
-
 		const derivedName = `Férias Desportivas ${FERIAS_TYPE_LABELS[type as FeriasDesportivasType]} ${season}`;
+
+		// Build daily programs payload
+		const programsPayload: DailyProgramInput[] = weekdays.map((date) => ({
+			date,
+			programName: dailyPrograms[date]?.trim() || null,
+		}));
 
 		try {
 			if (isEdit && id) {
@@ -113,7 +151,15 @@ export function FeriasEditionForm() {
 					season,
 					observations: observations || undefined,
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					tiers: tiersPayload,
+					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
+					pricePerDayNonAthlete: pricePerDayNonAthlete
+						? Number(pricePerDayNonAthlete)
+						: undefined,
+					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
+					pricePerWeekNonAthlete: pricePerWeekNonAthlete
+						? Number(pricePerWeekNonAthlete)
+						: undefined,
+					dailyPrograms: programsPayload,
 				});
 			} else {
 				await createFeriasEdition({
@@ -124,7 +170,15 @@ export function FeriasEditionForm() {
 					season,
 					observations: observations || undefined,
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					tiers: tiersPayload,
+					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
+					pricePerDayNonAthlete: pricePerDayNonAthlete
+						? Number(pricePerDayNonAthlete)
+						: undefined,
+					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
+					pricePerWeekNonAthlete: pricePerWeekNonAthlete
+						? Number(pricePerWeekNonAthlete)
+						: undefined,
+					dailyPrograms: programsPayload,
 				});
 			}
 			navigate("/admin/ferias-desportivas");
@@ -163,11 +217,6 @@ export function FeriasEditionForm() {
 		value: ft,
 		label: FERIAS_TYPE_LABELS[ft as FeriasDesportivasType],
 	}));
-
-	const unitOptions = [
-		{ value: "DAY", label: t("admin.feriasDesportivas.editionForm.tierUnitDay") },
-		{ value: "WEEK", label: t("admin.feriasDesportivas.editionForm.tierUnitWeek") },
-	];
 
 	return (
 		<>
@@ -240,59 +289,68 @@ export function FeriasEditionForm() {
 					</div>
 				</FormSection>
 
-				{/* Price tiers */}
-				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionTiers")}>
-					<div className="space-y-4">
-						{tiers.map((tier, idx) => (
-							<div
-								key={tier.key}
-								className="grid grid-cols-1 gap-3 rounded-lg border border-border p-4 sm:grid-cols-5"
-							>
-								<Field
-									label={t("admin.feriasDesportivas.editionForm.tierLabel")}
-									value={tier.label}
-									onChange={(v) => updateTier(idx, "label", v)}
-									required
-								/>
-								<Field
-									label={t("admin.feriasDesportivas.editionForm.tierPriceAthlete")}
-									value={tier.priceAthlete}
-									type="number"
-									onChange={(v) => updateTier(idx, "priceAthlete", v)}
-									required
-								/>
-								<Field
-									label={t("admin.feriasDesportivas.editionForm.tierPriceNonAthlete")}
-									value={tier.priceNonAthlete}
-									type="number"
-									onChange={(v) => updateTier(idx, "priceNonAthlete", v)}
-									required
-								/>
-								<SelectField
-									label={t("admin.feriasDesportivas.editionForm.tierUnit")}
-									value={tier.unit}
-									options={unitOptions}
-									onChange={(v) => updateTier(idx, "unit", v)}
-									required
-								/>
-								<div className="flex items-center pt-5">
-									{tiers.length > 1 && (
-										<button
-											type="button"
-											onClick={() => removeTier(idx)}
-											className="text-xs text-red-600 hover:underline cursor-pointer"
-										>
-											{t("admin.feriasDesportivas.editionForm.removeTier")}
-										</button>
-									)}
-								</div>
-							</div>
-						))}
-						<Button type="button" variant="outline" size="sm" onClick={addTier}>
-							{t("admin.feriasDesportivas.editionForm.addTier")}
-						</Button>
+				{/* Pricing */}
+				<FormSection title="Preços">
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<Field
+							label="Preço por dia (atleta)"
+							value={pricePerDayAthlete}
+							type="number"
+							onChange={setPricePerDayAthlete}
+							required
+						/>
+						<Field
+							label="Preço por dia (não-atleta)"
+							value={pricePerDayNonAthlete}
+							type="number"
+							onChange={setPricePerDayNonAthlete}
+							required
+						/>
+						<Field
+							label="Preço por semana (atleta)"
+							value={pricePerWeekAthlete}
+							type="number"
+							onChange={setPricePerWeekAthlete}
+							required
+						/>
+						<Field
+							label="Preço por semana (não-atleta)"
+							value={pricePerWeekNonAthlete}
+							type="number"
+							onChange={setPricePerWeekNonAthlete}
+							required
+						/>
 					</div>
+					<p className="mt-2 text-xs text-text-light">
+						Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal
+						(mais económico). Caso contrário, aplica-se o preço diário por cada dia individual.
+					</p>
 				</FormSection>
+
+				{/* Daily Programs */}
+				{weekdays.length > 0 && (
+					<FormSection title="Programa Diário">
+						<p className="mb-3 text-xs text-text-light">
+							Indique a atividade para cada dia. Deixe em branco para "Por definir".
+						</p>
+						<div className="space-y-2">
+							{weekdays.map((date) => (
+								<div key={date} className="flex items-center gap-3">
+									<span className="w-32 shrink-0 text-sm font-medium text-gray-700">
+										{formatDateLabel(date)}
+									</span>
+									<input
+										type="text"
+										value={dailyPrograms[date] ?? ""}
+										onChange={(e) => updateDailyProgram(date, e.target.value)}
+										placeholder="Por definir"
+										className="flex-1 rounded border border-border px-3 py-1.5 text-sm placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+									/>
+								</div>
+							))}
+						</div>
+					</FormSection>
+				)}
 
 				{/* Delete button for edit mode */}
 				{isEdit && (

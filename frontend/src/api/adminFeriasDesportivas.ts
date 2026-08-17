@@ -8,6 +8,11 @@ import type {
 
 // --- Edition types ---
 
+export interface DailyProgramInput {
+	date: string;
+	programName: string | null;
+}
+
 export interface CreateFeriasEditionRequest {
 	name: string;
 	type: string;
@@ -16,7 +21,12 @@ export interface CreateFeriasEditionRequest {
 	season: string;
 	observations?: string;
 	maxCapacity?: number;
-	tiers: Omit<PriceTier, "id">[];
+	tiers?: Omit<PriceTier, "id">[];
+	pricePerDayAthlete?: number;
+	pricePerDayNonAthlete?: number;
+	pricePerWeekAthlete?: number;
+	pricePerWeekNonAthlete?: number;
+	dailyPrograms?: DailyProgramInput[];
 }
 
 export interface UpdateFeriasEditionRequest {
@@ -26,7 +36,12 @@ export interface UpdateFeriasEditionRequest {
 	season: string;
 	observations?: string;
 	maxCapacity?: number;
-	tiers: Omit<PriceTier, "id">[];
+	tiers?: Omit<PriceTier, "id">[];
+	pricePerDayAthlete?: number;
+	pricePerDayNonAthlete?: number;
+	pricePerWeekAthlete?: number;
+	pricePerWeekNonAthlete?: number;
+	dailyPrograms?: DailyProgramInput[];
 }
 
 // --- Enrollment types ---
