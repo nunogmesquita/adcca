@@ -183,3 +183,35 @@ export async function fetchAthleteRenewalData(id: string): Promise<AthleteRenewa
 	}
 	return response.json();
 }
+
+// --- Add Activity: fetch active sports and submit additional activities ---
+
+export async function fetchAthleteActiveSports(athleteId: string): Promise<ActivitySelection[]> {
+	const response = await fetch(
+		`${API_BASE_URL}/api/v1/enrollments/athletes/${athleteId}/active-sports`,
+	);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch athlete active sports: ${response.status}`);
+	}
+	return response.json();
+}
+
+export interface AddActivityRequest {
+	athleteId: string;
+	selections: ActivitySelection[];
+}
+
+export async function submitAddActivity(
+	request: AddActivityRequest,
+): Promise<EnrollmentSubmissionResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/add-activity`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Failed to add activity: ${response.status}`);
+	}
+	return response.json();
+}
