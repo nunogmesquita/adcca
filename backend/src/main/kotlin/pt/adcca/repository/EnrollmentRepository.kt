@@ -13,6 +13,16 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     @Query(
         """
         SELECT e FROM Enrollment e
+        JOIN FETCH e.activity act
+        WHERE e.athlete.id = :athleteId AND act.season = :season
+        AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
+        """,
+    )
+    fun findActiveByAthleteIdAndSeason(athleteId: UUID, season: String): List<Enrollment>
+
+    @Query(
+        """
+        SELECT e FROM Enrollment e
         JOIN FETCH e.athlete a
         JOIN FETCH a.parent
         JOIN e.activity act

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
@@ -43,5 +44,12 @@ class EnrollmentController(
         @PathVariable id: UUID,
     ): AthleteRenewalResponse {
         return enrollmentService.getAthleteRenewalData(id)
+    }
+
+    @GetMapping("/athletes/{id}/active-sports")
+    fun getAthleteActiveSports(
+        @PathVariable id: UUID,
+    ): List<ActivitySelectionRequest> {
+        return enrollmentService.getAthleteActiveSports(id)
     }
 }

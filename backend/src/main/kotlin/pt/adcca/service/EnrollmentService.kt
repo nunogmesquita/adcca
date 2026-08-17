@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.GoogleCalendarProperties
+import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.AthleteSearchResult
@@ -21,6 +22,7 @@ import pt.adcca.model.Season
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
 import java.util.UUID
@@ -30,6 +32,7 @@ class EnrollmentService(
     private val parentService: ParentService,
     private val athleteRepository: AthleteRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val cognitoService: CognitoService,
     private val seasonRepository: SeasonRepository,
     private val activityRepository: ActivityRepository,
@@ -287,6 +290,23 @@ class EnrollmentService(
                 whatsAppConsent = parent.whatsAppConsent,
             ),
         )
+    }
+
+    @Transactional(readOnly = true)
+    fun getAthleteActiveSports(id: UUID): List<ActivitySelectionRequest> {
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+
+        val activeSeason = seasonRepository.findByIsActiveTrue()
+            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+
+        return enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name)
+            .map { enrollment ->
+                ActivitySelectionRequest(
+                    sport = enrollment.activity.sport,
+                    level = enrollment.activity.level,
+                )
+            }
     }
 
     private companion object {
