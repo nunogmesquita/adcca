@@ -195,6 +195,26 @@ export function FeriasEnrollmentDetailPage() {
 						)}
 					</DetailSection>
 
+					{/* Selected Days */}
+					{enrollment.selectedDays && enrollment.selectedDays.length > 0 && (
+						<DetailSection title="Dias Selecionados" count={enrollment.selectedDays.length}>
+							<div className="flex flex-wrap gap-1.5">
+								{enrollment.selectedDays.map((day) => (
+									<span
+										key={day}
+										className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
+									>
+										{new Date(day).toLocaleDateString("pt-PT", {
+											weekday: "short",
+											day: "numeric",
+											month: "short",
+										})}
+									</span>
+								))}
+							</div>
+						</DetailSection>
+					)}
+
 					{/* Observations */}
 					{editing && (
 						<DetailSection title={t("admin.feriasDesportivas.detail.observations")}>

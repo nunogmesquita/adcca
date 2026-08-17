@@ -270,12 +270,16 @@ class EmailService(
 
         val template = findTemplateOrLog(TEMPLATE_FERIAS_CONFIRMATION) ?: return
 
-        val tiersList = buildHtmlList(tierLabels)
+        val detailsList = buildHtmlList(tierLabels)
+        val totalLine = tierLabels.lastOrNull { it.startsWith("Total:") } ?: ""
+        val totalAmount = totalLine.removePrefix("Total: ").trim()
         val html = template.bodyHtml
             .replace("{{parent_name}}", parentName)
             .replace("{{child_name}}", childName)
             .replace("{{edition_name}}", editionName)
-            .replace("{{tiers_list}}", tiersList)
+            .replace("{{tiers_list}}", detailsList)
+            .replace("{{days_list}}", detailsList)
+            .replace("{{total_amount}}", totalAmount)
 
         sendEmail(email, template.subject, html)
         log.info("Ferias confirmation email sent to {} for child {}", email, childName)
