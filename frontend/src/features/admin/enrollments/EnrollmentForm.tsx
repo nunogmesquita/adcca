@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
 	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
+	fetchLevelsBySport,
 	fetchSports,
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
@@ -22,7 +23,7 @@ import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
 import { buildEnrollmentRequest } from "./buildEnrollmentRequest";
 import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
-import { useSelections } from "./useSelections";
+import { type SelectionEntry, useSelections } from "./useSelections";
 
 interface EnrollmentFormProps {
 	season: string;
@@ -87,12 +88,32 @@ export function EnrollmentForm({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [sports, setSports] = useState<string[]>([]);
+	const [levelsBySport, setLevelsBySport] = useState<Record<string, string[]>>({});
 
 	useEffect(() => {
 		fetchSports()
 			.then(setSports)
 			.catch(() => {});
 	}, []);
+
+	// Pre-load levels for sports already present in the enrollment
+	useEffect(() => {
+		const uniqueSports = [...new Set(enrollment.selections.map((s) => s.sport))];
+		for (const sport of uniqueSports) {
+			fetchLevelsBySport(sport)
+				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [sport]: levels })))
+				.catch(() => {});
+		}
+	}, [enrollment.selections]);
+
+	function handleSelectionUpdate(index: number, field: keyof SelectionEntry, value: string) {
+		updateSelection(index, field, value);
+		if (field === "sport" && value && !levelsBySport[value]) {
+			fetchLevelsBySport(value)
+				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [value]: levels })))
+				.catch(() => {});
+		}
+	}
 
 	async function handleDelete() {
 		try {
@@ -358,10 +379,11 @@ export function EnrollmentForm({
 				<ActivitySelectionsField
 					selections={selections}
 					sports={sports}
+					levelsBySport={levelsBySport}
 					editing={editing}
 					onAdd={addSelection}
 					onRemove={removeSelection}
-					onUpdate={updateSelection}
+					onUpdate={handleSelectionUpdate}
 				/>
 
 				{/* Flags */}

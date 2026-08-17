@@ -20,6 +20,7 @@ export {
 	deleteSport,
 	fetchActivityAthletes,
 	fetchAdminActivities,
+	fetchLevelsBySport,
 	fetchLocations,
 	fetchPrograms,
 	fetchSports,

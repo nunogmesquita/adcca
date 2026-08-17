@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { createAdminEnrollment, fetchSports } from "@/api/admin.ts";
+import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/admin.ts";
 import { fetchAthleteById } from "@/api/athletes";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { RELATIONS } from "@/data/constants.ts";
@@ -17,7 +17,7 @@ import {
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
 import { buildEnrollmentRequest } from "./buildEnrollmentRequest";
-import { useSelections } from "./useSelections";
+import { type SelectionEntry, useSelections } from "./useSelections";
 
 interface CreateEnrollmentFormProps {
 	season: string;
@@ -62,6 +62,15 @@ export function CreateEnrollmentForm({
 	// Selections
 	const { selections, addSelection, removeSelection, updateSelection } = useSelections();
 
+	function handleSelectionUpdate(index: number, field: keyof SelectionEntry, value: string) {
+		updateSelection(index, field, value);
+		if (field === "sport" && value && !levelsBySport[value]) {
+			fetchLevelsBySport(value)
+				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [value]: levels })))
+				.catch(() => {});
+		}
+	}
+
 	// Submission flags
 	const [hasSibling, setHasSibling] = useState(false);
 	const [isCoachChild, setIsCoachChild] = useState(false);
@@ -70,6 +79,7 @@ export function CreateEnrollmentForm({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [sports, setSports] = useState<string[]>([]);
+	const [levelsBySport, setLevelsBySport] = useState<Record<string, string[]>>({});
 	const [athletePreselected, setAthletePreselected] = useState(false);
 
 	useEffect(() => {
@@ -320,9 +330,10 @@ export function CreateEnrollmentForm({
 			<ActivitySelectionsField
 				selections={selections}
 				sports={sports}
+				levelsBySport={levelsBySport}
 				onAdd={addSelection}
 				onRemove={removeSelection}
-				onUpdate={updateSelection}
+				onUpdate={handleSelectionUpdate}
 			/>
 
 			{/* Flags */}

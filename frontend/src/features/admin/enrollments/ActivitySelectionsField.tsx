@@ -1,10 +1,11 @@
-import { Field, FormSection, SelectField } from "@/components/form";
+import { FormSection, SelectField } from "@/components/form";
 import { t } from "@/i18n";
 import type { SelectionEntry } from "./useSelections";
 
 interface ActivitySelectionsFieldProps {
 	selections: SelectionEntry[];
 	sports: string[];
+	levelsBySport: Record<string, string[]>;
 	editing?: boolean;
 	onAdd: () => void;
 	onRemove: (index: number) => void;
@@ -14,6 +15,7 @@ interface ActivitySelectionsFieldProps {
 export function ActivitySelectionsField({
 	selections,
 	sports,
+	levelsBySport,
 	editing = true,
 	onAdd,
 	onRemove,
@@ -50,10 +52,16 @@ export function ActivitySelectionsField({
 								/>
 							</div>
 							<div className="flex-1">
-								<Field
+								<SelectField
 									label={t("admin.enrollments.form.levelLabel")}
 									value={selection.level}
+									options={(levelsBySport[selection.sport] ?? []).map((level) => ({
+										value: level,
+										label: level,
+									}))}
 									onChange={(value) => onUpdate(index, "level", value)}
+									placeholder={t("common.select")}
+									disabled={!selection.sport}
 									required
 								/>
 							</div>

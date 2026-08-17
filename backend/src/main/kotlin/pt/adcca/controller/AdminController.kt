@@ -384,6 +384,11 @@ class AdminController(
         sportRepository.deleteById(name)
     }
 
+    @GetMapping("/sports/{name}/levels")
+    fun listLevelsBySport(@PathVariable name: String): List<Map<String, String>> {
+        return activityRepository.findDistinctLevelsBySport(name).map { mapOf("level" to it) }
+    }
+
     // --- Locations ---
 
     @GetMapping("/locations")

@@ -51,4 +51,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         """,
     )
     fun findBySeasonAndSportAndLevel(season: String, sport: String, level: String): List<Activity>
+
+    @Query("SELECT DISTINCT a.level FROM Activity a WHERE a.sport = :sport ORDER BY a.level")
+    fun findDistinctLevelsBySport(sport: String): List<String>
 }
