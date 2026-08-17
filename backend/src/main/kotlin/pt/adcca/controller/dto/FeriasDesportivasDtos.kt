@@ -5,7 +5,6 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import pt.adcca.error.Messages
@@ -35,8 +34,17 @@ data class CreateFeriasDesportivasEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    @field:NotEmpty(message = Messages.FERIAS_TIERS_REQUIRED)
-    val tiers: List<@Valid PriceTierDto>,
+    val tiers: List<@Valid PriceTierDto> = emptyList(),
+
+    val pricePerDayAthlete: BigDecimal? = null,
+
+    val pricePerDayNonAthlete: BigDecimal? = null,
+
+    val pricePerWeekAthlete: BigDecimal? = null,
+
+    val pricePerWeekNonAthlete: BigDecimal? = null,
+
+    val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
 data class UpdateFeriasDesportivasEditionRequest(
@@ -57,8 +65,17 @@ data class UpdateFeriasDesportivasEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    @field:NotEmpty(message = Messages.FERIAS_TIERS_REQUIRED)
-    val tiers: List<@Valid PriceTierDto>,
+    val tiers: List<@Valid PriceTierDto> = emptyList(),
+
+    val pricePerDayAthlete: BigDecimal? = null,
+
+    val pricePerDayNonAthlete: BigDecimal? = null,
+
+    val pricePerWeekAthlete: BigDecimal? = null,
+
+    val pricePerWeekNonAthlete: BigDecimal? = null,
+
+    val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
 data class PriceTierDto(
@@ -77,6 +94,11 @@ data class PriceTierDto(
     val unit: String,
 )
 
+data class DailyProgramDto(
+    val date: LocalDate,
+    val programName: String? = null,
+)
+
 data class FeriasDesportivasEditionResponse(
     val id: String,
     val name: String,
@@ -90,6 +112,11 @@ data class FeriasDesportivasEditionResponse(
     val isOpen: Boolean,
     val enrollmentCount: Long,
     val tiers: List<PriceTierResponse>,
+    val pricePerDayAthlete: BigDecimal?,
+    val pricePerDayNonAthlete: BigDecimal?,
+    val pricePerWeekAthlete: BigDecimal?,
+    val pricePerWeekNonAthlete: BigDecimal?,
+    val dailyPrograms: List<DailyProgramResponse>,
     val createdAt: String?,
 )
 
@@ -99,6 +126,12 @@ data class PriceTierResponse(
     val priceAthlete: BigDecimal,
     val priceNonAthlete: BigDecimal,
     val unit: String,
+)
+
+data class DailyProgramResponse(
+    val id: String,
+    val date: String,
+    val programName: String?,
 )
 
 // --- Enrollment DTOs ---
@@ -120,8 +153,9 @@ data class CreateFeriasDesportivasEnrollmentRequest(
 
     val isAdccaAthlete: Boolean = false,
 
-    @field:NotEmpty(message = Messages.FERIAS_SELECTIONS_REQUIRED)
-    val selectedTiers: List<TierSelectionDto>,
+    val selectedTiers: List<TierSelectionDto>? = null,
+
+    val selectedDays: List<LocalDate>? = null,
 
     val observations: String? = null,
 
@@ -145,8 +179,9 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 
     val isAdccaAthlete: Boolean = false,
 
-    @field:NotEmpty(message = Messages.FERIAS_SELECTIONS_REQUIRED)
-    val selectedTiers: List<TierSelectionDto>,
+    val selectedTiers: List<TierSelectionDto>? = null,
+
+    val selectedDays: List<LocalDate>? = null,
 
     val observations: String? = null,
 
@@ -178,6 +213,7 @@ data class FeriasDesportivasEnrollmentResponse(
     @get:JsonProperty("isAdccaAthlete")
     val isAdccaAthlete: Boolean,
     val selectedTiers: List<SelectedTierResponse>,
+    val selectedDays: List<String>,
     val totalAmount: BigDecimal,
     val billingMonth: String,
     val status: String,

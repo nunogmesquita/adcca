@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CreateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
+import pt.adcca.controller.dto.DailyProgramResponse
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.PriceTierResponse
@@ -30,6 +31,7 @@ import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.service.DailyProgramInput
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
@@ -41,6 +43,7 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1")
 @Transactional(readOnly = true)
+@Suppress("TooManyFunctions")
 class FeriasDesportivasController(
     private val editionService: FeriasDesportivasEditionService,
     private val enrollmentService: FeriasDesportivasEnrollmentService,
@@ -95,6 +98,13 @@ class FeriasDesportivasController(
                     unit = PriceTierUnit.valueOf(it.unit),
                 )
             },
+            pricePerDayAthlete = request.pricePerDayAthlete,
+            pricePerDayNonAthlete = request.pricePerDayNonAthlete,
+            pricePerWeekAthlete = request.pricePerWeekAthlete,
+            pricePerWeekNonAthlete = request.pricePerWeekNonAthlete,
+            dailyPrograms = request.dailyPrograms.orEmpty().map {
+                DailyProgramInput(date = it.date, programName = it.programName)
+            },
         )
         return edition.toResponse()
     }
@@ -120,6 +130,13 @@ class FeriasDesportivasController(
                     priceNonAthlete = it.priceNonAthlete,
                     unit = PriceTierUnit.valueOf(it.unit),
                 )
+            },
+            pricePerDayAthlete = request.pricePerDayAthlete,
+            pricePerDayNonAthlete = request.pricePerDayNonAthlete,
+            pricePerWeekAthlete = request.pricePerWeekAthlete,
+            pricePerWeekNonAthlete = request.pricePerWeekNonAthlete,
+            dailyPrograms = request.dailyPrograms.orEmpty().map {
+                DailyProgramInput(date = it.date, programName = it.programName)
             },
         )
         return edition.toResponse()
@@ -162,34 +179,39 @@ class FeriasDesportivasController(
     fun createAdminEnrollment(
         @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
-        val parentId = if (!request.parentId.isNullOrBlank()) {
-            UUID.fromString(request.parentId)
-        } else {
-            val name = request.parentName
-                ?: throw BadRequestException("parentName ou parentId é obrigatório")
-            val email = request.parentEmail
-                ?: throw BadRequestException("parentEmail ou parentId é obrigatório")
-            parentService.findOrCreate(
-                email = email,
-                name = name,
-                phone = request.parentPhone,
-                nif = null,
-                cc = null,
-                ccValidity = null,
-                relation = ParentRelation.MAE,
-                whatsAppConsent = false,
-            ).id!!
-        }
-        val enrollment = enrollmentService.enroll(
-            editionId = UUID.fromString(request.editionId),
-            parentId = parentId,
-            athleteId = request.athleteId?.let { UUID.fromString(it) },
-            childName = request.childName,
-            childBirthDate = request.childBirthDate,
-            isAdccaAthlete = request.isAdccaAthlete,
-            selectedTiers = request.selectedTiers.map { TierSelection(it.tierId, it.quantity) },
-            observations = request.observations,
+        val parentId = resolveParentId(
+            request.parentId,
+            request.parentName,
+            request.parentEmail,
+            request.parentPhone,
         )
+
+        // Use day-based enrollment if selectedDays is provided, otherwise legacy tiers
+        val enrollment = if (!request.selectedDays.isNullOrEmpty()) {
+            enrollmentService.enrollWithDays(
+                editionId = UUID.fromString(request.editionId),
+                parentId = parentId,
+                athleteId = request.athleteId?.let { UUID.fromString(it) },
+                childName = request.childName,
+                childBirthDate = request.childBirthDate,
+                isAdccaAthlete = request.isAdccaAthlete,
+                selectedDays = request.selectedDays,
+                observations = request.observations,
+            )
+        } else {
+            enrollmentService.enroll(
+                editionId = UUID.fromString(request.editionId),
+                parentId = parentId,
+                athleteId = request.athleteId?.let { UUID.fromString(it) },
+                childName = request.childName,
+                childBirthDate = request.childBirthDate,
+                isAdccaAthlete = request.isAdccaAthlete,
+                selectedTiers = request.selectedTiers.orEmpty().map {
+                    TierSelection(it.tierId, it.quantity)
+                },
+                observations = request.observations,
+            )
+        }
         return enrollment.toResponse()
     }
 
@@ -230,36 +252,34 @@ class FeriasDesportivasController(
     fun createEnrollment(
         @Valid @RequestBody request: PublicFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
-        val parent = if (!request.parentName.isNullOrBlank() && !request.parentEmail.isNullOrBlank()) {
-            // Non-athlete path: create or find parent from provided data
-            parentService.findOrCreate(
-                email = request.parentEmail,
-                name = request.parentName,
-                phone = request.parentPhone,
-                nif = null,
-                cc = null,
-                ccValidity = null,
-                relation = ParentRelation.MAE,
-                whatsAppConsent = false,
+        val parentId = resolveParentFromPublicRequest(request)
+
+        // Use day-based enrollment if selectedDays is provided, otherwise legacy tiers
+        val enrollment = if (!request.selectedDays.isNullOrEmpty()) {
+            enrollmentService.enrollWithDays(
+                editionId = UUID.fromString(request.editionId),
+                parentId = parentId,
+                athleteId = request.athleteId?.let { UUID.fromString(it) },
+                childName = request.childName,
+                childBirthDate = request.childBirthDate,
+                isAdccaAthlete = request.isAdccaAthlete,
+                selectedDays = request.selectedDays,
+                observations = request.observations,
             )
         } else {
-            // Athlete path: resolve parent from the athlete's linked parent
-            val athleteId = request.athleteId?.let { UUID.fromString(it) }
-                ?: throw BadRequestException("Athlete ID is required when parent data is not provided")
-            val athlete = athleteRepository.findById(athleteId)
-                .orElseThrow { BadRequestException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
-            athlete.parent
+            enrollmentService.enroll(
+                editionId = UUID.fromString(request.editionId),
+                parentId = parentId,
+                athleteId = request.athleteId?.let { UUID.fromString(it) },
+                childName = request.childName,
+                childBirthDate = request.childBirthDate,
+                isAdccaAthlete = request.isAdccaAthlete,
+                selectedTiers = request.selectedTiers.orEmpty().map {
+                    TierSelection(it.tierId, it.quantity)
+                },
+                observations = request.observations,
+            )
         }
-        val enrollment = enrollmentService.enroll(
-            editionId = UUID.fromString(request.editionId),
-            parentId = parent.id!!,
-            athleteId = request.athleteId?.let { UUID.fromString(it) },
-            childName = request.childName,
-            childBirthDate = request.childBirthDate,
-            isAdccaAthlete = request.isAdccaAthlete,
-            selectedTiers = request.selectedTiers.map { TierSelection(it.tierId, it.quantity) },
-            observations = request.observations,
-        )
         return enrollment.toResponse()
     }
 
@@ -274,6 +294,63 @@ class FeriasDesportivasController(
     fun listAllEditionsForActiveSeason(): List<FeriasDesportivasEditionResponse> {
         val season = seasonService.getActiveSeason()
         return editionService.listBySeason(season.name).map { it.toResponse() }
+    }
+
+    // --- Helper Methods ---
+
+    private fun resolveParentId(
+        parentId: String?,
+        parentName: String?,
+        parentEmail: String?,
+        parentPhone: String?,
+    ): UUID {
+        if (!parentId.isNullOrBlank()) {
+            return UUID.fromString(parentId)
+        }
+        val name = parentName
+            ?: throw BadRequestException("parentName ou parentId é obrigatório")
+        val email = parentEmail
+            ?: throw BadRequestException("parentEmail ou parentId é obrigatório")
+        return parentService.findOrCreate(
+            email = email,
+            name = name,
+            phone = parentPhone,
+            nif = null,
+            cc = null,
+            ccValidity = null,
+            relation = ParentRelation.MAE,
+            whatsAppConsent = false,
+        ).id!!
+    }
+
+    private fun resolveParentFromPublicRequest(
+        request: PublicFeriasDesportivasEnrollmentRequest,
+    ): UUID {
+        return if (
+            !request.parentName.isNullOrBlank() &&
+            !request.parentEmail.isNullOrBlank()
+        ) {
+            parentService.findOrCreate(
+                email = request.parentEmail,
+                name = request.parentName,
+                phone = request.parentPhone,
+                nif = null,
+                cc = null,
+                ccValidity = null,
+                relation = ParentRelation.MAE,
+                whatsAppConsent = false,
+            ).id!!
+        } else {
+            val athleteId = request.athleteId?.let { UUID.fromString(it) }
+                ?: throw BadRequestException(
+                    "Athlete ID is required when parent data is not provided",
+                )
+            val athlete = athleteRepository.findById(athleteId)
+                .orElseThrow {
+                    BadRequestException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
+                }
+            athlete.parent.id!!
+        }
     }
 
     // --- Mappers ---
@@ -300,6 +377,17 @@ class FeriasDesportivasController(
                     unit = it.unit.name,
                 )
             },
+            pricePerDayAthlete = pricePerDayAthlete,
+            pricePerDayNonAthlete = pricePerDayNonAthlete,
+            pricePerWeekAthlete = pricePerWeekAthlete,
+            pricePerWeekNonAthlete = pricePerWeekNonAthlete,
+            dailyPrograms = dailyPrograms.sortedBy { it.date }.map {
+                DailyProgramResponse(
+                    id = it.id.toString(),
+                    date = it.date.toString(),
+                    programName = it.programName,
+                )
+            },
             createdAt = createdAt?.toString(),
         )
     }
@@ -324,6 +412,7 @@ class FeriasDesportivasController(
                     unitPrice = it.unitPrice,
                 )
             },
+            selectedDays = selectedDays,
             totalAmount = totalAmount,
             billingMonth = billingMonth,
             status = status.name,
