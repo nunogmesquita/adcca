@@ -63,18 +63,33 @@ class ParentService(
             parent.whatsAppConsent = whatsAppConsent
             parentRepository.save(parent)
         } else {
-            parentRepository.save(
-                Parent(
-                    name = name.trim(),
-                    email = normalizedEmail,
-                    phone = phone,
-                    nif = nif?.ifBlank { null },
-                    cc = cc?.ifBlank { null },
-                    ccValidity = ccValidity,
-                    relation = relation,
-                    whatsAppConsent = whatsAppConsent,
-                ),
-            )
+            // Check if a soft-deleted parent exists with this email — restore it
+            val softDeleted = parentRepository.findByEmailIncludingDeleted(normalizedEmail)
+            if (softDeleted.isPresent && softDeleted.get().deletedAt != null) {
+                val parent = softDeleted.get()
+                parent.deletedAt = null
+                parent.name = name.trim()
+                parent.phone = phone
+                parent.nif = nif?.ifBlank { null }
+                parent.cc = cc?.ifBlank { null }
+                parent.ccValidity = ccValidity
+                parent.relation = relation
+                parent.whatsAppConsent = whatsAppConsent
+                parentRepository.save(parent)
+            } else {
+                parentRepository.save(
+                    Parent(
+                        name = name.trim(),
+                        email = normalizedEmail,
+                        phone = phone,
+                        nif = nif?.ifBlank { null },
+                        cc = cc?.ifBlank { null },
+                        ccValidity = ccValidity,
+                        relation = relation,
+                        whatsAppConsent = whatsAppConsent,
+                    ),
+                )
+            }
         }
     }
 

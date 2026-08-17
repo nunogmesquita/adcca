@@ -13,6 +13,7 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.ParentService
 import java.time.LocalDate
 import java.util.UUID
 
@@ -26,6 +27,9 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var parentService: ParentService
 
     // --- Soft Delete ---
 
@@ -198,6 +202,43 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.id") { value(parent.id.toString()) }
                 jsonPath("$.deletedAt") { isNotEmpty() }
+            }
+    }
+
+    // --- findOrCreate restores soft-deleted parent ---
+
+    @Test
+    fun `should restore soft-deleted parent when findOrCreate is called with same email`() {
+        val email = "findorcreate-${System.nanoTime()}@test.com"
+        val parent = createParent(name = "Original Name", email = email)
+
+        // Soft-delete
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isNoContent() } }
+
+        // findOrCreate with the same email should restore the parent
+        val restored = parentService.findOrCreate(
+            email = email,
+            name = "Updated Name",
+            phone = "912345678",
+            nif = null,
+            cc = null,
+            ccValidity = null,
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+
+        // Should be the same parent (same ID), restored and updated
+        assert(restored.id == parent.id) { "Expected same parent ID after restore" }
+        assert(restored.deletedAt == null) { "Expected deletedAt to be null after restore" }
+        assert(restored.name == "Updated Name") { "Expected name to be updated" }
+        assert(restored.relation == ParentRelation.MAE) { "Expected relation to be updated" }
+
+        // Should be accessible again via normal GET
+        mockMvc.get("/api/v1/admin/parents/${parent.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.name") { value("Updated Name") }
             }
     }
 
