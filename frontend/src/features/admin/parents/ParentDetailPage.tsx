@@ -27,7 +27,6 @@ import { ParentForm } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
 import { ParentSuspensionSection } from "./ParentSuspensionSection";
 
-
 function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
 	return {
 		name: p.name,
