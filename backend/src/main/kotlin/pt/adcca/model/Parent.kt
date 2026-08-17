@@ -7,11 +7,14 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import org.hibernate.annotations.SQLRestriction
 import pt.adcca.model.enums.ParentRelation
+import java.time.Instant
 import java.time.LocalDate
 
 @Entity
 @Table(name = "parents")
+@SQLRestriction("deleted_at IS NULL")
 class Parent(
 
     @Column(nullable = false)
@@ -39,7 +42,10 @@ class Parent(
     @Column(name = "whatsapp_consent", nullable = false)
     var whatsAppConsent: Boolean = false,
 
-    @OneToMany(mappedBy = "parent", cascade = [CascadeType.ALL], orphanRemoval = true)
+    @Column(name = "deleted_at")
+    var deletedAt: Instant? = null,
+
+    @OneToMany(mappedBy = "parent", cascade = [CascadeType.PERSIST, CascadeType.MERGE])
     var athletes: MutableList<Athlete> = mutableListOf(),
 
 ) : BaseEntity()

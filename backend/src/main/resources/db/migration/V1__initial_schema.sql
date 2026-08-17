@@ -9,6 +9,7 @@ CREATE TABLE parents (
     relation VARCHAR(20) NOT NULL,
     whatsapp_consent BOOLEAN NOT NULL DEFAULT FALSE,
     cc_validity DATE,
+    deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
