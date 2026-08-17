@@ -206,11 +206,24 @@ CREATE TABLE ferias_desportivas_editions (
     observations TEXT,
     max_capacity INTEGER,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
+    price_per_day_athlete DECIMAL(10,2),
+    price_per_day_non_athlete DECIMAL(10,2),
+    price_per_week_athlete DECIMAL(10,2),
+    price_per_week_non_athlete DECIMAL(10,2),
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
 
--- Férias Desportivas Price Tiers
+-- Férias Desportivas Daily Programs (one row per day in the edition)
+CREATE TABLE ferias_desportivas_daily_programs (
+    id UUID PRIMARY KEY,
+    edition_id UUID NOT NULL REFERENCES ferias_desportivas_editions(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    program_name VARCHAR(255),
+    UNIQUE (edition_id, date)
+);
+
+-- Férias Desportivas Price Tiers (legacy — kept for backward compatibility with older enrollments)
 CREATE TABLE ferias_desportivas_price_tiers (
     id UUID PRIMARY KEY,
     edition_id UUID NOT NULL REFERENCES ferias_desportivas_editions(id) ON DELETE CASCADE,
@@ -230,6 +243,7 @@ CREATE TABLE ferias_desportivas_enrollments (
     child_birth_date DATE NOT NULL,
     is_adcca_athlete BOOLEAN NOT NULL DEFAULT FALSE,
     selected_tiers JSONB NOT NULL DEFAULT '[]',
+    selected_days JSONB NOT NULL DEFAULT '[]',
     total_amount DECIMAL(10,2) NOT NULL,
     billing_month VARCHAR(7) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
@@ -457,6 +471,7 @@ CREATE INDEX idx_parent_credits_remaining ON parent_credits(parent_id) WHERE rem
 -- Férias Desportivas indexes
 CREATE INDEX idx_ferias_desportivas_enrollments_edition_id ON ferias_desportivas_enrollments(edition_id);
 CREATE INDEX idx_ferias_desportivas_enrollments_parent_id ON ferias_desportivas_enrollments(parent_id);
+CREATE INDEX idx_ferias_desportivas_daily_programs_edition_id ON ferias_desportivas_daily_programs(edition_id);
 
 -- Colónia indexes
 CREATE INDEX idx_colonia_enrollments_edition_id ON colonia_enrollments(edition_id);
@@ -525,7 +540,7 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
      NOW()),
     ('00000000-0000-0000-0000-000000000005', 'FERIAS_ENROLLMENT_CONFIRMATION',
      'ADCCA - Confirmação de inscrição nas Férias Desportivas',
-     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{child_name}}</strong> nas Férias Desportivas foi registada com sucesso.</p><h3>Detalhes:</h3><ul><li><strong>Edição:</strong> {{edition_name}}</li><li><strong>Períodos:</strong> {{tiers_list}}</li></ul><p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
+     '<h2>Olá {{parent_name}},</h2><p>A inscrição de <strong>{{child_name}}</strong> nas Férias Desportivas foi registada com sucesso.</p><h3>Detalhes:</h3><ul><li><strong>Edição:</strong> {{edition_name}}</li><li><strong>Dias selecionados:</strong> {{days_list}}</li><li><strong>Valor total:</strong> {{total_amount}} EUR</li></ul><p>O pagamento será incluído na próxima fatura mensal.</p><p>Obrigado,<br/>ADCCA</p>',
      NOW()),
     ('00000000-0000-0000-0000-000000000006', 'EQUIPMENT_ORDER_CONFIRMATION',
      'ADCCA - Confirmação de encomenda de equipamentos',
