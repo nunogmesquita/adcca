@@ -18,11 +18,11 @@ import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
+import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import {
 	createFeriasEnrollmentsConfig,
 	type FeriasEnrollmentSortField,
@@ -169,9 +169,7 @@ export function FeriasDesportivasAdminPage() {
 							onClick={() => {
 								const emails = [
 									...new Set(
-										list.items
-											.filter((e) => e.status !== "CANCELLED")
-											.map((e) => e.parentEmail),
+										list.items.filter((e) => e.status !== "CANCELLED").map((e) => e.parentEmail),
 									),
 								];
 								if (emails.length === 0) return;
@@ -181,11 +179,7 @@ export function FeriasDesportivasAdminPage() {
 						>
 							✉️ Email Encarregados
 						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => setShowAttendanceExport(true)}
-						>
+						<Button variant="outline" size="sm" onClick={() => setShowAttendanceExport(true)}>
 							📋 Exportar Presenças
 						</Button>
 					</div>

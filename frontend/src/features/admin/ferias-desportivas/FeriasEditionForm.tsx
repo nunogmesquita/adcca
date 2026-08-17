@@ -1,13 +1,13 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
+import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
 	createFeriasEdition,
 	deleteFeriasEdition,
 	fetchAdminFeriasEdition,
 	updateFeriasEdition,
 } from "@/api/adminFeriasDesportivas";
-import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
@@ -152,9 +152,7 @@ export function FeriasEditionForm() {
 					observations: observations || undefined,
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
 					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
-					pricePerDayNonAthlete: pricePerDayNonAthlete
-						? Number(pricePerDayNonAthlete)
-						: undefined,
+					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
 					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
 					pricePerWeekNonAthlete: pricePerWeekNonAthlete
 						? Number(pricePerWeekNonAthlete)
@@ -171,9 +169,7 @@ export function FeriasEditionForm() {
 					observations: observations || undefined,
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
 					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
-					pricePerDayNonAthlete: pricePerDayNonAthlete
-						? Number(pricePerDayNonAthlete)
-						: undefined,
+					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
 					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
 					pricePerWeekNonAthlete: pricePerWeekNonAthlete
 						? Number(pricePerWeekNonAthlete)
