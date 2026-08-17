@@ -79,8 +79,10 @@ export type {
 } from "./parents";
 export {
 	createParent,
+	deleteParent,
 	fetchParentById,
 	fetchParents,
+	restoreParent,
 	searchParents,
 	updateParent,
 } from "./parents";

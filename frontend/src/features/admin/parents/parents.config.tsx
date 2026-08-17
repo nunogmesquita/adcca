@@ -26,7 +26,7 @@ export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["
 ];
 
 export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
-	fetchFn: fetchParents,
+	fetchFn: () => fetchParents(),
 	columns: PARENTS_COLUMNS,
 	defaultSortField: "name",
 	searchPlaceholder: t("admin.parents.searchPlaceholder"),

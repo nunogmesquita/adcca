@@ -13,6 +13,7 @@ export interface ParentListItem {
 	athleteCount: number;
 	athleteNames: string[];
 	totalMonthlyFee: number | null;
+	deletedAt: string | null;
 }
 
 export interface ParentDetail {
@@ -28,6 +29,7 @@ export interface ParentDetail {
 	athletes: ParentAthlete[];
 	documents: DocumentInfo[];
 	createdAt: string;
+	deletedAt: string | null;
 }
 
 export interface ParentAthlete {
@@ -89,13 +91,15 @@ export async function searchParents(query: string): Promise<ParentSearchResult[]
 	return response.json();
 }
 
-export async function fetchParents(): Promise<ParentListItem[]> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents`);
+export async function fetchParents(includeDeleted = false): Promise<ParentListItem[]> {
+	const params = includeDeleted ? "?includeDeleted=true" : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents${params}`);
 	return response.json();
 }
 
-export async function fetchParentById(id: string): Promise<ParentDetail> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}`);
+export async function fetchParentById(id: string, includeDeleted = false): Promise<ParentDetail> {
+	const params = includeDeleted ? "?includeDeleted=true" : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}${params}`);
 	return response.json();
 }
 
@@ -114,6 +118,19 @@ export async function updateParent(
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}`, {
 		method: "PUT",
 		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+export async function deleteParent(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}`, {
+		method: "DELETE",
+	});
+}
+
+export async function restoreParent(id: string): Promise<ParentDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${id}/restore`, {
+		method: "PUT",
 	});
 	return response.json();
 }
