@@ -162,13 +162,31 @@ export function FeriasDesportivasAdminPage() {
 				/>
 
 				{list.items.length > 0 && (
-					<div className="mt-3 flex justify-end">
+					<div className="mt-3 flex justify-end gap-2">
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								const emails = [
+									...new Set(
+										list.items
+											.filter((e) => e.status !== "CANCELLED")
+											.map((e) => e.parentEmail),
+									),
+								];
+								if (emails.length === 0) return;
+								window.open(`mailto:?bcc=${emails.join(",")}`, "_blank");
+							}}
+							title="Enviar email a todos os encarregados"
+						>
+							✉️ Email Encarregados
+						</Button>
 						<Button
 							variant="outline"
 							size="sm"
 							onClick={() => setShowAttendanceExport(true)}
 						>
-							📋 Exportar Mapa de Presenças
+							📋 Exportar Presenças
 						</Button>
 					</div>
 				)}
