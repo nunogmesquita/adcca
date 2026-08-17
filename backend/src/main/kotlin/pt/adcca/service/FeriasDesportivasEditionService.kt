@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.FeriasDesportivasDailyProgram
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasPriceTier
 import pt.adcca.model.FeriasDesportivasType
@@ -28,6 +29,11 @@ class FeriasDesportivasEditionService(
         observations: String?,
         maxCapacity: Int?,
         tiers: List<PriceTierInput>,
+        pricePerDayAthlete: BigDecimal? = null,
+        pricePerDayNonAthlete: BigDecimal? = null,
+        pricePerWeekAthlete: BigDecimal? = null,
+        pricePerWeekNonAthlete: BigDecimal? = null,
+        dailyPrograms: List<DailyProgramInput> = emptyList(),
     ): FeriasDesportivasEdition {
         val edition = FeriasDesportivasEdition(
             name = name.trim(),
@@ -38,6 +44,10 @@ class FeriasDesportivasEditionService(
             observations = observations?.trim()?.ifBlank { null },
             maxCapacity = maxCapacity,
             isOpen = true,
+            pricePerDayAthlete = pricePerDayAthlete,
+            pricePerDayNonAthlete = pricePerDayNonAthlete,
+            pricePerWeekAthlete = pricePerWeekAthlete,
+            pricePerWeekNonAthlete = pricePerWeekNonAthlete,
         )
 
         tiers.forEach { tier ->
@@ -48,6 +58,16 @@ class FeriasDesportivasEditionService(
                     priceAthlete = tier.priceAthlete,
                     priceNonAthlete = tier.priceNonAthlete,
                     unit = tier.unit,
+                ),
+            )
+        }
+
+        dailyPrograms.forEach { dp ->
+            edition.dailyPrograms.add(
+                FeriasDesportivasDailyProgram(
+                    edition = edition,
+                    date = dp.date,
+                    programName = dp.programName?.trim()?.ifBlank { null },
                 ),
             )
         }
@@ -65,6 +85,11 @@ class FeriasDesportivasEditionService(
         observations: String?,
         maxCapacity: Int?,
         tiers: List<PriceTierInput>,
+        pricePerDayAthlete: BigDecimal? = null,
+        pricePerDayNonAthlete: BigDecimal? = null,
+        pricePerWeekAthlete: BigDecimal? = null,
+        pricePerWeekNonAthlete: BigDecimal? = null,
+        dailyPrograms: List<DailyProgramInput> = emptyList(),
     ): FeriasDesportivasEdition {
         val edition = findById(editionId)
         edition.name = name.trim()
@@ -73,6 +98,10 @@ class FeriasDesportivasEditionService(
         edition.season = season
         edition.observations = observations?.trim()?.ifBlank { null }
         edition.maxCapacity = maxCapacity
+        edition.pricePerDayAthlete = pricePerDayAthlete
+        edition.pricePerDayNonAthlete = pricePerDayNonAthlete
+        edition.pricePerWeekAthlete = pricePerWeekAthlete
+        edition.pricePerWeekNonAthlete = pricePerWeekNonAthlete
 
         edition.priceTiers.clear()
         tiers.forEach { tier ->
@@ -83,6 +112,17 @@ class FeriasDesportivasEditionService(
                     priceAthlete = tier.priceAthlete,
                     priceNonAthlete = tier.priceNonAthlete,
                     unit = tier.unit,
+                ),
+            )
+        }
+
+        edition.dailyPrograms.clear()
+        dailyPrograms.forEach { dp ->
+            edition.dailyPrograms.add(
+                FeriasDesportivasDailyProgram(
+                    edition = edition,
+                    date = dp.date,
+                    programName = dp.programName?.trim()?.ifBlank { null },
                 ),
             )
         }
@@ -136,4 +176,9 @@ data class PriceTierInput(
     val priceAthlete: BigDecimal,
     val priceNonAthlete: BigDecimal,
     val unit: PriceTierUnit,
+)
+
+data class DailyProgramInput(
+    val date: LocalDate,
+    val programName: String?,
 )
