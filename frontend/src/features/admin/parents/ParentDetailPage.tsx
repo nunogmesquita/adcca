@@ -1,21 +1,45 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { fetchParentById, type ParentDetail } from "@/api/admin.ts";
+import {
+	deleteParent,
+	fetchParentById,
+	type ParentDetail,
+	restoreParent,
+	type UpdateParentRequest,
+	updateParent,
+} from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Badge, Button } from "@/components/ui";
-import { RELATIONS } from "@/data/constants.ts";
+import { Badge, Button, ConfirmDialog } from "@/components/ui";
+
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
-import { CreateParentForm } from "./CreateParentForm";
+import {
+	validationMessages as msg,
+	validateEmail,
+	validateNif,
+	validatePhone,
+} from "@/utils/validation";
 import { ParentCreditSection } from "./ParentCreditSection";
+import { ParentForm } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
 import { ParentSuspensionSection } from "./ParentSuspensionSection";
 
-const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
+
+function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
+	return {
+		name: p.name,
+		email: p.email,
+		phone: p.phone ?? undefined,
+		nif: p.nif ?? undefined,
+		cc: p.cc ?? undefined,
+		ccValidity: p.ccValidity ?? undefined,
+		relation: p.relation,
+		whatsAppConsent: p.whatsAppConsent,
+	};
+}
 
 export function ParentDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -23,22 +47,104 @@ export function ParentDetailPage() {
 	const [detail, setDetail] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
+	const [saving, setSaving] = useState(false);
+	const [deleting, setDeleting] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [form, setForm] = useState<UpdateParentRequest | null>(null);
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
+	const [restoring, setRestoring] = useState(false);
 
 	useEffect(() => {
 		if (!id) return;
 		setLoading(true);
-		fetchParentById(id)
-			.then(setDetail)
+		fetchParentById(id, true)
+			.then((data) => {
+				setDetail(data);
+				setForm(buildFormFromParent(data));
+			})
 			.catch(() => setDetail(null))
 			.finally(() => setLoading(false));
 	}, [id]);
 
 	function refreshParent() {
 		if (!id) return;
-		fetchParentById(id)
-			.then(setDetail)
+		fetchParentById(id, true)
+			.then((data) => {
+				setDetail(data);
+				setForm(buildFormFromParent(data));
+			})
 			.catch(() => {});
+	}
+
+	function hasValidationErrors(): boolean {
+		if (!form) return true;
+		const checks: [string | undefined, (v: string) => boolean][] = [
+			[form.phone, validatePhone],
+			[form.email, validateEmail],
+			[form.nif, validateNif],
+		];
+		return checks.some(([value, validate]) => value && !validate(value));
+	}
+
+	async function handleSave() {
+		if (!id || !form) return;
+		if (hasValidationErrors()) {
+			setError(msg.formHasErrors);
+			return;
+		}
+		setSaving(true);
+		setError(null);
+		try {
+			const updated = await updateParent(id, form);
+			setDetail(updated);
+			setForm(buildFormFromParent(updated));
+			setEditing(false);
+		} catch (err) {
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+			);
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	function handleCancelEdit() {
+		if (detail) setForm(buildFormFromParent(detail));
+		setEditing(false);
+		setError(null);
+	}
+
+	async function handleDelete() {
+		if (!id) return;
+		setDeleting(true);
+		try {
+			await deleteParent(id);
+			navigate("/admin/encarregados-educacao");
+		} catch (err) {
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+			);
+			setDeleting(false);
+			setShowDeleteDialog(false);
+		}
+	}
+
+	async function handleRestore() {
+		if (!id) return;
+		setRestoring(true);
+		setError(null);
+		try {
+			const restored = await restoreParent(id);
+			setDetail(restored);
+			setForm(buildFormFromParent(restored));
+		} catch (err) {
+			setError(
+				err instanceof Error ? err.message : t("common.errorGeneric", { action: "restaurar" }),
+			);
+		} finally {
+			setRestoring(false);
+		}
 	}
 
 	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
@@ -58,18 +164,7 @@ export function ParentDetailPage() {
 		);
 	}
 
-	if (editing) {
-		return (
-			<CreateParentForm
-				initial={detail}
-				onSave={(updated) => {
-					setEditing(false);
-					setDetail(updated);
-				}}
-				onCancel={() => setEditing(false)}
-			/>
-		);
-	}
+	const isArchived = !!detail.deletedAt;
 
 	return (
 		<AdminDetailPage
@@ -78,33 +173,29 @@ export function ParentDetailPage() {
 			title={detail.name}
 			subtitle={detail.email}
 			avatarInitial={detail.name.charAt(0)}
-			onEdit={() => setEditing(true)}
+			editing={editing}
+			onEdit={isArchived ? undefined : () => setEditing(true)}
+			onCancelEdit={handleCancelEdit}
+			onSave={handleSave}
+			onDelete={isArchived ? undefined : () => setShowDeleteDialog(true)}
+			saving={saving}
+			error={error}
+			extraActions={
+				isArchived ? (
+					<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
+						{t("admin.parents.restore")}
+					</Button>
+				) : undefined
+			}
 		>
-			{/* Personal Info */}
-			<DetailSection title={t("admin.parents.sections.personalInfo")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<DetailField label="Nome" value={detail.name} />
-					<DetailField label="Email" value={detail.email} />
-					<DetailField label="Contacto" value={detail.phone ?? "—"} />
-					<DetailField label="NIF" value={detail.nif ?? "—"} />
-					<DetailField label="CC" value={detail.cc ?? "—"} />
-					<DetailField
-						label="Validade do CC"
-						value={
-							detail.ccValidity ? new Date(detail.ccValidity).toLocaleDateString("pt-PT") : "—"
-						}
-					/>
-					<DetailField label="Parentesco" value={relationLabel(detail.relation)} />
-					<DetailField
-						label="Consentimento WhatsApp"
-						value={detail.whatsAppConsent ? "Sim" : "Não"}
-					/>
-					<DetailField
-						label="Registado em"
-						value={new Date(detail.createdAt).toLocaleDateString("pt-PT")}
-					/>
+			{isArchived && (
+				<div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+					{t("admin.parents.archivedBanner")}
 				</div>
-			</DetailSection>
+			)}
+
+			{/* Personal Info - inline editable */}
+			{form && <ParentForm form={form} editing={editing} onChange={setForm} />}
 
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>
@@ -260,6 +351,16 @@ export function ParentDetailPage() {
 					/>
 				</div>
 			</DetailSection>
+
+			<ConfirmDialog
+				open={showDeleteDialog}
+				title={t("admin.parents.deleteTitle")}
+				message={t("admin.parents.deleteMessage", { name: detail.name })}
+				loading={deleting}
+				loadingText={t("common.deleting")}
+				onConfirm={handleDelete}
+				onCancel={() => setShowDeleteDialog(false)}
+			/>
 		</AdminDetailPage>
 	);
 }
