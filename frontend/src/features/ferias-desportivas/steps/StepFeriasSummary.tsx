@@ -24,7 +24,10 @@ function getISOWeekNumber(dateStr: string): number {
 	const temp = new Date(date.valueOf());
 	temp.setDate(temp.getDate() + 3 - ((temp.getDay() + 6) % 7));
 	const week1 = new Date(temp.getFullYear(), 0, 4);
-	return 1 + Math.round(((temp.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+	return (
+		1 +
+		Math.round(((temp.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7)
+	);
 }
 
 function getWeekdaysInRange(startDate: string, endDate: string): string[] {
@@ -63,7 +66,8 @@ export function StepFeriasSummary({
 	onSubmit,
 }: Readonly<StepFeriasSummaryProps>) {
 	const pricing = useMemo(() => {
-		if (!edition || selectedDays.length === 0) return { total: 0, fullWeeks: 0, individualDays: 0, dayPrice: 0, weekPrice: 0 };
+		if (!edition || selectedDays.length === 0)
+			return { total: 0, fullWeeks: 0, individualDays: 0, dayPrice: 0, weekPrice: 0 };
 
 		const dayPrice = isAdccaAthlete
 			? (edition.pricePerDayAthlete ?? 0)
@@ -77,7 +81,7 @@ export function StepFeriasSummary({
 		for (const day of allWeekdays) {
 			const wn = getISOWeekNumber(day);
 			if (!daysByWeek.has(wn)) daysByWeek.set(wn, []);
-			daysByWeek.get(wn)!.push(day);
+			daysByWeek.get(wn)?.push(day);
 		}
 
 		let total = 0;

@@ -302,7 +302,7 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
 
         val ferias = emailTemplateRepository.findByTemplateKey("FERIAS_ENROLLMENT_CONFIRMATION")
         assertNotNull(ferias)
-        assertTrue(ferias!!.bodyHtml.contains("{{tiers_list}}"))
+        assertTrue(ferias!!.bodyHtml.contains("{{days_list}}"))
 
         val equipment = emailTemplateRepository.findByTemplateKey("EQUIPMENT_ORDER_CONFIRMATION")
         assertNotNull(equipment)

@@ -40,7 +40,10 @@ function getISOWeekNumber(dateStr: string): number {
 	const temp = new Date(date.valueOf());
 	temp.setDate(temp.getDate() + 3 - ((temp.getDay() + 6) % 7));
 	const week1 = new Date(temp.getFullYear(), 0, 4);
-	return 1 + Math.round(((temp.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+	return (
+		1 +
+		Math.round(((temp.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7)
+	);
 }
 
 function formatDayLabel(dateStr: string): string {
@@ -53,8 +56,8 @@ function formatDayLabel(dateStr: string): string {
 
 function formatWeekLabel(days: string[]): string {
 	if (days.length === 0) return "";
-	const first = new Date(days[0]!);
-	const last = new Date(days[days.length - 1]!);
+	const first = new Date(days[0] as string);
+	const last = new Date(days[days.length - 1] as string);
 	const fDay = first.getDate();
 	const lDay = last.getDate();
 	const month = first.toLocaleDateString("pt-PT", { month: "short" });
@@ -87,7 +90,7 @@ export function StepDaySelect({
 			if (!groups.has(weekNum)) {
 				groups.set(weekNum, { weekLabel: "", days: [] });
 			}
-			groups.get(weekNum)!.days.push({
+			groups.get(weekNum)?.days.push({
 				date,
 				programName: programMap.get(date) ?? null,
 				dayLabel: formatDayLabel(date),
@@ -181,9 +184,7 @@ export function StepDaySelect({
 								: "border-border bg-white hover:border-primary/50"
 						}`}
 					>
-						<div className="font-heading text-base font-semibold text-gray-800">
-							{edition.name}
-						</div>
+						<div className="font-heading text-base font-semibold text-gray-800">{edition.name}</div>
 						<div className="mt-1 text-xs text-text-light">
 							{edition.startDate} — {edition.endDate}
 						</div>
@@ -224,9 +225,7 @@ export function StepDaySelect({
 											className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
 										/>
 									)}
-									<span className="text-sm font-medium text-gray-700">
-										{group.weekLabel}
-									</span>
+									<span className="text-sm font-medium text-gray-700">{group.weekLabel}</span>
 									{isFullWeekPossible && allWeekSelected && pricing && (
 										<span className="ml-auto text-xs font-medium text-green-700">
 											{pricing.weekPrice.toFixed(2)} EUR (semana)
@@ -261,20 +260,14 @@ export function StepDaySelect({
 						<div className="border-t border-border pt-3 space-y-1">
 							{pricing.fullWeeks > 0 && (
 								<div className="flex justify-between text-sm text-gray-700">
-									<span>
-										{pricing.fullWeeks} semana(s) completa(s)
-									</span>
+									<span>{pricing.fullWeeks} semana(s) completa(s)</span>
 									<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
 								</div>
 							)}
 							{pricing.individualDays > 0 && (
 								<div className="flex justify-between text-sm text-gray-700">
-									<span>
-										{pricing.individualDays} dia(s) avulso(s)
-									</span>
-									<span>
-										{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR
-									</span>
+									<span>{pricing.individualDays} dia(s) avulso(s)</span>
+									<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
 								</div>
 							)}
 							<div className="flex justify-between text-base font-semibold text-gray-800 pt-1">

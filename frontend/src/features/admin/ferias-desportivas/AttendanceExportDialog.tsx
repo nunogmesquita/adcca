@@ -1,7 +1,10 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useState } from "react";
-import type { FeriasDesportivasEdition, FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
+import type {
+	FeriasDesportivasEdition,
+	FeriasDesportivasEnrollmentResponse,
+} from "@/api/feriasDesportivas";
 import { Button, Dialog } from "@/components/ui";
 
 interface AttendanceExportDialogProps {
@@ -36,12 +39,10 @@ function formatDayShort(dateStr: string): string {
 function downloadCSV(filename: string, headers: string[], rows: string[][]) {
 	const csvContent = [
 		headers.join(","),
-		...rows.map((row) =>
-			row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","),
-		),
+		...rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")),
 	].join("\n");
 
-	const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+	const blob = new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8;" });
 	const url = URL.createObjectURL(blob);
 	const link = document.createElement("a");
 	link.href = url;
@@ -61,9 +62,7 @@ export function AttendanceExportDialog({
 	// Only non-cancelled enrollments
 	const activeEnrollments = enrollments.filter((e) => e.status !== "CANCELLED");
 	const allDays = getWeekdaysInRange(edition.startDate, edition.endDate);
-	const programMap = new Map(
-		(edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]),
-	);
+	const programMap = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
 
 	function exportMatrix() {
 		const headers = ["Criança", ...allDays.map(formatDayShort)];
@@ -78,11 +77,7 @@ export function AttendanceExportDialog({
 		const programRow = ["Programa", ...allDays.map((d) => programMap.get(d) ?? "Por definir")];
 
 		if (format === "csv") {
-			downloadCSV(
-				`mapa-presencas-${edition.name}.csv`,
-				headers,
-				[programRow, ...rows],
-			);
+			downloadCSV(`mapa-presencas-${edition.name}.csv`, headers, [programRow, ...rows]);
 		} else {
 			const doc = new jsPDF({ orientation: "landscape" });
 			doc.setFontSize(12);
@@ -152,7 +147,8 @@ export function AttendanceExportDialog({
 						headStyles: { fillColor: [59, 130, 246] },
 						margin: { left: 14 },
 					});
-					startY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+					startY =
+						(doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
 				} else {
 					startY += 8;
 				}
@@ -180,7 +176,7 @@ export function AttendanceExportDialog({
 		<Dialog open={true} onClose={onClose} title="Exportar Mapa de Presenças" maxWidth="max-w-md">
 			<div className="space-y-4">
 				<div>
-					<label className="block text-sm font-medium text-gray-700 mb-2">Tipo de exportação</label>
+					<p className="block text-sm font-medium text-gray-700 mb-2">Tipo de exportação</p>
 					<div className="space-y-2">
 						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50">
 							<input
@@ -191,7 +187,9 @@ export function AttendanceExportDialog({
 								className="mt-0.5"
 							/>
 							<div>
-								<span className="text-sm font-medium text-gray-800">Mapa de presenças (matriz)</span>
+								<span className="text-sm font-medium text-gray-800">
+									Mapa de presenças (matriz)
+								</span>
 								<p className="text-xs text-text-light">
 									Linhas = crianças, Colunas = dias. Visão geral de quem está presente em cada dia.
 								</p>
@@ -216,7 +214,7 @@ export function AttendanceExportDialog({
 				</div>
 
 				<div>
-					<label className="block text-sm font-medium text-gray-700 mb-2">Formato</label>
+					<p className="block text-sm font-medium text-gray-700 mb-2">Formato</p>
 					<div className="flex gap-3">
 						<label className="flex items-center gap-2 cursor-pointer">
 							<input
