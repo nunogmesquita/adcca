@@ -42,6 +42,10 @@ class FeriasDesportivasEnrollment(
     @Column(name = "selected_tiers", columnDefinition = "jsonb", nullable = false)
     var selectedTiers: List<SelectedTier> = emptyList(),
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "selected_days", columnDefinition = "jsonb", nullable = false)
+    var selectedDays: List<String> = emptyList(),
+
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     var totalAmount: BigDecimal,
 

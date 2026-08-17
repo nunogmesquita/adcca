@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import java.time.LocalDate
 
 @Entity
@@ -38,8 +39,23 @@ class FeriasDesportivasEdition(
     @Column(name = "is_open", nullable = false)
     var isOpen: Boolean = true,
 
+    @Column(name = "price_per_day_athlete", precision = 10, scale = 2)
+    var pricePerDayAthlete: BigDecimal? = null,
+
+    @Column(name = "price_per_day_non_athlete", precision = 10, scale = 2)
+    var pricePerDayNonAthlete: BigDecimal? = null,
+
+    @Column(name = "price_per_week_athlete", precision = 10, scale = 2)
+    var pricePerWeekAthlete: BigDecimal? = null,
+
+    @Column(name = "price_per_week_non_athlete", precision = 10, scale = 2)
+    var pricePerWeekNonAthlete: BigDecimal? = null,
+
     @OneToMany(mappedBy = "edition", cascade = [CascadeType.ALL], orphanRemoval = true)
     var priceTiers: MutableList<FeriasDesportivasPriceTier> = mutableListOf(),
+
+    @OneToMany(mappedBy = "edition", cascade = [CascadeType.ALL], orphanRemoval = true)
+    var dailyPrograms: MutableList<FeriasDesportivasDailyProgram> = mutableListOf(),
 
 ) : BaseEntity()
 
