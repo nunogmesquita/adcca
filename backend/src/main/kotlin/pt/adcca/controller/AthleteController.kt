@@ -1,0 +1,179 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.AthleteDetailResponse
+import pt.adcca.controller.dto.AthleteListResponse
+import pt.adcca.controller.dto.AthletePaymentOverviewResponse
+import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
+import pt.adcca.controller.dto.DeleteEnrollmentResponse
+import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
+import pt.adcca.controller.dto.SetFeeOverrideRequest
+import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
+import pt.adcca.controller.dto.UpdateAthleteRequest
+import pt.adcca.error.Messages
+import pt.adcca.service.AdminEnrollmentService
+import pt.adcca.service.AthleteService
+import pt.adcca.service.FeeCalculationService
+import pt.adcca.service.SeasonService
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1/admin")
+class AthleteController(
+    private val athleteService: AthleteService,
+    private val feeCalculationService: FeeCalculationService,
+    private val adminEnrollmentService: AdminEnrollmentService,
+    private val seasonService: SeasonService,
+) {
+
+    // --- Athletes ---
+
+    @GetMapping("/athletes")
+    fun listAthletes(): List<AthleteListResponse> {
+        return athleteService.getAthletes()
+    }
+
+    @PostMapping("/athletes")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createAthlete(@Valid @RequestBody request: UpdateAthleteRequest): AthleteDetailResponse {
+        return athleteService.createAthlete(request)
+    }
+
+    @GetMapping("/athletes/{id}")
+    fun getAthlete(@PathVariable id: UUID): AthleteDetailResponse {
+        return athleteService.getAthleteById(id)
+    }
+
+    @PutMapping("/athletes/{id}")
+    fun updateAthlete(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateAthleteRequest,
+    ): AthleteDetailResponse {
+        return athleteService.updateAthlete(
+            id = id,
+            request = request,
+        )
+    }
+
+    @DeleteMapping("/athletes/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteAthlete(@PathVariable id: UUID) = athleteService.deleteAthlete(id)
+
+    @PutMapping("/athletes/{id}/siblings/{siblingId}")
+    fun linkSibling(
+        @PathVariable id: UUID,
+        @PathVariable siblingId: UUID,
+    ): AthleteDetailResponse = athleteService.linkSibling(id, siblingId)
+
+    @DeleteMapping("/athletes/{id}/siblings/{siblingId}")
+    fun unlinkSibling(
+        @PathVariable id: UUID,
+        @PathVariable siblingId: UUID,
+    ): AthleteDetailResponse = athleteService.unlinkSibling(id, siblingId)
+
+    // --- Athlete Payments ---
+
+    @GetMapping("/athletes/{id}/payments")
+    fun getAthletePayments(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        return feeCalculationService.getAthletePayments(id)
+    }
+
+    // --- Fee Overrides ---
+
+    @PutMapping("/athletes/{id}/fee-override")
+    fun setAthleteFeeOverride(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: SetFeeOverrideRequest,
+    ): AthletePaymentOverviewResponse {
+        feeCalculationService.setAthleteFeeOverride(
+            athleteId = id,
+            amount = request.amount,
+            note = request.note,
+        )
+        return feeCalculationService.getAthletePayments(id)
+    }
+
+    @DeleteMapping("/athletes/{id}/fee-override")
+    fun clearAthleteFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        feeCalculationService.clearAthleteFeeOverride(athleteId = id)
+        return feeCalculationService.getAthletePayments(id)
+    }
+
+    @PutMapping("/enrollments/{id}/fee-override")
+    fun setEnrollmentFeeOverride(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: SetFeeOverrideRequest,
+    ): AthletePaymentOverviewResponse {
+        val athleteId = feeCalculationService.setEnrollmentFeeOverride(
+            enrollmentId = id,
+            amount = request.amount,
+            note = request.note,
+        )
+        return feeCalculationService.getAthletePayments(athleteId)
+    }
+
+    @DeleteMapping("/enrollments/{id}/fee-override")
+    fun clearEnrollmentFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        val athleteId = feeCalculationService.clearEnrollmentFeeOverride(enrollmentId = id)
+        return feeCalculationService.getAthletePayments(athleteId)
+    }
+
+    // --- Enrollments ---
+
+    @GetMapping("/enrollments")
+    fun listEnrollments(
+        @RequestParam(required = false) season: String?,
+    ): List<EnrollmentSubmissionAdminResponse> {
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return adminEnrollmentService.getEnrollmentsBySeason(targetSeason)
+    }
+
+    @PostMapping("/enrollments")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createEnrollment(
+        @RequestParam(required = false) season: String?,
+        @Valid @RequestBody request: CreateAdminEnrollmentRequest,
+    ): EnrollmentSubmissionAdminResponse {
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return adminEnrollmentService.createAdminEnrollment(
+            season = targetSeason,
+            request = request,
+        )
+    }
+
+    @PutMapping("/enrollments/{id}")
+    fun updateEnrollment(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateAdminEnrollmentRequest,
+    ): EnrollmentSubmissionAdminResponse {
+        return adminEnrollmentService.updateAdminEnrollment(
+            submissionId = id,
+            request = request,
+        )
+    }
+
+    @PutMapping("/enrollments/{id}/cancel")
+    fun cancelEnrollment(@PathVariable id: UUID) {
+        adminEnrollmentService.cancelEnrollment(id)
+    }
+
+    @DeleteMapping("/enrollments/{id}")
+    fun deleteEnrollment(@PathVariable id: UUID): DeleteEnrollmentResponse {
+        adminEnrollmentService.deleteAdminEnrollment(id)
+        return DeleteEnrollmentResponse(
+            deleted = true,
+            message = Messages.DELETED_ENROLLMENT,
+        )
+    }
+}

@@ -1,0 +1,76 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.CreateParentRequest
+import pt.adcca.controller.dto.ParentDetailResponse
+import pt.adcca.controller.dto.ParentListResponse
+import pt.adcca.controller.dto.ParentSearchResponse
+import pt.adcca.controller.dto.UpdateParentRequest
+import pt.adcca.service.ParentService
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1/admin/parents")
+class ParentController(
+    private val parentService: ParentService,
+) {
+
+    @GetMapping
+    fun listParents(
+        @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
+    ): List<ParentListResponse> {
+        return parentService.getParents(includeDeleted)
+    }
+
+    @GetMapping("/search")
+    fun searchParents(
+        @RequestParam query: String,
+        @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
+    ): List<ParentSearchResponse> {
+        return parentService.searchParents(query, includeDeleted)
+    }
+
+    @GetMapping("/{id}")
+    fun getParent(
+        @PathVariable id: UUID,
+        @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
+    ): ParentDetailResponse {
+        return parentService.getParentById(id, includeDeleted)
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createParent(@Valid @RequestBody request: CreateParentRequest): ParentDetailResponse {
+        return parentService.createParent(request)
+    }
+
+    @PutMapping("/{id}")
+    fun updateParent(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateParentRequest,
+    ): ParentDetailResponse {
+        return parentService.updateParent(id, request)
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteParent(@PathVariable id: UUID) {
+        parentService.softDeleteParent(id)
+    }
+
+    @PutMapping("/{id}/restore")
+    fun restoreParent(@PathVariable id: UUID): ParentDetailResponse {
+        return parentService.restoreParent(id)
+    }
+}

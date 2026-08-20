@@ -1,0 +1,76 @@
+package pt.adcca.controller
+
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.CoachResponse
+import pt.adcca.controller.dto.CreateCoachRequest
+import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.model.Coach
+import pt.adcca.repository.CoachRepository
+import pt.adcca.service.CoachService
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1/admin/coaches")
+class CoachController(
+    private val coachService: CoachService,
+    private val coachRepository: CoachRepository,
+) {
+
+    @GetMapping
+    fun listCoaches(): List<CoachResponse> {
+        return coachRepository.findAll().map { it.toResponse() }
+    }
+
+    @GetMapping("/{id}")
+    fun getCoach(@PathVariable id: UUID): CoachResponse = coachService.getCoachById(id)
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse {
+        val coach = coachRepository.save(
+            Coach(
+                name = request.name.trim(),
+                birthDate = request.birthDate,
+                sports = request.sports ?: emptyList(),
+                phone = request.phone?.ifBlank { null },
+                email = request.email?.ifBlank { null },
+                nif = request.nif?.ifBlank { null },
+                cc = request.cc?.ifBlank { null },
+                monthlyPayment = request.monthlyPayment,
+            ),
+        )
+        return coach.toResponse()
+    }
+
+    @PutMapping("/{id}")
+    fun updateCoach(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateCoachRequest,
+    ): CoachResponse = coachService.updateCoach(id, request)
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteCoach(@PathVariable id: UUID) = coachService.deleteCoach(id)
+}
+
+private fun Coach.toResponse() = CoachResponse(
+    id = id.toString(),
+    name = name,
+    birthDate = birthDate?.toString(),
+    sports = sports,
+    phone = phone,
+    email = email,
+    nif = nif,
+    cc = cc,
+    monthlyPayment = monthlyPayment,
+)
