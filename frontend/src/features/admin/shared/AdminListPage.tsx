@@ -10,6 +10,8 @@ interface AdminListPageProps {
 	actions?: ReactNode;
 	/** Season selector rendered inline next to the title */
 	seasonSelector?: ReactNode;
+	/** When true, hides create button and actions */
+	readOnly?: boolean;
 	children: ReactNode;
 }
 
@@ -24,6 +26,7 @@ export function AdminListPage({
 	onCreate,
 	actions,
 	seasonSelector,
+	readOnly = false,
 	children,
 }: Readonly<AdminListPageProps>) {
 	return (
@@ -36,10 +39,12 @@ export function AdminListPage({
 					</div>
 					<p className="mt-1 text-sm text-text-light">{subtitle}</p>
 				</div>
-				<div className="flex gap-2">
-					{actions}
-					{onCreate && createLabel && <Button onClick={onCreate}>+ {createLabel}</Button>}
-				</div>
+				{!readOnly && (
+					<div className="flex gap-2">
+						{actions}
+						{onCreate && createLabel && <Button onClick={onCreate}>+ {createLabel}</Button>}
+					</div>
+				)}
 			</div>
 			<div className="mt-6">{children}</div>
 		</div>

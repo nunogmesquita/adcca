@@ -25,8 +25,9 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	exportColumns: ExportColumn[];
 	exportData: Record<string, string>[];
 	entityLabel: string;
-	onBulkDelete: (ids: Set<string>) => void;
+	onBulkDelete?: (ids: Set<string>) => void;
 	renderBulkActions?: (selectedIds: Set<string>, clearSelection: () => void) => React.ReactNode;
+	readOnly?: boolean;
 }
 
 export function DataTable<K extends string, R extends { id: string }>({
@@ -43,6 +44,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	entityLabel,
 	onBulkDelete,
 	renderBulkActions,
+	readOnly = false,
 }: Readonly<DataTableProps<K, R>>) {
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
@@ -114,7 +116,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	}
 
 	function handleBulkDelete() {
-		onBulkDelete(selectedIds);
+		onBulkDelete?.(selectedIds);
 		setSelectedIds(new Set());
 		setShowBulkDelete(false);
 	}
@@ -210,32 +212,36 @@ export function DataTable<K extends string, R extends { id: string }>({
 				<p className="mt-4 text-sm text-text-light">{t("table.noResults")}</p>
 			) : (
 				<>
-					{selectedIds.size > 0 && (
+					{!readOnly && selectedIds.size > 0 && (
 						<div className="mb-2 flex items-center gap-2">
 							<span className="text-xs text-text-light">
 								{t("table.selectedCount", { count: String(selectedIds.size) })}
 							</span>
 							{renderBulkActions?.(selectedIds, () => setSelectedIds(new Set()))}
-							<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
-								🗑 {t("table.deleteSelected")}
-							</Button>
+							{onBulkDelete && (
+								<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
+									🗑 {t("table.deleteSelected")}
+								</Button>
+							)}
 						</div>
 					)}
 					<div className="overflow-x-auto rounded-xl border border-border bg-white">
 						<table className="w-full table-fixed text-left text-sm">
 							<thead className="border-b border-border bg-bg-light">
 								<tr>
-									<th className="w-10 px-3 py-3">
-										<input
-											type="checkbox"
-											checked={
-												rows.slice(0, visibleCount).length > 0 &&
-												rows.slice(0, visibleCount).every((r) => selectedIds.has(r.id))
-											}
-											onChange={toggleSelectAll}
-											className="cursor-pointer"
-										/>
-									</th>
+									{!readOnly && (
+										<th className="w-10 px-3 py-3">
+											<input
+												type="checkbox"
+												checked={
+													rows.slice(0, visibleCount).length > 0 &&
+													rows.slice(0, visibleCount).every((r) => selectedIds.has(r.id))
+												}
+												onChange={toggleSelectAll}
+												className="cursor-pointer"
+											/>
+										</th>
+									)}
 									{visibleColumns.map((col) => (
 										<th
 											key={col.key}
@@ -265,7 +271,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 											/>
 										</th>
 									))}
-									<th className="w-10" />
+									{!readOnly && <th className="w-10" />}
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-border">
@@ -279,41 +285,45 @@ export function DataTable<K extends string, R extends { id: string }>({
 										onMouseLeave={() => setHoveredId(null)}
 										tabIndex={0}
 									>
-										<td
-											className="px-3 py-3"
-											onClick={(e) => e.stopPropagation()}
-											onKeyDown={(e) => {
-												if (e.key === "Enter") e.stopPropagation();
-											}}
-										>
-											<input
-												type="checkbox"
-												checked={selectedIds.has(row.id)}
-												onChange={() => toggleSelect(row.id)}
-												className="cursor-pointer"
-											/>
-										</td>
+										{!readOnly && (
+											<td
+												className="px-3 py-3"
+												onClick={(e) => e.stopPropagation()}
+												onKeyDown={(e) => {
+													if (e.key === "Enter") e.stopPropagation();
+												}}
+											>
+												<input
+													type="checkbox"
+													checked={selectedIds.has(row.id)}
+													onChange={() => toggleSelect(row.id)}
+													className="cursor-pointer"
+												/>
+											</td>
+										)}
 										{visibleColumns.map((col) => (
 											<td key={col.key} className="truncate px-4 py-3">
 												{renderCell(row, col.key)}
 											</td>
 										))}
-										<td className="w-10 px-2 py-3 text-center">
-											{hoveredId === row.id && (
-												<button
-													type="button"
-													onClick={(e) => {
-														e.stopPropagation();
-														setSelectedIds(new Set([row.id]));
-														setShowBulkDelete(true);
-													}}
-													className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
-													title={t("table.deleteTitle")}
-												>
-													🗑
-												</button>
-											)}
-										</td>
+										{!readOnly && (
+											<td className="w-10 px-2 py-3 text-center">
+												{hoveredId === row.id && (
+													<button
+														type="button"
+														onClick={(e) => {
+															e.stopPropagation();
+															setSelectedIds(new Set([row.id]));
+															setShowBulkDelete(true);
+														}}
+														className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
+														title={t("table.deleteTitle")}
+													>
+														🗑
+													</button>
+												)}
+											</td>
+										)}
 									</tr>
 								))}
 							</tbody>
