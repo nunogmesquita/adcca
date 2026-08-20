@@ -5,7 +5,7 @@ import { useAuth } from "./AuthContext";
 
 interface ProtectedRouteProps {
 	children: React.ReactNode;
-	requiredRole?: "ADMIN" | "PARENT";
+	requiredRole?: "ADMIN" | "PARENT" | "COACH";
 }
 
 export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRouteProps>) {
@@ -29,6 +29,10 @@ export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRou
 	}
 
 	if (requiredRole === "ADMIN" && !user.isAdmin) {
+		return <Navigate to="/" replace />;
+	}
+
+	if (requiredRole === "COACH" && !user.isCoach && !user.isAdmin) {
 		return <Navigate to="/" replace />;
 	}
 

@@ -19,6 +19,7 @@ export interface AuthUser {
 	name: string;
 	groups: string[];
 	isAdmin: boolean;
+	isCoach: boolean;
 }
 
 interface AuthContextValue {
@@ -93,6 +94,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			name: payload.name || payload.given_name || payload.email?.split("@")[0] || "",
 			groups,
 			isAdmin: groups.includes("ADMIN"),
+			isCoach: groups.includes("COACH"),
 		};
 	}, []);
 
