@@ -35,6 +35,9 @@ import { AdminSchedulesPage } from "./features/admin/schedules/SchedulesPage";
 import { ProfilePage } from "./features/admin/settings/ProfilePage";
 import { SettingsPage } from "./features/admin/settings/SettingsPage";
 import { TeamsPage } from "./features/admin/teams/TeamsPage";
+import { CoachDashboard } from "./features/coach/layout/CoachDashboard";
+import { CoachLayout } from "./features/coach/layout/CoachLayout";
+import { MinhasEquipasPage } from "./features/coach/teams/MinhasEquipasPage";
 import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
 import { AddActivityPage } from "./features/enrollment/AddActivityPage";
 import { AddActivitySearchPage } from "./features/enrollment/AddActivitySearchPage";
@@ -132,6 +135,27 @@ export function App() {
 				<Route path="colonias/editions/:id/edit" element={<ColoniaEditionForm />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="google-calendar" element={<GoogleCalendarPage />} />
+				<Route path="perfil" element={<ProfilePage />} />
+			</Route>
+
+			{/* Coach panel (protected) */}
+			<Route
+				path="treinador"
+				element={
+					<ProtectedRoute requiredRole="COACH">
+						<CoachLayout />
+					</ProtectedRoute>
+				}
+			>
+				<Route index element={<CoachDashboard />} />
+				<Route path="atletas" element={<AthletesPage />} />
+				<Route path="atletas/:id" element={<AthleteDetailPage />} />
+				<Route path="encarregados-educacao" element={<ParentsPage />} />
+				<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
+				<Route path="atividades" element={<ActivitiesPage />} />
+				<Route path="atividades/:id" element={<ActivityDetailPage />} />
+				<Route path="equipas" element={<MinhasEquipasPage />} />
+				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
 		</Routes>
