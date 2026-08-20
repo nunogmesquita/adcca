@@ -4,6 +4,7 @@ import type { ParentListItem } from "@/api/parents";
 import { fetchParentById, fetchParents } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import {
@@ -30,6 +31,7 @@ function buildCcFilename(entity: { name: string }, doc: DocumentUrlResult): stri
 
 export function ParentsPage() {
 	const navigate = useNavigate();
+	const readOnly = useReadOnly();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCcDialog, setShowCcDialog] = useState(false);
 	const [showArchived, setShowArchived] = useState(false);
@@ -95,7 +97,8 @@ export function ParentsPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.parents.countLabel")}
-					onBulkDelete={list.handleBulkDelete}
+					onBulkDelete={readOnly ? undefined : list.handleBulkDelete}
+					readOnly={readOnly}
 				/>
 			</>
 		);
@@ -129,6 +132,7 @@ export function ParentsPage() {
 			createLabel={t("admin.parents.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
+			readOnly={readOnly}
 		>
 			{content}
 

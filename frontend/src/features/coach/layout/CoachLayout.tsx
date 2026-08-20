@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 
 export function CoachLayout() {
@@ -65,7 +66,9 @@ export function CoachLayout() {
 
 			{/* Main content */}
 			<main className="flex-1 overflow-y-auto bg-bg-light p-8">
-				<Outlet />
+				<ReadOnlyProvider readOnly={true}>
+					<Outlet />
+				</ReadOnlyProvider>
 			</main>
 		</div>
 	);

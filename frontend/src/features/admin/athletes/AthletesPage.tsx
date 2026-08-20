@@ -4,6 +4,7 @@ import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
@@ -58,6 +59,7 @@ const fetchAthleteDocumentUrl = (docType: "PHOTO" | "CITIZEN_CARD", id: string) 
 
 export function AthletesPage() {
 	const navigate = useNavigate();
+	const readOnly = useReadOnly();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
 	const [showExameMedicoDialog, setShowExameMedicoDialog] = useState(false);
@@ -237,7 +239,8 @@ export function AthletesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.athletes.countLabel")}
-					onBulkDelete={list.handleBulkDelete}
+					onBulkDelete={readOnly ? undefined : list.handleBulkDelete}
+					readOnly={readOnly}
 				/>
 			</>
 		);
@@ -250,6 +253,7 @@ export function AthletesPage() {
 			createLabel={t("admin.athletes.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
+			readOnly={readOnly}
 		>
 			{tableContent}
 
