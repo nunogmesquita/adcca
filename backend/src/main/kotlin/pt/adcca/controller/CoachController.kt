@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -36,6 +37,7 @@ class CoachController(
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse {
         val coach = coachRepository.save(
             Coach(
@@ -53,6 +55,7 @@ class CoachController(
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateCoach(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateCoachRequest,
@@ -60,6 +63,7 @@ class CoachController(
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteCoach(@PathVariable id: UUID) = coachService.deleteCoach(id)
 }
 

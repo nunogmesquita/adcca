@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -78,6 +79,7 @@ class TeamController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     fun createTeam(@Valid @RequestBody request: CreateTeamRequest): TeamResponse {
         val team = teamService.createTeam(
             activityId = request.activityId,
@@ -90,6 +92,7 @@ class TeamController(
 
     @PutMapping("/{id}")
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateTeam(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateTeamRequest,
@@ -106,12 +109,14 @@ class TeamController(
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteTeam(@PathVariable id: UUID) {
         teamService.deleteTeam(id)
     }
 
     @PostMapping("/{id}/athletes")
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     fun addAthletes(
         @PathVariable id: UUID,
         @Valid @RequestBody request: AddAthletesRequest,
@@ -127,6 +132,7 @@ class TeamController(
     @DeleteMapping("/{id}/athletes/{athleteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     fun removeAthlete(
         @PathVariable id: UUID,
         @PathVariable athleteId: UUID,
@@ -136,6 +142,7 @@ class TeamController(
 
     @PutMapping("/{id}/athletes/{athleteId}/jersey")
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateJerseyNumber(
         @PathVariable id: UUID,
         @PathVariable athleteId: UUID,
@@ -151,6 +158,7 @@ class TeamController(
 
     @PutMapping("/{id}/coaches")
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     fun assignCoaches(
         @PathVariable id: UUID,
         @Valid @RequestBody request: AssignCoachesRequest,

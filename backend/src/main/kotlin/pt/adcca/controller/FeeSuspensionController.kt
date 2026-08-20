@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -26,6 +27,7 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1/admin/suspensions")
 @Transactional(readOnly = true)
+@PreAuthorize("hasRole('ADMIN')")
 class FeeSuspensionController(
     private val feeSuspensionService: FeeSuspensionService,
 ) {

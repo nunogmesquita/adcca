@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -51,11 +52,13 @@ class ParentController(
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createParent(@Valid @RequestBody request: CreateParentRequest): ParentDetailResponse {
         return parentService.createParent(request)
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateParent(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateParentRequest,
@@ -65,11 +68,13 @@ class ParentController(
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteParent(@PathVariable id: UUID) {
         parentService.softDeleteParent(id)
     }
 
     @PutMapping("/{id}/restore")
+    @PreAuthorize("hasRole('ADMIN')")
     fun restoreParent(@PathVariable id: UUID): ParentDetailResponse {
         return parentService.restoreParent(id)
     }

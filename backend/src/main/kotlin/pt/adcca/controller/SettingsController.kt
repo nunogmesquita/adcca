@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.security.access.prepost.PreAuthorize
 import pt.adcca.controller.dto.InviteAdminRequest
 import pt.adcca.controller.dto.SettingsResponse
 import pt.adcca.controller.dto.UpdateSettingsRequest
@@ -18,6 +19,7 @@ import pt.adcca.service.CognitoService
 
 @RestController
 @RequestMapping("/api/v1/admin/settings")
+@PreAuthorize("hasRole('ADMIN')")
 class SettingsController(
     private val settingsRepository: AssociationSettingsRepository,
     private val cognitoService: CognitoService,

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.security.access.prepost.PreAuthorize
 import pt.adcca.controller.dto.CreateNewsArticleRequest
 import pt.adcca.controller.dto.NewsArticleResponse
 import pt.adcca.controller.dto.UpdateNewsArticleRequest
@@ -30,25 +31,30 @@ class NewsArticleController(
         .map(newsArticleService::toResponse)
 
     @GetMapping("/admin/news")
+    @PreAuthorize("hasRole('ADMIN')")
     fun listAll(): List<NewsArticleResponse> = newsArticleService.findAll()
         .map(newsArticleService::toResponse)
 
     @GetMapping("/admin/news/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun getById(@PathVariable id: UUID): NewsArticleResponse =
         newsArticleService.toResponse(newsArticleService.findById(id))
 
     @PostMapping("/admin/news")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun create(@Valid @RequestBody request: CreateNewsArticleRequest): NewsArticleResponse =
         newsArticleService.toResponse(newsArticleService.create(request))
 
     @PutMapping("/admin/news/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun update(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateNewsArticleRequest,
     ): NewsArticleResponse = newsArticleService.toResponse(newsArticleService.update(id, request))
 
     @PatchMapping("/admin/news/{id}/visibility")
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateVisibility(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateNewsArticleVisibilityRequest,
@@ -58,6 +64,7 @@ class NewsArticleController(
 
     @DeleteMapping("/admin/news/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun delete(@PathVariable id: UUID) {
         newsArticleService.delete(id)
     }

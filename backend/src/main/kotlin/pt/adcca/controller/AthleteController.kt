@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -46,6 +47,7 @@ class AthleteController(
 
     @PostMapping("/athletes")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createAthlete(@Valid @RequestBody request: UpdateAthleteRequest): AthleteDetailResponse {
         return athleteService.createAthlete(request)
     }
@@ -56,6 +58,7 @@ class AthleteController(
     }
 
     @PutMapping("/athletes/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateAthlete(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateAthleteRequest,
@@ -68,15 +71,18 @@ class AthleteController(
 
     @DeleteMapping("/athletes/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteAthlete(@PathVariable id: UUID) = athleteService.deleteAthlete(id)
 
     @PutMapping("/athletes/{id}/siblings/{siblingId}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun linkSibling(
         @PathVariable id: UUID,
         @PathVariable siblingId: UUID,
     ): AthleteDetailResponse = athleteService.linkSibling(id, siblingId)
 
     @DeleteMapping("/athletes/{id}/siblings/{siblingId}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun unlinkSibling(
         @PathVariable id: UUID,
         @PathVariable siblingId: UUID,
@@ -92,6 +98,7 @@ class AthleteController(
     // --- Fee Overrides ---
 
     @PutMapping("/athletes/{id}/fee-override")
+    @PreAuthorize("hasRole('ADMIN')")
     fun setAthleteFeeOverride(
         @PathVariable id: UUID,
         @Valid @RequestBody request: SetFeeOverrideRequest,
@@ -105,12 +112,14 @@ class AthleteController(
     }
 
     @DeleteMapping("/athletes/{id}/fee-override")
+    @PreAuthorize("hasRole('ADMIN')")
     fun clearAthleteFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
         feeCalculationService.clearAthleteFeeOverride(athleteId = id)
         return feeCalculationService.getAthletePayments(id)
     }
 
     @PutMapping("/enrollments/{id}/fee-override")
+    @PreAuthorize("hasRole('ADMIN')")
     fun setEnrollmentFeeOverride(
         @PathVariable id: UUID,
         @Valid @RequestBody request: SetFeeOverrideRequest,
@@ -124,6 +133,7 @@ class AthleteController(
     }
 
     @DeleteMapping("/enrollments/{id}/fee-override")
+    @PreAuthorize("hasRole('ADMIN')")
     fun clearEnrollmentFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
         val athleteId = feeCalculationService.clearEnrollmentFeeOverride(enrollmentId = id)
         return feeCalculationService.getAthletePayments(athleteId)
@@ -141,6 +151,7 @@ class AthleteController(
 
     @PostMapping("/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createEnrollment(
         @RequestParam(required = false) season: String?,
         @Valid @RequestBody request: CreateAdminEnrollmentRequest,
@@ -153,6 +164,7 @@ class AthleteController(
     }
 
     @PutMapping("/enrollments/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateEnrollment(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateAdminEnrollmentRequest,
@@ -164,11 +176,13 @@ class AthleteController(
     }
 
     @PutMapping("/enrollments/{id}/cancel")
+    @PreAuthorize("hasRole('ADMIN')")
     fun cancelEnrollment(@PathVariable id: UUID) {
         adminEnrollmentService.cancelEnrollment(id)
     }
 
     @DeleteMapping("/enrollments/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteEnrollment(@PathVariable id: UUID): DeleteEnrollmentResponse {
         adminEnrollmentService.deleteAdminEnrollment(id)
         return DeleteEnrollmentResponse(

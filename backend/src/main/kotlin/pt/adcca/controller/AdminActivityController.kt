@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -96,6 +97,7 @@ class AdminActivityController(
 
     @PostMapping("/activities")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createActivity(@Valid @RequestBody request: CreateActivityRequest): ActivityResponse {
         val activity = activityService.createActivity(
             season = request.season,
@@ -124,6 +126,7 @@ class AdminActivityController(
     }
 
     @PutMapping("/activities/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateActivity(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateActivityRequest,
@@ -156,6 +159,7 @@ class AdminActivityController(
     }
 
     @DeleteMapping("/activities/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteActivity(
         @PathVariable id: UUID,
         @RequestParam(defaultValue = "false") force: Boolean,
@@ -201,6 +205,7 @@ class AdminActivityController(
     }
 
     @PutMapping("/activities/{id}/whatsapp-link")
+    @PreAuthorize("hasRole('ADMIN')")
     fun updateWhatsAppLink(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateWhatsAppLinkRequest,
@@ -251,6 +256,7 @@ class AdminActivityController(
 
     @PostMapping("/sports")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createSport(@RequestBody body: Map<String, String>): SportEntity {
         val name = body.requireName()
         if (sportRepository.existsById(name)) throw BadRequestException(Messages.SPORT_ALREADY_EXISTS.format(name))
@@ -259,6 +265,7 @@ class AdminActivityController(
 
     @DeleteMapping("/sports/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteSport(@PathVariable name: String) {
         if (!sportRepository.existsById(name)) throw NotFoundException(Messages.SPORT_NOT_FOUND.format(name))
         activityService.deleteActivitiesBySport(name)
@@ -279,6 +286,7 @@ class AdminActivityController(
 
     @PostMapping("/locations")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createLocation(@RequestBody body: Map<String, String>): LocationEntity {
         val name = body.requireName()
         if (locationRepository.existsById(name)) {
@@ -289,6 +297,7 @@ class AdminActivityController(
 
     @DeleteMapping("/locations/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteLocation(@PathVariable name: String) {
         if (!locationRepository.existsById(name)) throw NotFoundException(Messages.LOCATION_NOT_FOUND.format(name))
         locationRepository.deleteById(name)
@@ -303,6 +312,7 @@ class AdminActivityController(
 
     @PostMapping("/programs")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createProgram(@RequestBody body: Map<String, String>): ProgramEntity {
         val name = body.requireName()
         if (programRepository.existsById(name)) throw BadRequestException(Messages.PROGRAM_ALREADY_EXISTS.format(name))
@@ -311,6 +321,7 @@ class AdminActivityController(
 
     @DeleteMapping("/programs/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteProgram(@PathVariable name: String) {
         if (!programRepository.existsById(name)) throw NotFoundException(Messages.PROGRAM_NOT_FOUND.format(name))
         programRepository.deleteById(name)

@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -35,6 +36,7 @@ class SeasonController(
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     fun createSeason(@Valid @RequestBody request: CreateSeasonRequest): SeasonResponse {
         val activityIds = request.activityIdsToCopy?.map { UUID.fromString(it) }
         val season = seasonService.createSeason(
@@ -50,6 +52,7 @@ class SeasonController(
     }
 
     @PutMapping("/{id}/activate")
+    @PreAuthorize("hasRole('ADMIN')")
     fun activateSeason(@PathVariable id: UUID): SeasonResponse {
         val season = seasonService.activateSeason(id)
         return SeasonResponse(
@@ -61,6 +64,7 @@ class SeasonController(
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun deleteSeason(@PathVariable id: UUID) {
         seasonService.deleteSeason(id)
     }

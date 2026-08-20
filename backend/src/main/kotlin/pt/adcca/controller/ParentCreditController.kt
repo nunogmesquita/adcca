@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -18,6 +19,7 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/parents/{parentId}/credits")
+@PreAuthorize("hasRole('ADMIN')")
 class ParentCreditController(
     private val parentCreditService: ParentCreditService,
 ) {
