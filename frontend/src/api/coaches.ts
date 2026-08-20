@@ -11,6 +11,7 @@ export interface Coach {
 	nif: string | null;
 	cc: string | null;
 	monthlyPayment: number | null;
+	hasAccount: boolean;
 	documents: DocumentInfo[];
 	photoUrl: string | null;
 }
@@ -63,4 +64,18 @@ export async function updateCoach(id: string, request: UpdateCoachRequest): Prom
 
 export async function deleteCoach(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}`, { method: "DELETE" });
+}
+
+export async function createCoachAccount(id: string): Promise<CoachDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}/create-account`, {
+		method: "POST",
+	});
+	return response.json();
+}
+
+export async function disableCoachAccount(id: string): Promise<CoachDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}/disable-account`, {
+		method: "POST",
+	});
+	return response.json();
 }
