@@ -51,6 +51,7 @@ CREATE TABLE coaches (
     nif VARCHAR(9),
     cc VARCHAR(13),
     monthly_payment NUMERIC(10, 2),
+    cognito_sub VARCHAR(255) UNIQUE,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
