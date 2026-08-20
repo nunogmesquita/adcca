@@ -21,6 +21,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 @EnableMethodSecurity
+@Profile("prod")
+@EnableConfigurationProperties(CorsProperties::class)
+class ProdMethodSecurityConfiguration
+
+@Configuration
 @EnableConfigurationProperties(CorsProperties::class)
 class SecurityConfiguration(
     private val authEntryPoint: AuthEntryPoint,
