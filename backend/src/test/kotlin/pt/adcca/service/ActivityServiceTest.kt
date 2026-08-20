@@ -558,4 +558,103 @@ class ActivityServiceTest {
             adminEnrollmentService.deleteAdminEnrollment(unknownId)
         }
     }
+
+    // --- Activity Delete / Force Delete / Delete by Sport ---
+
+    @Test
+    fun `Should delete activity when no enrollments exist`() {
+        val id = UUID.randomUUID()
+        val activity = createActivity(id, "Futsal", "Petizes")
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(enrollmentRepository.findByActivityId(id)).thenReturn(emptyList())
+
+        val result = activityService.deleteActivity(id)
+
+        assertEquals(DeleteActivityResult.Deleted, result)
+        verify(activityRepository).delete(activity)
+    }
+
+    @Test
+    fun `Should return HasEnrollments when activity has enrollments`() {
+        val id = UUID.randomUUID()
+        val activity = createActivity(id, "Futsal", "Petizes")
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        val enrollment = org.mockito.Mockito.mock(pt.adcca.model.Enrollment::class.java)
+        whenever(enrollmentRepository.findByActivityId(id)).thenReturn(listOf(enrollment))
+
+        val result = activityService.deleteActivity(id)
+
+        assert(result is DeleteActivityResult.HasEnrollments)
+        assertEquals(1, (result as DeleteActivityResult.HasEnrollments).count)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when deleting unknown activity`() {
+        val id = UUID.randomUUID()
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(null)
+
+        assertThrows(NotFoundException::class.java) {
+            activityService.deleteActivity(id)
+        }
+    }
+
+    @Test
+    fun `Should force delete activity and its enrollments`() {
+        val id = UUID.randomUUID()
+        val activity = createActivity(id, "Futsal", "Petizes")
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        val enrollment = org.mockito.Mockito.mock(pt.adcca.model.Enrollment::class.java)
+        whenever(enrollmentRepository.findByActivityId(id)).thenReturn(listOf(enrollment))
+
+        activityService.forceDeleteActivity(id)
+
+        verify(enrollmentRepository).deleteAll(listOf(enrollment))
+        verify(activityRepository).delete(activity)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when force deleting unknown activity`() {
+        val id = UUID.randomUUID()
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(null)
+
+        assertThrows(NotFoundException::class.java) {
+            activityService.forceDeleteActivity(id)
+        }
+    }
+
+    @Test
+    fun `Should delete all activities by sport`() {
+        val id1 = UUID.randomUUID()
+        val id2 = UUID.randomUUID()
+        val a1 = createActivity(id1, "Futsal", "Petizes")
+        val a2 = createActivity(id2, "Futsal", "Benjamins")
+        val other = createActivity(UUID.randomUUID(), "Voleibol", "Minis")
+        whenever(activityRepository.findAll()).thenReturn(listOf(a1, a2, other))
+        whenever(enrollmentRepository.findByActivityId(id1)).thenReturn(emptyList())
+        whenever(enrollmentRepository.findByActivityId(id2)).thenReturn(emptyList())
+
+        activityService.deleteActivitiesBySport("Futsal")
+
+        verify(activityRepository).deleteAll(listOf(a1, a2))
+    }
+
+    @Test
+    fun `Should return activities for active season`() {
+        val season = pt.adcca.model.Season(name = "2026/2027").also { it.isActive = true }
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
+        whenever(activityRepository.findBySeason("2026/2027")).thenReturn(listOf(createActivity(UUID.randomUUID(), "Futsal", "Petizes")))
+
+        val result = activityService.getActivitiesForActiveSeason()
+
+        assertEquals(1, result.size)
+    }
+
+    @Test
+    fun `Should throw when no active season exists`() {
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            activityService.getActivitiesForActiveSeason()
+        }
+    }
 }

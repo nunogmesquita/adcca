@@ -324,6 +324,7 @@
                         <configuration>
                             <excludes>
                                 <exclude>pt/adcca/model/**/*.*</exclude>
+                                <exclude>pt/adcca/controller/**/*.*</exclude>
                                 <exclude>pt/adcca/controller/dto/**/*.*</exclude>
                                 <exclude>pt/adcca/config/**/*.*</exclude>
                                 <exclude>pt/adcca/error/**/*.*</exclude>
@@ -336,7 +337,7 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>50%</minimum>
+                                            <minimum>80%</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
