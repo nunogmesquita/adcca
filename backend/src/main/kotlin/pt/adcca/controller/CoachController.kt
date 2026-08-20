@@ -3,6 +3,8 @@ package pt.adcca.controller
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -15,9 +17,12 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
+import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachService
+import pt.adcca.service.CognitoService
 import java.util.UUID
 
 @RestController
@@ -25,6 +30,8 @@ import java.util.UUID
 class CoachController(
     private val coachService: CoachService,
     private val coachRepository: CoachRepository,
+    private val coachAuthService: CoachAuthService,
+    private val cognitoService: CognitoService,
 ) {
 
     @GetMapping
@@ -34,6 +41,21 @@ class CoachController(
 
     @GetMapping("/{id}")
     fun getCoach(@PathVariable id: UUID): CoachResponse = coachService.getCoachById(id)
+
+    @GetMapping("/me")
+    fun getMe(@AuthenticationPrincipal jwt: Jwt?): CoachResponse {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachService.getCoachById(coach.id!!)
+    }
+
+    @PutMapping("/me")
+    fun updateMe(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @Valid @RequestBody request: UpdateCoachRequest,
+    ): CoachResponse {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachService.updateCoach(coach.id!!, request)
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -65,6 +87,46 @@ class CoachController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")
     fun deleteCoach(@PathVariable id: UUID) = coachService.deleteCoach(id)
+
+    @PostMapping("/{id}/create-account")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun createAccount(@PathVariable id: UUID): CoachResponse {
+        val coach = coachRepository.findById(id)
+            .orElseThrow { pt.adcca.error.NotFoundException("Treinador não encontrado") }
+
+        if (coach.cognitoSub != null) {
+            throw BadRequestException("Este treinador já tem conta de acesso")
+        }
+
+        val email = coach.email
+            ?: throw BadRequestException("O treinador necessita de um email para criar conta")
+
+        val sub = cognitoService.createCoachAccount(email, coach.name)
+        coach.cognitoSub = sub
+        coachRepository.save(coach)
+
+        return coachService.getCoachById(id)
+    }
+
+    @PostMapping("/{id}/disable-account")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun disableAccount(@PathVariable id: UUID): CoachResponse {
+        val coach = coachRepository.findById(id)
+            .orElseThrow { pt.adcca.error.NotFoundException("Treinador não encontrado") }
+
+        if (coach.cognitoSub == null) {
+            throw BadRequestException("Este treinador não tem conta de acesso")
+        }
+
+        val email = coach.email
+            ?: throw BadRequestException("O treinador não tem email associado")
+
+        cognitoService.disableUser(email)
+        coach.cognitoSub = null
+        coachRepository.save(coach)
+
+        return coachService.getCoachById(id)
+    }
 }
 
 private fun Coach.toResponse() = CoachResponse(
@@ -77,4 +139,5 @@ private fun Coach.toResponse() = CoachResponse(
     nif = nif,
     cc = cc,
     monthlyPayment = monthlyPayment,
+    hasAccount = cognitoSub != null,
 )

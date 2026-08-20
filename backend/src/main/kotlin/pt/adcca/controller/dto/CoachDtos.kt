@@ -60,6 +60,7 @@ data class CoachResponse(
     val nif: String?,
     val cc: String?,
     val monthlyPayment: BigDecimal?,
+    val hasAccount: Boolean = false,
     val documents: List<CoachDocumentResponse> = emptyList(),
     val photoUrl: String? = null,
 )

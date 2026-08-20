@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminAddUserToGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.DeliveryMediumType
@@ -110,6 +111,87 @@ class CognitoService(
             log.info("Added {} to ADMIN group in Cognito", normalizedEmail)
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
             log.error("Failed to invite admin {}: {}", normalizedEmail, e.message, e)
+            throw e
+        }
+    }
+
+    /**
+     * Creates a coach account in Cognito and assigns them to the COACH group.
+     * If the user already exists, adds them to the COACH group.
+     * Returns the Cognito user "sub" attribute (unique ID).
+     */
+    fun createCoachAccount(email: String, name: String): String? {
+        if (!enabled) {
+            log.debug("Cognito disabled, skipping coach account creation for: {}", email)
+            return "coach-sub-dev-${email.hashCode()}"
+        }
+
+        val normalizedEmail = email.trim().lowercase()
+
+        try {
+            if (!userExists(normalizedEmail)) {
+                cognitoClient.adminCreateUser(
+                    AdminCreateUserRequest.builder()
+                        .userPoolId(userPoolId)
+                        .username(normalizedEmail)
+                        .userAttributes(
+                            AttributeType.builder().name("email").value(normalizedEmail).build(),
+                            AttributeType.builder().name("email_verified").value("true").build(),
+                            AttributeType.builder().name("name").value(name).build(),
+                        )
+                        .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
+                        .build(),
+                )
+                log.info("Created Cognito account for coach: {}", normalizedEmail)
+            } else {
+                log.info("Cognito user already exists for email: {}, adding to COACH group", normalizedEmail)
+            }
+
+            cognitoClient.adminAddUserToGroup(
+                AdminAddUserToGroupRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(normalizedEmail)
+                    .groupName("COACH")
+                    .build(),
+            )
+
+            // Retrieve the user's sub attribute
+            val userResponse = cognitoClient.adminGetUser(
+                AdminGetUserRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(normalizedEmail)
+                    .build(),
+            )
+            return userResponse.userAttributes()
+                .firstOrNull { it.name() == "sub" }
+                ?.value()
+        } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
+            log.error("Failed to create coach account for {}: {}", normalizedEmail, e.message, e)
+            throw e
+        }
+    }
+
+    /**
+     * Disables a user account in Cognito by their username (email).
+     */
+    fun disableUser(email: String) {
+        if (!enabled) {
+            log.debug("Cognito disabled, skipping disable user for: {}", email)
+            return
+        }
+
+        val normalizedEmail = email.trim().lowercase()
+
+        try {
+            cognitoClient.adminDisableUser(
+                AdminDisableUserRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(normalizedEmail)
+                    .build(),
+            )
+            log.info("Disabled Cognito account for: {}", normalizedEmail)
+        } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
+            log.error("Failed to disable Cognito account for {}: {}", normalizedEmail, e.message, e)
             throw e
         }
     }
