@@ -155,12 +155,20 @@ export interface ParentRenewalData {
 	whatsAppConsent: boolean;
 }
 
+export interface DocumentSummary {
+	entityType: string;
+	docType: string;
+	fileName: string;
+	uploadedAt: string | null;
+}
+
 export interface AthleteRenewalData {
 	id: string;
 	name: string;
 	birthDate: string;
 	gender: string;
 	schoolYear: string | null;
+	suggestedSchoolYear: string | null;
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
@@ -174,11 +182,15 @@ export interface AthleteRenewalData {
 	weight: number | null;
 	caldinhasStudent: boolean;
 	parent: ParentRenewalData;
+	documents: DocumentSummary[];
+	alreadyEnrolledInActiveSeason: boolean;
 }
 
-export async function searchAthletes(name: string): Promise<AthleteSearchResult[]> {
+export async function searchAthletes(name: string, filter?: "RENEWAL" | "ADD_ACTIVITY"): Promise<AthleteSearchResult[]> {
+	const params = new URLSearchParams({ name });
+	if (filter) params.set("filter", filter);
 	const response = await fetch(
-		`${API_BASE_URL}/api/v1/enrollments/athletes/search?name=${encodeURIComponent(name)}`,
+		`${API_BASE_URL}/api/v1/enrollments/athletes/search?${params.toString()}`,
 	);
 	if (!response.ok) {
 		throw new Error(`Failed to search athletes: ${response.status}`);

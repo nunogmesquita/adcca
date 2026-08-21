@@ -11,7 +11,7 @@ export function RenewalSearchPage() {
 	const { season } = useActiveSeason();
 
 	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
-		const results = await searchAthletes(query);
+		const results = await searchAthletes(query, "RENEWAL");
 		return results.map((a) => ({
 			id: a.id,
 			label: a.name,

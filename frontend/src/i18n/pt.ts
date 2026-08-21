@@ -686,6 +686,8 @@ export const pt = {
 			loading: "A pesquisar...",
 			loadingAthlete: "A carregar dados do atleta...",
 			errorLoadAthlete: "Erro ao carregar dados do atleta",
+			alreadyEnrolled:
+				"Este atleta já está inscrito na época atual. Use a opção 'Adicionar Atividade' para inscrever numa nova modalidade.",
 		},
 
 		addActivity: {

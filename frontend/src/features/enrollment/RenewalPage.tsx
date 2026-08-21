@@ -33,6 +33,8 @@ export function RenewalPage() {
 
 	const [loadingData, setLoadingData] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
+	const [alreadyEnrolled, setAlreadyEnrolled] = useState(false);
+	const [_renewalDocuments, setRenewalDocuments] = useState<import("@/api/client").DocumentSummary[]>([]);
 
 	// Load renewal data from API only if nothing was restored from localStorage
 	useEffect(() => {
@@ -51,7 +53,7 @@ export function RenewalPage() {
 					name: data.name,
 					birthDate: data.birthDate,
 					gender: data.gender,
-					schoolYear: data.schoolYear ?? "",
+					schoolYear: data.suggestedSchoolYear ?? data.schoolYear ?? "",
 					nif: data.nif ?? "",
 					cc: data.cc ?? "",
 					ccValidity: data.ccValidity ?? "",
@@ -73,6 +75,8 @@ export function RenewalPage() {
 				setParentCcValidity(data.parent.ccValidity ?? "");
 				setParentRelation(mapRelation(data.parent.relation));
 				setParentWhatsApp(data.parent.whatsAppConsent);
+				setAlreadyEnrolled(data.alreadyEnrolledInActiveSeason);
+				setRenewalDocuments(data.documents ?? []);
 				setLoadError(null);
 			})
 			.catch((err) => {
@@ -141,6 +145,25 @@ export function RenewalPage() {
 					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
 						{t("common.back")}
 					</Button>
+				</div>
+			</div>
+		);
+	}
+
+	if (alreadyEnrolled) {
+		return (
+			<div>
+				{pageHeader}
+				<div className="container max-w-2xl py-10 text-center space-y-4">
+					<p className="text-sm text-amber-700">{t("enrollment.renewal.alreadyEnrolled")}</p>
+					<div className="flex justify-center gap-3">
+						<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
+							{t("common.back")}
+						</Button>
+						<Button onClick={() => navigate(`/inscricoes/adicionar/${id}`)}>
+							{t("enrollment.stepType.addActivity")}
+						</Button>
+					</div>
 				</div>
 			</div>
 		);
