@@ -14,6 +14,7 @@ data class AthleteRenewalResponse(
     val birthDate: LocalDate,
     val gender: String,
     val schoolYear: String?,
+    val suggestedSchoolYear: String?,
     val nif: String?,
     val cc: String?,
     val ccValidity: LocalDate?,
@@ -27,6 +28,8 @@ data class AthleteRenewalResponse(
     val weight: Int?,
     val caldinhasStudent: Boolean,
     val parent: ParentRenewalResponse,
+    val documents: List<DocumentSummary>,
+    val alreadyEnrolledInActiveSeason: Boolean,
 )
 
 data class ParentRenewalResponse(
@@ -38,4 +41,11 @@ data class ParentRenewalResponse(
     val ccValidity: LocalDate?,
     val relation: String,
     val whatsAppConsent: Boolean,
+)
+
+data class DocumentSummary(
+    val entityType: String,
+    val docType: String,
+    val fileName: String,
+    val uploadedAt: String?,
 )

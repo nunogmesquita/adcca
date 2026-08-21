@@ -9,6 +9,7 @@ import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
+import pt.adcca.controller.dto.DocumentSummary
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRenewalResponse
 import pt.adcca.controller.dto.WhatsAppGroupLinkDto
@@ -21,6 +22,8 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.SchoolYear
+import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -42,6 +45,7 @@ class EnrollmentService(
     private val emailService: EmailService,
     private val googleCalendarService: GoogleCalendarService,
     private val googleCalendarProperties: GoogleCalendarProperties,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional
@@ -405,12 +409,32 @@ class EnrollmentService(
         val athlete = athleteRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         val parent = athlete.parent
+
+        val suggestedSchoolYear = SchoolYear.next(athlete.schoolYear)
+
+        val activeSeason = seasonRepository.findByIsActiveTrue().orElse(null)
+        val alreadyEnrolled = activeSeason?.let {
+            enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, it.name).isNotEmpty()
+        } ?: false
+
+        val athleteDocs = documentService.getDocuments(EntityType.ATHLETE, athlete.id!!)
+        val parentDocs = documentService.getDocuments(EntityType.PARENT, parent.id!!)
+        val documents = (athleteDocs + parentDocs).map { doc ->
+            DocumentSummary(
+                entityType = doc.entityType,
+                docType = doc.docType,
+                fileName = doc.fileName,
+                uploadedAt = doc.uploadedAt,
+            )
+        }
+
         return AthleteRenewalResponse(
             id = athlete.id.toString(),
             name = athlete.name,
             birthDate = athlete.birthDate,
             gender = athlete.gender.name,
             schoolYear = athlete.schoolYear,
+            suggestedSchoolYear = suggestedSchoolYear,
             nif = athlete.nif,
             cc = athlete.cc,
             ccValidity = athlete.ccValidity,
@@ -433,6 +457,8 @@ class EnrollmentService(
                 relation = parent.relation.name,
                 whatsAppConsent = parent.whatsAppConsent,
             ),
+            documents = documents,
+            alreadyEnrolledInActiveSeason = alreadyEnrolled,
         )
     }
 

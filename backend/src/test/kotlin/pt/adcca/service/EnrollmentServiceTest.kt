@@ -74,6 +74,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var googleCalendarProperties: GoogleCalendarProperties
 
+    @Mock
+    private lateinit var documentService: DocumentService
+
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
         birthDate = LocalDate.of(2015, 3, 10),
