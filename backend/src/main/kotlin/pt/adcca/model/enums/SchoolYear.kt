@@ -19,4 +19,20 @@ enum class SchoolYear {
     ANO_11,
     ANO_12,
     ANO_FAC_1,
+    ;
+
+    companion object {
+        private val PROGRESSION = entries.toList()
+
+        /**
+         * Returns the next school year in the progression, or null if already at the last one.
+         * Returns null for unknown/null input.
+         */
+        fun next(current: String?): String? {
+            if (current.isNullOrBlank()) return null
+            val currentEnum = entries.find { it.name == current } ?: return null
+            val idx = PROGRESSION.indexOf(currentEnum)
+            return if (idx < PROGRESSION.lastIndex) PROGRESSION[idx + 1].name else null
+        }
+    }
 }
