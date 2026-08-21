@@ -438,6 +438,40 @@ CREATE TABLE team_coaches (
     PRIMARY KEY (team_id, coach_id)
 );
 
+-- Athlete Clinical Status (managed by coaches per team)
+CREATE TABLE athlete_clinical_status (
+    id UUID PRIMARY KEY,
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    athlete_id UUID NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE',
+    injury_description VARCHAR(500),
+    expected_return DATE,
+    notes TEXT,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (team_id, athlete_id)
+);
+
+-- Team Competitions / Standings (manually managed by coaches)
+CREATE TABLE team_competitions (
+    id UUID PRIMARY KEY,
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    season VARCHAR(20) NOT NULL,
+    competition_name VARCHAR(255) NOT NULL,
+    serie INTEGER,
+    position INTEGER,
+    points INTEGER DEFAULT 0,
+    games_played INTEGER DEFAULT 0,
+    wins INTEGER DEFAULT 0,
+    draws INTEGER DEFAULT 0,
+    losses INTEGER DEFAULT 0,
+    goals_for INTEGER DEFAULT 0,
+    goals_against INTEGER DEFAULT 0,
+    next_opponents JSONB DEFAULT '[]',
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (team_id, season)
+);
+
 -- Indexes
 CREATE INDEX idx_athletes_parent_id ON athletes(parent_id);
 CREATE INDEX idx_activities_season ON activities(season);
