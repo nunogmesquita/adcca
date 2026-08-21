@@ -695,7 +695,7 @@ export const pt = {
 			searchSubtitle:
 				"Adicione uma nova atividade para um atleta já inscrito na época {{season}}.",
 			searchPlaceholder: "Nome do/a atleta...",
-			noResults: "Nenhum atleta encontrado",
+			noResults: "Nenhum atleta inscrito na época atual encontrado. Use 'Renovação' para inscrever.",
 			loading: "A pesquisar...",
 			loadingAthlete: "A carregar dados...",
 			errorLoadAthlete: "Erro ao carregar dados do atleta",

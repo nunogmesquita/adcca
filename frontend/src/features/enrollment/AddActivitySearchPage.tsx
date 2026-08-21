@@ -11,7 +11,7 @@ export function AddActivitySearchPage() {
 	const { season } = useActiveSeason();
 
 	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
-		const results = await searchAthletes(query);
+		const results = await searchAthletes(query, "ADD_ACTIVITY");
 		return results.map((a) => ({
 			id: a.id,
 			label: a.name,
