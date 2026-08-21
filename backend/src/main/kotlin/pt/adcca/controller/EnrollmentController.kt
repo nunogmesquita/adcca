@@ -44,8 +44,9 @@ class EnrollmentController(
     @GetMapping("/athletes/search")
     fun searchAthletes(
         @RequestParam name: String,
+        @RequestParam(required = false) filter: String?,
     ): List<AthleteSearchResult> {
-        return enrollmentService.searchAthletes(name)
+        return enrollmentService.searchAthletes(name, filter)
     }
 
     @GetMapping("/athletes/{id}/renewal")

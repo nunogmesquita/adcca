@@ -367,20 +367,38 @@ class EnrollmentService(
     }
 
     @Transactional(readOnly = true)
-    fun searchAthletes(name: String): List<AthleteSearchResult> {
+    fun searchAthletes(name: String, filter: String? = null): List<AthleteSearchResult> {
         if (name.isBlank() || name.length < MIN_SEARCH_LENGTH) {
             return emptyList()
         }
-        return athleteRepository.searchByName(name.trim())
-            .take(MAX_SEARCH_RESULTS)
-            .map { athlete ->
-                AthleteSearchResult(
-                    id = athlete.id.toString(),
-                    name = athlete.name,
-                    birthDate = athlete.birthDate,
-                )
+
+        val athletes = athleteRepository.searchByName(name.trim())
+
+        val filtered = if (filter != null) {
+            val activeSeason = seasonRepository.findByIsActiveTrue().orElse(null)
+                ?: return athletes.take(MAX_SEARCH_RESULTS).map { it.toSearchResult() }
+
+            when (filter.uppercase()) {
+                "RENEWAL" -> athletes.filter { athlete ->
+                    enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isEmpty()
+                }
+                "ADD_ACTIVITY" -> athletes.filter { athlete ->
+                    enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isNotEmpty()
+                }
+                else -> athletes
             }
+        } else {
+            athletes
+        }
+
+        return filtered.take(MAX_SEARCH_RESULTS).map { it.toSearchResult() }
     }
+
+    private fun Athlete.toSearchResult() = AthleteSearchResult(
+        id = this.id.toString(),
+        name = this.name,
+        birthDate = this.birthDate,
+    )
 
     @Transactional(readOnly = true)
     fun getAthleteRenewalData(id: UUID): AthleteRenewalResponse {
