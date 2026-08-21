@@ -17,7 +17,9 @@ vi.mock("react-router", async () => {
 vi.mock("@/api/client", () => ({
 	fetchAthleteRenewalData: vi.fn(),
 	fetchActivities: vi.fn().mockResolvedValue([]),
+	fetchActiveSeason: vi.fn().mockResolvedValue({ name: "2026/2027" }),
 	submitEnrollment: vi.fn(),
+	submitRenewal: vi.fn(),
 }));
 
 import { fetchAthleteRenewalData } from "@/api/client";
@@ -33,6 +35,7 @@ const mockRenewalData = {
 	birthDate: "2017-05-15",
 	gender: "M",
 	schoolYear: "ANO_1",
+	suggestedSchoolYear: "ANO_2",
 	nif: "123456789",
 	cc: null,
 	ccValidity: null,
@@ -44,7 +47,7 @@ const mockRenewalData = {
 	phone: null,
 	height: 120,
 	weight: 25,
-	isCaldinhasStudent: true,
+	caldinhasStudent: true,
 	parent: {
 		name: "Maria Silva",
 		email: "maria@example.pt",
@@ -55,6 +58,8 @@ const mockRenewalData = {
 		relation: "MAE",
 		whatsAppConsent: true,
 	},
+	documents: [],
+	alreadyEnrolledInActiveSeason: false,
 };
 
 function renderRenewalPage(athleteId = "abc-123") {

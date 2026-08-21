@@ -13,6 +13,7 @@ vi.mock("react-router", async () => {
 
 vi.mock("@/api/client", () => ({
 	searchAthletes: vi.fn(),
+	fetchActiveSeason: vi.fn().mockResolvedValue({ name: "2026/2027" }),
 }));
 
 import { searchAthletes } from "@/api/client";
@@ -82,7 +83,7 @@ describe("RenewalSearchPage", () => {
 
 		// Then
 		await waitFor(() => {
-			expect(searchAthletes).toHaveBeenCalledWith("João");
+			expect(searchAthletes).toHaveBeenCalledWith("João", "RENEWAL");
 		});
 	});
 
