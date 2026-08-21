@@ -1,6 +1,7 @@
 import type React from "react";
 import { useMemo, useState } from "react";
 import { Button, PageHero } from "@/components/ui";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";
@@ -28,6 +29,8 @@ const SCHOOL_YEAR_ORDER = [
 ];
 
 export function SchedulesPage() {
+	const { season } = useActiveSeason();
+	const s = season ?? "";
 	const { activities, loading } = usePublicActivities();
 	const [birthYear, setBirthYear] = useState("");
 	const [schoolYear, setSchoolYear] = useState("");
@@ -74,7 +77,7 @@ export function SchedulesPage() {
 			{/* Hero */}
 			<PageHero
 				image="/images/voleibol/voleibol6.jpg"
-				label={t("pages.schedules.heroLabel")}
+				label={t("pages.schedules.heroLabel", { season: s })}
 				title={
 					<>
 						{t("pages.schedules.heroTitle")}

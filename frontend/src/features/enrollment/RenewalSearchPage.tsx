@@ -3,10 +3,12 @@ import { useNavigate } from "react-router";
 import { searchAthletes } from "@/api/client";
 import { Button, PageHero } from "@/components/ui";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 
 export function RenewalSearchPage() {
 	const navigate = useNavigate();
+	const { season } = useActiveSeason();
 
 	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
 		const results = await searchAthletes(query);
@@ -26,7 +28,7 @@ export function RenewalSearchPage() {
 			<PageHero
 				image="/images/adcca/adcca10.jpg"
 				title={t("enrollment.pageTitle")}
-				subtitle={t("enrollment.season")}
+				subtitle={t("enrollment.season", { season: season ?? "" })}
 			/>
 
 			<div className="container max-w-2xl py-10">

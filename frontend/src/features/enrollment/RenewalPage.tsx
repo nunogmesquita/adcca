@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { Button, PageHero } from "@/components/ui";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
@@ -10,6 +11,7 @@ import { EnrollmentSteps } from "./components/EnrollmentSteps";
 export function RenewalPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const { season } = useActiveSeason();
 	const { nav, athleteForm, formState, hydrated } = useEnrollmentPageState({
 		storageKey: `enrollment:renewal:${id}`,
 	});
@@ -115,7 +117,7 @@ export function RenewalPage() {
 		<PageHero
 			image="/images/adcca/adcca10.jpg"
 			title={t("enrollment.pageTitle")}
-			subtitle={t("enrollment.season")}
+			subtitle={t("enrollment.season", { season: season ?? "" })}
 		/>
 	);
 

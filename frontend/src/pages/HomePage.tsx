@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { CTABlock } from "@/components/ui";
 import { NewsSection } from "@/features/home/NewsSection";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
 
 export function HomePage() {
+	const { season } = useActiveSeason();
+	const s = season ?? "";
 	return (
 		<div>
 			{/* Hero */}
@@ -27,7 +30,7 @@ export function HomePage() {
 			<section className="bg-surface-dim py-20">
 				<div className="container">
 					<CTABlock
-						title={t("pages.home.ctaTitle")}
+						title={t("pages.home.ctaTitle", { season: s })}
 						description={t("pages.home.ctaDescription")}
 						primaryAction={{ label: t("pages.home.ctaSchedules"), to: "/horarios" }}
 						secondaryAction={{ label: t("pages.home.ctaEnroll"), to: "/inscricoes" }}
@@ -51,6 +54,8 @@ const HERO_AUTO_ROTATE_MS = 6000;
 function HeroSection() {
 	const [activeIndex, setActiveIndex] = useState(0);
 	const [paused, setPaused] = useState(false);
+	const { season } = useActiveSeason();
+	const s = season ?? "";
 
 	useEffect(() => {
 		if (paused) return;
@@ -127,7 +132,7 @@ function HeroSection() {
 							<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-75" />
 							<span className="relative inline-flex h-3 w-3 rounded-full bg-secondary" />
 						</span>
-						<span className="text-label-caps text-white">{t("pages.home.heroBadge")}</span>
+						<span className="text-label-caps text-white">{t("pages.home.heroBadge", { season: s })}</span>
 					</div>
 
 					<h1 className="text-display-mobile lg:text-display-lg text-white">
@@ -154,7 +159,7 @@ function HeroSection() {
 							to="/inscricoes"
 							className="inline-flex items-center gap-2 bg-primary px-8 py-5 font-display text-xl uppercase text-white transition hover:bg-primary-dark"
 						>
-							{t("pages.home.enrollBtn")}
+							{t("pages.home.enrollBtn", { season: s })}
 							<span className="material-symbols-outlined font-bold">arrow_forward</span>
 						</Link>
 						<Link
@@ -216,6 +221,8 @@ function HeroSection() {
 /* ============ QUICK LINKS ============ */
 
 function QuickLinksSection() {
+	const { season } = useActiveSeason();
+	const s = season ?? "";
 	return (
 		<section className="bg-surface py-20" id="inscricoes">
 			<div className="container">
@@ -231,7 +238,7 @@ function QuickLinksSection() {
 					<QuickLinkCard
 						to="https://docs.google.com/forms/d/e/1FAIpQLSfw0Rq1dzqdCe_QgyeGGmPp3Zb1oMYx3cHG4E2WN_qR-yDSFA/viewform?usp=header"
 						label={t("pages.home.quickLinkFormLabel")}
-						title={t("pages.home.quickLinkFormTitle")}
+						title={t("pages.home.quickLinkFormTitle", { season: s })}
 						action={t("pages.home.quickLinkFormAction")}
 						icon="sports_soccer"
 					/>

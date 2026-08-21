@@ -11,6 +11,7 @@ import {
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
 import { Button, PageHero } from "@/components/ui";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { StepActivities } from "./steps/StepActivities";
@@ -20,6 +21,7 @@ type PageStep = "activities" | "confirm" | "success";
 export function AddActivityPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const { season } = useActiveSeason();
 
 	const [step, setStep] = useState<PageStep>("activities");
 	const [selections, setSelections] = useState<{ sport: string; level: string }[]>([]);
@@ -99,7 +101,7 @@ export function AddActivityPage() {
 		<PageHero
 			image="/images/adcca/adcca10.jpg"
 			title={t("enrollment.pageTitle")}
-			subtitle={t("enrollment.season")}
+			subtitle={t("enrollment.season", { season: season ?? "" })}
 		/>
 	);
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, CTABlock, Dialog, ImageLightbox, PageHero } from "@/components/ui";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { pt, t } from "@/i18n";
 
 type ModalidadeKey = "futsal" | "volleyball" | "chess" | "dance" | "gymnastics" | "swimming";
@@ -22,6 +23,7 @@ const modalidades: Modalidade[] = [
 export function ModalidadesPage() {
 	const [selectedSport, setSelectedSport] = useState<ModalidadeKey | null>(null);
 	const [lightbox, setLightbox] = useState<string | null>(null);
+	const { season } = useActiveSeason();
 
 	const selectedData: ModalidadeData | null = selectedSport
 		? pt.pages.modalidades[selectedSport]
@@ -62,7 +64,7 @@ export function ModalidadesPage() {
 			<section className="py-16">
 				<div className="container">
 					<CTABlock
-						title={t("pages.modalidades.ctaTitle")}
+						title={t("pages.modalidades.ctaTitle", { season: season ?? "" })}
 						description={t("pages.modalidades.ctaDescription")}
 						primaryAction={{ label: t("pages.modalidades.ctaEnroll"), to: "/inscricoes" }}
 						secondaryAction={{ label: t("pages.modalidades.ctaSchedules"), to: "/horarios" }}

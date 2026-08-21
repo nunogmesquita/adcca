@@ -1,11 +1,14 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 
 export function Header() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const { pathname } = useLocation();
+	const { season } = useActiveSeason();
+	const s = season ?? "";
 	const overlayRef = useRef<HTMLDivElement>(null);
 
 	// Close on route change
@@ -68,7 +71,7 @@ export function Header() {
 						</DesktopDropdown>
 						<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
 						<DesktopDropdown label={t("navigation.enrollments")}>
-							<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
+							<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason", { season: s })} end />
 							<DesktopNavItem
 								to="/inscricoes/ferias-desportivas"
 								label={t("navigation.enrollmentsFeriasDesportivas")}
@@ -162,7 +165,7 @@ export function Header() {
 					<MobileNavItem to="/horarios" label={t("navigation.schedules")} />
 
 					<MobileGroup title={t("navigation.enrollments")}>
-						<MobileNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason")} end />
+						<MobileNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason", { season: s })} end />
 						<MobileNavItem
 							to="/inscricoes/ferias-desportivas"
 							label={t("navigation.enrollmentsFeriasDesportivas")}
@@ -181,7 +184,7 @@ export function Header() {
 						to="/inscricoes"
 						className="mt-4 block bg-secondary py-4 text-center font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
 					>
-						{t("navigation.enrollmentsSeason")}
+						{t("navigation.enrollmentsSeason", { season: s })}
 					</Link>
 				</nav>
 			</div>

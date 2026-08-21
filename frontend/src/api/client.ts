@@ -1,5 +1,15 @@
 import { API_BASE_URL } from "@/api/authFetch";
 
+// --- Public: Active season ---
+
+export async function fetchActiveSeason(): Promise<{ name: string }> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/seasons/active`);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch active season: ${response.status}`);
+	}
+	return response.json();
+}
+
 // --- Public: Grouped activities for enrollment form ---
 
 export interface ActivityGroupResponse {

@@ -60,7 +60,7 @@ export const pt = {
 		otherActivities: "Outras atividades",
 		schedules: "Horários",
 		enrollments: "Inscrições",
-		enrollmentsSeason: "Época 2026/2027",
+		enrollmentsSeason: "Época {{season}}",
 		enrollmentsFeriasDesportivas: "Férias Desportivas",
 		enrollmentsColonias: "Colónias",
 		enrollmentsEquipamentos: "Equipamentos",
@@ -140,9 +140,9 @@ export const pt = {
 		home: {
 			heroDescription:
 				"Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal, social e humana.",
-			heroBadge: "Época 2026/2027",
+			heroBadge: "Época {{season}}",
 			heroHeadline: "Mais, Mais,\nMais!",
-			enrollBtn: "Inscrições 2026/2027",
+			enrollBtn: "Inscrições {{season}}",
 			schedulesBtn: "Ver horários",
 			nextActivity: "Próxima Atividade",
 			nextActivityTitle: "Férias Desportivas Verão",
@@ -150,7 +150,7 @@ export const pt = {
 			nextActivityLink: "Saber mais",
 			quickLinksLabel: "Acessos Rápidos",
 			quickLinkFormLabel: "Formulário",
-			quickLinkFormTitle: "Avaliação Época 2025/26",
+			quickLinkFormTitle: "Avaliação Época {{season}}",
 			quickLinkFormAction: "Preencher",
 			quickLinkShopLabel: "Loja Online",
 			quickLinkShopTitle: "Encomenda Equipamentos",
@@ -168,7 +168,7 @@ export const pt = {
 			sportsTitle: "Modalidades",
 			sportsViewSchedules: "Ver Horários",
 			sportsFeaturedBadge: "Destaque",
-			sportsFeaturedMeta: "Época 2026/27",
+			sportsFeaturedMeta: "Época {{season}}",
 			futsalDesc: "Dos Petizes aos Juniores, competição na AF Braga",
 			volleyballDesc: "Minis a Iniciadas, federadas na AV Braga",
 			chessDesc: "Iniciação e competição, do 1.º ao 12.º ano",
@@ -182,7 +182,7 @@ export const pt = {
 			newsError: "Não foi possível carregar as notícias.",
 			newsReadMore: "Ler notícia",
 			newsExternalLink: "Ver ligação externa",
-			ctaTitle: "Inscrições abertas para a Época 2026/2027",
+			ctaTitle: "Inscrições abertas para a Época {{season}}",
 			ctaDescription:
 				"Encontre a atividade ideal para o seu filho(a). Consulte os horários e inscreva-se.",
 			ctaSchedules: "Consultar horários",
@@ -235,9 +235,9 @@ export const pt = {
 			backHome: "Voltar à página inicial",
 		},
 		schedules: {
-			title: "Horários e Atividades 2026/2027",
+			title: "Horários e Atividades {{season}}",
 			subtitle: "Encontre a atividade ideal para o seu filho(a)",
-			heroLabel: "Época 2026/27",
+			heroLabel: "Época {{season}}",
 			heroTitle: "Horários",
 			heroTitleSuffix: "De Treino",
 			heroCta: "Inscrições",
@@ -309,7 +309,7 @@ export const pt = {
 			dialogClose: "Fechar",
 			dialogConquestsTitle: "Conquistas",
 			dialogNotesTitle: "Notas Importantes",
-			ctaTitle: "Inscrições Época 2026/27",
+			ctaTitle: "Inscrições Época {{season}}",
 			ctaDescription:
 				"Encontre a atividade ideal para o seu filho(a). Consulte os horários e inscreva-se.",
 			ctaSchedules: "Consultar horários",
@@ -526,7 +526,7 @@ export const pt = {
 
 	enrollment: {
 		pageTitle: "Inscrições",
-		season: "Época 2026/2027",
+		season: "Época {{season}}",
 
 		steps: {
 			type: "Tipo",

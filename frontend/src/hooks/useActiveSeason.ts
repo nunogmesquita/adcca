@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react";
+import { fetchActiveSeason } from "@/api/client";
+
+let cachedSeason: string | null = null;
+let fetchPromise: Promise<string> | null = null;
+
+/**
+ * Returns the active season name fetched from the backend.
+ * Caches the result globally so only one request is made per session.
+ */
+export function useActiveSeason(): { season: string | null; loading: boolean } {
+	const [season, setSeason] = useState<string | null>(cachedSeason);
+	const [loading, setLoading] = useState(cachedSeason === null);
+
+	useEffect(() => {
+		if (cachedSeason) {
+			setSeason(cachedSeason);
+			setLoading(false);
+			return;
+		}
+
+		if (!fetchPromise) {
+			fetchPromise = fetchActiveSeason().then((data) => {
+				cachedSeason = data.name;
+				return data.name;
+			});
+		}
+
+		fetchPromise
+			.then((name) => {
+				setSeason(name);
+				setLoading(false);
+			})
+			.catch(() => {
+				setLoading(false);
+			});
+	}, []);
+
+	return { season, loading };
+}
