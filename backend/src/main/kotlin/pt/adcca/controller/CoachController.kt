@@ -18,12 +18,15 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
+import pt.adcca.controller.dto.SquadAthleteResponse
+import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachService
+import pt.adcca.service.CoachSquadService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.TeamService
 import java.util.UUID
@@ -36,6 +39,7 @@ class CoachController(
     private val coachAuthService: CoachAuthService,
     private val cognitoService: CognitoService,
     private val teamService: TeamService,
+    private val coachSquadService: CoachSquadService,
 ) {
 
     @GetMapping
@@ -69,6 +73,28 @@ class CoachController(
     ): List<MyTeamResponse> {
         val coach = coachAuthService.resolveCoach(jwt)
         return teamService.getTeamsByCoach(coach.id!!, season)
+    }
+
+    @GetMapping("/my-teams/{teamId}/squad")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun getSquad(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+    ): List<SquadAthleteResponse> {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachSquadService.getSquad(teamId, coach.id!!)
+    }
+
+    @PutMapping("/my-teams/{teamId}/squad/{athleteId}/clinical-status")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun updateClinicalStatus(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable athleteId: UUID,
+        @Valid @RequestBody request: UpdateClinicalStatusRequest,
+    ): SquadAthleteResponse {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachSquadService.updateClinicalStatus(teamId, athleteId, coach.id!!, request)
     }
 
     @PostMapping
