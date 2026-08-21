@@ -167,3 +167,37 @@ data class AddActivityRequest(
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
     val selections: List<@Valid ActivitySelectionRequest>,
 )
+
+data class RenewEnrollmentRequest(
+
+    @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
+    val athleteId: UUID,
+
+    @field:Valid
+    @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
+    var athlete: AthleteRequest,
+
+    @field:Valid
+    @field:NotNull(message = Messages.PARENT_DATA_REQUIRED)
+    var parent: ParentRequest,
+
+    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
+    val selections: List<@Valid ActivitySelectionRequest>,
+
+    @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
+    var hasSibling: Boolean,
+
+    @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
+    var isCoachChild: Boolean,
+
+    @field:NotNull(message = Messages.ENROLLMENT_CONSENT_CANCEL_REQUIRED)
+    var consentCancel: Boolean,
+
+    @field:NotNull(message = Messages.ENROLLMENT_CONSENT_DATA_REQUIRED)
+    var consentData: Boolean,
+
+    val consentImage: Boolean? = null,
+
+    @field:Size(max = 2000)
+    val observations: String? = null,
+)

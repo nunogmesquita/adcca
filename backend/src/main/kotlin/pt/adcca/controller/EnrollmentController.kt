@@ -16,6 +16,7 @@ import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
+import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.service.EnrollmentService
 import java.util.UUID
 
@@ -31,6 +32,14 @@ class EnrollmentController(
         @Valid @RequestBody request: CreateEnrollmentRequest,
     ): EnrollmentSubmissionResponse {
         return enrollmentService.createEnrollment(request)
+    }
+
+    @PostMapping("/renew")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun renewEnrollment(
+        @Valid @RequestBody request: RenewEnrollmentRequest,
+    ): EnrollmentSubmissionResponse {
+        return enrollmentService.renewEnrollment(request)
     }
 
     @PostMapping("/add-activity")

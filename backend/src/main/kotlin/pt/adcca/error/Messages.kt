@@ -70,6 +70,7 @@ object Messages {
     const val ENROLLMENT_NOT_FOUND = "Inscrição não encontrada: %s"
     const val ENROLLMENT_CONSENTS_REQUIRED = "Os consentimentos obrigatórios devem ser aceites"
     const val ENROLLMENT_ACTIVITY_ALREADY_ENROLLED = "Atleta já está inscrito em %s - %s"
+    const val ENROLLMENT_ATHLETE_ALREADY_ENROLLED_SEASON = "Atleta já tem inscrições ativas na época atual"
 
     // Sport / Location / Program
     const val SPORT_ALREADY_EXISTS = "Modalidade já existe: %s"

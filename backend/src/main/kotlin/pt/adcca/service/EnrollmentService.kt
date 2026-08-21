@@ -12,6 +12,7 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.DocumentSummary
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRenewalResponse
+import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.controller.dto.WhatsAppGroupLinkDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
@@ -113,6 +114,119 @@ class EnrollmentService(
             athleteName = athlete.name,
             whatsappLinks = whatsappLinks,
         )
+    }
+
+    @Transactional
+    fun renewEnrollment(request: RenewEnrollmentRequest): EnrollmentSubmissionResponse {
+        if (!request.consentCancel || !request.consentData) {
+            throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
+        }
+
+        val athlete = athleteRepository.findById(request.athleteId)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(request.athleteId)) }
+
+        val activeSeason = seasonRepository.findByIsActiveTrue()
+            .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+
+        // Validate athlete not already enrolled in the active season
+        val existingEnrollments = enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name)
+        if (existingEnrollments.isNotEmpty()) {
+            throw BadRequestException(Messages.ENROLLMENT_ATHLETE_ALREADY_ENROLLED_SEASON)
+        }
+
+        // Update parent (find or create by email)
+        val parent = parentService.findOrCreate(
+            email = request.parent.email,
+            name = request.parent.name,
+            phone = request.parent.phone,
+            nif = request.parent.nif,
+            cc = request.parent.cc,
+            ccValidity = request.parent.ccValidity,
+            relation = ParentRelation.valueOf(request.parent.relation),
+            whatsAppConsent = request.parent.whatsAppConsent,
+        )
+
+        // Update athlete fields
+        updateAthleteFromRequest(athlete, request.athlete, parent)
+
+        // Build submission and enrollments
+        val submission = buildRenewalSubmission(request, athlete, parent, activeSeason.name)
+        val savedSubmission = enrollmentSubmissionRepository.save(submission)
+
+        // Side effects
+        savedSubmission.enrollments.forEach { enrollment ->
+            teamService.assignAthleteToDefaultTeam(
+                activityId = enrollment.activity.id!!,
+                athleteId = athlete.id!!,
+            )
+        }
+
+        autoLinkSiblings(athlete, parent, submission)
+        shareCalendarsWithParent(savedSubmission, activeSeason, parent.email)
+        createCognitoAccount(parent.name, parent.email)
+
+        val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
+        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
+
+        return buildResponse(savedSubmission, athlete, parent)
+    }
+
+    private fun updateAthleteFromRequest(athlete: Athlete, request: AthleteRequest, parent: Parent) {
+        athlete.name = request.name.trim()
+        athlete.birthDate = request.birthDate
+        athlete.gender = pt.adcca.model.enums.Gender.valueOf(request.gender)
+        athlete.schoolYear = request.schoolYear
+        athlete.nif = request.nif?.ifBlank { null }
+        athlete.cc = request.cc?.ifBlank { null }
+        athlete.ccValidity = request.ccValidity
+        athlete.niss = request.niss?.ifBlank { null }
+        athlete.healthNumber = request.healthNumber?.ifBlank { null }
+        athlete.address = request.address?.ifBlank { null }
+        athlete.zipCode = request.zipCode?.ifBlank { null }
+        athlete.city = request.city?.ifBlank { null }
+        athlete.phone = request.phone?.ifBlank { null }
+        athlete.height = request.height
+        athlete.weight = request.weight
+        athlete.isCaldinhasStudent = request.isCaldinhasStudent
+        athlete.parent = parent
+        athleteRepository.save(athlete)
+    }
+
+    private fun buildRenewalSubmission(
+        request: RenewEnrollmentRequest,
+        athlete: Athlete,
+        parent: Parent,
+        season: String,
+    ): EnrollmentSubmission {
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = season,
+            hasSibling = request.hasSibling,
+            isCoachChild = request.isCoachChild,
+            consentCancel = request.consentCancel,
+            consentData = request.consentData,
+            consentImage = request.consentImage,
+            observations = request.observations?.trim()?.ifBlank { null },
+        )
+
+        val enrollments = request.selections.map { sel ->
+            val activity = activityRepository.findBySeasonAndSportAndLevel(
+                season = season,
+                sport = sel.sport,
+                level = sel.level,
+            ).firstOrNull()
+                ?: throw BadRequestException(
+                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
+                )
+            Enrollment(
+                submission = submission,
+                athlete = athlete,
+                activity = activity,
+            )
+        }
+        submission.enrollments.addAll(enrollments)
+        return submission
     }
 
     @Transactional
