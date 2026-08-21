@@ -29,6 +29,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -67,6 +68,9 @@ class TeamServiceTest {
 
     @Mock
     private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var teamCompetitionRepository: TeamCompetitionRepository
 
     @Mock
     private lateinit var googleCalendarService: GoogleCalendarService

@@ -56,4 +56,16 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     fun findByActivityIdWithDetails(activityId: UUID): List<Team>
 
     fun existsByActivityIdAndName(activityId: UUID, name: String): Boolean
+
+    @Query(
+        """
+        SELECT DISTINCT t FROM Team t
+        JOIN FETCH t.activity a
+        JOIN t.coaches c
+        LEFT JOIN FETCH t.teamAthletes ta
+        LEFT JOIN FETCH ta.athlete
+        WHERE c.id = :coachId AND a.season = :season
+        """,
+    )
+    fun findByCoachIdAndSeason(coachId: UUID, season: String): List<Team>
 }

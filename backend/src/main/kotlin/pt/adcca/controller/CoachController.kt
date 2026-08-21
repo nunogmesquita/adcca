@@ -12,10 +12,12 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
+import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.Coach
@@ -23,6 +25,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachService
 import pt.adcca.service.CognitoService
+import pt.adcca.service.TeamService
 import java.util.UUID
 
 @RestController
@@ -32,6 +35,7 @@ class CoachController(
     private val coachRepository: CoachRepository,
     private val coachAuthService: CoachAuthService,
     private val cognitoService: CognitoService,
+    private val teamService: TeamService,
 ) {
 
     @GetMapping
@@ -55,6 +59,16 @@ class CoachController(
     ): CoachResponse {
         val coach = coachAuthService.resolveCoach(jwt)
         return coachService.updateCoach(coach.id!!, request)
+    }
+
+    @GetMapping("/my-teams")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun getMyTeams(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @RequestParam(required = false) season: String?,
+    ): List<MyTeamResponse> {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return teamService.getTeamsByCoach(coach.id!!, season)
     }
 
     @PostMapping
