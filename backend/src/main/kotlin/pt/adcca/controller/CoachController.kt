@@ -19,12 +19,15 @@ import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
+import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.controller.dto.UpdateCompetitionRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
 import pt.adcca.service.CoachAuthService
+import pt.adcca.service.CoachCompetitionService
 import pt.adcca.service.CoachService
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.CognitoService
@@ -40,6 +43,7 @@ class CoachController(
     private val cognitoService: CognitoService,
     private val teamService: TeamService,
     private val coachSquadService: CoachSquadService,
+    private val coachCompetitionService: CoachCompetitionService,
 ) {
 
     @GetMapping
@@ -95,6 +99,39 @@ class CoachController(
     ): SquadAthleteResponse {
         val coach = coachAuthService.resolveCoach(jwt)
         return coachSquadService.updateClinicalStatus(teamId, athleteId, coach.id!!, request)
+    }
+
+    @GetMapping("/my-teams/{teamId}/competition")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun getCompetition(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @RequestParam(required = false) season: String?,
+    ): TeamCompetitionResponse? {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachCompetitionService.getCompetition(teamId, coach.id!!, season)
+    }
+
+    @PutMapping("/my-teams/{teamId}/competition")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun upsertCompetition(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @Valid @RequestBody request: UpdateCompetitionRequest,
+    ): TeamCompetitionResponse {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachCompetitionService.upsertCompetition(teamId, coach.id!!, request)
+    }
+
+    @DeleteMapping("/my-teams/{teamId}/competition")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun deleteCompetition(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+    ) {
+        val coach = coachAuthService.resolveCoach(jwt)
+        coachCompetitionService.deleteCompetition(teamId, coach.id!!)
     }
 
     @PostMapping
