@@ -71,7 +71,11 @@ export function Header() {
 						</DesktopDropdown>
 						<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
 						<DesktopDropdown label={t("navigation.enrollments")}>
-							<DesktopNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason", { season: s })} end />
+							<DesktopNavItem
+								to="/inscricoes"
+								label={t("navigation.enrollmentsSeason", { season: s })}
+								end
+							/>
 							<DesktopNavItem
 								to="/inscricoes/ferias-desportivas"
 								label={t("navigation.enrollmentsFeriasDesportivas")}
@@ -165,7 +169,11 @@ export function Header() {
 					<MobileNavItem to="/horarios" label={t("navigation.schedules")} />
 
 					<MobileGroup title={t("navigation.enrollments")}>
-						<MobileNavItem to="/inscricoes" label={t("navigation.enrollmentsSeason", { season: s })} end />
+						<MobileNavItem
+							to="/inscricoes"
+							label={t("navigation.enrollmentsSeason", { season: s })}
+							end
+						/>
 						<MobileNavItem
 							to="/inscricoes/ferias-desportivas"
 							label={t("navigation.enrollmentsFeriasDesportivas")}

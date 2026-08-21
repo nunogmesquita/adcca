@@ -36,7 +36,9 @@ export function AddActivitySearchPage() {
 					<h2 className="font-heading text-2xl font-semibold text-gray-800">
 						{t("enrollment.addActivity.searchTitle")}
 					</h2>
-					<p className="text-sm text-text-light">{t("enrollment.addActivity.searchSubtitle", { season: season ?? "" })}</p>
+					<p className="text-sm text-text-light">
+						{t("enrollment.addActivity.searchSubtitle", { season: season ?? "" })}
+					</p>
 
 					<Typeahead
 						placeholder={t("enrollment.addActivity.searchPlaceholder")}

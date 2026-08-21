@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import type { DocumentSummary } from "@/api/client";
 import {
 	confirmPublicUpload,
 	type DocumentType,
@@ -7,7 +8,6 @@ import {
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import type { DocumentSummary } from "@/api/client";
 import { EnrollmentSuccess } from "@/components/form";
 import { t } from "@/i18n";
 
@@ -44,9 +44,7 @@ export function StepUploads({
 	const article = athleteGender === "M" ? "do" : "da";
 
 	function findExisting(entityType: string, docType: string): string | undefined {
-		const doc = existingDocuments.find(
-			(d) => d.entityType === entityType && d.docType === docType,
-		);
+		const doc = existingDocuments.find((d) => d.entityType === entityType && d.docType === docType);
 		return doc?.fileName;
 	}
 
@@ -133,7 +131,13 @@ export function StepUploads({
 	);
 }
 
-function PublicUploadSlot({ entityType, entityId, docType, label, existingFileName }: Readonly<UploadSlot>) {
+function PublicUploadSlot({
+	entityType,
+	entityId,
+	docType,
+	label,
+	existingFileName,
+}: Readonly<UploadSlot>) {
 	const [state, setState] = useState<"idle" | "uploading" | "done" | "error">(
 		existingFileName ? "done" : "idle",
 	);

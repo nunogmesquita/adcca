@@ -203,7 +203,10 @@ export interface AthleteRenewalData {
 	alreadyEnrolledInActiveSeason: boolean;
 }
 
-export async function searchAthletes(name: string, filter?: "RENEWAL" | "ADD_ACTIVITY"): Promise<AthleteSearchResult[]> {
+export async function searchAthletes(
+	name: string,
+	filter?: "RENEWAL" | "ADD_ACTIVITY",
+): Promise<AthleteSearchResult[]> {
 	const params = new URLSearchParams({ name });
 	if (filter) params.set("filter", filter);
 	const response = await fetch(

@@ -35,7 +35,9 @@ export function RenewalPage() {
 	const [loadingData, setLoadingData] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [alreadyEnrolled, setAlreadyEnrolled] = useState(false);
-	const [renewalDocuments, setRenewalDocuments] = useState<import("@/api/client").DocumentSummary[]>([]);
+	const [renewalDocuments, setRenewalDocuments] = useState<
+		import("@/api/client").DocumentSummary[]
+	>([]);
 
 	// Load renewal data from API only if nothing was restored from localStorage
 	useEffect(() => {

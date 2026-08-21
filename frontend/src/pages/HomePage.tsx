@@ -132,7 +132,9 @@ function HeroSection() {
 							<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-75" />
 							<span className="relative inline-flex h-3 w-3 rounded-full bg-secondary" />
 						</span>
-						<span className="text-label-caps text-white">{t("pages.home.heroBadge", { season: s })}</span>
+						<span className="text-label-caps text-white">
+							{t("pages.home.heroBadge", { season: s })}
+						</span>
 					</div>
 
 					<h1 className="text-display-mobile lg:text-display-lg text-white">

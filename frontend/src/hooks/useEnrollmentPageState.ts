@@ -17,7 +17,10 @@ interface UseEnrollmentPageStateOptions {
  * EnrollmentPage and RenewalPage: step navigation, athlete form,
  * form state, snapshots, and localStorage persistence.
  */
-export function useEnrollmentPageState({ storageKey, renewalAthleteId }: UseEnrollmentPageStateOptions) {
+export function useEnrollmentPageState({
+	storageKey,
+	renewalAthleteId,
+}: UseEnrollmentPageStateOptions) {
 	const nav = useEnrollmentStepNavigation();
 	const { step, setStep } = nav;
 
