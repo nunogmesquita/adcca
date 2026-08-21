@@ -8,6 +8,8 @@ interface UseEnrollmentFormStateOptions {
 	athleteName: string;
 	birthDate: string;
 	onSubmitSuccess: (athleteId: string, parentId: string) => void;
+	/** If provided, submission uses the renewal endpoint instead of new enrollment */
+	renewalAthleteId?: string;
 }
 
 export function useEnrollmentFormState({
@@ -15,6 +17,7 @@ export function useEnrollmentFormState({
 	athleteName,
 	birthDate,
 	onSubmitSuccess,
+	renewalAthleteId,
 }: UseEnrollmentFormStateOptions) {
 	const [selections, setSelections] = useState<{ sport: string; level: string }[]>([]);
 
@@ -55,6 +58,7 @@ export function useEnrollmentFormState({
 			setSubmissionResult({ athleteId, parentId, whatsappLinks });
 			onSubmitSuccess(athleteId, parentId);
 		},
+		{ athleteId: renewalAthleteId },
 	);
 
 	return {

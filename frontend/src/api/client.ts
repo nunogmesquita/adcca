@@ -136,6 +136,23 @@ export async function submitEnrollment(
 	return response.json();
 }
 
+export type RenewEnrollmentRequest = CreateEnrollmentRequest & { athleteId: string };
+
+export async function submitRenewal(
+	request: RenewEnrollmentRequest,
+): Promise<EnrollmentSubmissionResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/renew`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Failed to submit renewal: ${response.status}`);
+	}
+	return response.json();
+}
+
 // --- Renewal: Athlete search and data for enrollment renewal ---
 
 export interface AthleteSearchResult {

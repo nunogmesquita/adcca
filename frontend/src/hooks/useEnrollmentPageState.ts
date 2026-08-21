@@ -8,6 +8,8 @@ import { useStepHistory } from "@/hooks/useStepHistory";
 
 interface UseEnrollmentPageStateOptions {
 	storageKey: string;
+	/** If provided, submission uses the renewal endpoint */
+	renewalAthleteId?: string;
 }
 
 /**
@@ -15,7 +17,7 @@ interface UseEnrollmentPageStateOptions {
  * EnrollmentPage and RenewalPage: step navigation, athlete form,
  * form state, snapshots, and localStorage persistence.
  */
-export function useEnrollmentPageState({ storageKey }: UseEnrollmentPageStateOptions) {
+export function useEnrollmentPageState({ storageKey, renewalAthleteId }: UseEnrollmentPageStateOptions) {
 	const nav = useEnrollmentStepNavigation();
 	const { step, setStep } = nav;
 
@@ -38,6 +40,7 @@ export function useEnrollmentPageState({ storageKey }: UseEnrollmentPageStateOpt
 			clearPersistedState();
 			setStep("uploads");
 		},
+		renewalAthleteId,
 	});
 
 	const {

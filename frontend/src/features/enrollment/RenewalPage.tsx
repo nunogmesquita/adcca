@@ -14,6 +14,7 @@ export function RenewalPage() {
 	const { season } = useActiveSeason();
 	const { nav, athleteForm, formState, hydrated } = useEnrollmentPageState({
 		storageKey: `enrollment:renewal:${id}`,
+		renewalAthleteId: id,
 	});
 
 	const { step, setStep, showHoopiDialog, setShowHoopiDialog } = nav;

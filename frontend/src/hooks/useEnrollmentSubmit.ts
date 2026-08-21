@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { CreateEnrollmentRequest } from "@/api/client";
-import { submitEnrollment } from "@/api/client";
+import { submitEnrollment, submitRenewal } from "@/api/client";
 import { t } from "@/i18n";
 
 const RELATION_MAP: Record<string, string> = {
@@ -58,6 +58,7 @@ export function useEnrollmentSubmit(
 		parentId: string,
 		whatsappLinks: { sport: string; level: string; link: string }[],
 	) => void,
+	options?: { athleteId?: string },
 ) {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
@@ -107,7 +108,9 @@ export function useEnrollmentSubmit(
 		};
 
 		try {
-			const result = await submitEnrollment(request);
+			const result = options?.athleteId
+				? await submitRenewal({ ...request, athleteId: options.athleteId })
+				: await submitEnrollment(request);
 			onSuccess(result.athleteId, result.parentId, result.whatsappLinks ?? []);
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
