@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { type SquadAthlete, fetchSquad } from "@/api/coachTeams";
+import { CompetitionCard } from "./CompetitionCard";
 import { useTeamContext } from "./TeamContext";
 
 type SortField = "jersey" | "name" | "status";
@@ -64,6 +65,11 @@ export function PlantelPage() {
 					{error}
 				</div>
 			)}
+
+			{/* Competition card */}
+			<div className="mt-6">
+				<CompetitionCard />
+			</div>
 
 			{/* Loading */}
 			{loading && <p className="mt-6 text-sm text-text-light">A carregar plantel...</p>}
