@@ -1,7 +1,7 @@
 // --- Regex patterns ---
 
 const PT_NIF_REGEX = /^[1-9]\d{8}$/;
-const PT_CC_REGEX = /^\d{8}\s?[A-Z0-9]{4}$/;
+const PT_CC_REGEX = /^\d{8}\s?[A-Z0-9]{3}\s?[A-Z0-9]$/;
 const PT_PHONE_REGEX = /^9\d{8}$/;
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const PT_ZIP_CODE_REGEX = /^\d{4}-\d{3}$/;

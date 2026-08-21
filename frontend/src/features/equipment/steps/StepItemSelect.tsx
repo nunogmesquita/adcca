@@ -48,15 +48,24 @@ export function StepItemSelect({
 			selections.map((s) => {
 				const isKitItem = kitItems.some((ki) => ki.id === s.itemId);
 				if (!isKitItem) return s;
-				return { ...s, quantity: selected ? 0 : 1 };
+				return selected ? { ...s, quantity: 0, size: null } : { ...s, quantity: 1 };
 			}),
 		);
 	}
 
-	// Proceed validation: at least 1 item selected, all selected sized items have size
+	// Proceed validation: at least 1 item selected, all selected sized items have size,
+	// and items with a size chosen must have quantity > 0
 	const selectedItems = selections.filter((s) => s.quantity > 0);
+	const itemsWithSizeButNoQty = selections.some((sel) => {
+		const item = allItems.find((i) => i.id === sel.itemId);
+		if (item?.availableSizes && item.availableSizes.length > 0) {
+			return sel.size !== null && sel.size !== "" && sel.quantity === 0;
+		}
+		return false;
+	});
 	const canProceed =
 		selectedItems.length > 0 &&
+		!itemsWithSizeButNoQty &&
 		selectedItems.every((sel) => {
 			const item = allItems.find((i) => i.id === sel.itemId);
 			if (item?.availableSizes && item.availableSizes.length > 0) {
@@ -272,12 +281,13 @@ function ExtraItemGrid({
 				const size = sel?.size ?? "";
 				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
 				const needsSize = hasSizes && qty > 0 && !size;
+				const needsQty = hasSizes && qty === 0 && !!size;
 
 				return (
 					<div
 						key={item.id}
 						className={`flex gap-3 rounded-lg border p-3 ${
-							needsSize ? "border-amber-300" : "border-border"
+							needsSize || needsQty ? "border-amber-300" : "border-border"
 						}`}
 					>
 						{item.imageUrl && (
@@ -324,7 +334,9 @@ function ExtraItemGrid({
 									max={10}
 									value={qty}
 									onChange={(e) => onQuantityChange(item.id, Math.max(0, Number(e.target.value)))}
-									className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
+									className={`w-14 rounded border bg-white px-2 py-1 text-center text-sm ${
+										needsQty ? "border-amber-400 bg-amber-50" : "border-border"
+									}`}
 									aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
 								/>
 							</div>

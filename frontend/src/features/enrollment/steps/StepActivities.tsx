@@ -271,7 +271,8 @@ export function StepActivities({
 					article: athleteGender === "M" ? "o" : "a",
 					name: athleteName,
 					count: available.length,
-				})}
+				})}{" "}
+				<span className="text-primary">*</span>
 			</p>
 			<p className="mb-3 text-xs italic font-semibold text-text-light">
 				{t("enrollment.stepActivities.discountNote")}

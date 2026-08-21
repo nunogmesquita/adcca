@@ -587,7 +587,7 @@ export const pt = {
 		stepActivities: {
 			title: "Atividades disponíveis",
 			subtitle:
-				"Selecione as atividades em que pretende inscrever {{article}} {{name}}. ({{count}} disponíveis) *",
+				"Selecione as atividades em que pretende inscrever {{article}} {{name}} ({{count}} disponíveis).",
 			discountNote: "* Desconto de 20% aplicável a atletas inscritos em mais que uma modalidade.",
 			conflictTitle: "Conflito de horários",
 			conflictMessage:
@@ -599,7 +599,7 @@ export const pt = {
 		stepExtra: {
 			title: "Informação Extra",
 			siblingQuestion:
-				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA? *",
+				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA?",
 			siblingDiscountNote: "* Desconto de 20% aplicável para irmãos.",
 			coachChildQuestion: "{{article}} {{name}} é filho/a de um/a treinador/a da ADCCA?",
 		},
@@ -665,6 +665,8 @@ export const pt = {
 			invalidNif: "NIF inválido",
 			invalidCc: "N.º CC inválido",
 			invalidPhone: "Contacto inválido (9 dígitos, começando por 9)",
+			invalidNiss: "NISS inválido (11 dígitos)",
+			invalidUtente: "N.º Utente inválido (9 dígitos)",
 			invalidEmail: "Email inválido",
 			invalidZipCode: "Código postal inválido (formato: 0000-000)",
 		},
