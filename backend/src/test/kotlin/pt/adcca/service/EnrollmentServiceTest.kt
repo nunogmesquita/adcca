@@ -19,6 +19,7 @@ import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
+import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.model.Athlete
@@ -746,5 +747,205 @@ class EnrollmentServiceTest {
         // Then
         assertNotNull(response.submissionId)
         assertEquals(1, response.enrollmentCount)
+    }
+
+    // --- Renewal Tests ---
+
+    private fun createRenewRequest(athleteId: UUID) = RenewEnrollmentRequest(
+        athleteId = athleteId,
+        athlete = validAthleteRequest.copy(schoolYear = "ANO_7"),
+        parent = validParentRequest,
+        selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+        hasSibling = false,
+        isCoachChild = false,
+        consentCancel = true,
+        consentData = true,
+        consentImage = true,
+    )
+
+    private fun createExistingAthlete(parent: Parent): Athlete {
+        val athlete = Athlete(
+            name = "João Silva",
+            birthDate = LocalDate.of(2015, 3, 10),
+            gender = Gender.M,
+            schoolYear = "ANO_6",
+            isCaldinhasStudent = true,
+            parent = parent,
+        )
+        athlete.id = UUID.randomUUID()
+        return athlete
+    }
+
+    @Test
+    fun `renewEnrollment should update athlete and create enrollments`() {
+        // Given
+        val parent = mockParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        mockActivityLookup()
+        mockNoSiblings()
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(emptyList())
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] as Athlete }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        val request = createRenewRequest(athlete.id!!)
+
+        // When
+        val response = enrollmentService.renewEnrollment(request)
+
+        // Then
+        assertNotNull(response.submissionId)
+        assertEquals(athlete.id.toString(), response.athleteId)
+        assertEquals(parent.id.toString(), response.parentId)
+        assertEquals(1, response.enrollmentCount)
+        assertEquals("ANO_7", athlete.schoolYear)
+        verify(athleteRepository).save(athlete)
+    }
+
+    @Test
+    fun `renewEnrollment should throw when athlete already enrolled in active season`() {
+        // Given
+        val parent = Parent(
+            name = "Maria Silva",
+            email = "maria@example.com",
+            phone = "912345678",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+        parent.id = UUID.randomUUID()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        val existingEnrollment = pt.adcca.model.Enrollment(
+            submission = EnrollmentSubmission(
+                athlete = athlete,
+                parent = parent,
+                season = "2026/2027",
+                consentCancel = true,
+                consentData = true,
+            ),
+            athlete = athlete,
+            activity = pt.adcca.model.Activity(
+                sport = "Futsal",
+                level = "PETIZES",
+                season = "2026/2027",
+                schedule = emptyList(),
+                price = java.math.BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = emptyList(),
+                schoolYears = emptyList(),
+            ),
+        )
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(listOf(existingEnrollment))
+
+        val request = createRenewRequest(athlete.id!!)
+
+        // When/Then
+        assertThrows(BadRequestException::class.java) {
+            enrollmentService.renewEnrollment(request)
+        }
+    }
+
+    @Test
+    fun `renewEnrollment should throw when athlete not found`() {
+        // Given
+        val fakeId = UUID.randomUUID()
+        whenever(athleteRepository.findById(fakeId)).thenReturn(Optional.empty())
+        val request = createRenewRequest(fakeId)
+
+        // When/Then
+        assertThrows(pt.adcca.error.NotFoundException::class.java) {
+            enrollmentService.renewEnrollment(request)
+        }
+    }
+
+    @Test
+    fun `renewEnrollment should throw when consents not given`() {
+        val request = createRenewRequest(UUID.randomUUID()).apply {
+            consentCancel = false
+        }
+
+        assertThrows(BadRequestException::class.java) {
+            enrollmentService.renewEnrollment(request)
+        }
+    }
+
+    // --- Search with filter tests ---
+
+    @Test
+    fun `searchAthletes with RENEWAL filter excludes enrolled athletes`() {
+        // Given
+        mockActiveSeason()
+        val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.PAI, whatsAppConsent = false)
+        parent.id = UUID.randomUUID()
+        val enrolled = Athlete(name = "Enrolled", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
+        enrolled.id = UUID.randomUUID()
+        val notEnrolled = Athlete(name = "NotEnrolled", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
+        notEnrolled.id = UUID.randomUUID()
+
+        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(enrolled, notEnrolled))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolled.id!!), any()))
+            .thenReturn(listOf(org.mockito.kotlin.mock()))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(notEnrolled.id!!), any()))
+            .thenReturn(emptyList())
+
+        // When
+        val results = enrollmentService.searchAthletes("test", "RENEWAL")
+
+        // Then
+        assertEquals(1, results.size)
+        assertEquals("NotEnrolled", results[0].name)
+    }
+
+    @Test
+    fun `searchAthletes with ADD_ACTIVITY filter includes only enrolled athletes`() {
+        // Given
+        mockActiveSeason()
+        val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.PAI, whatsAppConsent = false)
+        parent.id = UUID.randomUUID()
+        val enrolled = Athlete(name = "Enrolled", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
+        enrolled.id = UUID.randomUUID()
+        val notEnrolled = Athlete(name = "NotEnrolled", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
+        notEnrolled.id = UUID.randomUUID()
+
+        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(enrolled, notEnrolled))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolled.id!!), any()))
+            .thenReturn(listOf(org.mockito.kotlin.mock()))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(notEnrolled.id!!), any()))
+            .thenReturn(emptyList())
+
+        // When
+        val results = enrollmentService.searchAthletes("test", "ADD_ACTIVITY")
+
+        // Then
+        assertEquals(1, results.size)
+        assertEquals("Enrolled", results[0].name)
+    }
+
+    @Test
+    fun `searchAthletes with no filter returns all`() {
+        // Given
+        val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.PAI, whatsAppConsent = false)
+        parent.id = UUID.randomUUID()
+        val a1 = Athlete(name = "A1", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
+        a1.id = UUID.randomUUID()
+
+        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(a1))
+
+        // When
+        val results = enrollmentService.searchAthletes("test", null)
+
+        // Then
+        assertEquals(1, results.size)
+        assertEquals("A1", results[0].name)
     }
 }
