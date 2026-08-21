@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { type SquadAthlete, fetchSquad } from "@/api/coachTeams";
+import { AthleteDetailModal } from "./AthleteDetailModal";
 import { CompetitionCard } from "./CompetitionCard";
 import { useTeamContext } from "./TeamContext";
 
@@ -106,60 +107,19 @@ export function PlantelPage() {
 				</div>
 			)}
 
-			{/* Selected athlete indicator (modal will be implemented in Task 9) */}
+			{/* Athlete detail modal */}
 			{selectedAthlete && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-					<div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-						<div className="flex items-center justify-between">
-							<h3 className="text-lg font-semibold text-gray-800">
-								{selectedAthlete.name}
-							</h3>
-							<button
-								type="button"
-								onClick={() => setSelectedAthlete(null)}
-								className="cursor-pointer rounded-md p-1 text-text-light hover:text-gray-800"
-							>
-								✕
-							</button>
-						</div>
-						<p className="mt-2 text-sm text-text-light">
-							Detalhes e estado clínico — funcionalidade completa em breve.
-						</p>
-						<div className="mt-4 space-y-2 text-sm">
-							<p>
-								<span className="font-medium">Nº camisola:</span>{" "}
-								{selectedAthlete.jerseyNumber ?? "—"}
-							</p>
-							<p>
-								<span className="font-medium">Data nasc.:</span>{" "}
-								{formatDate(selectedAthlete.birthDate)}
-							</p>
-							<p>
-								<span className="font-medium">Estado:</span>{" "}
-								{statusLabel(selectedAthlete.clinicalStatus?.status ?? "AVAILABLE")}
-							</p>
-							{selectedAthlete.clinicalStatus?.injuryDescription && (
-								<p>
-									<span className="font-medium">Lesão:</span>{" "}
-									{selectedAthlete.clinicalStatus.injuryDescription}
-								</p>
-							)}
-							{selectedAthlete.clinicalStatus?.expectedReturn && (
-								<p>
-									<span className="font-medium">Retorno previsto:</span>{" "}
-									{formatDate(selectedAthlete.clinicalStatus.expectedReturn)}
-								</p>
-							)}
-						</div>
-						<button
-							type="button"
-							onClick={() => setSelectedAthlete(null)}
-							className="mt-6 w-full cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 transition"
-						>
-							Fechar
-						</button>
-					</div>
-				</div>
+				<AthleteDetailModal
+					athlete={selectedAthlete}
+					teamId={teamId}
+					onClose={() => setSelectedAthlete(null)}
+					onUpdated={(updated) => {
+						setSquad((prev) =>
+							prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)),
+						);
+						setSelectedAthlete(null);
+					}}
+				/>
 			)}
 		</div>
 	);
@@ -253,10 +213,6 @@ function statusConfig(status: string): { dot: string; label: string; classes: st
 	}
 }
 
-function statusLabel(status: string): string {
-	return statusConfig(status).label;
-}
-
 function statusPriority(status: string): number {
 	switch (status) {
 		case "INJURED":
@@ -298,11 +254,6 @@ function initials(name: string): string {
 		.map((p) => p[0])
 		.join("")
 		.toUpperCase();
-}
-
-function formatDate(dateStr: string): string {
-	const [year, month, day] = dateStr.split("-");
-	return `${day}/${month}/${year}`;
 }
 
 function formatDateShort(dateStr: string): string {
