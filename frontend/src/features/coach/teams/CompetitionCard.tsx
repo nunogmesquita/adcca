@@ -1,9 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import {
 	type CompetitionUpdate,
-	type TeamCompetition,
 	deleteCompetition,
 	fetchCompetition,
+	type TeamCompetition,
 	updateCompetition,
 } from "@/api/coachTeams";
 import { useTeamContext } from "./TeamContext";
@@ -91,19 +91,18 @@ export function CompetitionCard() {
 			<div className="flex items-start justify-between">
 				<div>
 					<h3 className="text-sm font-semibold text-gray-800">
-						{competition!.competitionName}
-						{competition!.serie != null && ` · Série ${competition!.serie}`}
+						{competition?.competitionName}
+						{competition?.serie != null && ` · Série ${competition.serie}`}
 					</h3>
 					<p className="mt-1 text-xs text-text-light">
-						📊{" "}
-						{competition!.position != null ? `${competition!.position}º lugar · ` : ""}
-						{competition!.points} pts · {competition!.gamesPlayed}J{" "}
-						{competition!.wins}V {competition!.draws}E {competition!.losses}D ·{" "}
-						GM {competition!.goalsFor} GS {competition!.goalsAgainst}
+						📊 {competition?.position != null ? `${competition.position}º lugar · ` : ""}
+						{competition?.points} pts · {competition?.gamesPlayed}J {competition?.wins}V{" "}
+						{competition?.draws}E {competition?.losses}D · GM {competition?.goalsFor} GS{" "}
+						{competition?.goalsAgainst}
 					</p>
-					{competition!.nextOpponents.length > 0 && (
+					{competition?.nextOpponents && competition.nextOpponents.length > 0 && (
 						<p className="mt-1 text-xs text-text-light">
-							Próx: {competition!.nextOpponents.join(" · ")}
+							Próx: {competition.nextOpponents.join(" · ")}
 						</p>
 					)}
 				</div>
@@ -176,9 +175,7 @@ function CompetitionForm({
 	const [losses, setLosses] = useState(initial?.losses?.toString() ?? "0");
 	const [goalsFor, setGoalsFor] = useState(initial?.goalsFor?.toString() ?? "0");
 	const [goalsAgainst, setGoalsAgainst] = useState(initial?.goalsAgainst?.toString() ?? "0");
-	const [nextOpponents, setNextOpponents] = useState(
-		initial?.nextOpponents?.join(", ") ?? "",
-	);
+	const [nextOpponents, setNextOpponents] = useState(initial?.nextOpponents?.join(", ") ?? "");
 
 	const handleSubmit = (e: FormEvent) => {
 		e.preventDefault();
@@ -186,15 +183,15 @@ function CompetitionForm({
 
 		onSave({
 			competitionName: competitionName.trim(),
-			serie: serie ? Number.parseInt(serie) : null,
-			position: position ? Number.parseInt(position) : null,
-			points: Number.parseInt(points) || 0,
-			gamesPlayed: Number.parseInt(gamesPlayed) || 0,
-			wins: Number.parseInt(wins) || 0,
-			draws: Number.parseInt(draws) || 0,
-			losses: Number.parseInt(losses) || 0,
-			goalsFor: Number.parseInt(goalsFor) || 0,
-			goalsAgainst: Number.parseInt(goalsAgainst) || 0,
+			serie: serie ? Number.parseInt(serie, 10) : null,
+			position: position ? Number.parseInt(position, 10) : null,
+			points: Number.parseInt(points, 10) || 0,
+			gamesPlayed: Number.parseInt(gamesPlayed, 10) || 0,
+			wins: Number.parseInt(wins, 10) || 0,
+			draws: Number.parseInt(draws, 10) || 0,
+			losses: Number.parseInt(losses, 10) || 0,
+			goalsFor: Number.parseInt(goalsFor, 10) || 0,
+			goalsAgainst: Number.parseInt(goalsAgainst, 10) || 0,
 			nextOpponents: nextOpponents
 				.split(",")
 				.map((s) => s.trim())
@@ -209,10 +206,10 @@ function CompetitionForm({
 			</h3>
 
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				<div className="sm:col-span-2">
-					<label className="block text-xs font-medium text-text-light mb-1">
+				<label className="block sm:col-span-2">
+					<span className="block text-xs font-medium text-text-light mb-1">
 						Nome da competição *
-					</label>
+					</span>
 					<input
 						type="text"
 						value={competitionName}
@@ -221,99 +218,93 @@ function CompetitionForm({
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 						placeholder="Campeonato Distrital Infantis"
 					/>
-				</div>
+				</label>
 
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">Série</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Série</span>
 					<input
 						type="number"
 						value={serie}
 						onChange={(e) => setSerie(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">Posição</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Posição</span>
 					<input
 						type="number"
 						value={position}
 						onChange={(e) => setPosition(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">Pontos</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Pontos</span>
 					<input
 						type="number"
 						value={points}
 						onChange={(e) => setPoints(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">
-						Jogos disputados
-					</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Jogos disputados</span>
 					<input
 						type="number"
 						value={gamesPlayed}
 						onChange={(e) => setGamesPlayed(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">Vitórias</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Vitórias</span>
 					<input
 						type="number"
 						value={wins}
 						onChange={(e) => setWins(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">Empates</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Empates</span>
 					<input
 						type="number"
 						value={draws}
 						onChange={(e) => setDraws(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">Derrotas</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Derrotas</span>
 					<input
 						type="number"
 						value={losses}
 						onChange={(e) => setLosses(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">
-						Golos marcados
-					</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Golos marcados</span>
 					<input
 						type="number"
 						value={goalsFor}
 						onChange={(e) => setGoalsFor(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div>
-					<label className="block text-xs font-medium text-text-light mb-1">
-						Golos sofridos
-					</label>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-text-light mb-1">Golos sofridos</span>
 					<input
 						type="number"
 						value={goalsAgainst}
 						onChange={(e) => setGoalsAgainst(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 					/>
-				</div>
-				<div className="sm:col-span-2">
-					<label className="block text-xs font-medium text-text-light mb-1">
+				</label>
+				<label className="block sm:col-span-2">
+					<span className="block text-xs font-medium text-text-light mb-1">
 						Próximos adversários (separados por vírgula)
-					</label>
+					</span>
 					<input
 						type="text"
 						value={nextOpponents}
@@ -321,7 +312,7 @@ function CompetitionForm({
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 						placeholder="Desportivo de Aves, AD Lousada"
 					/>
-				</div>
+				</label>
 			</div>
 
 			<div className="mt-4 flex gap-2">

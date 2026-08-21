@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
 import { fetchSeasons, type Season } from "@/api/seasons";
-import { type MyTeam, fetchMyTeams } from "@/api/coachTeams";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 
 export function MinhasEquipasPage() {
@@ -70,16 +70,12 @@ export function MinhasEquipasPage() {
 			)}
 
 			{/* Loading */}
-			{loading && (
-				<p className="mt-6 text-sm text-text-light">A carregar equipas...</p>
-			)}
+			{loading && <p className="mt-6 text-sm text-text-light">A carregar equipas...</p>}
 
 			{/* Empty state */}
 			{!loading && !error && teams.length === 0 && (
 				<div className="mt-8 rounded-xl border border-dashed border-border bg-white p-8 text-center">
-					<p className="text-sm text-text-light">
-						Não tem equipas atribuídas para esta época.
-					</p>
+					<p className="text-sm text-text-light">Não tem equipas atribuídas para esta época.</p>
 				</div>
 			)}
 
@@ -101,10 +97,7 @@ export function MinhasEquipasPage() {
 
 // --- Team Card Component ---
 
-function MyTeamCard({
-	team,
-	onClick,
-}: Readonly<{ team: MyTeam; onClick: () => void }>) {
+function MyTeamCard({ team, onClick }: Readonly<{ team: MyTeam; onClick: () => void }>) {
 	return (
 		<button
 			type="button"

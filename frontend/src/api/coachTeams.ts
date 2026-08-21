@@ -97,9 +97,7 @@ export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
 }
 
 export async function fetchSquad(teamId: string): Promise<SquadAthlete[]> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad`,
-	);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad`);
 	return response.json();
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { type SquadAthlete, fetchSquad } from "@/api/coachTeams";
+import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { AthleteDetailModal } from "./AthleteDetailModal";
 import { CompetitionCard } from "./CompetitionCard";
 import { useTeamContext } from "./TeamContext";
@@ -114,9 +114,7 @@ export function PlantelPage() {
 					teamId={teamId}
 					onClose={() => setSelectedAthlete(null)}
 					onUpdated={(updated) => {
-						setSquad((prev) =>
-							prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)),
-						);
+						setSquad((prev) => prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)));
 						setSelectedAthlete(null);
 					}}
 				/>
@@ -135,9 +133,7 @@ function AthleteRow({
 
 	return (
 		<tr className="hover:bg-gray-50 transition">
-			<td className="px-4 py-3 text-sm font-medium text-gray-800">
-				{athlete.jerseyNumber ?? "—"}
-			</td>
+			<td className="px-4 py-3 text-sm font-medium text-gray-800">{athlete.jerseyNumber ?? "—"}</td>
 			<td className="px-4 py-3">
 				<div className="flex items-center gap-3">
 					{athlete.photoUrl ? (

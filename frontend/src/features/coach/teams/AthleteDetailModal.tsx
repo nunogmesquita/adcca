@@ -106,15 +106,11 @@ export function AthleteDetailModal({
 					)}
 
 					<div className="mt-3 space-y-3">
-						<div>
-							<label className="block text-xs font-medium text-text-light mb-1">
-								Estado
-							</label>
+						<label className="block">
+							<span className="block text-xs font-medium text-text-light mb-1">Estado</span>
 							<select
 								value={status}
-								onChange={(e) =>
-									setStatus(e.target.value as ClinicalStatusUpdate["status"])
-								}
+								onChange={(e) => setStatus(e.target.value as ClinicalStatusUpdate["status"])}
 								className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 							>
 								<option value="AVAILABLE">Disponível</option>
@@ -122,14 +118,14 @@ export function AthleteDetailModal({
 								<option value="RECOVERING">Em recuperação</option>
 								<option value="SUSPENDED">Suspenso</option>
 							</select>
-						</div>
+						</label>
 
 						{showInjuryFields && (
 							<>
-								<div>
-									<label className="block text-xs font-medium text-text-light mb-1">
+								<label className="block">
+									<span className="block text-xs font-medium text-text-light mb-1">
 										Descrição da lesão
-									</label>
+									</span>
 									<input
 										type="text"
 										value={injuryDescription}
@@ -137,25 +133,23 @@ export function AthleteDetailModal({
 										className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 										placeholder="Ex: Entorse no tornozelo direito"
 									/>
-								</div>
-								<div>
-									<label className="block text-xs font-medium text-text-light mb-1">
+								</label>
+								<label className="block">
+									<span className="block text-xs font-medium text-text-light mb-1">
 										Data prevista de retorno
-									</label>
+									</span>
 									<input
 										type="date"
 										value={expectedReturn}
 										onChange={(e) => setExpectedReturn(e.target.value)}
 										className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
 									/>
-								</div>
+								</label>
 							</>
 						)}
 
-						<div>
-							<label className="block text-xs font-medium text-text-light mb-1">
-								Notas
-							</label>
+						<label className="block">
+							<span className="block text-xs font-medium text-text-light mb-1">Notas</span>
 							<textarea
 								value={notes}
 								onChange={(e) => setNotes(e.target.value)}
@@ -163,7 +157,7 @@ export function AthleteDetailModal({
 								className="w-full rounded-md border border-border px-3 py-1.5 text-sm resize-none"
 								placeholder="Observações adicionais..."
 							/>
-						</div>
+						</label>
 					</div>
 
 					<div className="mt-5 flex gap-2">

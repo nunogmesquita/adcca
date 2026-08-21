@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { fetchTeamById } from "@/api/teams";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
-import { TeamProvider, type TeamContextValue } from "./TeamContext";
+import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
 const TABS = [
 	{ path: "plantel", label: "Plantel" },
@@ -54,10 +54,7 @@ export function TeamDetailLayout() {
 			<div>
 				{/* Breadcrumb */}
 				<div className="flex items-center gap-2 text-sm">
-					<Link
-						to="/treinador/equipas"
-						className="text-text-light hover:text-primary transition"
-					>
+					<Link to="/treinador/equipas" className="text-text-light hover:text-primary transition">
 						← Minhas Equipas
 					</Link>
 					<span className="text-text-light">/</span>
