@@ -540,13 +540,13 @@ export const pt = {
 
 		stepType: {
 			title: "Tipo de inscrição",
-			subtitle: "Selecione o tipo de inscrição que pretende realizar.",
+			subtitle: "Selecione o tipo de inscrição que pretende realizar para a época {{season}}.",
 			newEnrollment: "Nova Inscrição",
-			newEnrollmentDesc: "Primeira inscrição na ADCCA",
+			newEnrollmentDesc: "Primeira inscrição de um novo atleta na ADCCA para a época {{season}}",
 			renewal: "Renovação",
-			renewalDesc: "Renovar inscrição de atleta existente",
+			renewalDesc: "Renovar inscrição de atleta existente para a época {{season}}",
 			addActivity: "Adicionar Atividade",
-			addActivityDesc: "Inscrever atleta existente numa nova atividade",
+			addActivityDesc: "Adicionar nova atividade para atleta já inscrito na época {{season}}",
 			feriasTitle: "Férias Desportivas",
 			feriasDesc: "Inscrição nas atividades de férias (julho/setembro)",
 			coloniasTitle: "Colónias de Férias",
@@ -680,7 +680,7 @@ export const pt = {
 		renewal: {
 			searchTitle: "Renovação de inscrição",
 			searchSubtitle:
-				"Pesquise pelo nome do/a atleta para renovar a inscrição. Mínimo 3 caracteres.",
+				"Renove a inscrição de um atleta existente para a época {{season}}. Os dados pessoais serão atualizados automaticamente.",
 			searchPlaceholder: "Nome do/a atleta...",
 			noResults: "Nenhum atleta encontrado",
 			loading: "A pesquisar...",
@@ -691,7 +691,7 @@ export const pt = {
 		addActivity: {
 			searchTitle: "Adicionar atividade",
 			searchSubtitle:
-				"Pesquise pelo nome do/a atleta para adicionar uma nova atividade. Mínimo 3 caracteres.",
+				"Adicione uma nova atividade para um atleta já inscrito na época {{season}}.",
 			searchPlaceholder: "Nome do/a atleta...",
 			noResults: "Nenhum atleta encontrado",
 			loading: "A pesquisar...",

@@ -1,33 +1,36 @@
 import { useNavigate } from "react-router";
+import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 
 export function StepType() {
 	const navigate = useNavigate();
+	const { season } = useActiveSeason();
+	const s = season ?? "";
 
 	return (
 		<div className="space-y-4">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">
 				{t("enrollment.stepType.title")}
 			</h2>
-			<p className="text-sm text-text-light">{t("enrollment.stepType.subtitle")}</p>
+			<p className="text-sm text-text-light">{t("enrollment.stepType.subtitle", { season: s })}</p>
 
 			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<EnrollmentCard
 					emoji="📝"
 					title={t("enrollment.stepType.newEnrollment")}
-					description={t("enrollment.stepType.newEnrollmentDesc")}
+					description={t("enrollment.stepType.newEnrollmentDesc", { season: s })}
 					onClick={() => navigate("/inscricoes/novo")}
 				/>
 				<EnrollmentCard
 					emoji="🔄"
 					title={t("enrollment.stepType.renewal")}
-					description={t("enrollment.stepType.renewalDesc")}
+					description={t("enrollment.stepType.renewalDesc", { season: s })}
 					onClick={() => navigate("/inscricoes/renovacao")}
 				/>
 				<EnrollmentCard
 					emoji="➕"
 					title={t("enrollment.stepType.addActivity")}
-					description={t("enrollment.stepType.addActivityDesc")}
+					description={t("enrollment.stepType.addActivityDesc", { season: s })}
 					onClick={() => navigate("/inscricoes/adicionar")}
 				/>
 			</div>
