@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui";
 import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
-export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "sports";
+export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "sports" | "hasAccount";
 
 export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] = [
 	{ key: "name", label: "Nome", toggleable: false },
@@ -12,6 +12,7 @@ export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] 
 	{ key: "birthDate", label: "Nascimento" },
 	{ key: "phone", label: "Contacto" },
 	{ key: "email", label: "Email" },
+	{ key: "hasAccount", label: "Conta" },
 ];
 
 export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
@@ -50,6 +51,8 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 				return c.email ?? "";
 			case "sports":
 				return (c.sports ?? []).join(", ");
+			case "hasAccount":
+				return c.hasAccount ? "1" : "0";
 		}
 	},
 	exportMapper: (c) => ({
@@ -58,6 +61,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		birthDate: formatDate(c.birthDate),
 		phone: c.phone ?? "",
 		email: c.email ?? "",
+		hasAccount: c.hasAccount ? "Sim" : "Não",
 	}),
 };
 
@@ -88,6 +92,15 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 				</div>
 			) : (
 				<span className="text-text-light">—</span>
+			);
+		case "hasAccount":
+			return c.hasAccount ? (
+				<span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+					<span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+					Ativa
+				</span>
+			) : (
+				<span className="text-xs text-text-light">—</span>
 			);
 	}
 }

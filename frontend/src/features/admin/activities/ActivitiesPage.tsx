@@ -4,6 +4,7 @@ import type { AdminActivity } from "@/api/activities";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
@@ -14,6 +15,7 @@ import { CreateActivityForm } from "./CreateActivityForm";
 
 export function ActivitiesPage() {
 	const navigate = useNavigate();
+	const readOnly = useReadOnly();
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 
@@ -88,7 +90,8 @@ export function ActivitiesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel="atividades"
-					onBulkDelete={() => {}}
+					onBulkDelete={readOnly ? undefined : () => {}}
+					readOnly={readOnly}
 				/>
 			</div>
 		);
@@ -107,6 +110,7 @@ export function ActivitiesPage() {
 					onSelect={list.setSelectedSeason}
 				/>
 			}
+			readOnly={readOnly}
 		>
 			{content}
 		</AdminListPage>

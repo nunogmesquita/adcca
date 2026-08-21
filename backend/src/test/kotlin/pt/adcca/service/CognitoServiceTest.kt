@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -14,6 +15,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminAddUserToGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
@@ -170,5 +172,126 @@ class CognitoServiceTest {
         verify(cognitoClient, never()).adminGetUser(any<AdminGetUserRequest>())
         verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
         verify(cognitoClient, never()).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+    }
+
+    // --- createCoachAccount ---
+
+    @Test
+    fun `createCoachAccount should create new user and add to COACH group`() {
+        // Given: first call = user not found (for existence check), second call = user found (to get sub)
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User not found").build())
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .username("coach@example.com")
+                    .userAttributes(
+                        software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType.builder()
+                            .name("sub").value("coach-sub-123").build(),
+                    )
+                    .build(),
+            )
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenReturn(AdminCreateUserResponse.builder().build())
+
+        // When
+        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+
+        // Then
+        verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+        assertEquals("coach-sub-123", sub)
+    }
+
+    @Test
+    fun `createCoachAccount should skip creation when user exists and add to COACH group`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .username("coach@example.com")
+                    .userAttributes(
+                        software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType.builder()
+                            .name("sub").value("existing-sub").build(),
+                    )
+                    .build(),
+            )
+
+        // When
+        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+
+        // Then
+        verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+        assertEquals("existing-sub", sub)
+    }
+
+    @Test
+    fun `createCoachAccount should return dev sub when disabled`() {
+        // Given
+        val disabledService = CognitoService(
+            cognitoClient = cognitoClient,
+            userPoolId = "eu-west-1_testPool",
+            enabled = false,
+        )
+
+        // When
+        val sub = disabledService.createCoachAccount("coach@example.com", "Ricardo")
+
+        // Then
+        verify(cognitoClient, never()).adminGetUser(any<AdminGetUserRequest>())
+        assert(sub != null && sub.startsWith("coach-sub-dev-"))
+    }
+
+    @Test
+    fun `createCoachAccount should propagate Cognito exception`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User not found").build())
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenThrow(CognitoIdentityProviderException.builder().message("Service error").build())
+
+        // When / Then
+        assertThrows<CognitoIdentityProviderException> {
+            cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+        }
+    }
+
+    // --- disableUser ---
+
+    @Test
+    fun `disableUser should call adminDisableUser`() {
+        // When
+        cognitoService.disableUser("coach@example.com")
+
+        // Then
+        verify(cognitoClient).adminDisableUser(any<AdminDisableUserRequest>())
+    }
+
+    @Test
+    fun `disableUser should skip when disabled`() {
+        // Given
+        val disabledService = CognitoService(
+            cognitoClient = cognitoClient,
+            userPoolId = "eu-west-1_testPool",
+            enabled = false,
+        )
+
+        // When
+        disabledService.disableUser("coach@example.com")
+
+        // Then
+        verify(cognitoClient, never()).adminDisableUser(any<AdminDisableUserRequest>())
+    }
+
+    @Test
+    fun `disableUser should propagate Cognito exception`() {
+        // Given
+        whenever(cognitoClient.adminDisableUser(any<AdminDisableUserRequest>()))
+            .thenThrow(CognitoIdentityProviderException.builder().message("Service error").build())
+
+        // When / Then
+        assertThrows<CognitoIdentityProviderException> {
+            cognitoService.disableUser("coach@example.com")
+        }
     }
 }

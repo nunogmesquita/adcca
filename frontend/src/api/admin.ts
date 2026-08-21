@@ -50,7 +50,15 @@ export {
 } from "./athletes";
 export { setTokenProvider } from "./authFetch";
 export type { Coach, CoachDetail, UpdateCoachRequest } from "./coaches";
-export { createCoach, deleteCoach, fetchCoachById, fetchCoaches, updateCoach } from "./coaches";
+export {
+	createCoach,
+	createCoachAccount,
+	deleteCoach,
+	disableCoachAccount,
+	fetchCoachById,
+	fetchCoaches,
+	updateCoach,
+} from "./coaches";
 export type {
 	AthleteAdmin,
 	CreateAdminEnrollmentRequest,

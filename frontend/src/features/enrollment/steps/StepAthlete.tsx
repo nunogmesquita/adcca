@@ -88,6 +88,8 @@ export function StepAthlete({
 		: true;
 	const nifValid = !nif || validateNif(nif);
 	const ccValid = !cc || validateCc(cc);
+	const nissValid = !niss || niss.length === 11;
+	const utenteValid = !utente || utente.length === 9;
 	const canProceed =
 		name.trim() &&
 		birthDate &&
@@ -178,7 +180,7 @@ export function StepAthlete({
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
 							placeholder="12345678 9XX0"
-							maxLength={13}
+							maxLength={14}
 							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
 						/>
 						{cc && !ccValid && (
@@ -204,8 +206,13 @@ export function StepAthlete({
 							onChange={(e) => setNiss(e.target.value.replace(/\D/g, ""))}
 							placeholder="12345678901"
 							maxLength={11}
-							className="form-input"
+							className={`form-input ${niss && !nissValid ? "border-red-400" : ""}`}
 						/>
+						{niss && !nissValid && (
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidNiss")}
+							</span>
+						)}
 					</Field>
 					<Field label={t("enrollment.stepAthlete.utente")}>
 						<input
@@ -214,8 +221,13 @@ export function StepAthlete({
 							onChange={(e) => setUtente(e.target.value.replace(/\D/g, ""))}
 							placeholder="123456789"
 							maxLength={9}
-							className="form-input"
+							className={`form-input ${utente && !utenteValid ? "border-red-400" : ""}`}
 						/>
+						{utente && !utenteValid && (
+							<span className="mt-1 block text-xs text-red-500">
+								{t("enrollment.validation.invalidUtente")}
+							</span>
+						)}
 					</Field>
 				</div>
 				<Field label={t("enrollment.stepAthlete.address")}>
@@ -224,6 +236,7 @@ export function StepAthlete({
 						value={address}
 						onChange={(e) => setAddress(e.target.value)}
 						placeholder={t("enrollment.stepAthlete.addressPlaceholder")}
+						maxLength={80}
 						className="form-input"
 					/>
 				</Field>
@@ -249,6 +262,7 @@ export function StepAthlete({
 							value={city}
 							onChange={(e) => setCity(e.target.value)}
 							placeholder={t("enrollment.stepAthlete.cityPlaceholder")}
+							maxLength={60}
 							className="form-input"
 						/>
 					</Field>

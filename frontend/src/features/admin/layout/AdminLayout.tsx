@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 
 export function AdminLayout() {
@@ -100,7 +101,9 @@ export function AdminLayout() {
 
 			{/* Main content */}
 			<main className="flex-1 overflow-y-auto bg-bg-light p-8">
-				<Outlet />
+				<ReadOnlyProvider readOnly={false}>
+					<Outlet />
+				</ReadOnlyProvider>
 			</main>
 		</div>
 	);

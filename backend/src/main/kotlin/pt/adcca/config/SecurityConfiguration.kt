@@ -21,6 +21,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 @EnableMethodSecurity
+@Profile("prod")
+@EnableConfigurationProperties(CorsProperties::class)
+class ProdMethodSecurityConfiguration
+
+@Configuration
 @EnableConfigurationProperties(CorsProperties::class)
 class SecurityConfiguration(
     private val authEntryPoint: AuthEntryPoint,
@@ -65,7 +70,7 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/api/v1/equipment/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/equipment/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
-                    .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
+                    .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_COACH")
                     .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")
                     .requestMatchers("/api/v1/**").authenticated()
                     .anyRequest().denyAll()

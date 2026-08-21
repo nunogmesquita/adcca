@@ -14,7 +14,9 @@ export function LoginPage() {
 	const [loading, setLoading] = useState(false);
 
 	if (user) {
-		return <Navigate to={user.isAdmin ? "/admin" : "/"} replace />;
+		if (user.isAdmin) return <Navigate to="/admin" replace />;
+		if (user.isCoach) return <Navigate to="/treinador" replace />;
+		return <Navigate to="/" replace />;
 	}
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
@@ -25,7 +27,7 @@ export function LoginPage() {
 		const result = await login(email, password);
 
 		if (result.status === "SUCCESS") {
-			navigate("/admin");
+			// Re-render will trigger the Navigate redirect above based on role
 		} else if (result.status === "NEW_PASSWORD_REQUIRED") {
 			navigate("/alterar-password");
 		} else {

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.security.access.prepost.PreAuthorize
 import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AddEditorRequest
 import pt.adcca.controller.dto.GoogleCalendarEditorResponse
@@ -34,6 +35,7 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/google-calendar")
+@PreAuthorize("hasRole('ADMIN')")
 class GoogleCalendarController(
     private val properties: GoogleCalendarProperties,
     private val settingsRepository: AssociationSettingsRepository,

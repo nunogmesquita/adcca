@@ -59,6 +59,7 @@ private fun pt.adcca.model.Coach.toResponse(documentService: DocumentService): C
         nif = nif,
         cc = cc,
         monthlyPayment = monthlyPayment,
+        hasAccount = cognitoSub != null,
         documents = docs.map { doc ->
             CoachDocumentResponse(
                 id = doc.id,

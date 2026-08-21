@@ -141,7 +141,7 @@ export function StepParent({
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
 							placeholder="12345678 9XX0"
-							maxLength={13}
+							maxLength={14}
 							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
 						/>
 						{cc && !ccValid && (

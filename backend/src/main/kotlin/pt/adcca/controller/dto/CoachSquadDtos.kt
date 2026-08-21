@@ -1,0 +1,40 @@
+package pt.adcca.controller.dto
+
+import jakarta.validation.constraints.NotNull
+import pt.adcca.model.enums.ClinicalStatus
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+
+// --- Responses ---
+
+data class SquadAthleteResponse(
+    val athleteId: UUID,
+    val name: String,
+    val birthDate: String,
+    val gender: String,
+    val jerseyNumber: Int?,
+    val photoUrl: String?,
+    val healthNumber: String?,
+    val height: Int?,
+    val weight: Int?,
+    val clinicalStatus: ClinicalStatusResponse?,
+)
+
+data class ClinicalStatusResponse(
+    val status: ClinicalStatus,
+    val injuryDescription: String?,
+    val expectedReturn: LocalDate?,
+    val notes: String?,
+    val updatedAt: Instant?,
+)
+
+// --- Requests ---
+
+data class UpdateClinicalStatusRequest(
+    @field:NotNull
+    val status: ClinicalStatus,
+    val injuryDescription: String? = null,
+    val expectedReturn: LocalDate? = null,
+    val notes: String? = null,
+)

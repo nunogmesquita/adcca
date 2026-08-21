@@ -36,7 +36,8 @@ export function StepExtra({
 			<div className="space-y-6">
 				<div>
 					<p className="mb-2 text-sm font-medium text-gray-800">
-						{t("enrollment.stepExtra.siblingQuestion", { article, name: athleteName })}
+						{t("enrollment.stepExtra.siblingQuestion", { article, name: athleteName })}{" "}
+						<span className="text-primary">*</span>
 					</p>
 					<p className="mb-3 text-xs italic font-semibold text-text-light">
 						{t("enrollment.stepExtra.siblingDiscountNote")}

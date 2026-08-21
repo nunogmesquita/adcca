@@ -871,4 +871,66 @@ class AthleteServiceTest {
         assertEquals("test@email.com", result.parent.email) // lowercased + trimmed
         assertEquals(null, result.parent.nif)
     }
+
+    @Test
+    fun `Should delete athlete when exists`() {
+        val id = UUID.randomUUID()
+        whenever(athleteRepository.existsById(id)).thenReturn(true)
+
+        athleteService.deleteAthlete(id)
+
+        verify(athleteRepository).deleteById(id)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when deleting non-existent athlete`() {
+        val id = UUID.randomUUID()
+        whenever(athleteRepository.existsById(id)).thenReturn(false)
+
+        assertThrows(NotFoundException::class.java) {
+            athleteService.deleteAthlete(id)
+        }
+    }
+
+    @Test
+    fun `Should create athlete with parent data`() {
+        val parentId = UUID.randomUUID()
+        val athleteId = UUID.randomUUID()
+        val parent = createParent(id = parentId, name = "Ana Silva")
+
+        val request = UpdateAthleteRequest(
+            name = "João Silva",
+            birthDate = LocalDate.of(2017, 5, 10),
+            gender = "M",
+            schoolYear = "ANO_4",
+            isCaldinhasStudent = true,
+            parent = UpdateAthleteParentRequest(
+                name = "Ana Silva",
+                email = "ana@test.com",
+                phone = "912345678",
+                relation = "MAE",
+                whatsAppConsent = true,
+            ),
+        )
+
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Parent).also { it.id = parentId; it.createdAt = Instant.now(); it.updatedAt = Instant.now() }
+        }
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Athlete).also { it.id = athleteId; it.createdAt = Instant.now(); it.updatedAt = Instant.now() }
+        }
+        whenever(athleteRepository.findById(athleteId)).thenReturn(Optional.of(
+            Athlete(name = "João Silva", birthDate = LocalDate.of(2017, 5, 10), gender = Gender.M, schoolYear = "ANO_4", isCaldinhasStudent = true, parent = parent).also {
+                it.id = athleteId; it.createdAt = Instant.now(); it.updatedAt = Instant.now()
+            },
+        ))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
+        whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
+        Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+
+        val result = athleteService.createAthlete(request)
+
+        assertNotNull(result)
+        assertEquals("João Silva", result.name)
+    }
 }

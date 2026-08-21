@@ -1,0 +1,376 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.config.GoogleCalendarProperties
+import pt.adcca.controller.dto.AdminAthleteRequest
+import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
+import pt.adcca.controller.dto.AdminParentRequest
+import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
+import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AssociationSettingsRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.SportRepository
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
+
+@ExtendWith(MockitoExtension::class)
+class AdminEnrollmentServiceTest {
+
+    @InjectMocks
+    private lateinit var service: AdminEnrollmentService
+
+    @Mock
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Mock
+    private lateinit var activityRepository: ActivityRepository
+
+    @Mock
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Mock
+    private lateinit var parentRepository: ParentRepository
+
+    @Mock
+    private lateinit var sportRepository: SportRepository
+
+    @Mock
+    private lateinit var parentService: ParentService
+
+    @Mock
+    private lateinit var teamService: TeamService
+
+    @Mock
+    private lateinit var googleCalendarService: GoogleCalendarService
+
+    @Mock
+    private lateinit var googleCalendarProperties: GoogleCalendarProperties
+
+    @Mock
+    private lateinit var settingsRepository: AssociationSettingsRepository
+
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
+
+    // --- getEnrollmentsBySeason ---
+
+    @Test
+    fun `getEnrollmentsBySeason returns mapped submissions`() {
+        val submission = createSubmissionWithEnrollment()
+
+        whenever(enrollmentSubmissionRepository.findBySeason("2025/2026"))
+            .thenReturn(listOf(submission))
+
+        val result = service.getEnrollmentsBySeason("2025/2026")
+
+        assertEquals(1, result.size)
+        assertEquals(submission.id.toString(), result[0].id)
+        assertEquals("Test Athlete", result[0].athlete.name)
+        assertEquals("parent@example.com", result[0].parentEmail)
+    }
+
+    @Test
+    fun `getEnrollmentsBySeason returns empty list when no submissions`() {
+        whenever(enrollmentSubmissionRepository.findBySeason("2025/2026"))
+            .thenReturn(emptyList())
+
+        val result = service.getEnrollmentsBySeason("2025/2026")
+
+        assertEquals(0, result.size)
+    }
+
+    // --- createAdminEnrollment ---
+
+    @Test
+    fun `createAdminEnrollment creates submission with athlete and enrollment`() {
+        val season = "2025/2026"
+        val parent = createParent()
+        val request = createCreateRequest()
+        val activity = createActivity(season)
+
+        whenever(parentService.findOrCreate(
+            email = eq("parent@example.com"),
+            name = eq("Test Parent"),
+            phone = eq("912345678"),
+            nif = eq(null),
+            cc = eq(null),
+            ccValidity = eq(null),
+            relation = eq(ParentRelation.MAE),
+            whatsAppConsent = eq(false),
+        )).thenReturn(parent)
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
+        }
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                id = UUID.randomUUID()
+                createdAt = Instant.now()
+            }
+        }
+
+        val result = service.createAdminEnrollment(season, request)
+
+        assertNotNull(result.id)
+        assertEquals("Test Athlete", result.athlete.name)
+        assertEquals("parent@example.com", result.parentEmail)
+        assertEquals(1, result.selections.size)
+        assertEquals("Futsal", result.selections[0].sport)
+        verify(teamService).assignAthleteToDefaultTeam(eq(activity.id!!), any())
+    }
+
+    @Test
+    fun `createAdminEnrollment throws when sport is invalid`() {
+        val season = "2025/2026"
+        val parent = createParent()
+        val request = createCreateRequest()
+
+        whenever(parentService.findOrCreate(
+            email = any(),
+            name = any(),
+            phone = any(),
+            nif = anyOrNull(),
+            cc = anyOrNull(),
+            ccValidity = anyOrNull(),
+            relation = any(),
+            whatsAppConsent = any(),
+        )).thenReturn(parent)
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
+        }
+        whenever(sportRepository.existsById("Futsal")).thenReturn(false)
+
+        assertThrows(BadRequestException::class.java) {
+            service.createAdminEnrollment(season, request)
+        }
+    }
+
+    @Test
+    fun `createAdminEnrollment throws when activity not found for sport and level`() {
+        val season = "2025/2026"
+        val parent = createParent()
+        val request = createCreateRequest()
+
+        whenever(parentService.findOrCreate(
+            email = any(),
+            name = any(),
+            phone = any(),
+            nif = anyOrNull(),
+            cc = anyOrNull(),
+            ccValidity = anyOrNull(),
+            relation = any(),
+            whatsAppConsent = any(),
+        )).thenReturn(parent)
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }
+        }
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(emptyList())
+
+        assertThrows(BadRequestException::class.java) {
+            service.createAdminEnrollment(season, request)
+        }
+    }
+
+    // --- updateAdminEnrollment ---
+
+    @Test
+    fun `updateAdminEnrollment updates athlete, parent and enrollments`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        val activity = createActivity("2025/2026")
+
+        val request = createUpdateRequest()
+
+        whenever(enrollmentSubmissionRepository.findById(submissionId))
+            .thenReturn(Optional.of(submission))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            it.arguments[0]
+        }
+
+        val result = service.updateAdminEnrollment(submissionId, request)
+
+        assertEquals("Updated Athlete", result.athlete.name)
+        assertEquals("updated@example.com", result.parentEmail)
+        assertEquals(true, result.hasSibling)
+        verify(athleteRepository).save(any<Athlete>())
+        verify(parentRepository).save(any<Parent>())
+    }
+
+    @Test
+    fun `updateAdminEnrollment throws NotFoundException when submission not found`() {
+        val submissionId = UUID.randomUUID()
+
+        whenever(enrollmentSubmissionRepository.findById(submissionId))
+            .thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.updateAdminEnrollment(submissionId, createUpdateRequest())
+        }
+    }
+
+    // --- deleteAdminEnrollment ---
+
+    @Test
+    fun `deleteAdminEnrollment deletes existing submission`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+
+        whenever(enrollmentSubmissionRepository.findById(submissionId))
+            .thenReturn(Optional.of(submission))
+
+        service.deleteAdminEnrollment(submissionId)
+
+        verify(enrollmentSubmissionRepository).delete(submission)
+    }
+
+    @Test
+    fun `deleteAdminEnrollment throws NotFoundException when submission not found`() {
+        val submissionId = UUID.randomUUID()
+
+        whenever(enrollmentSubmissionRepository.findById(submissionId))
+            .thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.deleteAdminEnrollment(submissionId)
+        }
+    }
+
+    // --- Helpers ---
+
+    private fun createParent(): Parent {
+        return Parent(
+            name = "Test Parent",
+            email = "parent@example.com",
+            relation = ParentRelation.MAE,
+        ).apply {
+            id = UUID.randomUUID()
+            phone = "912345678"
+        }
+    }
+
+    private fun createActivity(season: String): Activity {
+        return Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = season,
+            price = BigDecimal("30.00"),
+            location = "Pavilhão",
+        ).apply { id = UUID.randomUUID() }
+    }
+
+    private fun createSubmissionWithEnrollment(): EnrollmentSubmission {
+        val parent = createParent()
+        val athlete = Athlete(
+            name = "Test Athlete",
+            birthDate = LocalDate.of(2015, 3, 10),
+            gender = Gender.M,
+            parent = parent,
+        ).apply { id = UUID.randomUUID() }
+
+        val activity = createActivity("2025/2026")
+
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = "2025/2026",
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+        ).apply {
+            id = UUID.randomUUID()
+            createdAt = Instant.now()
+        }
+
+        val enrollment = Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+        ).apply { id = UUID.randomUUID() }
+
+        submission.enrollments.add(enrollment)
+        return submission
+    }
+
+    private fun createCreateRequest(): CreateAdminEnrollmentRequest {
+        return CreateAdminEnrollmentRequest(
+            athlete = AdminAthleteRequest(
+                name = "Test Athlete",
+                birthDate = LocalDate.of(2015, 3, 10),
+                gender = "M",
+            ),
+            parent = AdminParentRequest(
+                name = "Test Parent",
+                email = "parent@example.com",
+                phone = "912345678",
+                relation = "MAE",
+            ),
+            selections = listOf(
+                AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
+            ),
+            hasSibling = false,
+            isCoachChild = false,
+        )
+    }
+
+    private fun createUpdateRequest(): UpdateAdminEnrollmentRequest {
+        return UpdateAdminEnrollmentRequest(
+            athlete = AdminAthleteRequest(
+                name = "Updated Athlete",
+                birthDate = LocalDate.of(2015, 5, 20),
+                gender = "F",
+            ),
+            parent = AdminParentRequest(
+                name = "Updated Parent",
+                email = "updated@example.com",
+                phone = "919876543",
+                relation = "PAI",
+            ),
+            selections = listOf(
+                AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
+            ),
+            hasSibling = true,
+            isCoachChild = false,
+        )
+    }
+}

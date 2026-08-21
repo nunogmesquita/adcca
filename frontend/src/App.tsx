@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
 import { ActivitiesPage } from "./features/admin/activities/ActivitiesPage";
@@ -35,6 +35,12 @@ import { AdminSchedulesPage } from "./features/admin/schedules/SchedulesPage";
 import { ProfilePage } from "./features/admin/settings/ProfilePage";
 import { SettingsPage } from "./features/admin/settings/SettingsPage";
 import { TeamsPage } from "./features/admin/teams/TeamsPage";
+import { CoachDashboard } from "./features/coach/layout/CoachDashboard";
+import { CoachLayout } from "./features/coach/layout/CoachLayout";
+import { MinhasEquipasPage } from "./features/coach/teams/MinhasEquipasPage";
+import { PlaceholderPage } from "./features/coach/teams/PlaceholderPage";
+import { PlantelPage } from "./features/coach/teams/PlantelPage";
+import { TeamDetailLayout } from "./features/coach/teams/TeamDetailLayout";
 import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
 import { AddActivityPage } from "./features/enrollment/AddActivityPage";
 import { AddActivitySearchPage } from "./features/enrollment/AddActivitySearchPage";
@@ -132,6 +138,36 @@ export function App() {
 				<Route path="colonias/editions/:id/edit" element={<ColoniaEditionForm />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="google-calendar" element={<GoogleCalendarPage />} />
+				<Route path="perfil" element={<ProfilePage />} />
+			</Route>
+
+			{/* Coach panel (protected) */}
+			<Route
+				path="treinador"
+				element={
+					<ProtectedRoute requiredRole="COACH">
+						<CoachLayout />
+					</ProtectedRoute>
+				}
+			>
+				<Route index element={<CoachDashboard />} />
+				<Route path="atletas" element={<AthletesPage />} />
+				<Route path="atletas/:id" element={<AthleteDetailPage />} />
+				<Route path="encarregados-educacao" element={<ParentsPage />} />
+				<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
+				<Route path="atividades" element={<ActivitiesPage />} />
+				<Route path="atividades/:id" element={<ActivityDetailPage />} />
+				<Route path="equipas" element={<MinhasEquipasPage />} />
+				<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
+					<Route index element={<Navigate to="plantel" replace />} />
+					<Route path="plantel" element={<PlantelPage />} />
+					<Route path="macrociclo" element={<PlaceholderPage title="Macrociclo" />} />
+					<Route path="mesociclo" element={<PlaceholderPage title="Mesociclo" />} />
+					<Route path="microciclo" element={<PlaceholderPage title="Microciclo" />} />
+					<Route path="treinos" element={<PlaceholderPage title="Unidades de Treino" />} />
+					<Route path="jogos" element={<PlaceholderPage title="Análise de Jogo" />} />
+				</Route>
+				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
 		</Routes>

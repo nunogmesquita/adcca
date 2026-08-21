@@ -1,0 +1,108 @@
+package pt.adcca.controller
+
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ParentRepository
+
+class ParentControllerIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var mockMvc: MockMvc
+
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
+
+    @Test
+    fun `Should list parents`() {
+        if (parentRepository.findAll().isEmpty()) {
+            parentRepository.save(
+                Parent(
+                    name = "Test Parent",
+                    email = "parent-it@test.com",
+                    relation = ParentRelation.MAE,
+                ),
+            )
+        }
+
+        mockMvc.get("/api/v1/admin/parents")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThan(0)) }
+            }
+    }
+
+    @Test
+    fun `Should create a parent`() {
+        mockMvc.post("/api/v1/admin/parents") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "name": "Maria Santos",
+                    "email": "maria.santos.it@test.com",
+                    "phone": "912345678",
+                    "relation": "MAE",
+                    "whatsAppConsent": true
+                }
+            """.trimIndent()
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.name") { value("Maria Santos") }
+            jsonPath("$.email") { value("maria.santos.it@test.com") }
+            jsonPath("$.relation") { value("MAE") }
+        }
+    }
+
+    @Test
+    fun `Should get parent by ID`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Get Parent Test",
+                email = "get-parent-it@test.com",
+                relation = ParentRelation.PAI,
+            ),
+        )
+
+        mockMvc.get("/api/v1/admin/parents/${parent.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.name") { value("Get Parent Test") }
+                jsonPath("$.documents") { isArray() }
+            }
+    }
+
+    @Test
+    fun `Should update a parent`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Update Parent Test",
+                email = "update-parent-it@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+
+        mockMvc.put("/api/v1/admin/parents/${parent.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "name": "Updated Parent Name",
+                    "email": "updated-parent-it@test.com",
+                    "phone": "919999999",
+                    "relation": "TUTOR",
+                    "whatsAppConsent": false
+                }
+            """.trimIndent()
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Updated Parent Name") }
+            jsonPath("$.relation") { value("TUTOR") }
+        }
+    }
+}

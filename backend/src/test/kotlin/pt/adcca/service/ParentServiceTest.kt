@@ -481,4 +481,92 @@ class ParentServiceTest {
         assertEquals("12345678ZZ90", result.cc)
         assertEquals("2028-03-01", result.ccValidity)
     }
+
+    // --- Soft Delete / Restore ---
+
+    @Test
+    fun `Should soft delete parent`() {
+        val parent = createParent("Maria", "maria@example.com")
+        val parentId = parent.id!!
+        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+
+        parentService.softDeleteParent(parentId)
+
+        assert(parent.deletedAt != null)
+    }
+
+    @Test
+    fun `Should throw when soft deleting non-existent parent`() {
+        val id = UUID.randomUUID()
+        whenever(parentRepository.findActiveById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            parentService.softDeleteParent(id)
+        }
+    }
+
+    @Test
+    fun `Should restore soft deleted parent`() {
+        val parent = createParent("Maria", "maria@example.com")
+        parent.deletedAt = Instant.now()
+        val parentId = parent.id!!
+        whenever(parentRepository.findByIdIncludingDeleted(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
+
+        val result = parentService.restoreParent(parentId)
+
+        assertEquals("Maria", result.name)
+    }
+
+    @Test
+    fun `Should throw when restoring non-existent parent`() {
+        val id = UUID.randomUUID()
+        whenever(parentRepository.findByIdIncludingDeleted(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            parentService.restoreParent(id)
+        }
+    }
+
+    // --- Search Parents ---
+
+    @Test
+    fun `Should search parents by query`() {
+        val parent = createParent("Maria Silva", "maria@example.com")
+        whenever(parentRepository.searchByNameOrEmail("maria")).thenReturn(listOf(parent))
+        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+
+        val result = parentService.searchParents("maria", false)
+
+        assertEquals(1, result.size)
+        assertEquals("Maria Silva", result[0].name)
+    }
+
+    @Test
+    fun `Should search parents including deleted`() {
+        val parent = createParent("Maria", "maria@example.com")
+        parent.deletedAt = Instant.now()
+        whenever(parentRepository.searchByNameOrEmailIncludingDeleted("maria")).thenReturn(listOf(parent))
+        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+
+        val result = parentService.searchParents("maria", true)
+
+        assertEquals(1, result.size)
+    }
+
+    @Test
+    fun `Should return empty search results for short query`() {
+        val result = parentService.searchParents("x", false)
+
+        assertEquals(0, result.size)
+    }
+
+    @Test
+    fun `Should return empty search results for blank query`() {
+        val result = parentService.searchParents("  ", false)
+
+        assertEquals(0, result.size)
+    }
 }

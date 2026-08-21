@@ -36,4 +36,7 @@ class Coach(
     @Column(name = "monthly_payment")
     var monthlyPayment: java.math.BigDecimal? = null,
 
+    @Column(name = "cognito_sub", unique = true)
+    var cognitoSub: String? = null,
+
 ) : BaseEntity()

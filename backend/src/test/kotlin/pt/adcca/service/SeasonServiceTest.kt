@@ -211,4 +211,80 @@ class SeasonServiceTest {
         assertEquals(null, result.googleCalendarId)
         verify(googleCalendarService, org.mockito.kotlin.never()).shareWithWriter(any(), any())
     }
+
+    // --- getAllSeasons / getActiveSeason / deleteSeason ---
+
+    @Test
+    fun `Should return all seasons ordered`() {
+        val s1 = Season(name = "2025/2026").also { it.id = UUID.randomUUID() }
+        val s2 = Season(name = "2026/2027").also { it.id = UUID.randomUUID(); it.isActive = true }
+        whenever(seasonRepository.findAll()).thenReturn(listOf(s1, s2))
+
+        val result = seasonService.getAllSeasons()
+
+        assertEquals(2, result.size)
+        assertEquals("2026/2027", result[0].name)
+    }
+
+    @Test
+    fun `Should return active season`() {
+        val season = Season(name = "2026/2027").also { it.id = UUID.randomUUID(); it.isActive = true }
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
+
+        val result = seasonService.getActiveSeason()
+
+        assertEquals("2026/2027", result.name)
+    }
+
+    @Test
+    fun `Should throw when no active season`() {
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            seasonService.getActiveSeason()
+        }
+    }
+
+    @Test
+    fun `Should delete inactive season with no activities`() {
+        val season = Season(name = "2024/2025").also { it.id = UUID.randomUUID(); it.isActive = false }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+        whenever(activityRepository.findBySeason("2024/2025")).thenReturn(emptyList())
+
+        seasonService.deleteSeason(season.id!!)
+
+        verify(seasonRepository).delete(season)
+    }
+
+    @Test
+    fun `Should throw when deleting active season`() {
+        val season = Season(name = "2026/2027").also { it.id = UUID.randomUUID(); it.isActive = true }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+
+        assertThrows(BadRequestException::class.java) {
+            seasonService.deleteSeason(season.id!!)
+        }
+    }
+
+    @Test
+    fun `Should throw when deleting season with activities`() {
+        val season = Season(name = "2024/2025").also { it.id = UUID.randomUUID(); it.isActive = false }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+        val activity = Activity(sport = "Futsal", level = "Petizes", season = "2024/2025", price = BigDecimal("30"), location = "X")
+        whenever(activityRepository.findBySeason("2024/2025")).thenReturn(listOf(activity))
+
+        assertThrows(BadRequestException::class.java) {
+            seasonService.deleteSeason(season.id!!)
+        }
+    }
+
+    @Test
+    fun `Should throw when deleting non-existent season`() {
+        val id = UUID.randomUUID()
+        whenever(seasonRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            seasonService.deleteSeason(id)
+        }
+    }
 }

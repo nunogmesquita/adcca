@@ -5,7 +5,7 @@ CREATE TABLE parents (
     email VARCHAR(255) NOT NULL UNIQUE,
     phone VARCHAR(9),
     nif VARCHAR(9),
-    cc VARCHAR(13),
+    cc VARCHAR(14),
     relation VARCHAR(20) NOT NULL,
     whatsapp_consent BOOLEAN NOT NULL DEFAULT FALSE,
     cc_validity DATE,
@@ -22,7 +22,7 @@ CREATE TABLE athletes (
     gender VARCHAR(1) NOT NULL,
     school_year VARCHAR(50),
     nif VARCHAR(9),
-    cc VARCHAR(13),
+    cc VARCHAR(14),
     cc_validity DATE,
     niss VARCHAR(11),
     health_number VARCHAR(9),
@@ -49,8 +49,9 @@ CREATE TABLE coaches (
     phone VARCHAR(9),
     email VARCHAR(255),
     nif VARCHAR(9),
-    cc VARCHAR(13),
+    cc VARCHAR(14),
     monthly_payment NUMERIC(10, 2),
+    cognito_sub VARCHAR(255) UNIQUE,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -435,6 +436,40 @@ CREATE TABLE team_coaches (
     team_id  UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
     coach_id UUID NOT NULL REFERENCES coaches(id) ON DELETE CASCADE,
     PRIMARY KEY (team_id, coach_id)
+);
+
+-- Athlete Clinical Status (managed by coaches per team)
+CREATE TABLE athlete_clinical_status (
+    id UUID PRIMARY KEY,
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    athlete_id UUID NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE',
+    injury_description VARCHAR(500),
+    expected_return DATE,
+    notes TEXT,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (team_id, athlete_id)
+);
+
+-- Team Competitions / Standings (manually managed by coaches)
+CREATE TABLE team_competitions (
+    id UUID PRIMARY KEY,
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    season VARCHAR(20) NOT NULL,
+    competition_name VARCHAR(255) NOT NULL,
+    serie INTEGER,
+    position INTEGER,
+    points INTEGER DEFAULT 0,
+    games_played INTEGER DEFAULT 0,
+    wins INTEGER DEFAULT 0,
+    draws INTEGER DEFAULT 0,
+    losses INTEGER DEFAULT 0,
+    goals_for INTEGER DEFAULT 0,
+    goals_against INTEGER DEFAULT 0,
+    next_opponents JSONB DEFAULT '[]',
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    UNIQUE (team_id, season)
 );
 
 -- Indexes

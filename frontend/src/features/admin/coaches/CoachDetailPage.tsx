@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
 	type CoachDetail,
+	createCoachAccount,
 	deleteCoach,
+	disableCoachAccount,
 	fetchCoachById,
 	fetchSports,
 	type UpdateCoachRequest,
@@ -44,6 +46,7 @@ export function CoachDetailPage() {
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
 	const [showPayment, setShowPayment] = useState(false);
+	const [accountLoading, setAccountLoading] = useState(false);
 
 	useEffect(() => {
 		fetchSports()
@@ -408,6 +411,71 @@ export function CoachDetailPage() {
 						onDelete={() => refreshCoach()}
 					/>
 				</div>
+			</DetailSection>
+
+			{/* Conta de acesso */}
+			<DetailSection title="Conta de acesso">
+				{coach.hasAccount ? (
+					<div className="flex items-center gap-4">
+						<span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+							<span className="h-2 w-2 rounded-full bg-green-500" />
+							Conta ativa
+						</span>
+						<button
+							type="button"
+							disabled={accountLoading}
+							onClick={async () => {
+								if (!id) return;
+								setAccountLoading(true);
+								try {
+									const updated = await disableCoachAccount(id);
+									setCoach(updated);
+									setForm(buildFormFromCoach(updated));
+								} catch (err) {
+									setError(err instanceof Error ? err.message : "Erro ao desativar conta");
+								} finally {
+									setAccountLoading(false);
+								}
+							}}
+							className="text-xs font-medium text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+						>
+							{accountLoading ? "A desativar..." : "Desativar conta"}
+						</button>
+					</div>
+				) : (
+					<div className="flex items-center gap-4">
+						<span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+							<span className="h-2 w-2 rounded-full bg-gray-400" />
+							Sem conta
+						</span>
+						{coach.email ? (
+							<button
+								type="button"
+								disabled={accountLoading}
+								onClick={async () => {
+									if (!id) return;
+									setAccountLoading(true);
+									try {
+										const updated = await createCoachAccount(id);
+										setCoach(updated);
+										setForm(buildFormFromCoach(updated));
+									} catch (err) {
+										setError(err instanceof Error ? err.message : "Erro ao criar conta");
+									} finally {
+										setAccountLoading(false);
+									}
+								}}
+								className="text-xs font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
+							>
+								{accountLoading ? "A criar..." : "Criar conta de acesso"}
+							</button>
+						) : (
+							<span className="text-xs text-text-light">
+								Adicione um email para criar conta de acesso
+							</span>
+						)}
+					</div>
+				)}
 			</DetailSection>
 
 			{/* Equipment orders */}

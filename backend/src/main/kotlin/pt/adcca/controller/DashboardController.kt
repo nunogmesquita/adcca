@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.security.access.prepost.PreAuthorize
 import pt.adcca.controller.dto.FinancialDashboardResponse
 import pt.adcca.controller.dto.FinancialExportRow
 import pt.adcca.model.enums.FinancialCategoryType
@@ -14,6 +15,7 @@ import java.time.LocalDate
 
 @RestController
 @RequestMapping("/api/v1/admin/dashboard")
+@PreAuthorize("hasRole('ADMIN')")
 class DashboardController(
     private val financialDashboardService: FinancialDashboardService,
     private val financialReportService: FinancialReportService,

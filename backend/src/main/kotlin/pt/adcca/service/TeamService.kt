@@ -3,7 +3,9 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AvailableAthleteResponse
+import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.ScheduleSlotRequest
+import pt.adcca.controller.dto.toMyTeamResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -20,6 +22,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
 import java.util.UUID
 
@@ -32,6 +35,7 @@ class TeamService(
     private val coachRepository: CoachRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val seasonRepository: SeasonRepository,
+    private val teamCompetitionRepository: TeamCompetitionRepository,
     private val googleCalendarService: GoogleCalendarService,
     private val googleCalendarProperties: GoogleCalendarProperties,
     private val googleCalendarEditorRepository: GoogleCalendarEditorRepository,
@@ -287,6 +291,21 @@ class TeamService(
         )
         defaultTeam.teamAthletes.add(teamAthlete)
         teamRepository.save(defaultTeam)
+    }
+
+    fun getTeamsByCoach(coachId: UUID, season: String?): List<MyTeamResponse> {
+        val resolvedSeason = season ?: getActiveSeasonName()
+        val teams = teamRepository.findByCoachIdAndSeason(coachId, resolvedSeason)
+
+        // Batch-load competition data for the coach's teams in this season
+        val teamIds = teams.mapNotNull { it.id }
+        val competitions = teamIds.mapNotNull { teamId ->
+            teamCompetitionRepository.findByTeamIdAndSeason(teamId, resolvedSeason)?.let { teamId to it }
+        }.toMap()
+
+        return teams.map { team ->
+            team.toMyTeamResponse(competition = competitions[team.id])
+        }
     }
 
     private fun getActiveSeasonName(): String {
