@@ -35,7 +35,7 @@ export function RenewalPage() {
 	const [loadingData, setLoadingData] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [alreadyEnrolled, setAlreadyEnrolled] = useState(false);
-	const [_renewalDocuments, setRenewalDocuments] = useState<import("@/api/client").DocumentSummary[]>([]);
+	const [renewalDocuments, setRenewalDocuments] = useState<import("@/api/client").DocumentSummary[]>([]);
 
 	// Load renewal data from API only if nothing was restored from localStorage
 	useEffect(() => {
@@ -175,7 +175,7 @@ export function RenewalPage() {
 			{pageHeader}
 
 			<div className="container max-w-2xl py-10">
-				<EnrollmentSteps {...stepsProps} />
+				<EnrollmentSteps {...stepsProps} existingDocuments={renewalDocuments} />
 			</div>
 		</div>
 	);

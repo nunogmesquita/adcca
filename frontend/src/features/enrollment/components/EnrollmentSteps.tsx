@@ -1,4 +1,4 @@
-import type { ActivityGroupResponse } from "@/api/client";
+import type { ActivityGroupResponse, DocumentSummary } from "@/api/client";
 import type { NavigableStep } from "../enrollment.navigation";
 import { StepActivities } from "../steps/StepActivities";
 import { StepAthlete } from "../steps/StepAthlete";
@@ -99,6 +99,7 @@ interface Props {
 		whatsappLinks: { sport: string; level: string; link: string }[];
 	} | null;
 	onConclude?: () => void;
+	existingDocuments?: DocumentSummary[];
 }
 
 export function EnrollmentSteps({
@@ -136,6 +137,7 @@ export function EnrollmentSteps({
 	onStepNext,
 	submissionResult,
 	onConclude,
+	existingDocuments,
 }: Readonly<Props>) {
 	return (
 		<>
@@ -266,6 +268,7 @@ export function EnrollmentSteps({
 					athleteGender={athlete.gender}
 					whatsappLinks={submissionResult.whatsappLinks}
 					onConclude={onConclude ?? (() => {})}
+					existingDocuments={existingDocuments}
 				/>
 			)}
 		</>
