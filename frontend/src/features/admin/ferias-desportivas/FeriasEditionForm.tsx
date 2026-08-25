@@ -17,25 +17,7 @@ import { Field, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-
-/**
- * Returns all weekdays (Mon-Fri) between startDate and endDate inclusive.
- */
-function getWeekdaysInRange(startDate: string, endDate: string): string[] {
-	if (!startDate || !endDate) return [];
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	const days: string[] = [];
-	const current = new Date(start);
-	while (current <= end) {
-		const dow = current.getDay();
-		if (dow >= 1 && dow <= 5) {
-			days.push(current.toISOString().slice(0, 10));
-		}
-		current.setDate(current.getDate() + 1);
-	}
-	return days;
-}
+import { getWeekdaysInRange } from "@/utils/dateUtils";
 
 function formatDateLabel(dateStr: string): string {
 	const date = new Date(dateStr);

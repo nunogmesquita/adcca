@@ -249,9 +249,9 @@ class EnrollmentService(
         val currentEnrollments = enrollmentRepository.findActiveByAthleteIdAndSeason(athleteId, season)
         val alreadyEnrolled = currentEnrollments.map { "${it.activity.sport}::${it.activity.level}" }.toSet()
 
-        for (sel in selections) {
-            if ("${sel.sport}::${sel.level}" in alreadyEnrolled) {
-                throw BadRequestException(Messages.ENROLLMENT_ACTIVITY_ALREADY_ENROLLED.format(sel.sport, sel.level))
+        for ((sport, level) in selections) {
+            if ("$sport::$level" in alreadyEnrolled) {
+                throw BadRequestException(Messages.ENROLLMENT_ACTIVITY_ALREADY_ENROLLED.format(sport, level))
             }
         }
     }

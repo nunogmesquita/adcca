@@ -39,6 +39,7 @@ import java.util.UUID
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.mock
 import org.mockito.junit.jupiter.MockitoExtension
 
 @ExtendWith(MockitoExtension::class)
@@ -579,7 +580,7 @@ class ActivityServiceTest {
         val id = UUID.randomUUID()
         val activity = createActivity(id, "Futsal", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
-        val enrollment = org.mockito.Mockito.mock(pt.adcca.model.Enrollment::class.java)
+        val enrollment = mock(Enrollment::class.java)
         whenever(enrollmentRepository.findByActivityId(id)).thenReturn(listOf(enrollment))
 
         val result = activityService.deleteActivity(id)
@@ -603,7 +604,7 @@ class ActivityServiceTest {
         val id = UUID.randomUUID()
         val activity = createActivity(id, "Futsal", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
-        val enrollment = org.mockito.Mockito.mock(pt.adcca.model.Enrollment::class.java)
+        val enrollment = mock(Enrollment::class.java)
         whenever(enrollmentRepository.findByActivityId(id)).thenReturn(listOf(enrollment))
 
         activityService.forceDeleteActivity(id)

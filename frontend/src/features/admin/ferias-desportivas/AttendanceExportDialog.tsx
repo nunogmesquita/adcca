@@ -6,6 +6,7 @@ import type {
 	FeriasDesportivasEnrollmentResponse,
 } from "@/api/feriasDesportivas";
 import { Button, Dialog } from "@/components/ui";
+import { formatDayShort, getWeekdaysInRange } from "@/utils/dateUtils";
 
 interface AttendanceExportDialogProps {
 	edition: FeriasDesportivasEdition;
@@ -15,26 +16,6 @@ interface AttendanceExportDialogProps {
 
 type ExportMode = "matrix" | "perDay";
 type ExportFormat = "csv" | "pdf";
-
-function getWeekdaysInRange(startDate: string, endDate: string): string[] {
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	const days: string[] = [];
-	const current = new Date(start);
-	while (current <= end) {
-		const dow = current.getDay();
-		if (dow >= 1 && dow <= 5) {
-			days.push(current.toISOString().slice(0, 10));
-		}
-		current.setDate(current.getDate() + 1);
-	}
-	return days;
-}
-
-function formatDayShort(dateStr: string): string {
-	const date = new Date(dateStr);
-	return date.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
-}
 
 function downloadCSV(filename: string, headers: string[], rows: string[][]) {
 	const csvContent = [
