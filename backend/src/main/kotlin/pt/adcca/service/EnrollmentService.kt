@@ -172,22 +172,7 @@ class EnrollmentService(
     }
 
     private fun updateAthleteFromRequest(athlete: Athlete, request: AthleteRequest, parent: Parent) {
-        athlete.name = request.name.trim()
-        athlete.birthDate = request.birthDate
-        athlete.gender = pt.adcca.model.enums.Gender.valueOf(request.gender)
-        athlete.schoolYear = request.schoolYear
-        athlete.nif = request.nif?.ifBlank { null }
-        athlete.cc = request.cc?.ifBlank { null }
-        athlete.ccValidity = request.ccValidity
-        athlete.niss = request.niss?.ifBlank { null }
-        athlete.healthNumber = request.healthNumber?.ifBlank { null }
-        athlete.address = request.address?.ifBlank { null }
-        athlete.zipCode = request.zipCode?.ifBlank { null }
-        athlete.city = request.city?.ifBlank { null }
-        athlete.phone = request.phone?.ifBlank { null }
-        athlete.height = request.height
-        athlete.weight = request.weight
-        athlete.isCaldinhasStudent = request.isCaldinhasStudent
+        athlete.applyFieldsFrom(request)
         athlete.parent = parent
         athleteRepository.save(athlete)
     }

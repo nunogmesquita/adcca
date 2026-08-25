@@ -48,61 +48,61 @@ data class AthleteRequest(
 
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     @field:Past(message = Messages.ATHLETE_BIRTH_DATE_PAST)
-    var birthDate: LocalDate,
+    override var birthDate: LocalDate,
 
     @field:NotBlank(message = Messages.GENDER_REQUIRED)
     @field:Pattern(regexp = "^[MF]$", message = Messages.ATHLETE_GENDER_INVALID)
-    val gender: String,
+    override val gender: String,
 
     @field:NotBlank(message = Messages.ATHLETE_SCHOOL_YEAR_REQUIRED)
     @field:Size(max = 50)
-    val schoolYear: String,
+    override val schoolYear: String,
 
     @field:Size(max = 9)
     @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
-    val nif: String? = null,
+    override val nif: String? = null,
 
     @field:Size(max = 14)
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{3}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
-    val cc: String? = null,
+    override val cc: String? = null,
 
-    val ccValidity: LocalDate? = null,
+    override val ccValidity: LocalDate? = null,
 
     @field:Size(max = 11)
     @field:Pattern(regexp = "^$|^\\d{11}$", message = Messages.ATHLETE_NISS_INVALID)
-    val niss: String? = null,
+    override val niss: String? = null,
 
     @field:Size(max = 9)
     @field:Pattern(regexp = "^$|^\\d{9}$", message = Messages.ATHLETE_HEALTH_NUMBER_INVALID)
-    val healthNumber: String? = null,
+    override val healthNumber: String? = null,
 
     @field:Size(max = 255)
-    val address: String? = null,
+    override val address: String? = null,
 
     @field:Size(max = 10)
     @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
-    val zipCode: String? = null,
+    override val zipCode: String? = null,
 
     @field:Size(max = 100)
-    val city: String? = null,
+    override val city: String? = null,
 
     @field:Size(max = 9)
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
-    val phone: String? = null,
+    override val phone: String? = null,
 
     @field:Positive(message = Messages.ATHLETE_HEIGHT_POSITIVE)
-    val height: Int? = null,
+    override val height: Int? = null,
 
     @field:Positive(message = Messages.ATHLETE_WEIGHT_POSITIVE)
-    val weight: Int? = null,
+    override val weight: Int? = null,
 
     @field:NotNull(message = Messages.ENROLLMENT_CALDINHAS_INFO_REQUIRED)
-    var isCaldinhasStudent: Boolean,
-)
+    override var isCaldinhasStudent: Boolean,
+) : AthleteFieldsRequest
 
 data class ParentRequest(
 
