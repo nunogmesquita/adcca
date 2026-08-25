@@ -32,6 +32,7 @@ import pt.adcca.service.CoachService
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.TeamService
+import pt.adcca.service.applyFieldsFrom
 import java.util.UUID
 
 @RestController
@@ -138,19 +139,10 @@ class CoachController(
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse {
-        val coach = coachRepository.save(
-            Coach(
-                name = request.name.trim(),
-                birthDate = request.birthDate,
-                sports = request.sports ?: emptyList(),
-                phone = request.phone?.ifBlank { null },
-                email = request.email?.ifBlank { null },
-                nif = request.nif?.ifBlank { null },
-                cc = request.cc?.ifBlank { null },
-                monthlyPayment = request.monthlyPayment,
-            ),
-        )
-        return coach.toResponse()
+        val coach = Coach(name = request.name.trim())
+        coach.applyFieldsFrom(request)
+        val savedCoach = coachRepository.save(coach)
+        return savedCoach.toResponse()
     }
 
     @PutMapping("/{id}")

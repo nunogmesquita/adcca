@@ -10,6 +10,7 @@ import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.DocumentSummary
+import pt.adcca.controller.dto.EnrollmentSubmissionFieldsRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRenewalResponse
 import pt.adcca.controller.dto.RenewEnrollmentRequest
@@ -150,7 +151,7 @@ class EnrollmentService(
         updateAthleteFromRequest(athlete, request.athlete, parent)
 
         // Build submission and enrollments
-        val submission = buildRenewalSubmission(request, athlete, parent, activeSeason.name)
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
@@ -177,8 +178,8 @@ class EnrollmentService(
         athleteRepository.save(athlete)
     }
 
-    private fun buildRenewalSubmission(
-        request: RenewEnrollmentRequest,
+    private fun buildSubmission(
+        request: EnrollmentSubmissionFieldsRequest,
         athlete: Athlete,
         parent: Parent,
         season: String,
@@ -336,47 +337,6 @@ class EnrollmentService(
             athleteName = athlete.name,
             whatsappLinks = whatsappLinks,
         )
-    }
-
-    private fun buildSubmission(
-        request: CreateEnrollmentRequest,
-        athlete: Athlete,
-        parent: Parent,
-        season: String,
-    ): EnrollmentSubmission {
-        val submission = EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = season,
-            hasSibling = request.hasSibling,
-            isCoachChild = request.isCoachChild,
-            consentCancel = request.consentCancel,
-            consentData = request.consentData,
-            consentImage = request.consentImage,
-            observations = request.observations?.trim()?.ifBlank { null },
-        )
-
-        val enrollments = request.selections.map { sel ->
-            val activity = activityRepository.findBySeasonAndSportAndLevel(
-                season = season,
-                sport = sel.sport,
-                level = sel.level,
-            ).firstOrNull()
-                ?: throw BadRequestException(
-                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(
-                        sel.sport,
-                        sel.level,
-                        season,
-                    ),
-                )
-            Enrollment(
-                submission = submission,
-                athlete = athlete,
-                activity = activity,
-            )
-        }
-        submission.enrollments.addAll(enrollments)
-        return submission
     }
 
     private fun createCognitoAccount(name: String, email: String) {

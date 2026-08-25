@@ -9,46 +9,46 @@ import java.time.LocalDate
 data class CreateCoachRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
-    val birthDate: LocalDate? = null,
-    val sports: List<String>? = null,
-
-    @field:Size(max = 9)
-    val phone: String? = null,
-
-    val email: String? = null,
+    override val birthDate: LocalDate? = null,
+    override val sports: List<String>? = null,
 
     @field:Size(max = 9)
-    val nif: String? = null,
+    override val phone: String? = null,
+
+    override val email: String? = null,
+
+    @field:Size(max = 9)
+    override val nif: String? = null,
 
     @field:Size(max = 12)
-    val cc: String? = null,
+    override val cc: String? = null,
 
-    val monthlyPayment: BigDecimal? = null,
-)
+    override val monthlyPayment: BigDecimal? = null,
+) : CoachFieldsRequest
 
 data class UpdateCoachRequest(
     @field:NotBlank(message = "Nome é obrigatório")
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
-    val birthDate: LocalDate? = null,
-    val sports: List<String>? = null,
-
-    @field:Size(max = 9)
-    val phone: String? = null,
-
-    val email: String? = null,
+    override val birthDate: LocalDate? = null,
+    override val sports: List<String>? = null,
 
     @field:Size(max = 9)
-    val nif: String? = null,
+    override val phone: String? = null,
+
+    override val email: String? = null,
+
+    @field:Size(max = 9)
+    override val nif: String? = null,
 
     @field:Size(max = 12)
-    val cc: String? = null,
+    override val cc: String? = null,
 
-    val monthlyPayment: BigDecimal? = null,
-)
+    override val monthlyPayment: BigDecimal? = null,
+) : CoachFieldsRequest
 
 data class CoachResponse(
     val id: String,

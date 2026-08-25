@@ -24,25 +24,25 @@ data class CreateEnrollmentRequest(
     var parent: ParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    val selections: List<@Valid ActivitySelectionRequest>,
+    override val selections: List<@Valid ActivitySelectionRequest>,
 
     @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
-    var hasSibling: Boolean,
+    override var hasSibling: Boolean,
 
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
-    var isCoachChild: Boolean,
+    override var isCoachChild: Boolean,
 
     @field:NotNull(message = Messages.ENROLLMENT_CONSENT_CANCEL_REQUIRED)
-    var consentCancel: Boolean,
+    override var consentCancel: Boolean,
 
     @field:NotNull(message = Messages.ENROLLMENT_CONSENT_DATA_REQUIRED)
-    var consentData: Boolean,
+    override var consentData: Boolean,
 
-    val consentImage: Boolean? = null,
+    override val consentImage: Boolean? = null,
 
     @field:Size(max = 2000)
-    val observations: String? = null,
-)
+    override val observations: String? = null,
+) : EnrollmentSubmissionFieldsRequest
 
 data class AthleteRequest(
 
@@ -182,22 +182,22 @@ data class RenewEnrollmentRequest(
     var parent: ParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    val selections: List<@Valid ActivitySelectionRequest>,
+    override val selections: List<@Valid ActivitySelectionRequest>,
 
     @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
-    var hasSibling: Boolean,
+    override var hasSibling: Boolean,
 
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
-    var isCoachChild: Boolean,
+    override var isCoachChild: Boolean,
 
     @field:NotNull(message = Messages.ENROLLMENT_CONSENT_CANCEL_REQUIRED)
-    var consentCancel: Boolean,
+    override var consentCancel: Boolean,
 
     @field:NotNull(message = Messages.ENROLLMENT_CONSENT_DATA_REQUIRED)
-    var consentData: Boolean,
+    override var consentData: Boolean,
 
-    val consentImage: Boolean? = null,
+    override val consentImage: Boolean? = null,
 
     @field:Size(max = 2000)
-    val observations: String? = null,
-)
+    override val observations: String? = null,
+) : EnrollmentSubmissionFieldsRequest

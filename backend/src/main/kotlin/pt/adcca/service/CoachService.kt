@@ -29,14 +29,7 @@ class CoachService(
     fun updateCoach(id: UUID, request: UpdateCoachRequest): CoachResponse {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
-        coach.name = request.name.trim()
-        coach.birthDate = request.birthDate
-        coach.sports = request.sports ?: emptyList()
-        coach.phone = request.phone?.ifBlank { null }
-        coach.email = request.email?.ifBlank { null }
-        coach.nif = request.nif?.ifBlank { null }
-        coach.cc = request.cc?.ifBlank { null }
-        coach.monthlyPayment = request.monthlyPayment
+        coach.applyFieldsFrom(request)
         return coachRepository.save(coach).toResponse(documentService)
     }
 
