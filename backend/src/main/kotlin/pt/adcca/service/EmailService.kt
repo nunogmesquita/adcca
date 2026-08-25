@@ -112,7 +112,7 @@ class EmailService(
         val lineItemsTable = buildLineItemsTable(invoice.lineItems)
 
         return bodyHtml
-            .replace("{{parent_name}}", parent.name)
+            .replace(PLACEHOLDER_PARENT_NAME, parent.name)
             .replace("{{amount}}", invoice.grossAmount.toPlainString())
             .replace("{{net_amount}}", invoice.netAmount.toPlainString())
             .replace("{{month}}", formatMonth(invoice.referenceMonth))
@@ -190,6 +190,8 @@ class EmailService(
         const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "BIRTHDAY_CONGRATULATIONS"
+        const val PLACEHOLDER_PARENT_NAME = "{{parent_name}}"
+        const val PLACEHOLDER_ATHLETE_NAME = "{{athlete_name}}"
     }
 
     fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = LocalDate.now()) {
@@ -209,8 +211,8 @@ class EmailService(
     }
 
     private fun renderBirthdayTemplate(content: String, athlete: Athlete, age: Int): String = content
-        .replace("{{parent_name}}", athlete.parent.name)
-        .replace("{{athlete_name}}", athlete.name)
+        .replace(PLACEHOLDER_PARENT_NAME, athlete.parent.name)
+        .replace(PLACEHOLDER_ATHLETE_NAME, athlete.name)
         .replace("{{athlete_age}}", age.toString())
 
     fun sendEnrollmentConfirmation(parent: Parent, athleteName: String, activities: List<String>, season: String) {
@@ -223,8 +225,8 @@ class EmailService(
 
         val activitiesList = buildHtmlList(activities)
         val html = template.bodyHtml
-            .replace("{{parent_name}}", parent.name)
-            .replace("{{athlete_name}}", athleteName)
+            .replace(PLACEHOLDER_PARENT_NAME, parent.name)
+            .replace(PLACEHOLDER_ATHLETE_NAME, athleteName)
             .replace("{{activities_list}}", activitiesList)
             .replace("{{season}}", season)
 
@@ -247,7 +249,7 @@ class EmailService(
         val template = findTemplateOrLog(TEMPLATE_COLONIA_CONFIRMATION) ?: return
 
         val html = template.bodyHtml
-            .replace("{{parent_name}}", parentName)
+            .replace(PLACEHOLDER_PARENT_NAME, parentName)
             .replace("{{child_name}}", childName)
             .replace("{{edition_name}}", editionName)
             .replace("{{dates}}", dates)
@@ -274,7 +276,7 @@ class EmailService(
         val totalLine = tierLabels.lastOrNull { it.startsWith("Total:") } ?: ""
         val totalAmount = totalLine.removePrefix("Total: ").trim()
         val html = template.bodyHtml
-            .replace("{{parent_name}}", parentName)
+            .replace(PLACEHOLDER_PARENT_NAME, parentName)
             .replace("{{child_name}}", childName)
             .replace("{{edition_name}}", editionName)
             .replace("{{tiers_list}}", detailsList)
@@ -295,8 +297,8 @@ class EmailService(
 
         val itemsList = buildHtmlList(items)
         val html = template.bodyHtml
-            .replace("{{parent_name}}", parent.name)
-            .replace("{{athlete_name}}", athleteName)
+            .replace(PLACEHOLDER_PARENT_NAME, parent.name)
+            .replace(PLACEHOLDER_ATHLETE_NAME, athleteName)
             .replace("{{items_list}}", itemsList)
 
         sendEmail(parent.email, template.subject, html)

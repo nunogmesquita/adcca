@@ -17,7 +17,7 @@ import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
-import { t } from "@/i18n";
+import { t } from "@/i18n/t";
 import { validateCc, validateNif, yesterdayIso } from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
@@ -289,8 +289,8 @@ export function CoachDetailPage() {
 							className="text-gray-400 cursor-pointer hover:text-gray-600"
 							aria-label={
 								showPayment
-									? t("admin.coaches.payment.hideValue")
-									: t("admin.coaches.payment.showValue")
+									? t("admin.coaches.monthlyPayment.hideValue")
+									: t("admin.coaches.monthlyPayment.showValue")
 							}
 						>
 							{showPayment ? (
@@ -331,7 +331,7 @@ export function CoachDetailPage() {
 				) : (
 					<div className="max-w-xs">
 						<label className="block text-xs font-medium text-gray-600 mb-1">
-							<span>{t("admin.coaches.payment.monthlyValue")}</span>
+							<span>{t("admin.coaches.monthlyPayment.monthlyValue")}</span>
 							<input
 								type="number"
 								step="0.01"
@@ -344,7 +344,7 @@ export function CoachDetailPage() {
 										monthlyPayment: e.target.value ? Number(e.target.value) : null,
 									})
 								}
-								placeholder={t("admin.coaches.payment.placeholder")}
+								placeholder={t("admin.coaches.monthlyPayment.placeholder")}
 							/>
 						</label>
 					</div>
@@ -418,8 +418,8 @@ export function CoachDetailPage() {
 				{coach.hasAccount ? (
 					<div className="flex items-center gap-4">
 						<span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-							<span className="h-2 w-2 rounded-full bg-green-500" />
-							Conta ativa
+							<span className="h-2 w-2 rounded-full bg-green-500" />{" "}
+							{t("admin.coaches.sections.accountActive")}
 						</span>
 						<button
 							type="button"
@@ -445,8 +445,8 @@ export function CoachDetailPage() {
 				) : (
 					<div className="flex items-center gap-4">
 						<span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
-							<span className="h-2 w-2 rounded-full bg-gray-400" />
-							Sem conta
+							<span className="h-2 w-2 rounded-full bg-gray-400" />{" "}
+							{t("admin.coaches.sections.accountNone")}
 						</span>
 						{coach.email ? (
 							<button
@@ -502,5 +502,5 @@ function getPaymentDisplayValue(
 ): string {
 	if (!showPayment) return "€****";
 	if (monthlyPayment != null) return `€${monthlyPayment.toFixed(2)}`;
-	return t("admin.coaches.payment.notDefined");
+	return t("admin.coaches.monthlyPayment.notDefined");
 }

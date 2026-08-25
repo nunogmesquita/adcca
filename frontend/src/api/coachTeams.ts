@@ -91,7 +91,8 @@ export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
 	const params = new URLSearchParams();
 	if (season) params.set("season", season);
 	const query = params.toString();
-	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams${query ? `?${query}` : ""}`;
+	const qs = query ? `?${query}` : "";
+	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams${qs}`;
 	const response = await authFetch(url);
 	return response.json();
 }
@@ -123,7 +124,8 @@ export async function fetchCompetition(
 	const params = new URLSearchParams();
 	if (season) params.set("season", season);
 	const query = params.toString();
-	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition${query ? `?${query}` : ""}`;
+	const qs = query ? `?${query}` : "";
+	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition${qs}`;
 	const response = await authFetch(url);
 	const text = await response.text();
 	if (!text) return null;

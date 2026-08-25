@@ -19,12 +19,10 @@ export function useActiveSeason(): { season: string | null; loading: boolean } {
 			return;
 		}
 
-		if (!fetchPromise) {
-			fetchPromise = fetchActiveSeason().then((data) => {
-				cachedSeason = data.name;
-				return data.name;
-			});
-		}
+		fetchPromise ??= fetchActiveSeason().then((data) => {
+			cachedSeason = data.name;
+			return data.name;
+		});
 
 		fetchPromise
 			.then((name) => {

@@ -966,8 +966,10 @@ export const pt = {
 				documents: "Documentos",
 				citizenCard: "Cartão de Cidadão",
 				equipment: "Equipamentos",
+				accountActive: "Conta ativa",
+				accountNone: "Sem conta",
 			},
-			payment: {
+			monthlyPayment: {
 				monthlyValue: "Valor mensal (€)",
 				placeholder: "Ex: 150.00",
 				notDefined: "Não definido",

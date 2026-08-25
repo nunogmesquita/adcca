@@ -1,4 +1,5 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import type React from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	type CompetitionUpdate,
 	deleteCompetition,
@@ -177,7 +178,7 @@ function CompetitionForm({
 	const [goalsAgainst, setGoalsAgainst] = useState(initial?.goalsAgainst?.toString() ?? "0");
 	const [nextOpponents, setNextOpponents] = useState(initial?.nextOpponents?.join(", ") ?? "");
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		if (!competitionName.trim()) return;
 

@@ -96,8 +96,7 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 		case "hasAccount":
 			return c.hasAccount ? (
 				<span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
-					<span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-					Ativa
+					<span className="h-1.5 w-1.5 rounded-full bg-green-500" /> Ativa
 				</span>
 			) : (
 				<span className="text-xs text-text-light">—</span>

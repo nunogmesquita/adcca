@@ -91,8 +91,7 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 	it("shows Fotos and Cartão de Cidadão menu items with total count", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A, ANDEBOL_B]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Fotos")).toBeInTheDocument();
 		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
 	});
@@ -100,24 +99,24 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 	it("opens the Fotos dialog grouped by sport", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A, ANDEBOL_B]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		await openDocumentsMenuItem("Fotos");
-		await waitFor(() => expect(screen.getByText("Andebol (1)")).toBeInTheDocument());
+		expect(await screen.findByText("Andebol (1)")).toBeInTheDocument();
 		expect(screen.getByText("Futsal (1)")).toBeInTheDocument();
 	});
 
 	it("marks athletes without a photo as 'sem documento' in the Fotos dialog", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A, ANDEBOL_B]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		await openDocumentsMenuItem("Fotos");
-		await waitFor(() => expect(screen.getByText("sem documento")).toBeInTheDocument());
+		expect(await screen.findByText("sem documento")).toBeInTheDocument();
 	});
 
 	it("downloads the CC selection as a ZIP", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		await screen.findByText("Documentos");
 		await openDocumentsMenuItem("Cartão de Cidadão");
 		await waitFor(() => expect(screen.getByRole("button", { name: "Descarregar" })).toBeEnabled());
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar" }));

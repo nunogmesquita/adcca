@@ -77,16 +77,14 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 
 	it("shows the Documentos dropdown with Fotos and Cartão de Cidadão", async () => {
 		render(<CoachesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Fotos")).toBeInTheDocument();
 		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
 	});
 
 	it("shows coaches sorted alphabetically in the Fotos dialog", async () => {
 		render(<CoachesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Fotos"));
 		await waitFor(() => expect(screen.getAllByText("Bruno").length).toBeGreaterThan(0));
 		const checkboxLabels = screen
@@ -99,16 +97,14 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 
 	it("marks coaches without a photo as 'sem documento'", async () => {
 		render(<CoachesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Fotos"));
-		await waitFor(() => expect(screen.getByText("sem documento")).toBeInTheDocument());
+		expect(await screen.findByText("sem documento")).toBeInTheDocument();
 	});
 
 	it("downloads the CC selection as a ZIP with the correct filename", async () => {
 		render(<CoachesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
 		await waitFor(() => expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeEnabled());
 		await userEvent.click(screen.getByRole("button", { name: "ZIP seleção" }));

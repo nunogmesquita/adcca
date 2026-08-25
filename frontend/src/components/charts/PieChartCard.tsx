@@ -1,4 +1,11 @@
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import {
+	Pie,
+	PieChart,
+	type PieSectorShapeProps,
+	ResponsiveContainer,
+	Sector,
+	Tooltip,
+} from "recharts";
 import { ChartCard } from "./ChartCard";
 
 export interface PieChartDataPoint {
@@ -10,6 +17,10 @@ interface PieChartCardProps {
 	title: string;
 	data: PieChartDataPoint[];
 	colors?: string[];
+}
+
+function PieSlice({ colors, ...props }: PieSectorShapeProps & { colors: string[] }) {
+	return <Sector {...props} fill={colors[(props.index ?? 0) % colors.length]} />;
 }
 
 const DEFAULT_COLORS = [
@@ -44,11 +55,8 @@ export function PieChartCard({
 								outerRadius={70}
 								dataKey="value"
 								strokeWidth={1}
-							>
-								{data.map((entry, index) => (
-									<Cell key={`cell-${entry.name}`} fill={colors[index % colors.length]} />
-								))}
-							</Pie>
+								shape={(props: PieSectorShapeProps) => <PieSlice {...props} colors={colors} />}
+							/>
 							<Tooltip
 								formatter={(value) => [`${Number(value).toFixed(2)} €`, ""]}
 								contentStyle={{ fontSize: 12, borderRadius: 8 }}

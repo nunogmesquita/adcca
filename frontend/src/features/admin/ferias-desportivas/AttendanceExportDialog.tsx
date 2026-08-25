@@ -39,7 +39,7 @@ function formatDayShort(dateStr: string): string {
 function downloadCSV(filename: string, headers: string[], rows: string[][]) {
 	const csvContent = [
 		headers.join(","),
-		...rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")),
+		...rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")),
 	].join("\n");
 
 	const blob = new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8;" });
@@ -67,7 +67,7 @@ export function AttendanceExportDialog({
 	function exportMatrix() {
 		const headers = ["Criança", ...allDays.map(formatDayShort)];
 		const rows = activeEnrollments
-			.sort((a, b) => a.childName.localeCompare(b.childName))
+			.toSorted((a, b) => a.childName.localeCompare(b.childName))
 			.map((e) => [
 				e.childName,
 				...allDays.map((day) => (e.selectedDays?.includes(day) ? "✓" : "")),
@@ -113,8 +113,7 @@ export function AttendanceExportDialog({
 					}
 				}
 				// Add count row
-				rows.push([dayLabel, program, `Total: ${childrenForDay.length}`, ""]);
-				rows.push(["", "", "", ""]); // blank separator
+				rows.push([dayLabel, program, `Total: ${childrenForDay.length}`, ""], ["", "", "", ""]); // blank separator
 			}
 			downloadCSV(`lista-diaria-${edition.name}.csv`, headers, rows);
 		} else {
@@ -178,7 +177,10 @@ export function AttendanceExportDialog({
 				<div>
 					<p className="block text-sm font-medium text-gray-700 mb-2">Tipo de exportação</p>
 					<div className="space-y-2">
-						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50">
+						<label
+							aria-label="Mapa de presenças (matriz)"
+							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50"
+						>
 							<input
 								type="radio"
 								name="mode"
@@ -195,7 +197,10 @@ export function AttendanceExportDialog({
 								</p>
 							</div>
 						</label>
-						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50">
+						<label
+							aria-label="Lista por dia"
+							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50"
+						>
 							<input
 								type="radio"
 								name="mode"

@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from "react";
+import type React from "react";
+import { useState } from "react";
 import {
 	type ClinicalStatusUpdate,
 	type SquadAthlete,
@@ -33,7 +34,7 @@ export function AthleteDetailModal({
 
 	const showInjuryFields = status === "INJURED" || status === "RECOVERING";
 
-	const handleSubmit = async (e: FormEvent) => {
+	const handleSubmit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		setSaving(true);
 		setError(null);

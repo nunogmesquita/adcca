@@ -57,7 +57,7 @@ function formatDayLabel(dateStr: string): string {
 function formatWeekLabel(days: string[]): string {
 	if (days.length === 0) return "";
 	const first = new Date(days[0] as string);
-	const last = new Date(days[days.length - 1] as string);
+	const last = new Date(days.at(-1) as string);
 	const fDay = first.getDate();
 	const lDay = last.getDate();
 	const month = first.toLocaleDateString("pt-PT", { month: "short" });
@@ -144,7 +144,7 @@ export function StepDaySelect({
 		setSelectedDays(
 			selectedDays.includes(date)
 				? selectedDays.filter((d) => d !== date)
-				: [...selectedDays, date].sort(),
+				: [...selectedDays, date].sort((a, b) => a.localeCompare(b)),
 		);
 	}
 
@@ -154,7 +154,7 @@ export function StepDaySelect({
 			setSelectedDays(selectedDays.filter((d) => !weekDays.includes(d)));
 		} else {
 			const merged = new Set([...selectedDays, ...weekDays]);
-			setSelectedDays([...merged].sort());
+			setSelectedDays([...merged].sort((a, b) => a.localeCompare(b)));
 		}
 	}
 
