@@ -1,14 +1,17 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	expectZipDownload,
+	mockDownloadDocumentsZip,
+	mockNavigate,
+} from "../shared/documentsDialog.test-utils";
 import { ParentsPage } from "./ParentsPage";
 
-const mockNavigate = vi.fn();
 vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
 
 const mockFetchParents = vi.fn();
 const mockFetchParentById = vi.fn();
-const mockDownloadDocumentsZip = vi.fn().mockResolvedValue({ downloaded: 1, skipped: 0 });
 
 vi.mock("@/utils/documentDownload", () => ({
 	downloadDocumentsZip: (...args: unknown[]) => mockDownloadDocumentsZip(...args),
@@ -111,14 +114,6 @@ describe("ParentsPage — CC bulk download", () => {
 		render(<ParentsPage />);
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
-		await waitFor(() => expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeEnabled());
-		await userEvent.click(screen.getByRole("button", { name: "ZIP seleção" }));
-		await waitFor(() => expect(mockDownloadDocumentsZip).toHaveBeenCalledTimes(1));
-		const [entries, zipName] = mockDownloadDocumentsZip.mock.calls[0] as [
-			{ filename: string }[],
-			string,
-		];
-		expect(zipName).toBe("cc_encarregados_educacao.zip");
-		expect(entries.map((e) => e.filename)).toContain("cc_Bruno_EE.jpg");
+		await expectZipDownload("cc_encarregados_educacao.zip", ["cc_Bruno_EE.jpg"]);
 	});
 });
