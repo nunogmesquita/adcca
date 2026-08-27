@@ -5,9 +5,11 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Athlete
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
+import pt.adcca.model.Parent
 import pt.adcca.model.SelectedTier
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
@@ -31,22 +33,13 @@ class FeriasDesportivasEnrollmentService(
     private val capacityHelper: EditionCapacityHelper,
 ) {
 
-    /**
-     * New day-based enrollment. Parents select specific dates; pricing is computed automatically.
-     * If all 5 weekdays of an ISO week are selected, the weekly rate applies for that week.
-     * Otherwise, individual days are charged at the daily rate.
-     */
-    @Transactional
-    fun enrollWithDays(
-        editionId: UUID,
-        parentId: UUID,
-        athleteId: UUID?,
-        childName: String,
-        childBirthDate: LocalDate,
-        isAdccaAthlete: Boolean,
-        selectedDays: List<LocalDate>,
-        observations: String?,
-    ): FeriasDesportivasEnrollment {
+    private data class EnrollmentContext(
+        val edition: FeriasDesportivasEdition,
+        val parent: Parent,
+        val athlete: Athlete?,
+    )
+
+    private fun resolveEnrollmentContext(editionId: UUID, parentId: UUID, athleteId: UUID?): EnrollmentContext {
         val edition = editionRepository.findById(editionId)
             .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
 
@@ -65,6 +58,27 @@ class FeriasDesportivasEnrollmentService(
         val athlete = athleteId?.let {
             athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
+
+        return EnrollmentContext(edition, parent, athlete)
+    }
+
+    /**
+     * New day-based enrollment. Parents select specific dates; pricing is computed automatically.
+     * If all 5 weekdays of an ISO week are selected, the weekly rate applies for that week.
+     * Otherwise, individual days are charged at the daily rate.
+     */
+    @Transactional
+    fun enrollWithDays(
+        editionId: UUID,
+        parentId: UUID,
+        athleteId: UUID?,
+        childName: String,
+        childBirthDate: LocalDate,
+        isAdccaAthlete: Boolean,
+        selectedDays: List<LocalDate>,
+        observations: String?,
+    ): FeriasDesportivasEnrollment {
+        val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
 
         if (selectedDays.isEmpty()) {
             throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
@@ -121,24 +135,7 @@ class FeriasDesportivasEnrollmentService(
         selectedTiers: List<TierSelection>,
         observations: String?,
     ): FeriasDesportivasEnrollment {
-        val edition = editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
-
-        capacityHelper.validateCapacity(
-            isOpen = edition.isOpen,
-            currentCount = enrollmentRepository.countByEditionId(editionId),
-            maxCapacity = edition.maxCapacity,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
-
-        val parent = parentRepository.findById(parentId)
-            .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
-
-        val athlete = athleteId?.let {
-            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
-        }
+        val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
 
         if (selectedTiers.isEmpty()) {
             throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
