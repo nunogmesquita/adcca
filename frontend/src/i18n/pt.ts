@@ -116,6 +116,12 @@ export const pt = {
 			hoopi: "Hoopi",
 			prolongamento: "Prolongamento",
 		},
+		theme: {
+			light: "Tema claro",
+			dark: "Tema escuro",
+			system: "Preferência do sistema",
+			toggle: "Alternar tema",
+		},
 	},
 
 	navigation: {
