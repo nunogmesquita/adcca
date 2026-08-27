@@ -75,46 +75,12 @@ class EnrollmentService(
         val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
-        // Auto-assign athlete to default team for each activity
-        savedSubmission.enrollments.forEach { enrollment ->
-            teamService.assignAthleteToDefaultTeam(
-                activityId = enrollment.activity.id!!,
-                athleteId = athlete.id!!,
-            )
-        }
-
-        // Auto-link siblings if same parent already has other athletes
+        // Side effects
+        applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent, submission)
-
-        // Fire-and-forget: share Google Calendars with parent
-        shareCalendarsWithParent(savedSubmission, activeSeason, parent.email)
-
         createCognitoAccount(parent.name, parent.email)
 
-        // Send confirmation email
-        val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
-        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
-
-        // Collect WhatsApp group links from enrolled activities
-        val whatsappLinks = savedSubmission.enrollments
-            .mapNotNull { enrollment ->
-                enrollment.activity.whatsappGroupLink?.let { link ->
-                    WhatsAppGroupLinkDto(
-                        sport = enrollment.activity.sport,
-                        level = enrollment.activity.level,
-                        link = link,
-                    )
-                }
-            }
-
-        return EnrollmentSubmissionResponse(
-            submissionId = savedSubmission.id.toString(),
-            athleteId = athlete.id.toString(),
-            parentId = parent.id.toString(),
-            enrollmentCount = submission.enrollments.size,
-            athleteName = athlete.name,
-            whatsappLinks = whatsappLinks,
-        )
+        return buildResponse(savedSubmission, athlete, parent)
     }
 
     @Transactional
@@ -155,19 +121,9 @@ class EnrollmentService(
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
-        savedSubmission.enrollments.forEach { enrollment ->
-            teamService.assignAthleteToDefaultTeam(
-                activityId = enrollment.activity.id!!,
-                athleteId = athlete.id!!,
-            )
-        }
-
+        applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent, submission)
-        shareCalendarsWithParent(savedSubmission, activeSeason, parent.email)
         createCognitoAccount(parent.name, parent.email)
-
-        val activityLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
-        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, activeSeason.name)
 
         return buildResponse(savedSubmission, athlete, parent)
     }
