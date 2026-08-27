@@ -219,7 +219,7 @@ function EntityRow({
 }>) {
 	if (!entity) return null;
 	return (
-		<label className="flex items-center gap-2 rounded px-2 py-1 text-sm text-gray-800 hover:bg-bg-light cursor-pointer">
+		<label className="flex items-center gap-2 rounded px-2 py-1 text-sm text-on-surface hover:bg-bg-light cursor-pointer">
 			<input
 				type="checkbox"
 				checked={checked}

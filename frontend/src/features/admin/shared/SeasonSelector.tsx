@@ -12,7 +12,7 @@ export function SeasonSelector({ seasons, selected, onSelect }: Readonly<SeasonS
 		<select
 			value={selected}
 			onChange={(e) => onSelect(e.target.value)}
-			className="rounded-md border border-border bg-white px-2 py-0.5 text-xs text-gray-600"
+			className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted"
 			aria-label={t("admin.shared.seasonSelector")}
 		>
 			{seasons.map((s) => (

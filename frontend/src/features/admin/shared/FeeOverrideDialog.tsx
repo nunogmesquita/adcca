@@ -36,7 +36,7 @@ export function FeeOverrideDialog({
 		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
 			<div className="space-y-4">
 				<div>
-					<label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="override-amount">
+					<label className="mb-1 block text-sm font-medium text-on-surface-variant" htmlFor="override-amount">
 						{t("admin.shared.feeOverride.amountLabel")}
 					</label>
 					<input
@@ -49,20 +49,20 @@ export function FeeOverrideDialog({
 							setAmount(e.target.value);
 							setError(null);
 						}}
-						className="w-full rounded border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
 						placeholder={t("admin.shared.feeOverride.amountPlaceholder")}
 					/>
 					{error && <p className="mt-1 text-xs text-red-600">{error}</p>}
 				</div>
 				<div>
-					<label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="override-note">
+					<label className="mb-1 block text-sm font-medium text-on-surface-variant" htmlFor="override-note">
 						{t("admin.shared.feeOverride.noteLabel")}
 					</label>
 					<textarea
 						id="override-note"
 						value={note}
 						onChange={(e) => setNote(e.target.value)}
-						className="w-full rounded border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none resize-none"
+						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none resize-none"
 						rows={3}
 						placeholder={t("admin.shared.feeOverride.notePlaceholder")}
 						maxLength={500}
