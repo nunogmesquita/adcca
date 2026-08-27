@@ -91,7 +91,9 @@ export function NewsDetailPage() {
 			>
 				<div className="space-y-6">
 					<DetailSection title={t("admin.news.detail.summary")}>
-						<p className="whitespace-pre-wrap text-sm leading-6 text-on-surface">{article.summary}</p>
+						<p className="whitespace-pre-wrap text-sm leading-6 text-on-surface">
+							{article.summary}
+						</p>
 					</DetailSection>
 
 					<DetailSection title={t("admin.news.detail.body")}>

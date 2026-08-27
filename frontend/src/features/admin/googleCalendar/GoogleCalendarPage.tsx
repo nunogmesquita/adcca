@@ -95,7 +95,9 @@ export function GoogleCalendarPage() {
 					{t("admin.googleCalendar.settingsTitle")}
 				</h2>
 				<div className="flex items-center justify-between">
-					<span className="text-sm text-on-surface-variant">{t("admin.googleCalendar.revokeOnCancel")}</span>
+					<span className="text-sm text-on-surface-variant">
+						{t("admin.googleCalendar.revokeOnCancel")}
+					</span>
 					<button
 						type="button"
 						onClick={handleToggleRevoke}

@@ -159,7 +159,9 @@ function SuspensionCard({
 							? t("admin.parents.suspensions.active")
 							: t("admin.parents.suspensions.ended")}
 					</Badge>
-					{targetLabel && <span className="text-xs font-medium text-on-surface-variant">{targetLabel}</span>}
+					{targetLabel && (
+						<span className="text-xs font-medium text-on-surface-variant">{targetLabel}</span>
+					)}
 					<span className="text-xs text-text-light">
 						{suspension.startDate}
 						{suspension.endDate

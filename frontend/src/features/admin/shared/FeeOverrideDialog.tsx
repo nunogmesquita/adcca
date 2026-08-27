@@ -36,7 +36,10 @@ export function FeeOverrideDialog({
 		<Dialog open onClose={onCancel} title={title} maxWidth="max-w-md">
 			<div className="space-y-4">
 				<div>
-					<label className="mb-1 block text-sm font-medium text-on-surface-variant" htmlFor="override-amount">
+					<label
+						className="mb-1 block text-sm font-medium text-on-surface-variant"
+						htmlFor="override-amount"
+					>
 						{t("admin.shared.feeOverride.amountLabel")}
 					</label>
 					<input
@@ -55,7 +58,10 @@ export function FeeOverrideDialog({
 					{error && <p className="mt-1 text-xs text-red-600">{error}</p>}
 				</div>
 				<div>
-					<label className="mb-1 block text-sm font-medium text-on-surface-variant" htmlFor="override-note">
+					<label
+						className="mb-1 block text-sm font-medium text-on-surface-variant"
+						htmlFor="override-note"
+					>
 						{t("admin.shared.feeOverride.noteLabel")}
 					</label>
 					<textarea

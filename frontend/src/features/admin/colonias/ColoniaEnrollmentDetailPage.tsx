@@ -164,7 +164,9 @@ export function ColoniaEnrollmentDetailPage() {
 					)}
 					{!editing && enrollment.observations && (
 						<DetailSection title={t("admin.colonias.detail.sectionObservations")}>
-							<p className="text-sm text-on-surface whitespace-pre-wrap">{enrollment.observations}</p>
+							<p className="text-sm text-on-surface whitespace-pre-wrap">
+								{enrollment.observations}
+							</p>
 						</DetailSection>
 					)}
 				</>

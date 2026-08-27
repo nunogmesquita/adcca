@@ -211,7 +211,10 @@ export function CreateEquipmentOrderForm({
 
 					{recipientType === "other" && (
 						<div className="space-y-1">
-							<label htmlFor="recipient-name-input" className="text-sm font-medium text-on-surface-variant">
+							<label
+								htmlFor="recipient-name-input"
+								className="text-sm font-medium text-on-surface-variant"
+							>
 								{t("admin.equipment.recipientNameLabel")}
 							</label>
 							<input

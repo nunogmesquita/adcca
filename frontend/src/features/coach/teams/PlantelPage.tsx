@@ -142,7 +142,9 @@ function AthleteRow({
 
 	return (
 		<tr className="hover:bg-surface-dim transition">
-			<td className="px-4 py-3 text-sm font-medium text-on-surface">{athlete.jerseyNumber ?? "—"}</td>
+			<td className="px-4 py-3 text-sm font-medium text-on-surface">
+				{athlete.jerseyNumber ?? "—"}
+			</td>
 			<td className="px-4 py-3">
 				<div className="flex items-center gap-3">
 					{athlete.photoUrl ? (

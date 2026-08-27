@@ -84,7 +84,10 @@ export function FinancialReportExportDialog({
 		<Dialog open={open} onClose={handleClose} title={t("admin.financial.export.title")}>
 			<div className="space-y-4">
 				<div>
-					<label htmlFor="report-type" className="block text-sm font-medium text-on-surface-variant">
+					<label
+						htmlFor="report-type"
+						className="block text-sm font-medium text-on-surface-variant"
+					>
 						{t("admin.financial.export.reportType")}
 					</label>
 					<select

@@ -208,7 +208,9 @@ function StatCard({
 	variant?: "default" | "warning";
 }>) {
 	const borderClass =
-		variant === "warning" ? "border-status-warning-text/30 bg-status-warning-bg" : "border-border bg-surface";
+		variant === "warning"
+			? "border-status-warning-text/30 bg-status-warning-bg"
+			: "border-border bg-surface";
 
 	return (
 		<Link

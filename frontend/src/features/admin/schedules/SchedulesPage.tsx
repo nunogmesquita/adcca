@@ -6,17 +6,41 @@ import { t } from "@/i18n";
 import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
 
 const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-	Pavilhão: { bg: "bg-blue-100 dark:bg-blue-900/30", border: "border-blue-500", text: "text-blue-900 dark:text-blue-300" },
+	Pavilhão: {
+		bg: "bg-blue-100 dark:bg-blue-900/30",
+		border: "border-blue-500",
+		text: "text-blue-900 dark:text-blue-300",
+	},
 	"Ginásio Pequeno": {
 		bg: "bg-emerald-100 dark:bg-emerald-900/30",
 		border: "border-emerald-500",
 		text: "text-emerald-900 dark:text-emerald-300",
 	},
-	"Campo da Rampa": { bg: "bg-amber-100 dark:bg-amber-900/30", border: "border-amber-500", text: "text-amber-900 dark:text-amber-300" },
-	Bosque: { bg: "bg-status-success-bg", border: "border-green-600", text: "text-green-900 dark:text-green-300" },
-	"Sala ADCCA": { bg: "bg-purple-100 dark:bg-purple-900/30", border: "border-purple-500", text: "text-purple-900 dark:text-purple-300" },
-	"Sala Xadrez": { bg: "bg-rose-100 dark:bg-rose-900/30", border: "border-rose-500", text: "text-rose-900 dark:text-rose-300" },
-	"Piscina das Termas": { bg: "bg-cyan-100 dark:bg-cyan-900/30", border: "border-cyan-500", text: "text-cyan-900 dark:text-cyan-300" },
+	"Campo da Rampa": {
+		bg: "bg-amber-100 dark:bg-amber-900/30",
+		border: "border-amber-500",
+		text: "text-amber-900 dark:text-amber-300",
+	},
+	Bosque: {
+		bg: "bg-status-success-bg",
+		border: "border-green-600",
+		text: "text-green-900 dark:text-green-300",
+	},
+	"Sala ADCCA": {
+		bg: "bg-purple-100 dark:bg-purple-900/30",
+		border: "border-purple-500",
+		text: "text-purple-900 dark:text-purple-300",
+	},
+	"Sala Xadrez": {
+		bg: "bg-rose-100 dark:bg-rose-900/30",
+		border: "border-rose-500",
+		text: "text-rose-900 dark:text-rose-300",
+	},
+	"Piscina das Termas": {
+		bg: "bg-cyan-100 dark:bg-cyan-900/30",
+		border: "border-cyan-500",
+		text: "text-cyan-900 dark:text-cyan-300",
+	},
 };
 
 export function AdminSchedulesPage() {

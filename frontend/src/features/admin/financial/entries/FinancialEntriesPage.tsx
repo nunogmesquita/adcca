@@ -168,7 +168,9 @@ export function FinancialEntriesPage() {
 			onCreate={() => setShowCreateDialog(true)}
 			actions={generateButton}
 		>
-			{recurringMessage && <p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>}
+			{recurringMessage && (
+				<p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>
+			)}
 			{content}
 
 			<EntryFormDialog

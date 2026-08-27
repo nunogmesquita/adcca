@@ -90,7 +90,11 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 			return <span className="font-medium text-on-surface">{e.description}</span>;
 		case "amount":
 			return (
-				<span className={e.categoryType === "REVENUE" ? "text-status-success-text" : "text-status-danger-text"}>
+				<span
+					className={
+						e.categoryType === "REVENUE" ? "text-status-success-text" : "text-status-danger-text"
+					}
+				>
 					{e.categoryType === "COST" ? "-" : ""}
 					{t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) })}
 				</span>

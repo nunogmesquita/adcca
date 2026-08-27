@@ -443,7 +443,9 @@ export function BirthdaysPage() {
 								className="rounded-lg border border-border bg-surface p-4"
 							>
 								<div className="flex items-center justify-between">
-									<h3 className="text-sm font-semibold text-on-surface">{getMonthName(monthIdx)}</h3>
+									<h3 className="text-sm font-semibold text-on-surface">
+										{getMonthName(monthIdx)}
+									</h3>
 									<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
 										{list.length}
 									</span>

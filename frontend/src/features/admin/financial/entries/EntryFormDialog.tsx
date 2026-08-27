@@ -91,7 +91,10 @@ export function EntryFormDialog({
 		>
 			<form onSubmit={handleSubmit} className="space-y-4">
 				<div>
-					<label htmlFor="entry-category" className="block text-sm font-medium text-on-surface-variant">
+					<label
+						htmlFor="entry-category"
+						className="block text-sm font-medium text-on-surface-variant"
+					>
 						{t("admin.financial.entries.category")}
 					</label>
 					<select
@@ -114,7 +117,10 @@ export function EntryFormDialog({
 				</div>
 
 				<div>
-					<label htmlFor="entry-description" className="block text-sm font-medium text-on-surface-variant">
+					<label
+						htmlFor="entry-description"
+						className="block text-sm font-medium text-on-surface-variant"
+					>
 						{t("admin.financial.entries.description")}
 					</label>
 					<input
@@ -130,7 +136,10 @@ export function EntryFormDialog({
 
 				<div className="grid grid-cols-2 gap-3">
 					<div>
-						<label htmlFor="entry-amount" className="block text-sm font-medium text-on-surface-variant">
+						<label
+							htmlFor="entry-amount"
+							className="block text-sm font-medium text-on-surface-variant"
+						>
 							{t("admin.financial.entries.amount")} (€)
 						</label>
 						<input
@@ -145,7 +154,10 @@ export function EntryFormDialog({
 						/>
 					</div>
 					<div>
-						<label htmlFor="entry-date" className="block text-sm font-medium text-on-surface-variant">
+						<label
+							htmlFor="entry-date"
+							className="block text-sm font-medium text-on-surface-variant"
+						>
 							{t("admin.financial.entries.date")}
 						</label>
 						<input

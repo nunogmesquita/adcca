@@ -46,7 +46,10 @@ export function CoachLayout() {
 							<SidebarLink to="/treinador/equipas" label={t("coach.myTeams.title")} />
 							<SidebarLink to="/treinador/atividades" label={t("admin.layout.activities")} />
 							<SidebarLink to="/treinador/horarios" label={t("admin.layout.schedules")} />
-							<SidebarLink to="/treinador/encarregados-educacao" label={t("admin.layout.parents")} />
+							<SidebarLink
+								to="/treinador/encarregados-educacao"
+								label={t("admin.layout.parents")}
+							/>
 						</nav>
 					</div>
 

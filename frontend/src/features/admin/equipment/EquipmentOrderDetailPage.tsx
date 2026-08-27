@@ -485,7 +485,10 @@ function EditableItemsSection({
 						})}
 						{extraItems.length > 0 && displayKitGroups.length > 0 && (
 							<tr>
-								<td colSpan={4} className="pt-3 pb-1 text-xs font-semibold text-text-muted uppercase">
+								<td
+									colSpan={4}
+									className="pt-3 pb-1 text-xs font-semibold text-text-muted uppercase"
+								>
 									{t("admin.equipment.extrasLabel")}
 								</td>
 							</tr>

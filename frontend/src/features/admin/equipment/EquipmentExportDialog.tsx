@@ -158,7 +158,10 @@ export function EquipmentExportDialog({
 
 				{/* Status filter */}
 				<div className="space-y-2">
-					<label htmlFor="export-status-filter" className="text-sm font-medium text-on-surface-variant">
+					<label
+						htmlFor="export-status-filter"
+						className="text-sm font-medium text-on-surface-variant"
+					>
 						{t("admin.equipment.exportStatusFilter")}
 					</label>
 					<select

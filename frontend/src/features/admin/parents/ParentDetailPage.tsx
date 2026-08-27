@@ -209,7 +209,10 @@ export function ParentDetailPage() {
 				) : (
 					<div className="space-y-2">
 						{detail.athletes.map((a) => (
-							<div key={a.id} className="rounded-lg border border-border bg-surface overflow-hidden">
+							<div
+								key={a.id}
+								className="rounded-lg border border-border bg-surface overflow-hidden"
+							>
 								<div className="flex items-center justify-between px-4 py-3 hover:bg-bg-light">
 									<button
 										type="button"

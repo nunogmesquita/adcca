@@ -209,7 +209,9 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 			</section>
 
 			<section className="rounded-xl border border-border bg-surface p-5">
-				<h2 className="mb-4 text-base font-semibold text-on-surface">{t("admin.news.form.image")}</h2>
+				<h2 className="mb-4 text-base font-semibold text-on-surface">
+					{t("admin.news.form.image")}
+				</h2>
 				{imageUrl && (
 					<div className="mb-4 max-w-md">
 						<img

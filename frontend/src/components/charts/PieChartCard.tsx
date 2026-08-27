@@ -61,7 +61,13 @@ export function PieChartCard({
 							/>
 							<Tooltip
 								formatter={(value) => [`${Number(value).toFixed(2)} €`, ""]}
-								contentStyle={{ fontSize: 12, borderRadius: 8, background: ct.tooltipBg, borderColor: ct.tooltipBorder, color: ct.tooltipText }}
+								contentStyle={{
+									fontSize: 12,
+									borderRadius: 8,
+									background: ct.tooltipBg,
+									borderColor: ct.tooltipBorder,
+									color: ct.tooltipText,
+								}}
 							/>
 						</PieChart>
 					</ResponsiveContainer>

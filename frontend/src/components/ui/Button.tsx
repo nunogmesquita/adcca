@@ -14,7 +14,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantClasses: Record<ButtonVariant, string> = {
 	primary: "bg-primary text-white hover:bg-primary-dark disabled:opacity-50",
 	secondary: "bg-secondary text-white hover:bg-secondary-dark disabled:opacity-50",
-	danger: "border border-status-danger-text/30 text-status-danger-text hover:bg-status-danger-bg disabled:opacity-50",
+	danger:
+		"border border-status-danger-text/30 text-status-danger-text hover:bg-status-danger-bg disabled:opacity-50",
 	destructive: "bg-red-600 text-white hover:bg-red-700 disabled:opacity-50",
 	outline:
 		"border border-outline bg-surface text-on-surface hover:bg-surface-dim disabled:opacity-50",
