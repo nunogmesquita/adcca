@@ -6,6 +6,7 @@ import {
 	Sector,
 	Tooltip,
 } from "recharts";
+import { useChartTheme } from "@/hooks/useChartTheme";
 import { ChartCard } from "./ChartCard";
 
 export interface PieChartDataPoint {
@@ -40,6 +41,7 @@ export function PieChartCard({
 	colors = DEFAULT_COLORS,
 }: Readonly<PieChartCardProps>) {
 	const total = data.reduce((acc, d) => acc + d.value, 0);
+	const ct = useChartTheme();
 
 	return (
 		<ChartCard title={title} isEmpty={data.length === 0}>
@@ -59,7 +61,7 @@ export function PieChartCard({
 							/>
 							<Tooltip
 								formatter={(value) => [`${Number(value).toFixed(2)} €`, ""]}
-								contentStyle={{ fontSize: 12, borderRadius: 8 }}
+								contentStyle={{ fontSize: 12, borderRadius: 8, background: ct.tooltipBg, borderColor: ct.tooltipBorder, color: ct.tooltipText }}
 							/>
 						</PieChart>
 					</ResponsiveContainer>
