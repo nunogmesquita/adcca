@@ -21,6 +21,7 @@ import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.PriceTierResponse
 import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
+import pt.adcca.controller.dto.TierSelectionDto
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.error.BadRequestException
@@ -38,6 +39,7 @@ import pt.adcca.service.ParentService
 import pt.adcca.service.PriceTierInput
 import pt.adcca.service.SeasonService
 import pt.adcca.service.TierSelection
+import java.time.LocalDate
 import java.util.UUID
 
 @RestController
@@ -186,33 +188,17 @@ class FeriasDesportivasController(
             request.parentPhone,
         )
 
-        // Use day-based enrollment if selectedDays is provided, otherwise legacy tiers
-        val enrollment = if (!request.selectedDays.isNullOrEmpty()) {
-            enrollmentService.enrollWithDays(
-                editionId = UUID.fromString(request.editionId),
-                parentId = parentId,
-                athleteId = request.athleteId?.let { UUID.fromString(it) },
-                childName = request.childName,
-                childBirthDate = request.childBirthDate,
-                isAdccaAthlete = request.isAdccaAthlete,
-                selectedDays = request.selectedDays,
-                observations = request.observations,
-            )
-        } else {
-            enrollmentService.enroll(
-                editionId = UUID.fromString(request.editionId),
-                parentId = parentId,
-                athleteId = request.athleteId?.let { UUID.fromString(it) },
-                childName = request.childName,
-                childBirthDate = request.childBirthDate,
-                isAdccaAthlete = request.isAdccaAthlete,
-                selectedTiers = request.selectedTiers.orEmpty().map {
-                    TierSelection(it.tierId, it.quantity)
-                },
-                observations = request.observations,
-            )
-        }
-        return enrollment.toResponse()
+        return performEnrollment(
+            editionId = request.editionId,
+            parentId = parentId,
+            athleteId = request.athleteId,
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            isAdccaAthlete = request.isAdccaAthlete,
+            selectedDays = request.selectedDays,
+            selectedTiers = request.selectedTiers,
+            observations = request.observations,
+        ).toResponse()
     }
 
     @PutMapping("/admin/ferias-desportivas/enrollments/{id}")
@@ -254,33 +240,17 @@ class FeriasDesportivasController(
     ): FeriasDesportivasEnrollmentResponse {
         val parentId = resolveParentFromPublicRequest(request)
 
-        // Use day-based enrollment if selectedDays is provided, otherwise legacy tiers
-        val enrollment = if (!request.selectedDays.isNullOrEmpty()) {
-            enrollmentService.enrollWithDays(
-                editionId = UUID.fromString(request.editionId),
-                parentId = parentId,
-                athleteId = request.athleteId?.let { UUID.fromString(it) },
-                childName = request.childName,
-                childBirthDate = request.childBirthDate,
-                isAdccaAthlete = request.isAdccaAthlete,
-                selectedDays = request.selectedDays,
-                observations = request.observations,
-            )
-        } else {
-            enrollmentService.enroll(
-                editionId = UUID.fromString(request.editionId),
-                parentId = parentId,
-                athleteId = request.athleteId?.let { UUID.fromString(it) },
-                childName = request.childName,
-                childBirthDate = request.childBirthDate,
-                isAdccaAthlete = request.isAdccaAthlete,
-                selectedTiers = request.selectedTiers.orEmpty().map {
-                    TierSelection(it.tierId, it.quantity)
-                },
-                observations = request.observations,
-            )
-        }
-        return enrollment.toResponse()
+        return performEnrollment(
+            editionId = request.editionId,
+            parentId = parentId,
+            athleteId = request.athleteId,
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            isAdccaAthlete = request.isAdccaAthlete,
+            selectedDays = request.selectedDays,
+            selectedTiers = request.selectedTiers,
+            observations = request.observations,
+        ).toResponse()
     }
 
     // --- Public: Open editions ---
@@ -297,6 +267,44 @@ class FeriasDesportivasController(
     }
 
     // --- Helper Methods ---
+
+    private fun performEnrollment(
+        editionId: String,
+        parentId: UUID,
+        athleteId: String?,
+        childName: String,
+        childBirthDate: LocalDate,
+        isAdccaAthlete: Boolean,
+        selectedDays: List<LocalDate>?,
+        selectedTiers: List<TierSelectionDto>?,
+        observations: String?,
+    ): FeriasDesportivasEnrollment {
+        return if (!selectedDays.isNullOrEmpty()) {
+            enrollmentService.enrollWithDays(
+                editionId = UUID.fromString(editionId),
+                parentId = parentId,
+                athleteId = athleteId?.let { UUID.fromString(it) },
+                childName = childName,
+                childBirthDate = childBirthDate,
+                isAdccaAthlete = isAdccaAthlete,
+                selectedDays = selectedDays,
+                observations = observations,
+            )
+        } else {
+            enrollmentService.enroll(
+                editionId = UUID.fromString(editionId),
+                parentId = parentId,
+                athleteId = athleteId?.let { UUID.fromString(it) },
+                childName = childName,
+                childBirthDate = childBirthDate,
+                isAdccaAthlete = isAdccaAthlete,
+                selectedTiers = selectedTiers.orEmpty().map {
+                    TierSelection(it.tierId, it.quantity)
+                },
+                observations = observations,
+            )
+        }
+    }
 
     private fun resolveParentId(
         parentId: String?,
