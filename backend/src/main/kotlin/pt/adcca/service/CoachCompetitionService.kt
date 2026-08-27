@@ -72,17 +72,7 @@ class CoachCompetitionService(
         existing: TeamCompetition,
         request: UpdateCompetitionRequest,
     ): TeamCompetition {
-        existing.competitionName = request.competitionName
-        existing.serie = request.serie
-        existing.position = request.position
-        existing.points = request.points
-        existing.gamesPlayed = request.gamesPlayed
-        existing.wins = request.wins
-        existing.draws = request.draws
-        existing.losses = request.losses
-        existing.goalsFor = request.goalsFor
-        existing.goalsAgainst = request.goalsAgainst
-        existing.nextOpponents = request.nextOpponents
+        existing.applyRequest(request)
         return teamCompetitionRepository.save(existing)
     }
 
@@ -95,18 +85,23 @@ class CoachCompetitionService(
             team = team,
             season = season,
             competitionName = request.competitionName,
-            serie = request.serie,
-            position = request.position,
-            points = request.points,
-            gamesPlayed = request.gamesPlayed,
-            wins = request.wins,
-            draws = request.draws,
-            losses = request.losses,
-            goalsFor = request.goalsFor,
-            goalsAgainst = request.goalsAgainst,
-            nextOpponents = request.nextOpponents,
         )
+        competition.applyRequest(request)
         return teamCompetitionRepository.save(competition)
+    }
+
+    private fun TeamCompetition.applyRequest(request: UpdateCompetitionRequest) {
+        competitionName = request.competitionName
+        serie = request.serie
+        position = request.position
+        points = request.points
+        gamesPlayed = request.gamesPlayed
+        wins = request.wins
+        draws = request.draws
+        losses = request.losses
+        goalsFor = request.goalsFor
+        goalsAgainst = request.goalsAgainst
+        nextOpponents = request.nextOpponents
     }
 
     private fun validateCoachMembership(coachIds: List<UUID>, coachId: UUID) {
