@@ -156,7 +156,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 	switch (field) {
 		case "name":
-			return <span className="font-medium text-gray-800">{a.name}</span>;
+			return <span className="font-medium text-on-surface">{a.name}</span>;
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(a.birthDate)}</span>;
 		case "gender":
@@ -195,7 +195,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 			);
 		case "totalMonthlyFee":
 			return a.totalMonthlyFee != null ? (
-				<span className="font-medium text-gray-800">
+				<span className="font-medium text-on-surface">
 					{t("common.currency.eur", { amount: a.totalMonthlyFee.toFixed(2) })}
 				</span>
 			) : (

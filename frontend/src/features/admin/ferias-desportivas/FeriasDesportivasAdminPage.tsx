@@ -104,7 +104,7 @@ export function FeriasDesportivasAdminPage() {
 		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (!currentEdition) {
 		content = (
-			<div className="mt-6 rounded-xl border border-border bg-white p-8 text-center">
+			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">
 				<p className="text-sm text-text-light">
 					{t("admin.feriasDesportivas.noEdition", { type: FERIAS_TYPE_LABELS[activeTab] })}
 				</p>
@@ -213,14 +213,14 @@ export function FeriasDesportivasAdminPage() {
 							type="button"
 							onClick={() => setActiveTab(type)}
 							className={`relative cursor-pointer px-4 py-2.5 text-sm font-medium transition ${
-								isActive ? "text-primary" : "text-text-light hover:text-gray-800"
+								isActive ? "text-primary" : "text-text-light hover:text-on-surface"
 							}`}
 						>
 							{FERIAS_TYPE_LABELS[type]}
 							{edition && (
 								<span
 									className={`ml-1.5 inline-block h-2 w-2 rounded-full ${
-										edition.isOpen ? "bg-green-500" : "bg-red-400"
+										edition.isOpen ? "bg-status-success-bg0" : "bg-red-400"
 									}`}
 									title={
 										edition.isOpen

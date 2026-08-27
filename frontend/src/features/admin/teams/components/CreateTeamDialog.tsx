@@ -139,7 +139,7 @@ export function CreateTeamDialog({
 										setActivityId("");
 										setSelectedSlots(new Set());
 									}}
-									className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
 									aria-label={t("admin.teams.sport")}
 								>
 									{sports.map((s) => (
@@ -164,7 +164,7 @@ export function CreateTeamDialog({
 										setActivityId(e.target.value);
 										setSelectedSlots(new Set());
 									}}
-									className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
 									aria-label={t("admin.teams.levelActivity")}
 									required
 								>
@@ -220,9 +220,9 @@ export function CreateTeamDialog({
 												return next;
 											});
 										}}
-										className="h-4 w-4 rounded border-gray-300 text-primary checkbox-primary"
+										className="h-4 w-4 rounded border-outline text-primary checkbox-primary"
 									/>
-									<span className="text-sm text-gray-800">{coach.name}</span>
+									<span className="text-sm text-on-surface">{coach.name}</span>
 								</label>
 							))}
 							{coaches.length === 0 && (
@@ -255,9 +255,9 @@ export function CreateTeamDialog({
 												type="checkbox"
 												checked={isSelected}
 												onChange={() => toggleSlot(slot)}
-												className="h-4 w-4 rounded border-gray-300 text-primary checkbox-primary"
+												className="h-4 w-4 rounded border-outline text-primary checkbox-primary"
 											/>
-											<span className="text-sm font-medium text-gray-800">
+											<span className="text-sm font-medium text-on-surface">
 												{WEEKDAY_LABELS[slot.weekday] ?? slot.weekday}
 											</span>
 											<span className="text-sm text-text-light">

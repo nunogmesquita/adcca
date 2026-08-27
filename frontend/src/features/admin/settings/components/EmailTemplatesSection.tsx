@@ -115,7 +115,7 @@ export function EmailTemplatesSection() {
 			{templates.map((template) => (
 				<div key={template.id} className="border-t border-border pt-3">
 					<div className="flex items-center justify-between mb-2">
-						<span className="text-sm font-medium text-gray-700">
+						<span className="text-sm font-medium text-on-surface-variant">
 							{TEMPLATE_LABELS[template.templateKey] ?? template.templateKey}
 						</span>
 						{editingId !== template.id && (

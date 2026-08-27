@@ -135,7 +135,7 @@ export function EquipmentExportDialog({
 			<div className="space-y-4">
 				{/* Mode selection */}
 				<div className="space-y-2">
-					<span className="text-sm font-medium text-gray-700">
+					<span className="text-sm font-medium text-on-surface-variant">
 						{t("admin.equipment.exportMode")}
 					</span>
 					<div className="flex gap-2">
@@ -158,14 +158,14 @@ export function EquipmentExportDialog({
 
 				{/* Status filter */}
 				<div className="space-y-2">
-					<label htmlFor="export-status-filter" className="text-sm font-medium text-gray-700">
+					<label htmlFor="export-status-filter" className="text-sm font-medium text-on-surface-variant">
 						{t("admin.equipment.exportStatusFilter")}
 					</label>
 					<select
 						id="export-status-filter"
 						value={statusFilter}
 						onChange={(e) => setStatusFilter(e.target.value)}
-						className="w-full rounded border border-border bg-white px-3 py-2 text-sm"
+						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 					>
 						<option value="">{t("common.all")}</option>
 						<option value="PENDING">{t("admin.equipment.status.PENDING")}</option>

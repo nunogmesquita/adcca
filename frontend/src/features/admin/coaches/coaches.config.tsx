@@ -69,7 +69,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 export function renderCoachCell(c: Coach, field: CoachSortField) {
 	switch (field) {
 		case "name":
-			return <span className="font-medium text-gray-800">{c.name}</span>;
+			return <span className="font-medium text-on-surface">{c.name}</span>;
 		case "birthDate":
 			return c.birthDate ? (
 				<span className="text-text-light">{formatDate(c.birthDate)}</span>
@@ -96,8 +96,8 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 			);
 		case "hasAccount":
 			return c.hasAccount ? (
-				<span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
-					<span className="h-1.5 w-1.5 rounded-full bg-green-500" />{" "}
+				<span className="inline-flex items-center gap-1 rounded-full bg-status-success-bg px-2 py-0.5 text-xs font-medium text-status-success-text">
+					<span className="h-1.5 w-1.5 rounded-full bg-status-success-bg0" />{" "}
 					{t("admin.coaches.sections.accountActive")}
 				</span>
 			) : (

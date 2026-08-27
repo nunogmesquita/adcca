@@ -92,7 +92,7 @@ export function ColoniasAdminPage() {
 		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (!currentEdition) {
 		content = (
-			<div className="mt-6 rounded-xl border border-border bg-white p-8 text-center">
+			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">
 				<p className="text-sm text-text-light">{t("admin.colonias.noEdition")}</p>
 				<Button
 					className="mt-4"

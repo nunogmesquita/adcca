@@ -63,7 +63,7 @@ export function EquipmentOrdersSection({
 					<div className="flex items-center justify-between">
 						<div className="space-y-1">
 							<div className="flex items-center gap-2">
-								<span className="text-sm font-medium text-gray-800">
+								<span className="text-sm font-medium text-on-surface">
 									{order.athleteName ?? order.coachName ?? order.recipientName ?? "—"}
 								</span>
 								<span className="text-xs text-text-light">{formatDate(order.createdAt)}</span>
@@ -107,7 +107,7 @@ export function EquipmentOrdersSection({
 							>
 								{PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "—"}
 							</Badge>
-							<span className="text-sm font-semibold text-gray-800">
+							<span className="text-sm font-semibold text-on-surface">
 								{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
 							</span>
 						</div>

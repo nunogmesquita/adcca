@@ -69,7 +69,7 @@ export function JerseyNumberDialog({
 					value={value}
 					onChange={(e) => setValue(e.target.value)}
 					onKeyDown={handleKeyDown}
-					className="w-full rounded border border-border bg-white px-3 py-2 text-center text-lg font-bold text-primary focus:border-primary focus:outline-none"
+					className="w-full rounded border border-border bg-surface px-3 py-2 text-center text-lg font-bold text-primary focus:border-primary focus:outline-none"
 					placeholder={t("admin.teams.jerseyPlaceholder")}
 				/>
 				<DialogFooter>

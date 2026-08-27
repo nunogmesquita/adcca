@@ -78,7 +78,7 @@ function isBirthdayToday(birthDate: string): boolean {
 }
 
 function typeBadgeClass(type: PersonType): string {
-	if (type === "T") return "bg-green-100 text-green-700";
+	if (type === "T") return "bg-status-success-bg text-status-success-text";
 	return "bg-blue-100 text-blue-700";
 }
 
@@ -203,7 +203,7 @@ export function BirthdaysPage() {
 	if (loading) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
 					{t("admin.birthdays.title")}
 				</h1>
 				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
@@ -217,7 +217,7 @@ export function BirthdaysPage() {
 	return (
 		<div>
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
 					{t("admin.birthdays.title")}
 				</h1>
 				<p className="mt-1 text-sm text-text-light">{t("admin.birthdays.subtitle")}</p>
@@ -250,8 +250,8 @@ export function BirthdaysPage() {
 
 			{/* Today's birthdays banner */}
 			{todayBirthdays.length > 0 && (
-				<div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-					<p className="text-sm font-semibold text-amber-800">
+				<div className="mt-4 rounded-lg border border-status-warning-text/20 bg-status-warning-bg p-4">
+					<p className="text-sm font-semibold text-status-warning-text">
 						{t("admin.birthdays.todayBanner", { count: String(todayBirthdays.length) })}
 					</p>
 					<div className="mt-2 flex flex-wrap gap-2">
@@ -259,7 +259,7 @@ export function BirthdaysPage() {
 							<Link
 								key={e.id}
 								to={e.linkTo}
-								className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900 hover:bg-amber-200 transition"
+								className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-3 py-1 text-sm font-medium text-amber-900 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-800/30 transition"
 							>
 								<span
 									className={`inline-flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold leading-none ${typeBadgeClass(e.type)}`}
@@ -276,7 +276,7 @@ export function BirthdaysPage() {
 			<div>
 				{/* Calendar */}
 				<div className="lg:col-span-2">
-					<div className="mt-4 rounded-xl border border-border bg-white p-5">
+					<div className="mt-4 rounded-xl border border-border bg-surface p-5">
 						{/* Calendar header */}
 						<div className="flex items-center justify-between">
 							<button
@@ -301,7 +301,7 @@ export function BirthdaysPage() {
 								</svg>
 							</button>
 							<div className="flex items-center gap-3">
-								<h2 className="text-lg font-semibold text-gray-800">
+								<h2 className="text-lg font-semibold text-on-surface">
 									{getMonthName(calendarMonth)} {calendarYear}
 								</h2>
 								{!isCurrentMonth && (
@@ -373,11 +373,11 @@ export function BirthdaysPage() {
 													birthdays.map((b) => (
 														<span
 															key={b.id}
-															className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500"
+															className="inline-block h-1.5 w-1.5 rounded-full bg-status-warning-bg0"
 														/>
 													))
 												) : (
-													<span className="text-[9px] font-bold text-amber-600">
+													<span className="text-[9px] font-bold text-amber-600 dark:text-amber-400">
 														{birthdays.length}
 													</span>
 												)}
@@ -404,7 +404,7 @@ export function BirthdaysPage() {
 													to={e.linkTo}
 													className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-bg-light"
 												>
-													<span className="w-6 text-center font-semibold text-amber-700">
+													<span className="w-6 text-center font-semibold text-amber-700 dark:text-amber-400">
 														{day}
 													</span>
 													<span
@@ -412,7 +412,7 @@ export function BirthdaysPage() {
 													>
 														{e.type}
 													</span>
-													<span className="font-medium text-gray-800">{e.name}</span>
+													<span className="font-medium text-on-surface">{e.name}</span>
 													<span className="text-text-light">
 														{t("admin.birthdays.yearsOld", { age: String(getAge(e.birthDate)) })}
 													</span>
@@ -440,10 +440,10 @@ export function BirthdaysPage() {
 						return (
 							<div
 								key={getMonthName(monthIdx)}
-								className="rounded-lg border border-border bg-white p-4"
+								className="rounded-lg border border-border bg-surface p-4"
 							>
 								<div className="flex items-center justify-between">
-									<h3 className="text-sm font-semibold text-gray-800">{getMonthName(monthIdx)}</h3>
+									<h3 className="text-sm font-semibold text-on-surface">{getMonthName(monthIdx)}</h3>
 									<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
 										{list.length}
 									</span>
@@ -451,9 +451,9 @@ export function BirthdaysPage() {
 								{list.length > 0 ? (
 									<ul className="mt-2 space-y-1">
 										{list.map((e) => (
-											<li key={e.id} className="text-xs text-gray-700">
+											<li key={e.id} className="text-xs text-on-surface-variant">
 												<Link to={e.linkTo} className="flex items-center gap-2 hover:text-primary">
-													<span className="font-medium text-amber-700">
+													<span className="font-medium text-amber-700 dark:text-amber-400">
 														{e.birthDate.split("-")[2]}
 													</span>
 													<span
@@ -480,6 +480,6 @@ export function BirthdaysPage() {
 
 function getCalendarDayClass(isToday: boolean, hasBirthday: boolean): string {
 	if (isToday) return "bg-primary/10 font-bold text-primary ring-1 ring-primary/30";
-	if (hasBirthday) return "bg-amber-50 font-medium text-amber-800";
-	return "text-gray-700 hover:bg-bg-light";
+	if (hasBirthday) return "bg-status-warning-bg font-medium text-status-warning-text";
+	return "text-on-surface-variant hover:bg-bg-light";
 }

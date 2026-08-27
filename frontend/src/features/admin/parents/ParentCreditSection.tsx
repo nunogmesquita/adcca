@@ -38,7 +38,7 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 		<div className="space-y-3">
 			<div className="flex items-center justify-between">
 				<div>
-					<span className="text-sm font-semibold text-gray-800">
+					<span className="text-sm font-semibold text-on-surface">
 						{t("admin.parents.credits.balance", { amount: balance.availableBalance.toFixed(2) })}
 					</span>
 				</div>
@@ -55,13 +55,13 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 							className="flex items-center justify-between text-xs rounded border border-border p-2"
 						>
 							<div>
-								<span className="text-gray-700">{c.reason}</span>
+								<span className="text-on-surface-variant">{c.reason}</span>
 								<span className="ml-2 text-text-light">
 									({c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-PT") : "—"})
 								</span>
 							</div>
 							<div className="flex gap-3">
-								<span className="text-gray-800 font-medium">{c.amount.toFixed(2)} EUR</span>
+								<span className="text-on-surface font-medium">{c.amount.toFixed(2)} EUR</span>
 								<span className="text-text-light">
 									{t("admin.parents.credits.remaining", { amount: c.remaining.toFixed(2) })}
 								</span>

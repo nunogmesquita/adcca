@@ -366,7 +366,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
 							parentMode === "create"
 								? "bg-primary text-white"
-								: "bg-bg-light text-text-light hover:bg-gray-200"
+								: "bg-bg-light text-text-light hover:bg-surface-container-high"
 						}`}
 					>
 						{t("admin.athletes.form.parentCreate")}
@@ -377,7 +377,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
 							parentMode === "link"
 								? "bg-primary text-white"
-								: "bg-bg-light text-text-light hover:bg-gray-200"
+								: "bg-bg-light text-text-light hover:bg-surface-container-high"
 						}`}
 					>
 						{t("admin.athletes.form.parentLink")}
@@ -507,7 +507,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							{selectedSiblings.map((sibling) => (
 								<div
 									key={sibling.id}
-									className="flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2"
+									className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2"
 								>
 									<div>
 										<span className="text-sm font-medium">{sibling.name}</span>
@@ -518,7 +518,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 									<button
 										type="button"
 										onClick={() => removeSibling(sibling.id)}
-										className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
+										className="text-xs text-red-500 hover:text-status-danger-text cursor-pointer"
 										title={t("common.remove")}
 									>
 										✕

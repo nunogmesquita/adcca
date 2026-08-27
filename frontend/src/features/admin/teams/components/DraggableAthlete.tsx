@@ -27,7 +27,7 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 		<div
 			ref={setNodeRef}
 			style={style}
-			className={`flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm transition ${
+			className={`flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm transition ${
 				isDragging
 					? "opacity-50 shadow-lg ring-2 ring-primary/30"
 					: "hover:border-primary/50 hover:shadow-sm"
@@ -38,7 +38,7 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 				type="button"
 				{...listeners}
 				{...attributes}
-				className="cursor-grab active:cursor-grabbing text-text-light hover:text-gray-500 shrink-0 border-0 bg-transparent p-0"
+				className="cursor-grab active:cursor-grabbing text-text-light hover:text-text-muted shrink-0 border-0 bg-transparent p-0"
 				title={t("admin.teams.drag")}
 				aria-label={t("admin.teams.dragAthlete")}
 			>
@@ -56,7 +56,7 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 			</span>
 			<Link
 				to={`/admin/atletas/${athlete.id}`}
-				className="flex-1 truncate text-xs font-medium text-gray-800 hover:text-primary hover:underline"
+				className="flex-1 truncate text-xs font-medium text-on-surface hover:text-primary hover:underline"
 			>
 				{athlete.name}
 			</Link>

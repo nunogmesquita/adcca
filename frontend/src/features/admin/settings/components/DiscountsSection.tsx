@@ -50,8 +50,8 @@ export function DiscountsSection({
 	}
 
 	return (
-		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">
+		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.discounts.title")}
 			</h2>
 			<form onSubmit={onSave} className="space-y-4">
@@ -83,7 +83,7 @@ export function DiscountsSection({
 							onChange={handleCumulativeToggle}
 							className="checkbox-primary"
 						/>
-						<span className="text-sm text-gray-800">
+						<span className="text-sm text-on-surface">
 							{t("admin.settings.discounts.cumulative")}
 						</span>
 					</label>
@@ -99,7 +99,7 @@ export function DiscountsSection({
 				</div>
 
 				<div>
-					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="payment-day">
+					<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="payment-day">
 						{t("admin.settings.discounts.paymentDayLabel")}
 					</label>
 					<input
@@ -140,7 +140,7 @@ function PercentField({
 }: Readonly<{ id: string; label: string; value: number; onChange: (v: number) => void }>) {
 	return (
 		<div>
-			<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor={id}>
+			<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor={id}>
 				{label}
 			</label>
 			<input
@@ -190,7 +190,7 @@ function CumulativeDialog({
 							onChange={() => toggle(p.key)}
 							className="checkbox-primary"
 						/>
-						<span className="text-sm text-gray-800">{p.label}</span>
+						<span className="text-sm text-on-surface">{p.label}</span>
 					</label>
 				))}
 			</div>

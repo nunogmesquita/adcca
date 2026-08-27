@@ -320,7 +320,7 @@ export function FeriasEditionForm() {
 						<div className="space-y-2">
 							{weekdays.map((date) => (
 								<div key={date} className="flex items-center gap-3">
-									<span className="w-32 shrink-0 text-sm font-medium text-gray-700">
+									<span className="w-32 shrink-0 text-sm font-medium text-on-surface-variant">
 										{formatDateLabel(date)}
 									</span>
 									<input
@@ -328,7 +328,7 @@ export function FeriasEditionForm() {
 										value={dailyPrograms[date] ?? ""}
 										onChange={(e) => updateDailyProgram(date, e.target.value)}
 										placeholder={t("admin.feriasDesportivas.editionForm.dailyProgramPlaceholder")}
-										className="flex-1 rounded border border-border px-3 py-1.5 text-sm placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+										className="flex-1 rounded border border-border px-3 py-1.5 text-sm placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
 									/>
 								</div>
 							))}

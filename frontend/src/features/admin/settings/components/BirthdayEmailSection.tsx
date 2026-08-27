@@ -20,8 +20,8 @@ export function BirthdayEmailSection({
 	message,
 }: Readonly<BirthdayEmailSectionProps>) {
 	return (
-		<section className="flex flex-1 flex-col rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">
+		<section className="flex flex-1 flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
+			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.birthdayEmail.title")}
 			</h2>
 			<form onSubmit={onSave} className="flex flex-1 flex-col">
@@ -34,7 +34,7 @@ export function BirthdayEmailSection({
 							onChange={(e) => onChange({ ...form, birthdayEmailEnabled: e.target.checked })}
 							className="checkbox-primary"
 						/>
-						<span className="text-sm text-gray-800">
+						<span className="text-sm text-on-surface">
 							{t("admin.settings.birthdayEmail.toggle")}
 						</span>
 					</label>

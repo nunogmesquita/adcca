@@ -115,7 +115,7 @@ export function renderEquipmentOrderCell(
 ) {
 	switch (field) {
 		case "athleteName":
-			return <span className="font-medium text-gray-800">{getRecipientName(order)}</span>;
+			return <span className="font-medium text-on-surface">{getRecipientName(order)}</span>;
 		case "parentName":
 			return order.parentName ?? "—";
 		case "totalAmount":

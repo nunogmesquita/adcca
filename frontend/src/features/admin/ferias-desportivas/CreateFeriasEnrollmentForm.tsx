@@ -232,7 +232,7 @@ export function CreateFeriasEnrollmentForm() {
 								className="flex items-center justify-between rounded-lg border border-border px-4 py-3"
 							>
 								<div>
-									<span className="text-sm font-medium text-gray-800">{tier.label}</span>
+									<span className="text-sm font-medium text-on-surface">{tier.label}</span>
 									<span className="ml-2 text-xs text-text-light">
 										{t("common.currency.eur", { amount: price.toFixed(2) })}
 									</span>
@@ -249,7 +249,7 @@ export function CreateFeriasEnrollmentForm() {
 						);
 					})}
 					{totalPrice > 0 && (
-						<div className="border-t border-border pt-3 text-right text-sm font-semibold text-gray-800">
+						<div className="border-t border-border pt-3 text-right text-sm font-semibold text-on-surface">
 							{t("common.total")}: {t("common.currency.eur", { amount: totalPrice.toFixed(2) })}
 						</div>
 					)}

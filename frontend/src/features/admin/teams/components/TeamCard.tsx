@@ -39,14 +39,14 @@ export function TeamCard({
 	return (
 		<div
 			ref={setNodeRef}
-			className={`rounded-xl border bg-white p-4 transition-all ${
+			className={`rounded-xl border bg-surface p-4 transition-all ${
 				isOver ? "border-primary ring-2 ring-primary/20 shadow-md" : "border-border"
 			}`}
 		>
 			{/* Header */}
 			<div className="flex items-center justify-between">
 				<div>
-					<h3 className="text-sm font-semibold text-gray-800">{team.name}</h3>
+					<h3 className="text-sm font-semibold text-on-surface">{team.name}</h3>
 					<p className="text-xs text-text-light">
 						{team.coaches.length > 0
 							? team.coaches.map((c) => c.name).join(", ")
@@ -65,7 +65,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => onDeleteTeam(team)}
-						className="rounded-md p-1.5 text-text-light hover:bg-red-50 hover:text-red-600 cursor-pointer"
+						className="rounded-md p-1.5 text-text-light hover:bg-status-danger-bg hover:text-red-600 cursor-pointer"
 						title={t("admin.teams.deleteTitle")}
 					>
 						<TrashIcon />
@@ -79,7 +79,7 @@ export function TeamCard({
 					{team.schedule.map((slot) => (
 						<span
 							key={`${slot.weekday}-${slot.startTime}`}
-							className="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-text-light"
+							className="inline-flex items-center rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-medium text-text-light"
 						>
 							{formatWeekday(slot.weekday)} {slot.startTime}–{slot.endTime}
 						</span>
@@ -123,7 +123,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => setShowModelo2Dialog(true)}
-						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
+						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
 						title={t("admin.teams.generateModelo2")}
 					>
 						<DownloadIcon />
@@ -134,7 +134,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => setShowExameMedicoDialog(true)}
-						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
+						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
 						title={t("admin.teams.generateExameMedico")}
 					>
 						<DownloadIcon />

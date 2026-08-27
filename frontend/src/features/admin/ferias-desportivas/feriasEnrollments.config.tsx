@@ -131,12 +131,12 @@ function statusLabel(status: string): string {
 function statusBadge(status: string) {
 	const colors: Record<string, string> = {
 		PENDING: "bg-yellow-100 text-yellow-700",
-		INVOICED: "bg-green-100 text-green-700",
-		CANCELLED: "bg-red-100 text-red-700",
+		INVOICED: "bg-status-success-bg text-status-success-text",
+		CANCELLED: "bg-status-danger-bg text-status-danger-text",
 	};
 	return (
 		<span
-			className={`rounded-full px-2 py-0.5 text-xs font-medium ${colors[status] ?? "bg-gray-100 text-gray-700"}`}
+			className={`rounded-full px-2 py-0.5 text-xs font-medium ${colors[status] ?? "bg-surface-container text-on-surface-variant"}`}
 		>
 			{statusLabel(status)}
 		</span>
@@ -149,7 +149,7 @@ export function renderFeriasEnrollmentCell(
 ) {
 	switch (field) {
 		case "childName":
-			return <span className="font-medium text-gray-800">{e.childName}</span>;
+			return <span className="font-medium text-on-surface">{e.childName}</span>;
 		case "childBirthDate":
 			return <span className="text-text-light">{formatDate(e.childBirthDate)}</span>;
 		case "parentName":

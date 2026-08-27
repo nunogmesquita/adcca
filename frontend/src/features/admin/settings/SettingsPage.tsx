@@ -59,14 +59,14 @@ export function SettingsPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="font-heading text-xl font-semibold text-gray-800">
+			<h1 className="font-heading text-xl font-semibold text-on-surface">
 				{t("admin.settings.title")}
 			</h1>
 
 			{activeSeason && (
-				<div className="rounded-lg border border-border bg-white px-4 py-3 text-sm text-text-light">
+				<div className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text-light">
 					{t("admin.settings.activeSeason")}{" "}
-					<strong className="text-gray-800">{activeSeason.name}</strong>
+					<strong className="text-on-surface">{activeSeason.name}</strong>
 				</div>
 			)}
 

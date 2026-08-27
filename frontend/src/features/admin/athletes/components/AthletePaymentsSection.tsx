@@ -111,11 +111,11 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 		<div className="space-y-4">
 			{/* Total monthly fee summary */}
 			<div className="flex items-center justify-between rounded-lg border border-border bg-bg-light px-4 py-3">
-				<span className="text-sm font-medium text-gray-700">
+				<span className="text-sm font-medium text-on-surface-variant">
 					{t("admin.athletes.payments.totalMonthly")}
 				</span>
 				<div className="flex items-center gap-2">
-					<span className="text-base font-semibold text-gray-800">
+					<span className="text-base font-semibold text-on-surface">
 						{data.totalMonthlyFee.toFixed(2)} EUR
 					</span>
 					{data.athleteFeeOverride && (
@@ -133,7 +133,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 								currentNote: data.athleteFeeOverride?.note ?? null,
 							})
 						}
-						className="rounded border border-border px-2 py-1 text-xs font-medium text-text-light hover:bg-white cursor-pointer"
+						className="rounded border border-border px-2 py-1 text-xs font-medium text-text-light hover:bg-surface cursor-pointer"
 					>
 						{data.athleteFeeOverride
 							? t("admin.athletes.payments.editFixBtn")
@@ -200,7 +200,7 @@ function EnrollmentPaymentCard({
 	const { feeBreakdown } = enrollment;
 
 	return (
-		<div className="rounded-lg border border-border bg-white overflow-hidden">
+		<div className="rounded-lg border border-border bg-surface overflow-hidden">
 			{/* Header */}
 			<button
 				type="button"
@@ -208,11 +208,11 @@ function EnrollmentPaymentCard({
 				className="w-full flex items-center justify-between px-4 py-3 hover:bg-bg-light cursor-pointer"
 			>
 				<div className="flex items-center gap-3">
-					<span className="text-sm font-medium text-gray-800">
+					<span className="text-sm font-medium text-on-surface">
 						{enrollment.sport} — {enrollment.level}
 					</span>
 					{!enrollment.activityId && feeBreakdown.basePrice === 0 && (
-						<span className="rounded bg-yellow-100 px-2 py-0.5 text-xs text-yellow-700">
+						<span className="rounded bg-status-warning-bg px-2 py-0.5 text-xs text-status-warning-text">
 							{t("admin.athletes.payments.notAssigned")}
 						</span>
 					)}
@@ -223,7 +223,7 @@ function EnrollmentPaymentCard({
 					)}
 				</div>
 				<div className="flex items-center gap-3">
-					<span className="text-sm font-semibold text-gray-800">
+					<span className="text-sm font-semibold text-on-surface">
 						{t("admin.athletes.payments.monthlyFee", {
 							amount: feeBreakdown.totalMonthlyFee.toFixed(2),
 						})}
@@ -237,7 +237,7 @@ function EnrollmentPaymentCard({
 				<div className="border-t border-border px-4 py-4 space-y-4">
 					{/* Fee breakdown */}
 					<div>
-						<h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
+						<h4 className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
 							{t("admin.athletes.payments.feeComposition")}
 						</h4>
 						{feeBreakdown.isOverridden ? (
@@ -259,22 +259,22 @@ function EnrollmentPaymentCard({
 						) : (
 							<div className="space-y-1">
 								<div className="flex justify-between text-sm">
-									<span className="text-gray-600">{t("admin.athletes.payments.baseValue")}</span>
-									<span className="text-gray-800">{feeBreakdown.basePrice.toFixed(2)} EUR</span>
+									<span className="text-text-muted">{t("admin.athletes.payments.baseValue")}</span>
+									<span className="text-on-surface">{feeBreakdown.basePrice.toFixed(2)} EUR</span>
 								</div>
 								{feeBreakdown.discounts.map((d) => (
 									<div key={d.label} className="flex justify-between text-sm">
-										<span className="text-green-700">
+										<span className="text-status-success-text">
 											{d.label} ({d.percentage}%)
 										</span>
-										<span className="text-green-700">-{d.amount.toFixed(2)} EUR</span>
+										<span className="text-status-success-text">-{d.amount.toFixed(2)} EUR</span>
 									</div>
 								))}
 								<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-1 mt-1">
-									<span className="text-gray-800">
+									<span className="text-on-surface">
 										{t("admin.athletes.payments.totalMonthlyLabel")}
 									</span>
-									<span className="text-gray-800">
+									<span className="text-on-surface">
 										{feeBreakdown.totalMonthlyFee.toFixed(2)} EUR
 									</span>
 								</div>

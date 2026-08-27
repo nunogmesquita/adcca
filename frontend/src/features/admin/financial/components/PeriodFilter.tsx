@@ -48,7 +48,7 @@ export function PeriodFilter({
 					className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
 						period === p.value
 							? "bg-primary text-white"
-							: "border border-border bg-white text-gray-700 hover:bg-bg-light"
+							: "border border-border bg-surface text-on-surface-variant hover:bg-bg-light"
 					}`}
 				>
 					{p.label}

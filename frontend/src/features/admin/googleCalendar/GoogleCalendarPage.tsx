@@ -66,14 +66,14 @@ export function GoogleCalendarPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="font-heading text-xl font-semibold text-gray-800">
+			<h1 className="font-heading text-xl font-semibold text-on-surface">
 				{t("admin.googleCalendar.title")}
 			</h1>
 
 			{/* Status */}
-			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
+			<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
 				<div className="flex items-center justify-between">
-					<h2 className="text-sm font-semibold text-gray-700">
+					<h2 className="text-sm font-semibold text-on-surface-variant">
 						{t("admin.googleCalendar.status")}
 					</h2>
 					<Badge variant={settings?.enabled ? "green" : "gray"}>
@@ -90,28 +90,28 @@ export function GoogleCalendarPage() {
 			</section>
 
 			{/* Settings */}
-			<section className="rounded-xl border border-border bg-white p-6 shadow-sm space-y-3">
-				<h2 className="text-sm font-semibold text-gray-700">
+			<section className="rounded-xl border border-border bg-surface p-6 shadow-sm space-y-3">
+				<h2 className="text-sm font-semibold text-on-surface-variant">
 					{t("admin.googleCalendar.settingsTitle")}
 				</h2>
 				<div className="flex items-center justify-between">
-					<span className="text-sm text-gray-700">{t("admin.googleCalendar.revokeOnCancel")}</span>
+					<span className="text-sm text-on-surface-variant">{t("admin.googleCalendar.revokeOnCancel")}</span>
 					<button
 						type="button"
 						onClick={handleToggleRevoke}
 						disabled={saving}
-						className={`relative inline-flex h-6 w-11 cursor-pointer rounded-full transition-colors ${settings?.revokeCalendarOnCancel ? "bg-primary" : "bg-gray-300"}`}
+						className={`relative inline-flex h-6 w-11 cursor-pointer rounded-full transition-colors ${settings?.revokeCalendarOnCancel ? "bg-primary" : "bg-surface-container-highest"}`}
 					>
 						<span
-							className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5 ${settings?.revokeCalendarOnCancel ? "translate-x-5.5" : "translate-x-0.5"}`}
+							className={`inline-block h-5 w-5 transform rounded-full bg-surface shadow transition-transform mt-0.5 ${settings?.revokeCalendarOnCancel ? "translate-x-5.5" : "translate-x-0.5"}`}
 						/>
 					</button>
 				</div>
 			</section>
 
 			{/* Editors */}
-			<section className="rounded-xl border border-border bg-white p-6 shadow-sm space-y-4">
-				<h2 className="text-sm font-semibold text-gray-700">
+			<section className="rounded-xl border border-border bg-surface p-6 shadow-sm space-y-4">
+				<h2 className="text-sm font-semibold text-on-surface-variant">
 					{t("admin.googleCalendar.editorsTitle")}
 				</h2>
 				<p className="text-xs text-text-light">{t("admin.googleCalendar.editorsDescription")}</p>
@@ -120,7 +120,7 @@ export function GoogleCalendarPage() {
 					<ul className="divide-y divide-border">
 						{editors.map((editor) => (
 							<li key={editor.id} className="flex items-center justify-between py-2">
-								<span className="text-sm text-gray-800">{editor.email}</span>
+								<span className="text-sm text-on-surface">{editor.email}</span>
 								<Button variant="ghost" size="sm" onClick={() => setDeleteTarget(editor.email)}>
 									{t("common.delete")}
 								</Button>
@@ -146,18 +146,18 @@ export function GoogleCalendarPage() {
 
 			{/* Season Calendar */}
 			{seasonCalendar && (
-				<section className="rounded-xl border border-border bg-white p-6 shadow-sm space-y-3">
-					<h2 className="text-sm font-semibold text-gray-700">
+				<section className="rounded-xl border border-border bg-surface p-6 shadow-sm space-y-3">
+					<h2 className="text-sm font-semibold text-on-surface-variant">
 						{t("admin.googleCalendar.seasonCalendarTitle")}
 					</h2>
 					<div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
 						<div>
 							<p className="text-xs text-text-light">{t("admin.googleCalendar.season")}</p>
-							<p className="text-gray-800">{seasonCalendar.seasonName}</p>
+							<p className="text-on-surface">{seasonCalendar.seasonName}</p>
 						</div>
 						<div>
 							<p className="text-xs text-text-light">{t("admin.googleCalendar.sharedWith")}</p>
-							<p className="text-gray-800">
+							<p className="text-on-surface">
 								{seasonCalendar.sharedCount} {t("admin.googleCalendar.people")}
 							</p>
 						</div>

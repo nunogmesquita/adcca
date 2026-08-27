@@ -68,7 +68,7 @@ export function renderParentCell(row: ParentListItem, key: ParentSortField) {
 	switch (key) {
 		case "name":
 			return (
-				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-gray-800"}`}>
+				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-on-surface"}`}>
 					{row.name}
 					{row.deletedAt && (
 						<Badge variant="gray" className="ml-2">
@@ -99,7 +99,7 @@ export function renderParentCell(row: ParentListItem, key: ParentSortField) {
 			);
 		case "totalMonthlyFee":
 			return row.totalMonthlyFee != null ? (
-				<span className="font-medium text-gray-800">{row.totalMonthlyFee.toFixed(2)} EUR</span>
+				<span className="font-medium text-on-surface">{row.totalMonthlyFee.toFixed(2)} EUR</span>
 			) : (
 				<span className="text-text-light">—</span>
 			);

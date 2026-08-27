@@ -52,7 +52,7 @@ export function EquipmentItemForm({
 
 	return (
 		<form onSubmit={handleSubmit} className="space-y-4">
-			<h3 className="text-sm font-semibold text-gray-800">
+			<h3 className="text-sm font-semibold text-on-surface">
 				{item ? t("admin.equipment.config.editItem") : t("admin.equipment.config.newItem")}
 			</h3>
 
@@ -75,7 +75,7 @@ export function EquipmentItemForm({
 					type="text"
 					value={name}
 					onChange={(e) => setName(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm"
+					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 					placeholder={t("admin.equipment.config.namePlaceholder")}
 				/>
 			</div>
@@ -93,7 +93,7 @@ export function EquipmentItemForm({
 						min="0"
 						value={price}
 						onChange={(e) => setPrice(e.target.value)}
-						className="w-28 rounded border border-border bg-white px-3 py-2 text-sm"
+						className="w-28 rounded border border-border bg-surface px-3 py-2 text-sm"
 						placeholder="0.00"
 					/>
 					<span className="text-xs text-text-light">EUR</span>
@@ -109,7 +109,7 @@ export function EquipmentItemForm({
 					id="item-category"
 					value={category}
 					onChange={(e) => setCategory(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm"
+					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 				>
 					<option value="Extra">Extra</option>
 					<option value="Kit">Kit</option>
@@ -126,7 +126,7 @@ export function EquipmentItemForm({
 					type="text"
 					value={sport}
 					onChange={(e) => setSport(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm"
+					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 					placeholder={t("admin.equipment.config.sportPlaceholder")}
 				/>
 			</div>

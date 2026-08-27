@@ -126,7 +126,7 @@ export function EquipmentItemsTab() {
 			{/* Inactive items */}
 			{inactiveItems.length > 0 && (
 				<details className="text-xs text-text-light">
-					<summary className="cursor-pointer hover:text-gray-700">
+					<summary className="cursor-pointer hover:text-on-surface-variant">
 						{t("admin.equipment.config.inactiveItems", { count: String(inactiveItems.length) })}
 					</summary>
 					<div className="mt-2 space-y-1 opacity-60">
@@ -184,7 +184,7 @@ function ItemRow({
 				</div>
 			)}
 			<div className="flex-1 min-w-0">
-				<p className="text-sm font-medium text-gray-800 truncate">{item.name}</p>
+				<p className="text-sm font-medium text-on-surface truncate">{item.name}</p>
 				<p className="text-xs text-text-light">
 					{item.price.toFixed(2)} EUR
 					{item.availableSizes && item.availableSizes.length > 0 && (

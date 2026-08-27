@@ -217,7 +217,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: EnrollmentSortField) {
 	switch (field) {
 		case "athleteName":
-			return <span className="font-medium text-gray-800">{e.athlete.name}</span>;
+			return <span className="font-medium text-on-surface">{e.athlete.name}</span>;
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(e.athlete.birthDate)}</span>;
 		case "gender":

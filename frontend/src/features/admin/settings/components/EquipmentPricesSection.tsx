@@ -65,7 +65,7 @@ export function EquipmentPricesSection() {
 						key={group.name}
 						className="flex items-center justify-between rounded-lg border border-border px-4 py-2"
 					>
-						<span className="text-sm font-medium text-gray-800">
+						<span className="text-sm font-medium text-on-surface">
 							{t("admin.equipment.kitPrefix", { name: group.name })}
 						</span>
 						{editingKit === group.name ? (
@@ -76,7 +76,7 @@ export function EquipmentPricesSection() {
 									min="0"
 									value={editPrice}
 									onChange={(e) => setEditPrice(e.target.value)}
-									className="w-24 rounded border border-border bg-white px-2 py-1 text-sm"
+									className="w-24 rounded border border-border bg-surface px-2 py-1 text-sm"
 									aria-label={t("admin.settings.equipment.priceLabel", { name: group.name })}
 								/>
 								<span className="text-xs text-text-light">EUR</span>
@@ -172,7 +172,7 @@ function ExtraItemPriceRow({
 
 	return (
 		<div className="flex items-center justify-between rounded border border-border/50 px-3 py-1.5">
-			<span className="text-sm text-gray-700">{item.name}</span>
+			<span className="text-sm text-on-surface-variant">{item.name}</span>
 			{editing ? (
 				<div className="flex items-center gap-2">
 					<input
@@ -181,7 +181,7 @@ function ExtraItemPriceRow({
 						min="0"
 						value={price}
 						onChange={(e) => setPrice(e.target.value)}
-						className="w-20 rounded border border-border bg-white px-2 py-1 text-xs"
+						className="w-20 rounded border border-border bg-surface px-2 py-1 text-xs"
 						aria-label={t("admin.settings.equipment.priceLabel", { name: item.name })}
 					/>
 					<Button size="sm" onClick={handleSave} disabled={saving}>

@@ -6,17 +6,17 @@ import { t } from "@/i18n";
 import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
 
 const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-	Pavilhão: { bg: "bg-blue-100", border: "border-blue-500", text: "text-blue-900" },
+	Pavilhão: { bg: "bg-blue-100 dark:bg-blue-900/30", border: "border-blue-500", text: "text-blue-900 dark:text-blue-300" },
 	"Ginásio Pequeno": {
-		bg: "bg-emerald-100",
+		bg: "bg-emerald-100 dark:bg-emerald-900/30",
 		border: "border-emerald-500",
-		text: "text-emerald-900",
+		text: "text-emerald-900 dark:text-emerald-300",
 	},
-	"Campo da Rampa": { bg: "bg-amber-100", border: "border-amber-500", text: "text-amber-900" },
-	Bosque: { bg: "bg-green-100", border: "border-green-600", text: "text-green-900" },
-	"Sala ADCCA": { bg: "bg-purple-100", border: "border-purple-500", text: "text-purple-900" },
-	"Sala Xadrez": { bg: "bg-rose-100", border: "border-rose-500", text: "text-rose-900" },
-	"Piscina das Termas": { bg: "bg-cyan-100", border: "border-cyan-500", text: "text-cyan-900" },
+	"Campo da Rampa": { bg: "bg-amber-100 dark:bg-amber-900/30", border: "border-amber-500", text: "text-amber-900 dark:text-amber-300" },
+	Bosque: { bg: "bg-status-success-bg", border: "border-green-600", text: "text-green-900 dark:text-green-300" },
+	"Sala ADCCA": { bg: "bg-purple-100 dark:bg-purple-900/30", border: "border-purple-500", text: "text-purple-900 dark:text-purple-300" },
+	"Sala Xadrez": { bg: "bg-rose-100 dark:bg-rose-900/30", border: "border-rose-500", text: "text-rose-900 dark:text-rose-300" },
+	"Piscina das Termas": { bg: "bg-cyan-100 dark:bg-cyan-900/30", border: "border-cyan-500", text: "text-cyan-900 dark:text-cyan-300" },
 };
 
 export function AdminSchedulesPage() {
@@ -112,7 +112,7 @@ export function AdminSchedulesPage() {
 	if (loading)
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
 					{t("admin.schedules.title")}
 				</h1>
 				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
@@ -121,7 +121,7 @@ export function AdminSchedulesPage() {
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">
+			<h1 className="font-heading text-2xl font-semibold text-on-surface">
 				{t("admin.schedules.title")}
 			</h1>
 			<p className="mt-1 text-sm text-text-light">
@@ -153,7 +153,7 @@ export function AdminSchedulesPage() {
 							setFilterSports(new Set());
 							setFilterLocations(new Set());
 						}}
-						className="rounded-lg bg-text px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800 cursor-pointer"
+						className="rounded-lg bg-text px-4 py-2.5 text-sm font-medium text-white transition hover:bg-navy cursor-pointer"
 					>
 						{t("admin.schedules.clearFilters")}
 					</button>
@@ -161,13 +161,13 @@ export function AdminSchedulesPage() {
 			</div>
 
 			{/* Calendar grid */}
-			<div className="mt-6 overflow-x-auto rounded-xl border border-border bg-white">
+			<div className="mt-6 overflow-x-auto rounded-xl border border-border bg-surface">
 				<div className="grid min-w-225 grid-cols-[80px_repeat(5,1fr)]">
 					<div className="border-b border-border bg-bg-light p-3" />
 					{WEEKDAYS.map((day) => (
 						<div
 							key={day.key}
-							className="border-b border-l border-border bg-bg-light p-3 text-center text-sm font-semibold text-gray-700"
+							className="border-b border-l border-border bg-bg-light p-3 text-center text-sm font-semibold text-on-surface-variant"
 						>
 							{day.shortLabel}
 						</div>
@@ -206,9 +206,9 @@ export function AdminSchedulesPage() {
 									const topPx = (startMin / 60) * 64;
 									const heightPx = (duration / 60) * 64;
 									const colors = LOCATION_COLORS[block.activity.location] ?? {
-										bg: "bg-gray-100",
-										border: "border-gray-400",
-										text: "text-gray-900",
+										bg: "bg-surface-container",
+										border: "border-outline",
+										text: "text-on-surface",
 									};
 									const widthPct = 100 / totalColumns;
 									const leftPct = column * widthPct;
@@ -254,7 +254,7 @@ export function AdminSchedulesPage() {
 					const isActive = filterLocations.size === 0 || filterLocations.has(loc.key);
 					const activeClass = isActive
 						? `${colors.border} ${colors.bg}`
-						: "border-gray-300 bg-gray-100";
+						: "border-outline bg-surface-container";
 					return (
 						<button
 							type="button"
@@ -266,7 +266,7 @@ export function AdminSchedulesPage() {
 							}}
 							className={`flex cursor-pointer items-center gap-2 rounded-md border-l-4 px-3 py-1.5 transition ${activeClass}`}
 						>
-							<span className={`text-xs font-medium ${isActive ? colors.text : "text-gray-400"}`}>
+							<span className={`text-xs font-medium ${isActive ? colors.text : "text-text-muted"}`}>
 								{loc.label}
 							</span>
 						</button>
@@ -314,10 +314,10 @@ function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
 			{visible && (
 				<div
 					ref={tooltipRef}
-					className="pointer-events-none fixed z-[9999] w-52 rounded-lg border border-border bg-white p-3 shadow-lg"
+					className="pointer-events-none fixed z-[9999] w-52 rounded-lg border border-border bg-surface p-3 shadow-lg"
 					style={{ top: `${position.top}px`, left: `${position.left}px` }}
 				>
-					<p className="text-xs font-semibold text-gray-800">
+					<p className="text-xs font-semibold text-on-surface">
 						{block.activity.sport} — {block.activity.level}
 					</p>
 					<div className="mt-2 space-y-1 text-[11px] text-text">
@@ -354,7 +354,7 @@ function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
 							{t("common.pricePerMonth", { price: block.activity.price })}
 						</p>
 						{block.activity.note && (
-							<p className="mt-1 italic text-amber-700">⚠️ {block.activity.note}</p>
+							<p className="mt-1 italic text-status-warning-text">⚠️ {block.activity.note}</p>
 						)}
 					</div>
 				</div>

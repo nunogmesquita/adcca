@@ -60,7 +60,7 @@ export function EquipmentKitForm({
 
 	return (
 		<form onSubmit={handleSubmit} className="space-y-4">
-			<h3 className="text-sm font-semibold text-gray-800">
+			<h3 className="text-sm font-semibold text-on-surface">
 				{kit ? t("admin.equipment.config.editKit") : t("admin.equipment.config.newKit")}
 			</h3>
 
@@ -75,7 +75,7 @@ export function EquipmentKitForm({
 					value={name}
 					onChange={(e) => setName(e.target.value)}
 					disabled={!!kit}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm disabled:opacity-60"
+					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm disabled:opacity-60"
 					placeholder={t("admin.equipment.config.kitSportPlaceholder")}
 				/>
 			</div>
@@ -89,7 +89,7 @@ export function EquipmentKitForm({
 					id="kit-sport"
 					value={sport}
 					onChange={(e) => setSport(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm"
+					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 				>
 					<option value="">—</option>
 					{sports.map((s) => (
@@ -113,7 +113,7 @@ export function EquipmentKitForm({
 						min="0"
 						value={price}
 						onChange={(e) => setPrice(e.target.value)}
-						className="w-28 rounded border border-border bg-white px-3 py-2 text-sm"
+						className="w-28 rounded border border-border bg-surface px-3 py-2 text-sm"
 						placeholder="0.00"
 					/>
 					<span className="text-xs text-text-light">EUR</span>
@@ -150,7 +150,7 @@ export function EquipmentKitForm({
 										className="h-6 w-6 rounded object-cover"
 									/>
 								)}
-								<span className="text-sm text-gray-700 truncate">{item.name}</span>
+								<span className="text-sm text-on-surface-variant truncate">{item.name}</span>
 							</span>
 							<span className="text-xs text-text-light">{item.price.toFixed(2)} EUR</span>
 						</label>

@@ -70,13 +70,13 @@ export function ProfilePage() {
 
 	return (
 		<div className="max-w-md space-y-8">
-			<h1 className="font-heading text-xl font-semibold text-gray-800">
+			<h1 className="font-heading text-xl font-semibold text-on-surface">
 				{t("admin.settings.profile.title")}
 			</h1>
 
 			{/* Profile info */}
-			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-				<h2 className="mb-4 text-sm font-semibold text-gray-700">
+			<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+				<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 					{t("admin.settings.profile.personalInfo")}
 				</h2>
 				<form onSubmit={handleProfileSubmit} className="space-y-4">
@@ -94,8 +94,8 @@ export function ProfilePage() {
 			</section>
 
 			{/* Change password */}
-			<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-				<h2 className="mb-4 text-sm font-semibold text-gray-700">
+			<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+				<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 					{t("admin.settings.profile.changePassword")}
 				</h2>
 				<form onSubmit={handlePasswordSubmit} className="space-y-4">
@@ -112,7 +112,7 @@ export function ProfilePage() {
 							value={currentPassword}
 							onChange={(e) => setCurrentPassword(e.target.value)}
 							required
-							className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+							className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
 						/>
 					</div>
 					<div>
@@ -129,7 +129,7 @@ export function ProfilePage() {
 							onChange={(e) => setNewPassword(e.target.value)}
 							required
 							minLength={8}
-							className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+							className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
 						/>
 					</div>
 					<div>
@@ -146,7 +146,7 @@ export function ProfilePage() {
 							onChange={(e) => setConfirmPassword(e.target.value)}
 							required
 							minLength={8}
-							className="mt-1 w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+							className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
 						/>
 					</div>
 					{passwordMsg && <Feedback ok={passwordMsg.ok} text={passwordMsg.text} />}

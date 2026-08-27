@@ -284,13 +284,13 @@ export function CoachDetailPage() {
 			<DetailSection title={t("admin.coaches.sections.monthlyPayment")}>
 				{!editing ? (
 					<div className="flex items-center gap-2">
-						<span className="text-sm font-medium text-gray-700">
+						<span className="text-sm font-medium text-on-surface-variant">
 							{getPaymentDisplayValue(showPayment, form.monthlyPayment)}
 						</span>
 						<button
 							type="button"
 							onClick={() => setShowPayment(!showPayment)}
-							className="text-gray-400 cursor-pointer hover:text-gray-600"
+							className="text-text-muted cursor-pointer hover:text-text-muted"
 							aria-label={
 								showPayment
 									? t("admin.coaches.monthlyPayment.hideValue")
@@ -334,13 +334,13 @@ export function CoachDetailPage() {
 					</div>
 				) : (
 					<div className="max-w-xs">
-						<label className="block text-xs font-medium text-gray-600 mb-1">
+						<label className="block text-xs font-medium text-text-muted mb-1">
 							<span>{t("admin.coaches.monthlyPayment.monthlyValue")}</span>
 							<input
 								type="number"
 								step="0.01"
 								min="0"
-								className="mt-1 block w-full rounded border border-border bg-white px-3 py-1.5 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+								className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
 								value={form.monthlyPayment ?? ""}
 								onChange={(e) =>
 									setForm({
@@ -382,7 +382,7 @@ export function CoachDetailPage() {
 							<select
 								value=""
 								onChange={(e) => addSport(e.target.value)}
-								className="rounded border border-border bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+								className="rounded border border-border bg-surface px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
 								disabled={availableToAdd.length === 0}
 							>
 								<option value="">
@@ -421,8 +421,8 @@ export function CoachDetailPage() {
 			<DetailSection title={t("admin.coaches.sections.account")}>
 				{coach.hasAccount ? (
 					<div className="flex items-center gap-4">
-						<span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-							<span className="h-2 w-2 rounded-full bg-green-500" />{" "}
+						<span className="inline-flex items-center gap-1.5 rounded-full bg-status-success-bg px-3 py-1 text-xs font-medium text-status-success-text">
+							<span className="h-2 w-2 rounded-full bg-status-success-bg0" />{" "}
 							{t("admin.coaches.sections.accountActive")}
 						</span>
 						<button
@@ -454,8 +454,8 @@ export function CoachDetailPage() {
 					</div>
 				) : (
 					<div className="flex items-center gap-4">
-						<span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
-							<span className="h-2 w-2 rounded-full bg-gray-400" />{" "}
+						<span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-text-muted">
+							<span className="h-2 w-2 rounded-full bg-text-muted" />{" "}
 							{t("admin.coaches.sections.accountNone")}
 						</span>
 						{coach.email ? (

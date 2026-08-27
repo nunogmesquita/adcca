@@ -89,8 +89,8 @@ export function WhatsAppLinksSection() {
 					<tbody className="divide-y divide-border">
 						{links.map((item) => (
 							<tr key={item.activityId}>
-								<td className="py-2 pr-4 text-gray-800">{item.sport}</td>
-								<td className="py-2 pr-4 text-gray-800">{item.level}</td>
+								<td className="py-2 pr-4 text-on-surface">{item.sport}</td>
+								<td className="py-2 pr-4 text-on-surface">{item.level}</td>
 								<td className="py-2 pr-4">{renderLinkCell(item)}</td>
 								<td className="py-2">
 									{editingId === item.activityId ? (

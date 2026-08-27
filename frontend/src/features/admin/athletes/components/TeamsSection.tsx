@@ -100,7 +100,7 @@ export function TeamsSection({
 									onChange={(e) =>
 										handleTeamChange(sel.enrollmentId, currentTeamId, e.target.value, teams)
 									}
-									className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm text-gray-800 focus:border-primary focus:outline-none disabled:opacity-50"
+									className="w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none disabled:opacity-50"
 								>
 									<option value="">{t("admin.athletes.teams.noTeam")}</option>
 									{teams.map((team) => (

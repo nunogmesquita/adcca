@@ -144,10 +144,10 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 			loading={loading}
 			error={error}
 		>
-			<section className="rounded-xl border border-border bg-white p-5">
+			<section className="rounded-xl border border-border bg-surface p-5">
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<label className="sm:col-span-2">
-						<span className="mb-1 block text-sm font-medium text-gray-800">
+						<span className="mb-1 block text-sm font-medium text-on-surface">
 							{t("admin.news.form.title")} {t("common.required")}
 						</span>
 						<input
@@ -160,7 +160,7 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 					</label>
 
 					<label className="sm:col-span-2">
-						<span className="mb-1 block text-sm font-medium text-gray-800">
+						<span className="mb-1 block text-sm font-medium text-on-surface">
 							{t("admin.news.form.summary")} {t("common.required")}
 						</span>
 						<textarea
@@ -174,14 +174,14 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 					</label>
 
 					<div className="sm:col-span-2">
-						<span className="mb-1 block text-sm font-medium text-gray-800">
+						<span className="mb-1 block text-sm font-medium text-on-surface">
 							{t("admin.news.form.body")} {t("common.required")}
 						</span>
 						<RichTextEditor value={body} onChange={setBody} />
 					</div>
 
 					<label>
-						<span className="mb-1 block text-sm font-medium text-gray-800">
+						<span className="mb-1 block text-sm font-medium text-on-surface">
 							{t("admin.news.form.publishedAt")} {t("common.required")}
 						</span>
 						<input
@@ -194,7 +194,7 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 					</label>
 
 					<label>
-						<span className="mb-1 block text-sm font-medium text-gray-800">
+						<span className="mb-1 block text-sm font-medium text-on-surface">
 							{t("admin.news.form.externalLink")}
 						</span>
 						<input
@@ -208,8 +208,8 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 				</div>
 			</section>
 
-			<section className="rounded-xl border border-border bg-white p-5">
-				<h2 className="mb-4 text-base font-semibold text-gray-800">{t("admin.news.form.image")}</h2>
+			<section className="rounded-xl border border-border bg-surface p-5">
+				<h2 className="mb-4 text-base font-semibold text-on-surface">{t("admin.news.form.image")}</h2>
 				{imageUrl && (
 					<div className="mb-4 max-w-md">
 						<img
@@ -239,7 +239,7 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 				<p className="mt-2 text-xs text-text-light">{t("admin.news.form.imageHint")}</p>
 			</section>
 
-			<label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-gray-800">
+			<label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-on-surface">
 				<input
 					type="checkbox"
 					checked={visible}

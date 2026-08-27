@@ -190,13 +190,13 @@ export function AttendanceExportDialog({
 		>
 			<div className="space-y-4">
 				<div>
-					<p className="block text-sm font-medium text-gray-700 mb-2">
+					<p className="block text-sm font-medium text-on-surface-variant mb-2">
 						{t("admin.feriasDesportivas.attendance.exportType")}
 					</p>
 					<div className="space-y-2">
 						<label
 							aria-label={t("admin.feriasDesportivas.attendance.matrixLabel")}
-							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50"
+							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim"
 						>
 							<input
 								type="radio"
@@ -206,7 +206,7 @@ export function AttendanceExportDialog({
 								className="mt-0.5"
 							/>
 							<div>
-								<span className="text-sm font-medium text-gray-800">
+								<span className="text-sm font-medium text-on-surface">
 									{t("admin.feriasDesportivas.attendance.matrixLabel")}
 								</span>
 								<p className="text-xs text-text-light">
@@ -216,7 +216,7 @@ export function AttendanceExportDialog({
 						</label>
 						<label
 							aria-label={t("admin.feriasDesportivas.attendance.perDayLabel")}
-							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50"
+							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim"
 						>
 							<input
 								type="radio"
@@ -226,7 +226,7 @@ export function AttendanceExportDialog({
 								className="mt-0.5"
 							/>
 							<div>
-								<span className="text-sm font-medium text-gray-800">
+								<span className="text-sm font-medium text-on-surface">
 									{t("admin.feriasDesportivas.attendance.perDayLabel")}
 								</span>
 								<p className="text-xs text-text-light">
@@ -238,7 +238,7 @@ export function AttendanceExportDialog({
 				</div>
 
 				<div>
-					<p className="block text-sm font-medium text-gray-700 mb-2">
+					<p className="block text-sm font-medium text-on-surface-variant mb-2">
 						{t("admin.feriasDesportivas.attendance.formatLabel")}
 					</p>
 					<div className="flex gap-3">

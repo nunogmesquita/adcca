@@ -200,7 +200,7 @@ function BulkStatusToolbar({
 			<select
 				value={bulkStatus}
 				onChange={(e) => setBulkStatus(e.target.value)}
-				className="rounded border border-border bg-white px-2 py-1 text-xs"
+				className="rounded border border-border bg-surface px-2 py-1 text-xs"
 				aria-label={t("admin.equipment.bulkStatusLabel")}
 			>
 				<option value="">{t("admin.equipment.bulkStatusPlaceholder")}</option>
@@ -212,7 +212,7 @@ function BulkStatusToolbar({
 			<select
 				value={bulkPayment}
 				onChange={(e) => setBulkPayment(e.target.value)}
-				className="rounded border border-border bg-white px-2 py-1 text-xs"
+				className="rounded border border-border bg-surface px-2 py-1 text-xs"
 				aria-label={t("admin.equipment.bulkPaymentLabel")}
 			>
 				<option value="">{t("admin.equipment.bulkPaymentPlaceholder")}</option>

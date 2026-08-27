@@ -65,7 +65,7 @@ export function createNewsCellRenderer(onToggleVisibility?: (article: NewsArticl
 			case "title":
 				return (
 					<div className="min-w-0">
-						<p className="truncate font-medium text-gray-800">{article.title}</p>
+						<p className="truncate font-medium text-on-surface">{article.title}</p>
 						<p className="truncate text-xs text-text-light">{article.summary}</p>
 					</div>
 				);
@@ -108,11 +108,11 @@ export function VisibilityToggle({
 				if (e.key === "Enter" || e.key === " ") e.stopPropagation();
 			}}
 			className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-				visible ? "bg-primary" : "bg-gray-300"
+				visible ? "bg-primary" : "bg-surface-container-highest"
 			}`}
 		>
 			<span
-				className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition-transform ${
+				className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface shadow-sm ring-0 transition-transform ${
 					visible ? "translate-x-5" : "translate-x-0.5"
 				}`}
 			/>

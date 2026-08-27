@@ -49,10 +49,10 @@ function Card({
 		green: "text-green-600",
 		yellow: "text-yellow-600",
 	};
-	const accentColor = accent ? colors[accent] : "text-gray-800";
+	const accentColor = accent ? colors[accent] : "text-on-surface";
 
 	return (
-		<div className="rounded-lg border border-border bg-white p-4">
+		<div className="rounded-lg border border-border bg-surface p-4">
 			<p className="text-xs font-medium text-text-light">{label}</p>
 			<p className={`mt-1 text-lg font-semibold ${accentColor}`}>{value}</p>
 		</div>
