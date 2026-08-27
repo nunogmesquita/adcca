@@ -46,7 +46,7 @@ export function MinhasEquipasPage() {
 			{/* Header */}
 			<div className="flex items-center justify-between">
 				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					<h1 className="font-heading text-2xl font-semibold text-on-surface">
 						{t("coach.myTeams.title")}
 					</h1>
 					<p className="mt-1 text-sm text-text-light">{t("coach.myTeams.subtitle")}</p>
@@ -75,7 +75,7 @@ export function MinhasEquipasPage() {
 
 			{/* Empty state */}
 			{!loading && !error && teams.length === 0 && (
-				<div className="mt-8 rounded-xl border border-dashed border-border bg-white p-8 text-center">
+				<div className="mt-8 rounded-xl border border-dashed border-border bg-surface p-8 text-center">
 					<p className="text-sm text-text-light">{t("coach.myTeams.noTeams")}</p>
 				</div>
 			)}
@@ -103,19 +103,19 @@ function MyTeamCard({ team, onClick }: Readonly<{ team: MyTeam; onClick: () => v
 		<button
 			type="button"
 			onClick={onClick}
-			className="block w-full cursor-pointer rounded-xl border border-border bg-white p-5 text-left shadow-sm transition hover:border-primary/50 hover:shadow-md"
+			className="block w-full cursor-pointer rounded-xl border border-border bg-surface p-5 text-left shadow-sm transition hover:border-primary/50 hover:shadow-md"
 		>
 			{/* Header: sport icon + name */}
 			<div className="flex items-start justify-between">
 				<div>
-					<h3 className="text-sm font-semibold text-gray-800">
+					<h3 className="text-sm font-semibold text-on-surface">
 						{sportEmoji(team.sport)} {team.name}
 					</h3>
 					<p className="mt-0.5 text-xs text-text-light">
 						{team.sport} · {team.level}
 					</p>
 				</div>
-				<span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-text-light">
+				<span className="rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-medium text-text-light">
 					{team.athleteCount === 1
 						? t("coach.myTeams.athleteCount", { count: String(team.athleteCount) })
 						: t("coach.myTeams.athleteCountPlural", { count: String(team.athleteCount) })}
@@ -128,7 +128,7 @@ function MyTeamCard({ team, onClick }: Readonly<{ team: MyTeam; onClick: () => v
 					{team.schedule.map((slot) => (
 						<span
 							key={`${slot.weekday}-${slot.startTime}`}
-							className="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-text-light"
+							className="inline-flex items-center rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-medium text-text-light"
 						>
 							{formatWeekday(slot.weekday)} {slot.startTime}–{slot.endTime}
 						</span>

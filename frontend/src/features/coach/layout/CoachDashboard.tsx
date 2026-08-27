@@ -6,7 +6,7 @@ export function CoachDashboard() {
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">
+			<h1 className="font-heading text-2xl font-semibold text-on-surface">
 				{t("coach.dashboard.welcome")}
 				{user?.name ? `, ${user.name}` : ""}
 			</h1>
@@ -41,9 +41,9 @@ function DashboardCard({
 	return (
 		<a
 			href={to}
-			className="block rounded-xl border border-border bg-white p-6 shadow-sm transition hover:border-primary/50 hover:shadow-md"
+			className="block rounded-xl border border-border bg-surface p-6 shadow-sm transition hover:border-primary/50 hover:shadow-md"
 		>
-			<h2 className="text-lg font-semibold text-gray-800">{title}</h2>
+			<h2 className="text-lg font-semibold text-on-surface">{title}</h2>
 			<p className="mt-1 text-sm text-text-light">{description}</p>
 		</a>
 	);

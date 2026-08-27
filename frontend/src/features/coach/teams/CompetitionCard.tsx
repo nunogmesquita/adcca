@@ -66,7 +66,7 @@ export function CompetitionCard() {
 			<button
 				type="button"
 				onClick={() => setEditing(true)}
-				className="mb-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-white px-4 py-4 text-sm font-medium text-text-light transition hover:border-primary hover:text-primary"
+				className="mb-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-sm font-medium text-text-light transition hover:border-primary hover:text-primary"
 			>
 				<span>+</span> {t("coach.competition.add")}
 			</button>
@@ -76,7 +76,7 @@ export function CompetitionCard() {
 	// Edit mode
 	if (editing) {
 		return (
-			<div className="mb-6 rounded-xl border border-border bg-white p-5">
+			<div className="mb-6 rounded-xl border border-border bg-surface p-5">
 				<CompetitionForm
 					initial={competition}
 					saving={saving}
@@ -89,10 +89,10 @@ export function CompetitionCard() {
 
 	// Display mode
 	return (
-		<div className="mb-6 rounded-xl border border-border bg-white p-5">
+		<div className="mb-6 rounded-xl border border-border bg-surface p-5">
 			<div className="flex items-start justify-between">
 				<div>
-					<h3 className="text-sm font-semibold text-gray-800">
+					<h3 className="text-sm font-semibold text-on-surface">
 						{competition?.competitionName}
 						{competition?.serie != null &&
 							` · ${t("coach.competition.serie")} ${competition.serie}`}
@@ -151,7 +151,7 @@ export function CompetitionCard() {
 						<button
 							type="button"
 							onClick={() => setShowDeleteConfirm(false)}
-							className="cursor-pointer rounded-md border border-border px-3 py-1 text-xs font-medium text-text-light hover:bg-gray-50"
+							className="cursor-pointer rounded-md border border-border px-3 py-1 text-xs font-medium text-text-light hover:bg-surface-dim"
 						>
 							{t("coach.competition.cancel")}
 						</button>
@@ -211,7 +211,7 @@ function CompetitionForm({
 
 	return (
 		<form onSubmit={handleSubmit}>
-			<h3 className="text-sm font-semibold text-gray-800 mb-4">
+			<h3 className="text-sm font-semibold text-on-surface mb-4">
 				{initial ? t("coach.competition.editTitle") : t("coach.competition.createTitle")}
 			</h3>
 
@@ -354,7 +354,7 @@ function CompetitionForm({
 				<button
 					type="button"
 					onClick={onCancel}
-					className="cursor-pointer rounded-lg border border-border px-4 py-2 text-xs font-medium text-text-light hover:bg-gray-50 transition"
+					className="cursor-pointer rounded-lg border border-border px-4 py-2 text-xs font-medium text-text-light hover:bg-surface-dim transition"
 				>
 					{t("coach.competition.cancel")}
 				</button>

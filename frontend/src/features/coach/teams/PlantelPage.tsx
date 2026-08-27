@@ -39,7 +39,7 @@ export function PlantelPage() {
 			{/* Header */}
 			<div className="flex items-center justify-between">
 				<div>
-					<h2 className="text-lg font-semibold text-gray-800">
+					<h2 className="text-lg font-semibold text-on-surface">
 						{t("coach.plantel.title")} — {teamName}
 					</h2>
 					<p className="mt-1 text-sm text-text-light">{t("coach.plantel.subtitle")}</p>
@@ -50,7 +50,7 @@ export function PlantelPage() {
 						<select
 							value={sortBy}
 							onChange={(e) => setSortBy(e.target.value as SortField)}
-							className="rounded-md border border-border bg-white px-2 py-0.5 text-xs text-gray-600"
+							className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted"
 							aria-label={t("coach.plantel.sortLabel")}
 						>
 							<option value="jersey">{t("coach.plantel.sortJersey")}</option>
@@ -78,16 +78,16 @@ export function PlantelPage() {
 
 			{/* Empty state */}
 			{!loading && !error && squad.length === 0 && (
-				<div className="mt-6 rounded-xl border border-dashed border-border bg-white p-8 text-center">
+				<div className="mt-6 rounded-xl border border-dashed border-border bg-surface p-8 text-center">
 					<p className="text-sm text-text-light">{t("coach.plantel.noAthletes")}</p>
 				</div>
 			)}
 
 			{/* Squad table */}
 			{!loading && squad.length > 0 && (
-				<div className="mt-6 overflow-hidden rounded-xl border border-border bg-white">
+				<div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface">
 					<table className="w-full text-left text-sm">
-						<thead className="border-b border-border bg-gray-50">
+						<thead className="border-b border-border bg-surface-dim">
 							<tr>
 								<th className="px-4 py-3 text-xs font-medium text-text-light">
 									{t("coach.plantel.colJersey")}
@@ -141,8 +141,8 @@ function AthleteRow({
 	const status = athlete.clinicalStatus?.status ?? "AVAILABLE";
 
 	return (
-		<tr className="hover:bg-gray-50 transition">
-			<td className="px-4 py-3 text-sm font-medium text-gray-800">{athlete.jerseyNumber ?? "—"}</td>
+		<tr className="hover:bg-surface-dim transition">
+			<td className="px-4 py-3 text-sm font-medium text-on-surface">{athlete.jerseyNumber ?? "—"}</td>
 			<td className="px-4 py-3">
 				<div className="flex items-center gap-3">
 					{athlete.photoUrl ? (
@@ -152,11 +152,11 @@ function AthleteRow({
 							className="h-8 w-8 rounded-full object-cover"
 						/>
 					) : (
-						<div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-xs font-medium text-text-light">
+						<div className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-high text-xs font-medium text-text-light">
 							{initials(athlete.name)}
 						</div>
 					)}
-					<span className="text-sm font-medium text-gray-800">{athlete.name}</span>
+					<span className="text-sm font-medium text-on-surface">{athlete.name}</span>
 				</div>
 			</td>
 			<td className="px-4 py-3">
@@ -227,7 +227,7 @@ function statusConfig(status: string): { dot: string; label: string; classes: st
 			return {
 				dot: "⚫",
 				label: t("coach.clinicalStatus.suspended"),
-				classes: "bg-gray-100 text-gray-700",
+				classes: "bg-surface-container text-on-surface-variant",
 			};
 		default:
 			return {

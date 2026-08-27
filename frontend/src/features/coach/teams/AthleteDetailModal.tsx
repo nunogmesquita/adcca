@@ -57,7 +57,7 @@ export function AthleteDetailModal({
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-			<div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+			<div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-xl">
 				{/* Header */}
 				<div className="flex items-start justify-between">
 					<div className="flex items-center gap-4">
@@ -68,12 +68,12 @@ export function AthleteDetailModal({
 								className="h-14 w-14 rounded-full object-cover"
 							/>
 						) : (
-							<div className="flex h-14 w-14 items-center justify-center rounded-full bg-gray-200 text-lg font-semibold text-text-light">
+							<div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-container-high text-lg font-semibold text-text-light">
 								{initials(athlete.name)}
 							</div>
 						)}
 						<div>
-							<h3 className="text-lg font-semibold text-gray-800">{athlete.name}</h3>
+							<h3 className="text-lg font-semibold text-on-surface">{athlete.name}</h3>
 							<p className="text-sm text-text-light">
 								{athlete.jerseyNumber != null && `#${athlete.jerseyNumber} · `}
 								{athlete.gender === "M"
@@ -85,14 +85,14 @@ export function AthleteDetailModal({
 					<button
 						type="button"
 						onClick={onClose}
-						className="cursor-pointer rounded-md p-1 text-text-light hover:text-gray-800"
+						className="cursor-pointer rounded-md p-1 text-text-light hover:text-on-surface"
 					>
 						✕
 					</button>
 				</div>
 
 				{/* Basic info */}
-				<div className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-gray-50 p-4 text-sm">
+				<div className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-surface-dim p-4 text-sm">
 					<InfoItem
 						label={t("coach.athleteModal.birthDate")}
 						value={formatDate(athlete.birthDate)}
@@ -113,7 +113,7 @@ export function AthleteDetailModal({
 
 				{/* Clinical status form */}
 				<form onSubmit={handleSubmit} className="mt-5">
-					<h4 className="text-sm font-semibold text-gray-800">
+					<h4 className="text-sm font-semibold text-on-surface">
 						{t("coach.athleteModal.clinicalStatusTitle")}
 					</h4>
 
@@ -193,7 +193,7 @@ export function AthleteDetailModal({
 						<button
 							type="button"
 							onClick={onClose}
-							className="cursor-pointer rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:bg-gray-50 transition"
+							className="cursor-pointer rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-light hover:bg-surface-dim transition"
 						>
 							{t("coach.clinicalStatus.close")}
 						</button>
@@ -210,7 +210,7 @@ function InfoItem({ label, value }: Readonly<{ label: string; value: string }>) 
 	return (
 		<div>
 			<p className="text-xs text-text-light">{label}</p>
-			<p className="font-medium text-gray-800">{value}</p>
+			<p className="font-medium text-on-surface">{value}</p>
 		</div>
 	);
 }

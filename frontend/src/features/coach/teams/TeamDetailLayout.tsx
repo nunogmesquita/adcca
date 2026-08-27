@@ -59,7 +59,7 @@ export function TeamDetailLayout() {
 						{t("coach.team.backToTeams")}
 					</Link>
 					<span className="text-text-light">/</span>
-					<span className="font-medium text-gray-800">{teamContext.teamName}</span>
+					<span className="font-medium text-on-surface">{teamContext.teamName}</span>
 				</div>
 
 				{/* Tab navigation */}
@@ -72,7 +72,7 @@ export function TeamDetailLayout() {
 								`px-3 py-2 text-sm font-medium transition ${
 									isActive
 										? "border-b-2 border-primary text-primary"
-										: "text-text-light hover:text-gray-800"
+										: "text-text-light hover:text-on-surface"
 								}`
 							}
 						>
