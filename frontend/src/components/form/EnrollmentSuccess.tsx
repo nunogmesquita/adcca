@@ -23,7 +23,7 @@ export function EnrollmentSuccess({
 		<div className="space-y-6">
 			<div className="text-center space-y-3">
 				<div className="text-5xl">✅</div>
-				<h2 className="font-heading text-2xl font-semibold text-gray-800">{title}</h2>
+				<h2 className="font-heading text-2xl font-semibold text-on-surface">{title}</h2>
 				{subtitle && <p className="text-sm text-text-light">{subtitle}</p>}
 			</div>
 
