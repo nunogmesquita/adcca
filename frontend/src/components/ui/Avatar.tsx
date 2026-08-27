@@ -13,7 +13,7 @@ const sizeClasses = {
 export function Avatar({ initial, size = "lg", className = "" }: Readonly<AvatarProps>) {
 	return (
 		<div
-			className={`shrink-0 rounded-full bg-gray-200 flex items-center justify-center font-semibold text-gray-500 ${sizeClasses[size]} ${className}`}
+			className={`shrink-0 rounded-full bg-surface-container-high flex items-center justify-center font-semibold text-text-muted ${sizeClasses[size]} ${className}`}
 		>
 			{initial}
 		</div>

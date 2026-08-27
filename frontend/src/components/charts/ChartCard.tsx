@@ -8,8 +8,8 @@ interface ChartCardProps {
 
 export function ChartCard({ title, children, isEmpty = false }: Readonly<ChartCardProps>) {
 	return (
-		<div className="rounded-lg border border-border bg-white p-4">
-			<h3 className="mb-3 text-sm font-semibold text-gray-700">{title}</h3>
+		<div className="rounded-lg border border-border bg-surface p-4">
+			<h3 className="mb-3 text-sm font-semibold text-on-surface-variant">{title}</h3>
 			{isEmpty ? (
 				<p className="text-sm text-text-light">{t("admin.financial.noData")}</p>
 			) : (

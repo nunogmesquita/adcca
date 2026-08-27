@@ -57,7 +57,7 @@ export function TablePaginationFooter({
 				<select
 					value={pageSize}
 					onChange={(e) => onPageSizeChange(Number(e.target.value) as PageSize)}
-					className="rounded border border-border bg-white px-2 py-1 text-xs"
+					className="rounded border border-border bg-surface px-2 py-1 text-xs"
 					aria-label={t("table.entriesPerPage")}
 				>
 					{PAGE_SIZE_OPTIONS.map((s) => (

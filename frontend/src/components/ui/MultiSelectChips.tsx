@@ -38,7 +38,7 @@ export function MultiSelectChips({
 							className={`rounded-full border px-2.5 py-1 text-xs font-medium transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
 								isSelected
 									? "border-primary bg-primary/10 text-primary"
-									: "border-border bg-white text-gray-600 hover:border-primary/50"
+									: "border-border bg-surface text-text-muted hover:border-primary/50"
 							}`}
 						>
 							{option}

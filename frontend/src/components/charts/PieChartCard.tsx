@@ -71,8 +71,8 @@ export function PieChartCard({
 								className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
 								style={{ backgroundColor: colors[index % colors.length] }}
 							/>
-							<span className="truncate text-xs text-gray-700">{item.name}</span>
-							<span className="ml-auto text-xs font-medium text-gray-800 whitespace-nowrap">
+							<span className="truncate text-xs text-on-surface-variant">{item.name}</span>
+							<span className="ml-auto text-xs font-medium text-on-surface whitespace-nowrap">
 								{total > 0 ? `${Math.round((item.value / total) * 100)}%` : "0%"}
 							</span>
 						</div>
