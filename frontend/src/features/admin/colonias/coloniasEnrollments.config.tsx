@@ -1,5 +1,6 @@
 import { fetchColoniaEnrollmentsByEdition } from "@/api/adminColonias";
 import type { ColoniaEnrollmentResponse } from "@/api/colonias";
+import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -17,14 +18,14 @@ export const COLONIA_ENROLLMENT_COLUMNS: AdminListConfig<
 	ColoniaEnrollmentResponse,
 	ColoniaEnrollmentSortField
 >["columns"] = [
-	{ key: "childName", label: "Criança", toggleable: false },
-	{ key: "childBirthDate", label: "Nascimento" },
-	{ key: "parentName", label: "EE" },
-	{ key: "parentEmail", label: "Email EE", defaultVisible: false },
-	{ key: "schoolYear", label: "Ano escolar" },
-	{ key: "amount", label: "Valor" },
-	{ key: "status", label: "Estado" },
-	{ key: "createdAt", label: "Data inscrição" },
+	{ key: "childName", label: t("admin.colonias.columns.childName"), toggleable: false },
+	{ key: "childBirthDate", label: t("admin.colonias.columns.childBirthDate") },
+	{ key: "parentName", label: t("admin.colonias.columns.parentName") },
+	{ key: "parentEmail", label: t("admin.colonias.columns.parentEmail"), defaultVisible: false },
+	{ key: "schoolYear", label: t("admin.colonias.columns.schoolYear") },
+	{ key: "amount", label: t("admin.colonias.columns.amount") },
+	{ key: "status", label: t("admin.colonias.columns.status") },
+	{ key: "createdAt", label: t("admin.colonias.columns.createdAt") },
 ];
 
 export function createColoniasEnrollmentsConfig(
@@ -38,17 +39,17 @@ export function createColoniasEnrollmentsConfig(
 		columns: COLONIA_ENROLLMENT_COLUMNS,
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
-		searchPlaceholder: "Nome da criança ou EE...",
+		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),
 		useSeasons: false,
 		filters: [
 			{
 				key: "status",
-				label: "Estado",
-				placeholder: "Todos",
+				label: t("admin.colonias.filters.status"),
+				placeholder: t("admin.colonias.filters.statusAll"),
 				options: [
-					{ value: "PENDING", label: "Pendente" },
-					{ value: "INVOICED", label: "Faturado" },
-					{ value: "CANCELLED", label: "Cancelado" },
+					{ value: "PENDING", label: t("admin.colonias.filters.statusPending") },
+					{ value: "INVOICED", label: t("admin.colonias.filters.statusInvoiced") },
+					{ value: "CANCELLED", label: t("admin.colonias.filters.statusCancelled") },
 				],
 			},
 		],
@@ -86,7 +87,7 @@ export function createColoniasEnrollmentsConfig(
 			parentName: e.parentName,
 			parentEmail: e.parentEmail,
 			schoolYear: e.schoolYear ?? "",
-			amount: `${e.amount.toFixed(2)} €`,
+			amount: t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) }),
 			status: statusLabel(e.status),
 			createdAt: formatDateTime(e.createdAt),
 		}),
@@ -96,11 +97,11 @@ export function createColoniasEnrollmentsConfig(
 function statusLabel(status: string): string {
 	switch (status) {
 		case "PENDING":
-			return "Pendente";
+			return t("admin.colonias.filters.statusPending");
 		case "INVOICED":
-			return "Faturado";
+			return t("admin.colonias.filters.statusInvoiced");
 		case "CANCELLED":
-			return "Cancelado";
+			return t("admin.colonias.filters.statusCancelled");
 		default:
 			return status;
 	}
@@ -141,7 +142,11 @@ export function renderColoniaEnrollmentCell(
 		case "schoolYear":
 			return <span className="text-text-light">{e.schoolYear ?? "—"}</span>;
 		case "amount":
-			return <span className="font-medium">{e.amount.toFixed(2)} €</span>;
+			return (
+				<span className="font-medium">
+					{t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) })}
+				</span>
+			);
 		case "status":
 			return statusBadge(e.status);
 		case "createdAt":

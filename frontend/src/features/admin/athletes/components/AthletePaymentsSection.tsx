@@ -34,7 +34,10 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 		fetchAthletePayments(athleteId)
 			.then(setData)
 			.catch((err) =>
-				setError(err.message || t("common.errorGeneric", { action: "carregar pagamentos" })),
+				setError(
+					err.message ||
+						t("common.errorGeneric", { action: t("common.errorActions.loadPayments") }),
+				),
 			)
 			.finally(() => setLoading(false));
 	}
@@ -139,7 +142,9 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 				</div>
 			</div>
 			{data.athleteFeeOverride?.note && (
-				<p className="text-xs text-text-light italic px-1">Nota: {data.athleteFeeOverride.note}</p>
+				<p className="text-xs text-text-light italic px-1">
+					{t("common.note")}: {data.athleteFeeOverride.note}
+				</p>
 			)}
 
 			{data.enrollments.map((enrollment) => (
@@ -219,7 +224,9 @@ function EnrollmentPaymentCard({
 				</div>
 				<div className="flex items-center gap-3">
 					<span className="text-sm font-semibold text-gray-800">
-						{feeBreakdown.totalMonthlyFee.toFixed(2)} EUR/mês
+						{t("admin.athletes.payments.monthlyFee", {
+							amount: feeBreakdown.totalMonthlyFee.toFixed(2),
+						})}
 					</span>
 					<span className="text-xs text-text-light">{expanded ? "▲" : "▼"}</span>
 				</div>
@@ -245,7 +252,7 @@ function EnrollmentPaymentCard({
 								</div>
 								{feeBreakdown.overrideNote && (
 									<p className="text-xs text-text-light italic">
-										Nota: {feeBreakdown.overrideNote}
+										{t("common.note")}: {feeBreakdown.overrideNote}
 									</p>
 								)}
 							</div>

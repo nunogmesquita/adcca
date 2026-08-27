@@ -16,15 +16,29 @@ const TYPE_EMOJIS: Record<FeriasDesportivasType, string> = {
 };
 
 const TYPE_DESCRIPTIONS: Record<FeriasDesportivasType, string> = {
-	SEPTEMBER: "Atividades antes do regresso às aulas",
-	CHRISTMAS: "Diversão durante a pausa de Natal",
-	EASTER: "Aventuras na interrupção da Páscoa",
-	SUMMER: "Semanas de atividades no verão",
+	get SEPTEMBER() {
+		return t("pages.feriasDesportivas.typeDescriptions.SEPTEMBER");
+	},
+	get CHRISTMAS() {
+		return t("pages.feriasDesportivas.typeDescriptions.CHRISTMAS");
+	},
+	get EASTER() {
+		return t("pages.feriasDesportivas.typeDescriptions.EASTER");
+	},
+	get SUMMER() {
+		return t("pages.feriasDesportivas.typeDescriptions.SUMMER");
+	},
 };
 
 const galleryImages = [
-	{ src: "/images/ferias-desportivas/ferias_desportivas1.jpeg", alt: "Férias Desportivas" },
-	{ src: "/images/ferias-desportivas/ferias_desportivas2.jpeg", alt: "Férias Desportivas" },
+	{
+		src: "/images/ferias-desportivas/ferias_desportivas1.jpeg",
+		alt: t("pages.feriasDesportivas.galleryAlt"),
+	},
+	{
+		src: "/images/ferias-desportivas/ferias_desportivas2.jpeg",
+		alt: t("pages.feriasDesportivas.galleryAlt"),
+	},
 ];
 
 export function FeriasDesportivasPage() {

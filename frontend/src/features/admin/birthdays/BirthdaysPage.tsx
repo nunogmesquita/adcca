@@ -16,24 +16,49 @@ interface BirthdayEntry {
 	linkTo: string;
 }
 
-const TYPE_LABELS: Record<PersonType, string> = { A: "Atleta", T: "Treinador" };
+const TYPE_LABELS: Record<PersonType, string> = {
+	get A() {
+		return t("data.personTypes.A");
+	},
+	get T() {
+		return t("data.personTypes.T");
+	},
+};
 
-const MONTH_NAMES = [
-	"Janeiro",
-	"Fevereiro",
-	"Março",
-	"Abril",
-	"Maio",
-	"Junho",
-	"Julho",
-	"Agosto",
-	"Setembro",
-	"Outubro",
-	"Novembro",
-	"Dezembro",
-];
+const MONTH_NAMES_KEYS = [
+	"JANUARY",
+	"FEBRUARY",
+	"MARCH",
+	"APRIL",
+	"MAY",
+	"JUNE",
+	"JULY",
+	"AUGUST",
+	"SEPTEMBER",
+	"OCTOBER",
+	"NOVEMBER",
+	"DECEMBER",
+] as const;
 
-const WEEKDAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+function getMonthName(index: number): string {
+	const key = MONTH_NAMES_KEYS[index];
+	return key ? t(`data.months.${key}` as never) : "";
+}
+
+const WEEKDAY_ABBR_KEYS = [
+	"MONDAY",
+	"TUESDAY",
+	"WEDNESDAY",
+	"THURSDAY",
+	"FRIDAY",
+	"SATURDAY",
+	"SUNDAY",
+] as const;
+
+function getWeekdayLabel(index: number): string {
+	const key = WEEKDAY_ABBR_KEYS[index];
+	return key ? t(`data.weekdaysAbbr.${key}` as never) : "";
+}
 
 function getAge(birthDate: string): number {
 	const today = new Date();
@@ -205,21 +230,21 @@ export function BirthdaysPage() {
 					size="sm"
 					onClick={() => setTypeFilter("ALL")}
 				>
-					Todos
+					{t("admin.birthdays.filterAll")}
 				</Button>
 				<Button
 					variant={typeFilter === "A" ? "primary" : "ghost"}
 					size="sm"
 					onClick={() => setTypeFilter("A")}
 				>
-					Atletas
+					{t("admin.birthdays.filterAthletes")}
 				</Button>
 				<Button
 					variant={typeFilter === "T" ? "primary" : "ghost"}
 					size="sm"
 					onClick={() => setTypeFilter("T")}
 				>
-					Treinadores
+					{t("admin.birthdays.filterCoaches")}
 				</Button>
 			</div>
 
@@ -277,7 +302,7 @@ export function BirthdaysPage() {
 							</button>
 							<div className="flex items-center gap-3">
 								<h2 className="text-lg font-semibold text-gray-800">
-									{MONTH_NAMES[calendarMonth]} {calendarYear}
+									{getMonthName(calendarMonth)} {calendarYear}
 								</h2>
 								{!isCurrentMonth && (
 									<button
@@ -314,9 +339,9 @@ export function BirthdaysPage() {
 
 						{/* Weekday headers */}
 						<div className="mt-4 grid grid-cols-7 gap-1">
-							{WEEKDAY_LABELS.map((label) => (
-								<div key={label} className="py-1 text-center text-xs font-medium text-text-light">
-									{label}
+							{WEEKDAY_ABBR_KEYS.map((key, i) => (
+								<div key={key} className="py-1 text-center text-xs font-medium text-text-light">
+									{getWeekdayLabel(i)}
 								</div>
 							))}
 						</div>
@@ -367,7 +392,7 @@ export function BirthdaysPage() {
 						{birthdaysInMonth.size > 0 && (
 							<div className="mt-4 border-t border-border pt-3">
 								<p className="text-xs font-semibold uppercase tracking-wider text-text-light">
-									{t("admin.birthdays.birthdaysIn", { month: MONTH_NAMES[calendarMonth] ?? "" })}
+									{t("admin.birthdays.birthdaysIn", { month: getMonthName(calendarMonth) })}
 								</p>
 								<div className="mt-2 space-y-1">
 									{Array.from(birthdaysInMonth.entries())
@@ -388,7 +413,9 @@ export function BirthdaysPage() {
 														{e.type}
 													</span>
 													<span className="font-medium text-gray-800">{e.name}</span>
-													<span className="text-text-light">{getAge(e.birthDate)} anos</span>
+													<span className="text-text-light">
+														{t("admin.birthdays.yearsOld", { age: String(getAge(e.birthDate)) })}
+													</span>
 													{e.detail && (
 														<span className="ml-auto text-xs text-text-light">{e.detail}</span>
 													)}
@@ -412,11 +439,11 @@ export function BirthdaysPage() {
 						const list = byMonth[monthIdx] ?? [];
 						return (
 							<div
-								key={MONTH_NAMES[monthIdx]}
+								key={getMonthName(monthIdx)}
 								className="rounded-lg border border-border bg-white p-4"
 							>
 								<div className="flex items-center justify-between">
-									<h3 className="text-sm font-semibold text-gray-800">{MONTH_NAMES[monthIdx]}</h3>
+									<h3 className="text-sm font-semibold text-gray-800">{getMonthName(monthIdx)}</h3>
 									<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
 										{list.length}
 									</span>

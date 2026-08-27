@@ -172,7 +172,7 @@ describe("AthleteDetailPage", () => {
 		});
 
 		expect(screen.getAllByText("sofia@email.com").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Tutor").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Tutor/a legal").length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should render enrollment history", async () => {

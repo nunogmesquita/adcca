@@ -164,7 +164,9 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			onSave(athlete.id);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "criar atleta" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.create") }),
 			);
 		} finally {
 			setLoading(false);
@@ -236,11 +238,16 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			loading={loading}
 			error={error}
 		>
-			<FormSection title="Atleta">
+			<FormSection title={t("admin.shared.sectionLabels.athlete")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<Field label="Nome" value={name} onChange={setName} required />
 					<Field
-						label="Data de nascimento"
+						label={t("admin.shared.fieldLabels.name")}
+						value={name}
+						onChange={setName}
+						required
+					/>
+					<Field
+						label={t("admin.shared.fieldLabels.birthDate")}
 						value={birthDate}
 						type="date"
 						onChange={setBirthDate}
@@ -248,25 +255,25 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						required
 					/>
 					<SelectField
-						label="Género"
+						label={t("admin.shared.fieldLabels.gender")}
 						value={gender}
 						options={[
-							{ value: "M", label: "Masculino" },
-							{ value: "F", label: "Feminino" },
+							{ value: "M", label: t("data.genders.M") },
+							{ value: "F", label: t("data.genders.F") },
 						]}
 						onChange={setGender}
-						placeholder="Selecionar..."
+						placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
 						required
 					/>
 					<SelectField
-						label="Ano escolar"
+						label={t("admin.shared.fieldLabels.schoolYear")}
 						value={schoolYear}
 						options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
 						onChange={setSchoolYear}
-						placeholder="Selecionar..."
+						placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
 					/>
 					<Field
-						label="Contacto"
+						label={t("admin.shared.fieldLabels.phone")}
 						value={phone}
 						onChange={setPhone}
 						maxLength={9}
@@ -275,7 +282,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						errorMessage={msg.invalidPhone}
 					/>
 					<Field
-						label="NIF"
+						label={t("admin.shared.fieldLabels.nif")}
 						value={nif}
 						onChange={setNif}
 						maxLength={9}
@@ -284,16 +291,21 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						errorMessage={msg.invalidNif}
 					/>
 					<Field
-						label="CC"
+						label={t("admin.shared.fieldLabels.cc")}
 						value={cc}
 						onChange={setCc}
 						maxLength={13}
 						validate={validateCc}
 						errorMessage={msg.invalidCc}
 					/>
-					<Field label="Validade CC" value={ccValidity} type="date" onChange={setCcValidity} />
 					<Field
-						label="NISS"
+						label={t("admin.shared.fieldLabels.ccValidity")}
+						value={ccValidity}
+						type="date"
+						onChange={setCcValidity}
+					/>
+					<Field
+						label={t("admin.shared.fieldLabels.niss")}
 						value={niss}
 						onChange={setNiss}
 						maxLength={11}
@@ -302,7 +314,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						errorMessage={msg.invalidNiss}
 					/>
 					<Field
-						label="N.º Utente"
+						label={t("admin.shared.fieldLabels.healthNumber")}
 						value={healthNumber}
 						onChange={setHealthNumber}
 						maxLength={9}
@@ -310,27 +322,42 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						validate={validateHealthNumber}
 						errorMessage={msg.invalidHealthNumber}
 					/>
-					<Field label="Morada" value={address} onChange={setAddress} colSpan={2} />
 					<Field
-						label="Código postal"
+						label={t("admin.shared.fieldLabels.address")}
+						value={address}
+						onChange={setAddress}
+						colSpan={2}
+					/>
+					<Field
+						label={t("admin.shared.fieldLabels.zipCode")}
 						value={zipCode}
 						onChange={setZipCode}
 						maxLength={8}
 						validate={validateZipCode}
 						errorMessage={msg.invalidZipCode}
 					/>
-					<Field label="Localidade" value={city} onChange={setCity} />
-					<Field label="Altura (cm)" value={height} type="number" onChange={setHeight} />
-					<Field label="Peso (kg)" value={weight} type="number" onChange={setWeight} />
+					<Field label={t("admin.shared.fieldLabels.city")} value={city} onChange={setCity} />
+					<Field
+						label={t("admin.shared.fieldLabels.height")}
+						value={height}
+						type="number"
+						onChange={setHeight}
+					/>
+					<Field
+						label={t("admin.shared.fieldLabels.weight")}
+						value={weight}
+						type="number"
+						onChange={setWeight}
+					/>
 					<CheckboxField
-						label="Aluno das Caldinhas"
+						label={t("admin.shared.fieldLabels.caldinhasStudent")}
 						checked={isCaldinhasStudent ?? false}
 						onChange={setIsCaldinhasStudent}
 					/>
 				</div>
 			</FormSection>
 
-			<FormSection title="Encarregado de Educação">
+			<FormSection title={t("admin.shared.sectionLabels.parent")}>
 				{/* Mode toggle */}
 				<div className="mb-4 flex gap-2">
 					<button
@@ -359,9 +386,14 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 
 				{parentMode === "create" && (
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-						<Field label="Nome" value={parentName} onChange={setParentName} required />
 						<Field
-							label="Email"
+							label={t("admin.shared.fieldLabels.name")}
+							value={parentName}
+							onChange={setParentName}
+							required
+						/>
+						<Field
+							label={t("admin.shared.fieldLabels.email")}
 							value={parentEmail}
 							type="email"
 							onChange={setParentEmail}
@@ -370,7 +402,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							required
 						/>
 						<Field
-							label="Contacto"
+							label={t("admin.shared.fieldLabels.phone")}
 							value={parentPhone}
 							onChange={setParentPhone}
 							maxLength={9}
@@ -379,14 +411,14 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							errorMessage={msg.invalidPhone}
 						/>
 						<SelectField
-							label="Relação"
+							label={t("admin.shared.fieldLabels.relation")}
 							value={relation}
 							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
 							onChange={setRelation}
 							required
 						/>
 						<Field
-							label="NIF"
+							label={t("admin.shared.fieldLabels.nif")}
 							value={parentNif}
 							onChange={setParentNif}
 							maxLength={9}
@@ -394,15 +426,20 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							validate={validateNif}
 							errorMessage={msg.invalidNif}
 						/>
-						<Field label="CC" value={parentCc} onChange={setParentCc} maxLength={13} />
 						<Field
-							label="Validade CC"
+							label={t("admin.shared.fieldLabels.cc")}
+							value={parentCc}
+							onChange={setParentCc}
+							maxLength={13}
+						/>
+						<Field
+							label={t("admin.shared.fieldLabels.ccValidity")}
 							value={parentCcValidity}
 							type="date"
 							onChange={setParentCcValidity}
 						/>
 						<CheckboxField
-							label="Consentimento WhatsApp"
+							label={t("admin.shared.fieldLabels.whatsAppConsent")}
 							checked={whatsAppConsent}
 							onChange={setWhatsAppConsent}
 						/>
@@ -421,26 +458,30 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							<div className="rounded-lg border border-border bg-bg-light p-4">
 								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
 									<div>
-										<span className="text-text-light">Nome:</span>{" "}
+										<span className="text-text-light">{t("admin.shared.fieldLabels.name")}:</span>{" "}
 										<span className="font-medium">{selectedParent.name}</span>
 									</div>
 									<div>
-										<span className="text-text-light">Email:</span>{" "}
+										<span className="text-text-light">{t("admin.shared.fieldLabels.email")}:</span>{" "}
 										<span className="font-medium">{selectedParent.email}</span>
 									</div>
 									{selectedParent.phone && (
 										<div>
-											<span className="text-text-light">Contacto:</span>{" "}
+											<span className="text-text-light">
+												{t("admin.shared.fieldLabels.phone")}:
+											</span>{" "}
 											<span className="font-medium">{selectedParent.phone}</span>
 										</div>
 									)}
 									<div>
-										<span className="text-text-light">Relação:</span>{" "}
+										<span className="text-text-light">
+											{t("admin.shared.fieldLabels.relation")}:
+										</span>{" "}
 										<span className="font-medium">{relationLabel}</span>
 									</div>
 									{selectedParent.athleteNames.length > 0 && (
 										<div className="sm:col-span-2">
-											<span className="text-text-light">Atletas:</span>{" "}
+											<span className="text-text-light">{t("admin.layout.athletes")}:</span>{" "}
 											<span className="font-medium">{selectedParent.athleteNames.join(", ")}</span>
 										</div>
 									)}

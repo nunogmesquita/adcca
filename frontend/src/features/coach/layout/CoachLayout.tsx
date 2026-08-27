@@ -31,7 +31,8 @@ export function CoachLayout() {
 								{t("admin.layout.orgName")}
 							</p>
 							<p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-light">
-								Treinador{user?.name ? ` · ${user.name}` : ""}
+								{t("coach.layout.roleLabel")}
+								{user?.name ? ` · ${user.name}` : ""}
 							</p>
 						</div>
 					</div>
@@ -39,7 +40,7 @@ export function CoachLayout() {
 					<nav className="space-y-1">
 						<SidebarLink to="/treinador" end label={t("admin.layout.dashboard")} />
 						<SidebarLink to="/treinador/atletas" label={t("admin.layout.athletes")} />
-						<SidebarLink to="/treinador/equipas" label="Minhas Equipas" />
+						<SidebarLink to="/treinador/equipas" label={t("coach.myTeams.title")} />
 						<SidebarLink to="/treinador/atividades" label={t("admin.layout.activities")} />
 						<SidebarLink to="/treinador/horarios" label={t("admin.layout.schedules")} />
 						<SidebarLink to="/treinador/encarregados-educacao" label={t("admin.layout.parents")} />

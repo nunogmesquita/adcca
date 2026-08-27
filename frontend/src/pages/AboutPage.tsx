@@ -26,10 +26,11 @@ export function AboutPage() {
 					))}
 				subtitle={
 					<span className="text-body-lg block max-w-2xl border-l-2 border-secondary pl-6 text-white/80">
-						<span className="font-bold text-white">Quem é que nós somos?</span> Colégio!
+						<span className="font-bold text-white">{t("pages.about.mottoQuestion1")}</span>{" "}
+						{t("pages.about.mottoAnswer1")}
 						<br />
-						<span className="font-bold text-white">O que é que nós queremos?</span> Mais, mais,
-						mais!
+						<span className="font-bold text-white">{t("pages.about.mottoQuestion2")}</span>{" "}
+						{t("pages.about.mottoAnswer2")}
 					</span>
 				}
 				aside={

@@ -32,7 +32,7 @@ export function ProfilePage() {
 				text:
 					err instanceof Error
 						? err.message
-						: t("common.errorGeneric", { action: "atualizar perfil" }),
+						: t("common.errorGeneric", { action: t("common.errorActions.updateProfile") }),
 			});
 		}
 		setProfileLoading(false);
@@ -62,7 +62,7 @@ export function ProfilePage() {
 				text:
 					err instanceof Error
 						? err.message
-						: t("common.errorGeneric", { action: "alterar palavra-passe" }),
+						: t("common.errorGeneric", { action: t("common.errorActions.changePassword") }),
 			});
 		}
 		setPasswordLoading(false);

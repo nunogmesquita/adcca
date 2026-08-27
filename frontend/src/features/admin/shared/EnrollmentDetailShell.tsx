@@ -114,7 +114,9 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 			setEditing(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);
@@ -129,7 +131,9 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 			setShowCancel(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "cancelar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.cancel") }),
 			);
 		}
 	}
@@ -141,7 +145,9 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 			navigate(config.backPath);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 		}
 	}

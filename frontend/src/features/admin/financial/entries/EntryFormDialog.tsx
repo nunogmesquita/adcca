@@ -74,7 +74,9 @@ export function EntryFormDialog({
 			onClose();
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);

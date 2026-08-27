@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
 import type { Team, TeamAthlete } from "@/api/teams.ts";
-import { t } from "@/i18n";
+import { pt, t } from "@/i18n";
 import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { AthleteChip } from "./AthleteChip";
 import { ExameMedicoDialog } from "./ExameMedicoDialog";
@@ -145,7 +145,7 @@ export function TeamCard({
 
 			{/* Footer: count */}
 			<p className="mt-2 text-right text-[11px] text-text-light">
-				{team.athletes.length} atleta{team.athletes.length !== 1 ? "s" : ""}
+				{t("admin.teams.athleteCount", { count: String(team.athletes.length) })}
 			</p>
 
 			{/* Calendar link */}
@@ -184,16 +184,8 @@ export function TeamCard({
 }
 
 function formatWeekday(weekday: string): string {
-	const map: Record<string, string> = {
-		MONDAY: "Seg",
-		TUESDAY: "Ter",
-		WEDNESDAY: "Qua",
-		THURSDAY: "Qui",
-		FRIDAY: "Sex",
-		SATURDAY: "Sáb",
-		SUNDAY: "Dom",
-	};
-	return map[weekday] ?? weekday;
+	const abbr = pt.data.weekdaysAbbr as Record<string, string>;
+	return abbr[weekday] ?? weekday;
 }
 
 function EditIcon() {

@@ -80,7 +80,10 @@ function ActivityCard({
 	selected,
 	onToggle,
 }: Readonly<{ activity: ActivityGroupResponse; selected: boolean; onToggle: () => void }>) {
-	const label = activity.program === "Hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+	const label =
+		activity.program === "Hoopi"
+			? t("pages.schedules.hoopiPrefix", { sport: activity.sport })
+			: activity.sport;
 
 	return (
 		<button
@@ -110,7 +113,7 @@ function ActivityCard({
 						})}
 					</div>
 					<div className="mt-1 text-xs text-text-light">
-						{activity.location} · {activity.price} EUR/mês
+						{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 					</div>
 				</div>
 				<div
@@ -124,7 +127,10 @@ function ActivityCard({
 }
 
 function EnrolledActivityCard({ activity }: Readonly<{ activity: ActivityGroupResponse }>) {
-	const label = activity.program === "Hoopi" ? `Projeto Hoopi - ${activity.sport}` : activity.sport;
+	const label =
+		activity.program === "Hoopi"
+			? t("pages.schedules.hoopiPrefix", { sport: activity.sport })
+			: activity.sport;
 
 	return (
 		<div className="w-full rounded-lg border-2 border-border bg-gray-50 p-4 text-left opacity-60">
@@ -150,7 +156,7 @@ function EnrolledActivityCard({ activity }: Readonly<{ activity: ActivityGroupRe
 						})}
 					</div>
 					<div className="mt-1 text-xs text-gray-400">
-						{activity.location} · {activity.price} EUR/mês
+						{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 					</div>
 				</div>
 				<div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-gray-300 bg-gray-300 text-white">

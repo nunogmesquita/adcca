@@ -115,7 +115,9 @@ export function CoachDetailPage() {
 			setEditing(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);
@@ -136,7 +138,9 @@ export function CoachDetailPage() {
 			navigate("/admin/equipa-tecnica");
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 			setDeleting(false);
 			setShowDeleteDialog(false);
@@ -221,14 +225,14 @@ export function CoachDetailPage() {
 			<DetailSection title={t("admin.coaches.sections.personalData")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
-						label="Nome"
+						label={t("admin.coaches.form.labelName")}
 						value={form.name}
 						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, name: v })}
 					/>
 					<Field
-						label="Data de nascimento"
+						label={t("admin.coaches.form.labelBirthDate")}
 						value={form.birthDate ?? ""}
 						type="date"
 						editing={editing}
@@ -236,42 +240,42 @@ export function CoachDetailPage() {
 						onChange={(v) => setForm({ ...form, birthDate: v || null })}
 					/>
 					<Field
-						label="Contacto"
+						label={t("admin.coaches.form.labelPhone")}
 						value={form.phone ?? ""}
 						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...form, phone: v || null })}
 						maxLength={9}
 						validate={(v) => /^9\d{8}$/.test(v)}
-						errorMessage="Contacto inválido (9 dígitos, começando por 9)"
+						errorMessage={t("admin.coaches.form.errorInvalidPhone")}
 					/>
 					<Field
-						label="Email"
+						label={t("admin.coaches.form.labelEmail")}
 						value={form.email ?? ""}
 						type="email"
 						editing={editing}
 						onChange={(v) => setForm({ ...form, email: v || null })}
 						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
-						errorMessage="Email inválido"
+						errorMessage={t("admin.coaches.form.errorInvalidEmail")}
 					/>
 					<Field
-						label="NIF"
+						label={t("admin.coaches.form.labelNif")}
 						value={form.nif ?? ""}
 						digitsOnly
 						editing={editing}
 						onChange={(v) => setForm({ ...form, nif: v || null })}
 						maxLength={9}
 						validate={validateNif}
-						errorMessage="NIF inválido"
+						errorMessage={t("admin.coaches.form.errorInvalidNif")}
 					/>
 					<Field
-						label="CC"
+						label={t("admin.coaches.form.labelCc")}
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, cc: v || null })}
 						maxLength={13}
 						validate={validateCc}
-						errorMessage="N.º CC inválido"
+						errorMessage={t("enrollment.validation.invalidCc")}
 					/>
 				</div>
 			</DetailSection>
@@ -414,7 +418,7 @@ export function CoachDetailPage() {
 			</DetailSection>
 
 			{/* Conta de acesso */}
-			<DetailSection title="Conta de acesso">
+			<DetailSection title={t("admin.coaches.sections.account")}>
 				{coach.hasAccount ? (
 					<div className="flex items-center gap-4">
 						<span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
@@ -432,14 +436,20 @@ export function CoachDetailPage() {
 									setCoach(updated);
 									setForm(buildFormFromCoach(updated));
 								} catch (err) {
-									setError(err instanceof Error ? err.message : "Erro ao desativar conta");
+									setError(
+										err instanceof Error
+											? err.message
+											: t("admin.coaches.sections.errorDisableAccount"),
+									);
 								} finally {
 									setAccountLoading(false);
 								}
 							}}
 							className="text-xs font-medium text-red-600 hover:underline cursor-pointer disabled:opacity-50"
 						>
-							{accountLoading ? "A desativar..." : "Desativar conta"}
+							{accountLoading
+								? t("admin.coaches.sections.accountDisabling")
+								: t("admin.coaches.sections.accountDisable")}
 						</button>
 					</div>
 				) : (
@@ -460,18 +470,24 @@ export function CoachDetailPage() {
 										setCoach(updated);
 										setForm(buildFormFromCoach(updated));
 									} catch (err) {
-										setError(err instanceof Error ? err.message : "Erro ao criar conta");
+										setError(
+											err instanceof Error
+												? err.message
+												: t("admin.coaches.sections.errorCreateAccount"),
+										);
 									} finally {
 										setAccountLoading(false);
 									}
 								}}
 								className="text-xs font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
 							>
-								{accountLoading ? "A criar..." : "Criar conta de acesso"}
+								{accountLoading
+									? t("admin.coaches.sections.accountCreating")
+									: t("admin.coaches.sections.accountCreate")}
 							</button>
 						) : (
 							<span className="text-xs text-text-light">
-								Adicione um email para criar conta de acesso
+								{t("admin.coaches.sections.accountEmailHint")}
 							</span>
 						)}
 					</div>
@@ -500,7 +516,8 @@ function getPaymentDisplayValue(
 	showPayment: boolean,
 	monthlyPayment: number | null | undefined,
 ): string {
-	if (!showPayment) return "€****";
-	if (monthlyPayment != null) return `€${monthlyPayment.toFixed(2)}`;
+	if (!showPayment) return t("common.currency.eurHidden");
+	if (monthlyPayment != null)
+		return t("common.currency.eurPrefix", { amount: monthlyPayment.toFixed(2) });
 	return t("admin.coaches.monthlyPayment.notDefined");
 }

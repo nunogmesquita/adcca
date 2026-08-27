@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui";
+import { t } from "@/i18n";
 
 interface AthleteCountBadgeProps {
 	/** Number of active (non-suspended) athletes */
@@ -9,7 +10,7 @@ interface AthleteCountBadgeProps {
 
 /**
  * Inline badge showing active athlete count (green) and suspended count (red).
- * Includes hover tooltips: "Ativo" / "Suspenso".
+ * Includes hover tooltips.
  * Only shows the red badge when suspendedCount > 0.
  */
 export function AthleteCountBadge({
@@ -22,11 +23,11 @@ export function AthleteCountBadge({
 
 	return (
 		<span className="inline-flex items-center gap-1">
-			<Badge variant="green" title="Ativo" className="px-2">
+			<Badge variant="green" title={t("admin.shared.statusActive")} className="px-2">
 				{activeCount}
 			</Badge>
 			{suspendedCount > 0 && (
-				<Badge variant="red" title="Suspenso" className="px-2">
+				<Badge variant="red" title={t("admin.shared.statusSuspended")} className="px-2">
 					({suspendedCount})
 				</Badge>
 			)}

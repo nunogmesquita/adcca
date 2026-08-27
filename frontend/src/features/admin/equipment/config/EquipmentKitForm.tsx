@@ -76,7 +76,7 @@ export function EquipmentKitForm({
 					onChange={(e) => setName(e.target.value)}
 					disabled={!!kit}
 					className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm disabled:opacity-60"
-					placeholder="Ex: Futsal"
+					placeholder={t("admin.equipment.config.kitSportPlaceholder")}
 				/>
 			</div>
 
@@ -158,7 +158,7 @@ export function EquipmentKitForm({
 				</div>
 				{selectedItemIds.length > 0 && (
 					<p className="mt-1 text-xs text-text-light">
-						{selectedItemIds.length} artigo(s) selecionado(s)
+						{t("admin.equipment.itemsSelected", { count: String(selectedItemIds.length) })}
 					</p>
 				)}
 			</div>

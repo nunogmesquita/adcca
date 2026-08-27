@@ -17,13 +17,13 @@ export type ParentSortField =
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
 export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["columns"] = [
-	{ key: "name", label: "Nome", toggleable: false },
-	{ key: "email", label: "Email" },
-	{ key: "phone", label: "Contacto" },
-	{ key: "relation", label: "Parentesco" },
-	{ key: "athleteCount", label: "Atletas" },
-	{ key: "athleteNames", label: "Nomes dos atletas" },
-	{ key: "totalMonthlyFee", label: "Mensalidade" },
+	{ key: "name", label: t("admin.parents.columns.name"), toggleable: false },
+	{ key: "email", label: t("admin.parents.columns.email") },
+	{ key: "phone", label: t("admin.parents.columns.phone") },
+	{ key: "relation", label: t("admin.parents.columns.relation") },
+	{ key: "athleteCount", label: t("admin.parents.columns.athleteCount") },
+	{ key: "athleteNames", label: t("admin.parents.columns.athleteNames") },
+	{ key: "totalMonthlyFee", label: t("admin.parents.columns.totalMonthlyFee") },
 ];
 
 export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {

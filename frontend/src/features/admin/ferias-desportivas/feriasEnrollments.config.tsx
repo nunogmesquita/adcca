@@ -104,8 +104,11 @@ export function createFeriasEnrollmentsConfig(
 			parentName: e.parentName,
 			parentEmail: e.parentEmail,
 			isAdccaAthlete: e.isAdccaAthlete ? t("common.yes") : t("common.no"),
-			selectedDays: (e.selectedDays ?? []).length > 0 ? `${e.selectedDays.length} dia(s)` : "-",
-			totalAmount: `${e.totalAmount.toFixed(2)} EUR`,
+			selectedDays:
+				(e.selectedDays ?? []).length > 0
+					? t("admin.feriasDesportivas.daysCount", { count: String(e.selectedDays.length) })
+					: "-",
+			totalAmount: t("common.currency.eur", { amount: e.totalAmount.toFixed(2) }),
 			status: statusLabel(e.status),
 			createdAt: formatDateTime(e.createdAt),
 		}),
@@ -166,7 +169,11 @@ export function renderFeriasEnrollmentCell(
 				<span className="text-text-light">{t("common.no")}</span>
 			);
 		case "totalAmount":
-			return <span className="font-medium">{e.totalAmount.toFixed(2)} €</span>;
+			return (
+				<span className="font-medium">
+					{t("common.currency.eurSymbol", { amount: e.totalAmount.toFixed(2) })}
+				</span>
+			);
 		case "status":
 			return statusBadge(e.status);
 		case "createdAt":

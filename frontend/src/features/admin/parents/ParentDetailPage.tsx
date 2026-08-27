@@ -101,7 +101,9 @@ export function ParentDetailPage() {
 			setEditing(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);
@@ -122,7 +124,9 @@ export function ParentDetailPage() {
 			navigate("/admin/encarregados-educacao");
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 			setDeleting(false);
 			setShowDeleteDialog(false);
@@ -139,7 +143,9 @@ export function ParentDetailPage() {
 			setForm(buildFormFromParent(restored));
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "restaurar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.restore") }),
 			);
 		} finally {
 			setRestoring(false);
@@ -217,7 +223,11 @@ export function ParentDetailPage() {
 											{a.activeSports.join(", ") || "—"}
 										</span>
 										<span className="text-sm font-semibold text-gray-800">
-											{a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR/mês` : "—"}
+											{a.totalMonthlyFee != null
+												? t("admin.parents.detail.monthlyFee", {
+														amount: a.totalMonthlyFee.toFixed(2),
+													})
+												: "—"}
 										</span>
 										{a.hasAthleteOverride && (
 											<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
@@ -298,7 +308,9 @@ export function ParentDetailPage() {
 													</span>
 													<span className="text-gray-800">
 														{a.totalMonthlyFee != null
-															? `${a.totalMonthlyFee.toFixed(2)} EUR/mês`
+															? t("admin.parents.detail.monthlyFee", {
+																	amount: a.totalMonthlyFee.toFixed(2),
+																})
 															: "—"}
 													</span>
 												</div>

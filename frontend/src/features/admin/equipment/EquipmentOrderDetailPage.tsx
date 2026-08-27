@@ -50,7 +50,7 @@ export function EquipmentOrderDetailPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar estado" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
 			);
 		} finally {
 			setUpdating(false);
@@ -67,7 +67,7 @@ export function EquipmentOrderDetailPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar pagamento" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updatePayment") }),
 			);
 		} finally {
 			setUpdating(false);
@@ -212,8 +212,10 @@ export function EquipmentOrderDetailPage() {
 						<p className="font-medium">{order.billingMonth}</p>
 					</div>
 					<div>
-						<span className="text-text-light">Total</span>
-						<p className="font-medium">{order.totalAmount.toFixed(2)} EUR</p>
+						<span className="text-text-light">{t("common.total")}</span>
+						<p className="font-medium">
+							{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
+						</p>
 					</div>
 				</div>
 			</DetailSection>
@@ -411,7 +413,7 @@ function EditableItemsSection({
 									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
 									{availableItems.map((item) => (
 										<option key={item.id} value={item.id}>
-											{item.name} ({item.price.toFixed(2)} EUR)
+											{item.name} ({t("common.currency.eur", { amount: item.price.toFixed(2) })})
 										</option>
 									))}
 								</select>
@@ -422,7 +424,7 @@ function EditableItemsSection({
 						)}
 						{availableKitGroups.map((group) => (
 							<Button key={group} size="sm" variant="outline" onClick={() => handleAddKit(group)}>
-								+ Kit {group}
+								{t("admin.equipment.kitPrefixAdd", { name: group })}
 							</Button>
 						))}
 					</div>
@@ -467,7 +469,7 @@ function EditableItemsSection({
 											colSpan={4}
 											className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
 										>
-											Kit {group}
+											{t("admin.equipment.kitPrefix", { name: group })}
 										</td>
 									</tr>
 									{groupItems.map((item) => (
@@ -493,16 +495,20 @@ function EditableItemsSection({
 								<td className="py-2 pr-4 font-medium">{item.name}</td>
 								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
 								<td className="py-2 pr-4 text-center">{item.quantity}</td>
-								<td className="py-2 text-right">{(item.price * item.quantity).toFixed(2)} EUR</td>
+								<td className="py-2 text-right">
+									{t("common.currency.eur", { amount: (item.price * item.quantity).toFixed(2) })}
+								</td>
 							</tr>
 						))}
 					</tbody>
 					<tfoot>
 						<tr>
 							<td colSpan={3} className="pt-3 font-semibold">
-								Total
+								{t("common.total")}
 							</td>
-							<td className="pt-3 text-right font-semibold">{order.totalAmount.toFixed(2)} EUR</td>
+							<td className="pt-3 text-right font-semibold">
+								{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
+							</td>
 						</tr>
 					</tfoot>
 				</table>

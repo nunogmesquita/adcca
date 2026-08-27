@@ -351,7 +351,7 @@ function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
 						)}
 						<p>
 							<span className="font-medium">{t("admin.schedules.tooltipPrice")}</span>{" "}
-							{block.activity.price} €/mês
+							{t("common.pricePerMonth", { price: block.activity.price })}
 						</p>
 						{block.activity.note && (
 							<p className="mt-1 italic text-amber-700">⚠️ {block.activity.note}</p>

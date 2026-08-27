@@ -36,7 +36,7 @@ function formatWeekLabel(days: string[]): string {
 	const fDay = first.getDate();
 	const lDay = last.getDate();
 	const month = first.toLocaleDateString("pt-PT", { month: "short" });
-	return `Semana ${fDay}–${lDay} ${month}`;
+	return `${t("ferias.stepDaySelect.weekPrefix")} ${fDay}–${lDay} ${month}`;
 }
 
 export function StepDaySelect({
@@ -177,11 +177,10 @@ export function StepDaySelect({
 			{/* Day selection calendar grid */}
 			{selectedEdition && weekGroups.length > 0 && (
 				<div className="mt-4 space-y-4 rounded-lg border border-border bg-white p-4">
-					<h3 className="text-sm font-semibold text-gray-700">Selecione os dias</h3>
-					<p className="text-xs text-text-light">
-						Selecione os dias pretendidos. Ao selecionar todos os dias de uma semana, aplica-se o
-						preço semanal.
-					</p>
+					<h3 className="text-sm font-semibold text-gray-700">
+						{t("ferias.stepDaySelect.selectDays")}
+					</h3>
+					<p className="text-xs text-text-light">{t("ferias.stepDaySelect.selectDaysHint")}</p>
 
 					{weekGroups.map((group) => {
 						const weekDates = group.days.map((d) => d.date);
@@ -203,7 +202,9 @@ export function StepDaySelect({
 									<span className="text-sm font-medium text-gray-700">{group.weekLabel}</span>
 									{isFullWeekPossible && allWeekSelected && pricing && (
 										<span className="ml-auto text-xs font-medium text-green-700">
-											{pricing.weekPrice.toFixed(2)} EUR (semana)
+											{t("ferias.stepDaySelect.weekPriceLabel", {
+												price: pricing.weekPrice.toFixed(2),
+											})}
 										</span>
 									)}
 								</div>
@@ -222,7 +223,7 @@ export function StepDaySelect({
 										/>
 										<span className="w-36 text-sm text-gray-800">{day.dayLabel}</span>
 										<span className="text-xs text-text-light">
-											{day.programName ?? "Por definir"}
+											{day.programName ?? t("ferias.stepDaySelect.tbd")}
 										</span>
 									</label>
 								))}
@@ -235,13 +236,19 @@ export function StepDaySelect({
 						<div className="border-t border-border pt-3 space-y-1">
 							{pricing.fullWeeks > 0 && (
 								<div className="flex justify-between text-sm text-gray-700">
-									<span>{pricing.fullWeeks} semana(s) completa(s)</span>
+									<span>
+										{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
+									</span>
 									<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
 								</div>
 							)}
 							{pricing.individualDays > 0 && (
 								<div className="flex justify-between text-sm text-gray-700">
-									<span>{pricing.individualDays} dia(s) avulso(s)</span>
+									<span>
+										{t("ferias.stepDaySelect.individualDays", {
+											count: String(pricing.individualDays),
+										})}
+									</span>
 									<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
 								</div>
 							)}

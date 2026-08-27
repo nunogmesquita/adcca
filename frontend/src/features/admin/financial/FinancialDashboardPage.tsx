@@ -6,7 +6,7 @@ import {
 } from "@/api/dashboard";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button } from "@/components/ui";
-import { t } from "@/i18n";
+import { pt, t } from "@/i18n";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
 import { PeriodFilter } from "./components/PeriodFilter";
@@ -102,21 +102,25 @@ export function FinancialDashboardPage() {
 				<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 					<MetricCard
 						label={t("admin.financial.totalRevenue")}
-						value={`${(metrics.totalInvoiceRevenue + metrics.totalCustomRevenue).toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", {
+							amount: (metrics.totalInvoiceRevenue + metrics.totalCustomRevenue).toFixed(2),
+						})}
 						accent="green"
 					/>
 					<MetricCard
 						label={t("admin.financial.customRevenue")}
-						value={`${metrics.totalCustomRevenue.toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", {
+							amount: metrics.totalCustomRevenue.toFixed(2),
+						})}
 					/>
 					<MetricCard
 						label={t("admin.financial.customCosts")}
-						value={`${metrics.totalCustomCosts.toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", { amount: metrics.totalCustomCosts.toFixed(2) })}
 						accent="red"
 					/>
 					<MetricCard
 						label={t("admin.financial.netProfitLoss")}
-						value={`${metrics.netProfitLoss.toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", { amount: metrics.netProfitLoss.toFixed(2) })}
 						accent={metrics.netProfitLoss >= 0 ? "green" : "red"}
 					/>
 				</div>
@@ -187,21 +191,7 @@ function MetricCard({
 
 function formatMonth(month: string): string {
 	const [, m] = month.split("-");
-	const labels = [
-		"Jan",
-		"Fev",
-		"Mar",
-		"Abr",
-		"Mai",
-		"Jun",
-		"Jul",
-		"Ago",
-		"Set",
-		"Out",
-		"Nov",
-		"Dez",
-	];
-	return labels[Number(m) - 1] ?? month;
+	return pt.data.monthsAbbr[Number(m) - 1] ?? month;
 }
 
 function buildYearOverYearData(yoy: import("@/api/dashboard").YearOverYear | null) {
@@ -209,20 +199,7 @@ function buildYearOverYearData(yoy: import("@/api/dashboard").YearOverYear | nul
 		return { data: [], colors: {} };
 	}
 
-	const monthLabels = [
-		"Jan",
-		"Fev",
-		"Mar",
-		"Abr",
-		"Mai",
-		"Jun",
-		"Jul",
-		"Ago",
-		"Set",
-		"Out",
-		"Nov",
-		"Dez",
-	];
+	const monthLabels = pt.data.monthsAbbr;
 	const currentLabel = String(yoy.currentYear);
 	const previousLabel = String(yoy.previousYear);
 

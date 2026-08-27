@@ -87,8 +87,8 @@ export function StepOrderSummary({
 						return (
 							<div key={sport} className="space-y-0.5">
 								<div className="flex justify-between text-sm font-medium">
-									<span>Kit {sport}</span>
-									<span>{kitPrice.toFixed(2)} EUR</span>
+									<span>{t("admin.equipment.kitPrefix", { name: sport })}</span>
+									<span>{t("common.currency.eur", { amount: kitPrice.toFixed(2) })}</span>
 								</div>
 								{kitItems.map((item) => {
 									const sel = selectedItems.find((s) => s.itemId === item.id);
@@ -130,7 +130,11 @@ export function StepOrderSummary({
 										)}{" "}
 										× {sel.quantity}
 									</span>
-									<span>{((item?.price ?? 0) * sel.quantity).toFixed(2)} EUR</span>
+									<span>
+										{t("common.currency.eur", {
+											amount: ((item?.price ?? 0) * sel.quantity).toFixed(2),
+										})}
+									</span>
 								</div>
 							);
 						})}
@@ -138,7 +142,7 @@ export function StepOrderSummary({
 
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
 					<span>{t("equipment.stepSummary.totalLabel")}</span>
-					<span>{totalPrice.toFixed(2)} EUR</span>
+					<span>{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}</span>
 				</div>
 			</div>
 

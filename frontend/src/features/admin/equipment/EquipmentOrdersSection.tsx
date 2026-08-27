@@ -70,12 +70,12 @@ export function EquipmentOrdersSection({
 							</div>
 							<ul className="text-xs text-text-light list-none m-0 p-0">
 								{order.items.map((i) => {
-									const size = i.size ? ` — Tamanho: ${i.size}` : "";
+									const size = i.size ? ` — ${t("admin.equipment.sizeLabel")}: ${i.size}` : "";
 									return (
 										<li key={i.itemId ?? i.name} className="flex items-center gap-1">
 											{i.kitItem && i.kitGroup && (
 												<span className="inline-block rounded bg-primary/10 px-1 py-0.5 text-[10px] font-semibold text-primary leading-none">
-													Kit {i.kitGroup}
+													{t("admin.equipment.kitPrefix", { name: i.kitGroup })}
 												</span>
 											)}
 											<span>
@@ -108,7 +108,7 @@ export function EquipmentOrdersSection({
 								{PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "—"}
 							</Badge>
 							<span className="text-sm font-semibold text-gray-800">
-								{order.totalAmount.toFixed(2)} EUR
+								{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
 							</span>
 						</div>
 					</div>

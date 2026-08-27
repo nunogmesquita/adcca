@@ -65,7 +65,9 @@ export function EquipmentPricesSection() {
 						key={group.name}
 						className="flex items-center justify-between rounded-lg border border-border px-4 py-2"
 					>
-						<span className="text-sm font-medium text-gray-800">Kit {group.name}</span>
+						<span className="text-sm font-medium text-gray-800">
+							{t("admin.equipment.kitPrefix", { name: group.name })}
+						</span>
 						{editingKit === group.name ? (
 							<div className="flex items-center gap-2">
 								<input
@@ -180,7 +182,7 @@ function ExtraItemPriceRow({
 						value={price}
 						onChange={(e) => setPrice(e.target.value)}
 						className="w-20 rounded border border-border bg-white px-2 py-1 text-xs"
-						aria-label={`Preço ${item.name}`}
+						aria-label={t("admin.settings.equipment.priceLabel", { name: item.name })}
 					/>
 					<Button size="sm" onClick={handleSave} disabled={saving}>
 						{t("common.save")}

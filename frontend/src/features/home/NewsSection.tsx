@@ -113,7 +113,7 @@ export function NewsSection() {
 								<button
 									type="button"
 									onClick={goPrev}
-									aria-label="Notícia anterior"
+									aria-label={t("pages.home.newsPrev")}
 									className="absolute left-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:-left-4"
 								>
 									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">
@@ -123,7 +123,7 @@ export function NewsSection() {
 								<button
 									type="button"
 									onClick={goNext}
-									aria-label="Próxima notícia"
+									aria-label={t("pages.home.newsNext")}
 									className="absolute right-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:-right-4"
 								>
 									<span className="material-symbols-outlined text-[24px] leading-none text-on-surface">
@@ -138,7 +138,7 @@ export function NewsSection() {
 							<div
 								className="mt-8 flex items-center justify-center gap-2"
 								role="tablist"
-								aria-label="Navegação de notícias"
+								aria-label={t("pages.home.newsNav")}
 							>
 								{articles.map((article, index) => (
 									<button
@@ -146,7 +146,10 @@ export function NewsSection() {
 										type="button"
 										role="tab"
 										aria-selected={index === activeIndex}
-										aria-label={`Notícia ${index + 1}: ${article.title}`}
+										aria-label={t("pages.home.newsAriaLabel", {
+											index: String(index + 1),
+											title: article.title,
+										})}
 										onClick={() => goTo(index)}
 										className={`h-2.5 rounded-full transition-all duration-300 ${
 											index === activeIndex

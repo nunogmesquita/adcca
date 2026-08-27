@@ -34,7 +34,7 @@ export function SportBreakdown({ data }: Readonly<SportBreakdownProps>) {
 								<div className="h-full rounded bg-secondary" style={{ width: `${pct}%` }} />
 							</div>
 							<span className="text-xs font-medium text-gray-800 w-16 text-right">
-								{item.revenue.toFixed(0)} €
+								{t("common.currency.eurSymbol", { amount: item.revenue.toFixed(0) })}
 							</span>
 						</div>
 					);

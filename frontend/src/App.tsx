@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router";
+import { t } from "@/i18n";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
 import { ActivitiesPage } from "./features/admin/activities/ActivitiesPage";
@@ -161,11 +162,17 @@ export function App() {
 				<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 					<Route index element={<Navigate to="plantel" replace />} />
 					<Route path="plantel" element={<PlantelPage />} />
-					<Route path="macrociclo" element={<PlaceholderPage title="Macrociclo" />} />
-					<Route path="mesociclo" element={<PlaceholderPage title="Mesociclo" />} />
-					<Route path="microciclo" element={<PlaceholderPage title="Microciclo" />} />
-					<Route path="treinos" element={<PlaceholderPage title="Unidades de Treino" />} />
-					<Route path="jogos" element={<PlaceholderPage title="Análise de Jogo" />} />
+					<Route
+						path="macrociclo"
+						element={<PlaceholderPage title={t("coach.team.macrociclo")} />}
+					/>
+					<Route path="mesociclo" element={<PlaceholderPage title={t("coach.team.mesociclo")} />} />
+					<Route
+						path="microciclo"
+						element={<PlaceholderPage title={t("coach.team.microciclo")} />}
+					/>
+					<Route path="treinos" element={<PlaceholderPage title={t("coach.team.treinosLong")} />} />
+					<Route path="jogos" element={<PlaceholderPage title={t("coach.team.jogosLong")} />} />
 				</Route>
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="perfil" element={<ProfilePage />} />

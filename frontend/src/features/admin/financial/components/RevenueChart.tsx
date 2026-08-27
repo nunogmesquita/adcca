@@ -32,7 +32,7 @@ export function RevenueChart({ data }: Readonly<RevenueChartProps>) {
 							<div
 								className="w-full rounded-t bg-primary/80"
 								style={{ height: `${height}%` }}
-								title={`${item.revenue.toFixed(2)} €`}
+								title={t("common.currency.eurSymbol", { amount: item.revenue.toFixed(2) })}
 							/>
 							<span className="text-[9px] text-text-light">{formatMonth(item.month)}</span>
 						</div>

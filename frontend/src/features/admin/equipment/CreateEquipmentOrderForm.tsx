@@ -266,7 +266,7 @@ export function CreateEquipmentOrderForm({
 												{item.name}
 											</span>
 											<span className="text-xs text-text-light">
-												{item.price.toFixed(2)} EUR
+												{t("common.currency.eur", { amount: item.price.toFixed(2) })}
 												{item.sport && ` · ${item.sport}`}
 											</span>
 										</div>
@@ -345,7 +345,9 @@ export function CreateEquipmentOrderForm({
 												{size} ×{sel.quantity}
 											</span>
 											<span className="font-medium">
-												{(item.price * sel.quantity).toFixed(2)} EUR
+												{t("common.currency.eur", {
+													amount: (item.price * sel.quantity).toFixed(2),
+												})}
 											</span>
 										</li>
 									);
@@ -354,7 +356,7 @@ export function CreateEquipmentOrderForm({
 						</div>
 						<div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
 							<span>{t("common.total")}</span>
-							<span>{totalPrice.toFixed(2)} EUR</span>
+							<span>{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}</span>
 						</div>
 					</div>
 					<DialogFooter>

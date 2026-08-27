@@ -125,7 +125,7 @@ export function CreateFeriasEnrollmentForm() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "criar inscrição" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
 			);
 		} finally {
 			setLoading(false);
@@ -233,7 +233,9 @@ export function CreateFeriasEnrollmentForm() {
 							>
 								<div>
 									<span className="text-sm font-medium text-gray-800">{tier.label}</span>
-									<span className="ml-2 text-xs text-text-light">{price.toFixed(2)} EUR</span>
+									<span className="ml-2 text-xs text-text-light">
+										{t("common.currency.eur", { amount: price.toFixed(2) })}
+									</span>
 								</div>
 								<input
 									type="number"
@@ -248,7 +250,7 @@ export function CreateFeriasEnrollmentForm() {
 					})}
 					{totalPrice > 0 && (
 						<div className="border-t border-border pt-3 text-right text-sm font-semibold text-gray-800">
-							{t("common.total")}: {totalPrice.toFixed(2)} EUR
+							{t("common.total")}: {t("common.currency.eur", { amount: totalPrice.toFixed(2) })}
 						</div>
 					)}
 				</div>

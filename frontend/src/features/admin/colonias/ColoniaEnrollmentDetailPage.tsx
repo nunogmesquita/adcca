@@ -18,16 +18,15 @@ const config = {
 	cancelFn: cancelColoniaEnrollment,
 	deleteFn: deleteColoniaEnrollment,
 	backPath: "/admin/colonias",
-	backLabel: "Voltar às Colónias",
-	cancelButtonLabel: "Cancelar inscrição",
-	cancelDialogTitle: "Cancelar inscrição",
-	cancelDialogMessage:
-		"Tem a certeza que pretende cancelar esta inscrição? Esta ação não pode ser revertida.",
-	cancelDialogConfirm: "Cancelar inscrição",
-	deleteDialogTitle: "Eliminar inscrição",
-	deleteDialogMessage: "Tem a certeza que pretende eliminar permanentemente esta inscrição?",
-	deleteDialogConfirm: "Eliminar",
-	notFoundMessage: "Inscrição não encontrada.",
+	backLabel: t("admin.colonias.enrollmentDetail.backLabel"),
+	cancelButtonLabel: t("admin.colonias.enrollmentDetail.cancelButtonLabel"),
+	cancelDialogTitle: t("admin.colonias.enrollmentDetail.cancelDialogTitle"),
+	cancelDialogMessage: t("admin.colonias.enrollmentDetail.cancelDialogMessage"),
+	cancelDialogConfirm: t("admin.colonias.enrollmentDetail.cancelDialogConfirm"),
+	deleteDialogTitle: t("admin.colonias.enrollmentDetail.deleteDialogTitle"),
+	deleteDialogMessage: t("admin.colonias.enrollmentDetail.deleteDialogMessage"),
+	deleteDialogConfirm: t("admin.colonias.enrollmentDetail.deleteDialogConfirm"),
+	notFoundMessage: t("admin.colonias.enrollmentDetail.notFoundMessage"),
 };
 
 export function ColoniaEnrollmentDetailPage() {
@@ -143,7 +142,7 @@ export function ColoniaEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelAmount")}
-								value={`${enrollment.amount.toFixed(2)} €`}
+								value={t("common.currency.eurSymbol", { amount: enrollment.amount.toFixed(2) })}
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelBillingMonth")}

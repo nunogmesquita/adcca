@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { fetchTeamById } from "@/api/teams";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
+import { t } from "@/i18n";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
 const TABS = [
-	{ path: "plantel", label: "Plantel" },
-	{ path: "macrociclo", label: "Macrociclo" },
-	{ path: "mesociclo", label: "Mesociclo" },
-	{ path: "microciclo", label: "Microciclo" },
-	{ path: "treinos", label: "Treinos" },
-	{ path: "jogos", label: "Jogos" },
+	{ path: "plantel", key: "plantel" as const },
+	{ path: "macrociclo", key: "macrociclo" as const },
+	{ path: "mesociclo", key: "mesociclo" as const },
+	{ path: "microciclo", key: "microciclo" as const },
+	{ path: "treinos", key: "treinos" as const },
+	{ path: "jogos", key: "jogos" as const },
 ];
 
 export function TeamDetailLayout() {
@@ -32,19 +33,19 @@ export function TeamDetailLayout() {
 				});
 			})
 			.catch((err) => {
-				setError(err instanceof Error ? err.message : "Erro ao carregar equipa");
+				setError(err instanceof Error ? err.message : t("coach.team.errorLoad"));
 			})
 			.finally(() => setLoading(false));
 	}, [teamId]);
 
 	if (loading) {
-		return <p className="text-sm text-text-light">A carregar...</p>;
+		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 	}
 
 	if (error || !teamContext) {
 		return (
 			<div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-				{error ?? "Equipa não encontrada"}
+				{error ?? t("coach.team.notFound")}
 			</div>
 		);
 	}
@@ -55,7 +56,7 @@ export function TeamDetailLayout() {
 				{/* Breadcrumb */}
 				<div className="flex items-center gap-2 text-sm">
 					<Link to="/treinador/equipas" className="text-text-light hover:text-primary transition">
-						← Minhas Equipas
+						{t("coach.team.backToTeams")}
 					</Link>
 					<span className="text-text-light">/</span>
 					<span className="font-medium text-gray-800">{teamContext.teamName}</span>
@@ -75,7 +76,7 @@ export function TeamDetailLayout() {
 								}`
 							}
 						>
-							{tab.label}
+							{t(`coach.team.${tab.key}`)}
 						</NavLink>
 					))}
 				</nav>

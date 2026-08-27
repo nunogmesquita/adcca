@@ -67,7 +67,7 @@ export function TeamsSection({
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atribuir equipa" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.assignTeam") }),
 			);
 		} finally {
 			setAssigningTeam(null);

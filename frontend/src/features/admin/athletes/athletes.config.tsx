@@ -62,8 +62,8 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 			placeholder: t("admin.athletes.filterGenderAll"),
 			id: "filter-gender",
 			options: [
-				{ value: "M", label: "Masculino" },
-				{ value: "F", label: "Feminino" },
+				{ value: "M", label: t("data.genders.M") },
+				{ value: "F", label: t("data.genders.F") },
 			],
 		},
 		{
@@ -137,16 +137,19 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 	exportMapper: (a) => ({
 		name: a.name,
 		birthDate: formatDate(a.birthDate),
-		gender: a.gender === "M" ? "Masculino" : "Feminino",
+		gender: a.gender === "M" ? t("data.genders.M") : t("data.genders.F"),
 		schoolYear: formatSchoolYear(a.schoolYear),
 		phone: a.phone ?? "",
-		isCaldinhasStudent: a.isCaldinhasStudent ? "Sim" : "Não",
+		isCaldinhasStudent: a.isCaldinhasStudent ? t("common.yes") : t("common.no"),
 		parentName: a.parentName,
 		parentEmail: a.parentEmail,
 		activeSports: a.activeSports.join(", "),
 		enrollmentCount: String(a.enrollmentCount),
 		siblingCount: String(a.siblingCount),
-		totalMonthlyFee: a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR` : "",
+		totalMonthlyFee:
+			a.totalMonthlyFee != null
+				? t("common.currency.eur", { amount: a.totalMonthlyFee.toFixed(2) })
+				: "",
 	}),
 };
 
@@ -157,7 +160,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(a.birthDate)}</span>;
 		case "gender":
-			return a.gender === "M" ? "Masculino" : "Feminino";
+			return a.gender === "M" ? t("data.genders.M") : t("data.genders.F");
 		case "schoolYear":
 			return a.schoolYear ? (
 				formatSchoolYear(a.schoolYear)
@@ -167,7 +170,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 		case "phone":
 			return a.phone ?? <span className="text-text-light">—</span>;
 		case "isCaldinhasStudent":
-			return a.isCaldinhasStudent ? "Sim" : "Não";
+			return a.isCaldinhasStudent ? t("common.yes") : t("common.no");
 		case "parentName":
 			return a.parentName;
 		case "parentEmail":
@@ -192,7 +195,9 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 			);
 		case "totalMonthlyFee":
 			return a.totalMonthlyFee != null ? (
-				<span className="font-medium text-gray-800">{a.totalMonthlyFee.toFixed(2)} EUR</span>
+				<span className="font-medium text-gray-800">
+					{t("common.currency.eur", { amount: a.totalMonthlyFee.toFixed(2) })}
+				</span>
 			) : (
 				<span className="text-text-light">—</span>
 			);

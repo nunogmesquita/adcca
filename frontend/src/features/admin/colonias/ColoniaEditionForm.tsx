@@ -92,7 +92,9 @@ export function ColoniaEditionForm() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: isEdit ? "guardar" : "criar" }),
+					: t("common.errorGeneric", {
+							action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
+						}),
 			);
 		} finally {
 			setLoading(false);
@@ -106,7 +108,9 @@ export function ColoniaEditionForm() {
 			navigate("/admin/colonias");
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 		}
 	}
@@ -122,38 +126,69 @@ export function ColoniaEditionForm() {
 	return (
 		<>
 			<AdminEntityForm
-				title={isEdit ? "Editar Edição" : "Criar Edição"}
-				backLabel="Voltar às Colónias"
+				title={
+					isEdit
+						? t("admin.colonias.editionForm.editTitle")
+						: t("admin.colonias.editionForm.createTitle")
+				}
+				backLabel={t("admin.colonias.editionForm.backLabel")}
 				onBack={() => navigate("/admin/colonias")}
 				onSubmit={handleSubmit}
-				submitLabel={isEdit ? "Guardar alterações" : "Criar edição"}
+				submitLabel={
+					isEdit
+						? t("admin.colonias.editionForm.submitEdit")
+						: t("admin.colonias.editionForm.submitCreate")
+				}
 				loading={loading}
 				error={error}
 			>
-				<FormSection title="Detalhes da edição">
+				<FormSection title={t("admin.colonias.editionForm.sectionDetails")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<Field label="Nome" value={name} onChange={setName} required />
 						<Field
-							label="Data de início"
+							label={t("admin.colonias.editionForm.labelName")}
+							value={name}
+							onChange={setName}
+							required
+						/>
+						<Field
+							label={t("admin.colonias.editionForm.labelStartDate")}
 							value={startDate}
 							type="date"
 							onChange={setStartDate}
 							required
 						/>
-						<Field label="Data de fim" value={endDate} type="date" onChange={setEndDate} required />
-						<Field label="Preço (€)" value={price} type="number" onChange={setPrice} required />
+						<Field
+							label={t("admin.colonias.editionForm.labelEndDate")}
+							value={endDate}
+							type="date"
+							onChange={setEndDate}
+							required
+						/>
+						<Field
+							label={t("admin.colonias.editionForm.labelPrice")}
+							value={price}
+							type="number"
+							onChange={setPrice}
+							required
+						/>
 						<div>
 							<Field
-								label="Capacidade máxima"
+								label={t("admin.colonias.editionForm.labelMaxCapacity")}
 								value={maxCapacity}
 								type="number"
 								onChange={setMaxCapacity}
 							/>
-							<p className="mt-1 text-xs text-text-light">Deixar vazio para ilimitado</p>
+							<p className="mt-1 text-xs text-text-light">
+								{t("admin.colonias.editionForm.labelMaxCapacityHint")}
+							</p>
 						</div>
 					</div>
 					<div className="mt-4">
-						<Field label="Observações" value={observations} onChange={setObservations} />
+						<Field
+							label={t("admin.colonias.editionForm.labelObservations")}
+							value={observations}
+							onChange={setObservations}
+						/>
 					</div>
 				</FormSection>
 
@@ -161,10 +196,10 @@ export function ColoniaEditionForm() {
 				{isEdit && (
 					<div className="border-t border-border pt-6">
 						<Button variant="danger" onClick={() => setShowDelete(true)}>
-							Eliminar edição
+							{t("admin.colonias.editionForm.deleteTitle")}
 						</Button>
 						<p className="mt-2 text-xs text-text-light">
-							Eliminar a edição remove permanentemente todos os dados associados.
+							{t("admin.colonias.editionForm.deleteMessage")}
 						</p>
 					</div>
 				)}
@@ -173,9 +208,9 @@ export function ColoniaEditionForm() {
 			{showDelete && (
 				<ConfirmDialog
 					open={showDelete}
-					title="Eliminar edição"
-					message="Tem a certeza que pretende eliminar esta edição? Todas as inscrições associadas serão removidas."
-					confirmLabel="Eliminar"
+					title={t("admin.colonias.editionForm.deleteTitle")}
+					message={t("admin.colonias.editionForm.deleteMessage")}
+					confirmLabel={t("admin.colonias.editionForm.deleteConfirm")}
 					variant="danger"
 					onConfirm={handleDelete}
 					onCancel={() => setShowDelete(false)}

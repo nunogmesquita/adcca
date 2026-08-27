@@ -89,7 +89,7 @@ export function ActivitiesPage() {
 					exportTitle={`Atividades - ${list.selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel="atividades"
+					entityLabel={t("admin.activities.entityLabel")}
 					onBulkDelete={readOnly ? undefined : () => {}}
 					readOnly={readOnly}
 				/>

@@ -15,11 +15,11 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 		<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
 			<Card
 				label={t("admin.financial.revenueThisMonth")}
-				value={`${data.revenueThisMonth.toFixed(2)} €`}
+				value={t("common.currency.eurSymbol", { amount: data.revenueThisMonth.toFixed(2) })}
 			/>
 			<Card
 				label={t("admin.financial.outstandingDebt")}
-				value={`${data.outstandingDebt.toFixed(2)} €`}
+				value={t("common.currency.eurSymbol", { amount: data.outstandingDebt.toFixed(2) })}
 				accent="red"
 			/>
 			<Card
@@ -33,7 +33,7 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 			/>
 			<Card
 				label={t("admin.financial.creditAvailable")}
-				value={`${data.creditBalanceOutstanding.toFixed(2)} €`}
+				value={t("common.currency.eurSymbol", { amount: data.creditBalanceOutstanding.toFixed(2) })}
 			/>
 		</div>
 	);

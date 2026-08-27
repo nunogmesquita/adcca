@@ -27,13 +27,13 @@ interface CreateTeamDialogProps {
 }
 
 const WEEKDAY_LABELS: Record<string, string> = {
-	MONDAY: "Seg",
-	TUESDAY: "Ter",
-	WEDNESDAY: "Qua",
-	THURSDAY: "Qui",
-	FRIDAY: "Sex",
-	SATURDAY: "Sáb",
-	SUNDAY: "Dom",
+	MONDAY: t("data.weekdaysAbbr.MONDAY"),
+	TUESDAY: t("data.weekdaysAbbr.TUESDAY"),
+	WEDNESDAY: t("data.weekdaysAbbr.WEDNESDAY"),
+	THURSDAY: t("data.weekdaysAbbr.THURSDAY"),
+	FRIDAY: t("data.weekdaysAbbr.FRIDAY"),
+	SATURDAY: t("data.weekdaysAbbr.SATURDAY"),
+	SUNDAY: t("data.weekdaysAbbr.SUNDAY"),
 };
 
 function slotKey(slot: { weekday: string; startTime: string; endTime: string }): string {

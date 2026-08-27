@@ -83,7 +83,7 @@ function HeroSection() {
 			onTouchStart={onTouchStart}
 			onTouchEnd={onTouchEnd}
 			aria-roledescription="carousel"
-			aria-label="Imagens do clube"
+			aria-label={t("pages.home.carouselLabel")}
 		>
 			{/* BG Image Carousel */}
 			<div className="absolute inset-0 z-0">
@@ -105,7 +105,7 @@ function HeroSection() {
 			<button
 				type="button"
 				onClick={goPrev}
-				aria-label="Imagem anterior"
+				aria-label={t("pages.home.carouselPrev")}
 				className="absolute left-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/20 backdrop-blur-sm transition hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
 			>
 				<span className="material-symbols-outlined text-[24px] leading-none text-white">
@@ -115,7 +115,7 @@ function HeroSection() {
 			<button
 				type="button"
 				onClick={goNext}
-				aria-label="Próxima imagem"
+				aria-label={t("pages.home.carouselNext")}
 				className="absolute right-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/20 backdrop-blur-sm transition hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
 			>
 				<span className="material-symbols-outlined text-[24px] leading-none text-white">
@@ -200,7 +200,7 @@ function HeroSection() {
 			<div
 				className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2"
 				role="tablist"
-				aria-label="Navegação de imagens"
+				aria-label={t("pages.home.carouselNav")}
 			>
 				{HERO_IMAGES.map((src, index) => (
 					<button
@@ -208,7 +208,7 @@ function HeroSection() {
 						type="button"
 						role="tab"
 						aria-selected={index === activeIndex}
-						aria-label={`Imagem ${index + 1}`}
+						aria-label={t("admin.birthdays.imageAriaLabel", { index: String(index + 1) })}
 						onClick={() => setActiveIndex(index)}
 						className={`h-2.5 rounded-full transition-all duration-300 ${
 							index === activeIndex ? "w-8 bg-white" : "w-2.5 bg-white/40 hover:bg-white/60"

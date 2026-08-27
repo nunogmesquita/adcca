@@ -1,5 +1,6 @@
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { TeamAthlete } from "@/api/teams.ts";
+import { t } from "@/i18n";
 import {
 	downloadModelo2,
 	downloadModelo2Zip,
@@ -66,8 +67,8 @@ export function Modelo2Dialog({
 	return (
 		<TeamPdfDialog
 			athletes={athletes}
-			title={`Modelo 2 — ${teamName}`}
-			subtitle="Selecione os atletas para gerar o Modelo 2."
+			title={t("admin.teams.modelo2DialogTitle", { team: teamName })}
+			subtitle={t("admin.teams.modelo2Subtitle")}
 			onBuildEntry={handleBuildEntry}
 			onPrint={handlePrint}
 			onDownload={handleDownload}

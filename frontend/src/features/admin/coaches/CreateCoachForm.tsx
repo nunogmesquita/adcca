@@ -11,7 +11,14 @@ import {
 	validatePhone,
 } from "@/utils/validation";
 
-const SPORTS = ["Futsal", "Voleibol", "Xadrez", "Dança", "Hoopi", "Prolongamento"];
+const SPORTS = [
+	{ key: "futsal", label: t("common.sports.futsal") },
+	{ key: "volleyball", label: t("common.sports.volleyball") },
+	{ key: "chess", label: t("common.sports.chess") },
+	{ key: "dance", label: t("common.sports.dance") },
+	{ key: "hoopi", label: t("common.sports.hoopi") },
+	{ key: "prolongamento", label: t("common.sports.prolongamento") },
+];
 
 interface CreateCoachFormProps {
 	onSave: (id: string) => void;
@@ -136,16 +143,16 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 				<div className="flex flex-wrap gap-2">
 					{SPORTS.map((s) => (
 						<button
-							key={s}
+							key={s.key}
 							type="button"
-							onClick={() => toggleSport(s)}
+							onClick={() => toggleSport(s.label)}
 							className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition ${
-								selectedSports.includes(s)
+								selectedSports.includes(s.label)
 									? "border-primary bg-primary/10 text-primary"
 									: "border-border text-text-light hover:bg-bg-light"
 							}`}
 						>
-							{s}
+							{s.label}
 						</button>
 					))}
 				</div>

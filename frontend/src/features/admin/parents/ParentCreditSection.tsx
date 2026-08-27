@@ -62,7 +62,9 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 							</div>
 							<div className="flex gap-3">
 								<span className="text-gray-800 font-medium">{c.amount.toFixed(2)} EUR</span>
-								<span className="text-text-light">Restante: {c.remaining.toFixed(2)} EUR</span>
+								<span className="text-text-light">
+									{t("admin.parents.credits.remaining", { amount: c.remaining.toFixed(2) })}
+								</span>
 							</div>
 						</div>
 					))}

@@ -58,7 +58,7 @@ export function buildEntriesConfig(
 			date: e.date,
 			category: e.categoryName,
 			description: e.description,
-			amount: `${e.amount.toFixed(2)} €`,
+			amount: t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) }),
 		}),
 	};
 }
@@ -92,7 +92,7 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 			return (
 				<span className={e.categoryType === "REVENUE" ? "text-green-700" : "text-red-700"}>
 					{e.categoryType === "COST" ? "-" : ""}
-					{e.amount.toFixed(2)} €
+					{t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) })}
 				</span>
 			);
 	}

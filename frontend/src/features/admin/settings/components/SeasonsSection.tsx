@@ -57,7 +57,7 @@ export function SeasonsSection() {
 			};
 			await createSeason(req);
 			setSeasons(await fetchSeasons());
-			setMsg({ ok: true, text: `Época "${seasonName}" criada com sucesso.` });
+			setMsg({ ok: true, text: t("admin.settings.seasons.createSuccess", { name: seasonName }) });
 			setCopyFrom("");
 			setSelectedIds(new Set());
 		} catch (e) {
@@ -76,7 +76,10 @@ export function SeasonsSection() {
 		try {
 			await deleteSeason(confirmDelete.id);
 			setSeasons(await fetchSeasons());
-			setMsg({ ok: true, text: `Época "${confirmDelete.name}" eliminada.` });
+			setMsg({
+				ok: true,
+				text: t("admin.settings.seasons.deleteSuccess", { name: confirmDelete.name }),
+			});
 		} catch (e) {
 			setMsg({ ok: false, text: e instanceof Error ? e.message : t("admin.settings.errorDelete") });
 		}
@@ -89,7 +92,10 @@ export function SeasonsSection() {
 		try {
 			await activateSeason(season.id);
 			setSeasons(await fetchSeasons());
-			setMsg({ ok: true, text: `Época "${season.name}" ativa.` });
+			setMsg({
+				ok: true,
+				text: t("admin.settings.seasons.activateSuccess", { name: season.name }),
+			});
 		} catch (e) {
 			setMsg({
 				ok: false,

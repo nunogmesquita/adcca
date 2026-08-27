@@ -7,6 +7,7 @@ import {
 	type TeamCompetition,
 	updateCompetition,
 } from "@/api/coachTeams";
+import { t } from "@/i18n";
 import { useTeamContext } from "./TeamContext";
 
 export function CompetitionCard() {
@@ -67,7 +68,7 @@ export function CompetitionCard() {
 				onClick={() => setEditing(true)}
 				className="mb-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-white px-4 py-4 text-sm font-medium text-text-light transition hover:border-primary hover:text-primary"
 			>
-				<span>+</span> Adicionar competição
+				<span>+</span> {t("coach.competition.add")}
 			</button>
 		);
 	}
@@ -93,17 +94,27 @@ export function CompetitionCard() {
 				<div>
 					<h3 className="text-sm font-semibold text-gray-800">
 						{competition?.competitionName}
-						{competition?.serie != null && ` · Série ${competition.serie}`}
+						{competition?.serie != null &&
+							` · ${t("coach.competition.serie")} ${competition.serie}`}
 					</h3>
 					<p className="mt-1 text-xs text-text-light">
-						📊 {competition?.position != null ? `${competition.position}º lugar · ` : ""}
-						{competition?.points} pts · {competition?.gamesPlayed}J {competition?.wins}V{" "}
-						{competition?.draws}E {competition?.losses}D · GM {competition?.goalsFor} GS{" "}
-						{competition?.goalsAgainst}
+						📊{" "}
+						{competition?.position != null
+							? `${t("coach.competition.positionPlace", { position: String(competition.position) })} · `
+							: ""}
+						{competition?.points} {t("coach.competition.points").toLowerCase()} ·{" "}
+						{t("coach.competition.statsLine", {
+							gamesPlayed: String(competition?.gamesPlayed),
+							wins: String(competition?.wins),
+							draws: String(competition?.draws),
+							losses: String(competition?.losses),
+							goalsFor: String(competition?.goalsFor),
+							goalsAgainst: String(competition?.goalsAgainst),
+						})}
 					</p>
 					{competition?.nextOpponents && competition.nextOpponents.length > 0 && (
 						<p className="mt-1 text-xs text-text-light">
-							Próx: {competition.nextOpponents.join(" · ")}
+							{t("coach.competition.nextPrefix")} {competition.nextOpponents.join(" · ")}
 						</p>
 					)}
 				</div>
@@ -113,14 +124,14 @@ export function CompetitionCard() {
 						onClick={() => setEditing(true)}
 						className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition"
 					>
-						✏️ Editar
+						✏️ {t("coach.competition.edit")}
 					</button>
 					<button
 						type="button"
 						onClick={() => setShowDeleteConfirm(true)}
 						className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition"
 					>
-						Eliminar
+						{t("coach.competition.delete")}
 					</button>
 				</div>
 			</div>
@@ -128,23 +139,21 @@ export function CompetitionCard() {
 			{/* Delete confirmation */}
 			{showDeleteConfirm && (
 				<div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
-					<p className="text-xs text-red-700">
-						Tem a certeza que deseja eliminar os dados da competição?
-					</p>
+					<p className="text-xs text-red-700">{t("coach.competition.deleteConfirm")}</p>
 					<div className="mt-2 flex gap-2">
 						<button
 							type="button"
 							onClick={handleDelete}
 							className="cursor-pointer rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-700"
 						>
-							Confirmar
+							{t("coach.competition.confirm")}
 						</button>
 						<button
 							type="button"
 							onClick={() => setShowDeleteConfirm(false)}
 							className="cursor-pointer rounded-md border border-border px-3 py-1 text-xs font-medium text-text-light hover:bg-gray-50"
 						>
-							Cancelar
+							{t("coach.competition.cancel")}
 						</button>
 					</div>
 				</div>
@@ -203,13 +212,13 @@ function CompetitionForm({
 	return (
 		<form onSubmit={handleSubmit}>
 			<h3 className="text-sm font-semibold text-gray-800 mb-4">
-				{initial ? "Editar competição" : "Nova competição"}
+				{initial ? t("coach.competition.editTitle") : t("coach.competition.createTitle")}
 			</h3>
 
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<label className="block sm:col-span-2">
 					<span className="block text-xs font-medium text-text-light mb-1">
-						Nome da competição *
+						{t("coach.competition.nameRequired")}
 					</span>
 					<input
 						type="text"
@@ -217,12 +226,14 @@ function CompetitionForm({
 						onChange={(e) => setCompetitionName(e.target.value)}
 						required
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
-						placeholder="Campeonato Distrital Infantis"
+						placeholder={t("coach.competition.namePlaceholder")}
 					/>
 				</label>
 
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Série</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.serie")}
+					</span>
 					<input
 						type="number"
 						value={serie}
@@ -231,7 +242,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Posição</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.position")}
+					</span>
 					<input
 						type="number"
 						value={position}
@@ -240,7 +253,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Pontos</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.points")}
+					</span>
 					<input
 						type="number"
 						value={points}
@@ -249,7 +264,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Jogos disputados</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.gamesPlayed")}
+					</span>
 					<input
 						type="number"
 						value={gamesPlayed}
@@ -258,7 +275,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Vitórias</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.wins")}
+					</span>
 					<input
 						type="number"
 						value={wins}
@@ -267,7 +286,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Empates</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.draws")}
+					</span>
 					<input
 						type="number"
 						value={draws}
@@ -276,7 +297,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Derrotas</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.losses")}
+					</span>
 					<input
 						type="number"
 						value={losses}
@@ -285,7 +308,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Golos marcados</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.goalsFor")}
+					</span>
 					<input
 						type="number"
 						value={goalsFor}
@@ -294,7 +319,9 @@ function CompetitionForm({
 					/>
 				</label>
 				<label className="block">
-					<span className="block text-xs font-medium text-text-light mb-1">Golos sofridos</span>
+					<span className="block text-xs font-medium text-text-light mb-1">
+						{t("coach.competition.goalsAgainst")}
+					</span>
 					<input
 						type="number"
 						value={goalsAgainst}
@@ -304,14 +331,14 @@ function CompetitionForm({
 				</label>
 				<label className="block sm:col-span-2">
 					<span className="block text-xs font-medium text-text-light mb-1">
-						Próximos adversários (separados por vírgula)
+						{t("coach.competition.nextOpponents")} ({t("coach.competition.nextOpponentsHint")})
 					</span>
 					<input
 						type="text"
 						value={nextOpponents}
 						onChange={(e) => setNextOpponents(e.target.value)}
 						className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
-						placeholder="Desportivo de Aves, AD Lousada"
+						placeholder={t("coach.competition.opponentPlaceholder")}
 					/>
 				</label>
 			</div>
@@ -322,14 +349,14 @@ function CompetitionForm({
 					disabled={saving || !competitionName.trim()}
 					className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-primary/90 transition disabled:opacity-50"
 				>
-					{saving ? "A guardar..." : "Guardar"}
+					{saving ? t("coach.competition.saving") : t("coach.competition.save")}
 				</button>
 				<button
 					type="button"
 					onClick={onCancel}
 					className="cursor-pointer rounded-lg border border-border px-4 py-2 text-xs font-medium text-text-light hover:bg-gray-50 transition"
 				>
-					Cancelar
+					{t("coach.competition.cancel")}
 				</button>
 			</div>
 		</form>

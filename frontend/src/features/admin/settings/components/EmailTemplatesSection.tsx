@@ -87,7 +87,10 @@ export function EmailTemplatesSection() {
 		} catch (err) {
 			setMessage({
 				ok: false,
-				text: err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				text:
+					err instanceof Error
+						? err.message
+						: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			});
 		} finally {
 			setSaving(false);

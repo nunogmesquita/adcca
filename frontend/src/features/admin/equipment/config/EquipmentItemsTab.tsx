@@ -188,7 +188,9 @@ function ItemRow({
 				<p className="text-xs text-text-light">
 					{item.price.toFixed(2)} EUR
 					{item.availableSizes && item.availableSizes.length > 0 && (
-						<span className="ml-2">{item.availableSizes.length} tamanhos</span>
+						<span className="ml-2">
+							{t("common.sizesCount", { count: String(item.availableSizes.length) })}
+						</span>
 					)}
 					{item.sport && <span className="ml-2">• {item.sport}</span>}
 				</p>

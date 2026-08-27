@@ -27,7 +27,7 @@ export function AdminInviteSection() {
 				text:
 					err instanceof Error
 						? err.message
-						: t("common.errorGeneric", { action: "enviar convite" }),
+						: t("common.errorGeneric", { action: t("common.errorActions.sendInvite") }),
 			});
 		}
 		setLoading(false);

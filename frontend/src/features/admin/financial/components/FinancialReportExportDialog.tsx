@@ -20,12 +20,12 @@ interface FinancialReportExportDialogProps {
 type ReportType = "REVENUE" | "COST" | "ALL";
 
 const EXPORT_COLUMNS: ExportColumn[] = [
-	{ key: "date", label: "Data" },
-	{ key: "source", label: "Origem" },
-	{ key: "category", label: "Categoria" },
-	{ key: "description", label: "Descrição" },
-	{ key: "type", label: "Tipo" },
-	{ key: "amount", label: "Valor (€)" },
+	{ key: "date", label: t("admin.financial.export.colDate") },
+	{ key: "source", label: t("admin.financial.export.colSource") },
+	{ key: "category", label: t("admin.financial.export.colCategory") },
+	{ key: "description", label: t("admin.financial.export.colDescription") },
+	{ key: "type", label: t("admin.financial.export.colType") },
+	{ key: "amount", label: t("admin.financial.export.colAmount") },
 ];
 
 export function FinancialReportExportDialog({
@@ -52,7 +52,9 @@ export function FinancialReportExportDialog({
 			setExportData(mapped);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "exportar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.export") }),
 			);
 		} finally {
 			setLoading(false);

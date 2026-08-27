@@ -149,9 +149,9 @@ export function AthleteChip({
 			{athlete.suspended && (
 				<span
 					className="shrink-0 rounded bg-red-100 px-1 py-0.5 text-[9px] font-medium text-red-700"
-					title="Suspenso"
+					title={t("admin.shared.statusSuspended")}
 				>
-					Suspenso
+					{t("admin.shared.statusSuspended")}
 				</span>
 			)}
 

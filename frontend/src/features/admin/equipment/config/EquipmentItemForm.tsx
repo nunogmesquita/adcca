@@ -76,7 +76,7 @@ export function EquipmentItemForm({
 					value={name}
 					onChange={(e) => setName(e.target.value)}
 					className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm"
-					placeholder="Ex: T-shirt de jogo"
+					placeholder={t("admin.equipment.config.namePlaceholder")}
 				/>
 			</div>
 

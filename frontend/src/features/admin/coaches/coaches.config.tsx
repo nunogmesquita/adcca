@@ -1,30 +1,31 @@
 import type { Coach } from "@/api/coaches";
 import { fetchCoaches } from "@/api/coaches";
 import { Badge } from "@/components/ui";
+import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "sports" | "hasAccount";
 
 export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] = [
-	{ key: "name", label: "Nome", toggleable: false },
-	{ key: "sports", label: "Modalidades" },
-	{ key: "birthDate", label: "Nascimento" },
-	{ key: "phone", label: "Contacto" },
-	{ key: "email", label: "Email" },
-	{ key: "hasAccount", label: "Conta" },
+	{ key: "name", label: t("admin.coaches.columns.name"), toggleable: false },
+	{ key: "sports", label: t("admin.coaches.columns.sports") },
+	{ key: "birthDate", label: t("admin.coaches.columns.birthDate") },
+	{ key: "phone", label: t("admin.coaches.columns.phone") },
+	{ key: "email", label: t("admin.coaches.columns.email") },
+	{ key: "hasAccount", label: t("admin.coaches.columns.hasAccount") },
 ];
 
 export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	fetchFn: () => fetchCoaches(),
 	columns: COACHES_COLUMNS,
 	defaultSortField: "name",
-	searchPlaceholder: "Nome ou email...",
+	searchPlaceholder: t("admin.coaches.searchPlaceholder"),
 	filters: [
 		{
 			key: "sport",
-			label: "Modalidade",
-			placeholder: "Todas",
+			label: t("admin.coaches.filterSport"),
+			placeholder: t("admin.coaches.filterSportAll"),
 			id: "filter-sport",
 			getOptions: (items) => {
 				const s = new Set<string>();
@@ -61,7 +62,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		birthDate: formatDate(c.birthDate),
 		phone: c.phone ?? "",
 		email: c.email ?? "",
-		hasAccount: c.hasAccount ? "Sim" : "Não",
+		hasAccount: c.hasAccount ? t("common.yes") : t("common.no"),
 	}),
 };
 
@@ -96,7 +97,8 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 		case "hasAccount":
 			return c.hasAccount ? (
 				<span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
-					<span className="h-1.5 w-1.5 rounded-full bg-green-500" /> Ativa
+					<span className="h-1.5 w-1.5 rounded-full bg-green-500" />{" "}
+					{t("admin.coaches.sections.accountActive")}
 				</span>
 			) : (
 				<span className="text-xs text-text-light">—</span>

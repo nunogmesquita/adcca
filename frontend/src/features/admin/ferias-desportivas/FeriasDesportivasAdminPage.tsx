@@ -157,7 +157,7 @@ export function FeriasDesportivasAdminPage() {
 					exportTitle={`${t("admin.feriasDesportivas.title")} - ${FERIAS_TYPE_LABELS[activeTab]} - ${selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel="inscrições"
+					entityLabel={t("admin.feriasDesportivas.entityLabel")}
 					onBulkDelete={handleBulkDelete}
 				/>
 
@@ -175,12 +175,12 @@ export function FeriasDesportivasAdminPage() {
 								if (emails.length === 0) return;
 								window.open(`mailto:?bcc=${emails.join(",")}`, "_blank");
 							}}
-							title="Enviar email a todos os encarregados"
+							title={t("admin.feriasDesportivas.emailGuardiansTitle")}
 						>
-							✉️ Email Encarregados
+							✉️ {t("admin.feriasDesportivas.emailGuardians")}
 						</Button>
 						<Button variant="outline" size="sm" onClick={() => setShowAttendanceExport(true)}>
-							📋 Exportar Presenças
+							📋 {t("admin.feriasDesportivas.exportAttendance")}
 						</Button>
 					</div>
 				)}

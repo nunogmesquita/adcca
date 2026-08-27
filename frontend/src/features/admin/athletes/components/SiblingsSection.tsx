@@ -207,7 +207,7 @@ function SiblingCard({
 				onClick={onUnlink}
 				disabled={linkingId === sibling.id}
 				className="ml-auto text-xs text-red-500 hover:text-red-700 disabled:opacity-50 cursor-pointer"
-				title="Remover ligação"
+				title={t("admin.athletes.siblings.unlinkTitle")}
 			>
 				✕
 			</button>

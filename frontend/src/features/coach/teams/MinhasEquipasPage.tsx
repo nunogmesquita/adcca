@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
+import { t } from "@/i18n";
 
 export function MinhasEquipasPage() {
 	const navigate = useNavigate();
@@ -30,7 +31,7 @@ export function MinhasEquipasPage() {
 			const data = await fetchMyTeams(selectedSeason);
 			setTeams(data);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Erro ao carregar equipas");
+			setError(err instanceof Error ? err.message : t("coach.myTeams.errorLoad"));
 		} finally {
 			setLoading(false);
 		}
@@ -45,14 +46,14 @@ export function MinhasEquipasPage() {
 			{/* Header */}
 			<div className="flex items-center justify-between">
 				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">Minhas Equipas</h1>
-					<p className="mt-1 text-sm text-text-light">
-						Consulte as equipas que lhe estão atribuídas.
-					</p>
+					<h1 className="font-heading text-2xl font-semibold text-gray-800">
+						{t("coach.myTeams.title")}
+					</h1>
+					<p className="mt-1 text-sm text-text-light">{t("coach.myTeams.subtitle")}</p>
 				</div>
 				{seasons.length > 0 && (
 					<div className="flex items-center gap-2">
-						<span className="text-xs text-text-light">Época:</span>
+						<span className="text-xs text-text-light">{t("coach.myTeams.seasonLabel")}</span>
 						<SeasonSelector
 							seasons={seasons}
 							selected={selectedSeason}
@@ -70,12 +71,12 @@ export function MinhasEquipasPage() {
 			)}
 
 			{/* Loading */}
-			{loading && <p className="mt-6 text-sm text-text-light">A carregar equipas...</p>}
+			{loading && <p className="mt-6 text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
 
 			{/* Empty state */}
 			{!loading && !error && teams.length === 0 && (
 				<div className="mt-8 rounded-xl border border-dashed border-border bg-white p-8 text-center">
-					<p className="text-sm text-text-light">Não tem equipas atribuídas para esta época.</p>
+					<p className="text-sm text-text-light">{t("coach.myTeams.noTeams")}</p>
 				</div>
 			)}
 
@@ -115,7 +116,9 @@ function MyTeamCard({ team, onClick }: Readonly<{ team: MyTeam; onClick: () => v
 					</p>
 				</div>
 				<span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-text-light">
-					{team.athleteCount} atleta{team.athleteCount !== 1 ? "s" : ""}
+					{team.athleteCount === 1
+						? t("coach.myTeams.athleteCount", { count: String(team.athleteCount) })
+						: t("coach.myTeams.athleteCountPlural", { count: String(team.athleteCount) })}
 				</span>
 			</div>
 
@@ -139,9 +142,9 @@ function MyTeamCard({ team, onClick }: Readonly<{ team: MyTeam; onClick: () => v
 					<span>📊</span>
 					<span>
 						{team.competitionSummary.position != null
-							? `${team.competitionSummary.position}º lugar · `
+							? `${t("coach.competition.positionPlace", { position: String(team.competitionSummary.position) })} · `
 							: ""}
-						{team.competitionSummary.points} pts
+						{team.competitionSummary.points} {t("coach.myTeams.points")}
 					</span>
 				</div>
 			)}
@@ -153,13 +156,13 @@ function MyTeamCard({ team, onClick }: Readonly<{ team: MyTeam; onClick: () => v
 
 function formatWeekday(weekday: string): string {
 	const map: Record<string, string> = {
-		MONDAY: "Seg",
-		TUESDAY: "Ter",
-		WEDNESDAY: "Qua",
-		THURSDAY: "Qui",
-		FRIDAY: "Sex",
-		SATURDAY: "Sáb",
-		SUNDAY: "Dom",
+		MONDAY: t("coach.myTeams.weekdaysShort.MONDAY"),
+		TUESDAY: t("coach.myTeams.weekdaysShort.TUESDAY"),
+		WEDNESDAY: t("coach.myTeams.weekdaysShort.WEDNESDAY"),
+		THURSDAY: t("coach.myTeams.weekdaysShort.THURSDAY"),
+		FRIDAY: t("coach.myTeams.weekdaysShort.FRIDAY"),
+		SATURDAY: t("coach.myTeams.weekdaysShort.SATURDAY"),
+		SUNDAY: t("coach.myTeams.weekdaysShort.SUNDAY"),
 	};
 	return map[weekday] ?? weekday;
 }

@@ -70,7 +70,7 @@ export function ActivitySelectionsField({
 									type="button"
 									onClick={() => onRemove(index)}
 									className="mb-0.5 rounded border border-border px-2 py-1.5 text-xs text-primary hover:bg-bg-light cursor-pointer"
-									title="Remover"
+									title={t("common.remove")}
 								>
 									✕
 								</button>

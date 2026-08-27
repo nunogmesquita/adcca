@@ -94,7 +94,7 @@ export function StepFeriasSummary({
 
 				<div className="border-t border-border pt-3">
 					<p className="text-xs font-semibold text-gray-700 uppercase mb-2">
-						Dias selecionados ({selectedDays.length})
+						{t("admin.feriasDesportivas.selectedDaysTitle")} ({selectedDays.length})
 					</p>
 					<div className="flex flex-wrap gap-1.5 mb-3">
 						{selectedDays.map((day) => (
@@ -109,21 +109,35 @@ export function StepFeriasSummary({
 
 					{pricing.fullWeeks > 0 && (
 						<div className="flex justify-between text-sm">
-							<span>{pricing.fullWeeks} semana(s) completa(s)</span>
-							<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
+							<span>
+								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
+							</span>
+							<span>
+								{t("common.currency.eur", {
+									amount: (pricing.fullWeeks * pricing.weekPrice).toFixed(2),
+								})}
+							</span>
 						</div>
 					)}
 					{pricing.individualDays > 0 && (
 						<div className="flex justify-between text-sm">
-							<span>{pricing.individualDays} dia(s) avulso(s)</span>
-							<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
+							<span>
+								{t("ferias.stepDaySelect.individualDays", {
+									count: String(pricing.individualDays),
+								})}
+							</span>
+							<span>
+								{t("common.currency.eur", {
+									amount: (pricing.individualDays * pricing.dayPrice).toFixed(2),
+								})}
+							</span>
 						</div>
 					)}
 				</div>
 
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
 					<span>{t("ferias.stepSummary.totalLabel")}</span>
-					<span>{pricing.total.toFixed(2)} EUR</span>
+					<span>{t("common.currency.eur", { amount: pricing.total.toFixed(2) })}</span>
 				</div>
 			</div>
 

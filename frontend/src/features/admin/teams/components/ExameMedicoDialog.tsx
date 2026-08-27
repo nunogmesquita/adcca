@@ -1,5 +1,6 @@
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { TeamAthlete } from "@/api/teams.ts";
+import { t } from "@/i18n";
 import {
 	downloadExameMedico,
 	downloadExameMedicoZip,
@@ -53,8 +54,8 @@ export function ExameMedicoDialog({
 	return (
 		<TeamPdfDialog
 			athletes={eligible}
-			title={`Exame Médico — ${teamName}`}
-			subtitle="Selecione os atletas para gerar o Exame Médico. (≥ 6 anos)"
+			title={t("admin.teams.exameMedicoDialogTitle", { team: teamName })}
+			subtitle={t("admin.teams.exameMedicoSubtitle")}
 			onBuildEntry={handleBuildEntry}
 			onPrint={handlePrint}
 			onDownload={handleDownload}

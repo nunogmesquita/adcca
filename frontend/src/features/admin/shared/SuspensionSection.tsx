@@ -216,13 +216,13 @@ function CreateSuspensionDialog({
 			<div className="space-y-3">
 				{showEnrollmentPicker && (
 					<label className="block text-xs font-medium text-text-light">
-						<span>Alvo</span>
+						<span>{t("admin.parents.suspensions.targetLabel")}</span>
 						<select
 							value={selectedEnrollment}
 							onChange={(e) => setSelectedEnrollment(e.target.value)}
 							className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
 						>
-							<option value="">Todas as atividades (atleta)</option>
+							<option value="">{t("admin.parents.suspensions.allActivities")}</option>
 							{enrollmentOptions.map((opt) => (
 								<option key={opt.enrollmentId} value={opt.enrollmentId}>
 									{opt.label}

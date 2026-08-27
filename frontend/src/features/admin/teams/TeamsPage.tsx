@@ -68,7 +68,9 @@ export function TeamsPage() {
 			setCoaches(coachesData);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "carregar dados" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.loadData") }),
 			);
 		} finally {
 			setLoading(false);
@@ -146,7 +148,9 @@ export function TeamsPage() {
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "mover atleta" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.moveAthlete") }),
 			);
 		}
 	};
@@ -158,7 +162,9 @@ export function TeamsPage() {
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "remover atleta" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.removeAthlete") }),
 			);
 		}
 	};
@@ -171,7 +177,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar número" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updateNumber") }),
 			);
 		}
 	};
@@ -188,7 +194,9 @@ export function TeamsPage() {
 			setShowCreateDialog(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "criar equipa" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.createTeam") }),
 			);
 		}
 	};
@@ -212,7 +220,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar equipa" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updateTeam") }),
 			);
 		}
 	};
@@ -227,7 +235,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "eliminar equipa" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.deleteTeam") }),
 			);
 		}
 	};
@@ -243,7 +251,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "adicionar atletas" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.addAthletes") }),
 			);
 		}
 	};
@@ -323,7 +331,7 @@ export function TeamsPage() {
 						onClick={() => setError(null)}
 						className="ml-3 font-medium underline cursor-pointer"
 					>
-						Fechar
+						{t("common.close")}
 					</button>
 				</div>
 			)}

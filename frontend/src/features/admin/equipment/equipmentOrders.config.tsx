@@ -1,6 +1,7 @@
 import type { EquipmentOrderResponse } from "@/api/equipment";
 import { fetchAllEquipmentOrders } from "@/api/equipment";
 import { Badge } from "@/components/ui";
+import { t } from "@/i18n";
 import type { AdminListConfig } from "../shared/useAdminList";
 import {
 	formatDate,
@@ -29,37 +30,37 @@ export const equipmentOrdersConfig: AdminListConfig<
 > = {
 	fetchFn: () => fetchAllEquipmentOrders(),
 	columns: [
-		{ key: "athleteName", label: "Destinatário", toggleable: false },
-		{ key: "parentName", label: "EE" },
-		{ key: "totalAmount", label: "Total" },
-		{ key: "status", label: "Estado" },
-		{ key: "paymentStatus", label: "Pagamento" },
-		{ key: "createdAt", label: "Data" },
+		{ key: "athleteName", label: t("admin.equipment.ordersColumns.recipient"), toggleable: false },
+		{ key: "parentName", label: t("admin.equipment.ordersColumns.parent") },
+		{ key: "totalAmount", label: t("admin.equipment.ordersColumns.total") },
+		{ key: "status", label: t("admin.equipment.ordersColumns.status") },
+		{ key: "paymentStatus", label: t("admin.equipment.ordersColumns.payment") },
+		{ key: "createdAt", label: t("admin.equipment.ordersColumns.date") },
 	],
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
-	searchPlaceholder: "Nome do atleta, treinador ou EE...",
+	searchPlaceholder: t("admin.equipment.config.searchPlaceholder"),
 	useSeasons: false,
 	filters: [
 		{
 			key: "status",
-			label: "Estado",
-			placeholder: "Todos",
+			label: t("admin.equipment.ordersFilters.status"),
+			placeholder: t("admin.equipment.ordersFilters.statusAll"),
 			options: [
-				{ value: "PENDING", label: "Pendente" },
-				{ value: "AWAITING", label: "A Aguardar" },
-				{ value: "COMPLETED", label: "Concluído" },
-				{ value: "CANCELLED", label: "Cancelado" },
+				{ value: "PENDING", label: t("admin.equipment.status.PENDING") },
+				{ value: "AWAITING", label: t("admin.equipment.status.AWAITING") },
+				{ value: "COMPLETED", label: t("admin.equipment.status.COMPLETED") },
+				{ value: "CANCELLED", label: t("admin.equipment.status.CANCELLED") },
 			],
 		},
 		{
 			key: "paymentStatus",
-			label: "Pagamento",
-			placeholder: "Todos",
+			label: t("admin.equipment.ordersFilters.payment"),
+			placeholder: t("admin.equipment.ordersFilters.paymentAll"),
 			options: [
-				{ value: "NOT_INVOICED", label: "Não faturado" },
-				{ value: "INVOICED", label: "Faturado" },
-				{ value: "PAID", label: "Pago" },
+				{ value: "NOT_INVOICED", label: t("admin.equipment.paymentStatus.NOT_INVOICED") },
+				{ value: "INVOICED", label: t("admin.equipment.paymentStatus.INVOICED") },
+				{ value: "PAID", label: t("admin.equipment.paymentStatus.PAID") },
 			],
 		},
 	],
@@ -101,7 +102,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 				return `${i.name}${size} x${i.quantity}`;
 			})
 			.join(", "),
-		totalAmount: `${order.totalAmount.toFixed(2)} EUR`,
+		totalAmount: t("common.currency.eur", { amount: order.totalAmount.toFixed(2) }),
 		status: STATUS_LABELS[order.status] ?? order.status,
 		paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
 		createdAt: formatDate(order.createdAt),
@@ -118,7 +119,11 @@ export function renderEquipmentOrderCell(
 		case "parentName":
 			return order.parentName ?? "—";
 		case "totalAmount":
-			return <span className="font-medium">{order.totalAmount.toFixed(2)} EUR</span>;
+			return (
+				<span className="font-medium">
+					{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
+				</span>
+			);
 		case "status":
 			return (
 				<Badge

@@ -1,5 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
 import { Link } from "react-router";
+import { t } from "@/i18n";
 
 interface AvailableAthlete {
 	id: string;
@@ -38,8 +39,8 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 				{...listeners}
 				{...attributes}
 				className="cursor-grab active:cursor-grabbing text-text-light hover:text-gray-500 shrink-0 border-0 bg-transparent p-0"
-				title="Arrastar"
-				aria-label="Arrastar atleta"
+				title={t("admin.teams.drag")}
+				aria-label={t("admin.teams.dragAthlete")}
 			>
 				<svg className="h-3.5 w-3.5" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
 					<circle cx="2" cy="2" r="1.5" />

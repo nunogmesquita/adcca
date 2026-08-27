@@ -33,11 +33,11 @@ export function EquipmentExportDialog({
 
 	// Mode A: per order
 	const perOrderColumns: ExportColumn[] = [
-		{ key: "recipient", label: "Destinatário" },
-		{ key: "items", label: "Artigos" },
-		{ key: "status", label: "Estado" },
-		{ key: "paymentStatus", label: "Pagamento" },
-		{ key: "total", label: "Total" },
+		{ key: "recipient", label: t("admin.equipment.exportColumns.recipient") },
+		{ key: "items", label: t("admin.equipment.exportColumns.items") },
+		{ key: "status", label: t("admin.equipment.exportColumns.status") },
+		{ key: "paymentStatus", label: t("admin.equipment.exportColumns.payment") },
+		{ key: "total", label: t("admin.equipment.exportColumns.total") },
 	];
 
 	const perOrderData = useMemo(
@@ -52,17 +52,17 @@ export function EquipmentExportDialog({
 					.join(", "),
 				status: STATUS_LABELS[order.status] ?? order.status,
 				paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
-				total: `${order.totalAmount.toFixed(2)} EUR`,
+				total: t("common.currency.eur", { amount: order.totalAmount.toFixed(2) }),
 			})),
 		[filteredOrders],
 	);
 
 	// Mode B: aggregated per item (with image, no price)
 	const perItemColumns: ExportColumn[] = [
-		{ key: "imageUrl", label: "Imagem" },
-		{ key: "name", label: "Artigo" },
-		{ key: "size", label: "Tamanho" },
-		{ key: "quantity", label: "Quantidade" },
+		{ key: "imageUrl", label: t("admin.equipment.exportColumns.image") },
+		{ key: "name", label: t("admin.equipment.exportColumns.item") },
+		{ key: "size", label: t("admin.equipment.exportColumns.size") },
+		{ key: "quantity", label: t("admin.equipment.exportColumns.quantity") },
 	];
 
 	const perItemData = useMemo(() => {

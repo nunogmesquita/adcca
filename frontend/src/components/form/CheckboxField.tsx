@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+
 interface CheckboxFieldProps {
 	label: string;
 	checked: boolean;
@@ -15,7 +17,7 @@ export function CheckboxField({
 		return (
 			<div>
 				<p className="text-label-caps mb-1 text-on-surface-variant">{label}</p>
-				<p className="text-body-md text-on-surface">{checked ? "Sim" : "Não"}</p>
+				<p className="text-body-md text-on-surface">{checked ? t("common.yes") : t("common.no")}</p>
 			</div>
 		);
 	}

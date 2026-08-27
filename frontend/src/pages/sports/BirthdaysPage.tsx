@@ -3,12 +3,12 @@ import { PageHero, PhotoGallery } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 const galleryImages = [
-	{ src: "/images/birthdays/birthdays1.jpg", alt: "Festa de aniversário 1" },
-	{ src: "/images/birthdays/birthdays2.jpg", alt: "Festa de aniversário 2" },
-	{ src: "/images/birthdays/birthdays3.jpg", alt: "Festa de aniversário 3" },
-	{ src: "/images/birthdays/birthdays4.jpg", alt: "Festa de aniversário 4" },
-	{ src: "/images/birthdays/birthdays5.jpg", alt: "Festa de aniversário 5" },
-	{ src: "/images/birthdays/birthdays6.jpg", alt: "Festa de aniversário 6" },
+	{ src: "/images/birthdays/birthdays1.jpg", alt: t("pages.birthdays.galleryAlt") },
+	{ src: "/images/birthdays/birthdays2.jpg", alt: t("pages.birthdays.galleryAlt") },
+	{ src: "/images/birthdays/birthdays3.jpg", alt: t("pages.birthdays.galleryAlt") },
+	{ src: "/images/birthdays/birthdays4.jpg", alt: t("pages.birthdays.galleryAlt") },
+	{ src: "/images/birthdays/birthdays5.jpg", alt: t("pages.birthdays.galleryAlt") },
+	{ src: "/images/birthdays/birthdays6.jpg", alt: t("pages.birthdays.galleryAlt") },
 ];
 
 export function BirthdaysPage() {
@@ -62,7 +62,10 @@ export function BirthdaysPage() {
 				columns={3}
 			/>
 
-			<ContactForm subject="Festas de Aniversário" translationPrefix="pages.birthdays" />
+			<ContactForm
+				subject={t("pages.birthdays.contactSubject")}
+				translationPrefix="pages.birthdays"
+			/>
 		</div>
 	);
 }

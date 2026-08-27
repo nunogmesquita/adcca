@@ -93,7 +93,7 @@ export function FinancialEntriesPage() {
 			);
 			list.refresh();
 		} catch {
-			setRecurringMessage(t("common.errorGeneric", { action: "gerar" }));
+			setRecurringMessage(t("common.errorGeneric", { action: t("common.errorActions.generate") }));
 		} finally {
 			setGeneratingRecurring(false);
 		}
@@ -123,7 +123,11 @@ export function FinancialEntriesPage() {
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} registos
+						{t("common.filteredOf", {
+							filtered: String(list.filtered.length),
+							total: String(list.items.length),
+							entity: t("common.entityRecords"),
+						})}
 					</p>
 				)}
 

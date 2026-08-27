@@ -89,8 +89,8 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			label: t("admin.enrollments.config.filterGender"),
 			placeholder: t("admin.enrollments.config.filterGenderAll"),
 			options: [
-				{ value: "M", label: "Masculino" },
-				{ value: "F", label: "Feminino" },
+				{ value: "M", label: t("data.genders.M") },
+				{ value: "F", label: t("data.genders.F") },
 			],
 		},
 		{
@@ -192,7 +192,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 	exportMapper: (e) => ({
 		athleteName: e.athlete.name,
 		birthDate: formatDate(e.athlete.birthDate),
-		gender: e.athlete.gender === "M" ? "Masculino" : "Feminino",
+		gender: e.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F"),
 		schoolYear: formatSchoolYear(e.athlete.schoolYear),
 		phone: e.athlete.phone ?? "",
 		nif: e.athlete.nif ?? "",
@@ -204,12 +204,12 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		city: e.athlete.city ?? "",
 		height: e.athlete.height ? `${e.athlete.height}` : "",
 		weight: e.athlete.weight ? `${e.athlete.weight}` : "",
-		isCaldinhasStudent: e.athlete.isCaldinhasStudent ? "Sim" : "Não",
+		isCaldinhasStudent: e.athlete.isCaldinhasStudent ? t("common.yes") : t("common.no"),
 		parentName: e.parentName,
 		parentEmail: e.parentEmail,
 		selections: e.selections.map((s) => s.sport).join(", "),
-		hasSibling: e.hasSibling ? "Sim" : "Não",
-		isCoachChild: e.isCoachChild ? "Sim" : "Não",
+		hasSibling: e.hasSibling ? t("common.yes") : t("common.no"),
+		isCoachChild: e.isCoachChild ? t("common.yes") : t("common.no"),
 		createdAt: formatDateTime(e.createdAt),
 	}),
 };
@@ -221,7 +221,7 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(e.athlete.birthDate)}</span>;
 		case "gender":
-			return e.athlete.gender === "M" ? "Masculino" : "Feminino";
+			return e.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F");
 		case "schoolYear":
 			return e.athlete.schoolYear ? (
 				formatSchoolYear(e.athlete.schoolYear)
@@ -246,18 +246,18 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 			return e.athlete.city ?? <span className="text-text-light">—</span>;
 		case "height":
 			return e.athlete.height ? (
-				`${e.athlete.height} cm`
+				t("common.units.cm", { value: String(e.athlete.height) })
 			) : (
 				<span className="text-text-light">—</span>
 			);
 		case "weight":
 			return e.athlete.weight ? (
-				`${e.athlete.weight} kg`
+				t("common.units.kg", { value: String(e.athlete.weight) })
 			) : (
 				<span className="text-text-light">—</span>
 			);
 		case "isCaldinhasStudent":
-			return e.athlete.isCaldinhasStudent ? "Sim" : "Não";
+			return e.athlete.isCaldinhasStudent ? t("common.yes") : t("common.no");
 		case "parentName":
 			return e.parentName;
 		case "parentEmail":
@@ -280,9 +280,9 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 				</div>
 			);
 		case "hasSibling":
-			return e.hasSibling ? "Sim" : "Não";
+			return e.hasSibling ? t("common.yes") : t("common.no");
 		case "isCoachChild":
-			return e.isCoachChild ? "Sim" : "Não";
+			return e.isCoachChild ? t("common.yes") : t("common.no");
 		case "createdAt":
 			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}

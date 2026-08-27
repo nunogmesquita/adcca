@@ -217,14 +217,17 @@ function ConfirmStep({
 							className="rounded-lg border-2 border-primary bg-primary/5 p-4"
 						>
 							<div className="font-heading text-base font-semibold text-gray-800">
-								{activity?.program === "Hoopi" ? `Projeto Hoopi - ${sel.sport}` : sel.sport}
+								{activity?.program === "Hoopi"
+									? t("pages.schedules.hoopiPrefix", { sport: sel.sport })
+									: sel.sport}
 							</div>
 							<div className="mt-0.5 text-xs font-medium text-secondary">
 								{activity?.levelDisplayName ?? sel.level}
 							</div>
 							{activity && (
 								<div className="mt-1 text-xs text-text-light">
-									{activity.location} · {activity.price} EUR/mês
+									{activity.location} ·{" "}
+									{t("common.pricePerMonth", { price: String(activity.price) })}
 								</div>
 							)}
 						</div>
@@ -257,11 +260,11 @@ function WhatsAppLinksCard({
 		<div className="rounded-xl border border-green-200 bg-green-50 p-6 space-y-3">
 			<div className="flex items-center gap-2">
 				<span className="text-xl">💬</span>
-				<h3 className="text-sm font-semibold text-gray-800">Grupos WhatsApp</h3>
+				<h3 className="text-sm font-semibold text-gray-800">
+					{t("enrollment.stepUploads.whatsappTitle")}
+				</h3>
 			</div>
-			<p className="text-xs text-text-light">
-				Entre nos grupos WhatsApp das atividades para receber informações e novidades.
-			</p>
+			<p className="text-xs text-text-light">{t("enrollment.stepUploads.whatsappDescription")}</p>
 			<div className="space-y-2">
 				{links.map((link) => (
 					<div
@@ -277,7 +280,7 @@ function WhatsAppLinksCard({
 							rel="noopener noreferrer"
 							className="rounded-lg bg-green-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700"
 						>
-							Entrar
+							{t("enrollment.stepUploads.whatsappJoinBtn")}
 						</a>
 					</div>
 				))}

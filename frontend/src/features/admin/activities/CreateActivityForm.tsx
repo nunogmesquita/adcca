@@ -104,7 +104,7 @@ export function CreateActivityForm({
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "criar atividade" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.create") }),
 			);
 		} finally {
 			setLoading(false);

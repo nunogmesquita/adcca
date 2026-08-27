@@ -62,7 +62,7 @@ export function PeriodFilter({
 						value={localFrom}
 						onChange={(e) => setLocalFrom(e.target.value)}
 						className="rounded-lg border border-border px-2 py-1 text-xs"
-						aria-label="Data início"
+						aria-label={t("common.dateFrom")}
 					/>
 					<span className="text-xs text-text-light">–</span>
 					<input
@@ -70,7 +70,7 @@ export function PeriodFilter({
 						value={localTo}
 						onChange={(e) => setLocalTo(e.target.value)}
 						className="rounded-lg border border-border px-2 py-1 text-xs"
-						aria-label="Data fim"
+						aria-label={t("common.dateTo")}
 					/>
 					<button
 						type="button"

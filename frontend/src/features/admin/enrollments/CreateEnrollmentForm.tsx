@@ -186,7 +186,7 @@ export function CreateEnrollmentForm({
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "criar inscrição" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
 			);
 		} finally {
 			setLoading(false);
@@ -259,14 +259,14 @@ export function CreateEnrollmentForm({
 			<FormSection title={t("admin.enrollments.form.sectionParent")}>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					<Field
-						label="Nome"
+						label={t("admin.shared.fieldLabels.name")}
 						value={parentName}
 						editing={!athletePreselected}
 						onChange={setParentName}
 						required
 					/>
 					<Field
-						label="Email"
+						label={t("admin.shared.fieldLabels.email")}
 						value={parentEmail}
 						type="email"
 						editing={!athletePreselected}
@@ -274,7 +274,7 @@ export function CreateEnrollmentForm({
 						required
 					/>
 					<Field
-						label="Contacto"
+						label={t("admin.shared.fieldLabels.phone")}
 						value={parentPhone}
 						editing={!athletePreselected}
 						onChange={setParentPhone}
@@ -285,7 +285,7 @@ export function CreateEnrollmentForm({
 						required
 					/>
 					<SelectField
-						label="Parentesco"
+						label={t("admin.shared.fieldLabels.relationAlt")}
 						value={relation}
 						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
 						editing={!athletePreselected}
@@ -293,7 +293,7 @@ export function CreateEnrollmentForm({
 						required
 					/>
 					<Field
-						label="NIF"
+						label={t("admin.shared.fieldLabels.nif")}
 						value={parentNif}
 						editing={!athletePreselected}
 						onChange={setParentNif}
@@ -303,7 +303,7 @@ export function CreateEnrollmentForm({
 						errorMessage={msg.invalidNif}
 					/>
 					<Field
-						label="CC"
+						label={t("admin.shared.fieldLabels.cc")}
 						value={parentCc}
 						editing={!athletePreselected}
 						onChange={setParentCc}
@@ -312,14 +312,14 @@ export function CreateEnrollmentForm({
 						errorMessage={msg.invalidCc}
 					/>
 					<Field
-						label="Validade do CC"
+						label={t("admin.shared.fieldLabels.ccValidity")}
 						value={parentCcValidity}
 						type="date"
 						editing={!athletePreselected}
 						onChange={setParentCcValidity}
 					/>
 					<CheckboxField
-						label="Consentimento WhatsApp"
+						label={t("admin.shared.fieldLabels.whatsAppConsent")}
 						checked={whatsAppConsent}
 						editing={!athletePreselected}
 						onChange={setWhatsAppConsent}
