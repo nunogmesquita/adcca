@@ -15,5 +15,6 @@ export { PhotoAvatar } from "./PhotoAvatar";
 export { PhotoGallery } from "./PhotoGallery";
 export { PhotoGrid } from "./PhotoGrid";
 export { RichTextEditor } from "./RichTextEditor";
+export { ToggleSwitch } from "./ToggleSwitch";
 export type { TypeaheadItem } from "./Typeahead";
 export { Typeahead } from "./Typeahead";
