@@ -292,7 +292,7 @@ export function TeamsPage() {
 							setSport(e.target.value);
 							setLevelFilter("all");
 						}}
-						className="mt-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						className="mt-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
 					>
 						{sports.map((s) => (
 							<option key={s} value={s}>
@@ -310,7 +310,7 @@ export function TeamsPage() {
 						id="level-filter"
 						value={levelFilter}
 						onChange={(e) => setLevelFilter(e.target.value)}
-						className="mt-1 min-w-[180px] rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						className="mt-1 min-w-[180px] rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
 					>
 						<option value="all">{t("admin.teams.filterLevelAll")}</option>
 						{sportLevels.map((level) => (

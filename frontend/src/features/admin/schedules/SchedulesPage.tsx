@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
+import { Button } from "@/components/ui/Button";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
 import { t } from "@/i18n";
@@ -171,16 +172,17 @@ export function AdminSchedulesPage() {
 					onChange={setFilterLocations}
 				/>
 				{(filterSports.size > 0 || filterLocations.size > 0) && (
-					<button
-						type="button"
+					<Button
+						variant="ghost"
+						size="sm"
 						onClick={() => {
 							setFilterSports(new Set());
 							setFilterLocations(new Set());
 						}}
-						className="rounded-lg bg-text px-4 py-2.5 text-sm font-medium text-white transition hover:bg-navy cursor-pointer"
+						className="whitespace-nowrap py-1.5 text-sm"
 					>
 						{t("admin.schedules.clearFilters")}
-					</button>
+					</Button>
 				)}
 			</div>
 

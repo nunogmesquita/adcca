@@ -40,7 +40,7 @@ export function FilterBar({
 					value={search}
 					onChange={(e) => onSearchChange(e.target.value)}
 					placeholder={searchPlaceholder}
-					className="w-full rounded-lg border bg-bg-light px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+					className="w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm text-on-surface placeholder:text-text-muted focus:border-primary focus:outline-none"
 				/>
 			</div>
 			{children}
