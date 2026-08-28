@@ -1175,7 +1175,7 @@ export const pt = {
 			createLabel: "Novo Encarregado de Educação",
 			emptyState: "Nenhum encarregado de educação registado.",
 			countLabel: "encarregado",
-			searchPlaceholder: "Pesquisar por nome, email ou atleta...",
+			searchPlaceholder: "Nome, email ou atleta...",
 			notFound: "Encarregado não encontrado.",
 			backToList: "Voltar à lista",
 			deleteTitle: "Eliminar encarregado",
