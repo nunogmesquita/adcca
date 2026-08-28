@@ -1,6 +1,7 @@
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchAdminEnrollments } from "@/api/enrollments";
 import { Badge } from "@/components/ui";
+import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -97,14 +98,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			key: "schoolYear",
 			label: t("admin.enrollments.config.filterSchoolYear"),
 			placeholder: t("admin.enrollments.config.filterSchoolYearAll"),
-			getOptions: (items) => {
-				const years = new Set<string>();
-				for (const e of items as EnrollmentSubmissionAdmin[])
-					if (e.athlete.schoolYear) years.add(e.athlete.schoolYear);
-				return [...years]
-					.sort((a, b) => a.localeCompare(b, "pt"))
-					.map((sy) => ({ value: sy, label: formatSchoolYear(sy) }));
-			},
+			options: SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label })),
 		},
 		{
 			key: "sibling",

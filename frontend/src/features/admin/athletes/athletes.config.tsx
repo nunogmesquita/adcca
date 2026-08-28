@@ -71,14 +71,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 			key: "schoolYear",
 			label: t("admin.athletes.filterSchoolYear"),
 			placeholder: t("admin.athletes.filterSchoolYearAll"),
-			getOptions: (items) => {
-				const years = new Set<string>();
-				for (const a of items as AthleteListItem[]) if (a.schoolYear) years.add(a.schoolYear);
-				const order: string[] = SCHOOL_YEARS.map((s) => s.key);
-				return [...years]
-					.sort((a, b) => order.indexOf(a) - order.indexOf(b))
-					.map((sy) => ({ value: sy, label: formatSchoolYear(sy) }));
-			},
+			options: SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label })),
 		},
 		{
 			key: "caldinhas",
