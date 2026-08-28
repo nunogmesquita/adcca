@@ -89,7 +89,7 @@ export function FilterSelect({
 					id={id}
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					className="mt-1 w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:outline-none"
+					className="mt-1 w-full truncate rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:outline-none"
 				>
 					<option value="">{placeholder}</option>
 					{options.map((opt) => (
