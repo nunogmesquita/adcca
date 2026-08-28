@@ -54,7 +54,12 @@ export function DataTable<K extends string, R extends { id: string }>({
 	);
 	const [showColFilter, setShowColFilter] = useState(false);
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
-	const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+	const resizingRef = useRef<{
+		key: string;
+		startX: number;
+		startWidth: number;
+		minWidth: number;
+	} | null>(null);
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 	const [showBulkDelete, setShowBulkDelete] = useState(false);
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -70,13 +75,26 @@ export function DataTable<K extends string, R extends { id: string }>({
 	function onResizeStart(e: React.MouseEvent, key: string, thEl: HTMLElement) {
 		e.preventDefault();
 		e.stopPropagation();
-		resizingRef.current = { key, startX: e.clientX, startWidth: thEl.offsetWidth };
+		// Measure the header's natural content width (button text + sort indicator + padding)
+		// to prevent resizing below the header label size.
+		const headerBtn = thEl.querySelector("button");
+		const headerContentWidth = headerBtn ? headerBtn.scrollWidth : 0;
+		const thStyle = getComputedStyle(thEl);
+		const paddingX = parseFloat(thStyle.paddingLeft) + parseFloat(thStyle.paddingRight);
+		// Add padding + a small buffer for the resize handle
+		const minHeaderWidth = Math.max(60, headerContentWidth + paddingX + 8);
+		resizingRef.current = {
+			key,
+			startX: e.clientX,
+			startWidth: thEl.offsetWidth,
+			minWidth: minHeaderWidth,
+		};
 		function onMouseMove(ev: MouseEvent) {
 			const r = resizingRef.current;
 			if (!r) return;
 			setColWidths((prev) => ({
 				...prev,
-				[r.key]: Math.max(60, r.startWidth + ev.clientX - r.startX),
+				[r.key]: Math.max(r.minWidth, r.startWidth + ev.clientX - r.startX),
 			}));
 		}
 		function onMouseUp() {
