@@ -45,14 +45,18 @@ export function FilterBar({
 			</div>
 			{children}
 			{hasActiveFilters && (
-				<Button
-					variant="ghost"
-					size="sm"
-					onClick={onClearFilters}
-					className="whitespace-nowrap self-end mt-auto"
-				>
-					{t("filter.clearFilters")}
-				</Button>
+				<div className="flex flex-col">
+					{/* Invisible spacer matching the label height of sibling filter controls */}
+					<span className="mb-1 block text-xs leading-normal">&nbsp;</span>
+					<Button
+						variant="ghost"
+						size="sm"
+						onClick={onClearFilters}
+						className="whitespace-nowrap py-1.5 text-sm"
+					>
+						{t("filter.clearFilters")}
+					</Button>
+				</div>
 			)}
 		</div>
 	);
