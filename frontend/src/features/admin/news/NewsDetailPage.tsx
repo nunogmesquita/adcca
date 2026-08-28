@@ -91,7 +91,9 @@ export function NewsDetailPage() {
 			>
 				<div className="space-y-6">
 					<DetailSection title={t("admin.news.detail.summary")}>
-						<p className="whitespace-pre-wrap text-sm leading-6 text-gray-800">{article.summary}</p>
+						<p className="whitespace-pre-wrap text-sm leading-6 text-on-surface">
+							{article.summary}
+						</p>
 					</DetailSection>
 
 					<DetailSection title={t("admin.news.detail.body")}>
@@ -104,7 +106,7 @@ export function NewsDetailPage() {
 								<dt className="text-xs font-medium uppercase tracking-wide text-text-light">
 									{t("admin.news.detail.publishedAt")}
 								</dt>
-								<dd className="mt-1 text-sm text-gray-800">
+								<dd className="mt-1 text-sm text-on-surface">
 									{formatNewsDate(article.publishedAt)}
 								</dd>
 							</div>

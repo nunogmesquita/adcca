@@ -98,7 +98,9 @@ export function AthleteChip({
 			ref={setNodeRef}
 			style={dragStyle}
 			className={`group flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition hover:border-primary/30 ${
-				athlete.suspended ? "border-red-300 bg-red-50/50" : "border-border bg-bg-light"
+				athlete.suspended
+					? "border-status-danger-text/30 bg-status-danger-bg/50"
+					: "border-border bg-bg-light"
 			} ${isDragging ? "opacity-50 shadow-lg ring-2 ring-primary/30" : ""}`}
 		>
 			{/* Drag handle */}
@@ -106,7 +108,7 @@ export function AthleteChip({
 				type="button"
 				{...listeners}
 				{...attributes}
-				className="cursor-grab active:cursor-grabbing text-text-light hover:text-gray-500 shrink-0 border-0 bg-transparent p-0"
+				className="cursor-grab active:cursor-grabbing text-text-light hover:text-text-muted shrink-0 border-0 bg-transparent p-0"
 				title={t("admin.teams.drag")}
 				aria-label={t("admin.teams.dragAthlete")}
 			>
@@ -140,7 +142,7 @@ export function AthleteChip({
 			{/* Name */}
 			<Link
 				to={`/admin/atletas/${athlete.id}`}
-				className="flex-1 truncate text-xs font-medium text-gray-800 hover:text-primary hover:underline"
+				className="flex-1 truncate text-xs font-medium text-on-surface hover:text-primary hover:underline"
 			>
 				{athlete.name}
 			</Link>
@@ -148,10 +150,10 @@ export function AthleteChip({
 			{/* Suspended indicator */}
 			{athlete.suspended && (
 				<span
-					className="shrink-0 rounded bg-red-100 px-1 py-0.5 text-[9px] font-medium text-red-700"
-					title="Suspenso"
+					className="shrink-0 rounded bg-status-danger-bg px-1 py-0.5 text-[9px] font-medium text-status-danger-text"
+					title={t("admin.shared.statusSuspended")}
 				>
-					Suspenso
+					{t("admin.shared.statusSuspended")}
 				</span>
 			)}
 

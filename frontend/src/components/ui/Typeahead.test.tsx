@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -61,9 +61,8 @@ describe("Typeahead", () => {
 		vi.advanceTimersByTime(300);
 
 		// Then
-		await waitFor(() => {
-			expect(onSearch).toHaveBeenCalledWith("Joã");
-		});
+		await screen.findByText("João Silva");
+		expect(onSearch).toHaveBeenCalledWith("Joã");
 	});
 
 	it("should display results after search", async () => {
@@ -75,10 +74,8 @@ describe("Typeahead", () => {
 		vi.advanceTimersByTime(300);
 
 		// Then
-		await waitFor(() => {
-			expect(screen.getByText("João Silva")).toBeInTheDocument();
-			expect(screen.getByText("João Santos")).toBeInTheDocument();
-		});
+		expect(await screen.findByText("João Silva")).toBeInTheDocument();
+		expect(await screen.findByText("João Santos")).toBeInTheDocument();
 	});
 
 	it("should display sublabel next to result", async () => {
@@ -90,9 +87,7 @@ describe("Typeahead", () => {
 		vi.advanceTimersByTime(300);
 
 		// Then
-		await waitFor(() => {
-			expect(screen.getByText("15/05/2017")).toBeInTheDocument();
-		});
+		expect(await screen.findByText("15/05/2017")).toBeInTheDocument();
 	});
 
 	it("should show no results text when search returns empty", async () => {
@@ -107,9 +102,7 @@ describe("Typeahead", () => {
 		vi.advanceTimersByTime(300);
 
 		// Then
-		await waitFor(() => {
-			expect(screen.getByText("Nenhum encontrado")).toBeInTheDocument();
-		});
+		expect(await screen.findByText("Nenhum encontrado")).toBeInTheDocument();
 	});
 
 	it("should call onSelect when clicking a result", async () => {
@@ -119,8 +112,7 @@ describe("Typeahead", () => {
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
-		await user.click(screen.getByText("João Silva"));
+		await user.click(await screen.findByText("João Silva"));
 
 		// Then
 		expect(onSelect).toHaveBeenCalledWith(mockResults[0]);
@@ -133,7 +125,7 @@ describe("Typeahead", () => {
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
+		await screen.findByText("João Silva");
 		await user.keyboard("{ArrowDown}");
 		await user.keyboard("{Enter}");
 
@@ -148,7 +140,7 @@ describe("Typeahead", () => {
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
+		await screen.findByText("João Silva");
 		await user.keyboard("{Escape}");
 
 		// Then
@@ -162,8 +154,7 @@ describe("Typeahead", () => {
 		// When
 		await user.type(screen.getByRole("combobox"), "João");
 		vi.advanceTimersByTime(300);
-		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
-		await user.click(screen.getByText("João Silva"));
+		await user.click(await screen.findByText("João Silva"));
 
 		// Then
 		expect(screen.getByRole("combobox")).toHaveValue("João Silva");

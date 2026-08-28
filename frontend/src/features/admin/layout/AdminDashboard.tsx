@@ -90,7 +90,7 @@ export function AdminDashboard() {
 	if (loading) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
 					{t("admin.dashboard.title")}
 				</h1>
 				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
@@ -101,7 +101,7 @@ export function AdminDashboard() {
 	if (!stats) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
 					{t("admin.dashboard.title")}
 				</h1>
 				<p className="mt-4 text-sm text-text-light">{t("admin.dashboard.errorLoading")}</p>
@@ -111,7 +111,7 @@ export function AdminDashboard() {
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-gray-800">
+			<h1 className="font-heading text-2xl font-semibold text-on-surface">
 				{t("admin.dashboard.title")}
 			</h1>
 			<p className="mt-1 text-sm text-text-light">{t("admin.dashboard.subtitle")}</p>
@@ -179,9 +179,9 @@ export function AdminDashboard() {
 							<Link
 								key={sport}
 								to="/admin/inscricoes"
-								className="flex items-center justify-between rounded-lg border border-border bg-white px-4 py-3 transition hover:border-primary/50 hover:shadow-sm"
+								className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3 transition hover:border-primary/50 hover:shadow-sm"
 							>
-								<span className="text-sm font-medium text-gray-800">{sport}</span>
+								<span className="text-sm font-medium text-on-surface">{sport}</span>
 								<span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-bold text-primary">
 									{count}
 								</span>
@@ -208,7 +208,9 @@ function StatCard({
 	variant?: "default" | "warning";
 }>) {
 	const borderClass =
-		variant === "warning" ? "border-amber-300 bg-amber-50" : "border-border bg-white";
+		variant === "warning"
+			? "border-status-warning-text/30 bg-status-warning-bg"
+			: "border-border bg-surface";
 
 	return (
 		<Link
@@ -216,7 +218,7 @@ function StatCard({
 			className={`block rounded-xl border p-5 transition hover:shadow-sm hover:border-primary/50 ${borderClass}`}
 		>
 			<p className="text-xs font-medium uppercase tracking-wider text-text-light">{label}</p>
-			<p className="mt-1 text-3xl font-bold text-gray-800">{value}</p>
+			<p className="mt-1 text-3xl font-bold text-on-surface">{value}</p>
 			{subtitle && <p className="mt-0.5 text-xs text-text-light">{subtitle}</p>}
 		</Link>
 	);

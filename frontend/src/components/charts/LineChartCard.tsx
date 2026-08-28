@@ -7,6 +7,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
+import { useChartTheme } from "@/hooks/useChartTheme";
 import { ChartCard } from "./ChartCard";
 
 export interface LineChartDataPoint {
@@ -27,27 +28,35 @@ export function LineChartCard({
 	color = "#4F4677",
 	formatValue = (v) => `${v.toFixed(0)} €`,
 }: Readonly<LineChartCardProps>) {
+	const ct = useChartTheme();
+
 	return (
 		<ChartCard title={title} isEmpty={data.length === 0}>
 			<div className="h-52">
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-						<CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+						<CartesianGrid strokeDasharray="3 3" stroke={ct.gridStroke} />
 						<XAxis
 							dataKey="label"
-							tick={{ fontSize: 11 }}
+							tick={{ fontSize: 11, fill: ct.tickFill }}
 							tickLine={false}
-							axisLine={{ stroke: "#e5e7eb" }}
+							axisLine={{ stroke: ct.axisLineStroke }}
 						/>
 						<YAxis
-							tick={{ fontSize: 11 }}
+							tick={{ fontSize: 11, fill: ct.tickFill }}
 							tickLine={false}
 							axisLine={false}
 							tickFormatter={(v) => `${v}€`}
 						/>
 						<Tooltip
 							formatter={(value) => [formatValue(Number(value)), ""]}
-							contentStyle={{ fontSize: 12, borderRadius: 8 }}
+							contentStyle={{
+								fontSize: 12,
+								borderRadius: 8,
+								background: ct.tooltipBg,
+								borderColor: ct.tooltipBorder,
+								color: ct.tooltipText,
+							}}
 						/>
 						<Line
 							type="monotone"

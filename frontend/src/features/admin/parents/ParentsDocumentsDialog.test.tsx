@@ -1,14 +1,17 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	expectZipDownload,
+	mockDownloadDocumentsZip,
+	mockNavigate,
+} from "../shared/documentsDialog.test-utils";
 import { ParentsPage } from "./ParentsPage";
 
-const mockNavigate = vi.fn();
 vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
 
 const mockFetchParents = vi.fn();
 const mockFetchParentById = vi.fn();
-const mockDownloadDocumentsZip = vi.fn().mockResolvedValue({ downloaded: 1, skipped: 0 });
 
 vi.mock("@/utils/documentDownload", () => ({
 	downloadDocumentsZip: (...args: unknown[]) => mockDownloadDocumentsZip(...args),
@@ -82,16 +85,14 @@ describe("ParentsPage — CC bulk download", () => {
 
 	it("shows the Documentos dropdown with only Cartão de Cidadão", async () => {
 		render(<ParentsPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
 		expect(screen.queryByText("Fotos")).not.toBeInTheDocument();
 	});
 
 	it("shows parents sorted alphabetically in the CC dialog", async () => {
 		render(<ParentsPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
 		await waitFor(() => expect(screen.getAllByText(/EE$/).length).toBeGreaterThan(0));
 		const checkboxLabels = screen
@@ -104,25 +105,15 @@ describe("ParentsPage — CC bulk download", () => {
 
 	it("marks parents without a CC as 'sem documento'", async () => {
 		render(<ParentsPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
-		await waitFor(() => expect(screen.getByText("sem documento")).toBeInTheDocument());
+		expect(await screen.findByText("sem documento")).toBeInTheDocument();
 	});
 
 	it("downloads the CC selection as a ZIP with the correct filename", async () => {
 		render(<ParentsPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
-		await userEvent.click(screen.getByText("Documentos"));
+		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
-		await waitFor(() => expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeEnabled());
-		await userEvent.click(screen.getByRole("button", { name: "ZIP seleção" }));
-		await waitFor(() => expect(mockDownloadDocumentsZip).toHaveBeenCalledTimes(1));
-		const [entries, zipName] = mockDownloadDocumentsZip.mock.calls[0] as [
-			{ filename: string }[],
-			string,
-		];
-		expect(zipName).toBe("cc_encarregados_educacao.zip");
-		expect(entries.map((e) => e.filename)).toContain("cc_Bruno_EE.jpg");
+		await expectZipDownload("cc_encarregados_educacao.zip", ["cc_Bruno_EE.jpg"]);
 	});
 });

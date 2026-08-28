@@ -34,7 +34,7 @@ export function MultiSelectFilter({
 				type="button"
 				id={id}
 				onClick={() => setOpen(!open)}
-				className="flex min-w-40 items-center justify-between gap-2 rounded-lg border border-border bg-white px-2 py-1.5 text-sm text-gray-800 cursor-pointer"
+				className="flex min-w-40 items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-on-surface cursor-pointer"
 			>
 				<span className="truncate">{displayLabel}</span>
 				<span className="text-[10px] text-text-light">{open ? "▲" : "▼"}</span>
@@ -47,7 +47,7 @@ export function MultiSelectFilter({
 						onClick={() => setOpen(false)}
 						aria-label={t("common.close")}
 					/>
-					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-45 overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg">
+					<div className="absolute left-0 top-full z-50 mt-1 max-h-60 min-w-45 overflow-y-auto rounded-lg border border-border bg-surface py-1 shadow-lg">
 						{options.map((opt) => {
 							const isChecked = selected.has(opt.key);
 							return (
@@ -58,7 +58,7 @@ export function MultiSelectFilter({
 									className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-bg-light"
 								>
 									<span
-										className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isChecked ? "border-primary bg-primary text-white" : "border-border bg-white"}`}
+										className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isChecked ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}
 									>
 										{isChecked && "✓"}
 									</span>

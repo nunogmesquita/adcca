@@ -17,25 +17,7 @@ import { Field, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-
-/**
- * Returns all weekdays (Mon-Fri) between startDate and endDate inclusive.
- */
-function getWeekdaysInRange(startDate: string, endDate: string): string[] {
-	if (!startDate || !endDate) return [];
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	const days: string[] = [];
-	const current = new Date(start);
-	while (current <= end) {
-		const dow = current.getDay();
-		if (dow >= 1 && dow <= 5) {
-			days.push(current.toISOString().slice(0, 10));
-		}
-		current.setDate(current.getDate() + 1);
-	}
-	return days;
-}
+import { getWeekdaysInRange } from "@/utils/dateUtils";
 
 function formatDateLabel(dateStr: string): string {
 	const date = new Date(dateStr);
@@ -134,7 +116,10 @@ export function FeriasEditionForm() {
 		setLoading(true);
 		setError(null);
 
-		const derivedName = `Férias Desportivas ${FERIAS_TYPE_LABELS[type as FeriasDesportivasType]} ${season}`;
+		const derivedName = t("admin.feriasDesportivas.editionForm.derivedName", {
+			type: FERIAS_TYPE_LABELS[type as FeriasDesportivasType],
+			season,
+		});
 
 		// Build daily programs payload
 		const programsPayload: DailyProgramInput[] = weekdays.map((date) => ({
@@ -182,7 +167,9 @@ export function FeriasEditionForm() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: isEdit ? "guardar" : "criar" }),
+					: t("common.errorGeneric", {
+							action: isEdit ? t("common.errorActions.save") : t("common.errorActions.create"),
+						}),
 			);
 		} finally {
 			setLoading(false);
@@ -196,7 +183,9 @@ export function FeriasEditionForm() {
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 		}
 	}
@@ -286,31 +275,31 @@ export function FeriasEditionForm() {
 				</FormSection>
 
 				{/* Pricing */}
-				<FormSection title="Preços">
+				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPricing")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<Field
-							label="Preço por dia (atleta)"
+							label={t("admin.feriasDesportivas.editionForm.pricePerDayAthlete")}
 							value={pricePerDayAthlete}
 							type="number"
 							onChange={setPricePerDayAthlete}
 							required
 						/>
 						<Field
-							label="Preço por dia (não-atleta)"
+							label={t("admin.feriasDesportivas.editionForm.pricePerDayNonAthlete")}
 							value={pricePerDayNonAthlete}
 							type="number"
 							onChange={setPricePerDayNonAthlete}
 							required
 						/>
 						<Field
-							label="Preço por semana (atleta)"
+							label={t("admin.feriasDesportivas.editionForm.pricePerWeekAthlete")}
 							value={pricePerWeekAthlete}
 							type="number"
 							onChange={setPricePerWeekAthlete}
 							required
 						/>
 						<Field
-							label="Preço por semana (não-atleta)"
+							label={t("admin.feriasDesportivas.editionForm.pricePerWeekNonAthlete")}
 							value={pricePerWeekNonAthlete}
 							type="number"
 							onChange={setPricePerWeekNonAthlete}
@@ -318,29 +307,28 @@ export function FeriasEditionForm() {
 						/>
 					</div>
 					<p className="mt-2 text-xs text-text-light">
-						Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal
-						(mais económico). Caso contrário, aplica-se o preço diário por cada dia individual.
+						{t("admin.feriasDesportivas.editionForm.pricingHint")}
 					</p>
 				</FormSection>
 
 				{/* Daily Programs */}
 				{weekdays.length > 0 && (
-					<FormSection title="Programa Diário">
+					<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDailyProgram")}>
 						<p className="mb-3 text-xs text-text-light">
-							Indique a atividade para cada dia. Deixe em branco para "Por definir".
+							{t("admin.feriasDesportivas.editionForm.dailyProgramHint")}
 						</p>
 						<div className="space-y-2">
 							{weekdays.map((date) => (
 								<div key={date} className="flex items-center gap-3">
-									<span className="w-32 shrink-0 text-sm font-medium text-gray-700">
+									<span className="w-32 shrink-0 text-sm font-medium text-on-surface-variant">
 										{formatDateLabel(date)}
 									</span>
 									<input
 										type="text"
 										value={dailyPrograms[date] ?? ""}
 										onChange={(e) => updateDailyProgram(date, e.target.value)}
-										placeholder="Por definir"
-										className="flex-1 rounded border border-border px-3 py-1.5 text-sm placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+										placeholder={t("admin.feriasDesportivas.editionForm.dailyProgramPlaceholder")}
+										className="flex-1 rounded border border-border px-3 py-1.5 text-sm placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
 									/>
 								</div>
 							))}

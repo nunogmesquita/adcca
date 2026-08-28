@@ -15,9 +15,9 @@ export function CollapsibleSection({
 	const [open, setOpen] = useState(defaultOpen);
 
 	return (
-		<section className="rounded-xl border border-border bg-white shadow-sm">
+		<section className="rounded-xl border border-border bg-surface shadow-sm">
 			<div className="flex items-center justify-between p-6">
-				<h2 className="text-sm font-semibold text-gray-700">{title}</h2>
+				<h2 className="text-sm font-semibold text-on-surface-variant">{title}</h2>
 				<Button
 					variant="ghost"
 					size="sm"

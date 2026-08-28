@@ -220,7 +220,9 @@ export function AthleteDetailPage() {
 			setEditing(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);
@@ -241,7 +243,9 @@ export function AthleteDetailPage() {
 			navigate("/admin/atletas");
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 			setDeleting(false);
 			setShowDeleteDialog(false);
@@ -368,7 +372,7 @@ export function AthleteDetailPage() {
 			backLabel={t("admin.athletes.backToList")}
 			onBack={() => navigate("/admin/atletas")}
 			title={athlete.name}
-			subtitle={`${athlete.gender === "M" ? "Masculino" : "Feminino"} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
+			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarContent={
 				<PhotoAvatar
 					photoUrl={athlete.photoUrl}

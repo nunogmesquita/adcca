@@ -4,21 +4,21 @@ import { CTABlock, PageHero, PhotoGallery } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 const galleryImages = [
-	{ src: "/images/colonias/colonias1.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias2.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias3.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias4.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias5.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias6.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias7.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias8.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias9.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias10.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias11.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias12.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias13.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias14.jpg", alt: "Colónias de Férias" },
-	{ src: "/images/colonias/colonias15.jpg", alt: "Colónias de Férias" },
+	{ src: "/images/colonias/colonias1.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias2.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias3.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias4.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias5.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias6.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias7.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias8.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias9.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias10.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias11.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias12.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias13.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias14.jpg", alt: t("pages.colonias.galleryAlt") },
+	{ src: "/images/colonias/colonias15.jpg", alt: t("pages.colonias.galleryAlt") },
 ];
 
 export function ColoniasPage() {

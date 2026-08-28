@@ -36,10 +36,10 @@ export function EditionInfoBar({
 }: Readonly<EditionInfoBarProps>) {
 	return (
 		<div
-			className={`flex items-center justify-between rounded-lg border border-border bg-white px-4 py-3 ${className}`}
+			className={`flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3 ${className}`}
 		>
 			<div className="flex items-center gap-4 text-sm">
-				<span className="font-medium text-gray-800">{name}</span>
+				<span className="font-medium text-on-surface">{name}</span>
 				<span className="text-text-light">
 					{startDate} — {endDate}
 				</span>

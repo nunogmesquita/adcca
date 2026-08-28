@@ -8,8 +8,8 @@ interface RevenueChartProps {
 export function RevenueChart({ data }: Readonly<RevenueChartProps>) {
 	if (data.length === 0) {
 		return (
-			<div className="rounded-lg border border-border bg-white p-4">
-				<h3 className="text-sm font-semibold text-gray-700 mb-3">
+			<div className="rounded-lg border border-border bg-surface p-4">
+				<h3 className="text-sm font-semibold text-on-surface-variant mb-3">
 					{t("admin.financial.revenueMonthly")}
 				</h3>
 				<p className="text-sm text-text-light">{t("admin.financial.noData")}</p>
@@ -20,8 +20,8 @@ export function RevenueChart({ data }: Readonly<RevenueChartProps>) {
 	const maxRevenue = Math.max(...data.map((d) => d.revenue), 1);
 
 	return (
-		<div className="rounded-lg border border-border bg-white p-4">
-			<h3 className="text-sm font-semibold text-gray-700 mb-3">
+		<div className="rounded-lg border border-border bg-surface p-4">
+			<h3 className="text-sm font-semibold text-on-surface-variant mb-3">
 				{t("admin.financial.revenueMonthly")}
 			</h3>
 			<div className="flex items-end gap-1 h-40">
@@ -32,7 +32,7 @@ export function RevenueChart({ data }: Readonly<RevenueChartProps>) {
 							<div
 								className="w-full rounded-t bg-primary/80"
 								style={{ height: `${height}%` }}
-								title={`${item.revenue.toFixed(2)} €`}
+								title={t("common.currency.eurSymbol", { amount: item.revenue.toFixed(2) })}
 							/>
 							<span className="text-[9px] text-text-light">{formatMonth(item.month)}</span>
 						</div>

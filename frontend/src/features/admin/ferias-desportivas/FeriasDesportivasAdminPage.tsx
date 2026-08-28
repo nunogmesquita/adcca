@@ -104,7 +104,7 @@ export function FeriasDesportivasAdminPage() {
 		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (!currentEdition) {
 		content = (
-			<div className="mt-6 rounded-xl border border-border bg-white p-8 text-center">
+			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">
 				<p className="text-sm text-text-light">
 					{t("admin.feriasDesportivas.noEdition", { type: FERIAS_TYPE_LABELS[activeTab] })}
 				</p>
@@ -157,7 +157,7 @@ export function FeriasDesportivasAdminPage() {
 					exportTitle={`${t("admin.feriasDesportivas.title")} - ${FERIAS_TYPE_LABELS[activeTab]} - ${selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel="inscrições"
+					entityLabel={t("admin.feriasDesportivas.entityLabel")}
 					onBulkDelete={handleBulkDelete}
 				/>
 
@@ -175,12 +175,12 @@ export function FeriasDesportivasAdminPage() {
 								if (emails.length === 0) return;
 								window.open(`mailto:?bcc=${emails.join(",")}`, "_blank");
 							}}
-							title="Enviar email a todos os encarregados"
+							title={t("admin.feriasDesportivas.emailGuardiansTitle")}
 						>
-							✉️ Email Encarregados
+							✉️ {t("admin.feriasDesportivas.emailGuardians")}
 						</Button>
 						<Button variant="outline" size="sm" onClick={() => setShowAttendanceExport(true)}>
-							📋 Exportar Presenças
+							📋 {t("admin.feriasDesportivas.exportAttendance")}
 						</Button>
 					</div>
 				)}
@@ -213,14 +213,14 @@ export function FeriasDesportivasAdminPage() {
 							type="button"
 							onClick={() => setActiveTab(type)}
 							className={`relative cursor-pointer px-4 py-2.5 text-sm font-medium transition ${
-								isActive ? "text-primary" : "text-text-light hover:text-gray-800"
+								isActive ? "text-primary" : "text-text-light hover:text-on-surface"
 							}`}
 						>
 							{FERIAS_TYPE_LABELS[type]}
 							{edition && (
 								<span
 									className={`ml-1.5 inline-block h-2 w-2 rounded-full ${
-										edition.isOpen ? "bg-green-500" : "bg-red-400"
+										edition.isOpen ? "bg-status-success-bg0" : "bg-red-400"
 									}`}
 									title={
 										edition.isOpen

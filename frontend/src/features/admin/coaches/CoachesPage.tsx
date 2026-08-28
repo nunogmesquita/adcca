@@ -124,8 +124,10 @@ export function CoachesPage() {
 					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={alphabeticalCoaches}
 					fetchDocumentUrl={(id) => fetchCoachDocumentUrl("PHOTO", id)}
-					buildFilename={(entity, doc) => buildDocumentFilename("foto", entity, doc)}
-					defaultZipName="fotos_equipa_tecnica.zip"
+					buildFilename={(entity, doc) =>
+						buildDocumentFilename(t("common.downloads.docPrefixFoto"), entity, doc)
+					}
+					defaultZipName={t("common.downloads.fotosEquipaTecnica")}
 					onClose={() => setShowFotosDialog(false)}
 				/>
 			)}
@@ -137,8 +139,10 @@ export function CoachesPage() {
 					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={alphabeticalCoaches}
 					fetchDocumentUrl={(id) => fetchCoachDocumentUrl("CITIZEN_CARD", id)}
-					buildFilename={(entity, doc) => buildDocumentFilename("cc", entity, doc)}
-					defaultZipName="cc_equipa_tecnica.zip"
+					buildFilename={(entity, doc) =>
+						buildDocumentFilename(t("common.downloads.docPrefixCc"), entity, doc)
+					}
+					defaultZipName={t("common.downloads.ccEquipaTecnica")}
 					onClose={() => setShowCcDialog(false)}
 				/>
 			)}

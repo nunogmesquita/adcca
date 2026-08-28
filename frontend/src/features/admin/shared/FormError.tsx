@@ -10,7 +10,7 @@ export function FormError({ message }: Readonly<FormErrorProps>) {
 	if (!message) return null;
 
 	return (
-		<div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+		<div className="mb-4 rounded-lg border border-status-danger-text/30 bg-status-danger-bg p-3 text-sm text-status-danger-text">
 			{message}
 		</div>
 	);

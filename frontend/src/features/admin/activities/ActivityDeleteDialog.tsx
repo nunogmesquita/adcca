@@ -26,7 +26,7 @@ export function ActivityDeleteDialog({
 		>
 			{warning ? (
 				<>
-					<div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+					<div className="rounded-lg border border-status-warning-text/30 bg-status-warning-bg p-3 text-sm text-status-warning-text">
 						{warning}
 					</div>
 					<DialogFooter>

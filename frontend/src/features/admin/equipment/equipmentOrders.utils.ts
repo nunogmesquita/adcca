@@ -1,14 +1,30 @@
+import { t } from "@/i18n";
+
 export const STATUS_LABELS: Record<string, string> = {
-	PENDING: "Pendente",
-	AWAITING: "A Aguardar",
-	COMPLETED: "Concluído",
-	CANCELLED: "Cancelado",
+	get PENDING() {
+		return t("admin.equipment.status.PENDING");
+	},
+	get AWAITING() {
+		return t("admin.equipment.status.AWAITING");
+	},
+	get COMPLETED() {
+		return t("admin.equipment.status.COMPLETED");
+	},
+	get CANCELLED() {
+		return t("admin.equipment.status.CANCELLED");
+	},
 };
 
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {
-	NOT_INVOICED: "Não faturado",
-	INVOICED: "Faturado",
-	PAID: "Pago",
+	get NOT_INVOICED() {
+		return t("admin.equipment.paymentStatus.NOT_INVOICED");
+	},
+	get INVOICED() {
+		return t("admin.equipment.paymentStatus.INVOICED");
+	},
+	get PAID() {
+		return t("admin.equipment.paymentStatus.PAID");
+	},
 };
 
 export function statusVariant(status: string) {

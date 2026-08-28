@@ -15,7 +15,7 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 			{history.map((entry) => (
 				<div key={entry.submissionId} className="rounded-lg border border-border p-4">
 					<div className="flex items-center justify-between mb-2">
-						<span className="text-sm font-semibold text-gray-800">
+						<span className="text-sm font-semibold text-on-surface">
 							{t("admin.athletes.history.season", { season: entry.season })}
 						</span>
 						<span className="text-xs text-text-light">
@@ -45,7 +45,7 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 }
 
 function getStatusClass(status: string): string {
-	if (status === "ACTIVE") return "bg-green-100 text-green-700";
-	if (status === "CANCELLED") return "bg-red-100 text-red-600";
-	return "bg-gray-100 text-gray-600";
+	if (status === "ACTIVE") return "bg-status-success-bg text-status-success-text";
+	if (status === "CANCELLED") return "bg-status-danger-bg text-status-danger-text";
+	return "bg-surface-container text-text-muted";
 }

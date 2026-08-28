@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "@/i18n";
 import { ImageLightbox } from "./ImageLightbox";
 
 interface GridImage {
@@ -31,7 +32,7 @@ export function PhotoGrid({ images, columns = 3 }: PhotoGridProps) {
 						type="button"
 						onClick={() => setLightboxIndex(i)}
 						className="group relative overflow-hidden rounded-xl aspect-[4/3] cursor-pointer"
-						aria-label={`Ver ${img.alt}`}
+						aria-label={`${t("common.viewImage", { alt: img.alt })}`}
 					>
 						<img
 							src={img.src}

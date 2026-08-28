@@ -107,7 +107,7 @@ export function DocumentUpload({
 	return (
 		<div className="rounded-lg border border-border p-4">
 			<div className="flex items-center justify-between mb-2">
-				<span className="text-sm font-medium text-gray-800">{label}</span>
+				<span className="text-sm font-medium text-on-surface">{label}</span>
 				{currentDocument && (
 					<span className="text-xs text-text-light">
 						{new Date(currentDocument.uploadedAt ?? "").toLocaleDateString("pt-PT")}

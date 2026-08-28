@@ -123,7 +123,7 @@ export function EnrollmentForm({
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "eliminar inscrição" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 			setShowDeleteDialog(false);
 		}
@@ -213,7 +213,7 @@ export function EnrollmentForm({
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "guardar inscrição" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setLoading(false);
@@ -254,14 +254,17 @@ export function EnrollmentForm({
 
 			{/* Header */}
 			<div className="mb-8">
-				<h1 className="text-2xl font-semibold text-gray-800">{enrollment.athlete.name}</h1>
+				<h1 className="text-2xl font-semibold text-on-surface">{enrollment.athlete.name}</h1>
 				<p className="text-sm text-text-light mt-1">
-					{enrollment.athlete.gender === "M" ? "Masculino" : "Feminino"} ·{" "}
+					{enrollment.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} ·{" "}
 					{new Date(enrollment.athlete.birthDate).toLocaleDateString("pt-PT")} ·{" "}
 					{formatSchoolYear(enrollment.athlete.schoolYear) || t("admin.enrollments.noSchoolYear")}
 				</p>
 				<p className="text-xs text-text-light mt-1">
-					Inscrito em {new Date(enrollment.createdAt).toLocaleDateString("pt-PT")} · Época: {season}
+					{t("admin.enrollments.enrolledAt", {
+						date: new Date(enrollment.createdAt).toLocaleDateString("pt-PT"),
+						season,
+					})}
 				</p>
 			</div>
 
@@ -309,14 +312,14 @@ export function EnrollmentForm({
 				<FormSection title={t("admin.enrollments.form.sectionParent")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						<Field
-							label="Nome"
+							label={t("admin.shared.fieldLabels.name")}
 							value={parentName}
 							editing={editing}
 							onChange={setParentName}
 							required
 						/>
 						<Field
-							label="Email"
+							label={t("admin.shared.fieldLabels.email")}
 							value={parentEmail}
 							type="email"
 							editing={editing}
@@ -324,7 +327,7 @@ export function EnrollmentForm({
 							required
 						/>
 						<Field
-							label="Contacto"
+							label={t("admin.shared.fieldLabels.phone")}
 							value={parentPhone}
 							editing={editing}
 							onChange={setParentPhone}
@@ -334,7 +337,7 @@ export function EnrollmentForm({
 							errorMessage={msg.invalidPhone}
 						/>
 						<SelectField
-							label="Parentesco"
+							label={t("admin.shared.fieldLabels.relationAlt")}
 							value={relation}
 							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
 							editing={editing}
@@ -342,7 +345,7 @@ export function EnrollmentForm({
 							required
 						/>
 						<Field
-							label="NIF"
+							label={t("admin.shared.fieldLabels.nif")}
 							value={parentNif}
 							editing={editing}
 							onChange={setParentNif}
@@ -352,7 +355,7 @@ export function EnrollmentForm({
 							errorMessage={msg.invalidNif}
 						/>
 						<Field
-							label="CC"
+							label={t("admin.shared.fieldLabels.cc")}
 							value={parentCc}
 							editing={editing}
 							onChange={setParentCc}
@@ -361,14 +364,14 @@ export function EnrollmentForm({
 							errorMessage={msg.invalidCc}
 						/>
 						<Field
-							label="Validade do CC"
+							label={t("admin.shared.fieldLabels.ccValidity")}
 							value={parentCcValidity}
 							editing={editing}
 							onChange={setParentCcValidity}
 							type="date"
 						/>
 						<CheckboxField
-							label="Consentimento WhatsApp"
+							label={t("admin.shared.fieldLabels.whatsAppConsent")}
 							checked={whatsAppConsent}
 							editing={editing}
 							onChange={setWhatsAppConsent}

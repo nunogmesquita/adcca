@@ -194,7 +194,7 @@ function SiblingCard({
 			>
 				<Avatar initial={sibling.name.charAt(0)} size="sm" />
 				<div className="text-left">
-					<p className="text-sm font-medium text-gray-800">{sibling.name}</p>
+					<p className="text-sm font-medium text-on-surface">{sibling.name}</p>
 					<p className="text-xs text-text-light">
 						{sibling.gender === "M" ? "M" : "F"} ·{" "}
 						{new Date(sibling.birthDate).toLocaleDateString("pt-PT")}
@@ -206,8 +206,8 @@ function SiblingCard({
 				type="button"
 				onClick={onUnlink}
 				disabled={linkingId === sibling.id}
-				className="ml-auto text-xs text-red-500 hover:text-red-700 disabled:opacity-50 cursor-pointer"
-				title="Remover ligação"
+				className="ml-auto text-xs text-red-500 hover:text-status-danger-text disabled:opacity-50 cursor-pointer"
+				title={t("admin.athletes.siblings.unlinkTitle")}
 			>
 				✕
 			</button>

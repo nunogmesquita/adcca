@@ -3,6 +3,6 @@
   "compilerOptions": {
     "types": ["@testing-library/jest-dom"]
   },
-  "include": ["src/test", "src/**/*.test.ts", "src/**/*.test.tsx"],
+  "include": ["src/test", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.test-utils.ts"],
   "exclude": []
 }

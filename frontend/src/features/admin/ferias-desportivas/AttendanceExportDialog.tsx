@@ -6,6 +6,8 @@ import type {
 	FeriasDesportivasEnrollmentResponse,
 } from "@/api/feriasDesportivas";
 import { Button, Dialog } from "@/components/ui";
+import { t } from "@/i18n";
+import { formatDayShort, getWeekdaysInRange } from "@/utils/dateUtils";
 
 interface AttendanceExportDialogProps {
 	edition: FeriasDesportivasEdition;
@@ -16,30 +18,10 @@ interface AttendanceExportDialogProps {
 type ExportMode = "matrix" | "perDay";
 type ExportFormat = "csv" | "pdf";
 
-function getWeekdaysInRange(startDate: string, endDate: string): string[] {
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	const days: string[] = [];
-	const current = new Date(start);
-	while (current <= end) {
-		const dow = current.getDay();
-		if (dow >= 1 && dow <= 5) {
-			days.push(current.toISOString().slice(0, 10));
-		}
-		current.setDate(current.getDate() + 1);
-	}
-	return days;
-}
-
-function formatDayShort(dateStr: string): string {
-	const date = new Date(dateStr);
-	return date.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
-}
-
 function downloadCSV(filename: string, headers: string[], rows: string[][]) {
 	const csvContent = [
 		headers.join(","),
-		...rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")),
+		...rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")),
 	].join("\n");
 
 	const blob = new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8;" });
@@ -64,24 +46,32 @@ export function AttendanceExportDialog({
 	const allDays = getWeekdaysInRange(edition.startDate, edition.endDate);
 	const programMap = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
 
+	const tbd = t("admin.feriasDesportivas.attendance.tbd");
+
 	function exportMatrix() {
-		const headers = ["Criança", ...allDays.map(formatDayShort)];
+		const headers = [
+			t("admin.feriasDesportivas.attendance.csvHeaderChild"),
+			...allDays.map(formatDayShort),
+		];
 		const rows = activeEnrollments
-			.sort((a, b) => a.childName.localeCompare(b.childName))
+			.toSorted((a, b) => a.childName.localeCompare(b.childName))
 			.map((e) => [
 				e.childName,
 				...allDays.map((day) => (e.selectedDays?.includes(day) ? "✓" : "")),
 			]);
 
 		// Add program row at the top
-		const programRow = ["Programa", ...allDays.map((d) => programMap.get(d) ?? "Por definir")];
+		const programRow = [
+			t("admin.feriasDesportivas.attendance.program"),
+			...allDays.map((d) => programMap.get(d) ?? tbd),
+		];
 
 		if (format === "csv") {
 			downloadCSV(`mapa-presencas-${edition.name}.csv`, headers, [programRow, ...rows]);
 		} else {
 			const doc = new jsPDF({ orientation: "landscape" });
 			doc.setFontSize(12);
-			doc.text(`Mapa de Presenças - ${edition.name}`, 14, 15);
+			doc.text(`${t("admin.feriasDesportivas.attendance.matrixLabel")} - ${edition.name}`, 14, 15);
 			autoTable(doc, {
 				head: [headers],
 				body: [programRow, ...rows],
@@ -96,51 +86,70 @@ export function AttendanceExportDialog({
 
 	function exportPerDay() {
 		if (format === "csv") {
-			const headers = ["Dia", "Programa", "Criança", "Atleta ADCCA"];
+			const headers = [
+				t("admin.feriasDesportivas.attendance.csvHeaderDay"),
+				t("admin.feriasDesportivas.attendance.program"),
+				t("admin.feriasDesportivas.attendance.csvHeaderChild"),
+				t("admin.feriasDesportivas.attendance.csvHeaderAthlete"),
+			];
 			const rows: string[][] = [];
 			for (const day of allDays) {
 				const dayLabel = formatDayShort(day);
-				const program = programMap.get(day) ?? "Por definir";
+				const program = programMap.get(day) ?? tbd;
 				const childrenForDay = activeEnrollments
 					.filter((e) => e.selectedDays?.includes(day))
 					.sort((a, b) => a.childName.localeCompare(b.childName));
 
 				if (childrenForDay.length === 0) {
-					rows.push([dayLabel, program, "(sem inscrições)", ""]);
+					rows.push([dayLabel, program, t("admin.feriasDesportivas.attendance.noEnrollments"), ""]);
 				} else {
 					for (const child of childrenForDay) {
-						rows.push([dayLabel, program, child.childName, child.isAdccaAthlete ? "Sim" : "Não"]);
+						rows.push([
+							dayLabel,
+							program,
+							child.childName,
+							child.isAdccaAthlete ? t("common.yes") : t("common.no"),
+						]);
 					}
 				}
 				// Add count row
-				rows.push([dayLabel, program, `Total: ${childrenForDay.length}`, ""]);
-				rows.push(["", "", "", ""]); // blank separator
+				rows.push([dayLabel, program, `Total: ${childrenForDay.length}`, ""], ["", "", "", ""]); // blank separator
 			}
 			downloadCSV(`lista-diaria-${edition.name}.csv`, headers, rows);
 		} else {
 			const doc = new jsPDF();
 			doc.setFontSize(12);
-			doc.text(`Lista Diária - ${edition.name}`, 14, 15);
+			doc.text(`${t("admin.feriasDesportivas.attendance.perDayLabel")} - ${edition.name}`, 14, 15);
 			let startY = 25;
 
 			for (const day of allDays) {
 				const dayLabel = formatDayShort(day);
-				const program = programMap.get(day) ?? "Por definir";
+				const program = programMap.get(day) ?? tbd;
 				const childrenForDay = activeEnrollments
 					.filter((e) => e.selectedDays?.includes(day))
 					.sort((a, b) => a.childName.localeCompare(b.childName));
 
 				doc.setFontSize(10);
-				doc.text(`${dayLabel} — ${program} (${childrenForDay.length} crianças)`, 14, startY);
+				doc.text(
+					`${dayLabel} — ${program} (${t("admin.feriasDesportivas.attendance.childrenCount", { count: String(childrenForDay.length) })})`,
+					14,
+					startY,
+				);
 				startY += 5;
 
 				if (childrenForDay.length > 0) {
 					autoTable(doc, {
-						head: [["#", "Criança", "Atleta ADCCA"]],
+						head: [
+							[
+								"#",
+								t("admin.feriasDesportivas.attendance.csvHeaderChild"),
+								t("admin.feriasDesportivas.attendance.csvHeaderAthlete"),
+							],
+						],
 						body: childrenForDay.map((child, i) => [
 							String(i + 1),
 							child.childName,
-							child.isAdccaAthlete ? "Sim" : "Não",
+							child.isAdccaAthlete ? t("common.yes") : t("common.no"),
 						]),
 						startY,
 						styles: { fontSize: 8, cellPadding: 2 },
@@ -173,12 +182,22 @@ export function AttendanceExportDialog({
 	}
 
 	return (
-		<Dialog open={true} onClose={onClose} title="Exportar Mapa de Presenças" maxWidth="max-w-md">
+		<Dialog
+			open={true}
+			onClose={onClose}
+			title={t("admin.feriasDesportivas.attendance.exportTitle")}
+			maxWidth="max-w-md"
+		>
 			<div className="space-y-4">
 				<div>
-					<p className="block text-sm font-medium text-gray-700 mb-2">Tipo de exportação</p>
+					<p className="block text-sm font-medium text-on-surface-variant mb-2">
+						{t("admin.feriasDesportivas.attendance.exportType")}
+					</p>
 					<div className="space-y-2">
-						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50">
+						<label
+							aria-label={t("admin.feriasDesportivas.attendance.matrixLabel")}
+							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim"
+						>
 							<input
 								type="radio"
 								name="mode"
@@ -187,15 +206,18 @@ export function AttendanceExportDialog({
 								className="mt-0.5"
 							/>
 							<div>
-								<span className="text-sm font-medium text-gray-800">
-									Mapa de presenças (matriz)
+								<span className="text-sm font-medium text-on-surface">
+									{t("admin.feriasDesportivas.attendance.matrixLabel")}
 								</span>
 								<p className="text-xs text-text-light">
-									Linhas = crianças, Colunas = dias. Visão geral de quem está presente em cada dia.
+									{t("admin.feriasDesportivas.attendance.matrixDescription")}
 								</p>
 							</div>
 						</label>
-						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-gray-50">
+						<label
+							aria-label={t("admin.feriasDesportivas.attendance.perDayLabel")}
+							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim"
+						>
 							<input
 								type="radio"
 								name="mode"
@@ -204,9 +226,11 @@ export function AttendanceExportDialog({
 								className="mt-0.5"
 							/>
 							<div>
-								<span className="text-sm font-medium text-gray-800">Lista por dia</span>
+								<span className="text-sm font-medium text-on-surface">
+									{t("admin.feriasDesportivas.attendance.perDayLabel")}
+								</span>
 								<p className="text-xs text-text-light">
-									Para cada dia: programa, lista de crianças e contagem total.
+									{t("admin.feriasDesportivas.attendance.perDayDescription")}
 								</p>
 							</div>
 						</label>
@@ -214,7 +238,9 @@ export function AttendanceExportDialog({
 				</div>
 
 				<div>
-					<p className="block text-sm font-medium text-gray-700 mb-2">Formato</p>
+					<p className="block text-sm font-medium text-on-surface-variant mb-2">
+						{t("admin.feriasDesportivas.attendance.formatLabel")}
+					</p>
 					<div className="flex gap-3">
 						<label className="flex items-center gap-2 cursor-pointer">
 							<input
@@ -239,10 +265,10 @@ export function AttendanceExportDialog({
 
 				<div className="flex justify-end gap-2 pt-2">
 					<Button variant="ghost" onClick={onClose}>
-						Cancelar
+						{t("common.cancel")}
 					</Button>
 					<Button onClick={handleExport} disabled={activeEnrollments.length === 0}>
-						Exportar
+						{t("table.export")}
 					</Button>
 				</div>
 			</div>

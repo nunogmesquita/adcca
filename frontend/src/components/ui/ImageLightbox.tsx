@@ -30,7 +30,7 @@ export function ImageLightbox({ open, onClose, src, alt }: Readonly<ImageLightbo
 						alt={alt}
 						className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
 					/>
-					<DialogPrimitive.Close className="absolute top-4 right-4 rounded-full bg-white/90 p-2 text-gray-800 shadow hover:bg-white cursor-pointer">
+					<DialogPrimitive.Close className="absolute top-4 right-4 rounded-full bg-surface/90 p-2 text-on-surface shadow hover:bg-surface cursor-pointer">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="20"

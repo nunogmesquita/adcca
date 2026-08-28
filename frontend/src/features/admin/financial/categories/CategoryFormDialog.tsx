@@ -46,7 +46,9 @@ export function CategoryFormDialog({
 			onClose();
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);
@@ -63,7 +65,10 @@ export function CategoryFormDialog({
 		>
 			<form onSubmit={handleSubmit} className="space-y-4">
 				<div>
-					<label htmlFor="category-name" className="block text-sm font-medium text-gray-700">
+					<label
+						htmlFor="category-name"
+						className="block text-sm font-medium text-on-surface-variant"
+					>
 						{t("admin.financial.categories.name")}
 					</label>
 					<input
@@ -79,7 +84,10 @@ export function CategoryFormDialog({
 
 				{!isEditing && (
 					<div>
-						<label htmlFor="category-type" className="block text-sm font-medium text-gray-700">
+						<label
+							htmlFor="category-type"
+							className="block text-sm font-medium text-on-surface-variant"
+						>
 							{t("admin.financial.categories.type")}
 						</label>
 						<select

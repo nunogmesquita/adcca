@@ -3,8 +3,8 @@ import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
 
 const COLONIA_SCHOOL_YEARS = [
-	{ value: "ANO_3", label: "3.º Ano" },
-	{ value: "ANO_4", label: "4.º Ano" },
+	{ value: "ANO_3", label: t("data.schoolYears.ANO_3") },
+	{ value: "ANO_4", label: t("data.schoolYears.ANO_4") },
 ];
 
 interface StepChildInfoProps {
@@ -56,7 +56,7 @@ export function StepChildInfo({
 					value={schoolYear}
 					onChange={setSchoolYear}
 					options={COLONIA_SCHOOL_YEARS}
-					placeholder="Selecionar..."
+					placeholder={t("common.select")}
 				/>
 			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />

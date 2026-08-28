@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { AthleteListItem } from "@/api/admin.ts";
 import { fetchAthleteById } from "@/api/admin.ts";
 import { Button, Dialog } from "@/components/ui";
+import { t } from "@/i18n";
 import { useCheckboxSet } from "./useCheckboxSet.ts";
 
 export interface BulkPdfEntry<TData = Record<string, unknown>> {
@@ -109,7 +110,7 @@ export function BulkPdfDialog<TData>({
 						onChange={() => toggleAll(athletes.map((a) => a.id))}
 						className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
 					/>
-					Selecionar todos ({athletes.length})
+					{t("admin.shared.selectAll", { count: String(athletes.length) })}
 				</label>
 				<div className="flex gap-1.5">
 					<Button
@@ -118,14 +119,14 @@ export function BulkPdfDialog<TData>({
 						disabled={loading || selected.size === 0}
 						onClick={handlePrintSelection}
 					>
-						Imprimir seleção
+						{t("admin.shared.printSelection")}
 					</Button>
 					<Button
 						size="sm"
 						disabled={loading || selected.size === 0}
 						onClick={handleDownloadSelection}
 					>
-						{selected.size > 1 ? "ZIP seleção" : "PDF seleção"}
+						{selected.size > 1 ? t("admin.shared.zipSelection") : t("admin.shared.pdfSelection")}
 					</Button>
 				</div>
 			</div>
@@ -159,7 +160,7 @@ export function BulkPdfDialog<TData>({
 												disabled={loading}
 												onClick={() => handlePrintGroup(group.athleteIds)}
 											>
-												Imprimir
+												{t("common.print")}
 											</Button>
 											<Button
 												size="sm"
@@ -177,7 +178,7 @@ export function BulkPdfDialog<TData>({
 											return (
 												<label
 													key={id}
-													className="flex items-center gap-2 rounded px-2 py-1 text-sm text-gray-800 hover:bg-bg-light cursor-pointer"
+													className="flex items-center gap-2 rounded px-2 py-1 text-sm text-on-surface hover:bg-bg-light cursor-pointer"
 												>
 													<input
 														type="checkbox"
@@ -199,7 +200,7 @@ export function BulkPdfDialog<TData>({
 						{athletes.map((a) => (
 							<label
 								key={a.id}
-								className="flex items-center gap-2 rounded px-2 py-1 text-sm text-gray-800 hover:bg-bg-light cursor-pointer"
+								className="flex items-center gap-2 rounded px-2 py-1 text-sm text-on-surface hover:bg-bg-light cursor-pointer"
 							>
 								<input
 									type="checkbox"
@@ -216,13 +217,16 @@ export function BulkPdfDialog<TData>({
 
 			{progress && (
 				<p className="mt-3 text-xs text-text-light">
-					A processar {progress.done} / {progress.total}...
+					{t("admin.shared.processing", {
+						done: String(progress.done),
+						total: String(progress.total),
+					})}
 				</p>
 			)}
 
 			<div className="mt-4 flex justify-end">
 				<Button variant="outline" onClick={onClose} disabled={loading}>
-					Fechar
+					{t("common.close")}
 				</Button>
 			</div>
 		</Dialog>

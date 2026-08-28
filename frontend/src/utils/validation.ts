@@ -60,13 +60,31 @@ export function yesterdayIso(): string {
 
 // --- Validation error messages (consistent across all forms) ---
 
+import { t } from "@/i18n";
+
 export const validationMessages = {
-	invalidNif: "NIF inválido",
-	invalidCc: "N.º CC inválido",
-	invalidPhone: "Contacto inválido (9 dígitos, começando por 9)",
-	invalidEmail: "Email inválido",
-	invalidZipCode: "Código postal inválido (formato: 0000-000)",
-	invalidNiss: "NISS inválido (11 dígitos)",
-	invalidHealthNumber: "N.º Utente inválido (9 dígitos)",
-	formHasErrors: "Existem campos com erros de validação.",
+	get invalidNif() {
+		return t("enrollment.validation.invalidNif");
+	},
+	get invalidCc() {
+		return t("enrollment.validation.invalidCc");
+	},
+	get invalidPhone() {
+		return t("enrollment.validation.invalidPhone");
+	},
+	get invalidEmail() {
+		return t("enrollment.validation.invalidEmail");
+	},
+	get invalidZipCode() {
+		return t("enrollment.validation.invalidZipCode");
+	},
+	get invalidNiss() {
+		return t("enrollment.validation.invalidNiss");
+	},
+	get invalidHealthNumber() {
+		return t("enrollment.validation.invalidUtente");
+	},
+	get formHasErrors() {
+		return t("admin.coaches.validationErrors");
+	},
 } as const;

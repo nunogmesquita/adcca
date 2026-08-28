@@ -1,5 +1,7 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
+import { t } from "@/i18n";
+
 // --- Types ---
 
 export interface ColoniaEdition {
@@ -64,7 +66,7 @@ export async function submitColoniaEnrollment(
 	});
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao submeter inscrição: ${response.status}`);
+		throw new Error(error?.detail || t("enrollment.submitError"));
 	}
 	return response.json();
 }

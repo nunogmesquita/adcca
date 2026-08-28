@@ -97,7 +97,10 @@ export function FeriasEnrollmentDetailPage() {
 										onChange={(e) => setEditIsAdccaAthlete(e.target.checked)}
 										className="cursor-pointer"
 									/>
-									<label htmlFor="isAdccaAthlete" className="text-sm text-gray-800 cursor-pointer">
+									<label
+										htmlFor="isAdccaAthlete"
+										className="text-sm text-on-surface cursor-pointer"
+									>
 										{t("admin.feriasDesportivas.detail.isAdccaAthlete")}
 									</label>
 								</div>
@@ -151,7 +154,9 @@ export function FeriasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.totalAmount")}
-								value={`${enrollment.totalAmount.toFixed(2)} €`}
+								value={t("common.currency.eurSymbol", {
+									amount: enrollment.totalAmount.toFixed(2),
+								})}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.createdAt")}
@@ -179,11 +184,15 @@ export function FeriasEnrollmentDetailPage() {
 									<tbody>
 										{enrollment.selectedTiers.map((tier) => (
 											<tr key={tier.tierId} className="border-b border-border/50">
-												<td className="py-2 pr-4 text-gray-800">{tier.label}</td>
+												<td className="py-2 pr-4 text-on-surface">{tier.label}</td>
 												<td className="py-2 pr-4">{tier.quantity}</td>
-												<td className="py-2 pr-4">{tier.unitPrice.toFixed(2)} €</td>
+												<td className="py-2 pr-4">
+													{t("common.currency.eurSymbol", { amount: tier.unitPrice.toFixed(2) })}
+												</td>
 												<td className="py-2 font-medium">
-													{(tier.unitPrice * tier.quantity).toFixed(2)} €
+													{t("common.currency.eurSymbol", {
+														amount: (tier.unitPrice * tier.quantity).toFixed(2),
+													})}
 												</td>
 											</tr>
 										))}
@@ -197,7 +206,10 @@ export function FeriasEnrollmentDetailPage() {
 
 					{/* Selected Days */}
 					{enrollment.selectedDays && enrollment.selectedDays.length > 0 && (
-						<DetailSection title="Dias Selecionados" count={enrollment.selectedDays.length}>
+						<DetailSection
+							title={t("admin.feriasDesportivas.selectedDaysTitle")}
+							count={enrollment.selectedDays.length}
+						>
 							<div className="flex flex-wrap gap-1.5">
 								{enrollment.selectedDays.map((day) => (
 									<span
@@ -228,7 +240,9 @@ export function FeriasEnrollmentDetailPage() {
 					)}
 					{!editing && enrollment.observations && (
 						<DetailSection title={t("admin.feriasDesportivas.detail.observations")}>
-							<p className="text-sm text-gray-800 whitespace-pre-wrap">{enrollment.observations}</p>
+							<p className="text-sm text-on-surface whitespace-pre-wrap">
+								{enrollment.observations}
+							</p>
 						</DetailSection>
 					)}
 				</>

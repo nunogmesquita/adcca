@@ -92,20 +92,18 @@ export function ColoniasAdminPage() {
 		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (!currentEdition) {
 		content = (
-			<div className="mt-6 rounded-xl border border-border bg-white p-8 text-center">
-				<p className="text-sm text-text-light">
-					Não existe nenhuma edição de Colónias para esta época.
-				</p>
+			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">
+				<p className="text-sm text-text-light">{t("admin.colonias.noEdition")}</p>
 				<Button
 					className="mt-4"
 					onClick={() => navigate(`/admin/colonias/editions/new?season=${selectedSeason}`)}
 				>
-					+ Criar Edição
+					+ {t("admin.colonias.createEdition")}
 				</Button>
 			</div>
 		);
 	} else if (list.items.length === 0 && !list.hasActiveFilters) {
-		content = <EmptyState message="Ainda não existem inscrições nesta edição." className="mt-6" />;
+		content = <EmptyState message={t("admin.colonias.emptyState")} className="mt-6" />;
 	} else {
 		content = (
 			<div className="mt-4">
@@ -123,7 +121,10 @@ export function ColoniasAdminPage() {
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} inscrições
+						{t("admin.colonias.countFiltered", {
+							filtered: String(list.filtered.length),
+							total: String(list.items.length),
+						})}
 					</p>
 				)}
 
@@ -135,10 +136,10 @@ export function ColoniasAdminPage() {
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
 					onRowClick={(e) => navigate(`/admin/colonias/${e.id}`)}
-					exportTitle={`Colónias - ${currentEdition.name} - ${selectedSeason}`}
+					exportTitle={`${t("admin.colonias.title")} - ${currentEdition.name} - ${selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel="inscrições"
+					entityLabel={t("admin.colonias.entityLabel")}
 					onBulkDelete={handleBulkDelete}
 				/>
 			</div>
@@ -147,9 +148,9 @@ export function ColoniasAdminPage() {
 
 	return (
 		<AdminListPage
-			title="Colónias"
-			subtitle="Gestão de inscrições nas colónias de férias"
-			createLabel={currentEdition ? "Nova Inscrição" : undefined}
+			title={t("admin.colonias.title")}
+			subtitle={t("admin.colonias.subtitle")}
+			createLabel={currentEdition ? t("admin.colonias.createLabel") : undefined}
 			onCreate={
 				currentEdition
 					? () => navigate(`/admin/colonias/new?edition=${currentEdition.id}`)
@@ -167,14 +168,21 @@ export function ColoniasAdminPage() {
 					endDate={currentEdition.endDate}
 					capacityLabel={
 						currentEdition.maxCapacity
-							? `${currentEdition.enrollmentCount}/${currentEdition.maxCapacity} vagas`
-							: `${currentEdition.enrollmentCount} inscrições`
+							? t("admin.colonias.spotsLabel", {
+									count: String(currentEdition.enrollmentCount),
+									max: String(currentEdition.maxCapacity),
+								})
+							: t("admin.colonias.enrollmentsLabel", {
+									count: String(currentEdition.enrollmentCount),
+								})
 					}
 					isOpen={currentEdition.isOpen}
-					openLabel="Inscrições abertas"
-					closedLabel="Inscrições fechadas"
-					toggleLabel={currentEdition.isOpen ? "Fechar inscrições" : "Abrir inscrições"}
-					editLabel="Editar edição"
+					openLabel={t("admin.colonias.openLabel")}
+					closedLabel={t("admin.colonias.closedLabel")}
+					toggleLabel={
+						currentEdition.isOpen ? t("admin.colonias.closeAction") : t("admin.colonias.openAction")
+					}
+					editLabel={t("admin.colonias.editEdition")}
 					onToggleOpen={handleToggleOpen}
 					onEdit={() => navigate(`/admin/colonias/editions/${currentEdition.id}/edit`)}
 				/>

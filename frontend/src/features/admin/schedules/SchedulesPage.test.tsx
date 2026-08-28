@@ -543,7 +543,7 @@ describe("AdminSchedules", () => {
 
 		// Sala Xadrez legend button should have grayish styling (not active)
 		const salaXadrezButtons = screen.getAllByRole("button", { name: "Sala Xadrez" });
-		const legendButton = salaXadrezButtons.find((btn) => btn.className.includes("border-gray-300"));
+		const legendButton = salaXadrezButtons.find((btn) => btn.className.includes("border-outline"));
 		expect(legendButton).toBeDefined();
 	});
 });

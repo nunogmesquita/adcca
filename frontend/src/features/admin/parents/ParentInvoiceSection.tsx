@@ -48,20 +48,20 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	return (
 		<div className="space-y-2">
 			{invoices.map((inv) => (
-				<div key={inv.id} className="rounded-lg border border-border bg-white overflow-hidden">
+				<div key={inv.id} className="rounded-lg border border-border bg-surface overflow-hidden">
 					<button
 						type="button"
 						onClick={() => handleExpand(inv.id)}
 						className="w-full flex items-center justify-between px-4 py-3 hover:bg-bg-light cursor-pointer"
 					>
 						<div className="flex items-center gap-3">
-							<span className="text-sm font-medium text-gray-800">
+							<span className="text-sm font-medium text-on-surface">
 								{formatMonth(inv.referenceMonth)}
 							</span>
 							<InvoiceStatusBadge status={inv.status} />
 						</div>
 						<div className="flex items-center gap-3">
-							<span className="text-sm font-semibold text-gray-800">
+							<span className="text-sm font-semibold text-on-surface">
 								{inv.netAmount.toFixed(2)} EUR
 							</span>
 							<span className="text-xs text-text-light">{expandedId === inv.id ? "▲" : "▼"}</span>
@@ -73,13 +73,13 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 							<div className="space-y-1">
 								{detail.lineItems.map((item, idx) => (
 									<div key={item.id ?? idx} className="flex justify-between text-sm">
-										<span className="text-gray-600">{item.description}</span>
-										<span className="text-gray-800">{item.amount.toFixed(2)} EUR</span>
+										<span className="text-text-muted">{item.description}</span>
+										<span className="text-on-surface">{item.amount.toFixed(2)} EUR</span>
 									</div>
 								))}
 							</div>
 							{detail.creditApplied > 0 && (
-								<div className="flex justify-between text-sm text-green-700">
+								<div className="flex justify-between text-sm text-status-success-text">
 									<span>{t("admin.parents.invoices.creditApplied")}</span>
 									<span>-{detail.creditApplied.toFixed(2)} EUR</span>
 								</div>

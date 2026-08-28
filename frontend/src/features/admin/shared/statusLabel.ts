@@ -2,14 +2,16 @@
  * Shared enrollment status label mapper.
  * Used by Colónia and Férias Desportivas enrollment detail pages.
  */
+import { t } from "@/i18n";
+
 export function statusLabel(status: string): string {
 	switch (status) {
 		case "PENDING":
-			return "Pendente";
+			return t("admin.feriasDesportivas.filters.statusPending");
 		case "INVOICED":
-			return "Faturado";
+			return t("admin.feriasDesportivas.filters.statusInvoiced");
 		case "CANCELLED":
-			return "Cancelado";
+			return t("admin.feriasDesportivas.filters.statusCancelled");
 		default:
 			return status;
 	}

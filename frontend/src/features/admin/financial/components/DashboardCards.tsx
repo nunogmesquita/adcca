@@ -15,11 +15,11 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 		<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
 			<Card
 				label={t("admin.financial.revenueThisMonth")}
-				value={`${data.revenueThisMonth.toFixed(2)} €`}
+				value={t("common.currency.eurSymbol", { amount: data.revenueThisMonth.toFixed(2) })}
 			/>
 			<Card
 				label={t("admin.financial.outstandingDebt")}
-				value={`${data.outstandingDebt.toFixed(2)} €`}
+				value={t("common.currency.eurSymbol", { amount: data.outstandingDebt.toFixed(2) })}
 				accent="red"
 			/>
 			<Card
@@ -33,7 +33,7 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 			/>
 			<Card
 				label={t("admin.financial.creditAvailable")}
-				value={`${data.creditBalanceOutstanding.toFixed(2)} €`}
+				value={t("common.currency.eurSymbol", { amount: data.creditBalanceOutstanding.toFixed(2) })}
 			/>
 		</div>
 	);
@@ -49,10 +49,10 @@ function Card({
 		green: "text-green-600",
 		yellow: "text-yellow-600",
 	};
-	const accentColor = accent ? colors[accent] : "text-gray-800";
+	const accentColor = accent ? colors[accent] : "text-on-surface";
 
 	return (
-		<div className="rounded-lg border border-border bg-white p-4">
+		<div className="rounded-lg border border-border bg-surface p-4">
 			<p className="text-xs font-medium text-text-light">{label}</p>
 			<p className={`mt-1 text-lg font-semibold ${accentColor}`}>{value}</p>
 		</div>

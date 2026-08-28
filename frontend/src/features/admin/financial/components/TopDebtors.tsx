@@ -12,8 +12,8 @@ export function TopDebtors({ debtors }: Readonly<TopDebtorsProps>) {
 	}
 
 	return (
-		<div className="rounded-lg border border-border bg-white p-4">
-			<h3 className="text-sm font-semibold text-gray-700 mb-3">
+		<div className="rounded-lg border border-border bg-surface p-4">
+			<h3 className="text-sm font-semibold text-on-surface-variant mb-3">
 				{t("admin.financial.topDebtors")}
 			</h3>
 			<div className="overflow-x-auto">
@@ -36,7 +36,7 @@ export function TopDebtors({ debtors }: Readonly<TopDebtorsProps>) {
 									</Link>
 								</td>
 								<td className="py-2 text-right font-medium text-red-600">
-									{debtor.amountOwed.toFixed(2)} €
+									{t("common.currency.eurSymbol", { amount: debtor.amountOwed.toFixed(2) })}
 								</td>
 							</tr>
 						))}

@@ -30,13 +30,13 @@ export function EquipmentOrdersPage() {
 	// Detailed export: one row per order with expanded item detail columns
 	const detailedExportColumns: ExportColumn[] = useMemo(
 		() => [
-			{ key: "recipient", label: "Destinatário" },
-			{ key: "parentName", label: "EE" },
-			{ key: "items", label: "Artigos (Nome | Tam. | Qtd | Preço)" },
-			{ key: "orderTotal", label: "Total" },
-			{ key: "status", label: "Estado" },
-			{ key: "paymentStatus", label: "Pagamento" },
-			{ key: "createdAt", label: "Data" },
+			{ key: "recipient", label: t("admin.equipment.exportColumns.recipient") },
+			{ key: "parentName", label: t("admin.equipment.exportColumns.parentName") },
+			{ key: "items", label: t("admin.equipment.exportColumns.itemsDetail") },
+			{ key: "orderTotal", label: t("admin.equipment.exportColumns.total") },
+			{ key: "status", label: t("admin.equipment.exportColumns.status") },
+			{ key: "paymentStatus", label: t("admin.equipment.exportColumns.payment") },
+			{ key: "createdAt", label: t("admin.equipment.exportColumns.date") },
 		],
 		[],
 	);
@@ -48,14 +48,14 @@ export function EquipmentOrdersPage() {
 				.map((item) => {
 					const size = item.size ?? "—";
 					const subtotal = (item.price * item.quantity).toFixed(2);
-					return `${item.name} | ${size} | x${item.quantity} | ${subtotal} EUR`;
+					return `${item.name} | ${size} | x${item.quantity} | ${t("common.currency.eur", { amount: subtotal })}`;
 				})
 				.join("\n");
 			return {
 				recipient,
 				parentName: order.parentName ?? "—",
 				items: itemsDetail,
-				orderTotal: `${order.totalAmount.toFixed(2)} EUR`,
+				orderTotal: t("common.currency.eur", { amount: order.totalAmount.toFixed(2) }),
 				status: STATUS_LABELS[order.status] ?? order.status,
 				paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
 				createdAt: formatDate(order.createdAt),
@@ -124,10 +124,10 @@ export function EquipmentOrdersPage() {
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
 					onRowClick={(order) => navigate(`/admin/equipamentos/${order.id}`)}
-					exportTitle="Encomendas de Equipamentos"
+					exportTitle={t("admin.equipment.ordersExportTitle")}
 					exportColumns={detailedExportColumns}
 					exportData={detailedExportData}
-					entityLabel="encomendas"
+					entityLabel={t("admin.equipment.entityLabel")}
 					onBulkDelete={list.handleBulkDelete}
 					renderBulkActions={renderBulkActions}
 				/>
@@ -200,7 +200,7 @@ function BulkStatusToolbar({
 			<select
 				value={bulkStatus}
 				onChange={(e) => setBulkStatus(e.target.value)}
-				className="rounded border border-border bg-white px-2 py-1 text-xs"
+				className="rounded border border-border bg-surface px-2 py-1 text-xs"
 				aria-label={t("admin.equipment.bulkStatusLabel")}
 			>
 				<option value="">{t("admin.equipment.bulkStatusPlaceholder")}</option>
@@ -212,7 +212,7 @@ function BulkStatusToolbar({
 			<select
 				value={bulkPayment}
 				onChange={(e) => setBulkPayment(e.target.value)}
-				className="rounded border border-border bg-white px-2 py-1 text-xs"
+				className="rounded border border-border bg-surface px-2 py-1 text-xs"
 				aria-label={t("admin.equipment.bulkPaymentLabel")}
 			>
 				<option value="">{t("admin.equipment.bulkPaymentPlaceholder")}</option>

@@ -50,7 +50,7 @@ export function EquipmentOrderDetailPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar estado" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
 			);
 		} finally {
 			setUpdating(false);
@@ -67,7 +67,7 @@ export function EquipmentOrderDetailPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar pagamento" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updatePayment") }),
 			);
 		} finally {
 			setUpdating(false);
@@ -212,8 +212,10 @@ export function EquipmentOrderDetailPage() {
 						<p className="font-medium">{order.billingMonth}</p>
 					</div>
 					<div>
-						<span className="text-text-light">Total</span>
-						<p className="font-medium">{order.totalAmount.toFixed(2)} EUR</p>
+						<span className="text-text-light">{t("common.total")}</span>
+						<p className="font-medium">
+							{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
+						</p>
 					</div>
 				</div>
 			</DetailSection>
@@ -353,7 +355,7 @@ function EditableItemsSection({
 											<select
 												value={item.size ?? ""}
 												onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
-												className="rounded border border-border bg-white px-2 py-1 text-xs"
+												className="rounded border border-border bg-surface px-2 py-1 text-xs"
 											>
 												<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
 												{sizes.map((s) => (
@@ -378,7 +380,7 @@ function EditableItemsSection({
 												onChange={(e) =>
 													handleQtyChange(item.itemId, Math.max(0, Number(e.target.value)))
 												}
-												className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
+												className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
 											/>
 										)}
 									</td>
@@ -406,12 +408,12 @@ function EditableItemsSection({
 								<select
 									value={addItemId}
 									onChange={(e) => setAddItemId(e.target.value)}
-									className="rounded border border-border bg-white px-2 py-1 text-xs"
+									className="rounded border border-border bg-surface px-2 py-1 text-xs"
 								>
 									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
 									{availableItems.map((item) => (
 										<option key={item.id} value={item.id}>
-											{item.name} ({item.price.toFixed(2)} EUR)
+											{item.name} ({t("common.currency.eur", { amount: item.price.toFixed(2) })})
 										</option>
 									))}
 								</select>
@@ -422,7 +424,7 @@ function EditableItemsSection({
 						)}
 						{availableKitGroups.map((group) => (
 							<Button key={group} size="sm" variant="outline" onClick={() => handleAddKit(group)}>
-								+ Kit {group}
+								{t("admin.equipment.kitPrefixAdd", { name: group })}
 							</Button>
 						))}
 					</div>
@@ -467,7 +469,7 @@ function EditableItemsSection({
 											colSpan={4}
 											className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
 										>
-											Kit {group}
+											{t("admin.equipment.kitPrefix", { name: group })}
 										</td>
 									</tr>
 									{groupItems.map((item) => (
@@ -483,7 +485,10 @@ function EditableItemsSection({
 						})}
 						{extraItems.length > 0 && displayKitGroups.length > 0 && (
 							<tr>
-								<td colSpan={4} className="pt-3 pb-1 text-xs font-semibold text-gray-600 uppercase">
+								<td
+									colSpan={4}
+									className="pt-3 pb-1 text-xs font-semibold text-text-muted uppercase"
+								>
 									{t("admin.equipment.extrasLabel")}
 								</td>
 							</tr>
@@ -493,16 +498,20 @@ function EditableItemsSection({
 								<td className="py-2 pr-4 font-medium">{item.name}</td>
 								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
 								<td className="py-2 pr-4 text-center">{item.quantity}</td>
-								<td className="py-2 text-right">{(item.price * item.quantity).toFixed(2)} EUR</td>
+								<td className="py-2 text-right">
+									{t("common.currency.eur", { amount: (item.price * item.quantity).toFixed(2) })}
+								</td>
 							</tr>
 						))}
 					</tbody>
 					<tfoot>
 						<tr>
 							<td colSpan={3} className="pt-3 font-semibold">
-								Total
+								{t("common.total")}
 							</td>
-							<td className="pt-3 text-right font-semibold">{order.totalAmount.toFixed(2)} EUR</td>
+							<td className="pt-3 text-right font-semibold">
+								{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
+							</td>
 						</tr>
 					</tfoot>
 				</table>
@@ -568,8 +577,8 @@ function OverrideSection({
 	return (
 		<div className="space-y-3">
 			{hasOverride && (
-				<div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-					<p className="font-medium text-amber-800">
+				<div className="rounded-lg border border-status-warning-text/20 bg-status-warning-bg p-3 text-sm">
+					<p className="font-medium text-status-warning-text">
 						{t("admin.equipment.overrideActive", {
 							amount: (order.overrideAmount as number).toFixed(2),
 						})}
@@ -590,7 +599,7 @@ function OverrideSection({
 			)}
 			<div className="flex items-end gap-3">
 				<div className="space-y-1">
-					<label htmlFor="override-amount" className="text-xs font-medium text-gray-600">
+					<label htmlFor="override-amount" className="text-xs font-medium text-text-muted">
 						{t("admin.equipment.overrideAmountLabel")}
 					</label>
 					<input
@@ -601,11 +610,11 @@ function OverrideSection({
 						value={amount}
 						onChange={(e) => setAmount(e.target.value)}
 						placeholder="0.00"
-						className="w-32 rounded border border-border bg-white px-3 py-1.5 text-sm"
+						className="w-32 rounded border border-border bg-surface px-3 py-1.5 text-sm"
 					/>
 				</div>
 				<div className="flex-1 space-y-1">
-					<label htmlFor="override-reason" className="text-xs font-medium text-gray-600">
+					<label htmlFor="override-reason" className="text-xs font-medium text-text-muted">
 						{t("admin.equipment.overrideReasonInput")}
 					</label>
 					<input
@@ -614,7 +623,7 @@ function OverrideSection({
 						value={reason}
 						onChange={(e) => setReason(e.target.value)}
 						placeholder={t("admin.equipment.overrideReasonPlaceholder")}
-						className="w-full rounded border border-border bg-white px-3 py-1.5 text-sm"
+						className="w-full rounded border border-border bg-surface px-3 py-1.5 text-sm"
 					/>
 				</div>
 				<Button size="sm" onClick={handleSave} disabled={!isDirty || saving}>

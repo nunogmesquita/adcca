@@ -20,7 +20,7 @@ interface ContactFormProps {
 }
 
 export function ContactForm({
-	subject = "Contacto Geral",
+	subject = t("components.contactForm.defaultSubject"),
 	translationPrefix = "pages.contacts",
 }: ContactFormProps = {}) {
 	const [form, setForm] = useState<ContactFormData>({

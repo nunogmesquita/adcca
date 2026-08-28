@@ -72,9 +72,9 @@ const NO_LEVEL = makeListItem({
 async function openDialog(athletes = [PETIZ, BENJAMIM]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
 	render(<AthletesPage />);
-	await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+	expect(await screen.findByText("Documentos")).toBeInTheDocument();
 	await openDocumentsMenuItem("Modelo 2 Futsal");
-	await waitFor(() => expect(screen.getByText("Modelo 2 — Atletas Futsal")).toBeInTheDocument());
+	expect(await screen.findByText("Modelo 2 — Atletas Futsal")).toBeInTheDocument();
 }
 
 /** Reads the "(N)" count shown next to a Documentos dropdown item's label. */
@@ -352,7 +352,7 @@ describe("BulkModelo2Dialog", () => {
 
 	it("shows progress indicator while processing", async () => {
 		const { resolve } = await triggerLoadingState();
-		await waitFor(() => expect(screen.getByText(/A processar/)).toBeInTheDocument());
+		expect(await screen.findByText(/A processar/)).toBeInTheDocument();
 		resolve();
 		await waitFor(() => expect(screen.queryByText(/A processar/)).not.toBeInTheDocument());
 	});
@@ -383,7 +383,7 @@ describe("BulkModelo2Dialog", () => {
 		});
 		mockFetchAthletes.mockResolvedValue([nonFutsal]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Xadrez Atleta")).toBeInTheDocument());
+		expect(await screen.findByText("Xadrez Atleta")).toBeInTheDocument();
 		await userEvent.click(screen.getByText("Documentos"));
 		expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument();
 	});
@@ -391,7 +391,7 @@ describe("BulkModelo2Dialog", () => {
 	it("shows 'Modelo 2 Futsal' menu item with correct count", async () => {
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, INICIADO]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		expect(await modelo2MenuCount()).toBe("(3)");
 	});
 
@@ -405,7 +405,7 @@ describe("BulkModelo2Dialog", () => {
 		});
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, voleibol]);
 		render(<AthletesPage />);
-		await waitFor(() => expect(screen.getByText("Documentos")).toBeInTheDocument());
+		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		expect(await modelo2MenuCount()).toBe("(2)");
 		// Filter by Voleibol — no Futsal athletes in filtered view
 		const sportSelect = screen.getByRole("combobox", { name: "Modalidade" });

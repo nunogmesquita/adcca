@@ -128,9 +128,9 @@ export function Typeahead({
 			return <>{renderSelected(value, handleClear)}</>;
 		}
 		return (
-			<div className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3">
+			<div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
 				<div className="flex-1">
-					<p className="text-sm font-medium text-gray-800">{value.label}</p>
+					<p className="text-sm font-medium text-on-surface">{value.label}</p>
 					{value.sublabel && <p className="text-xs text-text-light">{value.sublabel}</p>}
 				</div>
 				<button
@@ -174,7 +174,7 @@ export function Typeahead({
 				<div
 					id="typeahead-listbox"
 					role="listbox"
-					className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg"
+					className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-surface py-1 shadow-lg"
 				>
 					{results.length === 0 && !loading && (
 						<div className="px-3 py-2 text-sm text-text-light">{noResultsText}</div>
@@ -187,7 +187,7 @@ export function Typeahead({
 							tabIndex={-1}
 							aria-selected={i === activeIdx}
 							onMouseDown={() => selectItem(item)}
-							className={`cursor-pointer px-3 py-2 text-sm ${i === activeIdx ? "bg-primary/10 text-primary" : "text-gray-800 hover:bg-bg-light"}`}
+							className={`cursor-pointer px-3 py-2 text-sm ${i === activeIdx ? "bg-primary/10 text-primary" : "text-on-surface hover:bg-bg-light"}`}
 						>
 							<span className="font-medium">{item.label}</span>
 							{item.sublabel && (

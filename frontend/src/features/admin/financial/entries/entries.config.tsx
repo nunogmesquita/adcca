@@ -58,7 +58,7 @@ export function buildEntriesConfig(
 			date: e.date,
 			category: e.categoryName,
 			description: e.description,
-			amount: `${e.amount.toFixed(2)} €`,
+			amount: t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) }),
 		}),
 	};
 }
@@ -67,7 +67,7 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 	switch (field) {
 		case "date":
 			return (
-				<span className="text-gray-700">
+				<span className="text-on-surface-variant">
 					{e.date}
 					{e.isRecurring && (
 						<span className="ml-2 text-xs" title={t("admin.financial.entries.recurring")}>
@@ -78,21 +78,25 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 			);
 		case "category":
 			return e.categoryType === "REVENUE" ? (
-				<span className="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+				<span className="rounded bg-status-success-bg px-2 py-0.5 text-xs font-medium text-status-success-text">
 					{e.categoryName}
 				</span>
 			) : (
-				<span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+				<span className="rounded bg-status-danger-bg px-2 py-0.5 text-xs font-medium text-status-danger-text">
 					{e.categoryName}
 				</span>
 			);
 		case "description":
-			return <span className="font-medium text-gray-800">{e.description}</span>;
+			return <span className="font-medium text-on-surface">{e.description}</span>;
 		case "amount":
 			return (
-				<span className={e.categoryType === "REVENUE" ? "text-green-700" : "text-red-700"}>
+				<span
+					className={
+						e.categoryType === "REVENUE" ? "text-status-success-text" : "text-status-danger-text"
+					}
+				>
 					{e.categoryType === "COST" ? "-" : ""}
-					{e.amount.toFixed(2)} €
+					{t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) })}
 				</span>
 			);
 	}

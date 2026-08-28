@@ -145,7 +145,7 @@ export function ParentsPage() {
 					entities={alphabeticalParents}
 					fetchDocumentUrl={fetchParentCcUrl}
 					buildFilename={buildCcFilename}
-					defaultZipName="cc_encarregados_educacao.zip"
+					defaultZipName={t("common.downloads.ccEncarregados")}
 					onClose={() => setShowCcDialog(false)}
 				/>
 			)}

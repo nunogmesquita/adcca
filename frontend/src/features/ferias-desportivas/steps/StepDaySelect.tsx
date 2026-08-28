@@ -3,6 +3,7 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
 
 interface StepDaySelectProps {
 	editions: FeriasDesportivasEdition[];
@@ -20,32 +21,6 @@ interface WeekGroup {
 	days: { date: string; programName: string | null; dayLabel: string }[];
 }
 
-function getWeekdaysInRange(startDate: string, endDate: string): string[] {
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	const days: string[] = [];
-	const current = new Date(start);
-	while (current <= end) {
-		const dow = current.getDay();
-		if (dow >= 1 && dow <= 5) {
-			days.push(current.toISOString().slice(0, 10));
-		}
-		current.setDate(current.getDate() + 1);
-	}
-	return days;
-}
-
-function getISOWeekNumber(dateStr: string): number {
-	const date = new Date(dateStr);
-	const temp = new Date(date.valueOf());
-	temp.setDate(temp.getDate() + 3 - ((temp.getDay() + 6) % 7));
-	const week1 = new Date(temp.getFullYear(), 0, 4);
-	return (
-		1 +
-		Math.round(((temp.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7)
-	);
-}
-
 function formatDayLabel(dateStr: string): string {
 	const date = new Date(dateStr);
 	const weekday = date.toLocaleDateString("pt-PT", { weekday: "short" });
@@ -57,11 +32,11 @@ function formatDayLabel(dateStr: string): string {
 function formatWeekLabel(days: string[]): string {
 	if (days.length === 0) return "";
 	const first = new Date(days[0] as string);
-	const last = new Date(days[days.length - 1] as string);
+	const last = new Date(days.at(-1) as string);
 	const fDay = first.getDate();
 	const lDay = last.getDate();
 	const month = first.toLocaleDateString("pt-PT", { month: "short" });
-	return `Semana ${fDay}–${lDay} ${month}`;
+	return `${t("ferias.stepDaySelect.weekPrefix")} ${fDay}–${lDay} ${month}`;
 }
 
 export function StepDaySelect({
@@ -144,7 +119,7 @@ export function StepDaySelect({
 		setSelectedDays(
 			selectedDays.includes(date)
 				? selectedDays.filter((d) => d !== date)
-				: [...selectedDays, date].sort(),
+				: [...selectedDays, date].sort((a, b) => a.localeCompare(b)),
 		);
 	}
 
@@ -154,7 +129,7 @@ export function StepDaySelect({
 			setSelectedDays(selectedDays.filter((d) => !weekDays.includes(d)));
 		} else {
 			const merged = new Set([...selectedDays, ...weekDays]);
-			setSelectedDays([...merged].sort());
+			setSelectedDays([...merged].sort((a, b) => a.localeCompare(b)));
 		}
 	}
 
@@ -202,11 +177,10 @@ export function StepDaySelect({
 			{/* Day selection calendar grid */}
 			{selectedEdition && weekGroups.length > 0 && (
 				<div className="mt-4 space-y-4 rounded-lg border border-border bg-white p-4">
-					<h3 className="text-sm font-semibold text-gray-700">Selecione os dias</h3>
-					<p className="text-xs text-text-light">
-						Selecione os dias pretendidos. Ao selecionar todos os dias de uma semana, aplica-se o
-						preço semanal.
-					</p>
+					<h3 className="text-sm font-semibold text-gray-700">
+						{t("ferias.stepDaySelect.selectDays")}
+					</h3>
+					<p className="text-xs text-text-light">{t("ferias.stepDaySelect.selectDaysHint")}</p>
 
 					{weekGroups.map((group) => {
 						const weekDates = group.days.map((d) => d.date);
@@ -228,7 +202,9 @@ export function StepDaySelect({
 									<span className="text-sm font-medium text-gray-700">{group.weekLabel}</span>
 									{isFullWeekPossible && allWeekSelected && pricing && (
 										<span className="ml-auto text-xs font-medium text-green-700">
-											{pricing.weekPrice.toFixed(2)} EUR (semana)
+											{t("ferias.stepDaySelect.weekPriceLabel", {
+												price: pricing.weekPrice.toFixed(2),
+											})}
 										</span>
 									)}
 								</div>
@@ -247,7 +223,7 @@ export function StepDaySelect({
 										/>
 										<span className="w-36 text-sm text-gray-800">{day.dayLabel}</span>
 										<span className="text-xs text-text-light">
-											{day.programName ?? "Por definir"}
+											{day.programName ?? t("ferias.stepDaySelect.tbd")}
 										</span>
 									</label>
 								))}
@@ -260,13 +236,19 @@ export function StepDaySelect({
 						<div className="border-t border-border pt-3 space-y-1">
 							{pricing.fullWeeks > 0 && (
 								<div className="flex justify-between text-sm text-gray-700">
-									<span>{pricing.fullWeeks} semana(s) completa(s)</span>
+									<span>
+										{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
+									</span>
 									<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
 								</div>
 							)}
 							{pricing.individualDays > 0 && (
 								<div className="flex justify-between text-sm text-gray-700">
-									<span>{pricing.individualDays} dia(s) avulso(s)</span>
+									<span>
+										{t("ferias.stepDaySelect.individualDays", {
+											count: String(pricing.individualDays),
+										})}
+									</span>
 									<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
 								</div>
 							)}

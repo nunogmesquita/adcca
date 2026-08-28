@@ -129,7 +129,7 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 	switch (field) {
 		case "sport":
-			return <span className="font-medium text-gray-800">{a.sport}</span>;
+			return <span className="font-medium text-on-surface">{a.sport}</span>;
 		case "level":
 			return a.level;
 		case "coach":
@@ -151,7 +151,7 @@ export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 				<div className="space-y-0.5">
 					{a.schedule.map((s) => (
 						<div key={`${s.weekday}-${s.startTime}`} className="text-xs text-text-light">
-							<span className="font-medium text-gray-800">{weekdayLabel(s.weekday)}</span>{" "}
+							<span className="font-medium text-on-surface">{weekdayLabel(s.weekday)}</span>{" "}
 							{s.startTime}-{s.endTime}
 						</div>
 					))}

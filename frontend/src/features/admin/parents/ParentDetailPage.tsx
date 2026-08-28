@@ -101,7 +101,9 @@ export function ParentDetailPage() {
 			setEditing(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);
@@ -122,7 +124,9 @@ export function ParentDetailPage() {
 			navigate("/admin/encarregados-educacao");
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "eliminar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 			setDeleting(false);
 			setShowDeleteDialog(false);
@@ -139,7 +143,9 @@ export function ParentDetailPage() {
 			setForm(buildFormFromParent(restored));
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "restaurar" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.restore") }),
 			);
 		} finally {
 			setRestoring(false);
@@ -188,7 +194,7 @@ export function ParentDetailPage() {
 			}
 		>
 			{isArchived && (
-				<div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+				<div className="mb-6 rounded-lg border border-status-warning-text/20 bg-status-warning-bg px-4 py-3 text-sm text-status-warning-text">
 					{t("admin.parents.archivedBanner")}
 				</div>
 			)}
@@ -203,7 +209,10 @@ export function ParentDetailPage() {
 				) : (
 					<div className="space-y-2">
 						{detail.athletes.map((a) => (
-							<div key={a.id} className="rounded-lg border border-border bg-white overflow-hidden">
+							<div
+								key={a.id}
+								className="rounded-lg border border-border bg-surface overflow-hidden"
+							>
 								<div className="flex items-center justify-between px-4 py-3 hover:bg-bg-light">
 									<button
 										type="button"
@@ -216,8 +225,12 @@ export function ParentDetailPage() {
 										<span className="text-xs text-text-light">
 											{a.activeSports.join(", ") || "—"}
 										</span>
-										<span className="text-sm font-semibold text-gray-800">
-											{a.totalMonthlyFee != null ? `${a.totalMonthlyFee.toFixed(2)} EUR/mês` : "—"}
+										<span className="text-sm font-semibold text-on-surface">
+											{a.totalMonthlyFee != null
+												? t("admin.parents.detail.monthlyFee", {
+														amount: a.totalMonthlyFee.toFixed(2),
+													})
+												: "—"}
 										</span>
 										{a.hasAthleteOverride && (
 											<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
@@ -244,14 +257,14 @@ export function ParentDetailPage() {
 												{a.enrollmentFees.map((ef) => (
 													<div
 														key={ef.enrollmentId}
-														className="rounded border border-border/50 bg-white p-3"
+														className="rounded border border-border/50 bg-surface p-3"
 													>
 														<div className="flex items-center justify-between mb-1">
-															<span className="text-xs font-semibold text-gray-700">
+															<span className="text-xs font-semibold text-on-surface-variant">
 																{ef.sport} — {ef.level}
 															</span>
 															<div className="flex items-center gap-2">
-																<span className="text-xs font-semibold text-gray-800">
+																<span className="text-xs font-semibold text-on-surface">
 																	{ef.monthlyFee.toFixed(2)} EUR
 																</span>
 																{ef.isOverridden && (
@@ -280,7 +293,7 @@ export function ParentDetailPage() {
 																{ef.discounts.map((d) => (
 																	<div
 																		key={d.label}
-																		className="flex justify-between text-xs text-green-700"
+																		className="flex justify-between text-xs text-status-success-text"
 																	>
 																		<span>
 																			{d.label} ({d.percentage}%)
@@ -293,12 +306,14 @@ export function ParentDetailPage() {
 													</div>
 												))}
 												<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-2">
-													<span className="text-gray-700">
+													<span className="text-on-surface-variant">
 														{t("admin.parents.detail.totalLabel", { name: a.name })}
 													</span>
-													<span className="text-gray-800">
+													<span className="text-on-surface">
 														{a.totalMonthlyFee != null
-															? `${a.totalMonthlyFee.toFixed(2)} EUR/mês`
+															? t("admin.parents.detail.monthlyFee", {
+																	amount: a.totalMonthlyFee.toFixed(2),
+																})
 															: "—"}
 													</span>
 												</div>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
 	/* === Brand Colors === */
 	--color-primary: #b30909;
@@ -17,6 +19,11 @@
 	--color-surface-container-highest: #dedede;
 	--color-surface-grey: #1e1e1e;
 
+	/* === Alias tokens (fix phantom utilities: bg-bg-light, text-text, text-text-light) === */
+	--color-bg-light: #f5f5f5;
+	--color-text: #1a1a1a;
+	--color-text-light: #71717a;
+
 	/* === Text === */
 	--color-on-surface: #1a1a1a;
 	--color-on-surface-variant: #4a4a4a;
@@ -30,6 +37,20 @@
 	/* === Accent tokens === */
 	--color-accent: #b30909;
 	--color-accent-secondary: #ff9245;
+
+	/* === Status tokens (light mode) === */
+	--color-status-success-bg: #dcfce7;
+	--color-status-success-text: #15803d;
+	--color-status-danger-bg: #fee2e2;
+	--color-status-danger-text: #b91c1c;
+	--color-status-warning-bg: #fef3c7;
+	--color-status-warning-text: #b45309;
+	--color-status-neutral-bg: #f0f0f0;
+	--color-status-neutral-text: #4a4a4a;
+	--color-status-info-bg: #ede9fe;
+	--color-status-info-text: #7c3aed;
+	--color-status-accent-bg: #dbeafe;
+	--color-status-accent-text: #1d4ed8;
 
 	/* === Typography === */
 	--font-display: "Hanken Grotesk", sans-serif;
@@ -67,6 +88,79 @@
 
 	ul {
 		list-style: none;
+	}
+
+	/* === Dark mode — navy-based overrides === */
+	.dark {
+		/* Surface */
+		--color-surface: #22293c;
+		--color-surface-dim: #1a2030;
+		--color-surface-container: #2d3548;
+		--color-surface-container-high: #3a4358;
+		--color-surface-container-highest: #475068;
+		--color-surface-grey: #e8e8e8;
+
+		/* Alias tokens */
+		--color-bg-light: #1a2030;
+		--color-text: #e8e8e8;
+		--color-text-light: #94a3b8;
+
+		/* Text */
+		--color-on-surface: #e8e8e8;
+		--color-on-surface-variant: #b0b8c8;
+		--color-text-muted: #8a94a8;
+
+		/* Borders */
+		--color-border: #3d4558;
+		--color-outline: #4a5568;
+		--color-outline-variant: #3d4558;
+
+		/* Brand — slightly brighter for dark contrast */
+		--color-primary: #d42020;
+		--color-primary-dark: #b30909;
+		--color-secondary: #ffab6b;
+		--color-secondary-dark: #ff9245;
+
+		/* Accent */
+		--color-accent: #d42020;
+		--color-accent-secondary: #ffab6b;
+
+		/* Status tokens — translucent on dark */
+		--color-status-success-bg: rgba(34, 197, 94, 0.15);
+		--color-status-success-text: #4ade80;
+		--color-status-danger-bg: rgba(239, 68, 68, 0.15);
+		--color-status-danger-text: #f87171;
+		--color-status-warning-bg: rgba(245, 158, 11, 0.15);
+		--color-status-warning-text: #fbbf24;
+		--color-status-neutral-bg: rgba(148, 163, 184, 0.1);
+		--color-status-neutral-text: #94a3b8;
+		--color-status-info-bg: rgba(124, 58, 237, 0.15);
+		--color-status-info-text: #a78bfa;
+		--color-status-accent-bg: rgba(59, 130, 246, 0.15);
+		--color-status-accent-text: #60a5fa;
+	}
+
+	/* === Dark mode scrollbar === */
+	.dark {
+		scrollbar-color: #4a5568 #22293c;
+	}
+
+	.dark ::-webkit-scrollbar {
+		width: 8px;
+		height: 8px;
+	}
+
+	.dark ::-webkit-scrollbar-track {
+		background: #22293c;
+	}
+
+	.dark ::-webkit-scrollbar-thumb {
+		background: #4a5568;
+		border-radius: 4px;
+	}
+
+	.dark ::-webkit-scrollbar-thumb:hover {
+		background: #5a6578;
 	}
 }
 

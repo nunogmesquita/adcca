@@ -1,5 +1,7 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
+import { t } from "@/i18n";
+
 // --- Types ---
 
 export type FeriasDesportivasType = "SEPTEMBER" | "CHRISTMAS" | "EASTER" | "SUMMER";
@@ -7,10 +9,18 @@ export type FeriasDesportivasType = "SEPTEMBER" | "CHRISTMAS" | "EASTER" | "SUMM
 export const FERIAS_TYPES: FeriasDesportivasType[] = ["SEPTEMBER", "CHRISTMAS", "EASTER", "SUMMER"];
 
 export const FERIAS_TYPE_LABELS: Record<FeriasDesportivasType, string> = {
-	SEPTEMBER: "Setembro",
-	CHRISTMAS: "Natal",
-	EASTER: "Páscoa",
-	SUMMER: "Verão",
+	get SEPTEMBER() {
+		return t("data.feriasTypes.SEPTEMBER");
+	},
+	get CHRISTMAS() {
+		return t("data.feriasTypes.CHRISTMAS");
+	},
+	get EASTER() {
+		return t("data.feriasTypes.EASTER");
+	},
+	get SUMMER() {
+		return t("data.feriasTypes.SUMMER");
+	},
 };
 
 export interface PriceTier {
@@ -129,7 +139,7 @@ export async function submitFeriasDesportivasEnrollment(
 	});
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao submeter inscrição: ${response.status}`);
+		throw new Error(error?.detail || t("enrollment.submitError"));
 	}
 	return response.json();
 }

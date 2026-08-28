@@ -27,15 +27,12 @@ class SettingsController(
 
     @GetMapping
     fun getSettings(): SettingsResponse {
-        val s = settingsRepository.findById(1L)
-            .orElseGet { settingsRepository.save(AssociationSettings()) }
-        return s.toResponse()
+        return getOrCreateSettings().toResponse()
     }
 
     @PutMapping
     fun updateSettings(@Valid @RequestBody request: UpdateSettingsRequest): SettingsResponse {
-        val s = settingsRepository.findById(1L)
-            .orElseGet { settingsRepository.save(AssociationSettings()) }
+        val s = getOrCreateSettings()
         s.siblingDiscount = request.siblingDiscount
         s.multiActivityDiscount = request.multiActivityDiscount
         s.coachChildDiscount = request.coachChildDiscount
@@ -52,6 +49,10 @@ class SettingsController(
     fun inviteAdmin(@Valid @RequestBody request: InviteAdminRequest) {
         cognitoService.inviteAdminAccount(request.email)
     }
+
+    private fun getOrCreateSettings(): AssociationSettings =
+        settingsRepository.findById(1L)
+            .orElseGet { settingsRepository.save(AssociationSettings()) }
 }
 
 private fun AssociationSettings.toResponse() = SettingsResponse(

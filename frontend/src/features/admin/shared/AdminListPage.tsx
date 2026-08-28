@@ -34,7 +34,7 @@ export function AdminListPage({
 			<div className="flex items-center justify-between">
 				<div>
 					<div className="flex items-baseline gap-3">
-						<h1 className="font-heading text-2xl font-semibold text-gray-800">{title}</h1>
+						<h1 className="font-heading text-2xl font-semibold text-on-surface">{title}</h1>
 						{seasonSelector}
 					</div>
 					<p className="mt-1 text-sm text-text-light">{subtitle}</p>

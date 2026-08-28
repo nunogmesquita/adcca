@@ -87,7 +87,10 @@ export function EmailTemplatesSection() {
 		} catch (err) {
 			setMessage({
 				ok: false,
-				text: err instanceof Error ? err.message : t("common.errorGeneric", { action: "guardar" }),
+				text:
+					err instanceof Error
+						? err.message
+						: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			});
 		} finally {
 			setSaving(false);
@@ -112,7 +115,7 @@ export function EmailTemplatesSection() {
 			{templates.map((template) => (
 				<div key={template.id} className="border-t border-border pt-3">
 					<div className="flex items-center justify-between mb-2">
-						<span className="text-sm font-medium text-gray-700">
+						<span className="text-sm font-medium text-on-surface-variant">
 							{TEMPLATE_LABELS[template.templateKey] ?? template.templateKey}
 						</span>
 						{editingId !== template.id && (

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDayShort, getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
 
 interface StepFeriasSummaryProps {
 	childName: string;
@@ -17,37 +18,6 @@ interface StepFeriasSummaryProps {
 	submitError: string | null;
 	onBack: () => void;
 	onSubmit: () => void;
-}
-
-function getISOWeekNumber(dateStr: string): number {
-	const date = new Date(dateStr);
-	const temp = new Date(date.valueOf());
-	temp.setDate(temp.getDate() + 3 - ((temp.getDay() + 6) % 7));
-	const week1 = new Date(temp.getFullYear(), 0, 4);
-	return (
-		1 +
-		Math.round(((temp.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7)
-	);
-}
-
-function getWeekdaysInRange(startDate: string, endDate: string): string[] {
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	const days: string[] = [];
-	const current = new Date(start);
-	while (current <= end) {
-		const dow = current.getDay();
-		if (dow >= 1 && dow <= 5) {
-			days.push(current.toISOString().slice(0, 10));
-		}
-		current.setDate(current.getDate() + 1);
-	}
-	return days;
-}
-
-function formatDayShort(dateStr: string): string {
-	const date = new Date(dateStr);
-	return date.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
 }
 
 export function StepFeriasSummary({
@@ -124,7 +94,7 @@ export function StepFeriasSummary({
 
 				<div className="border-t border-border pt-3">
 					<p className="text-xs font-semibold text-gray-700 uppercase mb-2">
-						Dias selecionados ({selectedDays.length})
+						{t("admin.feriasDesportivas.selectedDaysTitle")} ({selectedDays.length})
 					</p>
 					<div className="flex flex-wrap gap-1.5 mb-3">
 						{selectedDays.map((day) => (
@@ -139,21 +109,35 @@ export function StepFeriasSummary({
 
 					{pricing.fullWeeks > 0 && (
 						<div className="flex justify-between text-sm">
-							<span>{pricing.fullWeeks} semana(s) completa(s)</span>
-							<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
+							<span>
+								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
+							</span>
+							<span>
+								{t("common.currency.eur", {
+									amount: (pricing.fullWeeks * pricing.weekPrice).toFixed(2),
+								})}
+							</span>
 						</div>
 					)}
 					{pricing.individualDays > 0 && (
 						<div className="flex justify-between text-sm">
-							<span>{pricing.individualDays} dia(s) avulso(s)</span>
-							<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
+							<span>
+								{t("ferias.stepDaySelect.individualDays", {
+									count: String(pricing.individualDays),
+								})}
+							</span>
+							<span>
+								{t("common.currency.eur", {
+									amount: (pricing.individualDays * pricing.dayPrice).toFixed(2),
+								})}
+							</span>
 						</div>
 					)}
 				</div>
 
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
 					<span>{t("ferias.stepSummary.totalLabel")}</span>
-					<span>{pricing.total.toFixed(2)} EUR</span>
+					<span>{t("common.currency.eur", { amount: pricing.total.toFixed(2) })}</span>
 				</div>
 			</div>
 

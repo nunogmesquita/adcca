@@ -129,7 +129,7 @@ export function CreateEquipmentOrderForm({
 
 			{/* Title */}
 			<div className="mb-6">
-				<h1 className="font-heading text-2xl font-semibold text-gray-800">
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
 					{t("admin.equipment.createTitle")}
 				</h1>
 			</div>
@@ -139,7 +139,7 @@ export function CreateEquipmentOrderForm({
 			<div className="space-y-6">
 				{/* Recipient type */}
 				<div className="space-y-3">
-					<h3 className="text-sm font-semibold text-gray-700">
+					<h3 className="text-sm font-semibold text-on-surface-variant">
 						{t("admin.equipment.createRecipient")}
 					</h3>
 					<div className="flex gap-2">
@@ -198,7 +198,7 @@ export function CreateEquipmentOrderForm({
 							onChange={(e) => {
 								setCoachId(e.target.value || null);
 							}}
-							className="w-full rounded border border-border bg-white px-3 py-2 text-sm"
+							className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 						>
 							<option value="">{t("common.select")}</option>
 							{coaches.map((c) => (
@@ -211,7 +211,10 @@ export function CreateEquipmentOrderForm({
 
 					{recipientType === "other" && (
 						<div className="space-y-1">
-							<label htmlFor="recipient-name-input" className="text-sm font-medium text-gray-700">
+							<label
+								htmlFor="recipient-name-input"
+								className="text-sm font-medium text-on-surface-variant"
+							>
 								{t("admin.equipment.recipientNameLabel")}
 							</label>
 							<input
@@ -220,7 +223,7 @@ export function CreateEquipmentOrderForm({
 								value={recipientName}
 								onChange={(e) => setRecipientName(e.target.value)}
 								placeholder={t("admin.equipment.recipientNamePlaceholder")}
-								className="w-full rounded border border-border bg-white px-3 py-2 text-sm"
+								className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 							/>
 						</div>
 					)}
@@ -228,7 +231,7 @@ export function CreateEquipmentOrderForm({
 
 				{/* Items */}
 				<div className="space-y-3">
-					<h3 className="text-sm font-semibold text-gray-700">
+					<h3 className="text-sm font-semibold text-on-surface-variant">
 						{t("admin.equipment.createItems")}
 					</h3>
 					{loadingItems ? (
@@ -262,11 +265,11 @@ export function CreateEquipmentOrderForm({
 											</button>
 										)}
 										<div className="flex-1 min-w-0">
-											<span className="text-sm font-medium text-gray-800 truncate block">
+											<span className="text-sm font-medium text-on-surface truncate block">
 												{item.name}
 											</span>
 											<span className="text-xs text-text-light">
-												{item.price.toFixed(2)} EUR
+												{t("common.currency.eur", { amount: item.price.toFixed(2) })}
 												{item.sport && ` · ${item.sport}`}
 											</span>
 										</div>
@@ -274,7 +277,7 @@ export function CreateEquipmentOrderForm({
 											<select
 												value={size}
 												onChange={(e) => handleSizeChange(item.id, e.target.value)}
-												className="rounded border border-border bg-white px-2 py-1 text-xs"
+												className="rounded border border-border bg-surface px-2 py-1 text-xs"
 												aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
 											>
 												<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
@@ -293,7 +296,7 @@ export function CreateEquipmentOrderForm({
 											onChange={(e) =>
 												handleQuantityChange(item.id, Math.max(0, Number(e.target.value)))
 											}
-											className="w-14 rounded border border-border bg-white px-2 py-1 text-center text-sm"
+											className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
 											aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
 										/>
 									</div>
@@ -303,7 +306,7 @@ export function CreateEquipmentOrderForm({
 					)}
 
 					{totalPrice > 0 && (
-						<div className="text-right text-sm font-semibold text-gray-800">
+						<div className="text-right text-sm font-semibold text-on-surface">
 							{t("equipment.stepItems.totalLabel", { price: totalPrice.toFixed(2) })}
 						</div>
 					)}
@@ -345,7 +348,9 @@ export function CreateEquipmentOrderForm({
 												{size} ×{sel.quantity}
 											</span>
 											<span className="font-medium">
-												{(item.price * sel.quantity).toFixed(2)} EUR
+												{t("common.currency.eur", {
+													amount: (item.price * sel.quantity).toFixed(2),
+												})}
 											</span>
 										</li>
 									);
@@ -354,7 +359,7 @@ export function CreateEquipmentOrderForm({
 						</div>
 						<div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
 							<span>{t("common.total")}</span>
-							<span>{totalPrice.toFixed(2)} EUR</span>
+							<span>{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}</span>
 						</div>
 					</div>
 					<DialogFooter>

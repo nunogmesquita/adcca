@@ -328,22 +328,7 @@ class AthleteService(
     }
 
     private fun applyAthleteFields(athlete: Athlete, request: UpdateAthleteRequest) {
-        athlete.name = request.name.trim()
-        athlete.birthDate = request.birthDate
-        athlete.gender = Gender.valueOf(request.gender)
-        athlete.schoolYear = request.schoolYear
-        athlete.nif = request.nif?.ifBlank { null }
-        athlete.cc = request.cc?.ifBlank { null }
-        athlete.ccValidity = request.ccValidity
-        athlete.niss = request.niss?.ifBlank { null }
-        athlete.healthNumber = request.healthNumber?.ifBlank { null }
-        athlete.address = request.address?.trim()?.ifBlank { null }
-        athlete.zipCode = request.zipCode?.trim()?.ifBlank { null }
-        athlete.city = request.city?.trim()?.ifBlank { null }
-        athlete.phone = request.phone?.ifBlank { null }
-        athlete.height = request.height
-        athlete.weight = request.weight
-        athlete.isCaldinhasStudent = request.isCaldinhasStudent
+        athlete.applyFieldsFrom(request)
     }
 
     companion object {

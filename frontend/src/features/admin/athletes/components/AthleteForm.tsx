@@ -16,24 +16,24 @@ import {
 } from "@/utils/validation";
 
 const SCHOOL_YEAR_OPTIONS = [
-	{ value: "VERDES", label: "Verdes" },
-	{ value: "LARANJAS", label: "Laranjas" },
-	{ value: "AMARELOS", label: "Amarelos" },
-	{ value: "AZUIS", label: "Azuis" },
-	{ value: "VERMELHOS", label: "Vermelhos" },
-	{ value: "ANO_1", label: "1.º Ano" },
-	{ value: "ANO_2", label: "2.º Ano" },
-	{ value: "ANO_3", label: "3.º Ano" },
-	{ value: "ANO_4", label: "4.º Ano" },
-	{ value: "ANO_5", label: "5.º Ano" },
-	{ value: "ANO_6", label: "6.º Ano" },
-	{ value: "ANO_7", label: "7.º Ano" },
-	{ value: "ANO_8", label: "8.º Ano" },
-	{ value: "ANO_9", label: "9.º Ano" },
-	{ value: "ANO_10", label: "10.º Ano" },
-	{ value: "ANO_11", label: "11.º Ano" },
-	{ value: "ANO_12", label: "12.º Ano" },
-	{ value: "ANO_FAC_1", label: "1.º Ano Faculdade" },
+	{ value: "VERDES", label: t("data.schoolYears.VERDES") },
+	{ value: "LARANJAS", label: t("data.schoolYears.LARANJAS") },
+	{ value: "AMARELOS", label: t("data.schoolYears.AMARELOS") },
+	{ value: "AZUIS", label: t("data.schoolYears.AZUIS") },
+	{ value: "VERMELHOS", label: t("data.schoolYears.VERMELHOS") },
+	{ value: "ANO_1", label: t("data.schoolYears.ANO_1") },
+	{ value: "ANO_2", label: t("data.schoolYears.ANO_2") },
+	{ value: "ANO_3", label: t("data.schoolYears.ANO_3") },
+	{ value: "ANO_4", label: t("data.schoolYears.ANO_4") },
+	{ value: "ANO_5", label: t("data.schoolYears.ANO_5") },
+	{ value: "ANO_6", label: t("data.schoolYears.ANO_6") },
+	{ value: "ANO_7", label: t("data.schoolYears.ANO_7") },
+	{ value: "ANO_8", label: t("data.schoolYears.ANO_8") },
+	{ value: "ANO_9", label: t("data.schoolYears.ANO_9") },
+	{ value: "ANO_10", label: t("data.schoolYears.ANO_10") },
+	{ value: "ANO_11", label: t("data.schoolYears.ANO_11") },
+	{ value: "ANO_12", label: t("data.schoolYears.ANO_12") },
+	{ value: "ANO_FAC_1", label: t("data.schoolYears.ANO_FAC_1") },
 ];
 
 interface AthleteFormProps {
@@ -66,14 +66,14 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 			<DetailSection title={t("admin.athletes.form.personalData")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
-						label="Nome"
+						label={t("admin.shared.fieldLabels.name")}
 						value={form.name}
 						required
 						editing={editing}
 						onChange={(v) => set({ name: v })}
 					/>
 					<Field
-						label="Data de nascimento"
+						label={t("admin.shared.fieldLabels.birthDate")}
 						value={form.birthDate}
 						type="date"
 						required
@@ -82,18 +82,18 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						onChange={(v) => set({ birthDate: v })}
 					/>
 					<SelectField
-						label="Género"
+						label={t("admin.shared.fieldLabels.gender")}
 						value={form.gender}
 						options={[
-							{ value: "M", label: "Masculino" },
-							{ value: "F", label: "Feminino" },
+							{ value: "M", label: t("data.genders.M") },
+							{ value: "F", label: t("data.genders.F") },
 						]}
 						required
 						editing={editing}
 						onChange={(v) => set({ gender: v })}
 					/>
 					<SelectField
-						label="Ano escolar"
+						label={t("admin.shared.fieldLabels.schoolYear")}
 						value={form.schoolYear ?? ""}
 						options={SCHOOL_YEAR_OPTIONS}
 						nullable
@@ -103,7 +103,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						onChange={(v) => set({ schoolYear: v || null })}
 					/>
 					<Field
-						label="Contacto"
+						label={t("admin.shared.fieldLabels.phone")}
 						value={form.phone ?? ""}
 						editing={editing}
 						onChange={(v) => set({ phone: v || null })}
@@ -113,7 +113,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidPhone}
 					/>
 					<Field
-						label="NIF"
+						label={t("admin.shared.fieldLabels.nif")}
 						value={form.nif ?? ""}
 						editing={editing}
 						onChange={(v) => set({ nif: v || null })}
@@ -123,7 +123,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidNif}
 					/>
 					<Field
-						label="CC"
+						label={t("admin.shared.fieldLabels.cc")}
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => set({ cc: v || null })}
@@ -132,14 +132,14 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidCc}
 					/>
 					<Field
-						label="Validade CC"
+						label={t("admin.shared.fieldLabels.ccValidity")}
 						value={form.ccValidity ?? ""}
 						type="date"
 						editing={editing}
 						onChange={(v) => set({ ccValidity: v || null })}
 					/>
 					<Field
-						label="NISS"
+						label={t("admin.shared.fieldLabels.niss")}
 						value={form.niss ?? ""}
 						editing={editing}
 						onChange={(v) => set({ niss: v || null })}
@@ -149,7 +149,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidNiss}
 					/>
 					<Field
-						label="N.º Utente"
+						label={t("admin.shared.fieldLabels.healthNumber")}
 						value={form.healthNumber ?? ""}
 						editing={editing}
 						onChange={(v) => set({ healthNumber: v || null })}
@@ -159,13 +159,13 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidHealthNumber}
 					/>
 					<Field
-						label="Morada"
+						label={t("admin.shared.fieldLabels.address")}
 						value={form.address ?? ""}
 						editing={editing}
 						onChange={(v) => set({ address: v || null })}
 					/>
 					<Field
-						label="Código postal"
+						label={t("admin.shared.fieldLabels.zipCode")}
 						value={form.zipCode ?? ""}
 						editing={editing}
 						onChange={(v) => set({ zipCode: v || null })}
@@ -174,20 +174,20 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidZipCode}
 					/>
 					<Field
-						label="Localidade"
+						label={t("admin.shared.fieldLabels.city")}
 						value={form.city ?? ""}
 						editing={editing}
 						onChange={(v) => set({ city: v || null })}
 					/>
 					<Field
-						label="Altura (cm)"
+						label={t("admin.shared.fieldLabels.height")}
 						value={form.height != null ? String(form.height) : ""}
 						type="number"
 						editing={editing}
 						onChange={(v) => set({ height: v ? Number(v) : null })}
 					/>
 					<Field
-						label="Peso (kg)"
+						label={t("admin.shared.fieldLabels.weight")}
 						value={form.weight != null ? String(form.weight) : ""}
 						type="number"
 						editing={editing}
@@ -205,14 +205,14 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 			<DetailSection title={t("admin.athletes.form.parent")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
-						label="Nome"
+						label={t("admin.shared.fieldLabels.name")}
 						value={parent.name}
 						required
 						editing={editing}
 						onChange={(v) => setParent({ name: v })}
 					/>
 					<Field
-						label="Email"
+						label={t("admin.shared.fieldLabels.email")}
 						value={parent.email}
 						type="email"
 						required
@@ -222,7 +222,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidEmail}
 					/>
 					<Field
-						label="Contacto"
+						label={t("admin.shared.fieldLabels.phone")}
 						value={parent.phone ?? ""}
 						editing={editing}
 						onChange={(v) => setParent({ phone: v })}
@@ -232,7 +232,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidPhone}
 					/>
 					<Field
-						label="NIF"
+						label={t("admin.shared.fieldLabels.nif")}
 						value={parent.nif ?? ""}
 						editing={editing}
 						onChange={(v) => setParent({ nif: v || null })}
@@ -242,7 +242,7 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidNif}
 					/>
 					<Field
-						label="CC"
+						label={t("admin.shared.fieldLabels.cc")}
 						value={parent.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setParent({ cc: v || null })}
@@ -251,20 +251,20 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						errorMessage={msg.invalidCc}
 					/>
 					<Field
-						label="Validade CC"
+						label={t("admin.shared.fieldLabels.ccValidity")}
 						value={parent.ccValidity ?? ""}
 						type="date"
 						editing={editing}
 						onChange={(v) => setParent({ ccValidity: v || null })}
 					/>
 					<SelectField
-						label="Relação"
+						label={t("admin.shared.fieldLabels.relation")}
 						value={parent.relation}
 						options={[
-							{ value: "PAI", label: "Pai" },
-							{ value: "MAE", label: "Mãe" },
-							{ value: "TUTOR", label: "Tutor" },
-							{ value: "OUTRO", label: "Outro" },
+							{ value: "PAI", label: t("data.relations.PAI") },
+							{ value: "MAE", label: t("data.relations.MAE") },
+							{ value: "TUTOR", label: t("data.relations.TUTOR") },
+							{ value: "OUTRO", label: t("data.relations.OUTRO") },
 						]}
 						required
 						editing={editing}

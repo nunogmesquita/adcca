@@ -124,7 +124,7 @@ export function CreateColoniaEnrollmentForm() {
 
 		const parentId = isAthlete ? resolvedParentId : selectedParentId;
 		if (!parentId) {
-			setError("É necessário selecionar um encarregado de educação.");
+			setError(t("admin.colonias.form.parentRequired"));
 			return;
 		}
 
@@ -146,7 +146,7 @@ export function CreateColoniaEnrollmentForm() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "criar inscrição" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.createEnrollment") }),
 			);
 		} finally {
 			setLoading(false);
@@ -232,16 +232,25 @@ export function CreateColoniaEnrollmentForm() {
 			{!isAthlete && (
 				<FormSection title={t("admin.colonias.form.sectionChild")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-						<Field label="Nome" value={childName} onChange={setChildName} required />
 						<Field
-							label="Data de nascimento"
+							label={t("admin.shared.fieldLabels.name")}
+							value={childName}
+							onChange={setChildName}
+							required
+						/>
+						<Field
+							label={t("admin.shared.fieldLabels.birthDate")}
 							value={childBirthDate}
 							type="date"
 							onChange={setChildBirthDate}
 							max={yesterdayIso()}
 							required
 						/>
-						<Field label="Ano escolar" value={schoolYear} onChange={setSchoolYear} />
+						<Field
+							label={t("admin.shared.fieldLabels.schoolYear")}
+							value={schoolYear}
+							onChange={setSchoolYear}
+						/>
 					</div>
 				</FormSection>
 			)}

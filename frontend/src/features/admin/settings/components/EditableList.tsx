@@ -61,11 +61,11 @@ export function EditableList({
 						key={item}
 						className="flex items-center justify-between rounded border border-border px-3 py-1.5"
 					>
-						<span className="text-sm text-gray-800">{item}</span>
+						<span className="text-sm text-on-surface">{item}</span>
 						<button
 							type="button"
 							onClick={() => setConfirmDeleteItem(item)}
-							className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
+							className="text-xs text-red-500 hover:text-status-danger-text cursor-pointer"
 							title={t("common.delete")}
 						>
 							✕

@@ -53,7 +53,7 @@ export function StepEditionSelect({
 							</div>
 							<div className="mt-1 flex items-center gap-3">
 								<span className="text-sm font-semibold text-gray-800">
-									{edition.price.toFixed(2)} EUR
+									{t("common.currency.eur", { amount: edition.price.toFixed(2) })}
 								</span>
 								{spotsLeft !== null && (
 									<span className={`text-xs ${spotsLeft > 0 ? "text-secondary" : "text-red-600"}`}>

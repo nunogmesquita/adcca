@@ -38,7 +38,7 @@ export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 						onClick={() => setOpen(false)}
 						aria-label={t("common.close")}
 					/>
-					<div className="absolute right-0 top-full z-50 mt-1 min-w-56 overflow-hidden rounded-lg border border-border bg-white py-1 shadow-lg">
+					<div className="absolute right-0 top-full z-50 mt-1 min-w-56 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg">
 						{visibleItems.map((item) => (
 							<button
 								type="button"
@@ -47,7 +47,7 @@ export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 									setOpen(false);
 									item.onClick();
 								}}
-								className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm text-gray-800 hover:bg-bg-light"
+								className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm text-on-surface hover:bg-bg-light"
 							>
 								<span className="truncate">{item.label}</span>
 								<span className="text-xs text-text-light">({item.count})</span>

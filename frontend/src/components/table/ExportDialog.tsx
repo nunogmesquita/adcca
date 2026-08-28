@@ -141,7 +141,7 @@ export function ExportDialog({
 		>
 			{/* Format selection */}
 			<div className="flex gap-3">
-				<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
+				<label className="flex items-center gap-2 text-sm font-medium text-on-surface cursor-pointer">
 					<input
 						type="radio"
 						name="format"
@@ -152,7 +152,7 @@ export function ExportDialog({
 					/>
 					<span>CSV</span>
 				</label>
-				<label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
+				<label className="flex items-center gap-2 text-sm font-medium text-on-surface cursor-pointer">
 					<input
 						type="radio"
 						name="format"

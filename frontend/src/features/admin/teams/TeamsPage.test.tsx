@@ -268,8 +268,8 @@ describe("AdminTeams", () => {
 		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getAllByText("2 atletas").length).toBeGreaterThan(0);
-			expect(screen.getAllByText("0 atletas").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("2 atleta(s)").length).toBeGreaterThan(0);
+			expect(screen.getAllByText("0 atleta(s)").length).toBeGreaterThan(0);
 		});
 	});
 

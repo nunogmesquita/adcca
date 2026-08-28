@@ -148,7 +148,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 				<button
 					type="button"
 					onClick={() => setShowColFilter(!showColFilter)}
-					className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-white"
+					className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-surface"
 				>
 					<span>⚙️</span>
 				</button>
@@ -185,7 +185,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							aria-label={t("table.closeMenu")}
 							tabIndex={-1}
 						/>
-						<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-white p-2 shadow-lg">
+						<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-surface p-2 shadow-lg">
 							<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
 								{toggleableColumns.map((col) => (
 									<button
@@ -225,7 +225,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							)}
 						</div>
 					)}
-					<div className="overflow-x-auto rounded-xl border border-border bg-white">
+					<div className="overflow-x-auto rounded-xl border border-border bg-surface">
 						<table className="w-full table-fixed text-left text-sm">
 							<thead className="border-b border-border bg-bg-light">
 								<tr>
@@ -254,7 +254,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 										>
 											<button
 												type="button"
-												className="cursor-pointer hover:text-gray-800"
+												className="cursor-pointer hover:text-on-surface"
 												onClick={() => onSort(col.key)}
 											>
 												{col.label}

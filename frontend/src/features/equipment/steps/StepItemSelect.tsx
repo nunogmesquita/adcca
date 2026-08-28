@@ -134,7 +134,7 @@ export function StepItemSelect({
 									</span>
 									{kitPrice != null && (
 										<span className="ml-2 text-xs font-normal opacity-75">
-											({kitPrice.toFixed(2)} EUR)
+											({t("common.currency.eur", { amount: kitPrice.toFixed(2) })})
 										</span>
 									)}
 								</button>
@@ -307,7 +307,7 @@ function ExtraItemGrid({
 							<div>
 								<span className="text-sm font-medium text-gray-800">{item.name}</span>
 								<div className="text-xs font-medium text-secondary">
-									{item.price.toFixed(2)} EUR
+									{t("common.currency.eur", { amount: item.price.toFixed(2) })}
 								</div>
 							</div>
 							<div className="mt-1 flex items-center gap-2">

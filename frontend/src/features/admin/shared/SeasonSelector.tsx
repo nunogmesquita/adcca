@@ -1,4 +1,5 @@
 import type { Season } from "@/api/admin.ts";
+import { t } from "@/i18n";
 
 interface SeasonSelectorProps {
 	seasons: Season[];
@@ -11,12 +12,12 @@ export function SeasonSelector({ seasons, selected, onSelect }: Readonly<SeasonS
 		<select
 			value={selected}
 			onChange={(e) => onSelect(e.target.value)}
-			className="rounded-md border border-border bg-white px-2 py-0.5 text-xs text-gray-600"
-			aria-label="Selecionar época"
+			className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted"
+			aria-label={t("admin.shared.seasonSelector")}
 		>
 			{seasons.map((s) => (
 				<option key={s.id} value={s.name}>
-					{s.name} {s.active ? "(ativa)" : ""}
+					{s.name} {s.active ? t("admin.shared.seasonActive") : ""}
 				</option>
 			))}
 		</select>

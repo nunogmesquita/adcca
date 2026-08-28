@@ -121,10 +121,10 @@ export function EnrollmentsPage() {
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
 					onRowClick={(e) => navigate(`/admin/inscricoes/${e.id}`)}
-					exportTitle={`Inscrições - ${list.selectedSeason}`}
+					exportTitle={t("admin.enrollments.exportTitle", { season: list.selectedSeason })}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel="inscrições"
+					entityLabel={t("admin.enrollments.entityLabel")}
 					onBulkDelete={list.handleBulkDelete}
 				/>
 			</div>

@@ -30,15 +30,15 @@ describe("AthleteCountBadge", () => {
 	it("active badge has green styling", () => {
 		render(<AthleteCountBadge activeCount={5} suspendedCount={0} />);
 		const badge = screen.getByTitle("Ativo");
-		expect(badge.className).toContain("bg-green-100");
-		expect(badge.className).toContain("text-green-700");
+		expect(badge.className).toContain("bg-status-success-bg");
+		expect(badge.className).toContain("text-status-success-text");
 	});
 
 	it("suspended badge has red styling", () => {
 		render(<AthleteCountBadge activeCount={5} suspendedCount={3} />);
 		const badge = screen.getByTitle("Suspenso");
-		expect(badge.className).toContain("bg-red-100");
-		expect(badge.className).toContain("text-red-700");
+		expect(badge.className).toContain("bg-status-danger-bg");
+		expect(badge.className).toContain("text-status-danger-text");
 	});
 
 	it("renders correctly when all athletes are suspended", () => {

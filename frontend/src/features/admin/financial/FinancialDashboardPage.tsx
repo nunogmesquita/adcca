@@ -6,7 +6,7 @@ import {
 } from "@/api/dashboard";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button } from "@/components/ui";
-import { t } from "@/i18n";
+import { pt, t } from "@/i18n";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
 import { PeriodFilter } from "./components/PeriodFilter";
@@ -79,7 +79,7 @@ export function FinancialDashboardPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="text-2xl font-semibold text-gray-800">{t("admin.financial.title")}</h1>
+			<h1 className="text-2xl font-semibold text-on-surface">{t("admin.financial.title")}</h1>
 
 			<div className="flex items-center justify-between">
 				<PeriodFilter
@@ -102,21 +102,25 @@ export function FinancialDashboardPage() {
 				<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 					<MetricCard
 						label={t("admin.financial.totalRevenue")}
-						value={`${(metrics.totalInvoiceRevenue + metrics.totalCustomRevenue).toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", {
+							amount: (metrics.totalInvoiceRevenue + metrics.totalCustomRevenue).toFixed(2),
+						})}
 						accent="green"
 					/>
 					<MetricCard
 						label={t("admin.financial.customRevenue")}
-						value={`${metrics.totalCustomRevenue.toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", {
+							amount: metrics.totalCustomRevenue.toFixed(2),
+						})}
 					/>
 					<MetricCard
 						label={t("admin.financial.customCosts")}
-						value={`${metrics.totalCustomCosts.toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", { amount: metrics.totalCustomCosts.toFixed(2) })}
 						accent="red"
 					/>
 					<MetricCard
 						label={t("admin.financial.netProfitLoss")}
-						value={`${metrics.netProfitLoss.toFixed(2)} €`}
+						value={t("common.currency.eurSymbol", { amount: metrics.netProfitLoss.toFixed(2) })}
 						accent={metrics.netProfitLoss >= 0 ? "green" : "red"}
 					/>
 				</div>
@@ -173,10 +177,10 @@ function MetricCard({
 		red: "text-red-600",
 		green: "text-green-600",
 	};
-	const accentColor = accent ? colors[accent] : "text-gray-800";
+	const accentColor = accent ? colors[accent] : "text-on-surface";
 
 	return (
-		<div className="rounded-lg border border-border bg-white p-4">
+		<div className="rounded-lg border border-border bg-surface p-4">
 			<p className="text-xs font-medium text-text-light">{label}</p>
 			<p className={`mt-1 text-lg font-semibold ${accentColor}`}>{value}</p>
 		</div>
@@ -187,21 +191,7 @@ function MetricCard({
 
 function formatMonth(month: string): string {
 	const [, m] = month.split("-");
-	const labels = [
-		"Jan",
-		"Fev",
-		"Mar",
-		"Abr",
-		"Mai",
-		"Jun",
-		"Jul",
-		"Ago",
-		"Set",
-		"Out",
-		"Nov",
-		"Dez",
-	];
-	return labels[Number(m) - 1] ?? month;
+	return pt.data.monthsAbbr[Number(m) - 1] ?? month;
 }
 
 function buildYearOverYearData(yoy: import("@/api/dashboard").YearOverYear | null) {
@@ -209,20 +199,7 @@ function buildYearOverYearData(yoy: import("@/api/dashboard").YearOverYear | nul
 		return { data: [], colors: {} };
 	}
 
-	const monthLabels = [
-		"Jan",
-		"Fev",
-		"Mar",
-		"Abr",
-		"Mai",
-		"Jun",
-		"Jul",
-		"Ago",
-		"Set",
-		"Out",
-		"Nov",
-		"Dez",
-	];
+	const monthLabels = pt.data.monthsAbbr;
 	const currentLabel = String(yoy.currentYear);
 	const previousLabel = String(yoy.previousYear);
 

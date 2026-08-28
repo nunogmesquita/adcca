@@ -172,7 +172,7 @@ describe("AthleteDetailPage", () => {
 		});
 
 		expect(screen.getAllByText("sofia@email.com").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Tutor").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Tutor/a legal").length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("should render enrollment history", async () => {
@@ -495,10 +495,7 @@ describe("AthleteDetailPage", () => {
 		it("opens exame médico picker dialog on button click", async () => {
 			const user = userEvent.setup();
 			render(<AthleteDetailPage />);
-			await waitFor(() =>
-				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
-			);
-			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			await user.click(await screen.findByRole("button", { name: "Exame Médico" }));
 			expect(screen.getByText("Imprimir")).toBeInTheDocument();
 			expect(screen.getByText("Descarregar PDF")).toBeInTheDocument();
 		});
@@ -506,10 +503,7 @@ describe("AthleteDetailPage", () => {
 		it("calls printExameMedico when 'Imprimir' is clicked in the picker", async () => {
 			const user = userEvent.setup();
 			render(<AthleteDetailPage />);
-			await waitFor(() =>
-				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
-			);
-			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			await user.click(await screen.findByRole("button", { name: "Exame Médico" }));
 			await user.click(screen.getByText("Imprimir"));
 			await waitFor(() => expect(mockPrintExameMedico).toHaveBeenCalledTimes(1));
 			expect(mockPrintExameMedico).toHaveBeenCalledWith(
@@ -520,10 +514,7 @@ describe("AthleteDetailPage", () => {
 		it("calls downloadExameMedico when 'Descarregar PDF' is clicked", async () => {
 			const user = userEvent.setup();
 			render(<AthleteDetailPage />);
-			await waitFor(() =>
-				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
-			);
-			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			await user.click(await screen.findByRole("button", { name: "Exame Médico" }));
 			await user.click(screen.getByText("Descarregar PDF"));
 			await waitFor(() => expect(mockDownloadExameMedico).toHaveBeenCalledTimes(1));
 			expect(mockDownloadExameMedico).toHaveBeenCalledWith(
@@ -534,10 +525,7 @@ describe("AthleteDetailPage", () => {
 		it("closes picker when 'Cancelar' is clicked", async () => {
 			const user = userEvent.setup();
 			render(<AthleteDetailPage />);
-			await waitFor(() =>
-				expect(screen.getByRole("button", { name: "Exame Médico" })).toBeInTheDocument(),
-			);
-			await user.click(screen.getByRole("button", { name: "Exame Médico" }));
+			await user.click(await screen.findByRole("button", { name: "Exame Médico" }));
 			expect(screen.getByText("Descarregar PDF")).toBeInTheDocument();
 			await user.click(screen.getByText("Cancelar"));
 			expect(screen.queryByText("Descarregar PDF")).not.toBeInTheDocument();

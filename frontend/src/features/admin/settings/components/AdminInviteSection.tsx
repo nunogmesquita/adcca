@@ -27,15 +27,15 @@ export function AdminInviteSection() {
 				text:
 					err instanceof Error
 						? err.message
-						: t("common.errorGeneric", { action: "enviar convite" }),
+						: t("common.errorGeneric", { action: t("common.errorActions.sendInvite") }),
 			});
 		}
 		setLoading(false);
 	}
 
 	return (
-		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-1 text-sm font-semibold text-gray-700">
+		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+			<h2 className="mb-1 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.adminInvite.title")}
 			</h2>
 			<p className="mb-4 text-xs text-text-light">{t("admin.settings.adminInvite.subtitle")}</p>

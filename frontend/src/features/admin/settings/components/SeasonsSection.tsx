@@ -57,7 +57,7 @@ export function SeasonsSection() {
 			};
 			await createSeason(req);
 			setSeasons(await fetchSeasons());
-			setMsg({ ok: true, text: `Época "${seasonName}" criada com sucesso.` });
+			setMsg({ ok: true, text: t("admin.settings.seasons.createSuccess", { name: seasonName }) });
 			setCopyFrom("");
 			setSelectedIds(new Set());
 		} catch (e) {
@@ -76,7 +76,10 @@ export function SeasonsSection() {
 		try {
 			await deleteSeason(confirmDelete.id);
 			setSeasons(await fetchSeasons());
-			setMsg({ ok: true, text: `Época "${confirmDelete.name}" eliminada.` });
+			setMsg({
+				ok: true,
+				text: t("admin.settings.seasons.deleteSuccess", { name: confirmDelete.name }),
+			});
 		} catch (e) {
 			setMsg({ ok: false, text: e instanceof Error ? e.message : t("admin.settings.errorDelete") });
 		}
@@ -89,7 +92,10 @@ export function SeasonsSection() {
 		try {
 			await activateSeason(season.id);
 			setSeasons(await fetchSeasons());
-			setMsg({ ok: true, text: `Época "${season.name}" ativa.` });
+			setMsg({
+				ok: true,
+				text: t("admin.settings.seasons.activateSuccess", { name: season.name }),
+			});
 		} catch (e) {
 			setMsg({
 				ok: false,
@@ -99,8 +105,8 @@ export function SeasonsSection() {
 	}
 
 	return (
-		<section className="rounded-xl border border-border bg-white p-6 shadow-sm">
-			<h2 className="mb-4 text-sm font-semibold text-gray-700">
+		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.seasons.title")}
 			</h2>
 			{msg && <Feedback ok={msg.ok} text={msg.text} />}
@@ -113,7 +119,7 @@ export function SeasonsSection() {
 							className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
 						>
 							<div className="flex items-center gap-2">
-								<span className="text-sm font-medium text-gray-800">{s.name}</span>
+								<span className="text-sm font-medium text-on-surface">{s.name}</span>
 								{s.active && (
 									<Badge variant="green" className="rounded-full px-2 text-[10px] font-semibold">
 										{t("admin.settings.seasons.active")}
@@ -140,7 +146,7 @@ export function SeasonsSection() {
 			</h3>
 			<div className="space-y-4">
 				<div>
-					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="season-name">
+					<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="season-name">
 						{t("admin.settings.seasons.nameLabel")}
 					</label>
 					<input
@@ -153,7 +159,7 @@ export function SeasonsSection() {
 					/>
 				</div>
 				<div>
-					<label className="mb-1 block text-sm font-medium text-gray-800" htmlFor="copy-from">
+					<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="copy-from">
 						{t("admin.settings.seasons.copyFrom")}
 					</label>
 					<select
@@ -176,7 +182,7 @@ export function SeasonsSection() {
 				{copyFrom && activities.length > 0 && (
 					<div>
 						<div className="mb-2 flex items-center justify-between">
-							<span className="text-sm font-medium text-gray-800">
+							<span className="text-sm font-medium text-on-surface">
 								{t("admin.settings.seasons.activitiesToCopy")}
 							</span>
 							<div className="flex gap-2">

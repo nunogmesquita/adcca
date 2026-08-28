@@ -159,7 +159,9 @@ function SuspensionCard({
 							? t("admin.parents.suspensions.active")
 							: t("admin.parents.suspensions.ended")}
 					</Badge>
-					{targetLabel && <span className="text-xs font-medium text-gray-700">{targetLabel}</span>}
+					{targetLabel && (
+						<span className="text-xs font-medium text-on-surface-variant">{targetLabel}</span>
+					)}
 					<span className="text-xs text-text-light">
 						{suspension.startDate}
 						{suspension.endDate
@@ -167,7 +169,7 @@ function SuspensionCard({
 							: ` — ${t("admin.parents.suspensions.noEnd")}`}
 					</span>
 				</div>
-				<p className="mt-1 text-xs text-gray-700">{suspension.reason}</p>
+				<p className="mt-1 text-xs text-on-surface-variant">{suspension.reason}</p>
 			</div>
 			{suspension.isActive && (
 				<div className="flex gap-1">
@@ -216,13 +218,13 @@ function CreateSuspensionDialog({
 			<div className="space-y-3">
 				{showEnrollmentPicker && (
 					<label className="block text-xs font-medium text-text-light">
-						<span>Alvo</span>
+						<span>{t("admin.parents.suspensions.targetLabel")}</span>
 						<select
 							value={selectedEnrollment}
 							onChange={(e) => setSelectedEnrollment(e.target.value)}
 							className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
 						>
-							<option value="">Todas as atividades (atleta)</option>
+							<option value="">{t("admin.parents.suspensions.allActivities")}</option>
 							{enrollmentOptions.map((opt) => (
 								<option key={opt.enrollmentId} value={opt.enrollmentId}>
 									{opt.label}

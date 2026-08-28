@@ -11,7 +11,7 @@ export function DetailField({ label, value }: Readonly<DetailFieldProps>) {
 	return (
 		<div>
 			<p className="text-xs text-text-light">{label}</p>
-			<p className="text-sm text-gray-800">{value}</p>
+			<p className="text-sm text-on-surface">{value}</p>
 		</div>
 	);
 }

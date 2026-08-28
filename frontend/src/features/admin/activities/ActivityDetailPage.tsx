@@ -125,7 +125,10 @@ export function ActivityDetailPage() {
 				setAthletes(enrolledAthletes);
 			})
 			.catch((err) =>
-				setError(err.message || t("common.errorGeneric", { action: "carregar atividade" })),
+				setError(
+					err.message ||
+						t("common.errorGeneric", { action: t("common.errorActions.loadActivity") }),
+				),
 			)
 			.finally(() => setLoading(false));
 	}, [id, resetForm]);
@@ -185,7 +188,7 @@ export function ActivityDetailPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "guardar atividade" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 		} finally {
 			setSaving(false);
@@ -361,17 +364,17 @@ export function ActivityDetailPage() {
 															{a.athleteName}
 															{a.suspended && (
 																<span
-																	className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700"
-																	title="Suspenso"
+																	className="inline-block rounded bg-status-danger-bg px-1.5 py-0.5 text-[10px] font-medium text-status-danger-text"
+																	title={t("admin.shared.statusSuspended")}
 																>
-																	Suspenso
+																	{t("admin.shared.statusSuspended")}
 																</span>
 															)}
 														</span>
 													</td>
 													<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
 													<td className="py-2 pr-4">
-														{a.gender === "M" ? "Masculino" : "Feminino"}
+														{a.gender === "M" ? t("data.genders.M") : t("data.genders.F")}
 													</td>
 													<td className="py-2 pr-4">{formatSchoolYear(a.schoolYear)}</td>
 													<td className="py-2">{a.parentName}</td>

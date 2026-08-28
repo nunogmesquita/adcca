@@ -73,7 +73,7 @@ describe("BulkDocumentDownloadDialog", () => {
 				onClose={vi.fn()}
 			/>,
 		);
-		await waitFor(() => expect(screen.getByText("sem documento")).toBeInTheDocument());
+		expect(await screen.findByText("sem documento")).toBeInTheDocument();
 		// Ana has a doc, Bruno does not
 		const bruno = screen.getByText("Bruno").closest("label");
 		expect(bruno).toContainElement(screen.getByText("sem documento"));
@@ -126,7 +126,7 @@ describe("BulkDocumentDownloadDialog", () => {
 		);
 		await waitFor(() => expect(screen.getByRole("button", { name: "ZIP seleção" })).toBeEnabled());
 		await user.click(screen.getByRole("button", { name: "ZIP seleção" }));
-		await waitFor(() => expect(screen.getByText(/documento\(s\) em falta/)).toBeInTheDocument());
+		expect(await screen.findByText(/documento\(s\) em falta/)).toBeInTheDocument();
 		expect(onClose).not.toHaveBeenCalled();
 	});
 

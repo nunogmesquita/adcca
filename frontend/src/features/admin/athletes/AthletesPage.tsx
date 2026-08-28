@@ -91,7 +91,7 @@ export function AthletesPage() {
 			key,
 			label: `${formatLevel(key) || t("admin.athletes.noEscalao")} (${ids.length})`,
 			athleteIds: ids,
-			zipName: `modelo2_${(formatLevel(key) || "escalao").toLowerCase()}.zip`,
+			zipName: `modelo2_${(formatLevel(key) || t("common.downloads.escalaoFallback")).toLowerCase()}.zip`,
 		}));
 	}, [futsalAthletes]);
 
@@ -223,7 +223,11 @@ export function AthletesPage() {
 
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} atletas
+						{t("common.filteredOf", {
+							filtered: String(list.filtered.length),
+							total: String(list.items.length),
+							entity: t("common.entityAthletes"),
+						})}
 					</p>
 				)}
 
@@ -265,7 +269,7 @@ export function AthletesPage() {
 					onBuildEntry={buildModelo2Entry}
 					onPrint={(entries) => printModelo2Bulk(entries.map((e) => e.data))}
 					onDownload={(entries, zipName) => downloadModelo2Zip(entries, zipName)}
-					defaultZipName="modelo2_futsal.zip"
+					defaultZipName={t("common.downloads.modelo2Futsal")}
 					groups={modelo2Groups}
 					onClose={() => setShowModelo2Dialog(false)}
 				/>
@@ -278,7 +282,7 @@ export function AthletesPage() {
 					onBuildEntry={buildExameMedicoEntry}
 					onPrint={(entries) => printExameMedicoBulk(entries.map((e) => e.data))}
 					onDownload={(entries, zipName) => downloadExameMedicoZip(entries, zipName)}
-					defaultZipName="exame_medico.zip"
+					defaultZipName={t("common.downloads.exameMedico")}
 					groups={exameMedicoGroups}
 					onClose={() => setShowExameMedicoDialog(false)}
 				/>
@@ -289,8 +293,10 @@ export function AthletesPage() {
 					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={list.filtered}
 					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("PHOTO", id)}
-					buildFilename={(entity, doc) => buildDocumentFilename("foto", entity, doc)}
-					defaultZipName="fotos_atletas.zip"
+					buildFilename={(entity, doc) =>
+						buildDocumentFilename(t("common.downloads.docPrefixFoto"), entity, doc)
+					}
+					defaultZipName={t("common.downloads.fotosAtletas")}
 					groups={fotosGroups}
 					onClose={() => setShowFotosDialog(false)}
 				/>
@@ -303,8 +309,10 @@ export function AthletesPage() {
 					subtitle={t("admin.documentsDropdown.selectSubtitle")}
 					entities={list.filtered}
 					fetchDocumentUrl={(id) => fetchAthleteDocumentUrl("CITIZEN_CARD", id)}
-					buildFilename={(entity, doc) => buildDocumentFilename("cc", entity, doc)}
-					defaultZipName="cc_atletas.zip"
+					buildFilename={(entity, doc) =>
+						buildDocumentFilename(t("common.downloads.docPrefixCc"), entity, doc)
+					}
+					defaultZipName={t("common.downloads.ccAtletas")}
 					groups={ccGroups}
 					onClose={() => setShowCcDialog(false)}
 				/>

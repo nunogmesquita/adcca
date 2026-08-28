@@ -54,7 +54,7 @@ export function StepColoniaSummary({
 				/>
 				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
 					<span>{t("colonias.stepSummary.total")}</span>
-					<span>{edition?.price.toFixed(2) ?? "0.00"} EUR</span>
+					<span>{t("common.currency.eur", { amount: edition?.price.toFixed(2) ?? "0.00" })}</span>
 				</div>
 			</div>
 

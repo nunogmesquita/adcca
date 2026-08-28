@@ -17,13 +17,13 @@ export type ParentSortField =
 const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.label ?? key;
 
 export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["columns"] = [
-	{ key: "name", label: "Nome", toggleable: false },
-	{ key: "email", label: "Email" },
-	{ key: "phone", label: "Contacto" },
-	{ key: "relation", label: "Parentesco" },
-	{ key: "athleteCount", label: "Atletas" },
-	{ key: "athleteNames", label: "Nomes dos atletas" },
-	{ key: "totalMonthlyFee", label: "Mensalidade" },
+	{ key: "name", label: t("admin.parents.columns.name"), toggleable: false },
+	{ key: "email", label: t("admin.parents.columns.email") },
+	{ key: "phone", label: t("admin.parents.columns.phone") },
+	{ key: "relation", label: t("admin.parents.columns.relation") },
+	{ key: "athleteCount", label: t("admin.parents.columns.athleteCount") },
+	{ key: "athleteNames", label: t("admin.parents.columns.athleteNames") },
+	{ key: "totalMonthlyFee", label: t("admin.parents.columns.totalMonthlyFee") },
 ];
 
 export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
@@ -68,7 +68,7 @@ export function renderParentCell(row: ParentListItem, key: ParentSortField) {
 	switch (key) {
 		case "name":
 			return (
-				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-gray-800"}`}>
+				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-on-surface"}`}>
 					{row.name}
 					{row.deletedAt && (
 						<Badge variant="gray" className="ml-2">
@@ -99,7 +99,7 @@ export function renderParentCell(row: ParentListItem, key: ParentSortField) {
 			);
 		case "totalMonthlyFee":
 			return row.totalMonthlyFee != null ? (
-				<span className="font-medium text-gray-800">{row.totalMonthlyFee.toFixed(2)} EUR</span>
+				<span className="font-medium text-on-surface">{row.totalMonthlyFee.toFixed(2)} EUR</span>
 			) : (
 				<span className="text-text-light">—</span>
 			);

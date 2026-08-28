@@ -68,7 +68,9 @@ export function TeamsPage() {
 			setCoaches(coachesData);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "carregar dados" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.loadData") }),
 			);
 		} finally {
 			setLoading(false);
@@ -146,7 +148,9 @@ export function TeamsPage() {
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "mover atleta" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.moveAthlete") }),
 			);
 		}
 	};
@@ -158,7 +162,9 @@ export function TeamsPage() {
 			refreshAvailableAthletes();
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "remover atleta" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.removeAthlete") }),
 			);
 		}
 	};
@@ -171,7 +177,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar número" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updateNumber") }),
 			);
 		}
 	};
@@ -188,7 +194,9 @@ export function TeamsPage() {
 			setShowCreateDialog(false);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : t("common.errorGeneric", { action: "criar equipa" }),
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.createTeam") }),
 			);
 		}
 	};
@@ -212,7 +220,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "atualizar equipa" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.updateTeam") }),
 			);
 		}
 	};
@@ -227,7 +235,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "eliminar equipa" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.deleteTeam") }),
 			);
 		}
 	};
@@ -243,7 +251,7 @@ export function TeamsPage() {
 			setError(
 				err instanceof Error
 					? err.message
-					: t("common.errorGeneric", { action: "adicionar atletas" }),
+					: t("common.errorGeneric", { action: t("common.errorActions.addAthletes") }),
 			);
 		}
 	};
@@ -263,7 +271,7 @@ export function TeamsPage() {
 		<div>
 			<div className="flex items-center justify-between">
 				<div>
-					<h1 className="font-heading text-2xl font-semibold text-gray-800">
+					<h1 className="font-heading text-2xl font-semibold text-on-surface">
 						{t("admin.teams.title")}
 					</h1>
 					<p className="mt-1 text-sm text-text-light">{t("admin.teams.subtitle")}</p>
@@ -284,7 +292,7 @@ export function TeamsPage() {
 							setSport(e.target.value);
 							setLevelFilter("all");
 						}}
-						className="mt-1 rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						className="mt-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
 					>
 						{sports.map((s) => (
 							<option key={s} value={s}>
@@ -302,7 +310,7 @@ export function TeamsPage() {
 						id="level-filter"
 						value={levelFilter}
 						onChange={(e) => setLevelFilter(e.target.value)}
-						className="mt-1 min-w-[180px] rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						className="mt-1 min-w-[180px] rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
 					>
 						<option value="all">{t("admin.teams.filterLevelAll")}</option>
 						{sportLevels.map((level) => (
@@ -316,14 +324,14 @@ export function TeamsPage() {
 
 			{/* Error banner */}
 			{error && (
-				<div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+				<div className="mt-4 rounded-lg border border-red-200 bg-status-danger-bg px-4 py-3 text-sm text-status-danger-text">
 					{error}
 					<button
 						type="button"
 						onClick={() => setError(null)}
 						className="ml-3 font-medium underline cursor-pointer"
 					>
-						Fechar
+						{t("common.close")}
 					</button>
 				</div>
 			)}
@@ -336,7 +344,7 @@ export function TeamsPage() {
 				<DndContext sensors={sensors} onDragEnd={handleDragEnd}>
 					<div className="mt-6">
 						{teams.length === 0 ? (
-							<div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
+							<div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
 								<p className="text-sm text-text-light">{t("admin.teams.emptyState")}</p>
 								<button
 									type="button"

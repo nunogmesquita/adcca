@@ -28,7 +28,7 @@ export function FilterBar({
 	children,
 }: Readonly<FilterBarProps>) {
 	return (
-		<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-white p-3">
+		<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-3">
 			<div className="flex-1 min-w-50">
 				<label className="mb-1 block text-xs font-medium text-text-light" htmlFor="filter-search">
 					{t("filter.searchLabel")}
