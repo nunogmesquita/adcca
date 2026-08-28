@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 
 interface FilterBarProps {
@@ -28,8 +29,8 @@ export function FilterBar({
 	children,
 }: Readonly<FilterBarProps>) {
 	return (
-		<div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-3">
-			<div className="flex-1 min-w-50">
+		<div className="mb-4 flex flex-wrap items-start gap-3 rounded-lg border border-border bg-surface p-3">
+			<div className="flex flex-col flex-1 min-w-50">
 				<label className="mb-1 block text-xs font-medium text-text-light" htmlFor="filter-search">
 					{t("filter.searchLabel")}
 				</label>
@@ -39,18 +40,19 @@ export function FilterBar({
 					value={search}
 					onChange={(e) => onSearchChange(e.target.value)}
 					placeholder={searchPlaceholder}
-					className="w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+					className="w-full rounded-lg border bg-bg-light px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
 				/>
 			</div>
 			{children}
 			{hasActiveFilters && (
-				<button
-					type="button"
+				<Button
+					variant="ghost"
+					size="sm"
 					onClick={onClearFilters}
-					className="text-xs text-primary hover:underline cursor-pointer whitespace-nowrap"
+					className="whitespace-nowrap self-end mt-auto"
 				>
 					{t("filter.clearFilters")}
-				</button>
+				</Button>
 			)}
 		</div>
 	);
@@ -83,7 +85,7 @@ export function FilterSelect({
 					id={id}
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					className="mt-1 w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:border-primary focus:outline-none"
+					className="mt-1 w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:outline-none"
 				>
 					<option value="">{placeholder}</option>
 					{options.map((opt) => (
