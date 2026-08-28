@@ -30,7 +30,7 @@ export function FilterBar({
 }: Readonly<FilterBarProps>) {
 	return (
 		<div className="mb-4 flex flex-wrap items-start gap-3 rounded-lg border border-border bg-surface p-3">
-			<div className="flex flex-col min-w-40">
+			<div className="flex min-w-0 flex-1 basis-36 flex-col">
 				<label className="mb-1 block text-xs font-medium text-text-light" htmlFor="filter-search">
 					{t("filter.searchLabel")}
 				</label>
@@ -82,7 +82,7 @@ export function FilterSelect({
 	id,
 }: Readonly<FilterSelectProps>) {
 	return (
-		<div className="min-w-28 max-w-48">
+		<div className="min-w-0 flex-1 basis-28">
 			<label className="mb-1 block text-xs font-medium text-text-light">
 				{label}
 				<select
