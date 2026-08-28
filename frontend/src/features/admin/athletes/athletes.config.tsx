@@ -1,6 +1,7 @@
 import type { AthleteListItem } from "@/api/athletes";
 import { fetchAthletes } from "@/api/athletes";
 import { Badge } from "@/components/ui";
+import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -73,8 +74,9 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 			getOptions: (items) => {
 				const years = new Set<string>();
 				for (const a of items as AthleteListItem[]) if (a.schoolYear) years.add(a.schoolYear);
+				const order: string[] = SCHOOL_YEARS.map((s) => s.key);
 				return [...years]
-					.sort((a, b) => a.localeCompare(b, "pt"))
+					.sort((a, b) => order.indexOf(a) - order.indexOf(b))
 					.map((sy) => ({ value: sy, label: formatSchoolYear(sy) }));
 			},
 		},
