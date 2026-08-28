@@ -296,7 +296,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 								{rows.slice(0, visibleCount).map((row) => (
 									<tr
 										key={row.id}
-										className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-red-50" : ""}`}
+										className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-status-danger-bg" : ""}`}
 										onClick={() => onRowClick(row)}
 										onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
 										onMouseEnter={() => setHoveredId(row.id)}
@@ -320,7 +320,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 											</td>
 										)}
 										{visibleColumns.map((col) => (
-											<td key={col.key} className="truncate px-4 py-3">
+											<td key={col.key} className="truncate px-4 py-3 text-on-surface">
 												{renderCell(row, col.key)}
 											</td>
 										))}
