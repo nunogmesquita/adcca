@@ -422,7 +422,6 @@ export function CoachDetailPage() {
 				{coach.hasAccount ? (
 					<div className="flex items-center gap-4">
 						<span className="inline-flex items-center gap-1.5 rounded-full bg-status-success-bg px-3 py-1 text-xs font-medium text-status-success-text">
-							<span className="h-2 w-2 rounded-full bg-status-success-bg0" />{" "}
 							{t("admin.coaches.sections.accountActive")}
 						</span>
 						<button
