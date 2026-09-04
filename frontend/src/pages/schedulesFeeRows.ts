@@ -10,11 +10,15 @@ export interface FeeRow {
  * always computed from the full (unfiltered) activity set.
  *
  * Per sport: combine insuranceFee + annualEnrollmentFee for each activity
- * (nulls treated as 0), then pick the most common combined total across
- * that sport's activities (ties resolved by taking the highest total).
- * Sports whose total is 0 are omitted. Sports sharing an identical total
- * (normalized numerically) are grouped into a single row, sorted by their
- * first sport name (pt locale). Sports within a row are also sorted.
+ * that has at least one of the two fees configured (activities with both
+ * fields null are treated as "not yet configured" and excluded from the
+ * vote, so they can't dilute a level that does have a fee set). Among the
+ * configured activities, pick the most common combined total (ties broken
+ * by the highest total). Sports whose total is 0 (no activity configured,
+ * or the most common configured total happens to be 0) are omitted.
+ * Sports sharing an identical total (normalized numerically) are grouped
+ * into a single row, sorted by their first sport name (pt locale). Sports
+ * within a row are also sorted.
  */
 export function computeFeeRows(activities: ActivityResponse[]): FeeRow[] {
 	const totalsBySport = new Map<string, number>();
@@ -27,10 +31,10 @@ export function computeFeeRows(activities: ActivityResponse[]): FeeRow[] {
 	}
 
 	for (const [sport, sportActivities] of bySport) {
-		const combinedTotals = sportActivities.map(
-			(a) => (a.insuranceFee ?? 0) + (a.annualEnrollmentFee ?? 0),
-		);
-		totalsBySport.set(sport, mostCommonTotal(combinedTotals));
+		const configuredTotals = sportActivities
+			.filter((a) => a.insuranceFee !== null || a.annualEnrollmentFee !== null)
+			.map((a) => (a.insuranceFee ?? 0) + (a.annualEnrollmentFee ?? 0));
+		totalsBySport.set(sport, mostCommonTotal(configuredTotals));
 	}
 
 	const rowsByTotal = new Map<number, string[]>();

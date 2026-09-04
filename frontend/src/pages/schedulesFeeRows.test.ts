@@ -46,7 +46,7 @@ describe("computeFeeRows", () => {
 		]);
 	});
 
-	it("treats null fees as 0 and omits sports with a total of 0", () => {
+	it("treats a missing individual fee as 0 within a configured activity, and omits fully unconfigured sports", () => {
 		const rows = computeFeeRows([
 			activity({ sport: "Ginástica", insuranceFee: null, annualEnrollmentFee: null }),
 			activity({ sport: "Dança", insuranceFee: 5, annualEnrollmentFee: null }),
@@ -72,6 +72,28 @@ describe("computeFeeRows", () => {
 		]);
 
 		expect(rows).toEqual([{ sports: ["Futsal"], total: 40 }]);
+	});
+
+	it("does not let unconfigured levels outvote the one level with a fee set", () => {
+		// Regression test: 3 levels with no fee configured (null/null) should not
+		// drown out the 1 level that does have insurance + enrollment fee set.
+		const rows = computeFeeRows([
+			activity({ sport: "Voleibol", level: "Minis A" }),
+			activity({ sport: "Voleibol", level: "Minis B" }),
+			activity({ sport: "Voleibol", level: "Iniciadas" }),
+			activity({ sport: "Voleibol", level: "Infantis", insuranceFee: 25, annualEnrollmentFee: 30 }),
+		]);
+
+		expect(rows).toEqual([{ sports: ["Voleibol"], total: 55 }]);
+	});
+
+	it("omits a sport where every activity is unconfigured", () => {
+		const rows = computeFeeRows([
+			activity({ sport: "Xadrez", level: "A" }),
+			activity({ sport: "Xadrez", level: "B" }),
+		]);
+
+		expect(rows).toEqual([]);
 	});
 
 	it("groups by sport, ignoring level differences", () => {
