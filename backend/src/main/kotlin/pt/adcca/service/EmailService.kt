@@ -28,7 +28,7 @@ import java.time.Period
 class EmailService(
     private val sesClient: SesClient,
     private val emailTemplateRepository: EmailTemplateRepository,
-    @Value($$"${app.email.sender:noreply@adcca.pt}") private val senderEmail: String,
+    @Value($$"${app.email.sender:info@adcca.pt}") private val senderEmail: String,
     @Value($$"${app.email.enabled:false}") private val enabled: Boolean,
     @Value($$"${app.email.contact-recipient:info@adcca.pt}") private val contactRecipient: String,
 ) {

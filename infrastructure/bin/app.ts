@@ -25,6 +25,14 @@ const network = new NetworkStack(app, "AdccaNetwork", { env });
 // override via: cdk deploy -c frontendUrl=https://dxxxx.cloudfront.net
 const frontendUrl = app.node.tryGetContext("frontendUrl") as string | undefined;
 
+// Backend CORS + SES configuration (MVP-friendly, no adcca.pt dependency).
+// - corsAllowedOrigins defaults to the frontend URL (the SPA origin the API must allow).
+// - emailSender/emailContactRecipient should be SES-verified addresses while in sandbox.
+// Override via: cdk deploy -c corsAllowedOrigins=... -c emailSender=... -c emailContactRecipient=...
+const corsAllowedOrigins = (app.node.tryGetContext("corsAllowedOrigins") as string | undefined) ?? frontendUrl;
+const emailSender = app.node.tryGetContext("emailSender") as string | undefined;
+const emailContactRecipient = app.node.tryGetContext("emailContactRecipient") as string | undefined;
+
 const auth = new AuthStack(app, "AdccaAuth", { env, frontendUrl });
 
 const database = new DatabaseStack(app, "AdccaDatabase", {
@@ -42,6 +50,9 @@ new BackendStack(app, "AdccaBackend", {
 	dbSecurityGroup: network.dbSecurityGroup,
 	userPool: auth.userPool,
 	documentsBucket: storage.documentsBucket,
+	corsAllowedOrigins,
+	emailSender,
+	emailContactRecipient,
 });
 
 new FrontendStack(app, "AdccaFrontend", { env });

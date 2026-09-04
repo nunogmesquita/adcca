@@ -16,11 +16,32 @@ export interface BackendStackProps extends cdk.StackProps {
 	dbSecurityGroup: ec2.SecurityGroup;
 	userPool: cognito.UserPool;
 	documentsBucket: s3.Bucket;
+	/**
+	 * Comma-separated list of origins allowed by the backend CORS config.
+	 * During the MVP this is the frontend CloudFront URL; defaults to the
+	 * production domain.
+	 */
+	corsAllowedOrigins?: string;
+	/**
+	 * SES sender address. During the MVP this should be an individual email
+	 * verified in SES (sandbox), since the adcca.pt domain isn't verified yet.
+	 */
+	emailSender?: string;
+	/**
+	 * Recipient for contact-form emails.
+	 */
+	emailContactRecipient?: string;
 }
 
 export class BackendStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props: BackendStackProps) {
 		super(scope, id, props);
+
+		const corsAllowedOrigins = props.corsAllowedOrigins ?? "https://adcca.pt,https://www.adcca.pt";
+		// Default to info@adcca.pt: a real, verifiable mailbox. noreply@adcca.pt
+		// does not exist, so it cannot be an SES sender (sandbox requires verified senders).
+		const emailSender = props.emailSender ?? "info@adcca.pt";
+		const emailContactRecipient = props.emailContactRecipient ?? "info@adcca.pt";
 
 		// ECR repository for backend images
 		const repository = new ecr.Repository(this, "BackendRepo", {
@@ -134,6 +155,9 @@ export class BackendStack extends cdk.Stack {
 				`-e APP_STORAGE_BUCKET_NAME=${props.documentsBucket.bucketName}`,
 				`-e APP_STORAGE_REGION=${this.region}`,
 				`-e GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME=${googleCalendarCredentialsParam.parameterName}`,
+				`-e APP_CORS_ALLOWED_ORIGINS='${corsAllowedOrigins}'`,
+				`-e APP_EMAIL_SENDER='${emailSender}'`,
+				`-e APP_EMAIL_CONTACT_RECIPIENT='${emailContactRecipient}'`,
 				`${repository.repositoryUri}:latest`,
 			].join(" "),
 
