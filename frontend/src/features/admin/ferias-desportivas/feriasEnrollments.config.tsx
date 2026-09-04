@@ -162,11 +162,13 @@ export function renderFeriasEnrollmentCell(
 			);
 		case "isAdccaAthlete":
 			return e.isAdccaAthlete ? (
-				<span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+				<span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
 					{t("common.yes")}
 				</span>
 			) : (
-				<span className="text-text-light">{t("common.no")}</span>
+				<span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+					{t("common.no")}
+				</span>
 			);
 		case "totalAmount":
 			return (
