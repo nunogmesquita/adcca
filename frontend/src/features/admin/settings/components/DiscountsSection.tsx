@@ -50,73 +50,81 @@ export function DiscountsSection({
 	}
 
 	return (
-		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+		<section className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
 			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.discounts.title")}
 			</h2>
-			<form onSubmit={onSave} className="space-y-4">
-				<PercentField
-					id="sibling-discount"
-					label={t("admin.settings.discounts.siblingDiscount")}
-					value={form.siblingDiscount}
-					onChange={(v) => setField("siblingDiscount", v)}
-				/>
-				<PercentField
-					id="multi-activity-discount"
-					label={t("admin.settings.discounts.multiActivityDiscount")}
-					value={form.multiActivityDiscount}
-					onChange={(v) => setField("multiActivityDiscount", v)}
-				/>
-				<PercentField
-					id="coach-child-discount"
-					label={t("admin.settings.discounts.coachChildDiscount")}
-					value={form.coachChildDiscount}
-					onChange={(v) => setField("coachChildDiscount", v)}
-				/>
-
-				<div className="flex items-center justify-between">
-					<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
-						<input
-							id="cumulative-toggle"
-							type="checkbox"
-							checked={anyPairActive()}
-							onChange={handleCumulativeToggle}
-							className="checkbox-primary"
-						/>
-						<span className="text-sm text-on-surface">
-							{t("admin.settings.discounts.cumulative")}
-						</span>
-					</label>
-					{anyPairActive() && (
-						<button
-							type="button"
-							onClick={() => setShowCumulativeDialog(true)}
-							className="text-xs text-primary hover:underline cursor-pointer"
-						>
-							{t("admin.settings.discounts.cumulativeConfig")}
-						</button>
-					)}
-				</div>
-
-				<div>
-					<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="payment-day">
-						{t("admin.settings.discounts.paymentDayLabel")}
-					</label>
-					<input
-						id="payment-day"
-						type="number"
-						min={1}
-						max={28}
-						value={form.paymentDayOfMonth}
-						onChange={(e) => setField("paymentDayOfMonth", Number(e.target.value))}
-						className="form-input w-24"
+			<form onSubmit={onSave} className="flex flex-1 flex-col">
+				<div className="space-y-4">
+					<PercentField
+						id="sibling-discount"
+						label={t("admin.settings.discounts.siblingDiscount")}
+						value={form.siblingDiscount}
+						onChange={(v) => setField("siblingDiscount", v)}
 					/>
+
+					<PercentField
+						id="multi-activity-discount"
+						label={t("admin.settings.discounts.multiActivityDiscount")}
+						value={form.multiActivityDiscount}
+						onChange={(v) => setField("multiActivityDiscount", v)}
+					/>
+
+					<PercentField
+						id="coach-child-discount"
+						label={t("admin.settings.discounts.coachChildDiscount")}
+						value={form.coachChildDiscount}
+						onChange={(v) => setField("coachChildDiscount", v)}
+					/>
+
+					<div className="flex items-center justify-between">
+						<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
+							<input
+								id="cumulative-toggle"
+								type="checkbox"
+								checked={anyPairActive()}
+								onChange={handleCumulativeToggle}
+								className="checkbox-primary"
+							/>
+							<span className="text-sm text-on-surface">
+								{t("admin.settings.discounts.cumulative")}
+							</span>
+						</label>
+
+						{anyPairActive() && (
+							<button
+								type="button"
+								onClick={() => setShowCumulativeDialog(true)}
+								className="cursor-pointer text-xs text-primary hover:underline"
+							>
+								{t("admin.settings.discounts.cumulativeConfig")}
+							</button>
+						)}
+					</div>
+
+					<div>
+						<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="payment-day">
+							{t("admin.settings.discounts.paymentDayLabel")}
+						</label>
+						<input
+							id="payment-day"
+							type="number"
+							min={1}
+							max={28}
+							value={form.paymentDayOfMonth}
+							onChange={(e) => setField("paymentDayOfMonth", Number(e.target.value))}
+							className="form-input w-24"
+						/>
+					</div>
+
+					{message && <Feedback ok={message.ok} text={message.text} />}
 				</div>
 
-				{message && <Feedback ok={message.ok} text={message.text} />}
-				<Button type="submit" loading={loading} loadingText={t("common.saving")}>
-					{t("common.save")}
-				</Button>
+				<div className="mt-auto pt-4">
+					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+						{t("common.save")}
+					</Button>
+				</div>
 			</form>
 
 			<CumulativeDialog

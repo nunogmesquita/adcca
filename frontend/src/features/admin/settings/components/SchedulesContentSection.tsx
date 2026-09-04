@@ -1,7 +1,9 @@
 import type React from "react";
+import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
-import { Button } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { CollapsibleSection } from "./CollapsibleSection";
 import { Feedback } from "./Feedback";
 
 interface SchedulesContentSectionProps {
@@ -20,6 +22,7 @@ export function SchedulesContentSection({
 	message,
 }: Readonly<SchedulesContentSectionProps>) {
 	const items = form.schedulesInfoItems;
+	const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 
 	function setItems(next: string[]) {
 		onChange({ ...form, schedulesInfoItems: next });
@@ -47,11 +50,15 @@ export function SchedulesContentSection({
 		setItems(next);
 	}
 
+	function confirmDelete() {
+		if (deleteIndex !== null) {
+			removeItem(deleteIndex);
+			setDeleteIndex(null);
+		}
+	}
+
 	return (
-		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-			<h2 className="mb-1 text-sm font-semibold text-on-surface-variant">
-				{t("admin.settings.schedulesContent.title")}
-			</h2>
+		<CollapsibleSection title={t("admin.settings.schedulesContent.title")}>
 			<p className="mb-4 text-xs text-text-light">
 				{t("admin.settings.schedulesContent.description")}
 			</p>
@@ -71,47 +78,63 @@ export function SchedulesContentSection({
 								onChange={(e) => updateItem(index, e.target.value)}
 								placeholder={t("admin.settings.schedulesContent.itemPlaceholder")}
 								maxLength={300}
-								className="form-input flex-1"
+								className="form-input min-w-0 flex-1"
 							/>
-							<button
-								type="button"
-								onClick={() => moveItem(index, -1)}
-								disabled={index === 0}
-								aria-label={t("admin.settings.schedulesContent.moveUp")}
-								className="cursor-pointer text-on-surface-variant hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30"
-							>
-								<span className="material-symbols-outlined text-[18px]">arrow_upward</span>
-							</button>
-							<button
-								type="button"
-								onClick={() => moveItem(index, 1)}
-								disabled={index === items.length - 1}
-								aria-label={t("admin.settings.schedulesContent.moveDown")}
-								className="cursor-pointer text-on-surface-variant hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30"
-							>
-								<span className="material-symbols-outlined text-[18px]">arrow_downward</span>
-							</button>
-							<button
-								type="button"
-								onClick={() => removeItem(index)}
-								aria-label={t("admin.settings.schedulesContent.remove")}
-								className="cursor-pointer text-status-danger-text hover:opacity-70"
-							>
-								<span className="material-symbols-outlined text-[18px]">delete</span>
-							</button>
+							<div className="flex shrink-0 items-center gap-1">
+								<button
+									type="button"
+									onClick={() => moveItem(index, -1)}
+									disabled={index === 0}
+									aria-label={t("admin.settings.schedulesContent.moveUp")}
+									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+								>
+									<span className="material-symbols-outlined text-[18px]">arrow_upward</span>
+								</button>
+								<button
+									type="button"
+									onClick={() => moveItem(index, 1)}
+									disabled={index === items.length - 1}
+									aria-label={t("admin.settings.schedulesContent.moveDown")}
+									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+								>
+									<span className="material-symbols-outlined text-[18px]">arrow_downward</span>
+								</button>
+								<button
+									type="button"
+									onClick={() => setDeleteIndex(index)}
+									aria-label={t("admin.settings.schedulesContent.remove")}
+									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-status-danger-text transition hover:bg-status-danger-bg"
+								>
+									<span className="material-symbols-outlined text-[18px]">delete</span>
+								</button>
+							</div>
 						</div>
 					))}
 				</div>
 
-				<Button type="button" variant="outline" size="sm" onClick={addItem}>
-					{t("admin.settings.schedulesContent.addItem")}
-				</Button>
+				<div>
+					<Button type="button" variant="outline" size="sm" onClick={addItem}>
+						{t("admin.settings.schedulesContent.addItem")}
+					</Button>
+				</div>
 
 				{message && <Feedback ok={message.ok} text={message.text} />}
-				<Button type="submit" loading={loading} loadingText={t("common.saving")}>
-					{t("common.save")}
-				</Button>
+
+				<div className="flex justify-end border-t border-border pt-4">
+					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
+						{t("common.save")}
+					</Button>
+				</div>
 			</form>
-		</section>
+
+			<ConfirmDialog
+				open={deleteIndex !== null}
+				title={t("admin.settings.schedulesContent.deleteTitle")}
+				message={t("admin.settings.schedulesContent.deleteConfirmMsg")}
+				variant="danger"
+				onConfirm={confirmDelete}
+				onCancel={() => setDeleteIndex(null)}
+			/>
+		</CollapsibleSection>
 	);
 }

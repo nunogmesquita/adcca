@@ -2108,6 +2108,8 @@ export const pt = {
 				moveUp: "Mover para cima",
 				moveDown: "Mover para baixo",
 				remove: "Eliminar",
+				deleteTitle: "Eliminar nota",
+				deleteConfirmMsg: "Tem a certeza que quer eliminar esta nota?",
 			},
 			seasons: {
 				title: "Épocas",

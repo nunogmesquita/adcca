@@ -23,6 +23,7 @@ export function CollapsibleSection({
 					size="sm"
 					onClick={() => setOpen((prev) => !prev)}
 					aria-expanded={open}
+					aria-label={title}
 				>
 					<svg
 						className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
