@@ -2,10 +2,12 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import { Button, PageHero } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
+import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel, weekdayLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
+import { computeFeeRows } from "./schedulesFeeRows";
 
 const SCHOOL_YEAR_ORDER = [
 	"VERDES",
@@ -32,9 +34,13 @@ export function SchedulesPage() {
 	const { season } = useActiveSeason();
 	const s = season ?? "";
 	const { activities, loading } = usePublicActivities();
+	const { content } = useSchedulesContent();
 	const [birthYear, setBirthYear] = useState("");
 	const [schoolYear, setSchoolYear] = useState("");
 	const [sport, setSport] = useState("");
+
+	// Info block is always computed from the full activity set, regardless of filters.
+	const feeRows = useMemo(() => computeFeeRows(activities), [activities]);
 
 	const allBirthYears = useMemo(
 		() => [...new Set(activities.flatMap((a) => a.birthYears))].sort((a, b) => b - a),
@@ -192,10 +198,32 @@ export function SchedulesPage() {
 							{t("pages.schedules.importantInfo")}
 						</h3>
 						<ul className="space-y-2">
-							<InfoRow text={t("pages.schedules.discount")} />
-							<InfoRow text={t("pages.schedules.feeTeamSports")} />
-							<InfoRow text={t("pages.schedules.feeIndividualSports")} />
-							<InfoRow text={t("pages.schedules.feeBabies")} />
+							{content.siblingDiscount > 0 && (
+								<InfoRow
+									text={t("pages.schedules.discountSibling", {
+										percent: formatPercent(content.siblingDiscount),
+									})}
+								/>
+							)}
+							{content.multiActivityDiscount > 0 && (
+								<InfoRow
+									text={t("pages.schedules.discountMultiActivity", {
+										percent: formatPercent(content.multiActivityDiscount),
+									})}
+								/>
+							)}
+							{feeRows.map((row) => (
+								<InfoRow
+									key={row.sports.join(",")}
+									text={t("pages.schedules.feeRow", {
+										sports: row.sports.join(", "),
+										total: formatPercent(row.total),
+									})}
+								/>
+							))}
+							{content.infoItems.map((item) => (
+								<InfoRow key={item} text={item} />
+							))}
 						</ul>
 					</div>
 				</div>
@@ -356,7 +384,7 @@ function ActivityCard({
 			)}
 
 			{activity.note && (
-				<div className="mt-3 flex gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-dark">
+				<div className="mt-3 flex items-center gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-dark">
 					<span className="material-symbols-outlined text-[14px]">warning</span>
 					<span>{activity.note}</span>
 				</div>
@@ -383,6 +411,11 @@ function InfoRow({ text }: Readonly<{ text: string }>) {
 			<span>{text}</span>
 		</li>
 	);
+}
+
+/** Formats a number dropping trailing zero decimals (20.00 -> "20", 12.50 -> "12.5"). */
+function formatPercent(value: number): string {
+	return Number(value).toString();
 }
 
 function formatBirthYears(years: number[]): string {

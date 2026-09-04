@@ -13,6 +13,7 @@ import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EmailTemplatesSection } from "./components/EmailTemplatesSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
+import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
 import { WhatsAppLinksSection } from "./components/WhatsAppLinksSection";
@@ -89,6 +90,13 @@ export function SettingsPage() {
 					/>
 				</div>
 			</div>
+			<SchedulesContentSection
+				form={form}
+				onChange={setForm}
+				onSave={createSaveHandler("schedulesContent")}
+				loading={savingSource === "schedulesContent"}
+				message={settingsMsg?.source === "schedulesContent" ? settingsMsg : null}
+			/>
 			<SportsLocationsSection />
 			<WhatsAppLinksSection />
 			<EquipmentPricesSection />

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 type ThemePreference = "light" | "dark" | "system";
 type ResolvedTheme = "light" | "dark";
@@ -35,8 +35,6 @@ function resolve(pref: ThemePreference): ResolvedTheme {
 }
 
 export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
-	const wrapperRef = useRef<HTMLDivElement>(null);
-
 	// Read synchronously to avoid FOUC
 	const [theme, setThemeState] = useState<ThemePreference>(readStoredPreference);
 	const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolve(theme));
@@ -70,10 +68,10 @@ export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
 		return () => mql.removeEventListener("change", handler);
 	}, []);
 
-	// Apply/remove .dark class on wrapper
+	// Apply/remove .dark class on the root <html> element so it also covers
+	// portaled content (e.g. Radix dialogs mounted at the end of <body>).
 	useEffect(() => {
-		const el = wrapperRef.current;
-		if (!el) return;
+		const el = document.documentElement;
 		if (resolvedTheme === "dark") {
 			el.classList.add("dark");
 		} else {
@@ -83,9 +81,7 @@ export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 	return (
 		<ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
-			<div ref={wrapperRef} className="contents">
-				{children}
-			</div>
+			{children}
 		</ThemeContext.Provider>
 	);
 }

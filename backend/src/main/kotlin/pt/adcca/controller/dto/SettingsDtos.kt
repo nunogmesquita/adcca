@@ -5,10 +5,13 @@ import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 
 private const val MAX_DISCOUNT = 100L
 private const val MAX_PAYMENT_DAY = 28L
+const val MAX_SCHEDULES_INFO_ITEMS = 20
+const val MAX_SCHEDULES_INFO_ITEM_LENGTH = 300
 
 data class SettingsResponse(
     val siblingDiscount: BigDecimal,
@@ -19,6 +22,7 @@ data class SettingsResponse(
     val multiActivityCoachChildCumulative: Boolean,
     val paymentDayOfMonth: Int,
     val birthdayEmailEnabled: Boolean,
+    val schedulesInfoItems: List<String>,
 )
 
 data class UpdateSettingsRequest(
@@ -53,6 +57,10 @@ data class UpdateSettingsRequest(
 
     @field:NotNull
     var birthdayEmailEnabled: Boolean,
+
+    @field:NotNull
+    @field:Size(max = MAX_SCHEDULES_INFO_ITEMS)
+    var schedulesInfoItems: List<String>,
 )
 
 data class InviteAdminRequest(

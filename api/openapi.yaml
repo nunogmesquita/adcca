@@ -54,6 +54,22 @@ paths:
                 items:
                   $ref: "#/components/schemas/ActivityResponse"
 
+  /api/v1/schedules-content:
+    get:
+      summary: Get admin-managed schedules page content
+      description: >
+        Public, unauthenticated endpoint exposing only the discount percentages
+        and free-text info items shown on the public schedules page. Does not
+        expose any other association settings field.
+      tags: [Activities]
+      responses:
+        "200":
+          description: Schedules page content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulesContentResponse"
+
   # ─── Enrollments ─────────────────────────────────────────────────────
 
   /api/v1/enrollments:
@@ -1255,6 +1271,20 @@ components:
         enrolledAthleteCount:
           type: integer
           description: Number of enrolled athletes in this activity
+
+    SchedulesContentResponse:
+      type: object
+      properties:
+        siblingDiscount:
+          type: number
+          format: double
+        multiActivityDiscount:
+          type: number
+          format: double
+        infoItems:
+          type: array
+          items:
+            type: string
 
     ScheduleSlotResponse:
       type: object
@@ -2500,10 +2530,15 @@ components:
           type: boolean
         paymentDayOfMonth:
           type: integer
+        schedulesInfoItems:
+          type: array
+          items:
+            type: string
+          description: Admin-managed free-text bullets shown on the public schedules page.
 
     UpdateSettingsRequest:
       type: object
-      required: [siblingDiscount, multiActivityDiscount, coachChildDiscount, siblingMultiActivityCumulative, siblingCoachChildCumulative, multiActivityCoachChildCumulative, paymentDayOfMonth]
+      required: [siblingDiscount, multiActivityDiscount, coachChildDiscount, siblingMultiActivityCumulative, siblingCoachChildCumulative, multiActivityCoachChildCumulative, paymentDayOfMonth, schedulesInfoItems]
       properties:
         siblingDiscount:
           type: number
@@ -2530,6 +2565,12 @@ components:
           type: integer
           minimum: 1
           maximum: 28
+        schedulesInfoItems:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 300
 
     InviteAdminRequest:
       type: object

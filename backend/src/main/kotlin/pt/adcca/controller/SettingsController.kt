@@ -11,8 +11,11 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.security.access.prepost.PreAuthorize
 import pt.adcca.controller.dto.InviteAdminRequest
+import pt.adcca.controller.dto.MAX_SCHEDULES_INFO_ITEM_LENGTH
 import pt.adcca.controller.dto.SettingsResponse
 import pt.adcca.controller.dto.UpdateSettingsRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.AssociationSettings
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.service.CognitoService
@@ -41,6 +44,16 @@ class SettingsController(
         s.multiActivityCoachChildCumulative = request.multiActivityCoachChildCumulative
         s.paymentDayOfMonth = request.paymentDayOfMonth
         s.birthdayEmailEnabled = request.birthdayEmailEnabled
+        s.schedulesInfoItems = request.schedulesInfoItems
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .onEach {
+                if (it.length > MAX_SCHEDULES_INFO_ITEM_LENGTH) {
+                    throw BadRequestException(
+                        Messages.SCHEDULES_INFO_ITEM_TOO_LONG.format(MAX_SCHEDULES_INFO_ITEM_LENGTH),
+                    )
+                }
+            }
         return settingsRepository.save(s).toResponse()
     }
 
@@ -64,4 +77,5 @@ private fun AssociationSettings.toResponse() = SettingsResponse(
     multiActivityCoachChildCumulative = multiActivityCoachChildCumulative,
     paymentDayOfMonth = paymentDayOfMonth,
     birthdayEmailEnabled = birthdayEmailEnabled,
+    schedulesInfoItems = schedulesInfoItems,
 )

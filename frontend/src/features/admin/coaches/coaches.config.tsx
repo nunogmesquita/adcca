@@ -97,7 +97,6 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 		case "hasAccount":
 			return c.hasAccount ? (
 				<span className="inline-flex items-center gap-1 rounded-full bg-status-success-bg px-2 py-0.5 text-xs font-medium text-status-success-text">
-					<span className="h-1.5 w-1.5 rounded-full bg-status-success-bg0" />{" "}
 					{t("admin.coaches.sections.accountActive")}
 				</span>
 			) : (

@@ -381,13 +381,10 @@ export const pt = {
 			showingAll: "A mostrar todas as {{count}} atividades disponíveis.",
 			noActivities: "Nenhuma atividade encontrada para os filtros selecionados.",
 			importantInfo: "Informações Importantes",
-			discount:
-				"Desconto de 20% para irmãos e/ou atletas que frequentem mais do que uma modalidade.",
-			feeTeamSports:
-				"Taxa de inscrição (Futsal, Voleibol): 30€/ano — inclui exame médico e seguro desportivo.",
-			feeIndividualSports:
-				"Taxa de inscrição (Xadrez, Dança, Ginástica, Piscina, Hoopi): 20€/ano — inclui seguro desportivo.",
-			feeBabies: "Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina.",
+			discountSibling: "Desconto de {{percent}}% para irmãos.",
+			discountMultiActivity:
+				"Desconto de {{percent}}% para atletas que frequentem mais do que uma modalidade.",
+			feeRow: "Taxa de inscrição ({{sports}}): {{total}}€/ano.",
 			cardSchedule: "Horário",
 			cardCoach: "Treinador",
 			cardCoachTbd: "A definir",
@@ -2100,6 +2097,19 @@ export const pt = {
 				toggle: "Enviar email de felicitações de aniversário",
 				description:
 					"É enviado no dia de aniversário a encarregados de educação de atletas com inscrição ativa.",
+			},
+			schedulesContent: {
+				title: "Página de Horários — Informações",
+				description:
+					"Notas de texto livre mostradas na página pública de Horários, depois dos descontos e taxas (calculados automaticamente).",
+				itemPlaceholder: "Ex: Obrigatória a presença de um adulto na piscina.",
+				addItem: "Adicionar nota",
+				noItems: "Nenhuma nota adicionada.",
+				moveUp: "Mover para cima",
+				moveDown: "Mover para baixo",
+				remove: "Eliminar",
+				deleteTitle: "Eliminar nota",
+				deleteConfirmMsg: "Tem a certeza que quer eliminar esta nota?",
 			},
 			seasons: {
 				title: "Épocas",

@@ -26,6 +26,7 @@ class SettingsControllerIT : IntegrationTestBase() {
                 jsonPath("$.siblingDiscount") { exists() }
                 jsonPath("$.multiActivityDiscount") { exists() }
                 jsonPath("$.paymentDayOfMonth") { exists() }
+                jsonPath("$.schedulesInfoItems") { exists() }
             }
     }
 
@@ -42,7 +43,8 @@ class SettingsControllerIT : IntegrationTestBase() {
                     "siblingCoachChildCumulative": false,
                     "multiActivityCoachChildCumulative": false,
                     "paymentDayOfMonth": 10,
-                    "birthdayEmailEnabled": true
+                    "birthdayEmailEnabled": true,
+                    "schedulesInfoItems": ["Nota de teste"]
                 }
             """.trimIndent()
         }.andExpect {
@@ -50,6 +52,32 @@ class SettingsControllerIT : IntegrationTestBase() {
             jsonPath("$.siblingDiscount") { value(15.0) }
             jsonPath("$.multiActivityDiscount") { value(20.0) }
             jsonPath("$.paymentDayOfMonth") { value(10) }
+            jsonPath("$.schedulesInfoItems[0]") { value("Nota de teste") }
+        }
+    }
+
+    @Test
+    fun `Should trim and drop blank schedules info items and preserve order`() {
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "siblingDiscount": 15.00,
+                    "multiActivityDiscount": 20.00,
+                    "coachChildDiscount": 10.00,
+                    "siblingMultiActivityCumulative": true,
+                    "siblingCoachChildCumulative": false,
+                    "multiActivityCoachChildCumulative": false,
+                    "paymentDayOfMonth": 10,
+                    "birthdayEmailEnabled": true,
+                    "schedulesInfoItems": ["  Primeira nota  ", "", "   ", "Segunda nota"]
+                }
+            """.trimIndent()
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.schedulesInfoItems.length()") { value(2) }
+            jsonPath("$.schedulesInfoItems[0]") { value("Primeira nota") }
+            jsonPath("$.schedulesInfoItems[1]") { value("Segunda nota") }
         }
     }
 
@@ -70,6 +98,7 @@ class SettingsControllerIT : IntegrationTestBase() {
             "multiActivityCoachChildCumulative" to false,
             "paymentDayOfMonth" to 8,
             "birthdayEmailEnabled" to true,
+            "schedulesInfoItems" to emptyList<String>(),
         )
 
         mockMvc.put("/api/v1/admin/settings") {
