@@ -43,16 +43,37 @@ export class BackendStack extends cdk.Stack {
 		const emailSender = props.emailSender ?? "info@adcca.pt";
 		const emailContactRecipient = props.emailContactRecipient ?? "info@adcca.pt";
 
-		// ECR repository for backend images
+		// ECR repository for backend images.
+		// - IMMUTABLE tags: each deploy pushes a unique git-SHA tag that can never
+		//   be overwritten, so a given tag always maps to exactly one image.
+		// - Scan on push: surface CVEs in pushed images.
 		const repository = new ecr.Repository(this, "BackendRepo", {
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
+			imageTagMutability: ecr.TagMutability.IMMUTABLE,
+			imageScanOnPush: true,
 			lifecycleRules: [
 				{
-					maxImageCount: 5,
-					description: "Keep last 5 images",
+					maxImageCount: 20,
+					description: "Keep last 20 images",
 				},
 			],
 		});
+
+		// Image tag to run, provided by the deploy pipeline via SSM.
+		// The CD workflow pushes a git-SHA-tagged image and writes the tag here;
+		// the instance (and refresh script) read this parameter to run an exact,
+		// immutable image instead of a mutable ":latest".
+		//
+		// Bootstrap note: this parameter must exist before the first backend deploy
+		// (it is resolved via a CloudFormation SSM dynamic reference). The deploy
+		// runbook seeds it — e.g. `aws ssm put-parameter --name /adcca/backend/image-tag
+		// --type String --value latest` — before the initial `cdk deploy`.
+		const imageTagParameter = cdk.aws_ssm.StringParameter.fromStringParameterName(
+			this,
+			"BackendImageTag",
+			"/adcca/backend/image-tag",
+		);
+		const imageTag = imageTagParameter.stringValue;
 
 		// Security group for EC2 instance
 		const ec2SecurityGroup = new ec2.SecurityGroup(this, "Ec2SecurityGroup", {
@@ -102,6 +123,9 @@ export class BackendStack extends cdk.Stack {
 		);
 		googleCalendarCredentialsParam.grantRead(instanceRole);
 
+		// Allow the instance (boot + refresh script) to read the image tag parameter.
+		imageTagParameter.grantRead(instanceRole);
+
 		// CloudWatch Logs — log group for backend application logs
 		const logGroup = new logs.LogGroup(this, "BackendLogGroup", {
 			logGroupName: "/adcca/backend",
@@ -137,8 +161,9 @@ export class BackendStack extends cdk.Stack {
 			// Login to ECR
 			`aws ecr get-login-password --region ${this.region} | docker login --username AWS --password-stdin ${repository.repositoryUri}`,
 
-			// Pull and run backend container (with awslogs driver for CloudWatch)
-			`docker pull ${repository.repositoryUri}:latest || true`,
+			// Pull and run backend container (with awslogs driver for CloudWatch).
+			// The image tag is resolved from SSM at deploy time (immutable git-SHA tag).
+			`docker pull ${repository.repositoryUri}:${imageTag} || true`,
 			[
 				"docker run -d --name adcca-backend --restart always -p 8080:8080",
 				`--log-driver=awslogs`,
@@ -158,7 +183,7 @@ export class BackendStack extends cdk.Stack {
 				`-e APP_CORS_ALLOWED_ORIGINS='${corsAllowedOrigins}'`,
 				`-e APP_EMAIL_SENDER='${emailSender}'`,
 				`-e APP_EMAIL_CONTACT_RECIPIENT='${emailContactRecipient}'`,
-				`${repository.repositoryUri}:latest`,
+				`${repository.repositoryUri}:${imageTag}`,
 			].join(" "),
 
 			// Configure Caddy (reverse proxy with automatic HTTPS)
