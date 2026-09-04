@@ -356,7 +356,7 @@ function ActivityCard({
 			)}
 
 			{activity.note && (
-				<div className="mt-3 flex gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-dark">
+				<div className="mt-3 flex items-center gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-dark">
 					<span className="material-symbols-outlined text-[14px]">warning</span>
 					<span>{activity.note}</span>
 				</div>
