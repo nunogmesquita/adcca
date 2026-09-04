@@ -2098,6 +2098,17 @@ export const pt = {
 				description:
 					"É enviado no dia de aniversário a encarregados de educação de atletas com inscrição ativa.",
 			},
+			schedulesContent: {
+				title: "Página de Horários — Informações",
+				description:
+					"Notas de texto livre mostradas na página pública de Horários, depois dos descontos e taxas (calculados automaticamente).",
+				itemPlaceholder: "Ex: Obrigatória a presença de um adulto na piscina.",
+				addItem: "Adicionar nota",
+				noItems: "Nenhuma nota adicionada.",
+				moveUp: "Mover para cima",
+				moveDown: "Mover para baixo",
+				remove: "Eliminar",
+			},
 			seasons: {
 				title: "Épocas",
 				active: "Ativa",

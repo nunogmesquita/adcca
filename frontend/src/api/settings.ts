@@ -9,6 +9,7 @@ export interface AssociationSettings {
 	multiActivityCoachChildCumulative: boolean;
 	paymentDayOfMonth: number;
 	birthdayEmailEnabled: boolean;
+	schedulesInfoItems: string[];
 }
 
 export async function fetchSettings(): Promise<AssociationSettings> {
