@@ -20,7 +20,12 @@ if (currentAccount && currentAccount !== AWS_ACCOUNT) {
 
 const network = new NetworkStack(app, "AdccaNetwork", { env });
 
-const auth = new AuthStack(app, "AdccaAuth", { env });
+// Frontend base URL for the Cognito invitation email login link.
+// During the MVP this is the CloudFront distribution URL (no custom domain yet);
+// override via: cdk deploy -c frontendUrl=https://dxxxx.cloudfront.net
+const frontendUrl = app.node.tryGetContext("frontendUrl") as string | undefined;
+
+const auth = new AuthStack(app, "AdccaAuth", { env, frontendUrl });
 
 const database = new DatabaseStack(app, "AdccaDatabase", {
 	env,
