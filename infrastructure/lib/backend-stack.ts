@@ -1,3 +1,5 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
@@ -61,19 +63,18 @@ export class BackendStack extends cdk.Stack {
 
 		// Image tag to run, provided by the deploy pipeline via SSM.
 		// The CD workflow pushes a git-SHA-tagged image and writes the tag here;
-		// the instance (and refresh script) read this parameter to run an exact,
-		// immutable image instead of a mutable ":latest".
+		// the instance's refresh script reads this parameter at RUNTIME to run an
+		// exact, immutable image instead of a mutable ":latest".
 		//
-		// Bootstrap note: this parameter must exist before the first backend deploy
-		// (it is resolved via a CloudFormation SSM dynamic reference). The deploy
-		// runbook seeds it — e.g. `aws ssm put-parameter --name /adcca/backend/image-tag
-		// --type String --value latest` — before the initial `cdk deploy`.
+		// Bootstrap note: the parameter must exist before the instance first boots
+		// (the refresh script reads it at runtime). The deploy runbook seeds it —
+		// e.g. `aws ssm put-parameter --name /adcca/backend/image-tag --type String
+		// --value latest`. It is NOT needed at synth/deploy time.
 		const imageTagParameter = cdk.aws_ssm.StringParameter.fromStringParameterName(
 			this,
 			"BackendImageTag",
 			"/adcca/backend/image-tag",
 		);
-		const imageTag = imageTagParameter.stringValue;
 
 		// Security group for EC2 instance
 		const ec2SecurityGroup = new ec2.SecurityGroup(this, "Ec2SecurityGroup", {
@@ -136,10 +137,41 @@ export class BackendStack extends cdk.Stack {
 		// CloudWatch Logs permissions (for Docker awslogs driver)
 		instanceRole.addManagedPolicy(iam.ManagedPolicy.fromAwsManagedPolicyName("CloudWatchAgentServerPolicy"));
 
-		// User data script: install Docker, Caddy, pull image, run
-		const userData = ec2.UserData.forLinux();
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
 		const secretArn = props.dbInstance.secret!.secretArn;
+
+		// Refresh script — the single source of truth for how the backend container
+		// is run. Used both at first boot and by the CD pipeline (via SSM SendCommand)
+		// to roll out a new image with zero drift between the two paths.
+		//
+		// The script lives in scripts/adcca-refresh.sh (a real, shellcheck-able file);
+		// here we read it and substitute the deploy-time __TOKENS__ with the resolved
+		// CloudFormation values. The image tag itself is read from SSM at RUNTIME, so a
+		// deploy that only pushes a new image + updates the SSM parameter can refresh
+		// the running container without a CloudFormation update.
+		const dbUrl = `jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`;
+		const refreshScriptTemplate = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-refresh.sh"), "utf-8");
+		const refreshScriptSubstitutions: Record<string, string> = {
+			__REGION__: this.region,
+			__REPO_URI__: repository.repositoryUri,
+			__IMAGE_TAG_PARAM__: imageTagParameter.parameterName,
+			__DB_SECRET_ID__: secretArn,
+			__LOG_GROUP__: logGroup.logGroupName,
+			__DB_URL__: dbUrl,
+			__COGNITO_USER_POOL_ID__: props.userPool.userPoolId,
+			__STORAGE_BUCKET_NAME__: props.documentsBucket.bucketName,
+			__GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME__: googleCalendarCredentialsParam.parameterName,
+			__CORS_ALLOWED_ORIGINS__: corsAllowedOrigins,
+			__EMAIL_SENDER__: emailSender,
+			__EMAIL_CONTACT_RECIPIENT__: emailContactRecipient,
+		};
+		const refreshScript = Object.entries(refreshScriptSubstitutions).reduce(
+			(script, [token, value]) => script.split(token).join(value),
+			refreshScriptTemplate,
+		);
+
+		// User data script: install Docker + Caddy, write refresh script, run it
+		const userData = ec2.UserData.forLinux();
 		userData.addCommands(
 			// Install Docker
 			"yum update -y",
@@ -153,40 +185,16 @@ export class BackendStack extends cdk.Stack {
 			"yum-config-manager --add-repo https://copr.fedorainfracloud.org/coprs/caddy/caddy/repo/epel-9-x86_64/",
 			"yum install -y caddy",
 
-			// Fetch DB credentials from Secrets Manager
-			`DB_SECRET=$(aws secretsmanager get-secret-value --secret-id ${secretArn} --region ${this.region} --query SecretString --output text)`,
-			"DB_USERNAME=$(echo $DB_SECRET | jq -r .username)",
-			"DB_PASSWORD=$(echo $DB_SECRET | jq -r .password)",
+			// Write the reusable refresh script (heredoc quoted so nothing expands here)
+			"cat > /usr/local/bin/adcca-refresh.sh << 'ADCCA_REFRESH_EOF'",
+			refreshScript,
+			"ADCCA_REFRESH_EOF",
+			"chmod +x /usr/local/bin/adcca-refresh.sh",
 
-			// Login to ECR
-			`aws ecr get-login-password --region ${this.region} | docker login --username AWS --password-stdin ${repository.repositoryUri}`,
+			// Start the backend for the first time
+			"/usr/local/bin/adcca-refresh.sh",
 
-			// Pull and run backend container (with awslogs driver for CloudWatch).
-			// The image tag is resolved from SSM at deploy time (immutable git-SHA tag).
-			`docker pull ${repository.repositoryUri}:${imageTag} || true`,
-			[
-				"docker run -d --name adcca-backend --restart always -p 8080:8080",
-				`--log-driver=awslogs`,
-				`--log-opt awslogs-region=${this.region}`,
-				`--log-opt awslogs-group=${logGroup.logGroupName}`,
-				`--log-opt awslogs-stream-prefix=backend`,
-				`--log-opt awslogs-multiline-pattern='^\\{"ts"'`,
-				`-e SPRING_PROFILES_ACTIVE=prod`,
-				`-e DB_URL=jdbc:postgresql://${props.dbInstance.dbInstanceEndpointAddress}:${props.dbInstance.dbInstanceEndpointPort}/adcca`,
-				"-e DB_USERNAME=$DB_USERNAME",
-				"-e DB_PASSWORD=$DB_PASSWORD",
-				`-e COGNITO_USER_POOL_ID=${props.userPool.userPoolId}`,
-				`-e COGNITO_REGION=${this.region}`,
-				`-e APP_STORAGE_BUCKET_NAME=${props.documentsBucket.bucketName}`,
-				`-e APP_STORAGE_REGION=${this.region}`,
-				`-e GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME=${googleCalendarCredentialsParam.parameterName}`,
-				`-e APP_CORS_ALLOWED_ORIGINS='${corsAllowedOrigins}'`,
-				`-e APP_EMAIL_SENDER='${emailSender}'`,
-				`-e APP_EMAIL_CONTACT_RECIPIENT='${emailContactRecipient}'`,
-				`${repository.repositoryUri}:${imageTag}`,
-			].join(" "),
-
-			// Configure Caddy (reverse proxy with automatic HTTPS)
+			// Configure Caddy (reverse proxy; HTTPS terminated by CloudFront)
 			"cat > /etc/caddy/Caddyfile << EOF",
 			":80 {",
 			"  reverse_proxy localhost:8080",
