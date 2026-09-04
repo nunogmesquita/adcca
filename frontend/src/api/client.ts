@@ -51,6 +51,8 @@ export interface ActivityResponse {
 	schoolYears: string[];
 	startDate: string | null;
 	note: string | null;
+	insuranceFee: number | null;
+	annualEnrollmentFee: number | null;
 }
 
 export async function fetchAllActivities(): Promise<ActivityResponse[]> {
@@ -59,6 +61,37 @@ export async function fetchAllActivities(): Promise<ActivityResponse[]> {
 		throw new Error(`Failed to fetch activities: ${response.status}`);
 	}
 	return response.json();
+}
+
+// --- Public: Admin-managed schedules page content ---
+
+export interface SchedulesContentResponse {
+	siblingDiscount: number;
+	multiActivityDiscount: number;
+	infoItems: string[];
+}
+
+/**
+ * Fallback used when the endpoint is unreachable, so the discount rows and
+ * free-text info items still degrade gracefully instead of disappearing.
+ */
+export const SCHEDULES_CONTENT_FALLBACK: SchedulesContentResponse = {
+	siblingDiscount: 20,
+	multiActivityDiscount: 20,
+	infoItems: ["Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina."],
+};
+
+export async function fetchSchedulesContent(): Promise<SchedulesContentResponse> {
+	try {
+		const response = await fetch(`${API_BASE_URL}/api/v1/schedules-content`);
+		if (!response.ok) {
+			throw new Error(`Failed to fetch schedules content: ${response.status}`);
+		}
+		return await response.json();
+	} catch (err) {
+		console.error("Failed to fetch schedules content, using fallback:", err);
+		return SCHEDULES_CONTENT_FALLBACK;
+	}
 }
 
 // --- Enrollment API ---
