@@ -4,6 +4,8 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import java.math.BigDecimal
 
 @Entity
@@ -39,4 +41,9 @@ class AssociationSettings(
 
     @Column(name = "revoke_calendar_on_cancel", nullable = false)
     var revokeCalendarOnCancel: Boolean = false,
+
+    /** Ordered list of admin-managed free-text info bullets for the public schedules page */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "schedules_info_items", columnDefinition = "jsonb", nullable = false)
+    var schedulesInfoItems: List<String> = emptyList(),
 )

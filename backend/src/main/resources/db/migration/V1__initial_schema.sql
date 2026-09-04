@@ -404,10 +404,14 @@ CREATE TABLE association_settings (
     multi_activity_coach_child_cumulative BOOLEAN NOT NULL DEFAULT FALSE,
     birthday_email_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     revoke_calendar_on_cancel BOOLEAN NOT NULL DEFAULT FALSE,
+    schedules_info_items JSONB NOT NULL DEFAULT '[]',
     CONSTRAINT single_row CHECK (id = 1)
 );
 
-INSERT INTO association_settings (id) VALUES (1);
+INSERT INTO association_settings (id, schedules_info_items) VALUES (
+    1,
+    '["Adapt. Meio Aquático — Bebés: Obrigatória a presença de um adulto na piscina."]'
+);
 
 CREATE TABLE google_calendar_editors (
     id UUID PRIMARY KEY,
