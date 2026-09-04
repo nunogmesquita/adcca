@@ -8,10 +8,7 @@ export class BudgetStack extends cdk.Stack {
 		super(scope, id, props);
 
 		// Notification email from Parameter Store (created manually)
-		const notificationEmail = ssm.StringParameter.valueForStringParameter(
-			this,
-			"/adcca/notification-email",
-		);
+		const notificationEmail = ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email");
 
 		// $2/month budget for CloudWatch costs
 		new budgets.CfnBudget(this, "CloudWatchBudget", {

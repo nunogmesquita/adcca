@@ -87,9 +87,7 @@ export class BackendStack extends cdk.Stack {
 		});
 
 		// CloudWatch Logs permissions (for Docker awslogs driver)
-		instanceRole.addManagedPolicy(
-			iam.ManagedPolicy.fromAwsManagedPolicyName("CloudWatchAgentServerPolicy"),
-		);
+		instanceRole.addManagedPolicy(iam.ManagedPolicy.fromAwsManagedPolicyName("CloudWatchAgentServerPolicy"));
 
 		// User data script: install Docker, Caddy, pull image, run
 		const userData = ec2.UserData.forLinux();
