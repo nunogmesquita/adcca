@@ -1,0 +1,107 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { ActivityResponse } from "@/api/client";
+import { SchedulesPage } from "./SchedulesPage";
+
+const mocks = vi.hoisted(() => ({
+	mockUsePublicActivities: vi.fn(),
+	mockUseSchedulesContent: vi.fn(),
+}));
+
+vi.mock("@/hooks/useActiveSeason", () => ({
+	useActiveSeason: () => ({ season: "2025/2026", loading: false }),
+}));
+
+vi.mock("../hooks/usePublicActivities", () => ({
+	usePublicActivities: mocks.mockUsePublicActivities,
+}));
+
+vi.mock("@/hooks/useSchedulesContent", () => ({
+	useSchedulesContent: mocks.mockUseSchedulesContent,
+}));
+
+function activity(overrides: Partial<ActivityResponse>): ActivityResponse {
+	return {
+		id: overrides.id ?? "id",
+		sport: "Futsal",
+		level: "Iniciados",
+		season: "2025/2026",
+		schedule: [{ weekday: "MONDAY", startTime: "18:00", endTime: "19:00" }],
+		coach: null,
+		price: 25,
+		location: "Pavilhão",
+		program: "Regular",
+		birthYears: [2015],
+		schoolYears: [],
+		startDate: null,
+		note: null,
+		insuranceFee: null,
+		annualEnrollmentFee: null,
+		...overrides,
+	};
+}
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+
+describe("SchedulesPage info block", () => {
+	it("renders discount rows, grouped fee rows, and free-text items", () => {
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [
+				activity({ id: "1", sport: "Futsal", insuranceFee: 10, annualEnrollmentFee: 20 }),
+				activity({ id: "2", sport: "Voleibol", insuranceFee: 15, annualEnrollmentFee: 15 }),
+			],
+			loading: false,
+		});
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: {
+				siblingDiscount: 20,
+				multiActivityDiscount: 20,
+				infoItems: ["Nota de teste sobre bebés."],
+			},
+			loading: false,
+		});
+
+		render(<SchedulesPage />);
+
+		expect(screen.getByText("Desconto de 20% para irmãos.")).toBeInTheDocument();
+		expect(
+			screen.getByText("Desconto de 20% para atletas que frequentem mais do que uma modalidade."),
+		).toBeInTheDocument();
+		expect(screen.getByText("Taxa de inscrição (Futsal, Voleibol): 30€/ano.")).toBeInTheDocument();
+		expect(screen.getByText("Nota de teste sobre bebés.")).toBeInTheDocument();
+	});
+
+	it("omits a discount row when its percentage is 0", () => {
+		mocks.mockUsePublicActivities.mockReturnValue({ activities: [], loading: false });
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: { siblingDiscount: 0, multiActivityDiscount: 20, infoItems: [] },
+			loading: false,
+		});
+
+		render(<SchedulesPage />);
+
+		expect(screen.queryByText(/irmãos/)).not.toBeInTheDocument();
+		expect(
+			screen.getByText("Desconto de 20% para atletas que frequentem mais do que uma modalidade."),
+		).toBeInTheDocument();
+	});
+
+	it("renders no fee row when all activities have zero combined fee", () => {
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [activity({ sport: "Xadrez" })],
+			loading: false,
+		});
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
+			loading: false,
+		});
+
+		render(<SchedulesPage />);
+
+		expect(screen.queryByText(/Taxa de inscrição/)).not.toBeInTheDocument();
+	});
+});
