@@ -32,7 +32,10 @@ export class DatabaseStack extends cdk.Stack {
 			maxAllocatedStorage: 50,
 			storageType: rds.StorageType.GP3,
 			multiAz: false,
-			backupRetention: cdk.Duration.days(1),
+			// 7-day automated backups: this is the recovery window for a bad
+			// auto-applied Flyway migration (migrations run on every deploy with no
+			// pre-migrate snapshot), via point-in-time restore.
+			backupRetention: cdk.Duration.days(7),
 			deletionProtection: true,
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
 			publiclyAccessible: false,
