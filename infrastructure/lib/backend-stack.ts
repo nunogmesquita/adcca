@@ -1,4 +1,6 @@
 import * as cdk from "aws-cdk-lib";
+import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
+import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import type * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
@@ -172,6 +174,36 @@ export class BackendStack extends cdk.Stack {
 			instanceId: instance.instanceId,
 		});
 
+		// CloudFront distribution in front of the backend.
+		//
+		// During the MVP there is no custom domain, so the SPA is served from a
+		// CloudFront *.cloudfront.net URL (HTTPS). A browser on an HTTPS page cannot
+		// call the EC2 instance over HTTP (mixed content), so we front the backend
+		// with CloudFront to terminate TLS and proxy to the instance over HTTP.
+		//
+		// Caddy on the instance stays HTTP-only (no cert): CloudFront handles HTTPS.
+		// When a real domain (e.g. api.adcca.pt) is available later, this can be
+		// swapped for an alias + ACM cert and Caddy's automatic HTTPS re-enabled.
+		const apiOrigin = new origins.HttpOrigin(eip.attrPublicIp, {
+			protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+			httpPort: 80,
+			// The EC2 uses a self-signed/no cert; only HTTP is exposed via Caddy.
+			readTimeout: cdk.Duration.seconds(30),
+		});
+
+		const apiDistribution = new cloudfront.Distribution(this, "ApiDistribution", {
+			comment: "ADCCA backend API (HTTPS termination in front of EC2)",
+			defaultBehavior: {
+				origin: apiOrigin,
+				viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+				// The API is dynamic and authenticated: never cache, and forward the
+				// Authorization header, all query strings, and cookies to the origin.
+				cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+				originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+				allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+			},
+		});
+
 		// Outputs
 		new cdk.CfnOutput(this, "EcrRepositoryUri", {
 			value: repository.repositoryUri,
@@ -181,6 +213,11 @@ export class BackendStack extends cdk.Stack {
 		new cdk.CfnOutput(this, "InstancePublicIp", {
 			value: eip.attrPublicIp,
 			description: "Backend EC2 public IP (Elastic IP)",
+		});
+
+		new cdk.CfnOutput(this, "ApiDistributionUrl", {
+			value: `https://${apiDistribution.distributionDomainName}`,
+			description: "Backend API URL (CloudFront, HTTPS) — use as VITE_API_URL and in CORS/allowed-origins",
 		});
 
 		new cdk.CfnOutput(this, "InstanceId", {
