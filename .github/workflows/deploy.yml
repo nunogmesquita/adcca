@@ -1,0 +1,235 @@
+name: Deploy
+
+# Deploys the full stack (infra + backend + frontend) to AWS.
+#
+# - Pull requests: run `cdk diff --all` and post the infra diff as a PR comment
+#   (the review gate for infrastructure changes). No deploy.
+# - Push to main / manual dispatch: deploy infra, then the backend image, then
+#   the frontend. CI (lint/test/vuln in ci.yml) is expected to pass before merge
+#   via branch protection.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # required for OIDC role assumption
+  contents: read
+  pull-requests: write # required to post the cdk diff comment
+
+env:
+  AWS_REGION: eu-west-1
+  AWS_ROLE_ARN: arn:aws:iam::600696219223:role/adcca-github-deploy
+  IMAGE_TAG_PARAM: /adcca/backend/image-tag
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Pull requests: infra diff as a review gate
+  # ──────────────────────────────────────────────
+  cdk-diff:
+    name: "cdk diff (PR gate)"
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infrastructure/package-lock.json
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install infra deps
+        run: npm ci
+        working-directory: infrastructure
+
+      - name: cdk diff
+        id: diff
+        working-directory: infrastructure
+        run: |
+          set -o pipefail
+          npx cdk diff --all 2>&1 | tee cdk-diff.txt || true
+
+      - name: Post diff as PR comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            let diff = '';
+            try { diff = fs.readFileSync('infrastructure/cdk-diff.txt', 'utf8'); } catch {}
+            // GitHub comment limit is ~65k chars; truncate defensively.
+            const max = 60000;
+            const body = [
+              '### cdk diff',
+              '```',
+              diff.length > max ? diff.slice(0, max) + '\n... (truncated)' : (diff || 'No diff output.'),
+              '```',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+
+  # ──────────────────────────────────────────────
+  # main / dispatch: deploy everything
+  # ──────────────────────────────────────────────
+  deploy:
+    name: Deploy (infra + backend + frontend)
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # ── 1. Deploy infrastructure ────────────────
+      - name: Install infra deps
+        run: npm ci
+        working-directory: infrastructure
+
+      # FrontendStack's BucketDeployment sources ../frontend/dist, which must
+      # exist at synth/deploy time. The real content is uploaded later by the
+      # explicit S3 sync (step 5), so a placeholder is enough here to satisfy
+      # the asset bundling and avoid the chicken-and-egg with stack outputs.
+      - name: Ensure frontend/dist exists for infra deploy
+        run: |
+          mkdir -p frontend/dist
+          [ -f frontend/dist/index.html ] || echo "<!doctype html><title>ADCCA</title>" > frontend/dist/index.html
+
+      - name: cdk deploy --all
+        working-directory: infrastructure
+        run: npx cdk deploy --all --require-approval never --concurrency 2
+
+      # ── 2. Read stack outputs ───────────────────
+      - name: Read stack outputs
+        id: outputs
+        run: |
+          get_output() {
+            aws cloudformation describe-stacks --stack-name "$1" \
+              --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text
+          }
+          {
+            echo "ecr_uri=$(get_output AdccaBackend EcrRepositoryUri)"
+            echo "instance_id=$(get_output AdccaBackend InstanceId)"
+            echo "api_url=$(get_output AdccaBackend ApiDistributionUrl)"
+            echo "user_pool_id=$(get_output AdccaAuth UserPoolId)"
+            echo "client_id=$(get_output AdccaAuth UserPoolClientId)"
+            echo "frontend_bucket=$(get_output AdccaFrontend BucketName)"
+            echo "frontend_url=$(get_output AdccaFrontend DistributionUrl)"
+          } >> "$GITHUB_OUTPUT"
+
+      # ── 3. Build & push backend image ───────────
+      - name: Login to ECR
+        run: |
+          aws ecr get-login-password --region "$AWS_REGION" \
+            | docker login --username AWS --password-stdin "${{ steps.outputs.outputs.ecr_uri }}"
+
+      - name: Build backend JAR
+        run: mvn package -DskipTests --no-transfer-progress
+        working-directory: backend
+
+      - name: Build & push Docker image
+        run: |
+          IMAGE_TAG="${GITHUB_SHA}"
+          docker build -t "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}" ./backend
+          docker push "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}"
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Update image-tag SSM parameter
+        run: |
+          aws ssm put-parameter --name "$IMAGE_TAG_PARAM" \
+            --type String --overwrite --value "$IMAGE_TAG"
+
+      # ── 4. Refresh the running backend container ─
+      - name: Trigger backend refresh (SSM)
+        run: |
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "${{ steps.outputs.outputs.instance_id }}" \
+            --document-name "AWS-RunShellScript" \
+            --comment "ADCCA backend refresh ${IMAGE_TAG}" \
+            --parameters commands='["/usr/local/bin/adcca-refresh.sh"]' \
+            --query "Command.CommandId" --output text)
+          echo "Sent SSM command $CMD_ID; waiting for completion..."
+          aws ssm wait command-executed \
+            --command-id "$CMD_ID" \
+            --instance-id "${{ steps.outputs.outputs.instance_id }}" || true
+          aws ssm get-command-invocation \
+            --command-id "$CMD_ID" \
+            --instance-id "${{ steps.outputs.outputs.instance_id }}" \
+            --query "{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}" \
+            --output json
+
+      # ── 5. Build & deploy frontend ──────────────
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Build frontend (prod)
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
+          VITE_COGNITO_USER_POOL_ID: ${{ steps.outputs.outputs.user_pool_id }}
+          VITE_COGNITO_CLIENT_ID: ${{ steps.outputs.outputs.client_id }}
+          VITE_COGNITO_REGION: ${{ env.AWS_REGION }}
+        run: npm run build:prod
+
+      - name: Sync frontend to S3
+        run: |
+          BUCKET="${{ steps.outputs.outputs.frontend_bucket }}"
+          # Hashed assets: long cache. Everything except index.html.
+          aws s3 sync frontend/dist "s3://${BUCKET}/" \
+            --delete --exclude index.html --cache-control "max-age=31536000,public"
+          # index.html: short cache so new deploys are picked up quickly.
+          aws s3 cp frontend/dist/index.html "s3://${BUCKET}/index.html" \
+            --cache-control "max-age=30,public"
+
+      - name: Invalidate CloudFront
+        run: |
+          DIST_DOMAIN=$(echo "${{ steps.outputs.outputs.frontend_url }}" | sed 's#https://##')
+          DIST_ID=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?DomainName=='${DIST_DOMAIN}'].Id | [0]" --output text)
+          if [ -n "$DIST_ID" ] && [ "$DIST_ID" != "None" ]; then
+            aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*"
+          else
+            echo "Could not resolve frontend distribution id for ${DIST_DOMAIN}; skipping invalidation."
+          fi
+
+      - name: Deploy summary
+        run: |
+          echo "### Deploy complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image tag: \`${IMAGE_TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frontend: ${{ steps.outputs.outputs.frontend_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API: ${{ steps.outputs.outputs.api_url }}" >> "$GITHUB_STEP_SUMMARY"
