@@ -4,6 +4,7 @@ import * as cdk from "aws-cdk-lib";
 import { AuthStack } from "../lib/auth-stack";
 import { BackendStack } from "../lib/backend-stack";
 import { BudgetStack } from "../lib/budget-stack";
+import { CicdStack } from "../lib/cicd-stack";
 import { AWS_ACCOUNT, env } from "../lib/config";
 import { DatabaseStack } from "../lib/database-stack";
 import { FrontendStack } from "../lib/frontend-stack";
@@ -58,3 +59,8 @@ new BackendStack(app, "AdccaBackend", {
 new FrontendStack(app, "AdccaFrontend", { env });
 
 new BudgetStack(app, "AdccaBudget", { env });
+
+// CI/CD: GitHub OIDC provider + deploy role. Override the repo via:
+// cdk deploy AdccaCicd -c githubRepo=owner/name
+const githubRepo = app.node.tryGetContext("githubRepo") as string | undefined;
+new CicdStack(app, "AdccaCicd", { env, githubRepo });

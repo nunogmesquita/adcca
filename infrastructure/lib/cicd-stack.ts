@@ -1,0 +1,131 @@
+import * as cdk from "aws-cdk-lib";
+import * as iam from "aws-cdk-lib/aws-iam";
+import type { Construct } from "constructs";
+
+export interface CicdStackProps extends cdk.StackProps {
+	/**
+	 * GitHub repository in "owner/name" form, used to scope the OIDC trust policy.
+	 * @default "nunogmesquita/adcca"
+	 */
+	githubRepo?: string;
+}
+
+/**
+ * CI/CD stack: a GitHub Actions OIDC provider and a deploy role that GitHub
+ * workflows assume (no long-lived AWS keys). The role is trust-scoped to this
+ * repository and to the main branch / workflow_dispatch runs, and can perform
+ * the actions the deploy workflow needs:
+ *   - assume the CDK bootstrap roles to run `cdk deploy`
+ *   - push backend images to ECR
+ *   - write the backend image-tag SSM parameter and trigger the EC2 refresh
+ *   - sync the frontend bucket and invalidate CloudFront
+ */
+export class CicdStack extends cdk.Stack {
+	public readonly deployRole: iam.Role;
+
+	constructor(scope: Construct, id: string, props?: CicdStackProps) {
+		super(scope, id, props);
+
+		const githubRepo = props?.githubRepo ?? "nunogmesquita/adcca";
+
+		const provider = new iam.OpenIdConnectProvider(this, "GitHubOidcProvider", {
+			url: "https://token.actions.githubusercontent.com",
+			clientIds: ["sts.amazonaws.com"],
+		});
+
+		// Trust only this repo's main branch and pull_request events. PRs run the
+		// read-only `cdk diff` job; main / workflow_dispatch run the deploy.
+		const principal = new iam.OpenIdConnectPrincipal(provider).withConditions({
+			StringEquals: {
+				"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+			},
+			StringLike: {
+				"token.actions.githubusercontent.com:sub": [
+					`repo:${githubRepo}:ref:refs/heads/main`,
+					`repo:${githubRepo}:pull_request`,
+				],
+			},
+		});
+
+		this.deployRole = new iam.Role(this, "GitHubDeployRole", {
+			roleName: "adcca-github-deploy",
+			assumedBy: principal,
+			maxSessionDuration: cdk.Duration.hours(1),
+			description: "Assumed by GitHub Actions to deploy ADCCA (CDK, ECR, S3, CloudFront, SSM)",
+		});
+
+		// Assume the CDK bootstrap roles to run `cdk deploy` / `cdk diff`.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "AssumeCdkBootstrapRoles",
+				actions: ["sts:AssumeRole"],
+				resources: [`arn:aws:iam::${this.account}:role/cdk-*`],
+			}),
+		);
+
+		// Push/pull backend images to ECR (auth token is account-wide).
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "EcrAuth",
+				actions: ["ecr:GetAuthorizationToken"],
+				resources: ["*"],
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "EcrPushPull",
+				actions: [
+					"ecr:BatchCheckLayerAvailability",
+					"ecr:GetDownloadUrlForLayer",
+					"ecr:BatchGetImage",
+					"ecr:InitiateLayerUpload",
+					"ecr:UploadLayerPart",
+					"ecr:CompleteLayerUpload",
+					"ecr:PutImage",
+				],
+				resources: [`arn:aws:ecr:${this.region}:${this.account}:repository/*`],
+			}),
+		);
+
+		// Write the backend image tag and trigger the EC2 container refresh.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "BackendImageTagParam",
+				actions: ["ssm:PutParameter", "ssm:GetParameter"],
+				resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter/adcca/backend/image-tag`],
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "SendCommandRefresh",
+				actions: ["ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:ListCommandInvocations"],
+				// SendCommand targets EC2 instances and the AWS-RunShellScript document.
+				resources: [
+					`arn:aws:ec2:${this.region}:${this.account}:instance/*`,
+					`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`,
+				],
+			}),
+		);
+
+		// Deploy the frontend: sync the bucket and invalidate CloudFront.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "FrontendBucketSync",
+				actions: ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+				resources: [`arn:aws:s3:::adcca-frontend-${this.account}`, `arn:aws:s3:::adcca-frontend-${this.account}/*`],
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "CloudFrontInvalidate",
+				actions: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+				resources: [`arn:aws:cloudfront::${this.account}:distribution/*`],
+			}),
+		);
+
+		new cdk.CfnOutput(this, "DeployRoleArn", {
+			value: this.deployRole.roleArn,
+			description: "IAM role ARN for GitHub Actions to assume via OIDC",
+		});
+	}
+}
