@@ -30,7 +30,7 @@ data class CreateColoniaEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    val waitlistEnabled: Boolean = false,
+    val waitlistEnabled: Boolean? = null,
 
     val observations: String? = null,
 )
@@ -55,7 +55,7 @@ data class UpdateColoniaEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    val waitlistEnabled: Boolean = false,
+    val waitlistEnabled: Boolean? = null,
 
     val observations: String? = null,
 )

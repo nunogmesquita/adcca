@@ -34,7 +34,7 @@ data class CreateFeriasDesportivasEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    val waitlistEnabled: Boolean = false,
+    val waitlistEnabled: Boolean? = null,
 
     val tiers: List<@Valid PriceTierDto> = emptyList(),
 
@@ -67,7 +67,7 @@ data class UpdateFeriasDesportivasEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
-    val waitlistEnabled: Boolean = false,
+    val waitlistEnabled: Boolean? = null,
 
     val tiers: List<@Valid PriceTierDto> = emptyList(),
 
