@@ -87,6 +87,9 @@ class AdminEnrollmentServiceTest {
     @org.mockito.Spy
     private var capacityHelper: CapacityHelper = CapacityHelper()
 
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
+
     // --- getEnrollmentsBySeason ---
 
     @Test

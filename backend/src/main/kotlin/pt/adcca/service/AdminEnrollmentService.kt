@@ -41,6 +41,7 @@ class AdminEnrollmentService(
     private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository,
     private val seasonRepository: pt.adcca.repository.SeasonRepository,
     private val capacityHelper: CapacityHelper,
+    private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
     @Transactional(readOnly = true)
@@ -178,6 +179,10 @@ class AdminEnrollmentService(
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
 
+        // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
+        val freedConfirmedSpot = enrollment.status == EnrollmentStatus.ACTIVE
+        val activityId = enrollment.activity.id!!
+
         enrollment.status = EnrollmentStatus.CANCELLED
         enrollmentRepository.save(enrollment)
 
@@ -185,6 +190,11 @@ class AdminEnrollmentService(
         val settings = settingsRepository.findById(1L).orElse(null)
         if (settings?.revokeCalendarOnCancel == true) {
             revokeCalendarsForEnrollment(enrollment)
+        }
+
+        // A freed confirmed spot may allow the next waitlisted athlete(s) to be promoted.
+        if (freedConfirmedSpot) {
+            waitlistPromotionService.promoteForActivity(activityId)
         }
     }
 

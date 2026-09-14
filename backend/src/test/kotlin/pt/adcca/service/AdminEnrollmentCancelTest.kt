@@ -81,6 +81,12 @@ class AdminEnrollmentCancelTest {
     @Mock
     private lateinit var seasonRepository: SeasonRepository
 
+    @org.mockito.Spy
+    private var capacityHelper: CapacityHelper = CapacityHelper()
+
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
+
     @Test
     fun `cancelEnrollment sets status to CANCELLED`() {
         val enrollment = createEnrollment()
@@ -92,6 +98,30 @@ class AdminEnrollmentCancelTest {
 
         assertEquals(EnrollmentStatus.CANCELLED, enrollment.status)
         verify(enrollmentRepository).save(enrollment)
+    }
+
+    @Test
+    fun `cancelEnrollment promotes from waitlist when a confirmed spot is freed`() {
+        val enrollment = createEnrollment(status = EnrollmentStatus.ACTIVE)
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<Enrollment>())).thenAnswer { it.arguments[0] }
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(AssociationSettings()))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService).promoteForActivity(enrollment.activity.id!!)
+    }
+
+    @Test
+    fun `cancelEnrollment does NOT promote when a waitlisted enrollment is cancelled`() {
+        val enrollment = createEnrollment(status = EnrollmentStatus.WAITLISTED)
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<Enrollment>())).thenAnswer { it.arguments[0] }
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(AssociationSettings()))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService, never()).promoteForActivity(any())
     }
 
     @Test
