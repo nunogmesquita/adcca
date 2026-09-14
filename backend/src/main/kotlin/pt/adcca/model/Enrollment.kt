@@ -39,5 +39,5 @@ class Enrollment(
 ) : BaseEntity()
 
 enum class EnrollmentStatus {
-    ACTIVE, CANCELLED, COMPLETED
+    ACTIVE, WAITLISTED, CANCELLED, COMPLETED
 }

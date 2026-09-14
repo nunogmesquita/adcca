@@ -52,5 +52,5 @@ class ColoniaEnrollment(
 ) : BaseEntity()
 
 enum class ColoniaEnrollmentStatus {
-    PENDING, INVOICED, CANCELLED
+    PENDING, WAITLISTED, INVOICED, CANCELLED
 }

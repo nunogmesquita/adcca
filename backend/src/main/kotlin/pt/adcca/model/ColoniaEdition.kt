@@ -28,6 +28,9 @@ class ColoniaEdition(
     @Column(name = "max_capacity")
     var maxCapacity: Int? = null,
 
+    @Column(name = "waitlist_enabled", nullable = false)
+    var waitlistEnabled: Boolean = false,
+
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 

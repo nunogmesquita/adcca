@@ -36,6 +36,9 @@ class FeriasDesportivasEdition(
     @Column(name = "max_capacity")
     var maxCapacity: Int? = null,
 
+    @Column(name = "waitlist_enabled", nullable = false)
+    var waitlistEnabled: Boolean = false,
+
     @Column(name = "is_open", nullable = false)
     var isOpen: Boolean = true,
 

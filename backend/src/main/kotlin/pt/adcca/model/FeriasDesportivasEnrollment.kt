@@ -69,5 +69,5 @@ data class SelectedTier(
 )
 
 enum class FeriasDesportivasEnrollmentStatus {
-    PENDING, INVOICED, CANCELLED
+    PENDING, WAITLISTED, INVOICED, CANCELLED
 }

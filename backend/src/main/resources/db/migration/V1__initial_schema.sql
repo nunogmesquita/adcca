@@ -74,6 +74,8 @@ CREATE TABLE activities (
     insurance_fee DECIMAL(10,2),
     annual_enrollment_fee DECIMAL(10,2),
     whatsapp_group_link VARCHAR(500),
+    max_athletes INTEGER,
+    waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -206,6 +208,7 @@ CREATE TABLE ferias_desportivas_editions (
     season VARCHAR(20) NOT NULL,
     observations TEXT,
     max_capacity INTEGER,
+    waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
     price_per_day_athlete DECIMAL(10,2),
     price_per_day_non_athlete DECIMAL(10,2),
@@ -262,6 +265,7 @@ CREATE TABLE colonia_editions (
     season VARCHAR(20) NOT NULL,
     price DECIMAL(10,2) NOT NULL,
     max_capacity INTEGER,
+    waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     observations TEXT,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL,
@@ -588,6 +592,10 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
     ('00000000-0000-0000-0000-000000000007', 'BIRTHDAY_CONGRATULATIONS',
      'ADCCA - Feliz aniversário, {{athlete_name}}!',
      '<h2>Olá {{parent_name}},</h2><p>Hoje é um dia especial: <strong>{{athlete_name}}</strong> faz <strong>{{athlete_age}} anos</strong>!</p><p>Desejamos-lhe um dia muito feliz, cheio de alegria e boas celebrações.</p><p>Parabéns,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000008', 'ENROLLMENT_WAITLIST_OPENING',
+     'ADCCA - Vaga disponível para {{athlete_name}}',
+     '<h2>Olá {{parent_name}},</h2><p>Abriu uma vaga na atividade <strong>{{activity}}</strong> para a época <strong>{{season}}</strong> e <strong>{{athlete_name}}</strong> passou da lista de espera para inscrito.</p><p>A inscrição está agora confirmada. Receberá em breve as informações de pagamento.</p><p>Obrigado,<br/>ADCCA</p>',
      NOW());
 
 -- Seed equipment items (fixed catalog)
