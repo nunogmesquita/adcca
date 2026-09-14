@@ -61,6 +61,12 @@ class ActivityServiceTest {
     private lateinit var enrollmentRepository: EnrollmentRepository
 
     @Mock
+    private lateinit var invoiceLineItemRepository: pt.adcca.repository.InvoiceLineItemRepository
+
+    @Mock
+    private lateinit var feeSuspensionRepository: pt.adcca.repository.FeeSuspensionRepository
+
+    @Mock
     private lateinit var seasonRepository: SeasonRepository
 
     @Mock
