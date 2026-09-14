@@ -90,6 +90,12 @@ class ActivityServiceTest {
     @Mock
     private lateinit var settingsRepository: pt.adcca.repository.AssociationSettingsRepository
 
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
+
+    @org.mockito.Spy
+    private var capacityHelper: CapacityHelper = CapacityHelper()
+
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
         val activity = Activity(
             sport = sport,
@@ -245,6 +251,104 @@ class ActivityServiceTest {
         // Then
         assertEquals(BigDecimal("15.50"), result.insuranceFee)
         assertEquals(BigDecimal("35.00"), result.annualEnrollmentFee)
+    }
+
+    @Test
+    fun `Should create activity with capacity and waitlist settings`() {
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
+        }
+
+        val result = activityService.createActivity(
+            season = "2026/2027",
+            sport = "Futsal",
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+            extras = ActivityExtras(maxAthletes = 12, waitlistEnabled = true),
+        )
+
+        assertEquals(12, result.maxAthletes)
+        assertEquals(true, result.waitlistEnabled)
+    }
+
+    @Test
+    fun `Should promote from waitlist when max athletes is increased`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            maxAthletes = 10,
+            waitlistEnabled = true,
+        ).also { it.id = id }
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        activityService.updateActivity(
+            id = id,
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+            extras = ActivityExtras(maxAthletes = 15, waitlistEnabled = true),
+        )
+
+        verify(waitlistPromotionService).promoteForActivity(id)
+    }
+
+    @Test
+    fun `Should NOT promote when max athletes is lowered`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            maxAthletes = 10,
+            waitlistEnabled = true,
+        ).also { it.id = id }
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        activityService.updateActivity(
+            id = id,
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+            extras = ActivityExtras(maxAthletes = 5, waitlistEnabled = true),
+        )
+
+        verify(waitlistPromotionService, org.mockito.kotlin.never()).promoteForActivity(any())
     }
 
     @Test

@@ -21,6 +21,7 @@ class ActivityService(
     private val seasonRepository: SeasonRepository,
     private val coachRepository: CoachRepository,
     private val teamService: TeamService,
+    private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
     fun getActivitiesBySeason(season: String): List<Activity> {
@@ -54,7 +55,7 @@ class ActivityService(
         note: String?,
         insuranceFee: BigDecimal?,
         annualEnrollmentFee: BigDecimal?,
-        whatsappGroupLink: String? = null,
+        extras: ActivityExtras = ActivityExtras(),
     ): Activity {
         val activity = Activity(
             sport = sport,
@@ -71,7 +72,9 @@ class ActivityService(
             note = note,
             insuranceFee = insuranceFee,
             annualEnrollmentFee = annualEnrollmentFee,
-            whatsappGroupLink = whatsappGroupLink,
+            whatsappGroupLink = extras.whatsappGroupLink,
+            maxAthletes = extras.maxAthletes,
+            waitlistEnabled = extras.waitlistEnabled,
         )
         val saved = activityRepository.save(activity)
 
@@ -96,10 +99,12 @@ class ActivityService(
         note: String?,
         insuranceFee: BigDecimal?,
         annualEnrollmentFee: BigDecimal?,
-        whatsappGroupLink: String? = null,
+        extras: ActivityExtras = ActivityExtras(),
     ): Activity {
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
+
+        val capacityIncreased = isCapacityIncreased(old = activity.maxAthletes, new = extras.maxAthletes)
 
         activity.level = level
         activity.schedule = schedule
@@ -113,9 +118,28 @@ class ActivityService(
         activity.note = note
         activity.insuranceFee = insuranceFee
         activity.annualEnrollmentFee = annualEnrollmentFee
-        activity.whatsappGroupLink = whatsappGroupLink
+        activity.whatsappGroupLink = extras.whatsappGroupLink
+        activity.maxAthletes = extras.maxAthletes
+        activity.waitlistEnabled = extras.waitlistEnabled
 
-        return activityRepository.save(activity)
+        val saved = activityRepository.save(activity)
+
+        // Raising the cap (or removing it) may free spots for waitlisted athletes.
+        if (capacityIncreased) {
+            waitlistPromotionService.promoteForActivity(saved.id!!)
+        }
+
+        return saved
+    }
+
+    /**
+     * True when the new maximum represents more room than the old one: a higher finite cap, or
+     * removing the cap entirely (null = unlimited). Lowering or keeping the cap never promotes.
+     */
+    private fun isCapacityIncreased(old: Int?, new: Int?): Boolean {
+        if (old == null) return false // was already unlimited
+        if (new == null) return true // became unlimited
+        return new > old
     }
 
     @Transactional
@@ -159,3 +183,13 @@ sealed class DeleteActivityResult {
     data object Deleted : DeleteActivityResult()
     data class HasEnrollments(val count: Int) : DeleteActivityResult()
 }
+
+/**
+ * Optional activity settings grouped to keep the create/update signatures manageable:
+ * the WhatsApp group link plus capacity configuration (max confirmed athletes and waiting-list toggle).
+ */
+data class ActivityExtras(
+    val whatsappGroupLink: String? = null,
+    val maxAthletes: Int? = null,
+    val waitlistEnabled: Boolean = false,
+)

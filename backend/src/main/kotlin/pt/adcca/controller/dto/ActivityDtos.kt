@@ -54,6 +54,11 @@ data class CreateActivityRequest(
 
     @field:Size(max = 500)
     val whatsappGroupLink: String? = null,
+
+    @field:Positive(message = Messages.ACTIVITY_MAX_ATHLETES_POSITIVE)
+    val maxAthletes: Int? = null,
+
+    val waitlistEnabled: Boolean = false,
 )
 
 data class UpdateActivityRequest(
@@ -90,6 +95,11 @@ data class UpdateActivityRequest(
 
     @field:Size(max = 500)
     val whatsappGroupLink: String? = null,
+
+    @field:Positive(message = Messages.ACTIVITY_MAX_ATHLETES_POSITIVE)
+    val maxAthletes: Int? = null,
+
+    val waitlistEnabled: Boolean = false,
 )
 
 data class ScheduleSlotRequest(

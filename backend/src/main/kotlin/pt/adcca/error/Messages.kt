@@ -172,6 +172,7 @@ object Messages {
     const val ACTIVITY_PROGRAM_REQUIRED = "Programa é obrigatório"
     const val ACTIVITY_INSURANCE_FEE_POSITIVE = "Valor do seguro deve ser positivo"
     const val ACTIVITY_ENROLLMENT_FEE_POSITIVE = "Valor da inscrição anual deve ser positivo"
+    const val ACTIVITY_MAX_ATHLETES_POSITIVE = "O número máximo de atletas deve ser positivo"
 
     // DTO validation — schedules content
     const val SCHEDULES_INFO_ITEM_TOO_LONG = "Cada nota deve ter no máximo %d caracteres"
