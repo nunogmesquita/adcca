@@ -55,6 +55,8 @@ export function CreateActivityForm({
 	const [insuranceFee, setInsuranceFee] = useState("");
 	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
 	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
+	const [maxAthletes, setMaxAthletes] = useState("");
+	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
 
 	useEffect(() => {
 		fetchSports()
@@ -98,6 +100,8 @@ export function CreateActivityForm({
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
 				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
+				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
+				waitlistEnabled,
 			});
 			onSave();
 		} catch (err) {
@@ -152,6 +156,10 @@ export function CreateActivityForm({
 				setAnnualEnrollmentFee={setAnnualEnrollmentFee}
 				whatsappGroupLink={whatsappGroupLink}
 				setWhatsappGroupLink={setWhatsappGroupLink}
+				maxAthletes={maxAthletes}
+				setMaxAthletes={setMaxAthletes}
+				waitlistEnabled={waitlistEnabled}
+				setWaitlistEnabled={setWaitlistEnabled}
 				sports={sports}
 				setSports={setSports}
 				locations={locations}

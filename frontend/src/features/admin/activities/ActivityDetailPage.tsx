@@ -50,6 +50,8 @@ function activityToForm(activity: AdminActivity) {
 		annualEnrollmentFee:
 			activity.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
 		whatsappGroupLink: activity.whatsappGroupLink || "",
+		maxAthletes: activity.maxAthletes != null ? String(activity.maxAthletes) : "",
+		waitlistEnabled: activity.waitlistEnabled,
 	};
 }
 
@@ -79,6 +81,8 @@ export function ActivityDetailPage() {
 	const [insuranceFee, setInsuranceFee] = useState("");
 	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
 	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
+	const [maxAthletes, setMaxAthletes] = useState("");
+	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
 
 	// Reference data
 	const [sports, setSports] = useState<string[]>([]);
@@ -101,6 +105,8 @@ export function ActivityDetailPage() {
 		setInsuranceFee(f.insuranceFee);
 		setAnnualEnrollmentFee(f.annualEnrollmentFee);
 		setWhatsappGroupLink(f.whatsappGroupLink);
+		setMaxAthletes(f.maxAthletes);
+		setWaitlistEnabled(f.waitlistEnabled);
 	}, []);
 
 	useEffect(() => {
@@ -180,6 +186,8 @@ export function ActivityDetailPage() {
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
 				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
+				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
+				waitlistEnabled,
 			});
 			setActivity(updated);
 			resetForm(updated);
@@ -268,6 +276,10 @@ export function ActivityDetailPage() {
 						setAnnualEnrollmentFee={setAnnualEnrollmentFee}
 						whatsappGroupLink={whatsappGroupLink}
 						setWhatsappGroupLink={setWhatsappGroupLink}
+						maxAthletes={maxAthletes}
+						setMaxAthletes={setMaxAthletes}
+						waitlistEnabled={waitlistEnabled}
+						setWaitlistEnabled={setWaitlistEnabled}
 						sports={sports}
 						setSports={setSports}
 						locations={locations}
@@ -336,16 +348,42 @@ export function ActivityDetailPage() {
 								</p>
 							) : (
 								<div className="overflow-x-auto">
-									<div className="mb-3">
+									<div className="mb-3 flex flex-wrap items-center gap-3">
 										<AthleteCountBadge
-											activeCount={athletes.filter((a) => !a.suspended).length}
-											suspendedCount={athletes.filter((a) => a.suspended).length}
+											activeCount={
+												athletes.filter((a) => a.enrollmentStatus === "ACTIVE" && !a.suspended)
+													.length
+											}
+											suspendedCount={
+												athletes.filter((a) => a.enrollmentStatus === "ACTIVE" && a.suspended)
+													.length
+											}
 										/>
+										{activity.maxAthletes != null && (
+											<span className="text-xs text-text-light">
+												{t("admin.activities.detail.capacityInfo", {
+													confirmed: String(
+														athletes.filter((a) => a.enrollmentStatus === "ACTIVE").length,
+													),
+													max: String(activity.maxAthletes),
+												})}
+											</span>
+										)}
+										{athletes.some((a) => a.enrollmentStatus === "WAITLISTED") && (
+											<span className="text-xs text-text-light">
+												{t("admin.activities.detail.waitlistCount", {
+													count: String(
+														athletes.filter((a) => a.enrollmentStatus === "WAITLISTED").length,
+													),
+												})}
+											</span>
+										)}
 									</div>
 									<table className="w-full text-sm">
 										<thead>
 											<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colName")}</th>
+												<th className="pb-2 pr-4">{t("admin.activities.detail.colStatus")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colBirth")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colGender")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colSchoolYear")}</th>
@@ -371,6 +409,17 @@ export function ActivityDetailPage() {
 																</span>
 															)}
 														</span>
+													</td>
+													<td className="py-2 pr-4">
+														{a.enrollmentStatus === "WAITLISTED" ? (
+															<span className="inline-block rounded bg-status-warning-bg px-1.5 py-0.5 text-[10px] font-medium text-status-warning-text">
+																{t("admin.activities.detail.statusWaitlisted")}
+															</span>
+														) : (
+															<span className="inline-block rounded bg-status-success-bg px-1.5 py-0.5 text-[10px] font-medium text-status-success-text">
+																{t("admin.activities.detail.statusConfirmed")}
+															</span>
+														)}
 													</td>
 													<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
 													<td className="py-2 pr-4">

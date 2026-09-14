@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createCoach, createSport } from "@/api/admin";
 import type { Coach } from "@/api/coaches";
-import { Field, SelectField } from "@/components/form";
+import { CheckboxField, Field, SelectField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
@@ -43,6 +43,10 @@ interface ActivityFormFieldsProps {
 	setAnnualEnrollmentFee: (v: string) => void;
 	whatsappGroupLink: string;
 	setWhatsappGroupLink: (v: string) => void;
+	maxAthletes: string;
+	setMaxAthletes: (v: string) => void;
+	waitlistEnabled: boolean;
+	setWaitlistEnabled: (v: boolean) => void;
 	sports: string[];
 	setSports: (v: string[]) => void;
 	locations: string[];
@@ -82,6 +86,10 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 		setAnnualEnrollmentFee,
 		whatsappGroupLink,
 		setWhatsappGroupLink,
+		maxAthletes,
+		setMaxAthletes,
+		waitlistEnabled,
+		setWaitlistEnabled,
 		sports,
 		setSports,
 		locations,
@@ -322,6 +330,26 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				onChange={setWhatsappGroupLink}
 				placeholder={t("admin.activities.form.whatsappPlaceholder")}
 			/>
+
+			{/* Capacity + Waiting list */}
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<Field
+					label={t("admin.activities.form.maxAthletesLabel")}
+					value={maxAthletes}
+					type="number"
+					step="1"
+					min="1"
+					onChange={setMaxAthletes}
+					placeholder={t("admin.activities.form.maxAthletesPlaceholder")}
+				/>
+				<div className="flex items-end pb-2">
+					<CheckboxField
+						label={t("admin.activities.form.waitlistLabel")}
+						checked={waitlistEnabled}
+						onChange={setWaitlistEnabled}
+					/>
+				</div>
+			</div>
 		</div>
 	);
 }
