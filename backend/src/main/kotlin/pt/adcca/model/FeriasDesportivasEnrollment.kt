@@ -56,6 +56,14 @@ class FeriasDesportivasEnrollment(
     @Column(nullable = false, length = 20)
     var status: FeriasDesportivasEnrollmentStatus = FeriasDesportivasEnrollmentStatus.PENDING,
 
+    /**
+     * Whether this enrollment is on the waiting list (capacity was full at enrollment time).
+     * Orthogonal to the billing [status]: waitlisted enrollments are never invoiced. When a
+     * spot frees up, the enrollment is promoted by setting this back to false.
+     */
+    @Column(nullable = false)
+    var waitlisted: Boolean = false,
+
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
@@ -69,5 +77,5 @@ data class SelectedTier(
 )
 
 enum class FeriasDesportivasEnrollmentStatus {
-    PENDING, WAITLISTED, INVOICED, CANCELLED
+    PENDING, INVOICED, CANCELLED
 }

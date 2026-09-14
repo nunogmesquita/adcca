@@ -251,6 +251,7 @@ CREATE TABLE ferias_desportivas_enrollments (
     total_amount DECIMAL(10,2) NOT NULL,
     billing_month VARCHAR(7) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    waitlisted BOOLEAN NOT NULL DEFAULT FALSE,
     observations TEXT,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
@@ -284,6 +285,7 @@ CREATE TABLE colonia_enrollments (
     amount DECIMAL(10,2) NOT NULL,
     billing_month VARCHAR(7) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    waitlisted BOOLEAN NOT NULL DEFAULT FALSE,
     observations TEXT,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
