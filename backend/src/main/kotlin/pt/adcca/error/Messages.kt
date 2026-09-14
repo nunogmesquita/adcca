@@ -133,6 +133,7 @@ object Messages {
     const val FINANCIAL_AMOUNT_POSITIVE = "Valor deve ser positivo"
     const val FINANCIAL_DATE_REQUIRED = "Data é obrigatória"
     const val FINANCIAL_TYPE_REQUIRED = "Tipo é obrigatório"
+    const val COACH_PAYMENT_NOT_FOUND = "Pagamento de treinador não encontrado: %s"
 
     // Validation fallbacks
     const val VALIDATION_INVALID_VALUE = "Valor inválido"
