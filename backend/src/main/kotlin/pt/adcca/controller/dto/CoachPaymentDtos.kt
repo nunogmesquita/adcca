@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -50,6 +51,7 @@ data class CoachPaymentResponse(
     val description: String,
     val amount: BigDecimal,
     val date: String,
+    @get:JsonProperty("isRecurring")
     val isRecurring: Boolean,
     val recurrenceEnd: String?,
     val parentEntryId: String?,
