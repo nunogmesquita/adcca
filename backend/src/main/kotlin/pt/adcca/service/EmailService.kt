@@ -190,6 +190,7 @@ class EmailService(
         const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "BIRTHDAY_CONGRATULATIONS"
+        const val TEMPLATE_WAITLIST_OPENING = "ENROLLMENT_WAITLIST_OPENING"
         const val PLACEHOLDER_PARENT_NAME = "{{parent_name}}"
         const val PLACEHOLDER_ATHLETE_NAME = "{{athlete_name}}"
     }
@@ -232,6 +233,30 @@ class EmailService(
 
         sendEmail(parent.email, template.subject, html)
         log.info("Enrollment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    /**
+     * Notifies a parent that a spot opened in an activity and their child was promoted from the
+     * waiting list to a confirmed enrollment. Uses the same DB-stored template mechanism as the
+     * other transactional emails.
+     */
+    fun sendWaitlistOpening(parent: Parent, athleteName: String, activity: String, season: String) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping waitlist opening for {}", parent.email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_WAITLIST_OPENING) ?: return
+
+        val subject = template.subject.replace(PLACEHOLDER_ATHLETE_NAME, athleteName)
+        val html = template.bodyHtml
+            .replace(PLACEHOLDER_PARENT_NAME, parent.name)
+            .replace(PLACEHOLDER_ATHLETE_NAME, athleteName)
+            .replace("{{activity}}", activity)
+            .replace("{{season}}", season)
+
+        sendEmail(parent.email, subject, html)
+        log.info("Waitlist opening email sent to {} for athlete {}", parent.email, athleteName)
     }
 
     fun sendColoniaConfirmation(

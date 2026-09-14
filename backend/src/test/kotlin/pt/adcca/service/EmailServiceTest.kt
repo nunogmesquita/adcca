@@ -263,6 +263,61 @@ class EmailServiceTest {
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
 
+    // --- Waitlist opening tests ---
+
+    @Test
+    fun `sendWaitlistOpening sends email with rendered placeholders`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_WAITLIST_OPENING,
+            subject = "ADCCA - Vaga disponível para {{athlete_name}}",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p><p>{{activity}}</p><p>{{season}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_WAITLIST_OPENING))
+            .thenReturn(template)
+        val captor = org.mockito.kotlin.argumentCaptor<SendEmailRequest>()
+        whenever(sesClient.sendEmail(captor.capture()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-wait").build())
+
+        service.sendWaitlistOpening(parent, "Tomás Silva", "Futsal - Petizes", "2026/2027")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        val sent = captor.firstValue
+        val subject = sent.message().subject().data()
+        val body = sent.message().body().html().data()
+        assertTrue(subject.contains("Tomás Silva"))
+        assertTrue(body.contains("Maria"))
+        assertTrue(body.contains("Futsal - Petizes"))
+        assertTrue(body.contains("2026/2027"))
+    }
+
+    @Test
+    fun `sendWaitlistOpening does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+
+        service.sendWaitlistOpening(parent, "Tomás", "Futsal - Petizes", "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendWaitlistOpening does nothing when template not found`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_WAITLIST_OPENING))
+            .thenReturn(null)
+
+        service.sendWaitlistOpening(parent, "Tomás", "Futsal - Petizes", "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
     @Test
     fun `sendColoniaConfirmation sends email`() {
         val service = createService(enabled = true)
