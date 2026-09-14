@@ -54,7 +54,7 @@ class ColoniaEnrollmentServiceTest {
     private lateinit var emailService: EmailService
 
     @Spy
-    private var capacityHelper: EditionCapacityHelper = EditionCapacityHelper()
+    private var capacityHelper: CapacityHelper = CapacityHelper()
 
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniaEdition {
         val edition = ColoniaEdition(

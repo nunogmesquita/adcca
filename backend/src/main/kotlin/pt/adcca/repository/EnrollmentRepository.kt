@@ -3,12 +3,22 @@ package pt.adcca.repository
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import java.util.UUID
 
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     fun findByAthleteId(athleteId: UUID): List<Enrollment>
     fun findByActivityId(activityId: UUID): List<Enrollment>
     fun findBySubmissionId(submissionId: UUID): List<Enrollment>
+
+    /** Count confirmed (ACTIVE) enrollments for an activity — used for capacity checks. */
+    fun countByActivityIdAndStatus(activityId: UUID, status: EnrollmentStatus): Long
+
+    /** Waitlisted enrollments for an activity, oldest first — used for FIFO promotion. */
+    fun findByActivityIdAndStatusOrderByCreatedAtAsc(
+        activityId: UUID,
+        status: EnrollmentStatus,
+    ): List<Enrollment>
 
     @Query(
         """

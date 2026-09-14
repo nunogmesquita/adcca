@@ -54,7 +54,7 @@ class FeriasDesportivasEnrollmentServiceTest {
     private lateinit var emailService: EmailService
 
     @Spy
-    private var capacityHelper: EditionCapacityHelper = EditionCapacityHelper()
+    private var capacityHelper: CapacityHelper = CapacityHelper()
 
     private fun createParent(): Parent {
         val parent = Parent(name = "Maria", email = "maria@test.com", relation = ParentRelation.MAE)

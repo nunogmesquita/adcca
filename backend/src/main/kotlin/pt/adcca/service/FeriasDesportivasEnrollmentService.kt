@@ -30,7 +30,7 @@ class FeriasDesportivasEnrollmentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val emailService: EmailService,
-    private val capacityHelper: EditionCapacityHelper,
+    private val capacityHelper: CapacityHelper,
 ) {
 
     private data class EnrollmentContext(
