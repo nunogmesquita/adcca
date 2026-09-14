@@ -14,6 +14,7 @@ import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -491,6 +492,11 @@ export function CoachDetailPage() {
 						)}
 					</div>
 				)}
+			</DetailSection>
+
+			{/* Payment history */}
+			<DetailSection title={t("admin.coaches.sections.payments")}>
+				<CoachPaymentsSection coachId={id as string} />
 			</DetailSection>
 
 			{/* Equipment orders */}
