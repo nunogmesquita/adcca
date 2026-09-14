@@ -33,6 +33,9 @@ class CoachServiceTest {
     @Mock
     private lateinit var documentService: DocumentService
 
+    @Mock
+    private lateinit var coachPaymentService: CoachPaymentService
+
     @BeforeEach
     fun setUp() {
         Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())

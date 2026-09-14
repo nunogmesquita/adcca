@@ -4,9 +4,11 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoachDocumentResponse
 import pt.adcca.controller.dto.CoachResponse
+import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Coach
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
@@ -16,6 +18,7 @@ import java.util.UUID
 class CoachService(
     private val coachRepository: CoachRepository,
     private val documentService: DocumentService,
+    private val coachPaymentService: CoachPaymentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -26,11 +29,22 @@ class CoachService(
     }
 
     @Transactional
+    fun createCoach(request: CreateCoachRequest): CoachResponse {
+        val coach = Coach(name = request.name.trim())
+        coach.applyFieldsFrom(request)
+        val saved = coachRepository.save(coach)
+        coachPaymentService.syncMonthlyTemplate(saved)
+        return saved.toResponse(documentService)
+    }
+
+    @Transactional
     fun updateCoach(id: UUID, request: UpdateCoachRequest): CoachResponse {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
         coach.applyFieldsFrom(request)
-        return coachRepository.save(coach).toResponse(documentService)
+        val saved = coachRepository.save(coach)
+        coachPaymentService.syncMonthlyTemplate(saved)
+        return saved.toResponse(documentService)
     }
 
     @Transactional
