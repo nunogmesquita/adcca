@@ -50,6 +50,7 @@ class RecurringEntryScheduler(
                 date = firstOfMonth,
                 isRecurring = false,
                 parentEntry = template,
+                coach = template.coach,
             )
             entryRepository.save(entry)
         }
