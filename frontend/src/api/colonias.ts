@@ -12,6 +12,7 @@ export interface ColoniaEdition {
 	season: string;
 	price: number;
 	maxCapacity: number | null;
+	waitlistEnabled: boolean;
 	observations: string | null;
 	isOpen: boolean;
 	enrollmentCount: number;
@@ -42,6 +43,7 @@ export interface ColoniaEnrollmentResponse {
 	amount: number;
 	billingMonth: string;
 	status: string;
+	waitlisted: boolean;
 	observations: string | null;
 	createdAt: string | null;
 }

@@ -1602,6 +1602,7 @@ export const pt = {
 				endDate: "Data de fim",
 				maxCapacity: "Capacidade máxima",
 				maxCapacityHint: "Deixar vazio para ilimitado",
+				waitlistLabel: "Ativar lista de espera quando lotado",
 				observations: "Observações",
 				sectionDetails: "Detalhes",
 				sectionTiers: "Escalões de preço",
@@ -1696,6 +1697,7 @@ export const pt = {
 				labelPrice: "Preço (€)",
 				labelMaxCapacity: "Capacidade máxima",
 				labelMaxCapacityHint: "Deixar vazio para ilimitado",
+				labelWaitlist: "Ativar lista de espera quando lotado",
 				labelObservations: "Observações",
 				deleteTitle: "Eliminar edição",
 				deleteMessage:

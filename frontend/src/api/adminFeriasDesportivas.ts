@@ -21,6 +21,7 @@ export interface CreateFeriasEditionRequest {
 	season: string;
 	observations?: string;
 	maxCapacity?: number;
+	waitlistEnabled?: boolean;
 	tiers?: Omit<PriceTier, "id">[];
 	pricePerDayAthlete?: number;
 	pricePerDayNonAthlete?: number;
@@ -36,6 +37,7 @@ export interface UpdateFeriasEditionRequest {
 	season: string;
 	observations?: string;
 	maxCapacity?: number;
+	waitlistEnabled?: boolean;
 	tiers?: Omit<PriceTier, "id">[];
 	pricePerDayAthlete?: number;
 	pricePerDayNonAthlete?: number;

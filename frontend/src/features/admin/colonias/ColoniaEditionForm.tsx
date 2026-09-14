@@ -8,7 +8,7 @@ import {
 	updateColoniaEdition,
 } from "@/api/adminColonias";
 import { fetchSeasons } from "@/api/seasons";
-import { Field, FormSection } from "@/components/form";
+import { CheckboxField, Field, FormSection } from "@/components/form";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
@@ -26,6 +26,7 @@ export function ColoniaEditionForm() {
 	const [endDate, setEndDate] = useState("");
 	const [price, setPrice] = useState("");
 	const [maxCapacity, setMaxCapacity] = useState("");
+	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
 	const [observations, setObservations] = useState("");
 
 	const [loading, setLoading] = useState(false);
@@ -54,6 +55,7 @@ export function ColoniaEditionForm() {
 				setEndDate(edition.endDate);
 				setPrice(edition.price.toString());
 				setMaxCapacity(edition.maxCapacity?.toString() ?? "");
+				setWaitlistEnabled(edition.waitlistEnabled ?? false);
 				setObservations(edition.observations ?? "");
 			})
 			.catch((err) => setError(err.message))
@@ -74,6 +76,7 @@ export function ColoniaEditionForm() {
 					season,
 					price: Number(price),
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
+					waitlistEnabled,
 					observations: observations || undefined,
 				});
 			} else {
@@ -84,6 +87,7 @@ export function ColoniaEditionForm() {
 					season,
 					price: Number(price),
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
+					waitlistEnabled,
 					observations: observations || undefined,
 				});
 			}
@@ -181,6 +185,13 @@ export function ColoniaEditionForm() {
 							<p className="mt-1 text-xs text-text-light">
 								{t("admin.colonias.editionForm.labelMaxCapacityHint")}
 							</p>
+						</div>
+						<div className="flex items-end pb-1">
+							<CheckboxField
+								label={t("admin.colonias.editionForm.labelWaitlist")}
+								checked={waitlistEnabled}
+								onChange={setWaitlistEnabled}
+							/>
 						</div>
 					</div>
 					<div className="mt-4">
