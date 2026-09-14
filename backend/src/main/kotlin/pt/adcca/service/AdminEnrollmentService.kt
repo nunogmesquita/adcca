@@ -40,6 +40,7 @@ class AdminEnrollmentService(
     private val settingsRepository: pt.adcca.repository.AssociationSettingsRepository,
     private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository,
     private val seasonRepository: pt.adcca.repository.SeasonRepository,
+    private val capacityHelper: CapacityHelper,
 ) {
 
     @Transactional(readOnly = true)
@@ -89,13 +90,15 @@ class AdminEnrollmentService(
 
         val saved = enrollmentSubmissionRepository.save(submission)
 
-        // Auto-assign athlete to default team for each activity
-        saved.enrollments.forEach { enrollment ->
-            teamService.assignAthleteToDefaultTeam(
-                activityId = enrollment.activity.id!!,
-                athleteId = athlete.id!!,
-            )
-        }
+        // Auto-assign athlete to default team for each confirmed activity (waitlisted are held)
+        saved.enrollments
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+            .forEach { enrollment ->
+                teamService.assignAthleteToDefaultTeam(
+                    activityId = enrollment.activity.id!!,
+                    athleteId = athlete.id!!,
+                )
+            }
 
         return mapToAdminResponse(saved)
     }
@@ -144,10 +147,21 @@ class AdminEnrollmentService(
         submission.isCoachChild = request.isCoachChild
         submission.observations = request.observations?.trim()?.ifBlank { null }
 
-        // Replace enrollments
+        // Replace enrollments. Preserve the status of selections the athlete already had so an
+        // edit never re-runs a capacity check against the athlete's own existing seat (which would
+        // still be counted before the transaction flushes). Only genuinely new selections get a
+        // fresh capacity decision.
+        val priorStatusBySelection = submission.enrollments.associate {
+            (it.activity.sport to it.activity.level) to it.status
+        }
         submission.enrollments.clear()
         val newEnrollments = request.selections.map { sel ->
-            buildEnrollment(submission, athlete, sel.sport, sel.level, submission.season)
+            val priorStatus = priorStatusBySelection[sel.sport to sel.level]
+            if (priorStatus != null) {
+                buildEnrollmentWithStatus(submission, athlete, sel.sport, sel.level, submission.season, priorStatus)
+            } else {
+                buildEnrollment(submission, athlete, sel.sport, sel.level, submission.season)
+            }
         }
         submission.enrollments.addAll(newEnrollments)
 
@@ -232,7 +246,47 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
+            status = resolveEnrollmentStatus(activity),
         )
+    }
+
+    /** Rebuilds an enrollment for an existing selection, keeping its previously resolved [status]. */
+    private fun buildEnrollmentWithStatus(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        sport: String,
+        level: String,
+        season: String,
+        status: EnrollmentStatus,
+    ): Enrollment {
+        val activity = activityRepository.findBySeasonAndSportAndLevel(
+            season = season,
+            sport = sport,
+            level = level,
+        ).firstOrNull()
+            ?: throw BadRequestException(Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sport, level, season))
+        return Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+            status = status,
+        )
+    }
+
+    /**
+     * Resolves the status for a new enrollment based on the activity's capacity configuration:
+     * ACTIVE when there is room, WAITLISTED when full with a waiting list, or throws when full
+     * without a waiting list.
+     */
+    private fun resolveEnrollmentStatus(activity: pt.adcca.model.Activity): EnrollmentStatus {
+        val confirmed = enrollmentRepository.countByActivityIdAndStatus(activity.id!!, EnrollmentStatus.ACTIVE)
+        return when (capacityHelper.decide(confirmed, activity.maxAthletes, activity.waitlistEnabled)) {
+            CapacityDecision.ALLOW -> EnrollmentStatus.ACTIVE
+            CapacityDecision.WAITLIST -> EnrollmentStatus.WAITLISTED
+            CapacityDecision.BLOCK -> throw BadRequestException(
+                Messages.ACTIVITY_FULL.format(activity.sport, activity.level),
+            )
+        }
     }
 
     private fun createAthleteForAdmin(request: AdminAthleteRequest, parent: Parent): Athlete {

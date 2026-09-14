@@ -18,8 +18,10 @@ import pt.adcca.controller.dto.WhatsAppGroupLinkDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
@@ -48,7 +50,24 @@ class EnrollmentService(
     private val googleCalendarService: GoogleCalendarService,
     private val googleCalendarProperties: GoogleCalendarProperties,
     private val documentService: DocumentService,
+    private val capacityHelper: CapacityHelper,
 ) {
+
+    /**
+     * Resolves the status for a new enrollment in [activity] based on its capacity configuration.
+     * Returns ACTIVE when there is room; WAITLISTED when full and the activity has a waiting list;
+     * throws [BadRequestException] when full and the waiting list is disabled.
+     */
+    private fun resolveEnrollmentStatus(activity: Activity): EnrollmentStatus {
+        val confirmed = enrollmentRepository.countByActivityIdAndStatus(activity.id!!, EnrollmentStatus.ACTIVE)
+        return when (capacityHelper.decide(confirmed, activity.maxAthletes, activity.waitlistEnabled)) {
+            CapacityDecision.ALLOW -> EnrollmentStatus.ACTIVE
+            CapacityDecision.WAITLIST -> EnrollmentStatus.WAITLISTED
+            CapacityDecision.BLOCK -> throw BadRequestException(
+                Messages.ACTIVITY_FULL.format(activity.sport, activity.level),
+            )
+        }
+    }
 
     @Transactional
     fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
@@ -165,6 +184,7 @@ class EnrollmentService(
                 submission = submission,
                 athlete = athlete,
                 activity = activity,
+                status = resolveEnrollmentStatus(activity),
             )
         }
         submission.enrollments.addAll(enrollments)
@@ -244,6 +264,7 @@ class EnrollmentService(
                 submission = submission,
                 athlete = athlete,
                 activity = activity,
+                status = resolveEnrollmentStatus(activity),
             )
         }
         submission.enrollments.addAll(enrollments)
@@ -256,17 +277,22 @@ class EnrollmentService(
         season: Season,
         parent: Parent,
     ) {
-        submission.enrollments.forEach { enrollment ->
+        // Only confirmed (ACTIVE) enrollments get a team, calendar access and appear in the
+        // confirmation email. Waitlisted enrollments are held until a spot frees up.
+        val confirmed = submission.enrollments.filter { it.status == EnrollmentStatus.ACTIVE }
+
+        confirmed.forEach { enrollment ->
             teamService.assignAthleteToDefaultTeam(
                 activityId = enrollment.activity.id!!,
                 athleteId = athlete.id!!,
             )
         }
 
-        shareCalendarsWithParent(submission, season, parent.email)
-
-        val activityLabels = submission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
-        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
+        if (confirmed.isNotEmpty()) {
+            shareCalendarsWithParent(submission, season, parent.email)
+            val activityLabels = confirmed.map { "${it.activity.sport} - ${it.activity.level}" }
+            emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
+        }
     }
 
     private fun buildResponse(
@@ -275,6 +301,7 @@ class EnrollmentService(
         parent: Parent,
     ): EnrollmentSubmissionResponse {
         val whatsappLinks = submission.enrollments
+            .filter { it.status == EnrollmentStatus.ACTIVE }
             .mapNotNull { enrollment ->
                 enrollment.activity.whatsappGroupLink?.let { link ->
                     WhatsAppGroupLinkDto(
@@ -345,10 +372,10 @@ class EnrollmentService(
                 googleCalendarService.shareWithReader(calId, parentEmail)
             }
 
-            // Share team calendars for calendar sports
+            // Share team calendars for calendar sports (confirmed enrollments only)
             val calendarSports = googleCalendarProperties.calendarSports
             submission.enrollments
-                .filter { it.activity.sport in calendarSports }
+                .filter { it.status == EnrollmentStatus.ACTIVE && it.activity.sport in calendarSports }
                 .forEach { enrollment ->
                     val team = teamService.getOrCreateDefaultTeam(enrollment.activity.id!!)
                     team.googleCalendarId?.let { calId ->

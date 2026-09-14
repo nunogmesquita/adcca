@@ -84,6 +84,9 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var seasonRepository: SeasonRepository
 
+    @org.mockito.Spy
+    private var capacityHelper: CapacityHelper = CapacityHelper()
+
     // --- getEnrollmentsBySeason ---
 
     @Test

@@ -78,6 +78,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var documentService: DocumentService
 
+    @org.mockito.Spy
+    private var capacityHelper: CapacityHelper = CapacityHelper()
+
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
         birthDate = LocalDate.of(2015, 3, 10),
@@ -947,5 +950,95 @@ class EnrollmentServiceTest {
         // Then
         assertEquals(1, results.size)
         assertEquals("A1", results[0].name)
+    }
+
+    // --- Capacity / waiting-list tests ---
+
+    private fun mockCappedActivity(maxAthletes: Int?, waitlistEnabled: Boolean): pt.adcca.model.Activity {
+        val activity = pt.adcca.model.Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            schedule = emptyList(),
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            maxAthletes = maxAthletes,
+            waitlistEnabled = waitlistEnabled,
+        )
+        activity.id = UUID.randomUUID()
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any()))
+            .thenReturn(listOf(activity))
+        return activity
+    }
+
+    private fun mockSaves(athleteId: UUID = UUID.randomUUID()) {
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> if (a.id == null) a.id = athleteId }
+        }
+        var savedSubmission: EnrollmentSubmission? = null
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                if (s.id == null) s.id = UUID.randomUUID()
+                savedSubmission = s
+            }
+        }
+        lastSavedSubmission = { savedSubmission }
+    }
+
+    private var lastSavedSubmission: () -> EnrollmentSubmission? = { null }
+
+    @Test
+    fun `enrollment is ACTIVE when under capacity`() {
+        mockActiveSeason()
+        mockParent()
+        mockNoSiblings()
+        mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
+        whenever(enrollmentRepository.countByActivityIdAndStatus(any(), eq(pt.adcca.model.EnrollmentStatus.ACTIVE)))
+            .thenReturn(5L)
+        mockSaves()
+
+        enrollmentService.createEnrollment(createValidRequest())
+
+        val submission = lastSavedSubmission()!!
+        assertEquals(pt.adcca.model.EnrollmentStatus.ACTIVE, submission.enrollments.first().status)
+        verify(teamService).assignAthleteToDefaultTeam(any(), any())
+    }
+
+    @Test
+    fun `enrollment is WAITLISTED when full and waitlist enabled, with no team assignment`() {
+        mockActiveSeason()
+        mockParent()
+        mockNoSiblings()
+        mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
+        whenever(enrollmentRepository.countByActivityIdAndStatus(any(), eq(pt.adcca.model.EnrollmentStatus.ACTIVE)))
+            .thenReturn(10L)
+        mockSaves()
+
+        enrollmentService.createEnrollment(createValidRequest())
+
+        val submission = lastSavedSubmission()!!
+        assertEquals(pt.adcca.model.EnrollmentStatus.WAITLISTED, submission.enrollments.first().status)
+        // Waitlisted enrollments do not get a team, calendar access, or a confirmation email
+        verify(teamService, never()).assignAthleteToDefaultTeam(any(), any())
+        verify(emailService, never()).sendEnrollmentConfirmation(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `enrollment is blocked when full and waitlist disabled`() {
+        mockActiveSeason()
+        mockParent()
+        mockCappedActivity(maxAthletes = 10, waitlistEnabled = false)
+        whenever(enrollmentRepository.countByActivityIdAndStatus(any(), eq(pt.adcca.model.EnrollmentStatus.ACTIVE)))
+            .thenReturn(10L)
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> if (a.id == null) a.id = UUID.randomUUID() }
+        }
+
+        assertThrows(BadRequestException::class.java) {
+            enrollmentService.createEnrollment(createValidRequest())
+        }
     }
 }
