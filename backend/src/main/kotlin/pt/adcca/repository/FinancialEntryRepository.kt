@@ -18,6 +18,10 @@ interface FinancialEntryRepository : JpaRepository<FinancialEntry, UUID>, JpaSpe
 
     fun findByIsRecurringTrueAndParentEntryIsNull(): List<FinancialEntry>
 
+    fun findByCoachIdOrderByDateDesc(coachId: UUID): List<FinancialEntry>
+
+    fun findByCoachIdAndIsRecurringTrueAndParentEntryIsNull(coachId: UUID): FinancialEntry?
+
     fun existsByParentEntryIdAndDateBetween(
         parentEntryId: UUID,
         dateFrom: LocalDate,

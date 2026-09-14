@@ -657,7 +657,8 @@ INSERT INTO financial_categories (id, name, type, is_default, created_at, update
     ('20000000-0000-0000-0000-000000000001', 'Aluguer de pavilhão', 'REVENUE', TRUE, NOW(), NOW()),
     ('20000000-0000-0000-0000-000000000002', 'Festas de aniversário', 'REVENUE', TRUE, NOW(), NOW()),
     ('20000000-0000-0000-0000-000000000003', 'Manutenção', 'COST', TRUE, NOW(), NOW()),
-    ('20000000-0000-0000-0000-000000000004', 'Material', 'COST', TRUE, NOW(), NOW());
+    ('20000000-0000-0000-0000-000000000004', 'Material', 'COST', TRUE, NOW(), NOW()),
+    ('20000000-0000-0000-0000-000000000005', 'Honorários', 'COST', TRUE, NOW(), NOW());
 
 -- Financial Entries (manual/recurring revenues and costs)
 CREATE TABLE financial_entries (
@@ -669,6 +670,7 @@ CREATE TABLE financial_entries (
     is_recurring BOOLEAN NOT NULL DEFAULT FALSE,
     recurrence_end DATE,
     parent_entry_id UUID REFERENCES financial_entries(id) ON DELETE SET NULL,
+    coach_id UUID REFERENCES coaches(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -677,4 +679,5 @@ CREATE TABLE financial_entries (
 CREATE INDEX idx_financial_entries_category_id ON financial_entries(category_id);
 CREATE INDEX idx_financial_entries_date ON financial_entries(date);
 CREATE INDEX idx_financial_entries_parent_entry_id ON financial_entries(parent_entry_id);
+CREATE INDEX idx_financial_entries_coach_id ON financial_entries(coach_id);
 CREATE INDEX idx_financial_entries_recurring ON financial_entries(is_recurring) WHERE is_recurring = TRUE;
