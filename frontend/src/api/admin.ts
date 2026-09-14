@@ -60,6 +60,18 @@ export {
 	updateCoach,
 } from "./coaches";
 export type {
+	CoachPayment,
+	CoachPaymentKind,
+	CreateCoachPaymentRequest,
+	UpdateCoachPaymentRequest,
+} from "./coachPayments";
+export {
+	createCoachPayment,
+	deleteCoachPayment,
+	fetchCoachPayments,
+	updateCoachPayment,
+} from "./coachPayments";
+export type {
 	AthleteAdmin,
 	CreateAdminEnrollmentRequest,
 	DeleteEnrollmentResponse,
