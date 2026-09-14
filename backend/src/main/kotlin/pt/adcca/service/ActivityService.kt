@@ -9,6 +9,8 @@ import pt.adcca.model.ScheduleSlot
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.FeeSuspensionRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.SeasonRepository
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -18,6 +20,8 @@ import java.util.UUID
 class ActivityService(
     private val activityRepository: ActivityRepository,
     private val enrollmentRepository: EnrollmentRepository,
+    private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val feeSuspensionRepository: FeeSuspensionRepository,
     private val seasonRepository: SeasonRepository,
     private val coachRepository: CoachRepository,
     private val teamService: TeamService,
@@ -162,10 +166,33 @@ class ActivityService(
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
-        // Delete related enrollments first
         val enrollments = enrollmentRepository.findByActivityId(id)
+        detachEnrollmentReferences(enrollments.mapNotNull { it.id })
         enrollmentRepository.deleteAll(enrollments)
         activityRepository.delete(activity)
+    }
+
+    /**
+     * Detaches/cleans up rows that reference the given enrollments via FK, otherwise the
+     * enrollment delete fails with a foreign key constraint violation:
+     * - invoice line items keep their billing history but drop the enrollment link (nullable FK)
+     * - fee suspensions are deleted (they only make sense while the enrollment exists)
+     */
+    private fun detachEnrollmentReferences(enrollmentIds: List<UUID>) {
+        for (enrollmentId in enrollmentIds) {
+            val lineItems = invoiceLineItemRepository.findByEnrollmentId(enrollmentId)
+            for (lineItem in lineItems) {
+                lineItem.enrollment = null
+            }
+            invoiceLineItemRepository.saveAll(lineItems)
+
+            val suspensions = feeSuspensionRepository.findByEnrollmentId(enrollmentId)
+            feeSuspensionRepository.deleteAll(suspensions)
+        }
+        // Flush so the FK-clearing updates/deletes hit the DB before the enrollment delete,
+        // otherwise Hibernate may reorder the enrollment delete first and hit the FK constraint.
+        invoiceLineItemRepository.flush()
+        feeSuspensionRepository.flush()
     }
 
     @Transactional
@@ -173,6 +200,7 @@ class ActivityService(
         val activities = activityRepository.findAll().filter { it.sport == sport }
         for (activity in activities) {
             val enrollments = enrollmentRepository.findByActivityId(activity.id!!)
+            detachEnrollmentReferences(enrollments.mapNotNull { it.id })
             enrollmentRepository.deleteAll(enrollments)
         }
         activityRepository.deleteAll(activities)
