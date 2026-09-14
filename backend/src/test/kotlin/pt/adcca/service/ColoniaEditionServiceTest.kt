@@ -29,6 +29,9 @@ class ColoniaEditionServiceTest {
     @Mock
     private lateinit var editionRepository: ColoniaEditionRepository
 
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
+
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniaEdition {
         val edition = ColoniaEdition(
             name = "Colónias 2026",

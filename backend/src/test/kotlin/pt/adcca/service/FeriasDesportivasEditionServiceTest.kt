@@ -32,6 +32,9 @@ class FeriasDesportivasEditionServiceTest {
     @Mock
     private lateinit var editionRepository: FeriasDesportivasEditionRepository
 
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
+
     @Test
     fun `createEdition saves edition with tiers`() {
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }

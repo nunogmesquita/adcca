@@ -34,6 +34,8 @@ data class CreateFeriasDesportivasEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
+    val waitlistEnabled: Boolean = false,
+
     val tiers: List<@Valid PriceTierDto> = emptyList(),
 
     val pricePerDayAthlete: BigDecimal? = null,
@@ -64,6 +66,8 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
+
+    val waitlistEnabled: Boolean = false,
 
     val tiers: List<@Valid PriceTierDto> = emptyList(),
 
@@ -108,6 +112,8 @@ data class FeriasDesportivasEditionResponse(
     val season: String,
     val observations: String?,
     val maxCapacity: Int?,
+    @get:JsonProperty("waitlistEnabled")
+    val waitlistEnabled: Boolean,
     @get:JsonProperty("isOpen")
     val isOpen: Boolean,
     val enrollmentCount: Long,
@@ -217,6 +223,8 @@ data class FeriasDesportivasEnrollmentResponse(
     val totalAmount: BigDecimal,
     val billingMonth: String,
     val status: String,
+    @get:JsonProperty("waitlisted")
+    val waitlisted: Boolean,
     val observations: String?,
     val createdAt: String?,
 )

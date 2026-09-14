@@ -259,6 +259,30 @@ class EmailService(
         log.info("Waitlist opening email sent to {} for athlete {}", parent.email, athleteName)
     }
 
+    /**
+     * Edition (Colónia / Férias) variant of the waitlist-opening notification. Reuses the same
+     * ENROLLMENT_WAITLIST_OPENING template; the edition name is rendered into the {{activity}}
+     * placeholder and the {{season}} placeholder carries the edition dates.
+     */
+    fun sendEditionWaitlistOpening(email: String, parentName: String, childName: String, editionName: String) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping edition waitlist opening for {}", email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_WAITLIST_OPENING) ?: return
+
+        val subject = template.subject.replace(PLACEHOLDER_ATHLETE_NAME, childName)
+        val html = template.bodyHtml
+            .replace(PLACEHOLDER_PARENT_NAME, parentName)
+            .replace(PLACEHOLDER_ATHLETE_NAME, childName)
+            .replace("{{activity}}", editionName)
+            .replace("{{season}}", "")
+
+        sendEmail(email, subject, html)
+        log.info("Edition waitlist opening email sent to {} for child {}", email, childName)
+    }
+
     fun sendColoniaConfirmation(
         email: String,
         parentName: String,

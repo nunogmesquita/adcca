@@ -56,6 +56,9 @@ class ColoniaEnrollmentServiceTest {
     @Spy
     private var capacityHelper: CapacityHelper = CapacityHelper()
 
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
+
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniaEdition {
         val edition = ColoniaEdition(
             name = "Colónias 2026",
@@ -86,7 +89,12 @@ class ColoniaEnrollmentServiceTest {
         val parent = createParent()
 
         whenever(editionService.findById(edition.id!!)).thenReturn(edition)
-        whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(10L, 11L)
+        whenever(
+            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                edition.id!!,
+                ColoniaEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(10L, 11L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
 
@@ -128,7 +136,12 @@ class ColoniaEnrollmentServiceTest {
     fun `enroll throws and closes edition when capacity reached`() {
         val edition = createEdition(maxCapacity = 5)
         whenever(editionService.findById(edition.id!!)).thenReturn(edition)
-        whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(5L)
+        whenever(
+            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                edition.id!!,
+                ColoniaEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(5L)
         whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
 
         assertThrows(BadRequestException::class.java) {
@@ -152,7 +165,12 @@ class ColoniaEnrollmentServiceTest {
         val parent = createParent()
 
         whenever(editionService.findById(edition.id!!)).thenReturn(edition)
-        whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(1L, 2L)
+        whenever(
+            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                edition.id!!,
+                ColoniaEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(1L, 2L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
         whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
@@ -169,6 +187,50 @@ class ColoniaEnrollmentServiceTest {
 
         assertFalse(edition.isOpen)
         verify(editionRepository).save(edition)
+    }
+
+    @Test
+    fun `enroll waitlists when full and waitlist enabled, sends no confirmation`() {
+        val edition = createEdition(maxCapacity = 5)
+        edition.waitlistEnabled = true
+        val parent = createParent()
+
+        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
+        whenever(
+            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                edition.id!!,
+                ColoniaEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(5L)
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.enroll(
+            editionId = edition.id!!,
+            parentId = parent.id!!,
+            athleteId = null,
+            childName = "Waitlisted Kid",
+            childBirthDate = LocalDate.of(2016, 1, 1),
+            schoolYear = null,
+            observations = null,
+        )
+
+        org.junit.jupiter.api.Assertions.assertTrue(result.waitlisted)
+        // Edition stays open and no confirmation email for waitlisted enrollment
+        org.junit.jupiter.api.Assertions.assertTrue(edition.isOpen)
+        verify(emailService, org.mockito.kotlin.never())
+            .sendColoniaConfirmation(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `cancelEnrollment promotes from waitlist when a confirmed spot is freed`() {
+        val enrollment = createTestEnrollment() // waitlisted = false by default
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService).promoteForColoniaEdition(enrollment.edition.id!!)
     }
 
     // --- findById ---

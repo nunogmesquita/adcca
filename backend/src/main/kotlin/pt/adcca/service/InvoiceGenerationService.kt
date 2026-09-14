@@ -267,17 +267,20 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth).forEach { enrollment ->
-            lineItems.add(
-                InvoiceLineItem(
-                    invoice = invoice,
-                    feriasDesportivasEnrollment = enrollment,
-                    description = "Férias Desportivas - ${enrollment.childName}",
-                    amount = enrollment.totalAmount,
-                    type = LineItemType.FERIAS_DESPORTIVAS,
-                ),
-            )
-        }
+        feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth)
+            // Never bill waitlisted (not a secured spot) or cancelled enrollments.
+            .filter { !it.waitlisted && it.status != pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED }
+            .forEach { enrollment ->
+                lineItems.add(
+                    InvoiceLineItem(
+                        invoice = invoice,
+                        feriasDesportivasEnrollment = enrollment,
+                        description = "Férias Desportivas - ${enrollment.childName}",
+                        amount = enrollment.totalAmount,
+                        type = LineItemType.FERIAS_DESPORTIVAS,
+                    ),
+                )
+            }
     }
 
     private fun addColoniaCharges(
@@ -288,6 +291,8 @@ class InvoiceGenerationService(
     ) {
         coloniaEnrollmentService.listByParent(parentId)
             .filter { it.billingMonth == referenceMonth }
+            // Never bill waitlisted (not a secured spot) or cancelled enrollments.
+            .filter { !it.waitlisted && it.status != pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED }
             .forEach { enrollment ->
                 lineItems.add(
                     InvoiceLineItem(

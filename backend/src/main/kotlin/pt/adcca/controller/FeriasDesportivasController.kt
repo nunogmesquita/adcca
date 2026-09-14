@@ -107,6 +107,7 @@ class FeriasDesportivasController(
             dailyPrograms = request.dailyPrograms.orEmpty().map {
                 DailyProgramInput(date = it.date, programName = it.programName)
             },
+            waitlistEnabled = request.waitlistEnabled,
         )
         return edition.toResponse()
     }
@@ -140,6 +141,7 @@ class FeriasDesportivasController(
             dailyPrograms = request.dailyPrograms.orEmpty().map {
                 DailyProgramInput(date = it.date, programName = it.programName)
             },
+            waitlistEnabled = request.waitlistEnabled,
         )
         return edition.toResponse()
     }
@@ -374,6 +376,7 @@ class FeriasDesportivasController(
             season = season,
             observations = observations,
             maxCapacity = maxCapacity,
+            waitlistEnabled = waitlistEnabled,
             isOpen = isOpen,
             enrollmentCount = count,
             tiers = priceTiers.map {
@@ -424,6 +427,7 @@ class FeriasDesportivasController(
             totalAmount = totalAmount,
             billingMonth = billingMonth,
             status = status.name,
+            waitlisted = waitlisted,
             observations = observations,
             createdAt = createdAt?.toString(),
         )

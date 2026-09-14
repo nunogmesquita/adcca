@@ -3,10 +3,20 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Activity
+import pt.adcca.model.ColoniaEdition
+import pt.adcca.model.ColoniaEnrollment
+import pt.adcca.model.ColoniaEnrollmentStatus
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.ColoniaEditionRepository
+import pt.adcca.repository.ColoniaEnrollmentRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.FeriasDesportivasEditionRepository
+import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import java.util.UUID
 
 /**
@@ -25,6 +35,10 @@ class WaitlistPromotionService(
     private val teamService: TeamService,
     private val emailService: EmailService,
     private val capacityHelper: CapacityHelper,
+    private val coloniaEnrollmentRepository: ColoniaEnrollmentRepository,
+    private val coloniaEditionRepository: ColoniaEditionRepository,
+    private val feriasEnrollmentRepository: FeriasDesportivasEnrollmentRepository,
+    private val feriasEditionRepository: FeriasDesportivasEditionRepository,
 ) {
 
     /**
@@ -63,6 +77,68 @@ class WaitlistPromotionService(
             athleteName = athlete.name,
             activity = "${activity.sport} - ${activity.level}",
             season = activity.season,
+        )
+    }
+
+    /**
+     * Promotes as many oldest-waitlisted Colónia enrollments as fit the edition's free spots.
+     * Confirmed = not waitlisted and not cancelled. Never demotes.
+     */
+    @Transactional
+    fun promoteForColoniaEdition(editionId: UUID): Int {
+        val edition = coloniaEditionRepository.findById(editionId).orElse(null) ?: return 0
+
+        val confirmed = coloniaEnrollmentRepository
+            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, ColoniaEnrollmentStatus.CANCELLED)
+        val free = capacityHelper.freeSpots(confirmed, edition.maxCapacity)
+        if (free <= 0) return 0
+
+        val toPromote = coloniaEnrollmentRepository
+            .findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
+            .take(free)
+        toPromote.forEach { promoteColonia(it, edition) }
+        return toPromote.size
+    }
+
+    private fun promoteColonia(enrollment: ColoniaEnrollment, edition: ColoniaEdition) {
+        enrollment.waitlisted = false
+        coloniaEnrollmentRepository.save(enrollment)
+        emailService.sendEditionWaitlistOpening(
+            email = enrollment.parent.email,
+            parentName = enrollment.parent.name,
+            childName = enrollment.childName,
+            editionName = edition.name,
+        )
+    }
+
+    /**
+     * Promotes as many oldest-waitlisted Férias Desportivas enrollments as fit the edition's free
+     * spots. Confirmed = not waitlisted and not cancelled. Never demotes.
+     */
+    @Transactional
+    fun promoteForFeriasEdition(editionId: UUID): Int {
+        val edition = feriasEditionRepository.findById(editionId).orElse(null) ?: return 0
+
+        val confirmed = feriasEnrollmentRepository
+            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)
+        val free = capacityHelper.freeSpots(confirmed, edition.maxCapacity)
+        if (free <= 0) return 0
+
+        val toPromote = feriasEnrollmentRepository
+            .findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
+            .take(free)
+        toPromote.forEach { promoteFerias(it, edition) }
+        return toPromote.size
+    }
+
+    private fun promoteFerias(enrollment: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) {
+        enrollment.waitlisted = false
+        feriasEnrollmentRepository.save(enrollment)
+        emailService.sendEditionWaitlistOpening(
+            email = enrollment.parent.email,
+            parentName = enrollment.parent.name,
+            childName = enrollment.childName,
+            editionName = edition.name,
         )
     }
 }

@@ -60,6 +60,7 @@ class ColoniaController(
                 season = request.season,
                 price = request.price,
                 maxCapacity = request.maxCapacity,
+                waitlistEnabled = request.waitlistEnabled,
                 observations = request.observations?.trim()?.ifBlank { null },
                 isOpen = true,
             ),
@@ -82,6 +83,7 @@ class ColoniaController(
             price = request.price,
             maxCapacity = request.maxCapacity,
             observations = request.observations,
+            waitlistEnabled = request.waitlistEnabled,
         )
         return edition.toResponse()
     }
@@ -180,6 +182,7 @@ class ColoniaController(
             season = season,
             price = price,
             maxCapacity = maxCapacity,
+            waitlistEnabled = waitlistEnabled,
             observations = observations,
             isOpen = isOpen,
             enrollmentCount = count,
@@ -202,6 +205,7 @@ class ColoniaController(
             amount = amount,
             billingMonth = billingMonth,
             status = status.name,
+            waitlisted = waitlisted,
             observations = observations,
             createdAt = createdAt?.toString(),
         )
