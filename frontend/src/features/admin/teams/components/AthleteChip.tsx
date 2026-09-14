@@ -213,7 +213,7 @@ export function AthleteChip({
 			<button
 				type="button"
 				onClick={() => onRemove(teamId, athlete.id)}
-				className="invisible rounded p-0.5 text-text-light hover:text-red-600 group-hover:visible cursor-pointer"
+				className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer"
 				title={t("admin.teams.removeFromTeam")}
 			>
 				<svg

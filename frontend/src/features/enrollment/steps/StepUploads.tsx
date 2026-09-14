@@ -224,7 +224,7 @@ function PublicUploadSlot({
 					/>
 				</label>
 			</div>
-			{error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+			{error && <p className="mt-1 text-xs text-primary">{error}</p>}
 		</div>
 	);
 }

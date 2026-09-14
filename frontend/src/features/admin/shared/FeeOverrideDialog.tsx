@@ -55,7 +55,7 @@ export function FeeOverrideDialog({
 						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
 						placeholder={t("admin.shared.feeOverride.amountPlaceholder")}
 					/>
-					{error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+					{error && <p className="mt-1 text-xs text-primary">{error}</p>}
 				</div>
 				<div>
 					<label

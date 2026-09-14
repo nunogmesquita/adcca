@@ -45,7 +45,7 @@ function Card({
 	accent,
 }: Readonly<{ label: string; value: string; accent?: "red" | "green" | "yellow" }>) {
 	const colors: Record<string, string> = {
-		red: "text-red-600",
+		red: "text-primary",
 		green: "text-green-600",
 		yellow: "text-yellow-600",
 	};

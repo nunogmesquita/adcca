@@ -159,7 +159,7 @@ export function DocumentUpload({
 									type="button"
 									onClick={() => setShowDeleteDialog(true)}
 									disabled={disabled || deleting}
-									className="text-xs text-text-light hover:text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+									className="text-xs text-text-light hover:text-primary hover:underline cursor-pointer disabled:opacity-50"
 								>
 									{t("common.delete")}
 								</button>
@@ -189,7 +189,7 @@ export function DocumentUpload({
 				</button>
 			)}
 
-			{error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+			{error && <p className="mt-2 text-xs text-primary">{error}</p>}
 
 			<input
 				ref={inputRef}

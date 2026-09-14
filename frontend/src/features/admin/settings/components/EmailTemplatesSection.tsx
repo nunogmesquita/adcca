@@ -114,7 +114,7 @@ export function EmailTemplatesSection() {
 	return (
 		<CollapsibleSection title={t("admin.settings.emailTemplates.title")}>
 			{message && (
-				<p className={`text-xs mb-4 ${message.ok ? "text-green-600" : "text-red-600"}`}>
+				<p className={`text-xs mb-4 ${message.ok ? "text-green-600" : "text-primary"}`}>
 					{message.text}
 				</p>
 			)}

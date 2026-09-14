@@ -174,7 +174,7 @@ export function CreateEquipmentOrderForm({
 											setAthleteId(null);
 											setAthleteName("");
 										}}
-										className="text-red-500 hover:text-red-600"
+										className="text-red-500 hover:text-primary"
 									>
 										{t("common.remove")}
 									</Button>

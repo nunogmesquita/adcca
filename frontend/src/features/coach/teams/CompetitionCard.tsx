@@ -129,7 +129,7 @@ export function CompetitionCard() {
 					<button
 						type="button"
 						onClick={() => setShowDeleteConfirm(true)}
-						className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition"
+						className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-red-50 transition"
 					>
 						{t("coach.competition.delete")}
 					</button>

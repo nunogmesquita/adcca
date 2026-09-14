@@ -143,7 +143,7 @@ export function EquipmentOrderPage() {
 							subtitle={t("equipment.stepSearch.subtitle")}
 							onSelect={handleAthleteSelect}
 						/>
-						{loadError && <p className="mt-4 text-sm text-red-600">{loadError}</p>}
+						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
 					</>
 				)}
 

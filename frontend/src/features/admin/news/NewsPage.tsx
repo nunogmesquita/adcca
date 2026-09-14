@@ -75,7 +75,7 @@ export function NewsPage() {
 					filterOptions={list.filterOptions}
 				/>
 
-				{deleteError && <p className="mb-3 text-sm text-red-600">{deleteError}</p>}
+				{deleteError && <p className="mb-3 text-sm text-primary">{deleteError}</p>}
 				{list.hasActiveFilters && (
 					<p className="mb-2 text-xs text-text-light">
 						{t("admin.news.countFiltered", {

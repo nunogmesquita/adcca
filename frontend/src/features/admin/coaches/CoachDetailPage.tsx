@@ -171,7 +171,7 @@ export function CoachDetailPage() {
 				>
 					← {t("admin.coaches.backToList")}
 				</button>
-				<p className="text-sm text-red-600">{error}</p>
+				<p className="text-sm text-primary">{error}</p>
 			</div>
 		);
 	}
@@ -444,7 +444,7 @@ export function CoachDetailPage() {
 									setAccountLoading(false);
 								}
 							}}
-							className="text-xs font-medium text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+							className="text-xs font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
 						>
 							{accountLoading
 								? t("admin.coaches.sections.accountDisabling")

@@ -326,7 +326,7 @@ export function AthleteDetailPage() {
 				>
 					← {t("admin.athletes.backToList")}
 				</button>
-				<p className="text-sm text-red-600">{error}</p>
+				<p className="text-sm text-primary">{error}</p>
 			</div>
 		);
 	}

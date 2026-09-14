@@ -52,7 +52,7 @@ export function FinancialDashboardPage() {
 	}
 
 	if (error && !data) {
-		return <p className="text-sm text-red-600">{error}</p>;
+		return <p className="text-sm text-primary">{error}</p>;
 	}
 
 	if (!data) return null;
@@ -174,7 +174,7 @@ function MetricCard({
 	accent,
 }: Readonly<{ label: string; value: string; accent?: "red" | "green" }>) {
 	const colors: Record<string, string> = {
-		red: "text-red-600",
+		red: "text-primary",
 		green: "text-green-600",
 	};
 	const accentColor = accent ? colors[accent] : "text-on-surface";

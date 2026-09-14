@@ -35,7 +35,7 @@ export function TopDebtors({ debtors }: Readonly<TopDebtorsProps>) {
 										{debtor.parentName}
 									</Link>
 								</td>
-								<td className="py-2 text-right font-medium text-red-600">
+								<td className="py-2 text-right font-medium text-primary">
 									{t("common.currency.eurSymbol", { amount: debtor.amountOwed.toFixed(2) })}
 								</td>
 							</tr>

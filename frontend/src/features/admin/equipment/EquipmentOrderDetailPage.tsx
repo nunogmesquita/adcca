@@ -88,7 +88,7 @@ export function EquipmentOrderDetailPage() {
 				<Button variant="ghost" onClick={() => navigate("/admin/equipamentos")}>
 					← {t("admin.equipment.backLabel")}
 				</Button>
-				<p className="mt-4 text-sm text-red-600">{error ?? t("admin.equipment.notFound")}</p>
+				<p className="mt-4 text-sm text-primary">{error ?? t("admin.equipment.notFound")}</p>
 			</div>
 		);
 	}
@@ -389,7 +389,7 @@ function EditableItemsSection({
 											size="sm"
 											variant="ghost"
 											onClick={() => handleRemoveItem(item.itemId)}
-											className="text-red-500 hover:text-red-600"
+											className="text-red-500 hover:text-primary"
 										>
 											{t("common.remove")}
 										</Button>

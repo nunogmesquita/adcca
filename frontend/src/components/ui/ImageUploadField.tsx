@@ -138,7 +138,7 @@ export function ImageUploadField({
 				aria-label={label ?? t("components.imageUpload.ariaLabel")}
 			/>
 
-			{error && <p className="text-xs text-red-600">{error}</p>}
+			{error && <p className="text-xs text-primary">{error}</p>}
 		</div>
 	);
 }

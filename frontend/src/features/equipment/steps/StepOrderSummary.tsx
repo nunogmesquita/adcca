@@ -146,7 +146,7 @@ export function StepOrderSummary({
 				</div>
 			</div>
 
-			{submitError && <p className="text-sm text-red-600">{submitError}</p>}
+			{submitError && <p className="text-sm text-primary">{submitError}</p>}
 
 			<div className="flex items-center justify-between pt-4">
 				<Button variant="ghost" size="sm" onClick={onBack}>

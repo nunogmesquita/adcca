@@ -215,7 +215,7 @@ export function ActivityDetailPage() {
 				>
 					← {t("admin.activities.backToActivities")}
 				</button>
-				<p className="text-sm text-red-600">{error ?? t("admin.activities.notFound")}</p>
+				<p className="text-sm text-primary">{error ?? t("admin.activities.notFound")}</p>
 			</div>
 		);
 	}
