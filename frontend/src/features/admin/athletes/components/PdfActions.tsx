@@ -35,13 +35,14 @@ export function PdfPickerDialog({
 				>
 					{t("admin.athletes.pdf.downloadPdf")}
 				</Button>
-				<button
-					type="button"
+				<Button
+					variant="ghost"
+					size="sm"
+					className="mt-1 normal-case tracking-normal"
 					onClick={onClose}
-					className="mt-1 text-sm text-text-light hover:text-text cursor-pointer"
 				>
 					{t("common.cancel")}
-				</button>
+				</Button>
 			</div>
 		</Dialog>
 	);

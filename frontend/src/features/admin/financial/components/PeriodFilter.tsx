@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FinancialPeriod } from "@/api/dashboard";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 
 interface PeriodFilterProps {
@@ -72,13 +73,9 @@ export function PeriodFilter({
 						className="rounded-lg border border-border px-2 py-1 text-xs"
 						aria-label={t("common.dateTo")}
 					/>
-					<button
-						type="button"
-						onClick={handleApplyCustom}
-						className="cursor-pointer rounded-lg bg-primary px-3 py-1 text-xs font-medium text-white"
-					>
+					<Button type="button" size="sm" onClick={handleApplyCustom}>
 						OK
-					</button>
+					</Button>
 				</div>
 			)}
 		</div>
