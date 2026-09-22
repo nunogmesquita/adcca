@@ -96,7 +96,11 @@ export function StepAthlete({
 		schoolYear &&
 		gender &&
 		hasMatchingActivities &&
-		isColegioStudent !== null;
+		isColegioStudent !== null &&
+		nifValid &&
+		ccValid &&
+		nissValid &&
+		utenteValid;
 
 	return (
 		<div className="space-y-5">
