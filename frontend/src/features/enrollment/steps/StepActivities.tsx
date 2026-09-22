@@ -34,8 +34,8 @@ interface StepActivitiesProps {
 	onBack: () => void;
 	onNext: () => void;
 	enrolledActivities?: EnrolledActivityInfo[];
-	removals: { sport: string; level: string }[];
-	setRemovals: (v: { sport: string; level: string }[]) => void;
+	removals?: { sport: string; level: string }[];
+	setRemovals?: (v: { sport: string; level: string }[]) => void;
 }
 
 // --- Helpers ---
@@ -166,11 +166,15 @@ function EnrolledActivityCard({
 						{status === "WAITLISTED" && (
 							<span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
 								{t("enrollment.addActivity.waitlistBadge")}
-								{waitlistRank != null ? ` · ${t("enrollment.addActivity.waitlistRank", { rank: String(waitlistRank) })}` : ""}
+								{waitlistRank != null
+									? ` · ${t("enrollment.addActivity.waitlistRank", { rank: String(waitlistRank) })}`
+									: ""}
 							</span>
 						)}
 					</div>
-					<div className="mt-0.5 text-xs font-medium text-secondary">{activity.levelDisplayName}</div>
+					<div className="mt-0.5 text-xs font-medium text-secondary">
+						{activity.levelDisplayName}
+					</div>
 					<div className="mt-2 space-y-1">
 						{activity.scheduleOptions.map((option) => {
 							const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
@@ -259,18 +263,17 @@ export function StepActivities({
 	onBack,
 	onNext,
 	enrolledActivities,
-	removals,
+	removals = [],
 	setRemovals,
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
 
 	function isMarkedForRemoval(info: EnrolledActivityInfo): boolean {
-		return removals.some(
-			(r) => r.sport === info.activity.sport && r.level === info.activity.level,
-		);
+		return removals.some((r) => r.sport === info.activity.sport && r.level === info.activity.level);
 	}
 
 	function toggleRemoval(info: EnrolledActivityInfo) {
+		if (!setRemovals) return;
 		const key = { sport: info.activity.sport, level: info.activity.level };
 		if (isMarkedForRemoval(info)) {
 			setRemovals(removals.filter((r) => !(r.sport === key.sport && r.level === key.level)));
