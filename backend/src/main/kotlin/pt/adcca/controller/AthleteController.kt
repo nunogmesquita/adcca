@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AthleteDetailResponse
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthletePaymentOverviewResponse
+import pt.adcca.controller.dto.CancelEnrollmentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
+import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.controller.dto.SetFeeOverrideRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
@@ -179,8 +181,11 @@ class AthleteController(
 
     @PutMapping("/enrollments/{id}/cancel")
     @PreAuthorize("hasRole('ADMIN')")
-    fun cancelEnrollment(@PathVariable id: UUID) {
-        adminEnrollmentService.cancelEnrollment(id)
+    fun cancelEnrollment(
+        @PathVariable id: UUID,
+        @Valid @RequestBody(required = false) request: CancelEnrollmentRequest?,
+    ): List<InvoiceAdjustmentResult> {
+        return adminEnrollmentService.cancelEnrollment(id, request?.adjustments ?: emptyList())
     }
 
     @DeleteMapping("/enrollments/{id}")

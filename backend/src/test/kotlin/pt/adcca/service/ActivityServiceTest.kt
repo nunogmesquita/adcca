@@ -108,6 +108,9 @@ class ActivityServiceTest {
     @Mock
     private lateinit var athleteArchivingService: AthleteArchivingService
 
+    @Mock
+    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
     @org.mockito.Spy
     private var capacityHelper: CapacityHelper = CapacityHelper()
 

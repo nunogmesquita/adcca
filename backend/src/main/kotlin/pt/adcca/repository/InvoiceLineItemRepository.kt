@@ -11,6 +11,15 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun findByEnrollmentId(enrollmentId: UUID): List<InvoiceLineItem>
     fun findByEquipmentOrderId(equipmentOrderId: UUID): List<InvoiceLineItem>
 
+    /** Distinct invoices that carry at least one line item for the given enrollment. */
+    @Query(
+        """
+        SELECT DISTINCT li.invoice FROM InvoiceLineItem li
+        WHERE li.enrollment.id = :enrollmentId
+        """,
+    )
+    fun findInvoicesForEnrollment(enrollmentId: UUID): List<pt.adcca.model.Invoice>
+
     /**
      * Whether a once-per-season charge (insurance / annual enrollment fee) of [type] was already
      * billed to [athleteId] for the given [sport] in [season]. Scoped by athlete+sport+season rather

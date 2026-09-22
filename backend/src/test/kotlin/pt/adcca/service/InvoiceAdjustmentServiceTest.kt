@@ -1,0 +1,206 @@
+package pt.adcca.service
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.InvoiceAdjustment
+import pt.adcca.controller.dto.InvoiceAdjustmentAction
+import pt.adcca.error.BadRequestException
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.LineItemType
+import pt.adcca.model.Parent
+import pt.adcca.model.ParentCredit
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.InvoiceLineItemRepository
+import pt.adcca.repository.InvoiceRepository
+import java.math.BigDecimal
+import java.util.UUID
+
+@ExtendWith(MockitoExtension::class)
+class InvoiceAdjustmentServiceTest {
+
+    @InjectMocks
+    private lateinit var service: InvoiceAdjustmentService
+
+    @Mock
+    private lateinit var invoiceRepository: InvoiceRepository
+
+    @Mock
+    private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
+
+    @Mock
+    private lateinit var parentCreditService: ParentCreditService
+
+    private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
+        .apply { id = UUID.randomUUID() }
+    private val activity = Activity(
+        sport = "Futsal", level = "PETIZES", season = "2026/2027",
+        price = BigDecimal("30.00"), location = "Pav",
+    ).apply { id = UUID.randomUUID() }
+    private val athlete = Athlete(
+        name = "Tomás", birthDate = java.time.LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent,
+    ).apply { id = UUID.randomUUID() }
+
+    private fun enrollment(): Enrollment {
+        val sub = EnrollmentSubmission(
+            athlete = athlete, parent = parent, season = "2026/2027", consentCancel = true, consentData = true,
+        )
+        return Enrollment(submission = sub, athlete = athlete, activity = activity).apply { id = UUID.randomUUID() }
+    }
+
+    private fun invoiceWithEnrollmentItem(
+        enrollment: Enrollment,
+        status: InvoiceStatus,
+        amount: BigDecimal = BigDecimal("30.00"),
+    ): Invoice {
+        val invoice = Invoice(
+            parent = parent, referenceMonth = "2026-10",
+            grossAmount = amount, netAmount = amount, status = status,
+        ).apply { id = UUID.randomUUID() }
+        invoice.lineItems.add(
+            InvoiceLineItem(
+                invoice = invoice, enrollment = enrollment,
+                description = "Futsal", amount = amount, type = LineItemType.MONTHLY_FEE,
+            ),
+        )
+        return invoice
+    }
+
+    @Test
+    fun `no adjustments is a no-op`() {
+        val result = service.applyForCancelledEnrollment(enrollment(), emptyList())
+        assertEquals(0, result.size)
+        verify(invoiceLineItemRepository, never()).findInvoicesForEnrollment(any())
+    }
+
+    @Test
+    fun `DISABLE removes the enrollment line items and recomputes to zero`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.DISABLE)),
+        )
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(invoice.grossAmount))
+        assertEquals(0, BigDecimal.ZERO.compareTo(invoice.netAmount))
+        assertEquals(0, invoice.lineItems.size)
+    }
+
+    @Test
+    fun `CHANGE_VALUE sets the new amount and recomputes`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.OVERDUE, amount = BigDecimal("30.00"))
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("12.50"))),
+        )
+
+        assertEquals(0, BigDecimal("12.50").compareTo(invoice.netAmount))
+    }
+
+    @Test
+    fun `CHANGE_VALUE without amount is rejected`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+
+        assertThrows(BadRequestException::class.java) {
+            service.applyForCancelledEnrollment(
+                enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE)),
+            )
+        }
+    }
+
+    @Test
+    fun `CREDIT on paid invoice issues a parent credit`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.PAID)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+        whenever(parentCreditService.addCredit(eq(parent.id!!), eq(BigDecimal("30.00")), any()))
+            .thenReturn(ParentCredit(parent = parent, amount = BigDecimal("30.00"), remaining = BigDecimal("30.00"), reason = "x"))
+
+        val result = service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CREDIT, BigDecimal("30.00"))),
+        )
+
+        verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("30.00")), any())
+        assertEquals("30.00", result.single().creditIssued)
+        // Paid invoice is never mutated.
+        assertEquals(InvoiceStatus.PAID, invoice.status)
+        assertEquals(0, BigDecimal("30.00").compareTo(invoice.netAmount))
+    }
+
+    @Test
+    fun `DISABLE on a paid invoice is rejected`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.PAID)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+
+        assertThrows(BadRequestException::class.java) {
+            service.applyForCancelledEnrollment(
+                enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.DISABLE)),
+            )
+        }
+    }
+
+    @Test
+    fun `CREDIT on an unpaid invoice is rejected`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+
+        assertThrows(BadRequestException::class.java) {
+            service.applyForCancelledEnrollment(
+                enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CREDIT, BigDecimal("10.00"))),
+            )
+        }
+    }
+
+    @Test
+    fun `adjustment for an invoice not carrying the enrollment is rejected`() {
+        val enr = enrollment()
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(emptyList())
+
+        assertThrows(BadRequestException::class.java) {
+            service.applyForCancelledEnrollment(
+                enr, listOf(InvoiceAdjustment(UUID.randomUUID(), InvoiceAdjustmentAction.DISABLE)),
+            )
+        }
+    }
+
+    @Test
+    fun `KEEP leaves the invoice unchanged`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+
+        service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.KEEP)),
+        )
+
+        assertEquals(0, BigDecimal("30.00").compareTo(invoice.netAmount))
+        assertEquals(1, invoice.lineItems.size)
+        verify(invoiceRepository, never()).save(any<Invoice>())
+    }
+}

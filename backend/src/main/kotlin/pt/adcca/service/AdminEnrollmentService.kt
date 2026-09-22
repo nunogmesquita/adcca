@@ -38,6 +38,7 @@ class AdminEnrollmentService(
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val emailService: EmailService,
     private val athleteArchivingService: AthleteArchivingService,
+    private val invoiceAdjustmentService: InvoiceAdjustmentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -183,7 +184,10 @@ class AdminEnrollmentService(
     }
 
     @Transactional
-    fun cancelEnrollment(enrollmentId: UUID) {
+    fun cancelEnrollment(
+        enrollmentId: UUID,
+        invoiceAdjustments: List<pt.adcca.controller.dto.InvoiceAdjustment> = emptyList(),
+    ): List<pt.adcca.controller.dto.InvoiceAdjustmentResult> {
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
@@ -197,10 +201,16 @@ class AdminEnrollmentService(
         val season = enrollment.activity.season
         val removedLabel = activityLabel(enrollment)
 
+        // Apply the admin's per-invoice decision (keep / disable / change-value / credit) for any
+        // invoice that already carried this enrollment's charges, then cancel.
+        val adjustmentResults = invoiceAdjustmentService.applyForCancelledEnrollment(enrollment, invoiceAdjustments)
+
         enrollmentCancellationService.cancel(enrollment)
 
         emailService.sendEnrollmentChanges(parent, athlete.name, emptyList(), listOf(removedLabel), season)
         athleteArchivingService.syncArchiveState(athlete.id!!, season)
+
+        return adjustmentResults
     }
 
     private fun activityLabel(enrollment: Enrollment): String =

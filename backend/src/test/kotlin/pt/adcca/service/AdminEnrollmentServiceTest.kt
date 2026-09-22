@@ -83,6 +83,9 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var athleteArchivingService: AthleteArchivingService
 
+    @Mock
+    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
     // --- getEnrollmentsBySeason ---
 
     @Test

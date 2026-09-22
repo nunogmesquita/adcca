@@ -121,6 +121,12 @@ object Messages {
 
     // Invoice
     const val INVOICE_NOT_FOUND = "Fatura não encontrada: %s"
+    const val INVOICE_NOT_FOR_ENROLLMENT = "A fatura %s não contém encargos desta inscrição"
+    const val INVOICE_ADJUSTMENT_AMOUNT_REQUIRED = "É necessário indicar o valor para esta ação"
+    const val INVOICE_ADJUSTMENT_INVALID_FOR_PAID =
+        "Numa fatura paga só é possível manter ou emitir crédito"
+    const val INVOICE_ADJUSTMENT_INVALID_FOR_UNPAID =
+        "Só é possível emitir crédito em faturas já pagas"
 
     // Email template
     const val EMAIL_TEMPLATE_NOT_FOUND = "Template não encontrado: %s"
