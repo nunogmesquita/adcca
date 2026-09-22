@@ -53,6 +53,7 @@ class EnrollmentService(
     private val documentService: DocumentService,
     private val capacityHelper: CapacityHelper,
     private val enrollmentCancellationService: EnrollmentCancellationService,
+    private val athleteArchivingService: AthleteArchivingService,
 ) {
 
     /**
@@ -146,6 +147,9 @@ class EnrollmentService(
         autoLinkSiblings(athlete, parent, submission)
         createCognitoAccount(parent.name, parent.email)
 
+        // Renewing an archived athlete brings them back.
+        athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
+
         return buildResponse(savedSubmission, athlete, parent)
     }
 
@@ -209,28 +213,41 @@ class EnrollmentService(
 
         // Apply removals first: cancel matching live (ACTIVE/WAITLISTED) enrollments. Stale removals
         // (no matching live enrollment) are silently skipped — the desired end state already holds.
-        applyRemovals(athlete.id!!, activeSeason.name, request.removals)
+        val removedLabels = applyRemovals(athlete.id!!, activeSeason.name, request.removals)
 
-        // Additions may be empty on a remove-only request.
+        val response: EnrollmentSubmissionResponse
+        val addedLabels: List<String>
+
         if (request.selections.isEmpty()) {
-            return buildRemovalOnlyResponse(athlete, parent)
+            // Remove-only request: no new submission to create.
+            addedLabels = emptyList()
+            response = buildRemovalOnlyResponse(athlete, parent)
+        } else {
+            validateNoDuplicateEnrollments(athlete.id!!, activeSeason.name, request.selections)
+
+            // Get consents from the most recent submission for this athlete
+            val latestSubmission = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
+                .maxByOrNull { it.createdAt ?: Instant.MIN }
+
+            val submission =
+                buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)
+            val savedSubmission = enrollmentSubmissionRepository.save(submission)
+
+            // Team assignment + calendars, but not the enrollment-confirmation email: a single
+            // change-summary email covers both adds and removes below.
+            applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent, sendConfirmationEmail = false)
+
+            addedLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
+            response = buildResponse(savedSubmission, athlete, parent)
         }
 
-        // Check for duplicate enrollments
-        validateNoDuplicateEnrollments(athlete.id!!, activeSeason.name, request.selections)
+        // Reconcile archive state once, after both removals and additions are applied.
+        athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
 
-        // Get consents from the most recent submission for this athlete
-        val latestSubmission = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
-            .maxByOrNull { it.createdAt ?: Instant.MIN }
+        // One summary email for the whole change (suppressed internally when nothing changed).
+        emailService.sendEnrollmentChanges(parent, athlete.name, addedLabels, removedLabels, activeSeason.name)
 
-        val submission =
-            buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)
-        val savedSubmission = enrollmentSubmissionRepository.save(submission)
-
-        // Side effects: team assignment, calendars, email
-        applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
-
-        return buildResponse(savedSubmission, athlete, parent)
+        return response
     }
 
     /**
@@ -242,15 +259,20 @@ class EnrollmentService(
         athleteId: UUID,
         season: String,
         removals: List<ActivitySelectionRequest>,
-    ) {
-        if (removals.isEmpty()) return
+    ): List<String> {
+        if (removals.isEmpty()) return emptyList()
 
         val live = enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season)
         val liveByKey = live.associateBy { "${it.activity.sport}::${it.activity.level}" }
 
+        val removed = mutableListOf<String>()
         for ((sport, level) in removals) {
-            liveByKey["$sport::$level"]?.let { enrollmentCancellationService.cancel(it) }
+            liveByKey["$sport::$level"]?.let {
+                enrollmentCancellationService.cancel(it)
+                removed.add("${it.activity.sport} - ${it.activity.level}")
+            }
         }
+        return removed
     }
 
     private fun buildRemovalOnlyResponse(athlete: Athlete, parent: Parent): EnrollmentSubmissionResponse =
@@ -321,6 +343,7 @@ class EnrollmentService(
         athlete: Athlete,
         season: Season,
         parent: Parent,
+        sendConfirmationEmail: Boolean = true,
     ) {
         // Only confirmed (ACTIVE) enrollments get a team, calendar access and appear in the
         // confirmation email. Waitlisted enrollments are held until a spot frees up.
@@ -335,8 +358,10 @@ class EnrollmentService(
 
         if (confirmed.isNotEmpty()) {
             shareCalendarsWithParent(submission, season, parent.email)
-            val activityLabels = confirmed.map { "${it.activity.sport} - ${it.activity.level}" }
-            emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
+            if (sendConfirmationEmail) {
+                val activityLabels = confirmed.map { "${it.activity.sport} - ${it.activity.level}" }
+                emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
+            }
         }
     }
 

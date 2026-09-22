@@ -85,6 +85,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var enrollmentCancellationService: EnrollmentCancellationService
 
+    @Mock
+    private lateinit var athleteArchivingService: AthleteArchivingService
+
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
         birthDate = LocalDate.of(2015, 3, 10),
@@ -812,6 +815,7 @@ class EnrollmentServiceTest {
         assertEquals(1, response.enrollmentCount)
         assertEquals("ANO_7", athlete.schoolYear)
         verify(athleteRepository).save(athlete)
+        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
     }
 
     @Test
@@ -1078,6 +1082,14 @@ class EnrollmentServiceTest {
         val response = enrollmentService.addActivities(request)
 
         verify(enrollmentCancellationService).cancel(live)
+        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
+        verify(emailService).sendEnrollmentChanges(
+            eq(parent),
+            eq(athlete.name),
+            eq(emptyList()),
+            eq(listOf("Futsal - PETIZES")),
+            any(),
+        )
         assertEquals(athlete.id.toString(), response.athleteId)
     }
 
@@ -1127,6 +1139,16 @@ class EnrollmentServiceTest {
         val response = enrollmentService.addActivities(request)
 
         verify(enrollmentCancellationService).cancel(live)
+        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
+        verify(emailService).sendEnrollmentChanges(
+            eq(parent),
+            eq(athlete.name),
+            eq(listOf("Futsal - PETIZES")),
+            eq(listOf("Voleibol - INFANTIS")),
+            any(),
+        )
+        // No add-only confirmation email in the add/remove flow — the changes summary replaces it.
+        verify(emailService, never()).sendEnrollmentConfirmation(any(), any(), any(), any())
         assertNotNull(response.submissionId)
         assertEquals(1, response.enrollmentCount)
     }
