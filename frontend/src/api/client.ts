@@ -261,7 +261,16 @@ export async function fetchAthleteRenewalData(id: string): Promise<AthleteRenewa
 
 // --- Add Activity: fetch active sports and submit additional activities ---
 
-export async function fetchAthleteActiveSports(athleteId: string): Promise<ActivitySelection[]> {
+export type ActiveSportStatus = "ACTIVE" | "WAITLISTED";
+
+export interface ActiveSport {
+	sport: string;
+	level: string;
+	status: ActiveSportStatus;
+	waitlistRank: number | null;
+}
+
+export async function fetchAthleteActiveSports(athleteId: string): Promise<ActiveSport[]> {
 	const response = await fetch(
 		`${API_BASE_URL}/api/v1/enrollments/athletes/${athleteId}/active-sports`,
 	);
@@ -274,6 +283,7 @@ export async function fetchAthleteActiveSports(athleteId: string): Promise<Activ
 export interface AddActivityRequest {
 	athleteId: string;
 	selections: ActivitySelection[];
+	removals: ActivitySelection[];
 }
 
 export async function submitAddActivity(
