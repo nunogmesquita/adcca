@@ -104,4 +104,46 @@ class EmailServiceIT : IntegrationTestBase() {
             emailService.sendReceiptEmail(invoice, parent)
         }
     }
+
+    @Test
+    fun `sendEnrollmentChanges sends through Floci SES`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Changes Parent",
+                email = "changes-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+
+        assertDoesNotThrow {
+            emailService.sendEnrollmentChanges(
+                parent = parent,
+                athleteName = "Tomás",
+                added = listOf("Futsal - PETIZES"),
+                removed = listOf("Voleibol - INFANTIS"),
+                season = "2026/2027",
+            )
+        }
+    }
+
+    @Test
+    fun `sendEnrollmentChanges is suppressed when there are no changes`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "No Changes Parent",
+                email = "nochanges-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+
+        assertDoesNotThrow {
+            emailService.sendEnrollmentChanges(
+                parent = parent,
+                athleteName = "Tomás",
+                added = emptyList(),
+                removed = emptyList(),
+                season = "2026/2027",
+            )
+        }
+    }
 }

@@ -599,6 +599,10 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
     ('00000000-0000-0000-0000-000000000008', 'ENROLLMENT_WAITLIST_OPENING',
      'ADCCA - Vaga disponível para {{athlete_name}}',
      '<h2>Olá {{parent_name}},</h2><p>Abriu uma vaga na atividade <strong>{{activity}}</strong> para a época <strong>{{season}}</strong> e <strong>{{athlete_name}}</strong> passou da lista de espera para inscrito.</p><p>A inscrição está agora confirmada. Receberá em breve as informações de pagamento.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000009', 'ENROLLMENT_CHANGES',
+     'ADCCA - Alteração de inscrição de {{athlete_name}}',
+     '<h2>Olá {{parent_name}},</h2><p>Registámos alterações às atividades de <strong>{{athlete_name}}</strong> na época <strong>{{season}}</strong>.</p><h3>Atividades adicionadas:</h3>{{added_list}}<h3>Atividades removidas:</h3>{{removed_list}}<p>Obrigado,<br/>ADCCA</p>',
      NOW());
 
 -- Seed equipment items (fixed catalog)

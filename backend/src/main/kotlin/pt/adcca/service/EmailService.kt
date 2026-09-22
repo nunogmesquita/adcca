@@ -25,6 +25,7 @@ import java.time.Period
  *       and the account is out of sandbox mode.
  */
 @Service
+@Suppress("TooManyFunctions") // Cohesive email dispatcher: one send* method per transactional email
 class EmailService(
     private val sesClient: SesClient,
     private val emailTemplateRepository: EmailTemplateRepository,
@@ -186,6 +187,7 @@ class EmailService(
         const val TEMPLATE_PAYMENT_NOTIFICATION = "PAYMENT_NOTIFICATION"
         const val TEMPLATE_PAYMENT_RECEIPT = "PAYMENT_RECEIPT"
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "ENROLLMENT_CONFIRMATION"
+        const val TEMPLATE_ENROLLMENT_CHANGES = "ENROLLMENT_CHANGES"
         const val TEMPLATE_COLONIA_CONFIRMATION = "COLONIA_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
@@ -233,6 +235,39 @@ class EmailService(
 
         sendEmail(parent.email, template.subject, html)
         log.info("Enrollment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    /**
+     * Notifies a parent of a change to their child's enrollments: activities added and/or removed
+     * in a single summary. Suppressed when both lists are empty (no enrollment change to report).
+     */
+    fun sendEnrollmentChanges(
+        parent: Parent,
+        athleteName: String,
+        added: List<String>,
+        removed: List<String>,
+        season: String,
+    ) {
+        if (added.isEmpty() && removed.isEmpty()) {
+            log.debug("No enrollment changes for {}, skipping changes email", parent.email)
+            return
+        }
+        if (!enabled) {
+            log.debug("Email disabled, skipping enrollment changes for {}", parent.email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_ENROLLMENT_CHANGES) ?: return
+
+        val html = template.bodyHtml
+            .replace(PLACEHOLDER_PARENT_NAME, parent.name)
+            .replace(PLACEHOLDER_ATHLETE_NAME, athleteName)
+            .replace("{{added_list}}", buildHtmlList(added))
+            .replace("{{removed_list}}", buildHtmlList(removed))
+            .replace("{{season}}", season)
+
+        sendEmail(parent.email, template.subject.replace(PLACEHOLDER_ATHLETE_NAME, athleteName), html)
+        log.info("Enrollment changes email sent to {} for athlete {}", parent.email, athleteName)
     }
 
     /**
