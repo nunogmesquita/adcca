@@ -164,8 +164,11 @@ data class AddActivityRequest(
     @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
     val athleteId: UUID,
 
-    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    val selections: List<@Valid ActivitySelectionRequest>,
+    // Activities to add. May be empty when the request only removes activities.
+    val selections: List<@Valid ActivitySelectionRequest> = emptyList(),
+
+    // Activities to remove (cancel). May be empty when the request only adds activities.
+    val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
 )
 
 data class RenewEnrollmentRequest(

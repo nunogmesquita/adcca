@@ -16,6 +16,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.ActivitySelectionRequest
+import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
@@ -80,6 +81,9 @@ class EnrollmentServiceTest {
 
     @org.mockito.Spy
     private var capacityHelper: CapacityHelper = CapacityHelper()
+
+    @Mock
+    private lateinit var enrollmentCancellationService: EnrollmentCancellationService
 
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
@@ -1040,5 +1044,130 @@ class EnrollmentServiceTest {
         assertThrows(BadRequestException::class.java) {
             enrollmentService.createEnrollment(createValidRequest())
         }
+    }
+
+    // --- addActivities: removals + empty guard ---
+
+    @Test
+    fun `addActivities throws when neither adds nor removals provided`() {
+        val request = AddActivityRequest(athleteId = UUID.randomUUID(), selections = emptyList(), removals = emptyList())
+
+        assertThrows(BadRequestException::class.java) {
+            enrollmentService.addActivities(request)
+        }
+        verify(enrollmentCancellationService, never()).cancel(any())
+    }
+
+    @Test
+    fun `addActivities remove-only cancels the matching live enrollment`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        val live = liveEnrollment(athlete, "Futsal", "PETIZES", pt.adcca.model.EnrollmentStatus.ACTIVE)
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(listOf(live))
+
+        val request = AddActivityRequest(
+            athleteId = athlete.id!!,
+            selections = emptyList(),
+            removals = listOf(ActivitySelectionRequest("Futsal", "PETIZES")),
+        )
+
+        val response = enrollmentService.addActivities(request)
+
+        verify(enrollmentCancellationService).cancel(live)
+        assertEquals(athlete.id.toString(), response.athleteId)
+    }
+
+    @Test
+    fun `addActivities silently skips a removal with no matching live enrollment`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(emptyList())
+
+        val request = AddActivityRequest(
+            athleteId = athlete.id!!,
+            selections = emptyList(),
+            removals = listOf(ActivitySelectionRequest("Voleibol", "INFANTIS")),
+        )
+
+        enrollmentService.addActivities(request)
+
+        verify(enrollmentCancellationService, never()).cancel(any())
+    }
+
+    @Test
+    fun `addActivities mixed add and remove cancels removal and creates addition`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        mockActivityLookup()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        val live = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(listOf(live))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(emptyList())
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+        }
+
+        val request = AddActivityRequest(
+            athleteId = athlete.id!!,
+            selections = listOf(ActivitySelectionRequest("Futsal", "PETIZES")),
+            removals = listOf(ActivitySelectionRequest("Voleibol", "INFANTIS")),
+        )
+
+        val response = enrollmentService.addActivities(request)
+
+        verify(enrollmentCancellationService).cancel(live)
+        assertNotNull(response.submissionId)
+        assertEquals(1, response.enrollmentCount)
+    }
+
+    private fun plainParent(): Parent = Parent(
+        name = "Maria Silva",
+        email = "maria@example.com",
+        phone = "912345678",
+        relation = ParentRelation.MAE,
+        whatsAppConsent = true,
+    ).apply { id = UUID.randomUUID() }
+
+    private fun liveEnrollment(
+        athlete: Athlete,
+        sport: String,
+        level: String,
+        status: pt.adcca.model.EnrollmentStatus,
+    ): pt.adcca.model.Enrollment {
+        val activity = pt.adcca.model.Activity(
+            sport = sport,
+            level = level,
+            season = "2026/2027",
+            schedule = emptyList(),
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+        ).apply { id = UUID.randomUUID() }
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = athlete.parent,
+            season = "2026/2027",
+            consentCancel = true,
+            consentData = true,
+        )
+        return pt.adcca.model.Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+            status = status,
+        ).apply { id = UUID.randomUUID() }
     }
 }

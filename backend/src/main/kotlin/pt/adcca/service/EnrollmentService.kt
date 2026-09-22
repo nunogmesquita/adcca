@@ -37,6 +37,7 @@ import java.time.Instant
 import java.util.UUID
 
 @Service
+@Suppress("TooManyFunctions") // Enrollment orchestrator: create/renew/add-remove plus their helpers
 class EnrollmentService(
     private val parentService: ParentService,
     private val athleteRepository: AthleteRepository,
@@ -51,6 +52,7 @@ class EnrollmentService(
     private val googleCalendarProperties: GoogleCalendarProperties,
     private val documentService: DocumentService,
     private val capacityHelper: CapacityHelper,
+    private val enrollmentCancellationService: EnrollmentCancellationService,
 ) {
 
     /**
@@ -193,6 +195,10 @@ class EnrollmentService(
 
     @Transactional
     fun addActivities(request: AddActivityRequest): EnrollmentSubmissionResponse {
+        if (request.selections.isEmpty() && request.removals.isEmpty()) {
+            throw BadRequestException(Messages.ENROLLMENT_NO_CHANGES)
+        }
+
         val athlete = athleteRepository.findById(request.athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(request.athleteId)) }
 
@@ -200,6 +206,15 @@ class EnrollmentService(
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
+
+        // Apply removals first: cancel matching live (ACTIVE/WAITLISTED) enrollments. Stale removals
+        // (no matching live enrollment) are silently skipped — the desired end state already holds.
+        applyRemovals(athlete.id!!, activeSeason.name, request.removals)
+
+        // Additions may be empty on a remove-only request.
+        if (request.selections.isEmpty()) {
+            return buildRemovalOnlyResponse(athlete, parent)
+        }
 
         // Check for duplicate enrollments
         validateNoDuplicateEnrollments(athlete.id!!, activeSeason.name, request.selections)
@@ -217,6 +232,36 @@ class EnrollmentService(
 
         return buildResponse(savedSubmission, athlete, parent)
     }
+
+    /**
+     * Cancels the athlete's ACTIVE/WAITLISTED enrollments matching [removals] for [season]. Each
+     * cancellation runs the shared side effects (free spot, waitlist promotion, calendar revoke).
+     * Removals with no matching live enrollment are ignored (idempotent).
+     */
+    private fun applyRemovals(
+        athleteId: UUID,
+        season: String,
+        removals: List<ActivitySelectionRequest>,
+    ) {
+        if (removals.isEmpty()) return
+
+        val live = enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season)
+        val liveByKey = live.associateBy { "${it.activity.sport}::${it.activity.level}" }
+
+        for ((sport, level) in removals) {
+            liveByKey["$sport::$level"]?.let { enrollmentCancellationService.cancel(it) }
+        }
+    }
+
+    private fun buildRemovalOnlyResponse(athlete: Athlete, parent: Parent): EnrollmentSubmissionResponse =
+        EnrollmentSubmissionResponse(
+            submissionId = "",
+            athleteId = athlete.id.toString(),
+            parentId = parent.id.toString(),
+            enrollmentCount = 0,
+            athleteName = athlete.name,
+            whatsappLinks = emptyList(),
+        )
 
     private fun validateNoDuplicateEnrollments(
         athleteId: UUID,
