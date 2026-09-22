@@ -111,8 +111,16 @@ class ActivityServiceTest {
     @Mock
     private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
 
-    @org.mockito.Spy
-    private var capacityHelper: CapacityHelper = CapacityHelper()
+    @Mock
+    private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
+
+    @org.junit.jupiter.api.BeforeEach
+    fun defaultStatusResolution() {
+        // New admin enrollments default to ACTIVE; capacity edge cases are covered elsewhere.
+        org.mockito.Mockito.lenient()
+            .whenever(enrollmentStatusResolver.resolve(any()))
+            .thenReturn(pt.adcca.model.EnrollmentStatus.ACTIVE)
+    }
 
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
         val activity = Activity(

@@ -2,7 +2,6 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AthleteAdminResponse
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
@@ -15,7 +14,6 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -34,7 +32,7 @@ class AdminEnrollmentService(
     private val parentService: ParentService,
     private val teamService: TeamService,
     private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository,
-    private val capacityHelper: CapacityHelper,
+    private val enrollmentStatusResolver: EnrollmentStatusResolver,
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val emailService: EmailService,
     private val athleteArchivingService: AthleteArchivingService,
@@ -61,9 +59,8 @@ class AdminEnrollmentService(
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
         )
-        val athlete = createAthleteForAdmin(
-            request = request.athlete,
-            parent = parent,
+        val athlete = athleteRepository.save(
+            AthleteFactory.create(request = request.athlete, parent = parent),
         )
 
         val submission = EnrollmentSubmission(
@@ -240,7 +237,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            status = resolveEnrollmentStatus(activity),
+            status = enrollmentStatusResolver.resolve(activity),
         )
     }
 
@@ -265,48 +262,6 @@ class AdminEnrollmentService(
             activity = activity,
             status = status,
         )
-    }
-
-    /**
-     * Resolves the status for a new enrollment based on the activity's capacity configuration:
-     * ACTIVE when there is room, WAITLISTED when full with a waiting list, or throws when full
-     * without a waiting list.
-     */
-    private fun resolveEnrollmentStatus(activity: pt.adcca.model.Activity): EnrollmentStatus {
-        // Lock the activity row for this transaction so concurrent enrollments serialize on the
-        // capacity check and cannot both pass at the boundary.
-        activityRepository.findByIdForUpdate(activity.id!!)
-        val confirmed = enrollmentRepository.countByActivityIdAndStatus(activity.id!!, EnrollmentStatus.ACTIVE)
-        return when (capacityHelper.decide(confirmed, activity.maxAthletes, activity.waitlistEnabled)) {
-            CapacityDecision.ALLOW -> EnrollmentStatus.ACTIVE
-            CapacityDecision.WAITLIST -> EnrollmentStatus.WAITLISTED
-            CapacityDecision.BLOCK -> throw BadRequestException(
-                Messages.ACTIVITY_FULL.format(activity.sport, activity.level),
-            )
-        }
-    }
-
-    private fun createAthleteForAdmin(request: AdminAthleteRequest, parent: Parent): Athlete {
-        val athlete = AthleteFactory.create(
-            name = request.name,
-            birthDate = request.birthDate,
-            gender = request.gender,
-            schoolYear = request.schoolYear,
-            nif = request.nif,
-            cc = request.cc,
-            ccValidity = request.ccValidity,
-            niss = request.niss,
-            healthNumber = request.healthNumber,
-            address = request.address,
-            zipCode = request.zipCode,
-            city = request.city,
-            phone = request.phone,
-            height = request.height,
-            weight = request.weight,
-            isCaldinhasStudent = request.isCaldinhasStudent,
-            parent = parent,
-        )
-        return athleteRepository.save(athlete)
     }
 
     private fun mapToAdminResponse(submission: EnrollmentSubmission): EnrollmentSubmissionAdminResponse {

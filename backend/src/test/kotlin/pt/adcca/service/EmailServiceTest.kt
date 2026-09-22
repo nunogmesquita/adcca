@@ -279,7 +279,7 @@ class EmailServiceTest {
 
         whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_WAITLIST_OPENING))
             .thenReturn(template)
-        val captor = org.mockito.kotlin.argumentCaptor<SendEmailRequest>()
+        val captor = argumentCaptor<SendEmailRequest>()
         whenever(sesClient.sendEmail(captor.capture()))
             .thenReturn(SendEmailResponse.builder().messageId("msg-wait").build())
 

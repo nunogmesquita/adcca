@@ -54,7 +54,7 @@ class CoachService(
     }
 }
 
-private fun pt.adcca.model.Coach.toResponse(documentService: DocumentService): CoachResponse {
+private fun Coach.toResponse(documentService: DocumentService): CoachResponse {
     val docs = documentService.getDocuments(EntityType.COACH, id!!)
     return CoachResponse(
         id = id.toString(),

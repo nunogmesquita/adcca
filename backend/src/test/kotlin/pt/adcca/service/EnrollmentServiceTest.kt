@@ -3,10 +3,12 @@ package pt.adcca.service
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -79,14 +81,21 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var documentService: DocumentService
 
-    @org.mockito.Spy
-    private var capacityHelper: CapacityHelper = CapacityHelper()
+    @Mock
+    private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
 
     @Mock
     private lateinit var enrollmentCancellationService: EnrollmentCancellationService
 
     @Mock
     private lateinit var athleteArchivingService: AthleteArchivingService
+
+    @BeforeEach
+    fun defaultStatusResolution() {
+        // By default an enrollment fits (ACTIVE). Capacity-specific tests override this.
+        lenient().whenever(enrollmentStatusResolver.resolve(any()))
+            .thenReturn(pt.adcca.model.EnrollmentStatus.ACTIVE)
+    }
 
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
@@ -1004,8 +1013,6 @@ class EnrollmentServiceTest {
         mockParent()
         mockNoSiblings()
         mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
-        whenever(enrollmentRepository.countByActivityIdAndStatus(any(), eq(pt.adcca.model.EnrollmentStatus.ACTIVE)))
-            .thenReturn(5L)
         mockSaves()
 
         enrollmentService.createEnrollment(createValidRequest())
@@ -1021,8 +1028,8 @@ class EnrollmentServiceTest {
         mockParent()
         mockNoSiblings()
         mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
-        whenever(enrollmentRepository.countByActivityIdAndStatus(any(), eq(pt.adcca.model.EnrollmentStatus.ACTIVE)))
-            .thenReturn(10L)
+        whenever(enrollmentStatusResolver.resolve(any()))
+            .thenReturn(pt.adcca.model.EnrollmentStatus.WAITLISTED)
         mockSaves()
 
         enrollmentService.createEnrollment(createValidRequest())
@@ -1039,8 +1046,8 @@ class EnrollmentServiceTest {
         mockActiveSeason()
         mockParent()
         mockCappedActivity(maxAthletes = 10, waitlistEnabled = false)
-        whenever(enrollmentRepository.countByActivityIdAndStatus(any(), eq(pt.adcca.model.EnrollmentStatus.ACTIVE)))
-            .thenReturn(10L)
+        whenever(enrollmentStatusResolver.resolve(any()))
+            .thenThrow(BadRequestException(pt.adcca.error.Messages.ACTIVITY_FULL.format("Futsal", "PETIZES")))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> if (a.id == null) a.id = UUID.randomUUID() }
         }

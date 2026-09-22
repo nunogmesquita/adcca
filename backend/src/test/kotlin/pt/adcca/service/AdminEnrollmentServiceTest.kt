@@ -71,8 +71,8 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var enrollmentRepository: EnrollmentRepository
 
-    @org.mockito.Spy
-    private var capacityHelper: CapacityHelper = CapacityHelper()
+    @Mock
+    private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
 
     @Mock
     private lateinit var enrollmentCancellationService: EnrollmentCancellationService
@@ -138,6 +138,7 @@ class AdminEnrollmentServiceTest {
         whenever(sportRepository.existsById("Futsal")).thenReturn(true)
         whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
             .thenReturn(listOf(activity))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).apply {
                 id = UUID.randomUUID()
@@ -232,6 +233,7 @@ class AdminEnrollmentServiceTest {
         whenever(sportRepository.existsById("Futsal")).thenReturn(true)
         whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
             .thenReturn(listOf(activity))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).apply { id = UUID.randomUUID(); createdAt = Instant.now() }
         }

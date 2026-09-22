@@ -248,7 +248,7 @@ class AthleteServiceTest {
         val parent = createParent()
         val waitlistedAthlete = createAthlete(name = "Wait Athlete", parent = parent)
         val archivedAthlete = createAthlete(name = "Archived Athlete", parent = parent)
-            .apply { deletedAt = java.time.Instant.now() }
+            .apply { deletedAt = Instant.now() }
 
         val submission = createSubmission(athlete = waitlistedAthlete)
         val waitEnrollment = createEnrollment(

@@ -19,7 +19,6 @@ import pt.adcca.controller.dto.WhatsAppGroupLinkDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -52,29 +51,10 @@ class EnrollmentService(
     private val googleCalendarService: GoogleCalendarService,
     private val googleCalendarProperties: GoogleCalendarProperties,
     private val documentService: DocumentService,
-    private val capacityHelper: CapacityHelper,
+    private val enrollmentStatusResolver: EnrollmentStatusResolver,
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val athleteArchivingService: AthleteArchivingService,
 ) {
-
-    /**
-     * Resolves the status for a new enrollment in [activity] based on its capacity configuration.
-     * Returns ACTIVE when there is room; WAITLISTED when full and the activity has a waiting list;
-     * throws [BadRequestException] when full and the waiting list is disabled.
-     */
-    private fun resolveEnrollmentStatus(activity: Activity): EnrollmentStatus {
-        // Lock the activity row for this transaction so concurrent enrollments serialize on the
-        // capacity check and cannot both pass at the boundary.
-        activityRepository.findByIdForUpdate(activity.id!!)
-        val confirmed = enrollmentRepository.countByActivityIdAndStatus(activity.id!!, EnrollmentStatus.ACTIVE)
-        return when (capacityHelper.decide(confirmed, activity.maxAthletes, activity.waitlistEnabled)) {
-            CapacityDecision.ALLOW -> EnrollmentStatus.ACTIVE
-            CapacityDecision.WAITLIST -> EnrollmentStatus.WAITLISTED
-            CapacityDecision.BLOCK -> throw BadRequestException(
-                Messages.ACTIVITY_FULL.format(activity.sport, activity.level),
-            )
-        }
-    }
 
     @Transactional
     fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
@@ -93,7 +73,7 @@ class EnrollmentService(
             whatsAppConsent = request.parent.whatsAppConsent,
         )
 
-        val athlete = createAthlete(request = request.athlete, parent = parent)
+        val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
@@ -194,7 +174,7 @@ class EnrollmentService(
                 submission = submission,
                 athlete = athlete,
                 activity = activity,
-                status = resolveEnrollmentStatus(activity),
+                status = enrollmentStatusResolver.resolve(activity),
             )
         }
         submission.enrollments.addAll(enrollments)
@@ -335,7 +315,7 @@ class EnrollmentService(
                 submission = submission,
                 athlete = athlete,
                 activity = activity,
-                status = resolveEnrollmentStatus(activity),
+                status = enrollmentStatusResolver.resolve(activity),
             )
         }
         submission.enrollments.addAll(enrollments)
@@ -461,29 +441,6 @@ class EnrollmentService(
             org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
                 .error("Failed to share calendars with {}: {}", parentEmail, e.message)
         }
-    }
-
-    private fun createAthlete(request: AthleteRequest, parent: Parent): Athlete {
-        val athlete = AthleteFactory.create(
-            name = request.name,
-            birthDate = request.birthDate,
-            gender = request.gender,
-            schoolYear = request.schoolYear,
-            nif = request.nif,
-            cc = request.cc,
-            ccValidity = request.ccValidity,
-            niss = request.niss,
-            healthNumber = request.healthNumber,
-            address = request.address,
-            zipCode = request.zipCode,
-            city = request.city,
-            phone = request.phone,
-            height = request.height,
-            weight = request.weight,
-            isCaldinhasStudent = request.isCaldinhasStudent,
-            parent = parent,
-        )
-        return athleteRepository.save(athlete)
     }
 
     @Transactional(readOnly = true)
