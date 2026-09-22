@@ -118,7 +118,7 @@ class ColoniaEnrollmentService(
     fun cancelEnrollment(id: UUID): ColoniaEnrollment {
         val enrollment = findById(id)
         if (enrollment.status == ColoniaEnrollmentStatus.CANCELLED) {
-            throw BadRequestException(Messages.COLONIA_ENROLLMENT_ALREADY_CANCELLED)
+            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
         // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
         val freedConfirmedSpot = !enrollment.waitlisted

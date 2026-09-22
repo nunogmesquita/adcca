@@ -378,7 +378,7 @@ class FeriasDesportivasEnrollmentService(
     fun cancelEnrollment(enrollmentId: UUID): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
         if (enrollment.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
-            throw BadRequestException(Messages.FERIAS_ENROLLMENT_ALREADY_CANCELLED)
+            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
         // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
         val freedConfirmedSpot = !enrollment.waitlisted

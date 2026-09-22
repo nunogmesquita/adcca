@@ -114,11 +114,9 @@ object Messages {
     const val FERIAS_EDITION_TIMEFRAME = "Deve selecionar pelo menos um período"
     const val FERIAS_PERIOD_NOT_FOUND = "Período não encontrado: %s"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"
-    const val FERIAS_ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
 
     // Colónia
     const val COLONIA_EDITION_NOT_FOUND = "Edição de colónia não encontrada: %s"
-    const val COLONIA_ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
 
     // Invoice
     const val INVOICE_NOT_FOUND = "Fatura não encontrada: %s"
