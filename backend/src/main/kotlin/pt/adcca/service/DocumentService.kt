@@ -33,11 +33,19 @@ class DocumentService(
         fileName: String,
         contentType: String,
         fileSize: Long,
+        publicUpload: Boolean = false,
     ): UploadUrlResponse {
         validateFileSize(fileSize)
-        validateNewsImageContentType(docType, contentType)
+        validateContentType(docType, contentType)
 
-        if (!isNewsImage(entityType, docType)) {
+        if (publicUpload) {
+            // A public (unauthenticated) caller must never destroy an existing document by guessing
+            // an entity id: refuse if one already exists rather than replacing it.
+            val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
+            if (existing != null && existing.status == DocumentStatus.ACTIVE) {
+                throw BadRequestException(Messages.DOCUMENT_ALREADY_EXISTS)
+            }
+        } else if (!isNewsImage(entityType, docType)) {
             removeExistingDocument(entityType, entityId, docType)
         }
 
@@ -178,13 +186,30 @@ class DocumentService(
         }
     }
 
-    private fun validateNewsImageContentType(docType: DocumentType, contentType: String) {
-        if (docType == DocumentType.NEWS_IMAGE && !contentType.startsWith("image/")) {
+    /**
+     * News images must be images; every other document must be one of the accepted document types
+     * (PDF or common image formats). Prevents uploading arbitrary content types.
+     */
+    private fun validateContentType(docType: DocumentType, contentType: String) {
+        val normalized = contentType.lowercase().substringBefore(';').trim()
+        val allowed = if (docType == DocumentType.NEWS_IMAGE) {
+            normalized.startsWith("image/")
+        } else {
+            normalized in ALLOWED_DOCUMENT_CONTENT_TYPES
+        }
+        if (!allowed) {
             throw BadRequestException(Messages.DOCUMENT_CONTENT_TYPE_INVALID)
         }
     }
 
     companion object {
         private const val BYTES_PER_MB = 1024L * 1024L
+        private val ALLOWED_DOCUMENT_CONTENT_TYPES = setOf(
+            "application/pdf",
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        )
     }
 }

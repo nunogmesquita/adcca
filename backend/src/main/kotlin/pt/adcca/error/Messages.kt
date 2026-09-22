@@ -99,6 +99,7 @@ object Messages {
     // Document
     const val DOCUMENT_NOT_FOUND = "Documento não encontrado"
     const val DOCUMENT_FILE_NOT_FOUND = "Ficheiro não encontrado no armazenamento"
+    const val DOCUMENT_ALREADY_EXISTS = "Já existe um documento deste tipo para este registo"
 
     // News
     const val NEWS_ARTICLE_NOT_FOUND = "Notícia não encontrada: %s"

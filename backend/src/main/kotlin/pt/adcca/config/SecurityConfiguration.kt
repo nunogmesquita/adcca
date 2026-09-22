@@ -67,11 +67,11 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.POST, "/api/v1/documents/*/confirm").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/webhooks/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/ferias-desportivas/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/ferias-desportivas/**").permitAll()
+                    // Only the public enrollment endpoint is open; admin routes live under /admin/**.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/ferias-desportivas/enrollments").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/colonias/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/colonias/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/colonias/enrollments").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/equipment/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/equipment/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
                     .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_COACH")
                     .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")
@@ -128,7 +128,8 @@ class SecurityConfiguration(
         val configuration = CorsConfiguration()
         configuration.allowedOrigins = corsProperties.allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
-        configuration.allowedHeaders = listOf("*")
+        // Explicit header allow-list (not "*") since credentials are allowed.
+        configuration.allowedHeaders = listOf("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With")
         configuration.allowCredentials = true
         val source = UrlBasedCorsConfigurationSource()
         source.registerCorsConfiguration("/**", configuration)

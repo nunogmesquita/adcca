@@ -50,6 +50,7 @@ class DocumentController(
             fileName = request.fileName,
             contentType = request.contentType,
             fileSize = request.fileSize,
+            publicUpload = true,
         )
     }
 

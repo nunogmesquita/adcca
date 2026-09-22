@@ -86,6 +86,7 @@ class DocumentControllerTest {
                 fileName = "cc.pdf",
                 contentType = "application/pdf",
                 fileSize = 2048,
+                publicUpload = true,
             ),
         ).thenReturn(expected)
 

@@ -208,6 +208,48 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `public requestUpload rejects when an active document already exists`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(createDoc(entityId, DocumentStatus.ACTIVE))
+
+        // When / Then — a public caller must not overwrite/destroy an existing document
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.ATHLETE,
+                entityId = entityId,
+                docType = DocumentType.PHOTO,
+                fileName = "photo.jpg",
+                contentType = "image/jpeg",
+                fileSize = 1024,
+                publicUpload = true,
+            )
+        }
+        verify(storageService, never()).deleteObject(any())
+        verify(documentRepository, never()).delete(any<Document>())
+    }
+
+    @Test
+    fun `requestUpload rejects an unsupported content type`() {
+        // Given
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+
+        // When / Then
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.ATHLETE,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.PHOTO,
+                fileName = "evil.exe",
+                contentType = "application/octet-stream",
+                fileSize = 1024,
+            )
+        }
+    }
+
+    @Test
     fun `confirmUpload marks document as ACTIVE when object exists`() {
         // Given
         val docId = UUID.randomUUID()
