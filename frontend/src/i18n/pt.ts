@@ -7,6 +7,7 @@ export const pt = {
 		searching: "A pesquisar...",
 		error: "Erro",
 		errorGeneric: "Erro ao {{action}}.",
+		loadError: "Erro ao carregar. Tente novamente mais tarde.",
 		edit: "Editar",
 		save: "Guardar",
 		cancel: "Cancelar",
