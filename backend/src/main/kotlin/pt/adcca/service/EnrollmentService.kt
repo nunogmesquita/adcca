@@ -489,7 +489,7 @@ class EnrollmentService(
             return emptyList()
         }
 
-        val athletes = athleteRepository.searchByName(name.trim())
+        val athletes = athleteRepository.searchByNameActive(name.trim())
 
         val filtered = if (filter != null) {
             val activeSeason = seasonRepository.findByIsActiveTrue().orElse(null)

@@ -14,6 +14,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -39,8 +40,8 @@ class AthleteService(
 ) {
 
     @Transactional(readOnly = true)
-    fun getAthletes(): List<AthleteListResponse> {
-        val allAthletes = athleteRepository.findAll().toList()
+    fun getAthletes(includeArchived: Boolean = false): List<AthleteListResponse> {
+        val allAthletes = listAthletes(includeArchived)
 
         // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
         val siblingCounts = computeSiblingCounts(allAthletes)
@@ -99,6 +100,8 @@ class AthleteService(
                 siblingCount = siblingCount,
                 futsalLevel = futsalLevel,
                 totalMonthlyFee = totalMonthlyFee,
+                status = deriveStatus(athlete, allEnrollments),
+                deletedAt = athlete.deletedAt?.toString(),
             )
         }
     }
@@ -150,6 +153,17 @@ class AthleteService(
             val explicit = athlete.siblings.map { s -> s.id!! }.toSet()
             athlete.id!! to (implicit + explicit).size
         }
+    }
+
+    private fun listAthletes(includeArchived: Boolean): List<Athlete> =
+        if (includeArchived) athleteRepository.findAll().toList() else athleteRepository.findAllActive()
+
+    /** ARCHIVED when soft-deleted; else ACTIVE / WAITLISTED / INACTIVE by enrollment state. */
+    private fun deriveStatus(athlete: Athlete, enrollments: List<Enrollment>): String = when {
+        athlete.deletedAt != null -> "ARCHIVED"
+        enrollments.any { it.status == EnrollmentStatus.ACTIVE } -> "ACTIVE"
+        enrollments.any { it.status == EnrollmentStatus.WAITLISTED } -> "WAITLISTED"
+        else -> "INACTIVE"
     }
 
     private fun findSiblings(athlete: Athlete): List<AthleteSiblingResponse> {

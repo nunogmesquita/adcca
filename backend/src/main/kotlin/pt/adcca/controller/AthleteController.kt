@@ -41,8 +41,10 @@ class AthleteController(
     // --- Athletes ---
 
     @GetMapping("/athletes")
-    fun listAthletes(): List<AthleteListResponse> {
-        return athleteService.getAthletes()
+    fun listAthletes(
+        @RequestParam(required = false, defaultValue = "false") includeArchived: Boolean,
+    ): List<AthleteListResponse> {
+        return athleteService.getAthletes(includeArchived)
     }
 
     @PostMapping("/athletes")

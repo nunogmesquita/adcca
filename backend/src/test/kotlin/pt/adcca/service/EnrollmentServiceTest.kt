@@ -903,7 +903,7 @@ class EnrollmentServiceTest {
         val notEnrolled = Athlete(name = "NotEnrolled", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
         notEnrolled.id = UUID.randomUUID()
 
-        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(enrolled, notEnrolled))
+        whenever(athleteRepository.searchByNameActive("test")).thenReturn(listOf(enrolled, notEnrolled))
         whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolled.id!!), any()))
             .thenReturn(listOf(org.mockito.kotlin.mock()))
         whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(notEnrolled.id!!), any()))
@@ -928,7 +928,7 @@ class EnrollmentServiceTest {
         val notEnrolled = Athlete(name = "NotEnrolled", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
         notEnrolled.id = UUID.randomUUID()
 
-        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(enrolled, notEnrolled))
+        whenever(athleteRepository.searchByNameActive("test")).thenReturn(listOf(enrolled, notEnrolled))
         whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolled.id!!), any()))
             .thenReturn(listOf(org.mockito.kotlin.mock()))
         whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(notEnrolled.id!!), any()))
@@ -950,7 +950,7 @@ class EnrollmentServiceTest {
         val a1 = Athlete(name = "A1", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
         a1.id = UUID.randomUUID()
 
-        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(a1))
+        whenever(athleteRepository.searchByNameActive("test")).thenReturn(listOf(a1))
 
         // When
         val results = enrollmentService.searchAthletes("test", null)

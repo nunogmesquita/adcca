@@ -28,6 +28,8 @@ data class AthleteListResponse(
     val siblingCount: Int,
     val futsalLevel: String?,
     val totalMonthlyFee: Double?,
+    val status: String,
+    val deletedAt: String? = null,
 )
 
 // --- Athlete Detail Response (full info + parent + enrollment history) ---

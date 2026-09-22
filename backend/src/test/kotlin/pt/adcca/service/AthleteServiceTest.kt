@@ -212,7 +212,7 @@ class AthleteServiceTest {
         )
         submission1.enrollments.addAll(listOf(enrollment1, enrollment2))
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete1, athlete2))
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete1, athlete2))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete1.id!!)).thenReturn(listOf(submission1))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete2.id!!)).thenReturn(emptyList())
 
@@ -232,18 +232,50 @@ class AthleteServiceTest {
         assertTrue(first.activeSports.contains("Futsal"))
         assertTrue(first.activeSports.contains("Xadrez"))
         assertEquals(1, first.siblingCount)
+        assertEquals("ACTIVE", first.status)
+        assertEquals(null, first.deletedAt)
 
         val second = result[1]
         assertEquals("Beatriz Ferreira", second.name)
         assertEquals(0, second.enrollmentCount)
         assertEquals(0, second.activeSports.size)
         assertEquals(1, second.siblingCount)
+        assertEquals("INACTIVE", second.status)
+    }
+
+    @Test
+    fun `getAthletes derives WAITLISTED status and includes archived when requested`() {
+        val parent = createParent()
+        val waitlistedAthlete = createAthlete(name = "Wait Athlete", parent = parent)
+        val archivedAthlete = createAthlete(name = "Archived Athlete", parent = parent)
+            .apply { deletedAt = java.time.Instant.now() }
+
+        val submission = createSubmission(athlete = waitlistedAthlete)
+        val waitEnrollment = createEnrollment(
+            submission = submission,
+            athlete = waitlistedAthlete,
+            sport = "Voleibol",
+            status = EnrollmentStatus.WAITLISTED,
+        )
+        submission.enrollments.add(waitEnrollment)
+
+        whenever(athleteRepository.findAll()).thenReturn(listOf(waitlistedAthlete, archivedAthlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(waitlistedAthlete.id!!))
+            .thenReturn(listOf(submission))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(archivedAthlete.id!!)).thenReturn(emptyList())
+
+        val result = athleteService.getAthletes(includeArchived = true)
+
+        assertEquals("WAITLISTED", result.first { it.name == "Wait Athlete" }.status)
+        val archived = result.first { it.name == "Archived Athlete" }
+        assertEquals("ARCHIVED", archived.status)
+        assertNotNull(archived.deletedAt)
     }
 
     @Test
     fun `Should return empty list when no athletes exist`() {
         // Given
-        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+        whenever(athleteRepository.findAllActive()).thenReturn(emptyList())
 
         // When
         val result = athleteService.getAthletes()
@@ -273,7 +305,7 @@ class AthleteServiceTest {
         )
         submission.enrollments.addAll(listOf(activeEnrollment, cancelledEnrollment))
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
 
         // When
@@ -308,7 +340,7 @@ class AthleteServiceTest {
         )
         submission2.enrollments.add(enrollment2)
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission1, submission2))
 
         // When
