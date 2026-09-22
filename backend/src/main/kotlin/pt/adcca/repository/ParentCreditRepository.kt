@@ -18,4 +18,8 @@ interface ParentCreditRepository : JpaRepository<ParentCredit, UUID> {
         """,
     )
     fun getAvailableBalance(parentId: UUID): BigDecimal
+
+    /** Total remaining credit across all parents (dashboard aggregate). */
+    @Query("SELECT COALESCE(SUM(c.remaining), 0) FROM ParentCredit c WHERE c.remaining > 0")
+    fun getTotalOutstandingBalance(): BigDecimal
 }

@@ -166,11 +166,9 @@ class IfthenpayService(
     }
 }
 
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 data class PayByLinkResponse(
     val paymentUrl: String? = null,
-    val pin: String? = null,
-    val requestId: String? = null,
-    val status: String? = null,
 )
 
 /**

@@ -9,7 +9,6 @@ import java.util.UUID
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     fun findByAthleteId(athleteId: UUID): List<Enrollment>
     fun findByActivityId(activityId: UUID): List<Enrollment>
-    fun findBySubmissionId(submissionId: UUID): List<Enrollment>
 
     /** Count confirmed (ACTIVE) enrollments for an activity — used for capacity checks. */
     fun countByActivityIdAndStatus(activityId: UUID, status: EnrollmentStatus): Long
