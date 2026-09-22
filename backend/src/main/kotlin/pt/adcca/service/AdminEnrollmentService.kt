@@ -16,7 +16,6 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -118,23 +117,10 @@ class AdminEnrollmentService(
         val submission = enrollmentSubmissionRepository.findById(submissionId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
 
-        // Update athlete
+        // Update athlete via the shared field mapper so every field (incl. ccValidity) stays in sync
+        // with the public enrollment path.
         val athlete = submission.athlete
-        athlete.name = request.athlete.name.trim()
-        athlete.birthDate = request.athlete.birthDate
-        athlete.gender = Gender.valueOf(request.athlete.gender)
-        athlete.schoolYear = request.athlete.schoolYear
-        athlete.nif = request.athlete.nif?.ifBlank { null }
-        athlete.cc = request.athlete.cc?.ifBlank { null }
-        athlete.niss = request.athlete.niss?.ifBlank { null }
-        athlete.healthNumber = request.athlete.healthNumber?.ifBlank { null }
-        athlete.address = request.athlete.address?.trim()?.ifBlank { null }
-        athlete.zipCode = request.athlete.zipCode?.trim()?.ifBlank { null }
-        athlete.city = request.athlete.city?.trim()?.ifBlank { null }
-        athlete.phone = request.athlete.phone?.ifBlank { null }
-        athlete.height = request.athlete.height
-        athlete.weight = request.athlete.weight
-        athlete.isCaldinhasStudent = request.athlete.isCaldinhasStudent
+        athlete.applyFieldsFrom(request.athlete)
         athleteRepository.save(athlete)
 
         // Update parent
@@ -298,6 +284,7 @@ class AdminEnrollmentService(
             schoolYear = request.schoolYear,
             nif = request.nif,
             cc = request.cc,
+            ccValidity = request.ccValidity,
             niss = request.niss,
             healthNumber = request.healthNumber,
             address = request.address,
