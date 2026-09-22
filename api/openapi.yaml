@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: ADCCA API
   description: REST API for Associação Desportiva do Colégio das Caldinhas
-  version: 1.0.0
+  version: 1.1.0
 
 servers:
   - url: http://localhost:8080
@@ -70,7 +70,139 @@ paths:
               schema:
                 $ref: "#/components/schemas/SchedulesContentResponse"
 
-  # ─── Enrollments ─────────────────────────────────────────────────────
+  /api/v1/seasons/active:
+    get:
+      summary: Get the active season name
+      tags: [Public]
+      responses:
+        "200":
+          description: Active season
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActiveSeasonResponse"
+
+  /api/v1/contact:
+    post:
+      summary: Submit the public contact form
+      tags: [Public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactRequest"
+      responses:
+        "200":
+          description: Contact form received
+
+  # ─── News ────────────────────────────────────────────────────────────
+
+  /api/v1/news:
+    get:
+      summary: List visible news articles (public)
+      tags: [News]
+      responses:
+        "200":
+          description: Visible news
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsArticleResponse"
+
+  /api/v1/admin/news:
+    get:
+      summary: List all news articles
+      tags: [Admin - News]
+      responses:
+        "200":
+          description: All news
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsArticleResponse"
+    post:
+      summary: Create a news article
+      tags: [Admin - News]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNewsArticleRequest"
+      responses:
+        "201":
+          description: News article created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsArticleResponse"
+
+  /api/v1/admin/news/{id}:
+    get:
+      summary: Get a news article by ID
+      tags: [Admin - News]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: News article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsArticleResponse"
+    put:
+      summary: Update a news article
+      tags: [Admin - News]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNewsArticleRequest"
+      responses:
+        "200":
+          description: News article updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsArticleResponse"
+    delete:
+      summary: Delete a news article
+      tags: [Admin - News]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: News article deleted
+
+  /api/v1/admin/news/{id}/visibility:
+    patch:
+      summary: Toggle news article visibility
+      tags: [Admin - News]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNewsArticleVisibilityRequest"
+      responses:
+        "200":
+          description: Visibility updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsArticleResponse"
+
+  # ─── Enrollments (Public) ────────────────────────────────────────────
 
   /api/v1/enrollments:
     post:
@@ -95,6 +227,568 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
+
+  /api/v1/enrollments/renew:
+    post:
+      summary: Renew an existing athlete's enrollment
+      tags: [Enrollments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenewEnrollmentRequest"
+      responses:
+        "201":
+          description: Enrollment renewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentSubmissionResponse"
+
+  /api/v1/enrollments/add-activity:
+    post:
+      summary: Add or remove activities for an existing athlete
+      tags: [Enrollments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddActivityRequest"
+      responses:
+        "201":
+          description: Activities updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentSubmissionResponse"
+
+  /api/v1/enrollments/athletes/search:
+    get:
+      summary: Search athletes by name (for renewal/add-activity flows)
+      tags: [Enrollments]
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching athletes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteSearchResult"
+
+  /api/v1/enrollments/athletes/{id}/renewal:
+    get:
+      summary: Get prefilled renewal data for an athlete
+      tags: [Enrollments]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Renewal data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteRenewalResponse"
+
+  /api/v1/enrollments/athletes/{id}/active-sports:
+    get:
+      summary: Get an athlete's active sports
+      tags: [Enrollments]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Active sports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActiveSportResponse"
+
+  # ─── Férias Desportivas ──────────────────────────────────────────────
+
+  /api/v1/ferias-desportivas/editions:
+    get:
+      summary: List open Férias Desportivas editions (public)
+      tags: [Férias Desportivas]
+      responses:
+        "200":
+          description: Open editions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+
+  /api/v1/ferias-desportivas/editions/all:
+    get:
+      summary: List all editions for the active season (public)
+      tags: [Férias Desportivas]
+      responses:
+        "200":
+          description: All editions for active season
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+
+  /api/v1/ferias-desportivas/enrollments:
+    post:
+      summary: Create a public Férias Desportivas enrollment
+      tags: [Férias Desportivas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicFeriasDesportivasEnrollmentRequest"
+      responses:
+        "201":
+          description: Enrollment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEnrollmentResponse"
+
+  /api/v1/admin/ferias-desportivas/editions:
+    get:
+      summary: List editions
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Editions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+    post:
+      summary: Create an edition
+      tags: [Admin - Férias Desportivas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFeriasDesportivasEditionRequest"
+      responses:
+        "201":
+          description: Edition created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+
+  /api/v1/admin/ferias-desportivas/editions/{id}:
+    get:
+      summary: Get an edition
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Edition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+    put:
+      summary: Update an edition
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFeriasDesportivasEditionRequest"
+      responses:
+        "200":
+          description: Edition updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+    delete:
+      summary: Delete an edition
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Edition deleted
+
+  /api/v1/admin/ferias-desportivas/editions/{id}/open:
+    put:
+      summary: Open an edition for enrollment
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Edition opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+
+  /api/v1/admin/ferias-desportivas/editions/{id}/close:
+    put:
+      summary: Close an edition
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Edition closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEditionResponse"
+
+  /api/v1/admin/ferias-desportivas/editions/{id}/enrollments:
+    get:
+      summary: List enrollments for an edition
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Enrollments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeriasDesportivasEnrollmentResponse"
+
+  /api/v1/admin/ferias-desportivas/enrollments:
+    post:
+      summary: Create an enrollment (admin)
+      tags: [Admin - Férias Desportivas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFeriasDesportivasEnrollmentRequest"
+      responses:
+        "201":
+          description: Enrollment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEnrollmentResponse"
+
+  /api/v1/admin/ferias-desportivas/enrollments/{id}:
+    get:
+      summary: Get an enrollment
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Enrollment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEnrollmentResponse"
+    put:
+      summary: Update an enrollment
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFeriasDesportivasEnrollmentRequest"
+      responses:
+        "200":
+          description: Enrollment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEnrollmentResponse"
+    delete:
+      summary: Delete an enrollment
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Enrollment deleted
+
+  /api/v1/admin/ferias-desportivas/enrollments/{id}/cancel:
+    put:
+      summary: Cancel an enrollment
+      tags: [Admin - Férias Desportivas]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Enrollment cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeriasDesportivasEnrollmentResponse"
+
+  # ─── Colónias ────────────────────────────────────────────────────────
+
+  /api/v1/colonias/editions:
+    get:
+      summary: List open Colónias editions (public)
+      tags: [Colónias]
+      responses:
+        "200":
+          description: Open editions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ColoniaEditionResponse"
+
+  /api/v1/colonias/enrollments:
+    post:
+      summary: Create a public Colónias enrollment
+      tags: [Colónias]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateColoniaEnrollmentRequest"
+      responses:
+        "201":
+          description: Enrollment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEnrollmentResponse"
+
+  /api/v1/admin/colonias/editions:
+    get:
+      summary: List editions
+      tags: [Admin - Colónias]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Editions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ColoniaEditionResponse"
+    post:
+      summary: Create an edition
+      tags: [Admin - Colónias]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateColoniaEditionRequest"
+      responses:
+        "201":
+          description: Edition created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEditionResponse"
+
+  /api/v1/admin/colonias/editions/{id}:
+    get:
+      summary: Get an edition
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Edition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEditionResponse"
+    put:
+      summary: Update an edition
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateColoniaEditionRequest"
+      responses:
+        "200":
+          description: Edition updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEditionResponse"
+    delete:
+      summary: Delete an edition
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Edition deleted
+
+  /api/v1/admin/colonias/editions/{id}/open:
+    put:
+      summary: Open an edition
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Edition opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEditionResponse"
+
+  /api/v1/admin/colonias/editions/{id}/close:
+    put:
+      summary: Close an edition
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Edition closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEditionResponse"
+
+  /api/v1/admin/colonias/editions/{id}/enrollments:
+    get:
+      summary: List enrollments for an edition
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Enrollments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ColoniaEnrollmentResponse"
+
+  /api/v1/admin/colonias/enrollments:
+    post:
+      summary: Create an enrollment (admin)
+      tags: [Admin - Colónias]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateColoniaEnrollmentRequest"
+      responses:
+        "201":
+          description: Enrollment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEnrollmentResponse"
+
+  /api/v1/admin/colonias/enrollments/{id}:
+    get:
+      summary: Get an enrollment
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Enrollment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEnrollmentResponse"
+    put:
+      summary: Update an enrollment
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateColoniaEnrollmentRequest"
+      responses:
+        "200":
+          description: Enrollment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEnrollmentResponse"
+    delete:
+      summary: Delete an enrollment
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Enrollment deleted
+
+  /api/v1/admin/colonias/enrollments/{id}/cancel:
+    put:
+      summary: Cancel an enrollment
+      tags: [Admin - Colónias]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Enrollment cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniaEnrollmentResponse"
 
   # ─── Admin Settings ──────────────────────────────────────────────────
 
@@ -140,12 +834,46 @@ paths:
         "204":
           description: Admin invited
 
-  # ─── Admin Sports ────────────────────────────────────────────────────
+  /api/v1/admin/email-templates:
+    get:
+      summary: List email templates
+      tags: [Admin - Settings]
+      responses:
+        "200":
+          description: Email templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmailTemplateResponse"
+
+  /api/v1/admin/email-templates/{id}:
+    put:
+      summary: Update an email template
+      tags: [Admin - Settings]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmailTemplateRequest"
+      responses:
+        "200":
+          description: Template updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailTemplateResponse"
+
+  # ─── Admin Sports / Locations / Programs ─────────────────────────────
 
   /api/v1/admin/sports:
     get:
       summary: List all sports
-      tags: [Admin - Sports]
+      tags: [Admin - Catalog]
       responses:
         "200":
           description: Sports list
@@ -154,25 +882,120 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/SportResponse"
+                  $ref: "#/components/schemas/SportEntity"
     post:
       summary: Create a sport
-      tags: [Admin - Sports]
+      tags: [Admin - Catalog]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [key, label]
-              properties:
-                key:
-                  type: string
-                label:
-                  type: string
+              $ref: "#/components/schemas/SportEntity"
       responses:
         "201":
           description: Sport created
+
+  /api/v1/admin/sports/{name}:
+    delete:
+      summary: Delete a sport
+      tags: [Admin - Catalog]
+      parameters:
+        - $ref: "#/components/parameters/PathName"
+      responses:
+        "204":
+          description: Sport deleted
+
+  /api/v1/admin/sports/{name}/levels:
+    get:
+      summary: List distinct levels for a sport
+      tags: [Admin - Catalog]
+      parameters:
+        - $ref: "#/components/parameters/PathName"
+      responses:
+        "200":
+          description: Levels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    level:
+                      type: string
+
+  /api/v1/admin/locations:
+    get:
+      summary: List all locations
+      tags: [Admin - Catalog]
+      responses:
+        "200":
+          description: Locations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LocationEntity"
+    post:
+      summary: Create a location
+      tags: [Admin - Catalog]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationEntity"
+      responses:
+        "201":
+          description: Location created
+
+  /api/v1/admin/locations/{name}:
+    delete:
+      summary: Delete a location
+      tags: [Admin - Catalog]
+      parameters:
+        - $ref: "#/components/parameters/PathName"
+      responses:
+        "204":
+          description: Location deleted
+
+  /api/v1/admin/programs:
+    get:
+      summary: List all programs
+      tags: [Admin - Catalog]
+      responses:
+        "200":
+          description: Programs list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProgramEntity"
+    post:
+      summary: Create a program
+      tags: [Admin - Catalog]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgramEntity"
+      responses:
+        "201":
+          description: Program created
+
+  /api/v1/admin/programs/{name}:
+    delete:
+      summary: Delete a program
+      tags: [Admin - Catalog]
+      parameters:
+        - $ref: "#/components/parameters/PathName"
+      responses:
+        "204":
+          description: Program deleted
 
   # ─── Admin Seasons ───────────────────────────────────────────────────
 
@@ -211,12 +1034,7 @@ paths:
       summary: Activate a season
       tags: [Admin - Seasons]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Season activated
@@ -230,12 +1048,7 @@ paths:
       summary: Delete a season
       tags: [Admin - Seasons]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "204":
           description: Season deleted
@@ -285,17 +1098,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
+  /api/v1/admin/activities/whatsapp-links:
+    get:
+      summary: List WhatsApp group links for activities
+      tags: [Admin - Activities]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: WhatsApp links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityResponse"
+
   /api/v1/admin/activities/{id}:
     get:
       summary: Get activity by ID
       tags: [Admin - Activities]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Activity details
@@ -313,12 +1141,7 @@ paths:
       summary: Update an activity
       tags: [Admin - Activities]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -342,12 +1165,7 @@ paths:
       summary: Delete an activity
       tags: [Admin - Activities]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
         - name: force
           in: query
           required: false
@@ -363,17 +1181,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteActivityResponse"
 
+  /api/v1/admin/activities/{id}/whatsapp-link:
+    put:
+      summary: Set the WhatsApp group link for an activity
+      tags: [Admin - Activities]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWhatsAppLinkRequest"
+      responses:
+        "200":
+          description: Link updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityResponse"
+
   /api/v1/admin/activities/{id}/athletes:
     get:
       summary: List enrolled athletes for an activity
       tags: [Admin - Activities]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Enrolled athletes
@@ -421,12 +1254,7 @@ paths:
       summary: Get a coach by ID
       tags: [Admin - Coaches]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Coach detail
@@ -440,12 +1268,7 @@ paths:
       summary: Update a coach
       tags: [Admin - Coaches]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -465,7 +1288,238 @@ paths:
       summary: Delete a coach
       tags: [Admin - Coaches]
       parameters:
-        - name: id
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Coach deleted
+        "404":
+          description: Coach not found
+
+  /api/v1/admin/coaches/{id}/create-account:
+    post:
+      summary: Create a login account for a coach
+      tags: [Admin - Coaches]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+
+  /api/v1/admin/coaches/{id}/disable-account:
+    post:
+      summary: Disable a coach's login account
+      tags: [Admin - Coaches]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Account disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+
+  # ─── Coach Portal (self-service; ROLE_COACH or ROLE_ADMIN) ───────────
+
+  /api/v1/admin/coaches/me:
+    get:
+      summary: Get the authenticated coach's profile
+      tags: [Coach Portal]
+      responses:
+        "200":
+          description: Coach profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+    put:
+      summary: Update the authenticated coach's profile
+      tags: [Coach Portal]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCoachRequest"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+
+  /api/v1/admin/coaches/my-teams:
+    get:
+      summary: List the authenticated coach's teams
+      tags: [Coach Portal]
+      parameters:
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MyTeamResponse"
+
+  /api/v1/admin/coaches/my-teams/{teamId}/squad:
+    get:
+      summary: Get a team's squad
+      tags: [Coach Portal]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+      responses:
+        "200":
+          description: Squad
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SquadAthleteResponse"
+
+  /api/v1/admin/coaches/my-teams/{teamId}/squad/{athleteId}/clinical-status:
+    put:
+      summary: Update an athlete's clinical status
+      tags: [Coach Portal]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+        - $ref: "#/components/parameters/PathAthleteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateClinicalStatusRequest"
+      responses:
+        "200":
+          description: Clinical status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SquadAthleteResponse"
+
+  /api/v1/admin/coaches/my-teams/{teamId}/competition:
+    get:
+      summary: Get a team's competition record
+      tags: [Coach Portal]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Competition record (may be empty if none)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamCompetitionResponse"
+    put:
+      summary: Create or update a team's competition record
+      tags: [Coach Portal]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCompetitionRequest"
+      responses:
+        "200":
+          description: Competition record saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamCompetitionResponse"
+    delete:
+      summary: Delete a team's competition record
+      tags: [Coach Portal]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+      responses:
+        "204":
+          description: Competition record deleted
+
+  /api/v1/admin/coaches/{coachId}/payments:
+    get:
+      summary: List payments for a coach
+      tags: [Admin - Coach Payments]
+      parameters:
+        - $ref: "#/components/parameters/PathCoachId"
+      responses:
+        "200":
+          description: Coach payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoachPaymentResponse"
+    post:
+      summary: Create a coach payment
+      tags: [Admin - Coach Payments]
+      parameters:
+        - $ref: "#/components/parameters/PathCoachId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCoachPaymentRequest"
+      responses:
+        "201":
+          description: Payment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachPaymentResponse"
+
+  /api/v1/admin/coaches/{coachId}/payments/{paymentId}:
+    put:
+      summary: Update a coach payment
+      tags: [Admin - Coach Payments]
+      parameters:
+        - $ref: "#/components/parameters/PathCoachId"
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCoachPaymentRequest"
+      responses:
+        "200":
+          description: Payment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachPaymentResponse"
+    delete:
+      summary: Delete a coach payment
+      tags: [Admin - Coach Payments]
+      parameters:
+        - $ref: "#/components/parameters/PathCoachId"
+        - name: paymentId
           in: path
           required: true
           schema:
@@ -473,9 +1527,7 @@ paths:
             format: uuid
       responses:
         "204":
-          description: Coach deleted
-        "404":
-          description: Coach not found
+          description: Payment deleted
 
   # ─── Admin Enrollments ───────────────────────────────────────────────
 
@@ -534,12 +1586,7 @@ paths:
       summary: Update an enrollment (admin)
       tags: [Admin - Enrollments]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -569,12 +1616,7 @@ paths:
       summary: Delete an enrollment (admin)
       tags: [Admin - Enrollments]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Enrollment deleted
@@ -589,7 +1631,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
-  # ─── Admin Teams ───────────────────────────────────────────────────────
+  /api/v1/admin/enrollments/{id}/cancel:
+    put:
+      summary: Cancel an enrollment with optional invoice adjustments
+      tags: [Admin - Enrollments]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelEnrollmentRequest"
+      responses:
+        "200":
+          description: Enrollment cancelled
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvoiceAdjustmentResult"
+
+  # ─── Admin Teams ─────────────────────────────────────────────────────
 
   /api/v1/admin/teams:
     get:
@@ -600,7 +1664,7 @@ paths:
           in: query
           required: true
           schema:
-            $ref: "#/components/schemas/Sport"
+            type: string
         - name: season
           in: query
           required: false
@@ -660,17 +1724,37 @@ paths:
                 items:
                   $ref: "#/components/schemas/TeamResponse"
 
+  /api/v1/admin/teams/available-athletes:
+    get:
+      summary: List athletes available to add to a team for a sport
+      tags: [Admin - Teams]
+      parameters:
+        - name: sport
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Available athletes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamAthleteResponse"
+
   /api/v1/admin/teams/{id}:
     get:
       summary: Get team by ID
       tags: [Admin - Teams]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Team detail
@@ -684,12 +1768,7 @@ paths:
       summary: Update a team
       tags: [Admin - Teams]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -715,12 +1794,7 @@ paths:
       summary: Delete a team
       tags: [Admin - Teams]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "204":
           description: Team deleted
@@ -732,12 +1806,7 @@ paths:
       summary: Add athletes to a team
       tags: [Admin - Teams]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -759,18 +1828,8 @@ paths:
       summary: Remove an athlete from a team
       tags: [Admin - Teams]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: athleteId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
+        - $ref: "#/components/parameters/PathAthleteId"
       responses:
         "204":
           description: Athlete removed
@@ -782,18 +1841,8 @@ paths:
       summary: Update jersey number for an athlete in a team
       tags: [Admin - Teams]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: athleteId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
+        - $ref: "#/components/parameters/PathAthleteId"
       requestBody:
         required: true
         content:
@@ -815,12 +1864,7 @@ paths:
       summary: Assign coaches to a team
       tags: [Admin - Teams]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -843,6 +1887,13 @@ paths:
     get:
       summary: List all athletes (deduplicated, one per athlete)
       tags: [Admin - Athletes]
+      parameters:
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Athletes list
@@ -852,18 +1903,35 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/AthleteListResponse"
+    post:
+      summary: Create an athlete
+      tags: [Admin - Athletes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAthleteRequest"
+      responses:
+        "201":
+          description: Athlete created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteDetailResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
 
   /api/v1/admin/athletes/{id}:
     get:
       summary: Get athlete detail by ID
       tags: [Admin - Athletes]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Athlete detail
@@ -881,12 +1949,7 @@ paths:
       summary: Update an athlete
       tags: [Admin - Athletes]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -916,12 +1979,7 @@ paths:
       summary: Delete an athlete
       tags: [Admin - Athletes]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "204":
           description: Athlete deleted
@@ -933,12 +1991,7 @@ paths:
       summary: Link a sibling to an athlete
       tags: [Admin - Athletes]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
         - name: siblingId
           in: path
           required: true
@@ -956,12 +2009,7 @@ paths:
       summary: Unlink a sibling from an athlete
       tags: [Admin - Athletes]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
         - name: siblingId
           in: path
           required: true
@@ -976,12 +2024,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/AthleteDetailResponse"
 
-  # ─── Admin Parents (Encarregados de Educação) ─────────────────────────
+  # ─── Admin Parents ───────────────────────────────────────────────────
 
   /api/v1/admin/parents:
     get:
       summary: List all parents
       tags: [Admin - Parents]
+      parameters:
+        - name: includeDeleted
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Parents list
@@ -1014,17 +2069,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
+  /api/v1/admin/parents/search:
+    get:
+      summary: Search parents by name or email
+      tags: [Admin - Parents]
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching parents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParentListResponse"
+
   /api/v1/admin/parents/{id}:
     get:
       summary: Get parent detail by ID
       tags: [Admin - Parents]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Parent detail
@@ -1042,12 +2112,7 @@ paths:
       summary: Update a parent
       tags: [Admin - Parents]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -1073,8 +2138,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
+    delete:
+      summary: Delete a parent
+      tags: [Admin - Parents]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Parent deleted
 
-  # ─── Admin Athlete Payments ──────────────────────────────────────────
+  /api/v1/admin/parents/{parentId}/credits:
+    get:
+      summary: Get a parent's credit balance
+      tags: [Admin - Parents]
+      parameters:
+        - $ref: "#/components/parameters/PathParentId"
+      responses:
+        "200":
+          description: Credit balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParentBalanceResponse"
+    post:
+      summary: Add credit to a parent
+      tags: [Admin - Parents]
+      parameters:
+        - $ref: "#/components/parameters/PathParentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddParentCreditRequest"
+      responses:
+        "201":
+          description: Credit added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParentCreditResponse"
+
+  # ─── Admin Payments / Fee Overrides ──────────────────────────────────
 
   /api/v1/admin/athletes/{id}/payments:
     get:
@@ -1082,12 +2187,7 @@ paths:
       description: Returns the computed monthly fee (with discount breakdown) and payment history for each active enrollment.
       tags: [Admin - Payments]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Athlete payment overview
@@ -1102,19 +2202,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
 
-  # ─── Admin Fee Overrides ─────────────────────────────────────────────
-
   /api/v1/admin/athletes/{id}/fee-override:
     put:
       summary: Set a fee override for an athlete
       tags: [Admin - Payments]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -1132,12 +2225,7 @@ paths:
       summary: Clear fee override for an athlete
       tags: [Admin - Payments]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Fee override cleared
@@ -1151,12 +2239,7 @@ paths:
       summary: Set a fee override for an enrollment
       tags: [Admin - Payments]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       requestBody:
         required: true
         content:
@@ -1174,12 +2257,7 @@ paths:
       summary: Clear fee override for an enrollment
       tags: [Admin - Payments]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: "#/components/parameters/PathId"
       responses:
         "200":
           description: Fee override cleared
@@ -1188,21 +2266,1109 @@ paths:
               schema:
                 $ref: "#/components/schemas/AthletePaymentOverviewResponse"
 
+  # ─── Admin Fee Suspensions ───────────────────────────────────────────
+
+  /api/v1/admin/suspensions:
+    get:
+      summary: List fee suspensions
+      tags: [Admin - Suspensions]
+      parameters:
+        - name: parentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: athleteId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: enrollmentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Suspensions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeeSuspensionResponse"
+    post:
+      summary: Create a fee suspension
+      tags: [Admin - Suspensions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFeeSuspensionRequest"
+      responses:
+        "201":
+          description: Suspension created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeeSuspensionResponse"
+
+  /api/v1/admin/suspensions/{id}/end:
+    put:
+      summary: End a fee suspension
+      tags: [Admin - Suspensions]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EndFeeSuspensionRequest"
+      responses:
+        "200":
+          description: Suspension ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeeSuspensionResponse"
+
+  /api/v1/admin/suspensions/{id}:
+    delete:
+      summary: Delete a fee suspension
+      tags: [Admin - Suspensions]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Suspension deleted
+
+  # ─── Admin Financial Dashboard ───────────────────────────────────────
+
+  /api/v1/admin/dashboard/financial:
+    get:
+      summary: Get the financial dashboard
+      tags: [Admin - Dashboard]
+      parameters:
+        - $ref: "#/components/parameters/QueryFinancialPeriod"
+        - $ref: "#/components/parameters/QueryFrom"
+        - $ref: "#/components/parameters/QueryTo"
+      responses:
+        "200":
+          description: Financial dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialDashboardResponse"
+
+  /api/v1/admin/dashboard/financial/export:
+    get:
+      summary: Export financial rows
+      tags: [Admin - Dashboard]
+      parameters:
+        - $ref: "#/components/parameters/QueryFinancialPeriod"
+        - $ref: "#/components/parameters/QueryFrom"
+        - $ref: "#/components/parameters/QueryTo"
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/FinancialCategoryType"
+      responses:
+        "200":
+          description: Financial export rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FinancialExportRow"
+
+  # ─── Admin Financial Categories ──────────────────────────────────────
+
+  /api/v1/admin/financial/categories:
+    get:
+      summary: List financial categories
+      tags: [Admin - Financial]
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FinancialCategoryResponse"
+    post:
+      summary: Create a financial category
+      tags: [Admin - Financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFinancialCategoryRequest"
+      responses:
+        "201":
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialCategoryResponse"
+
+  /api/v1/admin/financial/categories/{id}:
+    get:
+      summary: Get a financial category
+      tags: [Admin - Financial]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialCategoryResponse"
+    put:
+      summary: Update a financial category
+      tags: [Admin - Financial]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFinancialCategoryRequest"
+      responses:
+        "200":
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialCategoryResponse"
+    delete:
+      summary: Delete a financial category
+      tags: [Admin - Financial]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Category deleted
+
+  # ─── Admin Financial Entries ─────────────────────────────────────────
+
+  /api/v1/admin/financial/entries:
+    get:
+      summary: List financial entries
+      tags: [Admin - Financial]
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/FinancialCategoryType"
+        - $ref: "#/components/parameters/QueryFrom"
+        - $ref: "#/components/parameters/QueryTo"
+        - name: recurring
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FinancialEntryResponse"
+    post:
+      summary: Create a financial entry
+      tags: [Admin - Financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFinancialEntryRequest"
+      responses:
+        "201":
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialEntryResponse"
+
+  /api/v1/admin/financial/entries/generate-recurring:
+    post:
+      summary: Generate due recurring financial entries
+      tags: [Admin - Financial]
+      responses:
+        "200":
+          description: Count of generated entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  generated:
+                    type: integer
+
+  /api/v1/admin/financial/entries/{id}:
+    get:
+      summary: Get a financial entry
+      tags: [Admin - Financial]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialEntryResponse"
+    put:
+      summary: Update a financial entry
+      tags: [Admin - Financial]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFinancialEntryRequest"
+      responses:
+        "200":
+          description: Entry updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialEntryResponse"
+    delete:
+      summary: Delete a financial entry
+      tags: [Admin - Financial]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Entry deleted
+
+  # ─── Admin Invoices ──────────────────────────────────────────────────
+
+  /api/v1/admin/invoices:
+    get:
+      summary: List invoices
+      tags: [Admin - Invoices]
+      parameters:
+        - name: parentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+          description: "Reference month in YYYY-MM format"
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvoiceResponse"
+
+  /api/v1/admin/invoices/generate:
+    post:
+      summary: Generate an invoice for a parent and month
+      tags: [Admin - Invoices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateInvoiceRequest"
+      responses:
+        "201":
+          description: Invoice generated (empty body if nothing to bill)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetailResponse"
+
+  /api/v1/admin/invoices/{id}:
+    get:
+      summary: Get invoice detail
+      tags: [Admin - Invoices]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Invoice detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetailResponse"
+
+  /api/v1/admin/invoices/{id}/resend:
+    post:
+      summary: Resend an invoice email
+      tags: [Admin - Invoices]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Invoice resent
+
+  # ─── Equipment (Public) ──────────────────────────────────────────────
+
+  /api/v1/equipment/items:
+    get:
+      summary: Get equipment items available for an athlete
+      tags: [Equipment]
+      parameters:
+        - name: athleteId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Items grouped by sport
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentItemsBySportResponse"
+
+  # ─── Admin Equipment ─────────────────────────────────────────────────
+
+  /api/v1/admin/equipment/items:
+    get:
+      summary: List equipment catalog items
+      tags: [Admin - Equipment]
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: level
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EquipmentItemResponse"
+    post:
+      summary: Create an equipment item
+      tags: [Admin - Equipment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEquipmentItemRequest"
+      responses:
+        "201":
+          description: Item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentItemResponse"
+
+  /api/v1/admin/equipment/items/sizes:
+    get:
+      summary: List available equipment sizes
+      tags: [Admin - Equipment]
+      responses:
+        "200":
+          description: Sizes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /api/v1/admin/equipment/items/{id}:
+    put:
+      summary: Update an equipment item
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEquipmentItemRequest"
+      responses:
+        "200":
+          description: Item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentItemResponse"
+    delete:
+      summary: Delete an equipment item
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Item deleted
+
+  /api/v1/admin/equipment/items/{id}/price:
+    put:
+      summary: Update an equipment item price
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEquipmentPriceRequest"
+      responses:
+        "200":
+          description: Price updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentItemResponse"
+
+  /api/v1/admin/equipment/kit-groups:
+    get:
+      summary: List kit groups
+      tags: [Admin - Equipment]
+      responses:
+        "200":
+          description: Kit groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KitGroupResponse"
+    post:
+      summary: Create a kit group
+      tags: [Admin - Equipment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKitGroupRequest"
+      responses:
+        "201":
+          description: Kit group created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KitGroupResponse"
+
+  /api/v1/admin/equipment/kit-groups/{name}:
+    put:
+      summary: Update a kit group
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateKitGroupRequest"
+      responses:
+        "200":
+          description: Kit group updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KitGroupResponse"
+    delete:
+      summary: Delete a kit group
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathName"
+      responses:
+        "204":
+          description: Kit group deleted
+
+  /api/v1/admin/equipment/kit-groups/{name}/price:
+    put:
+      summary: Update a kit group price
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEquipmentPriceRequest"
+      responses:
+        "200":
+          description: Price updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KitGroupResponse"
+
+  /api/v1/admin/equipment/orders:
+    get:
+      summary: List equipment orders
+      tags: [Admin - Equipment]
+      parameters:
+        - name: athleteId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: parentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: coachId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EquipmentOrderResponse"
+    post:
+      summary: Create an equipment order
+      tags: [Admin - Equipment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEquipmentOrderRequest"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentOrderResponse"
+
+  /api/v1/admin/equipment/orders/bulk-update:
+    put:
+      summary: Bulk update equipment orders
+      tags: [Admin - Equipment]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkUpdateEquipmentOrdersRequest"
+      responses:
+        "200":
+          description: Orders updated
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EquipmentOrderResponse"
+
+  /api/v1/admin/equipment/orders/{id}:
+    get:
+      summary: Get an equipment order
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentOrderResponse"
+
+  /api/v1/admin/equipment/orders/{id}/status:
+    put:
+      summary: Update an order's fulfillment status
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEquipmentOrderStatusRequest"
+      responses:
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentOrderResponse"
+
+  /api/v1/admin/equipment/orders/{id}/payment-status:
+    put:
+      summary: Update an order's payment status
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEquipmentOrderPaymentStatusRequest"
+      responses:
+        "200":
+          description: Payment status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentOrderResponse"
+
+  /api/v1/admin/equipment/orders/{id}/override:
+    put:
+      summary: Override an order's total amount
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OverrideEquipmentOrderAmountRequest"
+      responses:
+        "200":
+          description: Amount overridden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentOrderResponse"
+
+  /api/v1/admin/equipment/orders/{id}/items:
+    put:
+      summary: Update an order's items
+      tags: [Admin - Equipment]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEquipmentOrderItemsRequest"
+      responses:
+        "200":
+          description: Items updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentOrderResponse"
+
+  # ─── Documents ───────────────────────────────────────────────────────
+
+  /api/v1/documents/public-upload-url:
+    post:
+      summary: Request a presigned upload URL (public enrollment flow)
+      tags: [Documents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestUploadUrlRequest"
+      responses:
+        "200":
+          description: Upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+
+  /api/v1/documents/{id}/confirm:
+    post:
+      summary: Confirm a document upload completed
+      tags: [Documents]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Document confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+
+  /api/v1/admin/documents/upload-url:
+    post:
+      summary: Request a presigned upload URL (admin)
+      tags: [Admin - Documents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestUploadUrlRequest"
+      responses:
+        "200":
+          description: Upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+
+  /api/v1/admin/documents:
+    get:
+      summary: List documents for an entity
+      tags: [Admin - Documents]
+      parameters:
+        - name: entityType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ATHLETE, PARENT, COACH, NEWS]
+        - name: entityId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DocumentResponse"
+
+  /api/v1/admin/documents/{id}/download-url:
+    get:
+      summary: Get a presigned download URL for a document
+      tags: [Admin - Documents]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Download URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  downloadUrl:
+                    type: string
+
+  /api/v1/admin/documents/{id}:
+    delete:
+      summary: Delete a document
+      tags: [Admin - Documents]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Document deleted
+
+  # ─── Admin Google Calendar ───────────────────────────────────────────
+
+  /api/v1/admin/google-calendar/settings:
+    get:
+      summary: Get Google Calendar integration settings
+      tags: [Admin - Google Calendar]
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleCalendarSettingsResponse"
+    put:
+      summary: Update the revoke-on-cancel setting
+      tags: [Admin - Google Calendar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRevokeSettingRequest"
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleCalendarSettingsResponse"
+
+  /api/v1/admin/google-calendar/editors:
+    get:
+      summary: List calendar editors
+      tags: [Admin - Google Calendar]
+      responses:
+        "200":
+          description: Editors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GoogleCalendarEditorResponse"
+    post:
+      summary: Add a calendar editor
+      tags: [Admin - Google Calendar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddEditorRequest"
+      responses:
+        "201":
+          description: Editor added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleCalendarEditorResponse"
+
+  /api/v1/admin/google-calendar/editors/{email}:
+    delete:
+      summary: Remove a calendar editor
+      tags: [Admin - Google Calendar]
+      parameters:
+        - $ref: "#/components/parameters/PathEmail"
+      responses:
+        "204":
+          description: Editor removed
+
+  /api/v1/admin/google-calendar/teams/{teamId}/calendar:
+    get:
+      summary: Get a team's calendar info
+      tags: [Admin - Google Calendar]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+      responses:
+        "200":
+          description: Team calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamCalendarResponse"
+
+  /api/v1/admin/google-calendar/teams/{teamId}/calendar/share:
+    post:
+      summary: Share a team's calendar with an email
+      tags: [Admin - Google Calendar]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareCalendarRequest"
+      responses:
+        "200":
+          description: Calendar shared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamCalendarResponse"
+
+  /api/v1/admin/google-calendar/teams/{teamId}/calendar/share/{email}:
+    delete:
+      summary: Revoke a team calendar share
+      tags: [Admin - Google Calendar]
+      parameters:
+        - $ref: "#/components/parameters/PathTeamId"
+        - $ref: "#/components/parameters/PathEmail"
+      responses:
+        "204":
+          description: Share revoked
+
+  /api/v1/admin/google-calendar/season/calendar:
+    get:
+      summary: Get the active season's calendar info
+      tags: [Admin - Google Calendar]
+      responses:
+        "200":
+          description: Season calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonCalendarResponse"
+
+  # ─── Webhooks ────────────────────────────────────────────────────────
+
+  /api/v1/webhooks/ifthenpay:
+    get:
+      summary: ifthenpay payment callback
+      description: Payment provider callback. All parameters are provided by ifthenpay.
+      tags: [Webhooks]
+      parameters:
+        - name: val
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Payment amount
+        - name: oid
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Order identifier
+        - name: tid
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Transaction identifier
+        - name: apk
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Anti-phishing key
+      responses:
+        "200":
+          description: Callback acknowledged
+          content:
+            text/plain:
+              schema:
+                type: string
+
 components:
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PathName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+    PathEmail:
+      name: email
+      in: path
+      required: true
+      schema:
+        type: string
+    PathTeamId:
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PathAthleteId:
+      name: athleteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PathCoachId:
+      name: coachId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PathParentId:
+      name: parentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    QueryFinancialPeriod:
+      name: period
+      in: query
+      required: false
+      schema:
+        $ref: "#/components/schemas/FinancialPeriod"
+    QueryFrom:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    QueryTo:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+
   schemas:
     # ─── Enums ───────────────────────────────────────────────────────────
 
     Sport:
       type: string
-      enum: [FUTSAL, VOLEIBOL, XADREZ, DANCA_CRIATIVA, GINASTICA, ADAPT_MEIO_AQUATICO, PATINAGEM, TENIS, KARATE]
+      description: >
+        Sport key. Sports are managed dynamically in the database (see
+        /api/v1/admin/sports), so this is an open string rather than a fixed
+        enum. Common values include FUTSAL, VOLEIBOL, XADREZ, DANCA_CRIATIVA,
+        GINASTICA, ADAPT_MEIO_AQUATICO, PATINAGEM, TENIS, KARATE.
 
     Location:
       type: string
-      enum: [PAVILHAO, GINASIO_PEQUENO, CAMPO_DA_RAMPA, BOSQUE, SALA_ADCCA, SALA_XADREZ, PISCINA_DAS_TERMAS]
+      description: Location key, managed dynamically via /api/v1/admin/locations.
 
     Program:
       type: string
-      enum: [REGULAR, HOOPI]
+      description: Program key, managed dynamically via /api/v1/admin/programs.
 
     Weekday:
       type: string
@@ -1220,7 +3386,56 @@ components:
       type: string
       enum: [PAI, MAE, TUTOR, OUTRO]
 
-    # ─── Responses ───────────────────────────────────────────────────────
+    FinancialPeriod:
+      type: string
+      enum: [THIS_MONTH, THIS_QUARTER, THIS_YEAR, LAST_YEAR, CUSTOM]
+
+    FinancialCategoryType:
+      type: string
+      enum: [REVENUE, COST]
+
+    ClinicalStatusValue:
+      type: string
+      enum: [AVAILABLE, INJURED, RECOVERING, SUSPENDED]
+
+    CoachPaymentKind:
+      type: string
+      enum: [REGULAR, EXTRA]
+
+    InvoiceAdjustmentAction:
+      type: string
+      enum: [KEEP, DISABLE, CHANGE_VALUE, CREDIT]
+
+    # ─── Catalog entities ─────────────────────────────────────────────────
+
+    SportEntity:
+      type: object
+      required: [key, label]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+
+    LocationEntity:
+      type: object
+      required: [key, label]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+
+    ProgramEntity:
+      type: object
+      required: [key, label]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+
+    # ─── Activity Responses ─────────────────────────────────────────────
 
     ActivityResponse:
       type: object
@@ -1263,14 +3478,11 @@ components:
         insuranceFee:
           type: [number, "null"]
           format: double
-          description: Insurance fee per athlete (optional)
         annualEnrollmentFee:
           type: [number, "null"]
           format: double
-          description: Annual enrollment fee per athlete (optional)
         enrolledAthleteCount:
           type: integer
-          description: Number of enrolled athletes in this activity
 
     SchedulesContentResponse:
       type: object
@@ -1331,11 +3543,9 @@ components:
         insuranceFee:
           type: [number, "null"]
           format: double
-          description: Insurance fee per athlete (optional)
         annualEnrollmentFee:
           type: [number, "null"]
           format: double
-          description: Annual enrollment fee per athlete (optional)
 
     ScheduleOptionResponse:
       type: object
@@ -1355,6 +3565,35 @@ components:
         endTime:
           type: string
 
+    UpdateWhatsAppLinkRequest:
+      type: object
+      properties:
+        link:
+          type: [string, "null"]
+
+    ActivityEnrolledAthleteResponse:
+      type: object
+      properties:
+        athleteId:
+          type: string
+          format: uuid
+        athleteName:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: [string, "null"]
+        parentName:
+          type: string
+        enrollmentId:
+          type: string
+          format: uuid
+        enrollmentStatus:
+          type: string
+
     SeasonResponse:
       type: object
       properties:
@@ -1366,41 +3605,267 @@ components:
         isActive:
           type: boolean
 
-    CoachResponse:
+    ActiveSeasonResponse:
+      type: object
+      properties:
+        name:
+          type: string
+
+    # ─── News ──────────────────────────────────────────────────────────
+
+    CreateNewsArticleRequest:
+      type: object
+      required: [title, summary, body, publishedAt]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        summary:
+          type: string
+          maxLength: 500
+        body:
+          type: string
+        imageDocumentId:
+          type: [string, "null"]
+          format: uuid
+        externalLink:
+          type: [string, "null"]
+          maxLength: 500
+        visible:
+          type: boolean
+          default: false
+        publishedAt:
+          type: string
+          format: date
+
+    UpdateNewsArticleRequest:
+      $ref: "#/components/schemas/CreateNewsArticleRequest"
+
+    UpdateNewsArticleVisibilityRequest:
+      type: object
+      required: [visible]
+      properties:
+        visible:
+          type: boolean
+
+    NewsArticleResponse:
       type: object
       properties:
         id:
           type: string
-          format: uuid
+        title:
+          type: string
+        summary:
+          type: string
+        body:
+          type: string
+        imageDocumentId:
+          type: [string, "null"]
+        imageUrl:
+          type: [string, "null"]
+        externalLink:
+          type: [string, "null"]
+        visible:
+          type: boolean
+        publishedAt:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    # ─── Contact ─────────────────────────────────────────────────────────
+
+    ContactRequest:
+      type: object
+      required: [name, phone]
+      properties:
         name:
           type: string
-        birthDate:
-          type: [string, "null"]
-          format: date
-        sports:
-          type: array
-          items:
-            type: string
-        phone:
-          type: [string, "null"]
+          maxLength: 255
         email:
           type: [string, "null"]
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 20
+        message:
+          type: [string, "null"]
+          maxLength: 2000
+        subject:
+          type: [string, "null"]
+          maxLength: 100
+
+    # ─── Enrollments ─────────────────────────────────────────────────────
+
+    CreateEnrollmentRequest:
+      type: object
+      required: [athlete, parent, selections, hasSibling, isCoachChild, consentCancel, consentData]
+      properties:
+        athlete:
+          $ref: "#/components/schemas/AthleteRequest"
+        parent:
+          $ref: "#/components/schemas/ParentRequest"
+        selections:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ActivitySelectionRequest"
+        hasSibling:
+          type: boolean
+        isCoachChild:
+          type: boolean
+        consentCancel:
+          type: boolean
+        consentData:
+          type: boolean
+        consentImage:
+          type: [boolean, "null"]
+        observations:
+          type: [string, "null"]
+          maxLength: 2000
+
+    RenewEnrollmentRequest:
+      type: object
+      required: [athleteId, athlete, parent, selections, hasSibling, isCoachChild, consentCancel, consentData]
+      properties:
+        athleteId:
+          type: string
+          format: uuid
+        athlete:
+          $ref: "#/components/schemas/AthleteRequest"
+        parent:
+          $ref: "#/components/schemas/ParentRequest"
+        selections:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ActivitySelectionRequest"
+        hasSibling:
+          type: boolean
+        isCoachChild:
+          type: boolean
+        consentCancel:
+          type: boolean
+        consentData:
+          type: boolean
+        consentImage:
+          type: [boolean, "null"]
+        observations:
+          type: [string, "null"]
+          maxLength: 2000
+
+    AddActivityRequest:
+      type: object
+      required: [athleteId]
+      properties:
+        athleteId:
+          type: string
+          format: uuid
+        selections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivitySelectionRequest"
+        removals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivitySelectionRequest"
+
+    AthleteRequest:
+      type: object
+      required: [name, birthDate, gender, schoolYear, isCaldinhasStudent]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: string
+          format: date
+        gender:
+          $ref: "#/components/schemas/Gender"
+        schoolYear:
+          type: string
+          maxLength: 50
         nif:
           type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^[1-9]\\d{8}$"
         cc:
           type: [string, "null"]
-        monthlyPayment:
-          type: [number, "null"]
-          format: double
-
-    DeleteActivityResponse:
-      type: object
-      properties:
-        deleted:
+          maxLength: 14
+          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{3}\\s?[A-Z0-9]$"
+        ccValidity:
+          type: [string, "null"]
+          format: date
+        niss:
+          type: [string, "null"]
+          maxLength: 11
+          pattern: "^$|^\\d{11}$"
+        healthNumber:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^\\d{9}$"
+        address:
+          type: [string, "null"]
+          maxLength: 255
+        zipCode:
+          type: [string, "null"]
+          maxLength: 10
+          pattern: "^$|^\\d{4}-\\d{3}$"
+        city:
+          type: [string, "null"]
+          maxLength: 100
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^9\\d{8}$"
+        height:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        weight:
+          type: [integer, "null"]
+          exclusiveMinimum: 0
+        isCaldinhasStudent:
           type: boolean
-        enrollmentCount:
-          type: integer
-        message:
+
+    ParentRequest:
+      type: object
+      required: [name, email, phone, relation, whatsAppConsent]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+          pattern: "^9\\d{8}$"
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^[1-9]\\d{8}$"
+        cc:
+          type: [string, "null"]
+          maxLength: 14
+          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{3}\\s?[A-Z0-9]$"
+        ccValidity:
+          type: [string, "null"]
+          format: date
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+
+    ActivitySelectionRequest:
+      type: object
+      required: [sport, level]
+      properties:
+        sport:
+          type: string
+        level:
           type: string
 
     EnrollmentSubmissionResponse:
@@ -1409,10 +3874,138 @@ components:
         submissionId:
           type: string
           format: uuid
+        athleteId:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
         enrollmentCount:
           type: integer
         athleteName:
           type: string
+        whatsappLinks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WhatsAppGroupLinkDto"
+
+    WhatsAppGroupLinkDto:
+      type: object
+      properties:
+        sport:
+          type: string
+        level:
+          type: string
+        link:
+          type: string
+
+    ActiveSportResponse:
+      type: object
+      properties:
+        sport:
+          type: string
+        level:
+          type: string
+        status:
+          type: string
+        waitlistRank:
+          type: [integer, "null"]
+
+    AthleteSearchResult:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+
+    AthleteRenewalResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          type: string
+        schoolYear:
+          type: [string, "null"]
+        suggestedSchoolYear:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        ccValidity:
+          type: [string, "null"]
+          format: date
+        niss:
+          type: [string, "null"]
+        healthNumber:
+          type: [string, "null"]
+        address:
+          type: [string, "null"]
+        zipCode:
+          type: [string, "null"]
+        city:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        height:
+          type: [integer, "null"]
+        weight:
+          type: [integer, "null"]
+        caldinhasStudent:
+          type: boolean
+        parent:
+          $ref: "#/components/schemas/ParentRenewalResponse"
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentSummary"
+        alreadyEnrolledInActiveSeason:
+          type: boolean
+
+    ParentRenewalResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        ccValidity:
+          type: [string, "null"]
+          format: date
+        relation:
+          type: string
+        whatsAppConsent:
+          type: boolean
+
+    DocumentSummary:
+      type: object
+      properties:
+        entityType:
+          type: string
+        docType:
+          type: string
+        fileName:
+          type: string
+        uploadedAt:
+          type: [string, "null"]
+
+    # ─── Admin Enrollments ─────────────────────────────────────────────
 
     EnrollmentSubmissionAdminResponse:
       type: object
@@ -1486,354 +4079,6 @@ components:
           format: uuid
         sport:
           $ref: "#/components/schemas/Sport"
-        level:
-          type: string
-
-    # ─── Requests ────────────────────────────────────────────────────────
-
-    CreateParentRequest:
-      type: object
-      required: [name, email, relation]
-      properties:
-        name:
-          type: string
-          maxLength: 255
-        email:
-          type: string
-          format: email
-          maxLength: 255
-        phone:
-          type: [string, "null"]
-          maxLength: 9
-          pattern: "^$|^9\\d{8}$"
-        nif:
-          type: [string, "null"]
-          maxLength: 9
-          pattern: "^$|^[1-9]\\d{8}$"
-        cc:
-          type: [string, "null"]
-          maxLength: 13
-          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
-        relation:
-          $ref: "#/components/schemas/ParentRelation"
-        whatsAppConsent:
-          type: boolean
-          default: false
-
-    UpdateParentRequest:
-      type: object
-      required: [name, email, relation]
-      properties:
-        name:
-          type: string
-          maxLength: 255
-        email:
-          type: string
-          format: email
-          maxLength: 255
-        phone:
-          type: [string, "null"]
-          maxLength: 9
-          pattern: "^$|^9\\d{8}$"
-        nif:
-          type: [string, "null"]
-          maxLength: 9
-          pattern: "^$|^[1-9]\\d{8}$"
-        cc:
-          type: [string, "null"]
-          maxLength: 13
-          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
-        relation:
-          $ref: "#/components/schemas/ParentRelation"
-        whatsAppConsent:
-          type: boolean
-          default: false
-
-    CreateActivityRequest:
-      type: object
-      required: [season, sport, level, schedule, price, location, program]
-      properties:
-        season:
-          type: string
-        sport:
-          $ref: "#/components/schemas/Sport"
-        level:
-          type: string
-          description: "Level name in CamelCase (e.g. Benjamins, Infantis)"
-        schedule:
-          type: array
-          items:
-            $ref: "#/components/schemas/ScheduleSlotRequest"
-        coachId:
-          type: [string, "null"]
-          format: uuid
-        price:
-          type: number
-          format: double
-          exclusiveMinimum: 0
-        location:
-          $ref: "#/components/schemas/Location"
-        program:
-          $ref: "#/components/schemas/Program"
-        birthYears:
-          type: array
-          items:
-            type: integer
-        schoolYears:
-          type: array
-          items:
-            $ref: "#/components/schemas/SchoolYear"
-        startDate:
-          type: [string, "null"]
-          format: date
-        note:
-          type: [string, "null"]
-          maxLength: 500
-        insuranceFee:
-          type: [number, "null"]
-          format: double
-          exclusiveMinimum: 0
-          description: Insurance fee per athlete (optional)
-        annualEnrollmentFee:
-          type: [number, "null"]
-          format: double
-          exclusiveMinimum: 0
-          description: Annual enrollment fee per athlete (optional)
-
-    UpdateActivityRequest:
-      type: object
-      required: [level, schedule, price, location, program]
-      properties:
-        level:
-          type: string
-          description: "Level name in CamelCase (e.g. Benjamins, Infantis)"
-        schedule:
-          type: array
-          items:
-            $ref: "#/components/schemas/ScheduleSlotRequest"
-        coachId:
-          type: [string, "null"]
-          format: uuid
-        price:
-          type: number
-          format: double
-          exclusiveMinimum: 0
-        location:
-          $ref: "#/components/schemas/Location"
-        program:
-          $ref: "#/components/schemas/Program"
-        birthYears:
-          type: array
-          items:
-            type: integer
-        schoolYears:
-          type: array
-          items:
-            $ref: "#/components/schemas/SchoolYear"
-        startDate:
-          type: [string, "null"]
-          format: date
-        note:
-          type: [string, "null"]
-          maxLength: 500
-        insuranceFee:
-          type: [number, "null"]
-          format: double
-          exclusiveMinimum: 0
-          description: Insurance fee per athlete (optional)
-        annualEnrollmentFee:
-          type: [number, "null"]
-          format: double
-          exclusiveMinimum: 0
-          description: Annual enrollment fee per athlete (optional)
-
-    ScheduleSlotRequest:
-      type: object
-      required: [weekday, startTime, endTime]
-      properties:
-        weekday:
-          $ref: "#/components/schemas/Weekday"
-        startTime:
-          type: string
-          examples:
-            - "18:00"
-        endTime:
-          type: string
-          examples:
-            - "19:30"
-
-    CreateSeasonRequest:
-      type: object
-      required: [name]
-      properties:
-        name:
-          type: string
-        copyFromSeason:
-          type: [string, "null"]
-        activityIdsToCopy:
-          type: [array, "null"]
-          items:
-            type: string
-            format: uuid
-
-    CreateCoachRequest:
-      type: object
-      required: [name]
-      properties:
-        name:
-          type: string
-          maxLength: 255
-        birthDate:
-          type: [string, "null"]
-          format: date
-        sports:
-          type: [array, "null"]
-          items:
-            type: string
-        phone:
-          type: [string, "null"]
-          maxLength: 9
-        email:
-          type: [string, "null"]
-        nif:
-          type: [string, "null"]
-          maxLength: 9
-        cc:
-          type: [string, "null"]
-          maxLength: 12
-
-    UpdateCoachRequest:
-      type: object
-      required: [name]
-      properties:
-        name:
-          type: string
-          maxLength: 255
-        birthDate:
-          type: [string, "null"]
-          format: date
-        sports:
-          type: [array, "null"]
-          items:
-            type: string
-        phone:
-          type: [string, "null"]
-          maxLength: 9
-        email:
-          type: [string, "null"]
-        nif:
-          type: [string, "null"]
-          maxLength: 9
-        cc:
-          type: [string, "null"]
-          maxLength: 12
-
-    CreateEnrollmentRequest:
-      type: object
-      required: [athlete, parent, selections, hasSibling, isCoachChild, consentCancel, consentData]
-      properties:
-        athlete:
-          $ref: "#/components/schemas/AthleteRequest"
-        parent:
-          $ref: "#/components/schemas/ParentRequest"
-        selections:
-          type: array
-          minItems: 1
-          items:
-            $ref: "#/components/schemas/ActivitySelectionRequest"
-        hasSibling:
-          type: boolean
-        isCoachChild:
-          type: boolean
-        consentCancel:
-          type: boolean
-        consentData:
-          type: boolean
-        consentImage:
-          type: [boolean, "null"]
-        observations:
-          type: [string, "null"]
-          maxLength: 2000
-
-    AthleteRequest:
-      type: object
-      required: [name, birthDate, gender, schoolYear, isCaldinhasStudent]
-      properties:
-        name:
-          type: string
-          maxLength: 255
-        birthDate:
-          type: string
-          format: date
-        gender:
-          $ref: "#/components/schemas/Gender"
-        schoolYear:
-          type: string
-          maxLength: 50
-        nif:
-          type: [string, "null"]
-          pattern: "^$|^[1-9]\\d{8}$"
-        cc:
-          type: [string, "null"]
-          maxLength: 12
-        niss:
-          type: [string, "null"]
-          pattern: "^$|^\\d{11}$"
-        healthNumber:
-          type: [string, "null"]
-          pattern: "^$|^\\d{9}$"
-        address:
-          type: [string, "null"]
-          maxLength: 255
-        zipCode:
-          type: [string, "null"]
-          maxLength: 10
-        city:
-          type: [string, "null"]
-          maxLength: 100
-        phone:
-          type: [string, "null"]
-          pattern: "^$|^9\\d{8}$"
-        height:
-          type: [integer, "null"]
-          exclusiveMinimum: 0
-        weight:
-          type: [integer, "null"]
-          exclusiveMinimum: 0
-        isCaldinhasStudent:
-          type: boolean
-
-    ParentRequest:
-      type: object
-      required: [name, email, phone, relation, whatsAppConsent]
-      properties:
-        name:
-          type: string
-          maxLength: 255
-        email:
-          type: string
-          format: email
-          maxLength: 255
-        phone:
-          type: string
-          pattern: "^9\\d{8}$"
-        nif:
-          type: [string, "null"]
-          pattern: "^$|^[1-9]\\d{8}$"
-        cc:
-          type: [string, "null"]
-          maxLength: 12
-        relation:
-          $ref: "#/components/schemas/ParentRelation"
-        whatsAppConsent:
-          type: boolean
-
-    ActivitySelectionRequest:
-      type: object
-      required: [sport, level]
-      properties:
-        sport:
-          type: string
         level:
           type: string
 
@@ -1970,9 +4215,175 @@ components:
         message:
           type: string
 
-    # ─── Athlete Schemas ─────────────────────────────────────────────────
+    DeleteActivityResponse:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        enrollmentCount:
+          type: integer
+        message:
+          type: string
 
-    ParentListResponse:
+    CancelEnrollmentRequest:
+      type: object
+      properties:
+        adjustments:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceAdjustment"
+
+    InvoiceAdjustment:
+      type: object
+      required: [invoiceId, action]
+      properties:
+        invoiceId:
+          type: string
+          format: uuid
+        action:
+          $ref: "#/components/schemas/InvoiceAdjustmentAction"
+        amount:
+          type: [number, "null"]
+          format: double
+
+    InvoiceAdjustmentResult:
+      type: object
+      properties:
+        invoiceId:
+          type: string
+        action:
+          type: string
+        newNetAmount:
+          type: [string, "null"]
+        creditIssued:
+          type: [string, "null"]
+
+    # ─── Seasons / Activities Requests ───────────────────────────────────
+
+    CreateSeasonRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        copyFromSeason:
+          type: [string, "null"]
+        activityIdsToCopy:
+          type: [array, "null"]
+          items:
+            type: string
+            format: uuid
+
+    CreateActivityRequest:
+      type: object
+      required: [season, sport, level, schedule, price, location, program]
+      properties:
+        season:
+          type: string
+        sport:
+          $ref: "#/components/schemas/Sport"
+        level:
+          type: string
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlotRequest"
+        coachId:
+          type: [string, "null"]
+          format: uuid
+        price:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+        location:
+          $ref: "#/components/schemas/Location"
+        program:
+          $ref: "#/components/schemas/Program"
+        birthYears:
+          type: array
+          items:
+            type: integer
+        schoolYears:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolYear"
+        startDate:
+          type: [string, "null"]
+          format: date
+        note:
+          type: [string, "null"]
+          maxLength: 500
+        insuranceFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+        annualEnrollmentFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+
+    UpdateActivityRequest:
+      type: object
+      required: [level, schedule, price, location, program]
+      properties:
+        level:
+          type: string
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlotRequest"
+        coachId:
+          type: [string, "null"]
+          format: uuid
+        price:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+        location:
+          $ref: "#/components/schemas/Location"
+        program:
+          $ref: "#/components/schemas/Program"
+        birthYears:
+          type: array
+          items:
+            type: integer
+        schoolYears:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolYear"
+        startDate:
+          type: [string, "null"]
+          format: date
+        note:
+          type: [string, "null"]
+          maxLength: 500
+        insuranceFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+        annualEnrollmentFee:
+          type: [number, "null"]
+          format: double
+          exclusiveMinimum: 0
+
+    ScheduleSlotRequest:
+      type: object
+      required: [weekday, startTime, endTime]
+      properties:
+        weekday:
+          $ref: "#/components/schemas/Weekday"
+        startTime:
+          type: string
+          examples:
+            - "18:00"
+        endTime:
+          type: string
+          examples:
+            - "19:30"
+
+    # ─── Coaches ───────────────────────────────────────────────────────
+
+    CoachResponse:
       type: object
       properties:
         id:
@@ -1980,54 +4391,326 @@ components:
           format: uuid
         name:
           type: string
-        email:
-          type: string
-          format: email
-        phone:
+        birthDate:
           type: [string, "null"]
-        nif:
-          type: [string, "null"]
-        relation:
-          $ref: "#/components/schemas/ParentRelation"
-        whatsAppConsent:
-          type: boolean
-        athleteCount:
-          type: integer
-        athleteNames:
+          format: date
+        sports:
           type: array
           items:
             type: string
-
-    ParentDetailResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        email:
-          type: string
-          format: email
         phone:
+          type: [string, "null"]
+        email:
           type: [string, "null"]
         nif:
           type: [string, "null"]
         cc:
           type: [string, "null"]
-        relation:
-          $ref: "#/components/schemas/ParentRelation"
-        whatsAppConsent:
+        monthlyPayment:
+          type: [number, "null"]
+          format: double
+        hasAccount:
           type: boolean
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoachDocumentResponse"
+        photoUrl:
+          type: [string, "null"]
+
+    CoachDocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        docType:
+          type: string
+        label:
+          type: string
+        fileName:
+          type: string
+        contentType:
+          type: string
+        downloadUrl:
+          type: [string, "null"]
+        uploadedAt:
+          type: [string, "null"]
+
+    CreateCoachRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: [string, "null"]
+          format: date
+        sports:
+          type: [array, "null"]
+          items:
+            type: string
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+        email:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        monthlyPayment:
+          type: [number, "null"]
+          format: double
+
+    UpdateCoachRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        birthDate:
+          type: [string, "null"]
+          format: date
+        sports:
+          type: [array, "null"]
+          items:
+            type: string
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+        email:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+        cc:
+          type: [string, "null"]
+          maxLength: 12
+        monthlyPayment:
+          type: [number, "null"]
+          format: double
+
+    # ─── Coach Portal ────────────────────────────────────────────────────
+
+    MyTeamResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sport:
+          type: string
+        level:
+          type: string
+        athleteCount:
+          type: integer
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamScheduleSlotResponse"
+        competitionSummary:
+          $ref: "#/components/schemas/CompetitionSummaryResponse"
+
+    TeamScheduleSlotResponse:
+      type: object
+      properties:
+        weekday:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+
+    CompetitionSummaryResponse:
+      type: object
+      properties:
+        competitionName:
+          type: string
+        position:
+          type: [integer, "null"]
+        points:
+          type: integer
+
+    SquadAthleteResponse:
+      type: object
+      properties:
+        athleteId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        gender:
+          type: string
+        jerseyNumber:
+          type: [integer, "null"]
+        photoUrl:
+          type: [string, "null"]
+        healthNumber:
+          type: [string, "null"]
+        height:
+          type: [integer, "null"]
+        weight:
+          type: [integer, "null"]
+        clinicalStatus:
+          $ref: "#/components/schemas/ClinicalStatusResponse"
+
+    ClinicalStatusResponse:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/ClinicalStatusValue"
+        injuryDescription:
+          type: [string, "null"]
+        expectedReturn:
+          type: [string, "null"]
+          format: date
+        notes:
+          type: [string, "null"]
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+
+    UpdateClinicalStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/ClinicalStatusValue"
+        injuryDescription:
+          type: [string, "null"]
+        expectedReturn:
+          type: [string, "null"]
+          format: date
+        notes:
+          type: [string, "null"]
+
+    TeamCompetitionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        teamId:
+          type: string
+          format: uuid
+        season:
+          type: string
+        competitionName:
+          type: string
+        serie:
+          type: [integer, "null"]
+        position:
+          type: [integer, "null"]
+        points:
+          type: integer
+        gamesPlayed:
+          type: integer
+        wins:
+          type: integer
+        draws:
+          type: integer
+        losses:
+          type: integer
+        goalsFor:
+          type: integer
+        goalsAgainst:
+          type: integer
+        nextOpponents:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: [string, "null"]
+          format: date-time
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+
+    UpdateCompetitionRequest:
+      type: object
+      required: [competitionName]
+      properties:
+        competitionName:
+          type: string
+        serie:
+          type: [integer, "null"]
+        position:
+          type: [integer, "null"]
+        points:
+          type: integer
+          default: 0
+        gamesPlayed:
+          type: integer
+          default: 0
+        wins:
+          type: integer
+          default: 0
+        draws:
+          type: integer
+          default: 0
+        losses:
+          type: integer
+          default: 0
+        goalsFor:
+          type: integer
+          default: 0
+        goalsAgainst:
+          type: integer
+          default: 0
+        nextOpponents:
+          type: array
+          items:
+            type: string
+
+    # ─── Teams ───────────────────────────────────────────────────────────
+
+    TeamResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        activityId:
+          type: string
+          format: uuid
+        sport:
+          $ref: "#/components/schemas/Sport"
+        level:
+          type: string
+        coaches:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamCoachResponse"
         athletes:
           type: array
           items:
-            $ref: "#/components/schemas/ParentAthleteResponse"
-        createdAt:
-          type: string
-          format: date-time
+            $ref: "#/components/schemas/TeamAthleteResponse"
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlotResponse"
 
-    ParentAthleteResponse:
+    TeamCoachResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    TeamAthleteResponse:
       type: object
       properties:
         id:
@@ -2040,113 +4723,70 @@ components:
           format: date
         gender:
           $ref: "#/components/schemas/Gender"
-        schoolYear:
-          type: [string, "null"]
-        activeSports:
+        jerseyNumber:
+          type: [integer, "null"]
+
+    CreateTeamRequest:
+      type: object
+      required: [activityId, name]
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        coachIds:
           type: array
           items:
             type: string
+            format: uuid
 
-    AthletePaymentOverviewResponse:
+    UpdateTeamRequest:
       type: object
+      required: [name]
       properties:
-        athleteId:
+        name:
           type: string
-          format: uuid
-        athleteName:
-          type: string
-        enrollments:
+          maxLength: 100
+        coachIds:
           type: array
           items:
-            $ref: "#/components/schemas/EnrollmentPaymentResponse"
-        athleteFeeOverride:
-          $ref: "#/components/schemas/FeeOverrideInfo"
-        totalMonthlyFee:
-          type: number
-          format: double
+            type: string
+            format: uuid
 
-    FeeOverrideInfo:
+    AddAthletesRequest:
+      type: object
+      required: [athleteIds]
+      properties:
+        athleteIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+        jerseyNumbers:
+          type: [object, "null"]
+          description: "Map of athleteId to jerseyNumber (nullable)"
+          additionalProperties:
+            type: [integer, "null"]
+
+    UpdateJerseyNumberRequest:
       type: object
       properties:
-        amount:
-          type: number
-          format: double
-        note:
-          type: [string, "null"]
+        jerseyNumber:
+          type: [integer, "null"]
 
-    EnrollmentPaymentResponse:
+    AssignCoachesRequest:
       type: object
       properties:
-        enrollmentId:
-          type: string
-          format: uuid
-        sport:
-          type: string
-        level:
-          type: string
-        activityId:
-          type: [string, "null"]
-          format: uuid
-        feeBreakdown:
-          $ref: "#/components/schemas/FeeBreakdownResponse"
-        payments:
+        coachIds:
           type: array
           items:
-            $ref: "#/components/schemas/MonthlyPaymentResponse"
+            type: string
+            format: uuid
 
-    FeeBreakdownResponse:
-      type: object
-      properties:
-        basePrice:
-          type: number
-          format: double
-        discounts:
-          type: array
-          items:
-            $ref: "#/components/schemas/DiscountLineResponse"
-        totalMonthlyFee:
-          type: number
-          format: double
-        isOverridden:
-          type: boolean
-        overrideNote:
-          type: [string, "null"]
-
-    DiscountLineResponse:
-      type: object
-      properties:
-        label:
-          type: string
-          description: Human-readable discount name (e.g. "Desconto Irmão")
-        percentage:
-          type: number
-          format: double
-          description: Discount percentage (e.g. 10.00 for 10%)
-        amount:
-          type: number
-          format: double
-          description: Computed discount amount in euros
-
-    MonthlyPaymentResponse:
-      type: object
-      properties:
-        paymentId:
-          type: [string, "null"]
-          format: uuid
-        referenceMonth:
-          type: string
-          description: "Month in YYYY-MM format"
-          examples:
-            - "2026-10"
-        amount:
-          type: number
-          format: double
-        status:
-          type: string
-          enum: [PENDING, PAID, OVERDUE, CANCELLED]
-        paidAt:
-          type: [string, "null"]
-          format: date-time
+    # ─── Athletes ────────────────────────────────────────────────────────
 
     AthleteListResponse:
       type: object
@@ -2287,7 +4927,6 @@ components:
 
     AthleteDocumentResponse:
       type: object
-      description: Placeholder for future document feature
       properties:
         id:
           type: string
@@ -2376,9 +5015,9 @@ components:
           type: boolean
           default: false
 
-    # ─── Team Schemas ────────────────────────────────────────────────────
+    # ─── Parents ─────────────────────────────────────────────────────────
 
-    TeamResponse:
+    ParentListResponse:
       type: object
       properties:
         id:
@@ -2386,36 +5025,54 @@ components:
           format: uuid
         name:
           type: string
-        activityId:
+        email:
           type: string
-          format: uuid
-        sport:
-          $ref: "#/components/schemas/Sport"
-        level:
-          type: string
-        coaches:
+          format: email
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+        athleteCount:
+          type: integer
+        athleteNames:
           type: array
           items:
-            $ref: "#/components/schemas/TeamCoachResponse"
+            type: string
+
+    ParentDetailResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, "null"]
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
         athletes:
           type: array
           items:
-            $ref: "#/components/schemas/TeamAthleteResponse"
-        schedule:
-          type: array
-          items:
-            $ref: "#/components/schemas/ScheduleSlotResponse"
-
-    TeamCoachResponse:
-      type: object
-      properties:
-        id:
+            $ref: "#/components/schemas/ParentAthleteResponse"
+        createdAt:
           type: string
-          format: uuid
-        name:
-          type: string
+          format: date-time
 
-    TeamAthleteResponse:
+    ParentAthleteResponse:
       type: object
       properties:
         id:
@@ -2428,85 +5085,202 @@ components:
           format: date
         gender:
           $ref: "#/components/schemas/Gender"
-        jerseyNumber:
-          type: [integer, "null"]
+        schoolYear:
+          type: [string, "null"]
+        activeSports:
+          type: array
+          items:
+            type: string
 
-    CreateTeamRequest:
+    CreateParentRequest:
       type: object
-      required: [activityId, name]
+      required: [name, email, relation]
       properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^9\\d{8}$"
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^[1-9]\\d{8}$"
+        cc:
+          type: [string, "null"]
+          maxLength: 13
+          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+          default: false
+
+    UpdateParentRequest:
+      type: object
+      required: [name, email, relation]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^9\\d{8}$"
+        nif:
+          type: [string, "null"]
+          maxLength: 9
+          pattern: "^$|^[1-9]\\d{8}$"
+        cc:
+          type: [string, "null"]
+          maxLength: 13
+          pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
+        relation:
+          $ref: "#/components/schemas/ParentRelation"
+        whatsAppConsent:
+          type: boolean
+          default: false
+
+    # ─── Parent Credits ──────────────────────────────────────────────────
+
+    AddParentCreditRequest:
+      type: object
+      required: [amount, reason]
+      properties:
+        amount:
+          type: number
+          format: double
+        reason:
+          type: string
+          maxLength: 500
+
+    ParentCreditResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        parentId:
+          type: string
+        amount:
+          type: number
+          format: double
+        remaining:
+          type: number
+          format: double
+        reason:
+          type: string
+        appliedInvoiceId:
+          type: [string, "null"]
+        createdAt:
+          type: [string, "null"]
+          format: date-time
+
+    ParentBalanceResponse:
+      type: object
+      properties:
+        parentId:
+          type: string
+        availableBalance:
+          type: number
+          format: double
+        credits:
+          type: array
+          items:
+            $ref: "#/components/schemas/ParentCreditResponse"
+
+    # ─── Payments / Fee Overrides ────────────────────────────────────────
+
+    AthletePaymentOverviewResponse:
+      type: object
+      properties:
+        athleteId:
+          type: string
+          format: uuid
+        athleteName:
+          type: string
+        enrollments:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnrollmentPaymentResponse"
+        athleteFeeOverride:
+          $ref: "#/components/schemas/FeeOverrideInfo"
+        totalMonthlyFee:
+          type: number
+          format: double
+
+    FeeOverrideInfo:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: double
+        note:
+          type: [string, "null"]
+
+    EnrollmentPaymentResponse:
+      type: object
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        sport:
+          type: string
+        level:
+          type: string
         activityId:
           type: string
           format: uuid
-        name:
-          type: string
-          maxLength: 100
-        coachIds:
+        feeBreakdown:
+          $ref: "#/components/schemas/FeeBreakdownResponse"
+
+    FeeBreakdownResponse:
+      type: object
+      properties:
+        basePrice:
+          type: number
+          format: double
+        discounts:
           type: array
           items:
-            type: string
-            format: uuid
+            $ref: "#/components/schemas/DiscountLineResponse"
+        totalMonthlyFee:
+          type: number
+          format: double
+        isOverridden:
+          type: boolean
+        overrideNote:
+          type: [string, "null"]
 
-    UpdateTeamRequest:
-      type: object
-      required: [name]
-      properties:
-        name:
-          type: string
-          maxLength: 100
-        coachIds:
-          type: array
-          items:
-            type: string
-            format: uuid
-
-    AddAthletesRequest:
-      type: object
-      required: [athleteIds]
-      properties:
-        athleteIds:
-          type: array
-          minItems: 1
-          items:
-            type: string
-            format: uuid
-        jerseyNumbers:
-          type: [object, "null"]
-          description: "Map of athleteId to jerseyNumber (nullable)"
-          additionalProperties:
-            type: [integer, "null"]
-
-    UpdateJerseyNumberRequest:
+    DiscountLineResponse:
       type: object
       properties:
-        jerseyNumber:
-          type: [integer, "null"]
+        label:
+          type: string
+        percentage:
+          type: number
+          format: double
+        amount:
+          type: number
+          format: double
 
-    AssignCoachesRequest:
+    SetFeeOverrideRequest:
       type: object
+      required: [amount]
       properties:
-        coachIds:
-          type: array
-          items:
-            type: string
-            format: uuid
-
-    # ─── Error ───────────────────────────────────────────────────────────
-
-    ProblemDetail:
-      type: object
-      description: RFC 7807 Problem Detail
-      properties:
-        type:
-          type: string
-        title:
-          type: string
-        status:
-          type: integer
-        detail:
-          type: string
-        instance:
-          type: string
+        amount:
+          type: number
+          format: double
+        note:
+          type: [string, "null"]
 
     # ─── Settings ──────────────────────────────────────────────────────
 
@@ -2534,7 +5308,6 @@ components:
           type: array
           items:
             type: string
-          description: Admin-managed free-text bullets shown on the public schedules page.
 
     UpdateSettingsRequest:
       type: object
@@ -2580,43 +5353,1417 @@ components:
           type: string
           format: email
 
-    SportResponse:
+    EmailTemplateResponse:
       type: object
       properties:
-        key:
+        id:
+          type: string
+        templateKey:
+          type: string
+        subject:
+          type: string
+        bodyHtml:
+          type: string
+        updatedAt:
+          type: [string, "null"]
+
+    UpdateEmailTemplateRequest:
+      type: object
+      required: [subject, bodyHtml]
+      properties:
+        subject:
+          type: string
+        bodyHtml:
+          type: string
+
+    # ─── Férias Desportivas ──────────────────────────────────────────────
+
+    CreateFeriasDesportivasEditionRequest:
+      type: object
+      required: [name, type, startDate, endDate, season]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        season:
+          type: string
+        observations:
+          type: [string, "null"]
+        maxCapacity:
+          type: [integer, "null"]
+          minimum: 1
+        waitlistEnabled:
+          type: [boolean, "null"]
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceTierDto"
+        pricePerDayAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerDayNonAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerWeekAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerWeekNonAthlete:
+          type: [number, "null"]
+          format: double
+        dailyPrograms:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/DailyProgramDto"
+
+    UpdateFeriasDesportivasEditionRequest:
+      type: object
+      required: [name, startDate, endDate, season]
+      properties:
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        season:
+          type: string
+        observations:
+          type: [string, "null"]
+        maxCapacity:
+          type: [integer, "null"]
+          minimum: 1
+        waitlistEnabled:
+          type: [boolean, "null"]
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceTierDto"
+        pricePerDayAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerDayNonAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerWeekAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerWeekNonAthlete:
+          type: [number, "null"]
+          format: double
+        dailyPrograms:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/DailyProgramDto"
+
+    PriceTierDto:
+      type: object
+      required: [label, priceAthlete, priceNonAthlete, unit]
+      properties:
+        label:
+          type: string
+        priceAthlete:
+          type: number
+          format: double
+        priceNonAthlete:
+          type: number
+          format: double
+        unit:
+          type: string
+
+    DailyProgramDto:
+      type: object
+      required: [date]
+      properties:
+        date:
+          type: string
+          format: date
+        programName:
+          type: [string, "null"]
+
+    FeriasDesportivasEditionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        season:
+          type: string
+        observations:
+          type: [string, "null"]
+        maxCapacity:
+          type: [integer, "null"]
+        waitlistEnabled:
+          type: boolean
+        isOpen:
+          type: boolean
+        enrollmentCount:
+          type: integer
+          format: int64
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceTierResponse"
+        pricePerDayAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerDayNonAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerWeekAthlete:
+          type: [number, "null"]
+          format: double
+        pricePerWeekNonAthlete:
+          type: [number, "null"]
+          format: double
+        dailyPrograms:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyProgramResponse"
+        createdAt:
+          type: [string, "null"]
+
+    PriceTierResponse:
+      type: object
+      properties:
+        id:
           type: string
         label:
           type: string
+        priceAthlete:
+          type: number
+          format: double
+        priceNonAthlete:
+          type: number
+          format: double
+        unit:
+          type: string
 
-    ActivityEnrolledAthleteResponse:
+    DailyProgramResponse:
       type: object
       properties:
+        id:
+          type: string
+        date:
+          type: string
+        programName:
+          type: [string, "null"]
+
+    CreateFeriasDesportivasEnrollmentRequest:
+      type: object
+      required: [editionId, childName, childBirthDate]
+      properties:
+        editionId:
+          type: string
+        parentId:
+          type: [string, "null"]
         athleteId:
+          type: [string, "null"]
+        childName:
           type: string
-          format: uuid
-        athleteName:
-          type: string
-        birthDate:
+          maxLength: 255
+        childBirthDate:
           type: string
           format: date
-        gender:
-          $ref: "#/components/schemas/Gender"
-        schoolYear:
+        isAdccaAthlete:
+          type: boolean
+          default: false
+        selectedTiers:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/TierSelectionDto"
+        selectedDays:
+          type: [array, "null"]
+          items:
+            type: string
+            format: date
+        observations:
           type: [string, "null"]
         parentName:
-          type: string
-        enrollmentId:
-          type: string
-          format: uuid
-        enrollmentStatus:
-          type: string
+          type: [string, "null"]
+        parentEmail:
+          type: [string, "null"]
+        parentPhone:
+          type: [string, "null"]
 
-    SetFeeOverrideRequest:
+    PublicFeriasDesportivasEnrollmentRequest:
       type: object
-      required: [amount]
+      required: [editionId, childName, childBirthDate]
       properties:
+        editionId:
+          type: string
+        athleteId:
+          type: [string, "null"]
+        childName:
+          type: string
+          maxLength: 255
+        childBirthDate:
+          type: string
+          format: date
+        isAdccaAthlete:
+          type: boolean
+          default: false
+        selectedTiers:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/TierSelectionDto"
+        selectedDays:
+          type: [array, "null"]
+          items:
+            type: string
+            format: date
+        observations:
+          type: [string, "null"]
+        parentName:
+          type: [string, "null"]
+        parentEmail:
+          type: [string, "null"]
+        parentPhone:
+          type: [string, "null"]
+
+    TierSelectionDto:
+      type: object
+      required: [tierId]
+      properties:
+        tierId:
+          type: string
+        quantity:
+          type: integer
+          default: 1
+          minimum: 1
+
+    UpdateFeriasDesportivasEnrollmentRequest:
+      type: object
+      required: [childName, childBirthDate]
+      properties:
+        childName:
+          type: string
+          maxLength: 255
+        childBirthDate:
+          type: string
+          format: date
+        isAdccaAthlete:
+          type: boolean
+          default: false
+        observations:
+          type: [string, "null"]
+
+    FeriasDesportivasEnrollmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        editionId:
+          type: string
+        editionName:
+          type: string
+        parentId:
+          type: string
+        parentName:
+          type: string
+        parentEmail:
+          type: string
+        athleteId:
+          type: [string, "null"]
+        childName:
+          type: string
+        childBirthDate:
+          type: string
+        isAdccaAthlete:
+          type: boolean
+        selectedTiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelectedTierResponse"
+        selectedDays:
+          type: array
+          items:
+            type: string
+        totalAmount:
+          type: number
+          format: double
+        billingMonth:
+          type: string
+        status:
+          type: string
+        waitlisted:
+          type: boolean
+        observations:
+          type: [string, "null"]
+        createdAt:
+          type: [string, "null"]
+
+    SelectedTierResponse:
+      type: object
+      properties:
+        tierId:
+          type: string
+        label:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+          format: double
+
+    # ─── Colónias ────────────────────────────────────────────────────────
+
+    CreateColoniaEditionRequest:
+      type: object
+      required: [name, startDate, endDate, season, price]
+      properties:
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        season:
+          type: string
+        price:
+          type: number
+          format: double
+        maxCapacity:
+          type: [integer, "null"]
+          minimum: 1
+        waitlistEnabled:
+          type: [boolean, "null"]
+        observations:
+          type: [string, "null"]
+
+    UpdateColoniaEditionRequest:
+      $ref: "#/components/schemas/CreateColoniaEditionRequest"
+
+    ColoniaEditionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        season:
+          type: string
+        price:
+          type: number
+          format: double
+        maxCapacity:
+          type: [integer, "null"]
+        waitlistEnabled:
+          type: boolean
+        observations:
+          type: [string, "null"]
+        isOpen:
+          type: boolean
+        enrollmentCount:
+          type: integer
+          format: int64
+        createdAt:
+          type: [string, "null"]
+
+    CreateColoniaEnrollmentRequest:
+      type: object
+      required: [editionId, parentId, childName, childBirthDate]
+      properties:
+        editionId:
+          type: string
+        parentId:
+          type: string
+        athleteId:
+          type: [string, "null"]
+        childName:
+          type: string
+          maxLength: 255
+        childBirthDate:
+          type: string
+          format: date
+        schoolYear:
+          type: [string, "null"]
+        observations:
+          type: [string, "null"]
+
+    UpdateColoniaEnrollmentRequest:
+      type: object
+      required: [childName, childBirthDate]
+      properties:
+        childName:
+          type: string
+          maxLength: 255
+        childBirthDate:
+          type: string
+          format: date
+        schoolYear:
+          type: [string, "null"]
+        observations:
+          type: [string, "null"]
+
+    ColoniaEnrollmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        editionId:
+          type: string
+        editionName:
+          type: string
+        parentId:
+          type: string
+        parentName:
+          type: string
+        parentEmail:
+          type: string
+        athleteId:
+          type: [string, "null"]
+        childName:
+          type: string
+        childBirthDate:
+          type: string
+        schoolYear:
+          type: [string, "null"]
         amount:
           type: number
           format: double
-        note:
+        billingMonth:
+          type: string
+        status:
+          type: string
+        waitlisted:
+          type: boolean
+        observations:
           type: [string, "null"]
+        createdAt:
+          type: [string, "null"]
+
+    # ─── Equipment ─────────────────────────────────────────────────────
+
+    EquipmentItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        sport:
+          type: [string, "null"]
+        level:
+          type: [string, "null"]
+        price:
+          type: number
+          format: double
+        isKitItem:
+          type: boolean
+        kitGroup:
+          type: [string, "null"]
+        sortOrder:
+          type: integer
+        imageUrl:
+          type: [string, "null"]
+        availableSizes:
+          type: [array, "null"]
+          items:
+            type: string
+        active:
+          type: boolean
+
+    CreateEquipmentItemRequest:
+      type: object
+      required: [name, category, price]
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          default: Extra
+        sport:
+          type: [string, "null"]
+        level:
+          type: [string, "null"]
+        price:
+          type: number
+          format: double
+          minimum: 0
+        availableSizes:
+          type: [array, "null"]
+          items:
+            type: string
+        sortOrder:
+          type: [integer, "null"]
+        imageUrl:
+          type: [string, "null"]
+
+    UpdateEquipmentItemRequest:
+      type: object
+      properties:
+        name:
+          type: [string, "null"]
+        category:
+          type: [string, "null"]
+        sport:
+          type: [string, "null"]
+        level:
+          type: [string, "null"]
+        price:
+          type: [number, "null"]
+          format: double
+        availableSizes:
+          type: [array, "null"]
+          items:
+            type: string
+        sortOrder:
+          type: [integer, "null"]
+        imageUrl:
+          type: [string, "null"]
+
+    UpdateEquipmentPriceRequest:
+      type: object
+      required: [price]
+      properties:
+        price:
+          type: number
+          format: double
+
+    KitGroupResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+          format: double
+        sport:
+          type: [string, "null"]
+        itemIds:
+          type: array
+          items:
+            type: string
+
+    CreateKitGroupRequest:
+      type: object
+      required: [name, price, sport, itemIds]
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+          format: double
+          minimum: 0
+        sport:
+          type: string
+        itemIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+
+    UpdateKitGroupRequest:
+      type: object
+      properties:
+        price:
+          type: [number, "null"]
+          format: double
+        sport:
+          type: [string, "null"]
+        itemIds:
+          type: [array, "null"]
+          items:
+            type: string
+
+    CreateEquipmentOrderRequest:
+      type: object
+      required: [items]
+      properties:
+        athleteId:
+          type: [string, "null"]
+        coachId:
+          type: [string, "null"]
+        recipientName:
+          type: [string, "null"]
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/OrderItemDto"
+
+    OrderItemDto:
+      type: object
+      required: [itemId]
+      properties:
+        itemId:
+          type: string
+        quantity:
+          type: integer
+          default: 1
+          minimum: 1
+        size:
+          type: [string, "null"]
+
+    EquipmentOrderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        athleteId:
+          type: [string, "null"]
+        athleteName:
+          type: [string, "null"]
+        parentId:
+          type: [string, "null"]
+        parentName:
+          type: [string, "null"]
+        coachId:
+          type: [string, "null"]
+        coachName:
+          type: [string, "null"]
+        recipientName:
+          type: [string, "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemResponseDto"
+        totalAmount:
+          type: number
+          format: double
+        billingMonth:
+          type: string
+        status:
+          type: string
+        paymentStatus:
+          type: [string, "null"]
+        overrideAmount:
+          type: [number, "null"]
+          format: double
+        overrideReason:
+          type: [string, "null"]
+        createdAt:
+          type: [string, "null"]
+
+    OrderItemResponseDto:
+      type: object
+      properties:
+        itemId:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+        price:
+          type: number
+          format: double
+        size:
+          type: [string, "null"]
+        isKitItem:
+          type: boolean
+        kitGroup:
+          type: [string, "null"]
+        imageUrl:
+          type: [string, "null"]
+
+    UpdateEquipmentOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    UpdateEquipmentOrderPaymentStatusRequest:
+      type: object
+      required: [paymentStatus]
+      properties:
+        paymentStatus:
+          type: string
+
+    BulkUpdateEquipmentOrdersRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        status:
+          type: [string, "null"]
+        paymentStatus:
+          type: [string, "null"]
+
+    OverrideEquipmentOrderAmountRequest:
+      type: object
+      properties:
+        amount:
+          type: [number, "null"]
+          format: double
+        reason:
+          type: [string, "null"]
+
+    UpdateEquipmentOrderItemsRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/OrderItemDto"
+
+    EquipmentItemsBySportResponse:
+      type: object
+      properties:
+        kits:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/EquipmentItemResponse"
+        kitPrices:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        extras:
+          type: array
+          items:
+            $ref: "#/components/schemas/EquipmentItemResponse"
+
+    # ─── Documents ─────────────────────────────────────────────────────
+
+    RequestUploadUrlRequest:
+      type: object
+      required: [entityType, entityId, docType, fileName, contentType, fileSize]
+      properties:
+        entityType:
+          type: string
+          enum: [ATHLETE, PARENT, COACH, NEWS]
+        entityId:
+          type: string
+        docType:
+          type: string
+          enum: [PHOTO, CITIZEN_CARD, NEWS_IMAGE]
+        fileName:
+          type: string
+          maxLength: 255
+        contentType:
+          type: string
+          enum: ["image/jpeg", "image/png", "image/webp", "application/pdf"]
+        fileSize:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+
+    UploadUrlResponse:
+      type: object
+      properties:
+        documentId:
+          type: string
+        uploadUrl:
+          type: string
+        expiresInSeconds:
+          type: integer
+          format: int64
+
+    DocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+        docType:
+          type: string
+        fileName:
+          type: string
+        contentType:
+          type: string
+        fileSize:
+          type: [integer, "null"]
+          format: int64
+        downloadUrl:
+          type: [string, "null"]
+        uploadedAt:
+          type: [string, "null"]
+
+    # ─── Invoices ──────────────────────────────────────────────────────
+
+    InvoiceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        parentId:
+          type: string
+        parentName:
+          type: string
+        parentEmail:
+          type: string
+        referenceMonth:
+          type: string
+        grossAmount:
+          type: number
+          format: double
+        creditApplied:
+          type: number
+          format: double
+        netAmount:
+          type: number
+          format: double
+        status:
+          type: string
+        payLinkUrl:
+          type: [string, "null"]
+        sentAt:
+          type: [string, "null"]
+        paidAt:
+          type: [string, "null"]
+        createdAt:
+          type: [string, "null"]
+
+    InvoiceDetailResponse:
+      allOf:
+        - $ref: "#/components/schemas/InvoiceResponse"
+        - type: object
+          properties:
+            lineItems:
+              type: array
+              items:
+                $ref: "#/components/schemas/InvoiceLineItemResponse"
+
+    InvoiceLineItemResponse:
+      type: object
+      properties:
+        id:
+          type: [string, "null"]
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        type:
+          type: string
+
+    GenerateInvoiceRequest:
+      type: object
+      required: [parentId, referenceMonth]
+      properties:
+        parentId:
+          type: string
+        referenceMonth:
+          type: string
+          description: "Reference month in YYYY-MM format"
+
+    # ─── Financial ─────────────────────────────────────────────────────
+
+    CreateFinancialCategoryRequest:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/FinancialCategoryType"
+
+    UpdateFinancialCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    FinancialCategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        isDefault:
+          type: boolean
+        createdAt:
+          type: [string, "null"]
+
+    CreateFinancialEntryRequest:
+      type: object
+      required: [categoryId, description, amount, date]
+      properties:
+        categoryId:
+          type: string
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        date:
+          type: string
+          format: date
+        isRecurring:
+          type: boolean
+          default: false
+        recurrenceEnd:
+          type: [string, "null"]
+          format: date
+
+    UpdateFinancialEntryRequest:
+      type: object
+      required: [description, amount, date]
+      properties:
+        categoryId:
+          type: [string, "null"]
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        date:
+          type: string
+          format: date
+        recurrenceEnd:
+          type: [string, "null"]
+          format: date
+
+    FinancialEntryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        categoryId:
+          type: string
+        categoryName:
+          type: string
+        categoryType:
+          type: string
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        date:
+          type: string
+        isRecurring:
+          type: boolean
+        recurrenceEnd:
+          type: [string, "null"]
+        parentEntryId:
+          type: [string, "null"]
+        createdAt:
+          type: [string, "null"]
+
+    FinancialExportRow:
+      type: object
+      properties:
+        date:
+          type: string
+        source:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        amount:
+          type: number
+          format: double
+
+    # ─── Dashboard ─────────────────────────────────────────────────────
+
+    FinancialDashboardResponse:
+      type: object
+      properties:
+        revenueThisMonth:
+          type: number
+          format: double
+        outstandingDebt:
+          type: number
+          format: double
+        paymentRate:
+          $ref: "#/components/schemas/PaymentRateResponse"
+        suspendedAthleteCount:
+          type: integer
+          format: int64
+        creditBalanceOutstanding:
+          type: number
+          format: double
+        revenuePerMonth:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyRevenueResponse"
+        revenuePerSport:
+          type: array
+          items:
+            $ref: "#/components/schemas/SportRevenueResponse"
+        topDebtors:
+          type: array
+          items:
+            $ref: "#/components/schemas/DebtorResponse"
+        unifiedMetrics:
+          $ref: "#/components/schemas/UnifiedFinancialMetrics"
+
+    PaymentRateResponse:
+      type: object
+      properties:
+        paid:
+          type: integer
+        overdue:
+          type: integer
+        pending:
+          type: integer
+        total:
+          type: integer
+
+    MonthlyRevenueResponse:
+      type: object
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+          format: double
+
+    SportRevenueResponse:
+      type: object
+      properties:
+        sport:
+          type: string
+        revenue:
+          type: number
+          format: double
+
+    DebtorResponse:
+      type: object
+      properties:
+        parentId:
+          type: string
+        parentName:
+          type: string
+        amountOwed:
+          type: number
+          format: double
+
+    UnifiedFinancialMetrics:
+      type: object
+      properties:
+        totalInvoiceRevenue:
+          type: number
+          format: double
+        totalCustomRevenue:
+          type: number
+          format: double
+        totalCustomCosts:
+          type: number
+          format: double
+        netProfitLoss:
+          type: number
+          format: double
+        profitLossPerMonth:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyProfitLossResponse"
+        revenueByCategoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryBreakdownResponse"
+        costByCategoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryBreakdownResponse"
+        yearOverYear:
+          $ref: "#/components/schemas/YearOverYearResponse"
+
+    MonthlyProfitLossResponse:
+      type: object
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+          format: double
+        costs:
+          type: number
+          format: double
+        netProfitLoss:
+          type: number
+          format: double
+
+    CategoryBreakdownResponse:
+      type: object
+      properties:
+        category:
+          type: string
+        amount:
+          type: number
+          format: double
+
+    YearOverYearResponse:
+      type: object
+      properties:
+        currentYear:
+          type: integer
+        previousYear:
+          type: integer
+        currentYearData:
+          type: array
+          items:
+            $ref: "#/components/schemas/YearOverYearMonthResponse"
+        previousYearData:
+          type: array
+          items:
+            $ref: "#/components/schemas/YearOverYearMonthResponse"
+
+    YearOverYearMonthResponse:
+      type: object
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+          format: double
+        costs:
+          type: number
+          format: double
+
+    # ─── Fee Suspensions ─────────────────────────────────────────────────
+
+    CreateFeeSuspensionRequest:
+      type: object
+      required: [startDate, reason]
+      properties:
+        parentId:
+          type: [string, "null"]
+        athleteId:
+          type: [string, "null"]
+        enrollmentId:
+          type: [string, "null"]
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: [string, "null"]
+          format: date
+        reason:
+          type: string
+          maxLength: 500
+
+    EndFeeSuspensionRequest:
+      type: object
+      properties:
+        endDate:
+          type: [string, "null"]
+          format: date
+
+    FeeSuspensionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        parentId:
+          type: [string, "null"]
+        parentName:
+          type: [string, "null"]
+        athleteId:
+          type: [string, "null"]
+        athleteName:
+          type: [string, "null"]
+        enrollmentId:
+          type: [string, "null"]
+        enrollmentLabel:
+          type: [string, "null"]
+        startDate:
+          type: string
+        endDate:
+          type: [string, "null"]
+        reason:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: [string, "null"]
+
+    # ─── Coach Payments ──────────────────────────────────────────────────
+
+    CreateCoachPaymentRequest:
+      type: object
+      required: [description, amount, date]
+      properties:
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        date:
+          type: string
+          format: date
+        isRecurring:
+          type: boolean
+          default: false
+        recurrenceEnd:
+          type: [string, "null"]
+          format: date
+
+    UpdateCoachPaymentRequest:
+      type: object
+      required: [description, amount, date]
+      properties:
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        date:
+          type: string
+          format: date
+        recurrenceEnd:
+          type: [string, "null"]
+          format: date
+
+    CoachPaymentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        coachId:
+          type: [string, "null"]
+        description:
+          type: string
+        amount:
+          type: number
+          format: double
+        date:
+          type: string
+        isRecurring:
+          type: boolean
+        recurrenceEnd:
+          type: [string, "null"]
+        parentEntryId:
+          type: [string, "null"]
+        kind:
+          $ref: "#/components/schemas/CoachPaymentKind"
+        createdAt:
+          type: [string, "null"]
+
+    # ─── Google Calendar ─────────────────────────────────────────────────
+
+    GoogleCalendarSettingsResponse:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        revokeCalendarOnCancel:
+          type: boolean
+        calendarSports:
+          type: array
+          items:
+            type: string
+
+    UpdateRevokeSettingRequest:
+      type: object
+      required: [revokeCalendarOnCancel]
+      properties:
+        revokeCalendarOnCancel:
+          type: boolean
+
+    GoogleCalendarEditorResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+
+    AddEditorRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    ShareCalendarRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    TeamCalendarResponse:
+      type: object
+      properties:
+        teamId:
+          type: string
+        teamName:
+          type: string
+        sport:
+          type: string
+        level:
+          type: string
+        googleCalendarId:
+          type: [string, "null"]
+        googleCalendarUrl:
+          type: [string, "null"]
+        sharedEmails:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharedEmailResponse"
+
+    SharedEmailResponse:
+      type: object
+      properties:
+        email:
+          type: string
+        role:
+          type: string
+
+    SeasonCalendarResponse:
+      type: object
+      properties:
+        seasonId:
+          type: string
+        seasonName:
+          type: string
+        googleCalendarId:
+          type: [string, "null"]
+        googleCalendarUrl:
+          type: [string, "null"]
+        sharedCount:
+          type: integer
+
+    # ─── Error ───────────────────────────────────────────────────────────
+
+    ProblemDetail:
+      type: object
+      description: RFC 7807 Problem Detail
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
