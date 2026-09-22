@@ -170,7 +170,6 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
-        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
         whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
             .thenReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
@@ -198,7 +197,6 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
-        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
         whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
             .thenReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
@@ -226,14 +224,12 @@ class InvoiceGenerationServiceTest {
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
 
-        // Simulate prior insurance charge
-        val priorItem = pt.adcca.model.InvoiceLineItem(
-            invoice = Invoice(parent = parent, referenceMonth = "2026-09",
-                grossAmount = BigDecimal.ZERO, netAmount = BigDecimal.ZERO),
-            enrollment = enrollment, description = "Seguro", amount = BigDecimal("15.00"),
-            type = LineItemType.INSURANCE,
-        )
-        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(listOf(priorItem))
+        // Simulate a prior insurance charge for this athlete+sport+season.
+        whenever(
+            invoiceLineItemRepository.existsSeasonCharge(
+                eq(athlete.id!!), eq(activity.sport), eq(activity.season), eq(LineItemType.INSURANCE),
+            ),
+        ).thenReturn(true)
         whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
             .thenReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
@@ -285,7 +281,6 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
-        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
         whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
             .thenReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
@@ -366,7 +361,6 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
-        whenever(invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)).thenReturn(emptyList())
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
@@ -375,5 +369,38 @@ class InvoiceGenerationServiceTest {
         assertEquals(1, feeItems.size)
         assertEquals(0, BigDecimal("20.00").compareTo(feeItems[0].amount))
         assertEquals("Mensalidade Tomás (valor fixado)", feeItems[0].description)
+    }
+
+    @Test
+    fun `charges annual enrollment fee again in a new season`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        // New-season activity: same sport, different season.
+        val activity = createActivity()
+        activity.season = "2027/2028"
+        activity.annualEnrollmentFee = BigDecimal("10.00")
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        // Prior season was charged, but the new season has no prior charge.
+        whenever(
+            invoiceLineItemRepository.existsSeasonCharge(
+                eq(athlete.id!!), eq(activity.sport), eq("2027/2028"), eq(LineItemType.ENROLLMENT_FEE),
+            ),
+        ).thenReturn(false)
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any()))
+            .thenReturn(
+                FeeBreakdownResponse(
+                    basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+                ),
+            )
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(1, result!!.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
     }
 }

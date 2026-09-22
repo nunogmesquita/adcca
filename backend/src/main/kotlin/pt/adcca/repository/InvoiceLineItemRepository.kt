@@ -3,12 +3,35 @@ package pt.adcca.repository
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.LineItemType
 import java.util.UUID
 
 interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun findByInvoiceId(invoiceId: UUID): List<InvoiceLineItem>
     fun findByEnrollmentId(enrollmentId: UUID): List<InvoiceLineItem>
     fun findByEquipmentOrderId(equipmentOrderId: UUID): List<InvoiceLineItem>
+
+    /**
+     * Whether a once-per-season charge (insurance / annual enrollment fee) of [type] was already
+     * billed to [athleteId] for the given [sport] in [season]. Scoped by athlete+sport+season rather
+     * than by enrollment id so a re-enrollment within the same season is not charged twice.
+     */
+    @Query(
+        """
+        SELECT COUNT(li) > 0
+        FROM InvoiceLineItem li
+        WHERE li.type = :type
+          AND li.enrollment.athlete.id = :athleteId
+          AND li.enrollment.activity.sport = :sport
+          AND li.enrollment.activity.season = :season
+        """,
+    )
+    fun existsSeasonCharge(
+        athleteId: UUID,
+        sport: String,
+        season: String,
+        type: LineItemType,
+    ): Boolean
 
     @Query(
         """

@@ -4,7 +4,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
@@ -196,10 +195,9 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        val priorItems = invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)
         val activity = enrollment.activity
 
-        if (shouldChargeInsurance(activity, priorItems)) {
+        if (shouldChargeInsurance(enrollment)) {
             lineItems.add(
                 InvoiceLineItem(
                     invoice = invoice,
@@ -211,7 +209,7 @@ class InvoiceGenerationService(
             )
         }
 
-        if (shouldChargeEnrollmentFee(activity, priorItems)) {
+        if (shouldChargeEnrollmentFee(enrollment)) {
             lineItems.add(
                 InvoiceLineItem(
                     invoice = invoice,
@@ -224,22 +222,33 @@ class InvoiceGenerationService(
         }
     }
 
-    private fun shouldChargeInsurance(
-        activity: Activity,
-        priorItems: List<InvoiceLineItem>,
-    ): Boolean {
+    /**
+     * Once-per-season charges are keyed by athlete + sport + season, so they are billed exactly
+     * once per season even across re-enrollment (a new Enrollment row) and are re-billed in a new
+     * season.
+     */
+    private fun shouldChargeInsurance(enrollment: Enrollment): Boolean {
+        val activity = enrollment.activity
         return activity.insuranceFee != null &&
             activity.insuranceFee!! > BigDecimal.ZERO &&
-            priorItems.none { it.type == LineItemType.INSURANCE }
+            !invoiceLineItemRepository.existsSeasonCharge(
+                athleteId = enrollment.athlete.id!!,
+                sport = activity.sport,
+                season = activity.season,
+                type = LineItemType.INSURANCE,
+            )
     }
 
-    private fun shouldChargeEnrollmentFee(
-        activity: Activity,
-        priorItems: List<InvoiceLineItem>,
-    ): Boolean {
+    private fun shouldChargeEnrollmentFee(enrollment: Enrollment): Boolean {
+        val activity = enrollment.activity
         return activity.annualEnrollmentFee != null &&
             activity.annualEnrollmentFee!! > BigDecimal.ZERO &&
-            priorItems.none { it.type == LineItemType.ENROLLMENT_FEE }
+            !invoiceLineItemRepository.existsSeasonCharge(
+                athleteId = enrollment.athlete.id!!,
+                sport = activity.sport,
+                season = activity.season,
+                type = LineItemType.ENROLLMENT_FEE,
+            )
     }
 
     private fun addEquipmentOrders(
