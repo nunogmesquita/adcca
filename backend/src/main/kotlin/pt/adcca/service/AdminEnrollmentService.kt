@@ -37,6 +37,8 @@ class AdminEnrollmentService(
     private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository,
     private val capacityHelper: CapacityHelper,
     private val enrollmentCancellationService: EnrollmentCancellationService,
+    private val emailService: EmailService,
+    private val athleteArchivingService: AthleteArchivingService,
 ) {
 
     @Transactional(readOnly = true)
@@ -96,6 +98,15 @@ class AdminEnrollmentService(
                 )
             }
 
+        // Notify parent of the added activities (suppressed internally when empty).
+        emailService.sendEnrollmentChanges(
+            parent,
+            athlete.name,
+            saved.enrollments.map(::activityLabel),
+            emptyList(),
+            season,
+        )
+
         return mapToAdminResponse(saved)
     }
 
@@ -143,15 +154,37 @@ class AdminEnrollmentService(
         submission.isCoachChild = request.isCoachChild
         submission.observations = request.observations?.trim()?.ifBlank { null }
 
-        // Replace enrollments. Preserve the status of selections the athlete already had so an
-        // edit never re-runs a capacity check against the athlete's own existing seat (which would
-        // still be counted before the transaction flushes). Only genuinely new selections get a
-        // fresh capacity decision.
+        val (addedLabels, removedLabels) = replaceEnrollments(submission, athlete, request.selections)
+
+        val saved = enrollmentSubmissionRepository.save(submission)
+
+        // Notify parent of the enrollment diff, then reconcile archive state.
+        emailService.sendEnrollmentChanges(parent, athlete.name, addedLabels, removedLabels, submission.season)
+        athleteArchivingService.syncArchiveState(athlete.id!!, submission.season)
+
+        return mapToAdminResponse(saved)
+    }
+
+    /**
+     * Replaces the submission's enrollments with [selections], preserving the status of selections
+     * the athlete already had (so an edit never re-runs a capacity check against the athlete's own
+     * existing seat). Returns the (addedLabels, removedLabels) diff for change notification.
+     */
+    private fun replaceEnrollments(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        selections: List<pt.adcca.controller.dto.AdminEnrollmentSelectionRequest>,
+    ): Pair<List<String>, List<String>> {
         val priorStatusBySelection = submission.enrollments.associate {
             (it.activity.sport to it.activity.level) to it.status
         }
+        val oldKeys = submission.enrollments.map { it.activity.sport to it.activity.level }.toSet()
+        val newKeys = selections.map { it.sport to it.level }.toSet()
+        val addedLabels = (newKeys - oldKeys).map { "${it.first} - ${it.second}" }
+        val removedLabels = (oldKeys - newKeys).map { "${it.first} - ${it.second}" }
+
         submission.enrollments.clear()
-        val newEnrollments = request.selections.map { sel ->
+        val newEnrollments = selections.map { sel ->
             val priorStatus = priorStatusBySelection[sel.sport to sel.level]
             if (priorStatus != null) {
                 buildEnrollmentWithStatus(submission, athlete, sel.sport, sel.level, submission.season, priorStatus)
@@ -160,9 +193,7 @@ class AdminEnrollmentService(
             }
         }
         submission.enrollments.addAll(newEnrollments)
-
-        val saved = enrollmentSubmissionRepository.save(submission)
-        return mapToAdminResponse(saved)
+        return addedLabels to removedLabels
     }
 
     @Transactional
@@ -174,8 +205,20 @@ class AdminEnrollmentService(
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
 
+        // Capture details for the change email before cancelling.
+        val parent = enrollment.submission.parent
+        val athlete = enrollment.athlete
+        val season = enrollment.activity.season
+        val removedLabel = activityLabel(enrollment)
+
         enrollmentCancellationService.cancel(enrollment)
+
+        emailService.sendEnrollmentChanges(parent, athlete.name, emptyList(), listOf(removedLabel), season)
+        athleteArchivingService.syncArchiveState(athlete.id!!, season)
     }
+
+    private fun activityLabel(enrollment: Enrollment): String =
+        "${enrollment.activity.sport} - ${enrollment.activity.level}"
 
     @Transactional
     fun deleteAdminEnrollment(submissionId: UUID) {

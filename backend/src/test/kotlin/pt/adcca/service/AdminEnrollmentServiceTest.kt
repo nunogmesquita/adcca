@@ -11,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.AdminAthleteRequest
@@ -23,6 +24,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
@@ -74,6 +76,12 @@ class AdminEnrollmentServiceTest {
 
     @Mock
     private lateinit var enrollmentCancellationService: EnrollmentCancellationService
+
+    @Mock
+    private lateinit var emailService: EmailService
+
+    @Mock
+    private lateinit var athleteArchivingService: AthleteArchivingService
 
     // --- getEnrollmentsBySeason ---
 
@@ -237,6 +245,39 @@ class AdminEnrollmentServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.updateAdminEnrollment(submissionId, createUpdateRequest())
         }
+    }
+
+    // --- cancelEnrollment ---
+
+    @Test
+    fun `cancelEnrollment cancels, emails the removed activity and reconciles archive state`() {
+        val submission = createSubmissionWithEnrollment()
+        val enrollment = submission.enrollments.first()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(enrollmentCancellationService).cancel(enrollment)
+        verify(emailService).sendEnrollmentChanges(
+            eq(enrollment.submission.parent),
+            eq(enrollment.athlete.name),
+            eq(emptyList()),
+            eq(listOf("Futsal - PETIZES")),
+            eq("2025/2026"),
+        )
+        verify(athleteArchivingService).syncArchiveState(eq(enrollment.athlete.id!!), eq("2025/2026"))
+    }
+
+    @Test
+    fun `cancelEnrollment throws when already cancelled`() {
+        val submission = createSubmissionWithEnrollment()
+        val enrollment = submission.enrollments.first().apply { status = EnrollmentStatus.CANCELLED }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        assertThrows(BadRequestException::class.java) {
+            service.cancelEnrollment(enrollment.id!!)
+        }
+        verify(enrollmentCancellationService, never()).cancel(any())
     }
 
     // --- deleteAdminEnrollment ---
