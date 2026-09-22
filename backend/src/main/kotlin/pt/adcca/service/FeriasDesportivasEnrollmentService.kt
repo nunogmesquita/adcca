@@ -44,6 +44,8 @@ class FeriasDesportivasEnrollmentService(
     private fun resolveEnrollmentContext(editionId: UUID, parentId: UUID, athleteId: UUID?): EnrollmentContext {
         val edition = editionRepository.findById(editionId)
             .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
+        // Lock the edition row so concurrent enrollments serialize on the capacity check.
+        editionRepository.findByIdForUpdate(editionId)
 
         val confirmedCount = enrollmentRepository
             .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)

@@ -63,6 +63,9 @@ class EnrollmentService(
      * throws [BadRequestException] when full and the waiting list is disabled.
      */
     private fun resolveEnrollmentStatus(activity: Activity): EnrollmentStatus {
+        // Lock the activity row for this transaction so concurrent enrollments serialize on the
+        // capacity check and cannot both pass at the boundary.
+        activityRepository.findByIdForUpdate(activity.id!!)
         val confirmed = enrollmentRepository.countByActivityIdAndStatus(activity.id!!, EnrollmentStatus.ACTIVE)
         return when (capacityHelper.decide(confirmed, activity.maxAthletes, activity.waitlistEnabled)) {
             CapacityDecision.ALLOW -> EnrollmentStatus.ACTIVE

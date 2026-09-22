@@ -36,6 +36,8 @@ class ColoniaEnrollmentService(
         observations: String?,
     ): ColoniaEnrollment {
         val edition = editionService.findById(editionId)
+        // Lock the edition row so concurrent enrollments serialize on the capacity check.
+        editionRepository.findByIdForUpdate(edition.id!!)
         val confirmedCount = enrollmentRepository
             .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniaEnrollmentStatus.CANCELLED)
         val decision = capacityHelper.validateCapacity(
