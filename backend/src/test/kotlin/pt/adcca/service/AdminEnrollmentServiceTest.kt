@@ -13,7 +13,6 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
 import pt.adcca.controller.dto.AdminParentRequest
@@ -29,12 +28,10 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
 import java.math.BigDecimal
 import java.time.Instant
@@ -70,25 +67,13 @@ class AdminEnrollmentServiceTest {
     private lateinit var teamService: TeamService
 
     @Mock
-    private lateinit var googleCalendarService: GoogleCalendarService
-
-    @Mock
-    private lateinit var googleCalendarProperties: GoogleCalendarProperties
-
-    @Mock
-    private lateinit var settingsRepository: AssociationSettingsRepository
-
-    @Mock
     private lateinit var enrollmentRepository: EnrollmentRepository
-
-    @Mock
-    private lateinit var seasonRepository: SeasonRepository
 
     @org.mockito.Spy
     private var capacityHelper: CapacityHelper = CapacityHelper()
 
     @Mock
-    private lateinit var waitlistPromotionService: WaitlistPromotionService
+    private lateinit var enrollmentCancellationService: EnrollmentCancellationService
 
     // --- getEnrollmentsBySeason ---
 

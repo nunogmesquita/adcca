@@ -11,7 +11,6 @@ import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -35,13 +34,9 @@ class AdminEnrollmentService(
     private val sportRepository: SportRepository,
     private val parentService: ParentService,
     private val teamService: TeamService,
-    private val googleCalendarService: GoogleCalendarService,
-    private val googleCalendarProperties: GoogleCalendarProperties,
-    private val settingsRepository: pt.adcca.repository.AssociationSettingsRepository,
     private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository,
-    private val seasonRepository: pt.adcca.repository.SeasonRepository,
     private val capacityHelper: CapacityHelper,
-    private val waitlistPromotionService: WaitlistPromotionService,
+    private val enrollmentCancellationService: EnrollmentCancellationService,
 ) {
 
     @Transactional(readOnly = true)
@@ -179,57 +174,7 @@ class AdminEnrollmentService(
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
 
-        // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
-        val freedConfirmedSpot = enrollment.status == EnrollmentStatus.ACTIVE
-        val activityId = enrollment.activity.id!!
-
-        enrollment.status = EnrollmentStatus.CANCELLED
-        enrollmentRepository.save(enrollment)
-
-        // Revoke calendar access if configured
-        val settings = settingsRepository.findById(1L).orElse(null)
-        if (settings?.revokeCalendarOnCancel == true) {
-            revokeCalendarsForEnrollment(enrollment)
-        }
-
-        // A freed confirmed spot may allow the next waitlisted athlete(s) to be promoted.
-        if (freedConfirmedSpot) {
-            waitlistPromotionService.promoteForActivity(activityId)
-        }
-    }
-
-    @Suppress("TooGenericExceptionCaught")
-    private fun revokeCalendarsForEnrollment(enrollment: Enrollment) {
-        try {
-            val parentEmail = enrollment.submission.parent.email
-            val activity = enrollment.activity
-
-            // Revoke team calendar for calendar sports
-            if (activity.sport in googleCalendarProperties.calendarSports) {
-                val team = teamService.getOrCreateDefaultTeam(activity.id!!)
-                team.googleCalendarId?.let { calId ->
-                    googleCalendarService.revokeAccess(calId, parentEmail)
-                }
-            }
-
-            // Revoke season calendar only if parent has no other active enrollments
-            val parentId = enrollment.submission.parent.id!!
-            val otherActive = enrollmentRepository.findAll()
-                .filter { it.submission.parent.id == parentId }
-                .filter { it.id != enrollment.id }
-                .any { it.status == EnrollmentStatus.ACTIVE }
-
-            if (!otherActive) {
-                val season = seasonRepository.findByName(activity.season).orElse(null)
-                season?.googleCalendarId?.let { calId ->
-                    googleCalendarService.revokeAccess(calId, parentEmail)
-                }
-            }
-        } catch (e: Exception) {
-            // Fire-and-forget: never fail cancellation due to calendar revocation
-            org.slf4j.LoggerFactory.getLogger(AdminEnrollmentService::class.java)
-                .error("Failed to revoke calendars on enrollment cancellation: {}", e.message)
-        }
+        enrollmentCancellationService.cancel(enrollment)
     }
 
     @Transactional
