@@ -10,14 +10,18 @@ import pt.adcca.config.IfthenpayProperties
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.TransactionStatus
 import pt.adcca.repository.IfthenpayTransactionRepository
+import java.math.BigDecimal
+import java.time.Instant
 
 @Service
 class IfthenpayService(
     private val properties: IfthenpayProperties,
     private val transactionRepository: IfthenpayTransactionRepository,
     private val restClient: RestClient,
+    private val failureRecorder: IfthenpayFailureRecorder,
 ) {
 
     private val log = LoggerFactory.getLogger(IfthenpayService::class.java)
@@ -57,16 +61,25 @@ class IfthenpayService(
     }
 
     /**
-     * Validates an incoming webhook callback from ifthenpay.
-     * Returns the transaction if valid, throws otherwise.
+     * Processes an incoming payment webhook callback from ifthenpay atomically.
+     *
+     * Validation, idempotency and invoice completion all happen in this single transaction so a
+     * replayed or tampered callback cannot double-process a payment:
+     *  - rejects an invalid anti-phishing key
+     *  - rejects an unknown orderId
+     *  - rejects a reported amount that does not match the invoice net amount
+     *  - is idempotent: a callback for an already-PAID transaction is a no-op (returns
+     *    [WebhookResult.newlyPaid] = false so the caller skips re-sending the receipt)
+     *
+     * @return the affected invoice and whether this call transitioned it to PAID.
      */
     @Transactional
-    fun validateWebhook(
+    fun processWebhook(
         amount: String,
         orderId: String,
         transactionId: String,
         antiPhishingKey: String,
-    ): IfthenpayTransaction {
+    ): WebhookResult {
         if (antiPhishingKey != properties.antiPhishingKey) {
             throw BadRequestException("Invalid anti-phishing key")
         }
@@ -74,11 +87,49 @@ class IfthenpayService(
         val transaction = transactionRepository.findByOrderId(orderId)
             ?: throw BadRequestException("Transaction not found for orderId: $orderId")
 
-        log.info("Webhook received: orderId={}, amount={}, txnId={}", orderId, amount, transactionId)
+        val invoice = transaction.invoice
+
+        // Idempotency: a replayed callback for an already-settled transaction must not re-pay or
+        // re-notify. Treat it as a successful no-op.
+        if (transaction.status == TransactionStatus.PAID) {
+            log.info("Webhook replay ignored for already-PAID orderId={}", orderId)
+            return WebhookResult(invoice = invoice, newlyPaid = false)
+        }
+
+        // Never trust the caller's amount: it must match exactly what was billed.
+        val reportedAmount = parseAmount(amount)
+            ?: throw BadRequestException("Invalid amount: $amount")
+        if (reportedAmount.compareTo(invoice.netAmount) != 0) {
+            log.warn(
+                "Webhook amount mismatch for orderId={}: reported={}, expected={}",
+                orderId,
+                reportedAmount,
+                invoice.netAmount,
+            )
+            // Persist the FAILED marker in its own transaction so the audit trail survives the
+            // rollback triggered by the exception below.
+            failureRecorder.markFailed(orderId)
+            throw BadRequestException("Amount mismatch for orderId: $orderId")
+        }
+
+        log.info("Webhook accepted: orderId={}, amount={}, txnId={}", orderId, amount, transactionId)
         transaction.transactionId = transactionId
         transaction.status = TransactionStatus.PAID
-        return transactionRepository.save(transaction)
+        transactionRepository.save(transaction)
+
+        invoice.status = InvoiceStatus.PAID
+        invoice.paidAt = Instant.now()
+
+        return WebhookResult(invoice = invoice, newlyPaid = true)
     }
+
+    private fun parseAmount(amount: String): BigDecimal? =
+        try {
+            BigDecimal(amount.trim())
+        } catch (e: NumberFormatException) {
+            log.warn("Unparseable webhook amount '{}': {}", amount, e.message)
+            null
+        }
 
     private fun callCreatePayByLink(
         orderId: String,
@@ -120,4 +171,14 @@ data class PayByLinkResponse(
     val pin: String? = null,
     val requestId: String? = null,
     val status: String? = null,
+)
+
+/**
+ * Outcome of processing a payment webhook.
+ * @param newlyPaid true only when this call transitioned the invoice to PAID (false on replay),
+ *                   so the caller sends the receipt exactly once.
+ */
+data class WebhookResult(
+    val invoice: Invoice,
+    val newlyPaid: Boolean,
 )

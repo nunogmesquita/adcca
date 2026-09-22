@@ -102,4 +102,46 @@ class WebhookControllerIT : IntegrationTestBase() {
             status { isBadRequest() }
         }
     }
+
+    @Test
+    fun `webhook rejects amount not matching invoice net amount`() {
+        val (invoice, orderId) = setupInvoiceWithTransaction()
+
+        mockMvc.get("/api/v1/webhooks/ifthenpay") {
+            param("val", "10.00")
+            param("oid", orderId)
+            param("tid", "txn-mismatch")
+            param("apk", "test-apk")
+        }.andExpect {
+            status { isBadRequest() }
+        }
+
+        // Invoice must remain unpaid on a mismatched amount.
+        val updated = invoiceRepository.findById(invoice.id!!).get()
+        assertEquals(InvoiceStatus.SENT, updated.status)
+        val txn = transactionRepository.findByOrderId(orderId)!!
+        assertEquals(TransactionStatus.FAILED, txn.status)
+    }
+
+    @Test
+    fun `webhook replay does not re-process an already-paid transaction`() {
+        val (invoice, orderId) = setupInvoiceWithTransaction()
+
+        val call = {
+            mockMvc.get("/api/v1/webhooks/ifthenpay") {
+                param("val", "50.00")
+                param("oid", orderId)
+                param("tid", "txn-123")
+                param("apk", "test-apk")
+            }.andExpect { status { isOk() } }
+        }
+
+        call() // first: pays
+        call() // replay: no-op, still OK
+
+        val updated = invoiceRepository.findById(invoice.id!!).get()
+        assertEquals(InvoiceStatus.PAID, updated.status)
+        val txn = transactionRepository.findByOrderId(orderId)!!
+        assertEquals(TransactionStatus.PAID, txn.status)
+    }
 }

@@ -1,14 +1,17 @@
 package pt.adcca.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.config.IfthenpayProperties
@@ -40,6 +43,9 @@ class IfthenpayServiceTest {
     @Mock
     private lateinit var restClient: RestClient
 
+    @Mock
+    private lateinit var failureRecorder: IfthenpayFailureRecorder
+
     private fun createInvoice(): Invoice {
         val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
         parent.id = UUID.randomUUID()
@@ -69,42 +75,97 @@ class IfthenpayServiceTest {
     }
 
     @Test
-    fun `validateWebhook throws when anti-phishing key invalid`() {
+    fun `processWebhook throws when anti-phishing key invalid`() {
         whenever(properties.antiPhishingKey).thenReturn("correct-key")
 
         assertThrows(BadRequestException::class.java) {
-            service.validateWebhook("50.00", "order-123", "txn-456", "wrong-key")
+            service.processWebhook("45.00", "order-123", "txn-456", "wrong-key")
         }
     }
 
     @Test
-    fun `validateWebhook throws when transaction not found`() {
+    fun `processWebhook throws when transaction not found`() {
         whenever(properties.antiPhishingKey).thenReturn("correct-key")
         whenever(transactionRepository.findByOrderId("unknown-order")).thenReturn(null)
 
         assertThrows(BadRequestException::class.java) {
-            service.validateWebhook("50.00", "unknown-order", "txn-456", "correct-key")
+            service.processWebhook("45.00", "unknown-order", "txn-456", "correct-key")
         }
     }
 
     @Test
-    fun `validateWebhook updates transaction to PAID`() {
+    fun `processWebhook marks transaction and invoice PAID on matching amount`() {
         val invoice = createInvoice()
+        val transaction = pendingTransaction(invoice)
+
+        whenever(properties.antiPhishingKey).thenReturn("correct-key")
+        whenever(transactionRepository.findByOrderId("order-123")).thenReturn(transaction)
+        whenever(transactionRepository.save(any<IfthenpayTransaction>())).thenAnswer { it.arguments[0] }
+
+        // invoice netAmount == 45.00
+        val result = service.processWebhook("45.00", "order-123", "txn-456", "correct-key")
+
+        assertTrue(result.newlyPaid)
+        assertEquals(InvoiceStatus.PAID, result.invoice.status)
+        assertEquals(TransactionStatus.PAID, transaction.status)
+        assertEquals("txn-456", transaction.transactionId)
+        verify(transactionRepository).save(transaction)
+    }
+
+    @Test
+    fun `processWebhook rejects amount that does not match invoice net amount`() {
+        val invoice = createInvoice()
+        val transaction = pendingTransaction(invoice)
+
+        whenever(properties.antiPhishingKey).thenReturn("correct-key")
+        whenever(transactionRepository.findByOrderId("order-123")).thenReturn(transaction)
+
+        // invoice netAmount is 45.00 — a 50.00 callback must be rejected
+        assertThrows(BadRequestException::class.java) {
+            service.processWebhook("50.00", "order-123", "txn-456", "correct-key")
+        }
+        // Invoice untouched; failure recorded via the separate-transaction recorder.
+        assertEquals(InvoiceStatus.DRAFT, invoice.status)
+        verify(failureRecorder).markFailed("order-123")
+    }
+
+    @Test
+    fun `processWebhook rejects unparseable amount`() {
+        val invoice = createInvoice()
+        val transaction = pendingTransaction(invoice)
+
+        whenever(properties.antiPhishingKey).thenReturn("correct-key")
+        whenever(transactionRepository.findByOrderId("order-123")).thenReturn(transaction)
+
+        assertThrows(BadRequestException::class.java) {
+            service.processWebhook("not-a-number", "order-123", "txn-456", "correct-key")
+        }
+    }
+
+    @Test
+    fun `processWebhook is idempotent on replay of already-PAID transaction`() {
+        val invoice = createInvoice()
+        invoice.status = InvoiceStatus.PAID
+        val transaction = pendingTransaction(invoice)
+        transaction.status = TransactionStatus.PAID
+
+        whenever(properties.antiPhishingKey).thenReturn("correct-key")
+        whenever(transactionRepository.findByOrderId("order-123")).thenReturn(transaction)
+
+        val result = service.processWebhook("45.00", "order-123", "txn-456", "correct-key")
+
+        assertFalse(result.newlyPaid)
+        // No re-save of the transaction on replay.
+        verify(transactionRepository, never()).save(any<IfthenpayTransaction>())
+    }
+
+    private fun pendingTransaction(invoice: Invoice): IfthenpayTransaction {
         val transaction = IfthenpayTransaction(
             invoice = invoice,
             orderId = "order-123",
             status = TransactionStatus.PENDING,
         )
         transaction.id = UUID.randomUUID()
-
-        whenever(properties.antiPhishingKey).thenReturn("correct-key")
-        whenever(transactionRepository.findByOrderId("order-123")).thenReturn(transaction)
-        whenever(transactionRepository.save(any<IfthenpayTransaction>())).thenAnswer { it.arguments[0] }
-
-        val result = service.validateWebhook("50.00", "order-123", "txn-456", "correct-key")
-
-        assertEquals(TransactionStatus.PAID, result.status)
-        assertEquals("txn-456", result.transactionId)
-        verify(transactionRepository).save(transaction)
+        return transaction
     }
 }
