@@ -89,4 +89,7 @@ class Athlete(
     @Column(name = "fee_override_note", length = 500)
     var feeOverrideNote: String? = null,
 
+    @Column(name = "deleted_at")
+    var deletedAt: java.time.Instant? = null,
+
 ) : BaseEntity()

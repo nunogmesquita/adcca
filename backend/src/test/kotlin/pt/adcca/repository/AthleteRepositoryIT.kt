@@ -13,7 +13,10 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 
 class AthleteRepositoryIT : IntegrationTestBase() {
 
@@ -53,6 +56,18 @@ class AthleteRepositoryIT : IntegrationTestBase() {
 
         assertEquals(setOf(activeAthlete.id), result.map { it.id }.toSet())
         assertEquals(activeAthlete.parent.email, result.single().parent.email)
+    }
+
+    @Test
+    fun `athlete persists with null deletedAt by default and can be archived`() {
+        val athlete = createAthlete("Archivable", LocalDate.of(2015, 1, 1))
+        assertNull(athlete.deletedAt)
+
+        athlete.deletedAt = Instant.now()
+        athleteRepository.saveAndFlush(athlete)
+
+        val reloaded = athleteRepository.findById(athlete.id!!).orElseThrow()
+        assertNotNull(reloaded.deletedAt)
     }
 
     private fun createActivity(season: String): Activity = activityRepository.saveAndFlush(

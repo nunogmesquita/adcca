@@ -36,6 +36,7 @@ CREATE TABLE athletes (
     parent_id UUID NOT NULL REFERENCES parents(id),
     fee_override_amount NUMERIC(10, 2),
     fee_override_note VARCHAR(500),
+    deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
