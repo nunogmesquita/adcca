@@ -30,6 +30,23 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     )
     fun findActiveByAthleteIdAndSeason(athleteId: UUID, season: String): List<Enrollment>
 
+    /**
+     * ACTIVE or WAITLISTED enrollments for an athlete in a season. Used by the archive predicate
+     * and the add-screen enrolled list — a waitlisted athlete still counts as "enrolled".
+     */
+    @Query(
+        """
+        SELECT e FROM Enrollment e
+        JOIN FETCH e.activity act
+        WHERE e.athlete.id = :athleteId AND act.season = :season
+        AND e.status IN (
+            pt.adcca.model.EnrollmentStatus.ACTIVE,
+            pt.adcca.model.EnrollmentStatus.WAITLISTED
+        )
+        """,
+    )
+    fun findActiveOrWaitlistedByAthleteIdAndSeason(athleteId: UUID, season: String): List<Enrollment>
+
     @Query(
         """
         SELECT e FROM Enrollment e
