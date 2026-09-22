@@ -16,6 +16,12 @@ interface ConflictInfo {
 	endTime: string;
 }
 
+interface EnrolledActivityInfo {
+	activity: ActivityGroupResponse;
+	status: "ACTIVE" | "WAITLISTED";
+	waitlistRank: number | null;
+}
+
 interface StepActivitiesProps {
 	activities: ActivityGroupResponse[];
 	loading: boolean;
@@ -27,7 +33,9 @@ interface StepActivitiesProps {
 	athleteGender: string;
 	onBack: () => void;
 	onNext: () => void;
-	enrolledActivities?: ActivityGroupResponse[];
+	enrolledActivities?: EnrolledActivityInfo[];
+	removals: { sport: string; level: string }[];
+	setRemovals: (v: { sport: string; level: string }[]) => void;
 }
 
 // --- Helpers ---
@@ -126,27 +134,50 @@ function ActivityCard({
 	);
 }
 
-function EnrolledActivityCard({ activity }: Readonly<{ activity: ActivityGroupResponse }>) {
+function EnrolledActivityCard({
+	info,
+	markedForRemoval,
+	onToggle,
+}: Readonly<{ info: EnrolledActivityInfo; markedForRemoval: boolean; onToggle: () => void }>) {
+	const { activity, status, waitlistRank } = info;
 	const label =
 		activity.program === "Hoopi"
 			? t("pages.schedules.hoopiPrefix", { sport: activity.sport })
 			: activity.sport;
 
+	const containerClass = markedForRemoval
+		? "border-red-400 bg-red-50"
+		: "border-border bg-white hover:border-red-300";
+
 	return (
-		<div className="w-full rounded-lg border-2 border-border bg-gray-50 p-4 text-left opacity-60">
+		<button
+			type="button"
+			onClick={onToggle}
+			className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${containerClass}`}
+		>
 			<div className="flex items-center justify-between">
 				<div>
-					<div className="font-heading text-base font-semibold text-gray-500">{label}</div>
-					<div className="mt-0.5 text-xs font-medium text-gray-400">
-						{activity.levelDisplayName}
+					<div className="flex items-center gap-2">
+						<span
+							className={`font-heading text-base font-semibold text-gray-800 ${markedForRemoval ? "line-through" : ""}`}
+						>
+							{label}
+						</span>
+						{status === "WAITLISTED" && (
+							<span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+								{t("enrollment.addActivity.waitlistBadge")}
+								{waitlistRank != null ? ` · ${t("enrollment.addActivity.waitlistRank", { rank: String(waitlistRank) })}` : ""}
+							</span>
+						)}
 					</div>
+					<div className="mt-0.5 text-xs font-medium text-secondary">{activity.levelDisplayName}</div>
 					<div className="mt-2 space-y-1">
 						{activity.scheduleOptions.map((option) => {
 							const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
 							return (
 								<div
 									key={`${activity.sport}-${activity.level}-${optionKey}`}
-									className="text-xs text-gray-400"
+									className="text-xs text-text-light"
 								>
 									{option.slots
 										.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
@@ -155,15 +186,22 @@ function EnrolledActivityCard({ activity }: Readonly<{ activity: ActivityGroupRe
 							);
 						})}
 					</div>
-					<div className="mt-1 text-xs text-gray-400">
+					<div className="mt-1 text-xs text-text-light">
 						{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 					</div>
+					{markedForRemoval && (
+						<div className="mt-1 text-xs font-semibold text-red-600">
+							{t("enrollment.addActivity.markedForRemoval")}
+						</div>
+					)}
 				</div>
-				<div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-gray-300 bg-gray-300 text-white">
-					<span className="text-xs">✓</span>
+				<div
+					className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${markedForRemoval ? "border-red-500 bg-red-500 text-white" : "border-border"}`}
+				>
+					<span className="text-xs">{markedForRemoval ? "✕" : "✓"}</span>
 				</div>
 			</div>
-		</div>
+		</button>
 	);
 }
 
@@ -221,8 +259,25 @@ export function StepActivities({
 	onBack,
 	onNext,
 	enrolledActivities,
+	removals,
+	setRemovals,
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+
+	function isMarkedForRemoval(info: EnrolledActivityInfo): boolean {
+		return removals.some(
+			(r) => r.sport === info.activity.sport && r.level === info.activity.level,
+		);
+	}
+
+	function toggleRemoval(info: EnrolledActivityInfo) {
+		const key = { sport: info.activity.sport, level: info.activity.level };
+		if (isMarkedForRemoval(info)) {
+			setRemovals(removals.filter((r) => !(r.sport === key.sport && r.level === key.level)));
+		} else {
+			setRemovals([...removals, key]);
+		}
+	}
 
 	const available = useMemo(() => {
 		return activities.filter((a) => {
@@ -284,15 +339,26 @@ export function StepActivities({
 				{t("enrollment.stepActivities.discountNote")}
 			</p>
 
+			{enrolledActivities && enrolledActivities.length > 0 && (
+				<div className="space-y-2">
+					<h3 className="font-heading text-sm font-semibold text-gray-700">
+						{t("enrollment.addActivity.enrolledTitle")}
+					</h3>
+					<p className="text-xs text-text-light">{t("enrollment.addActivity.enrolledHint")}</p>
+					<div className="space-y-3">
+						{enrolledActivities.map((info) => (
+							<EnrolledActivityCard
+								key={`enrolled-${info.activity.sport}-${info.activity.level}`}
+								info={info}
+								markedForRemoval={isMarkedForRemoval(info)}
+								onToggle={() => toggleRemoval(info)}
+							/>
+						))}
+					</div>
+				</div>
+			)}
+
 			<div className="max-h-100 space-y-3 overflow-y-auto pr-2">
-				{enrolledActivities &&
-					enrolledActivities.length > 0 &&
-					enrolledActivities.map((activity) => (
-						<EnrolledActivityCard
-							key={`enrolled-${activity.sport}-${activity.level}`}
-							activity={activity}
-						/>
-					))}
 				{available.map((activity) => (
 					<ActivityCard
 						key={`${activity.sport}-${activity.level}`}
@@ -307,7 +373,11 @@ export function StepActivities({
 				<EmptyState variant="card" message={t("enrollment.stepActivities.noActivities")} />
 			)}
 
-			<NavButtons onBack={onBack} onNext={onNext} canProceed={selections.length > 0} />
+			<NavButtons
+				onBack={onBack}
+				onNext={onNext}
+				canProceed={selections.length > 0 || removals.length > 0}
+			/>
 
 			<ConflictDialog
 				conflict={conflict}
