@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.Instant
 
@@ -49,7 +50,11 @@ class Invoice(
     @OneToMany(mappedBy = "invoice", cascade = [CascadeType.ALL], orphanRemoval = true)
     var lineItems: MutableList<InvoiceLineItem> = mutableListOf(),
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}
 
 enum class InvoiceStatus {
     DRAFT, SENT, PAID, OVERDUE, CANCELLED, SUSPENDED

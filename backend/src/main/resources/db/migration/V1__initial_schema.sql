@@ -77,6 +77,7 @@ CREATE TABLE activities (
     whatsapp_group_link VARCHAR(500),
     max_athletes INTEGER,
     waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -127,6 +128,11 @@ CREATE TABLE enrollments (
     updated_at TIMESTAMPTZ NOT NULL
 );
 
+-- At most one non-cancelled enrollment per (athlete, activity) — capacity/duplicate backstop.
+CREATE UNIQUE INDEX uq_enrollment_athlete_activity_active
+    ON enrollments(athlete_id, activity_id)
+    WHERE status <> 'CANCELLED';
+
 -- Invoices (parent-level monthly aggregate)
 CREATE TABLE invoices (
     id UUID PRIMARY KEY,
@@ -139,6 +145,7 @@ CREATE TABLE invoices (
     pay_link_url VARCHAR(500),
     sent_at TIMESTAMPTZ,
     paid_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
     UNIQUE (parent_id, reference_month)
@@ -196,6 +203,7 @@ CREATE TABLE parent_credits (
     remaining DECIMAL(10,2) NOT NULL,
     reason VARCHAR(500) NOT NULL,
     applied_invoice_id UUID REFERENCES invoices(id),
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL
 );
 
@@ -215,6 +223,7 @@ CREATE TABLE ferias_desportivas_editions (
     price_per_day_non_athlete DECIMAL(10,2),
     price_per_week_athlete DECIMAL(10,2),
     price_per_week_non_athlete DECIMAL(10,2),
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -270,6 +279,7 @@ CREATE TABLE colonia_editions (
     waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     observations TEXT,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );

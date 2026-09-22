@@ -3,6 +3,7 @@ package pt.adcca.model
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -37,4 +38,8 @@ class ColoniaEdition(
     @Column(name = "is_open", nullable = false)
     var isOpen: Boolean = true,
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}

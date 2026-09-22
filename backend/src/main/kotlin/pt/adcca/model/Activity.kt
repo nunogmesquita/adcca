@@ -7,6 +7,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import java.math.BigDecimal
@@ -82,4 +83,8 @@ class Activity(
     @OneToMany(mappedBy = "activity")
     var enrollments: MutableList<Enrollment> = mutableListOf(),
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}

@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -60,7 +61,11 @@ class FeriasDesportivasEdition(
     @OneToMany(mappedBy = "edition", cascade = [CascadeType.ALL], orphanRemoval = true)
     var dailyPrograms: MutableList<FeriasDesportivasDailyProgram> = mutableListOf(),
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}
 
 enum class FeriasDesportivasType {
     SEPTEMBER, CHRISTMAS, EASTER, SUMMER
