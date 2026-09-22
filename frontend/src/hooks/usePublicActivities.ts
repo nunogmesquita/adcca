@@ -7,16 +7,24 @@ export function usePublicActivities() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
+		let cancelled = false;
 		fetchAllActivities()
 			.then((data) => {
+				if (cancelled) return;
 				setActivities(data);
 				setError(null);
 			})
 			.catch((err) => {
+				if (cancelled) return;
 				console.error("Failed to fetch activities:", err);
 				setError(err.message);
 			})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	return { activities, loading, error };

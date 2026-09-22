@@ -19,6 +19,7 @@ export function useActiveSeason(): { season: string | null; loading: boolean } {
 			return;
 		}
 
+		let cancelled = false;
 		fetchPromise ??= fetchActiveSeason().then((data) => {
 			cachedSeason = data.name;
 			return data.name;
@@ -26,12 +27,17 @@ export function useActiveSeason(): { season: string | null; loading: boolean } {
 
 		fetchPromise
 			.then((name) => {
+				if (cancelled) return;
 				setSeason(name);
 				setLoading(false);
 			})
 			.catch(() => {
+				if (cancelled) return;
 				setLoading(false);
 			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	return { season, loading };

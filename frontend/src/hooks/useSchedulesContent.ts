@@ -27,15 +27,20 @@ export function useSchedulesContent(): { content: SchedulesContentResponse; load
 			return;
 		}
 
+		let cancelled = false;
 		fetchPromise ??= fetchSchedulesContent().then((data) => {
 			cachedContent = data;
 			return data;
 		});
 
 		fetchPromise.then((data) => {
+			if (cancelled) return;
 			setContent(data);
 			setLoading(false);
 		});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	return { content, loading };
