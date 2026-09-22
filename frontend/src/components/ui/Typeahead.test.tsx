@@ -169,6 +169,37 @@ describe("Typeahead", () => {
 		expect(input).toHaveAttribute("aria-expanded", "false");
 		expect(input).toHaveAttribute("aria-autocomplete", "list");
 	});
+
+	it("should not let a stale slow response overwrite a newer one", async () => {
+		// Given: first query resolves slowly, second query resolves fast
+		const slow = [{ id: "s", label: "Stale Result" }];
+		const fresh = [{ id: "f", label: "Fresh Result" }];
+		let resolveSlow: (v: typeof slow) => void = () => {};
+		const onSearch = vi
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolveSlow = resolve;
+					}),
+			)
+			.mockResolvedValueOnce(fresh);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Typeahead onSearch={onSearch} onSelect={vi.fn()} minChars={3} debounceMs={300} />);
+
+		// When: type "abc" (slow, in-flight), then "abcd" (fast, resolves first)
+		await user.type(screen.getByRole("combobox"), "abc");
+		vi.advanceTimersByTime(300);
+		await user.type(screen.getByRole("combobox"), "d");
+		vi.advanceTimersByTime(300);
+		expect(await screen.findByText("Fresh Result")).toBeInTheDocument();
+
+		// Then: resolving the older request must NOT replace the fresh results
+		resolveSlow(slow);
+		await Promise.resolve();
+		expect(screen.getByText("Fresh Result")).toBeInTheDocument();
+		expect(screen.queryByText("Stale Result")).not.toBeInTheDocument();
+	});
 });
 
 describe("Typeahead - Entity Picker Mode", () => {

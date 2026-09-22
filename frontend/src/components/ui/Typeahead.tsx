@@ -48,24 +48,30 @@ export function Typeahead({
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const requestIdRef = useRef(0);
 
 	const doSearch = useCallback(
 		async (q: string) => {
 			if (q.length < minChars) {
+				requestIdRef.current += 1;
 				setResults([]);
 				setOpen(false);
 				return;
 			}
+			const requestId = ++requestIdRef.current;
 			setLoading(true);
 			try {
 				const items = await onSearch(q);
+				// Drop responses that were superseded by a newer query.
+				if (requestId !== requestIdRef.current) return;
 				setResults(items);
 				setOpen(true);
 				setActiveIdx(-1);
 			} catch {
+				if (requestId !== requestIdRef.current) return;
 				setResults([]);
 			} finally {
-				setLoading(false);
+				if (requestId === requestIdRef.current) setLoading(false);
 			}
 		},
 		[onSearch, minChars],
