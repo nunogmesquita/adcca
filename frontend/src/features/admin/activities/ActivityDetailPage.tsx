@@ -3,15 +3,10 @@ import { useNavigate, useParams } from "react-router";
 import {
 	type ActivityEnrolledAthlete,
 	type AdminActivity,
-	type Coach,
 	deleteActivity,
 	fetchActivityAthletes,
 	fetchAdminActivities,
-	fetchCoaches,
-	fetchLocations,
-	fetchPrograms,
 	fetchSeasons,
-	fetchSports,
 	updateActivity,
 } from "@/api/admin.ts";
 import { weekdayLabel } from "@/data/constants.ts";
@@ -23,14 +18,9 @@ import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { ActivityFormFields } from "./components/ActivityFormFields";
+import { type ActivityFormValues, useActivityFormState } from "./useActivityFormState";
 
-interface ScheduleEntry {
-	weekday: string;
-	startTime: string;
-	endTime: string;
-}
-
-function activityToForm(activity: AdminActivity) {
+function activityToForm(activity: AdminActivity): ActivityFormValues {
 	return {
 		level: activity.level,
 		schedule: activity.schedule.map((s) => ({
@@ -67,47 +57,48 @@ export function ActivityDetailPage() {
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
 
-	// Form state
-	const [level, setLevel] = useState("");
-	const [schedule, setSchedule] = useState<ScheduleEntry[]>([]);
-	const [coachId, setCoachId] = useState("");
-	const [price, setPrice] = useState("");
-	const [location, setLocation] = useState("");
-	const [program, setProgram] = useState("");
-	const [birthYears, setBirthYears] = useState("");
-	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(new Set());
-	const [startDate, setStartDate] = useState("");
-	const [note, setNote] = useState("");
-	const [insuranceFee, setInsuranceFee] = useState("");
-	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
-	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
-	const [maxAthletes, setMaxAthletes] = useState("");
-	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
+	const {
+		level,
+		setLevel,
+		schedule,
+		setSchedule,
+		coachId,
+		setCoachId,
+		price,
+		setPrice,
+		location,
+		setLocation,
+		program,
+		setProgram,
+		birthYears,
+		setBirthYears,
+		selectedSchoolYears,
+		setSelectedSchoolYears,
+		startDate,
+		setStartDate,
+		note,
+		setNote,
+		insuranceFee,
+		setInsuranceFee,
+		annualEnrollmentFee,
+		setAnnualEnrollmentFee,
+		whatsappGroupLink,
+		setWhatsappGroupLink,
+		maxAthletes,
+		setMaxAthletes,
+		waitlistEnabled,
+		setWaitlistEnabled,
+		sports,
+		setSports,
+		locations,
+		programs,
+		coaches,
+		setCoaches,
+		reset,
+		loadReferenceData,
+	} = useActivityFormState();
 
-	// Reference data
-	const [sports, setSports] = useState<string[]>([]);
-	const [locations, setLocations] = useState<string[]>([]);
-	const [programs, setPrograms] = useState<string[]>([]);
-	const [coaches, setCoaches] = useState<Coach[]>([]);
-
-	const resetForm = useCallback((act: AdminActivity) => {
-		const f = activityToForm(act);
-		setLevel(f.level);
-		setSchedule(f.schedule);
-		setCoachId(f.coachId);
-		setPrice(f.price);
-		setLocation(f.location);
-		setProgram(f.program);
-		setBirthYears(f.birthYears);
-		setSelectedSchoolYears(f.selectedSchoolYears);
-		setStartDate(f.startDate);
-		setNote(f.note);
-		setInsuranceFee(f.insuranceFee);
-		setAnnualEnrollmentFee(f.annualEnrollmentFee);
-		setWhatsappGroupLink(f.whatsappGroupLink);
-		setMaxAthletes(f.maxAthletes);
-		setWaitlistEnabled(f.waitlistEnabled);
-	}, []);
+	const resetForm = useCallback((act: AdminActivity) => reset(activityToForm(act)), [reset]);
 
 	useEffect(() => {
 		if (!id) return;
@@ -141,19 +132,8 @@ export function ActivityDetailPage() {
 
 	useEffect(() => {
 		if (!editing) return;
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
-		fetchLocations()
-			.then(setLocations)
-			.catch(() => {});
-		fetchPrograms()
-			.then(setPrograms)
-			.catch(() => {});
-		fetchCoaches()
-			.then(setCoaches)
-			.catch(() => {});
-	}, [editing]);
+		loadReferenceData();
+	}, [editing, loadReferenceData]);
 
 	function handleCancelEdit() {
 		if (activity) resetForm(activity);
