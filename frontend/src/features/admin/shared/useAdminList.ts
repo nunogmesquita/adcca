@@ -170,8 +170,9 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 		});
 	}, [filtered, sortField, sortDir, config]);
 
-	// Export
-	const exportData = useMemo(() => filtered.map(config.exportMapper), [filtered, config]);
+	// Export — aligned to `sorted` (the array passed to DataTable as rows) so
+	// index i of exportData corresponds to row i.
+	const exportData = useMemo(() => sorted.map(config.exportMapper), [sorted, config]);
 	const exportColumns: ExportColumn[] = useMemo(
 		() => config.columns.map((c) => ({ key: c.key, label: c.label })),
 		[config.columns],

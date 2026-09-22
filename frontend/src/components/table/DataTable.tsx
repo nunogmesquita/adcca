@@ -139,11 +139,20 @@ export function DataTable<K extends string, R extends { id: string }>({
 		setShowBulkDelete(false);
 	}
 
+	// exportData[i] corresponds to rows[i]. Key each export row by its row id so a
+	// selection maps to the right export rows regardless of any reordering, and
+	// without the previous O(n^2) indexOf scan.
+	const exportById = new Map<string, Record<string, string>>();
+	for (let i = 0; i < rows.length; i++) {
+		const row = rows[i];
+		const exportRow = exportData[i];
+		if (row && exportRow) exportById.set(row.id, exportRow);
+	}
 	const activeExportData =
 		selectedIds.size > 0
 			? rows
 					.filter((r) => selectedIds.has(r.id))
-					.map((r) => exportData[rows.indexOf(r)])
+					.map((r) => exportById.get(r.id))
 					.filter((d): d is Record<string, string> => d !== undefined)
 			: exportData;
 
