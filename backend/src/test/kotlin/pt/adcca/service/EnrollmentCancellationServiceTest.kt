@@ -112,7 +112,9 @@ class EnrollmentCancellationServiceTest {
         whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
         whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal"))
         whenever(teamService.getOrCreateDefaultTeam(enrollment.activity.id!!)).thenReturn(team)
-        whenever(enrollmentRepository.findAll()).thenReturn(emptyList())
+        whenever(
+            enrollmentRepository.countOtherActiveForParentInSeason(any(), eq("2026/2027"), any()),
+        ).thenReturn(0L)
         whenever(seasonRepository.findByName("2026/2027")).thenReturn(
             Optional.of(pt.adcca.model.Season(name = "2026/2027").apply { googleCalendarId = "season-cal-id" }),
         )
@@ -122,6 +124,23 @@ class EnrollmentCancellationServiceTest {
 
         verify(googleCalendarService).revokeAccess("team-cal-id", email)
         verify(googleCalendarService).revokeAccess("season-cal-id", email)
+    }
+
+    @Test
+    fun `does not revoke season calendar when parent still has an active enrollment in same season`() {
+        val enrollment = enrollment(EnrollmentStatus.ACTIVE)
+        val settings = pt.adcca.model.AssociationSettings().apply { revokeCalendarOnCancel = true }
+        whenever(enrollmentRepository.save(any<Enrollment>())).thenAnswer { it.arguments[0] }
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(googleCalendarProperties.calendarSports).thenReturn(emptyList())
+        // Parent still has another active seat in the same season -> keep the season calendar.
+        whenever(
+            enrollmentRepository.countOtherActiveForParentInSeason(any(), eq("2026/2027"), any()),
+        ).thenReturn(1L)
+
+        service.cancel(enrollment)
+
+        verify(googleCalendarService, never()).revokeAccess(any(), any())
     }
 
     @Test

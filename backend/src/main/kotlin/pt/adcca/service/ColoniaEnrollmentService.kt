@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEnrollment
@@ -116,9 +117,11 @@ class ColoniaEnrollmentService(
     @Transactional
     fun cancelEnrollment(id: UUID): ColoniaEnrollment {
         val enrollment = findById(id)
+        if (enrollment.status == ColoniaEnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.COLONIA_ENROLLMENT_ALREADY_CANCELLED)
+        }
         // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
-        val freedConfirmedSpot =
-            !enrollment.waitlisted && enrollment.status != ColoniaEnrollmentStatus.CANCELLED
+        val freedConfirmedSpot = !enrollment.waitlisted
         val editionId = enrollment.edition.id!!
 
         enrollment.status = ColoniaEnrollmentStatus.CANCELLED

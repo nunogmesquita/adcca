@@ -117,6 +117,7 @@ object Messages {
 
     // Colónia
     const val COLONIA_EDITION_NOT_FOUND = "Edição de colónia não encontrada: %s"
+    const val COLONIA_ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
 
     // Invoice
     const val INVOICE_NOT_FOUND = "Fatura não encontrada: %s"

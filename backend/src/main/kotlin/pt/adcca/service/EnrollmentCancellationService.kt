@@ -82,14 +82,16 @@ class EnrollmentCancellationService(
                 }
             }
 
-            // Revoke season calendar only if parent has no other active enrollments
+            // Revoke the season calendar only if the parent has no other active enrollment in the
+            // SAME season — a different-season enrollment must not keep this season's calendar.
             val parentId = enrollment.submission.parent.id!!
-            val otherActive = enrollmentRepository.findAll()
-                .filter { it.submission.parent.id == parentId }
-                .filter { it.id != enrollment.id }
-                .any { it.status == EnrollmentStatus.ACTIVE }
+            val otherActiveInSeason = enrollmentRepository.countOtherActiveForParentInSeason(
+                parentId = parentId,
+                season = activity.season,
+                excludeEnrollmentId = enrollment.id!!,
+            )
 
-            if (!otherActive) {
+            if (otherActiveInSeason == 0L) {
                 val season = seasonRepository.findByName(activity.season).orElse(null)
                 season?.googleCalendarId?.let { calId ->
                     googleCalendarService.revokeAccess(calId, parentEmail)

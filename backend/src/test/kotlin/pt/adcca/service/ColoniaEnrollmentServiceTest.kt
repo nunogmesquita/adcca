@@ -309,6 +309,17 @@ class ColoniaEnrollmentServiceTest {
         verify(enrollmentRepository).save(enrollment)
     }
 
+    @Test
+    fun `cancelEnrollment throws when already cancelled`() {
+        val enrollment = createTestEnrollment().apply { status = ColoniaEnrollmentStatus.CANCELLED }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        assertThrows(BadRequestException::class.java) {
+            service.cancelEnrollment(enrollment.id!!)
+        }
+        verify(waitlistPromotionService, org.mockito.kotlin.never()).promoteForColoniaEdition(any())
+    }
+
     // --- deleteEnrollment ---
 
     @Test
