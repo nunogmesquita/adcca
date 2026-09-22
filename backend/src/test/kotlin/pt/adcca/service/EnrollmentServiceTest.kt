@@ -1153,6 +1153,40 @@ class EnrollmentServiceTest {
         assertEquals(1, response.enrollmentCount)
     }
 
+    // --- getAthleteActiveSports: status + waitlist rank ---
+
+    @Test
+    fun `getAthleteActiveSports returns status and null rank for active, FIFO rank for waitlisted`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        val active = liveEnrollment(athlete, "Futsal", "PETIZES", pt.adcca.model.EnrollmentStatus.ACTIVE)
+        val waitlisted = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(listOf(active, waitlisted))
+
+        // Waitlist for the Voleibol activity: two ahead, target is 3rd.
+        val ahead1 = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        val ahead2 = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        whenever(
+            enrollmentRepository.findByActivityIdAndStatusOrderByCreatedAtAsc(
+                eq(waitlisted.activity.id!!),
+                eq(pt.adcca.model.EnrollmentStatus.WAITLISTED),
+            ),
+        ).thenReturn(listOf(ahead1, ahead2, waitlisted))
+
+        val result = enrollmentService.getAthleteActiveSports(athlete.id!!)
+
+        val activeDto = result.first { it.sport == "Futsal" }
+        val waitDto = result.first { it.sport == "Voleibol" }
+        assertEquals("ACTIVE", activeDto.status)
+        assertEquals(null, activeDto.waitlistRank)
+        assertEquals("WAITLISTED", waitDto.status)
+        assertEquals(3, waitDto.waitlistRank)
+    }
+
     private fun plainParent(): Parent = Parent(
         name = "Maria Silva",
         email = "maria@example.com",

@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.GoogleCalendarProperties
+import pt.adcca.controller.dto.ActiveSportResponse
 import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
@@ -575,20 +576,37 @@ class EnrollmentService(
     }
 
     @Transactional(readOnly = true)
-    fun getAthleteActiveSports(id: UUID): List<ActivitySelectionRequest> {
+    fun getAthleteActiveSports(id: UUID): List<ActiveSportResponse> {
         val athlete = athleteRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
-        return enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name)
+        return enrollmentRepository
+            .findActiveOrWaitlistedByAthleteIdAndSeason(athlete.id!!, activeSeason.name)
             .map { enrollment ->
-                ActivitySelectionRequest(
+                ActiveSportResponse(
                     sport = enrollment.activity.sport,
                     level = enrollment.activity.level,
+                    status = enrollment.status.name,
+                    waitlistRank = waitlistRankOf(enrollment),
                 )
             }
+    }
+
+    /**
+     * 1-based FIFO position of a WAITLISTED enrollment within its activity's waiting list
+     * (ordered by createdAt, matching promotion order). Null for non-waitlisted enrollments.
+     */
+    private fun waitlistRankOf(enrollment: Enrollment): Int? {
+        if (enrollment.status != EnrollmentStatus.WAITLISTED) return null
+        val waitlist = enrollmentRepository.findByActivityIdAndStatusOrderByCreatedAtAsc(
+            enrollment.activity.id!!,
+            EnrollmentStatus.WAITLISTED,
+        )
+        val index = waitlist.indexOfFirst { it.id == enrollment.id }
+        return if (index >= 0) index + 1 else null
     }
 
     private companion object {

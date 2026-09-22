@@ -160,6 +160,18 @@ data class WhatsAppGroupLinkDto(
     val link: String,
 )
 
+/**
+ * An athlete's current enrollment in the active season: sport/level plus its status. For
+ * WAITLISTED entries, [waitlistRank] is the 1-based FIFO position (by createdAt) in that
+ * activity's waiting list; null for ACTIVE entries.
+ */
+data class ActiveSportResponse(
+    val sport: String,
+    val level: String,
+    val status: String,
+    val waitlistRank: Int? = null,
+)
+
 data class AddActivityRequest(
     @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
     val athleteId: UUID,
