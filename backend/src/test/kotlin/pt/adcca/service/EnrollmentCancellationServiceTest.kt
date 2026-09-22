@@ -100,6 +100,42 @@ class EnrollmentCancellationServiceTest {
         assertThrows(BadRequestException::class.java) { service.cancelById(enrollment.id!!) }
     }
 
+    @Test
+    fun `revokes team and season calendars when revokeCalendarOnCancel is true`() {
+        val enrollment = enrollment(EnrollmentStatus.ACTIVE)
+        val team = pt.adcca.model.Team(name = "Petizes", activity = enrollment.activity).apply {
+            id = UUID.randomUUID()
+            googleCalendarId = "team-cal-id"
+        }
+        val settings = pt.adcca.model.AssociationSettings().apply { revokeCalendarOnCancel = true }
+        whenever(enrollmentRepository.save(any<Enrollment>())).thenAnswer { it.arguments[0] }
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+        whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal"))
+        whenever(teamService.getOrCreateDefaultTeam(enrollment.activity.id!!)).thenReturn(team)
+        whenever(enrollmentRepository.findAll()).thenReturn(emptyList())
+        whenever(seasonRepository.findByName("2026/2027")).thenReturn(
+            Optional.of(pt.adcca.model.Season(name = "2026/2027").apply { googleCalendarId = "season-cal-id" }),
+        )
+
+        val email = enrollment.submission.parent.email
+        service.cancel(enrollment)
+
+        verify(googleCalendarService).revokeAccess("team-cal-id", email)
+        verify(googleCalendarService).revokeAccess("season-cal-id", email)
+    }
+
+    @Test
+    fun `does not revoke calendars when revokeCalendarOnCancel is false`() {
+        val enrollment = enrollment(EnrollmentStatus.ACTIVE)
+        val settings = pt.adcca.model.AssociationSettings().apply { revokeCalendarOnCancel = false }
+        whenever(enrollmentRepository.save(any<Enrollment>())).thenAnswer { it.arguments[0] }
+        whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
+
+        service.cancel(enrollment)
+
+        verify(googleCalendarService, never()).revokeAccess(any(), any())
+    }
+
     private fun enrollment(status: EnrollmentStatus): Enrollment {
         val parent = Parent(name = "P", email = "p${System.nanoTime()}@x.com", relation = ParentRelation.MAE)
             .apply { id = UUID.randomUUID() }

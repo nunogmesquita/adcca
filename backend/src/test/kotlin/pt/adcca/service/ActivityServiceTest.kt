@@ -99,6 +99,15 @@ class ActivityServiceTest {
     @Mock
     private lateinit var waitlistPromotionService: WaitlistPromotionService
 
+    @Mock
+    private lateinit var enrollmentCancellationService: EnrollmentCancellationService
+
+    @Mock
+    private lateinit var emailService: EmailService
+
+    @Mock
+    private lateinit var athleteArchivingService: AthleteArchivingService
+
     @org.mockito.Spy
     private var capacityHelper: CapacityHelper = CapacityHelper()
 
