@@ -1,5 +1,9 @@
 interface AvatarProps {
 	initial: string;
+	/** When set, renders the photo instead of the initials circle. */
+	photoUrl?: string | null;
+	/** Alt text for the photo (falls back to the initials). */
+	alt?: string;
 	size?: "sm" | "md" | "lg";
 	className?: string;
 }
@@ -10,7 +14,22 @@ const sizeClasses = {
 	lg: "h-24 w-24 text-2xl",
 };
 
-export function Avatar({ initial, size = "lg", className = "" }: Readonly<AvatarProps>) {
+export function Avatar({
+	initial,
+	photoUrl,
+	alt,
+	size = "lg",
+	className = "",
+}: Readonly<AvatarProps>) {
+	if (photoUrl) {
+		return (
+			<img
+				src={photoUrl}
+				alt={alt ?? initial}
+				className={`shrink-0 rounded-full object-cover ${sizeClasses[size]} ${className}`}
+			/>
+		);
+	}
 	return (
 		<div
 			className={`shrink-0 rounded-full bg-surface-container-high flex items-center justify-center font-semibold text-text-muted ${sizeClasses[size]} ${className}`}
