@@ -287,4 +287,47 @@ class SeasonServiceTest {
             seasonService.deleteSeason(id)
         }
     }
+
+    // --- updateSeason ---
+
+    @Test
+    fun `Should update safe metadata when name is unchanged`() {
+        val season = Season(name = "2026/2027").also { it.id = UUID.randomUUID() }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+        whenever(seasonRepository.save(any<Season>())).thenAnswer { it.arguments[0] }
+
+        val result = seasonService.updateSeason(
+            id = season.id!!,
+            name = "2026/2027",
+            googleCalendarId = "new-cal-id",
+        )
+
+        assertEquals("2026/2027", result.name)
+        assertEquals("new-cal-id", result.googleCalendarId)
+    }
+
+    @Test
+    fun `Should reject renaming a season`() {
+        val season = Season(name = "2026/2027").also { it.id = UUID.randomUUID() }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+
+        assertThrows(BadRequestException::class.java) {
+            seasonService.updateSeason(
+                id = season.id!!,
+                name = "2027/2028",
+                googleCalendarId = null,
+            )
+        }
+        verify(seasonRepository, org.mockito.kotlin.never()).save(any<Season>())
+    }
+
+    @Test
+    fun `Should throw NotFoundException when updating unknown season`() {
+        val id = UUID.randomUUID()
+        whenever(seasonRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            seasonService.updateSeason(id = id, name = "2026/2027", googleCalendarId = null)
+        }
+    }
 }

@@ -43,6 +43,8 @@ object Messages {
     const val SEASON_NO_ACTIVE = "Nenhuma época ativa definida"
     const val SEASON_INVALID_FORMAT = "Formato de época inválido. Use YYYY/YYYY (ex: 2027/2028)"
     const val SEASON_ALREADY_EXISTS = "A época  já existe"
+    const val SEASON_RENAME_NOT_ALLOWED =
+        "O nome da época não pode ser alterado porque é usado pelas atividades e inscrições associadas"
 
     // Activity
     const val ACTIVITY_NOT_FOUND = "Atividade não encontrada: %s"

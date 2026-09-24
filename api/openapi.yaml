@@ -1044,6 +1044,27 @@ paths:
                 $ref: "#/components/schemas/SeasonResponse"
 
   /api/v1/admin/seasons/{id}:
+    put:
+      summary: Update safe season metadata (name is immutable)
+      tags: [Admin - Seasons]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSeasonRequest"
+      responses:
+        "200":
+          description: Season updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonResponse"
+        "400":
+          description: Rename attempt rejected
+
     delete:
       summary: Delete a season
       tags: [Admin - Seasons]
@@ -4273,6 +4294,16 @@ components:
           items:
             type: string
             format: uuid
+
+    UpdateSeasonRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Must match the current season name; renaming is not allowed.
+        googleCalendarId:
+          type: [string, "null"]
 
     CreateActivityRequest:
       type: object

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CreateSeasonRequest
 import pt.adcca.controller.dto.SeasonResponse
+import pt.adcca.controller.dto.UpdateSeasonRequest
 import pt.adcca.service.SeasonService
 import java.util.UUID
 
@@ -43,6 +44,24 @@ class SeasonController(
             name = request.name,
             copyFromSeason = request.copyFromSeason,
             activityIdsToCopy = activityIds,
+        )
+        return SeasonResponse(
+            id = season.id.toString(),
+            name = season.name,
+            isActive = season.isActive,
+        )
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun updateSeason(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateSeasonRequest,
+    ): SeasonResponse {
+        val season = seasonService.updateSeason(
+            id = id,
+            name = request.name,
+            googleCalendarId = request.googleCalendarId,
         )
         return SeasonResponse(
             id = season.id.toString(),

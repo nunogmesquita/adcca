@@ -74,6 +74,24 @@ class SeasonService(
         return season
     }
 
+    /**
+     * Updates safe metadata on a season. The season name is immutable: it is used as a foreign key
+     * by activities and enrollment submissions (which store the season by name), so renaming would
+     * orphan those rows. A rename attempt is rejected; only safe fields are updated.
+     */
+    @Transactional
+    fun updateSeason(id: UUID, name: String, googleCalendarId: String?): Season {
+        val season = seasonRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }
+
+        if (name != season.name) {
+            throw BadRequestException(Messages.SEASON_RENAME_NOT_ALLOWED)
+        }
+
+        season.googleCalendarId = googleCalendarId
+        return seasonRepository.save(season)
+    }
+
     @Transactional
     fun activateSeason(id: UUID): Season {
         val season = seasonRepository.findById(id)
