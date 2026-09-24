@@ -264,6 +264,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/EnrollmentSubmissionResponse"
 
+  /api/v1/enrollments/athletes/match:
+    post:
+      summary: Check whether an athlete being enrolled likely already exists (duplicate failsafe)
+      description: >
+        Public duplicate check for the enrollment form. Returns only a match tier, an opaque
+        athlete id (for a CONFIDENT match) and routing booleans. Never returns identity data.
+      tags: [Enrollments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AthleteMatchRequest"
+      responses:
+        "200":
+          description: Match result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteMatchResponse"
+
   /api/v1/enrollments/athletes/search:
     get:
       summary: Search athletes by name (for renewal/add-activity flows)
@@ -3942,6 +3963,40 @@ components:
         birthDate:
           type: string
           format: date
+
+    AthleteMatchRequest:
+      type: object
+      required: [name, birthDate]
+      properties:
+        name:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        nif:
+          type: [string, "null"]
+        cc:
+          type: [string, "null"]
+        niss:
+          type: [string, "null"]
+        healthNumber:
+          type: [string, "null"]
+
+    AthleteMatchResponse:
+      type: object
+      required: [tier]
+      properties:
+        tier:
+          type: string
+          enum: [CONFIDENT, NONE]
+          description: CONFIDENT means a strong-ID match; parent should be redirected.
+        athleteId:
+          type: [string, "null"]
+          description: Opaque id of the matched athlete; present only for a CONFIDENT match.
+        hasPriorEnrollment:
+          type: boolean
+        alreadyEnrolledThisSeason:
+          type: boolean
 
     AthleteRenewalResponse:
       type: object

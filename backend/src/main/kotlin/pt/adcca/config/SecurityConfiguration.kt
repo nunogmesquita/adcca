@@ -62,6 +62,7 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/api/v1/schedules-content").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/renew").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/athletes/match").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/documents/public-upload-url").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/documents/*/confirm").permitAll()

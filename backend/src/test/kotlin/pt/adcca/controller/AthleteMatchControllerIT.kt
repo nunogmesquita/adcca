@@ -1,0 +1,96 @@
+package pt.adcca.controller
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.post
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Athlete
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.ParentRepository
+import java.time.LocalDate
+
+class AthleteMatchControllerIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var mockMvc: MockMvc
+    @Autowired private lateinit var objectMapper: ObjectMapper
+    @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var parentRepository: ParentRepository
+
+    private fun seedAthlete(name: String, birthDate: LocalDate, cc: String? = null): Athlete {
+        val parent = parentRepository.saveAndFlush(
+            Parent(name = "P", email = "match-ctl-${System.nanoTime()}@test.com", relation = ParentRelation.PAI),
+        )
+        val a = Athlete(name = name, birthDate = birthDate, gender = Gender.M, parent = parent)
+        a.cc = cc
+        return athleteRepository.saveAndFlush(a)
+    }
+
+    private fun matchBody(name: String, birthDate: String, cc: String? = null): String {
+        val ccField = if (cc != null) """, "cc": "$cc"""" else ""
+        return """{"name": "$name", "birthDate": "$birthDate"$ccField}"""
+    }
+
+    @Test
+    fun `confident match returns tier and opaque id without leaking identity`() {
+        val existing = seedAthlete("Rui Match${System.nanoTime()}", LocalDate.of(2015, 4, 4), cc = "444555666DD4")
+
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = matchBody(name = "Someone Else", birthDate = "2001-01-01", cc = "44455566 6dd4")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.tier") { value("CONFIDENT") }
+            jsonPath("$.athleteId") { value(existing.id.toString()) }
+            jsonPath("$.hasPriorEnrollment") { value(false) }
+            jsonPath("$.alreadyEnrolledThisSeason") { value(false) }
+            // No identity fields leaked.
+            jsonPath("$.name") { doesNotExist() }
+            jsonPath("$.cc") { doesNotExist() }
+            jsonPath("$.birthDate") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `unknown athlete returns NONE`() {
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = matchBody(name = "Nobody Here${System.nanoTime()}", birthDate = "2003-03-03")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.tier") { value("NONE") }
+            jsonPath("$.athleteId") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `near-miss (name and dob only) is not surfaced to the public caller`() {
+        val name = "Near Miss${System.nanoTime()}"
+        val dob = LocalDate.of(2015, 6, 6)
+        seedAthlete(name, dob)
+
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = matchBody(name = name, birthDate = dob.toString())
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.tier") { value("NONE") }
+            jsonPath("$.athleteId") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `missing required name returns 400`() {
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "", "birthDate": "2015-01-01"}"""
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+}
