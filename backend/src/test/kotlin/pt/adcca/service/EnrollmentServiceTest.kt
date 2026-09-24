@@ -93,6 +93,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
+    @Mock
+    private lateinit var duplicateReviewRecorder: pt.adcca.service.identity.DuplicateReviewRecorder
+
     @BeforeEach
     fun defaultStatusResolution() {
         // By default an enrollment fits (ACTIVE). Capacity-specific tests override this.

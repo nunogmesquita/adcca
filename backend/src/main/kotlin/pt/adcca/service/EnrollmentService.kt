@@ -56,7 +56,10 @@ class EnrollmentService(
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val athleteArchivingService: AthleteArchivingService,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
+    private val duplicateReviewRecorder: pt.adcca.service.identity.DuplicateReviewRecorder,
 ) {
+
+    private val log = org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
 
     @Transactional
     fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
@@ -76,6 +79,10 @@ class EnrollmentService(
         )
 
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
+
+        // Server-side duplicate re-check (the frontend match is UX only). Records a near-miss
+        // review for admin follow-up; never blocks the enrollment.
+        recordDuplicateReview(athlete)
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
@@ -379,6 +386,16 @@ class EnrollmentService(
             athleteName = athlete.name,
             whatsappLinks = whatsappLinks,
         )
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun recordDuplicateReview(athlete: Athlete) {
+        try {
+            duplicateReviewRecorder.record(athlete)
+        } catch (e: Exception) {
+            // Best-effort: a failed review must never fail the enrollment.
+            log.warn("Failed to record duplicate review for athlete {}", athlete.id, e)
+        }
     }
 
     private fun createCognitoAccount(name: String, email: String) {
