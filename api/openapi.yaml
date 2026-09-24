@@ -1571,6 +1571,31 @@ paths:
         "204":
           description: Payment deleted
 
+  # ─── Admin Duplicate Review ──────────────────────────────────────────
+
+  /api/v1/admin/enrollments/{id}/reassign:
+    post:
+      summary: Reassign an enrollment (and its team seat) to another athlete
+      description: Resolves a duplicate by moving an enrollment from the duplicate athlete to the canonical one.
+      tags: [Admin - Duplicate Review]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReassignEnrollmentRequest"
+      responses:
+        "204":
+          description: Reassigned
+        "400":
+          description: Same athlete, or target already enrolled in the activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
   # ─── Admin Enrollments ───────────────────────────────────────────────
 
   /api/v1/admin/enrollments:
@@ -3963,6 +3988,14 @@ components:
         birthDate:
           type: string
           format: date
+
+    ReassignEnrollmentRequest:
+      type: object
+      required: [targetAthleteId]
+      properties:
+        targetAthleteId:
+          type: string
+          format: uuid
 
     AthleteMatchRequest:
       type: object

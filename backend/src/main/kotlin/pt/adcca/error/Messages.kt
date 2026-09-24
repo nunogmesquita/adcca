@@ -230,4 +230,9 @@ object Messages {
     const val GOOGLE_CALENDAR_TEAM_NO_CALENDAR = "Equipa não tem calendário associado"
     const val GOOGLE_CALENDAR_NO_ACTIVE_SEASON = "Nenhuma época ativa"
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
+
+    // Enrollment reassignment (duplicate resolution)
+    const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"
+    const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
+        "O atleta de destino já está inscrito em %s - %s"
 }

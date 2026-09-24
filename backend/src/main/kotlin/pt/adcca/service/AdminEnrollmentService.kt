@@ -39,7 +39,72 @@ class AdminEnrollmentService(
     private val athleteArchivingService: AthleteArchivingService,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
+    private val teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository,
 ) {
+
+    /**
+     * Reassigns an enrollment (and its team seat within the enrollment's activity) from its current
+     * athlete to [targetAthleteId]. Used to resolve a duplicate: after reassignment the empty
+     * duplicate athlete can be soft-deleted.
+     *
+     * Guards:
+     * - reassigning to the same athlete is a no-op error;
+     * - if the target already has a non-cancelled enrollment in the same activity, the move is
+     *   rejected (the partial unique index would block it, and merging seats is out of scope).
+     * Team seats are moved only for teams belonging to this enrollment's activity, preserving the
+     * jersey number; if the target is already on such a team, the source seat is just removed.
+     */
+    @Transactional
+    fun reassignEnrollment(enrollmentId: UUID, targetAthleteId: UUID) {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        val target = athleteRepository.findById(targetAthleteId)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(targetAthleteId)) }
+
+        val sourceAthleteId = enrollment.athlete.id!!
+        if (sourceAthleteId == targetAthleteId) {
+            throw BadRequestException(Messages.ENROLLMENT_REASSIGN_SAME_ATHLETE)
+        }
+
+        val activity = enrollment.activity
+        val targetAlreadyEnrolled = enrollmentRepository.findByAthleteId(targetAthleteId).any {
+            it.activity.id == activity.id && it.status != EnrollmentStatus.CANCELLED
+        }
+        if (targetAlreadyEnrolled) {
+            throw BadRequestException(
+                Messages.ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED.format(activity.sport, activity.level),
+            )
+        }
+
+        moveTeamSeats(sourceAthleteId, targetAthleteId, activity.id!!, target)
+
+        enrollment.athlete = target
+        enrollmentRepository.save(enrollment)
+
+        // Reconcile archive state for both athletes in the enrollment's season.
+        athleteArchivingService.syncArchiveState(sourceAthleteId, activity.season)
+        athleteArchivingService.syncArchiveState(targetAthleteId, activity.season)
+    }
+
+    private fun moveTeamSeats(sourceAthleteId: UUID, targetAthleteId: UUID, activityId: UUID, target: Athlete) {
+        val seatsInActivity = teamAthleteRepository.findByIdAthleteId(sourceAthleteId)
+            .filter { it.team.activity.id == activityId }
+
+        for (seat in seatsInActivity) {
+            val teamId = seat.id.teamId
+            if (!teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId, targetAthleteId)) {
+                teamAthleteRepository.save(
+                    pt.adcca.model.TeamAthlete(
+                        id = pt.adcca.model.TeamAthleteId(teamId = teamId, athleteId = targetAthleteId),
+                        team = seat.team,
+                        athlete = target,
+                        jerseyNumber = seat.jerseyNumber,
+                    ),
+                )
+            }
+            teamAthleteRepository.delete(seat)
+        }
+    }
 
     @Transactional(readOnly = true)
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {

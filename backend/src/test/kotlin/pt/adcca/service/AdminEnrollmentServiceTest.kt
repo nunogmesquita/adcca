@@ -89,6 +89,9 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
+    @Mock
+    private lateinit var teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository
+
     // --- getEnrollmentsBySeason ---
 
     @Test
