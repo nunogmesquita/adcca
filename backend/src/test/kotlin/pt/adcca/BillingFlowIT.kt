@@ -154,6 +154,31 @@ class BillingFlowIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `no invoice is generated for an off-season month like July`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+
+        // July 2027 is outside the 2026/2027 Sept-June window.
+        val july = invoiceGenerationService.generateForParent(parent.id!!, "2027-07")
+
+        assertEquals(null, july)
+    }
+
+    @Test
+    fun `June is billed as the last month of the season`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+
+        val june = invoiceGenerationService.generateForParent(parent.id!!, "2027-06")
+
+        assertNotNull(june)
+        assertEquals(0, BigDecimal("30.00").compareTo(june!!.grossAmount))
+        assertEquals(1, june.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+    }
+
+    @Test
     fun `catch-up invoice bills a late joiner immediately on its own off-cycle document`() {
         val (parent, athlete) = parentWithAthlete()
         val act = activity(startDate = LocalDate.of(2026, 10, 1))

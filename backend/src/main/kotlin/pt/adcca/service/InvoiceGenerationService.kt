@@ -79,16 +79,18 @@ class InvoiceGenerationService(
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
-        if (enrollment.status != EnrollmentStatus.ACTIVE) return null
-
         val athlete = enrollment.athlete
         val parent = athlete.parent
         val parentId = parent.id!!
 
-        if (feeSuspensionService.isParentSuspended(parentId) ||
+        // Nothing to bill when the enrollment is not active, the month is off-season (outside the
+        // Sept-June window), or the parent/athlete/enrollment is suspended.
+        val offSeason = !BillingCalendar.billingWindow(enrollment.activity.season)
+            .contains(YearMonth.parse(referenceMonth))
+        val suspended = feeSuspensionService.isParentSuspended(parentId) ||
             feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
             feeSuspensionService.isEnrollmentSuspended(enrollmentId)
-        ) {
+        if (enrollment.status != EnrollmentStatus.ACTIVE || offSeason || suspended) {
             return null
         }
 
@@ -203,14 +205,18 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        lineItems.add(
-            InvoiceLineItem(
-                invoice = invoice,
-                description = "Mensalidade ${athlete.name} (valor fixado)",
-                amount = athlete.feeOverrideAmount!!,
-                type = LineItemType.MONTHLY_FEE,
-            ),
-        )
+        // Only charge the fixed monthly fee when at least one enrollment's season window covers this
+        // month, so the override does not keep billing off-season (July/August).
+        if (enrollments.any { isWithinBillingWindow(it, invoice) }) {
+            lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    description = "Mensalidade ${athlete.name} (valor fixado)",
+                    amount = athlete.feeOverrideAmount!!,
+                    type = LineItemType.MONTHLY_FEE,
+                ),
+            )
+        }
         enrollments
             .filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
             .forEach { addFirstMonthFees(it, athlete, invoice, lineItems) }
@@ -226,6 +232,10 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
+        // The monthly fee is only charged within the season's Sept-June window. Off-season months
+        // (July/August) bill nothing even if the enrollment is still ACTIVE.
+        if (!isWithinBillingWindow(enrollment, invoice)) return
+
         val breakdown = feeCalculationService.computeFeeBreakdown(
             enrollment = enrollment,
             settings = settings,
@@ -299,6 +309,11 @@ class InvoiceGenerationService(
     /** True when [invoice]'s reference month is the September of the enrollment's season. */
     private fun isSeptemberInvoice(enrollment: Enrollment, invoice: Invoice): Boolean =
         BillingCalendar.septemberOf(enrollment.activity.season) == YearMonth.parse(invoice.referenceMonth)
+
+    /** True when [invoice]'s reference month falls within the enrollment season's Sept-June window. */
+    private fun isWithinBillingWindow(enrollment: Enrollment, invoice: Invoice): Boolean =
+        BillingCalendar.billingWindow(enrollment.activity.season)
+            .contains(YearMonth.parse(invoice.referenceMonth))
 
     /**
      * Once-per-season charges are keyed by athlete + sport + season, so they are billed exactly

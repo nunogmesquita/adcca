@@ -563,4 +563,66 @@ class InvoiceGenerationServiceTest {
         assertNotNull(result)
         assertEquals(1, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
     }
+
+    // --- Season billing window (Sept-June) ---
+
+    @Test
+    fun `batch does not bill the monthly fee outside the season window`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity() // season 2026/2027 -> window Sep 2026 .. Jun 2027
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        // July 2027 is outside the window.
+        stubCommon(parent, listOf(athlete), month = "2027-07")
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+
+        val result = service.generateForParent(parent.id!!, "2027-07")
+
+        // No charges at all off-season -> no invoice.
+        assertNull(result)
+    }
+
+    @Test
+    fun `batch bills the monthly fee in June, the last month of the season`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity() // season 2026/2027 -> June 2027 is the last billed month
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete), month = "2027-06")
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+
+        val result = service.generateForParent(parent.id!!, "2027-06")
+
+        assertNotNull(result)
+        assertEquals(1, result!!.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        assertEquals(0, BigDecimal("30.00").compareTo(result.grossAmount))
+    }
+
+    @Test
+    fun `catch-up invoice returns null off-season`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity() // season 2026/2027 -> window Sep 2026 .. Jun 2027
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2027-08")
+
+        assertNull(result)
+    }
 }
