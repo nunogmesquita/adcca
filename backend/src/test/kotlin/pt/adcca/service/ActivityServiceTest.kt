@@ -283,6 +283,46 @@ class ActivityServiceTest {
     }
 
     @Test
+    fun `updateActivity keeps sport and season immutable while updating level and start date`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        val newStart = java.time.LocalDate.of(2026, 9, 15)
+        val result = activityService.updateActivity(
+            id = id,
+            level = "INFANTIS",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = listOf(2015),
+            schoolYears = emptyList(),
+            startDate = newStart,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        // Editable fields changed...
+        assertEquals("INFANTIS", result.level)
+        assertEquals(newStart, result.startDate)
+        // ...but sport and season are fixed at creation (updateActivity takes no such params).
+        assertEquals("Futsal", result.sport)
+        assertEquals("2026/2027", result.season)
+    }
+
+    @Test
     fun `Should create activity with capacity and waitlist settings`() {
         whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
             (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }

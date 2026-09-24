@@ -1,0 +1,173 @@
+package pt.adcca
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.LineItemType
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.service.InvoiceGenerationService
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/**
+ * End-to-end billing flow against a real database (no mocks): season -> activity with a start date
+ * -> enrollment -> invoice generation. Exercises the real BillingCalendar proration, September
+ * initial-fee targeting, and the off-cycle catch-up path together.
+ */
+class BillingFlowIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var parentRepository: ParentRepository
+    @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
+    @Autowired private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+    @Autowired private lateinit var invoiceRepository: InvoiceRepository
+    @Autowired private lateinit var invoiceGenerationService: InvoiceGenerationService
+
+    private val season = "2026/2027"
+
+    @BeforeEach
+    fun clean() {
+        invoiceRepository.deleteAll()
+        enrollmentRepository.deleteAll()
+        enrollmentSubmissionRepository.deleteAll()
+    }
+
+    private fun activity(startDate: LocalDate?): Activity = activityRepository.save(
+        Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = season,
+            price = BigDecimal("30.00"),
+            location = "Pavilhão",
+            startDate = startDate,
+            insuranceFee = BigDecimal("15.00"),
+            annualEnrollmentFee = BigDecimal("10.00"),
+        ),
+    )
+
+    private fun parentWithAthlete(): Pair<Parent, Athlete> {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Flow Parent",
+                email = "flow-${System.nanoTime()}@test.com",
+                phone = "912000000",
+                relation = ParentRelation.PAI,
+            ),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = "Flow Athlete",
+                birthDate = LocalDate.of(2016, 3, 15),
+                gender = Gender.M,
+                parent = parent,
+            ),
+        )
+        return parent to athlete
+    }
+
+    private fun enroll(parent: Parent, athlete: Athlete, activity: Activity, effectiveStart: LocalDate): Enrollment {
+        val submission = enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = parent,
+                season = season,
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+        return enrollmentRepository.save(
+            Enrollment(
+                submission = submission,
+                athlete = athlete,
+                activity = activity,
+                effectiveStartDate = effectiveStart,
+                status = EnrollmentStatus.ACTIVE,
+            ),
+        )
+    }
+
+    @Test
+    fun `September invoice for a mid-month joiner is half the monthly fee plus full initial fees`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        // Enrolls Sep 15 -> HALF tier for the join month.
+        enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 15))
+
+        val invoice = invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
+
+        assertNotNull(invoice)
+        // 15 (half of 30) + 15 insurance + 10 enrollment = 40
+        assertEquals(0, BigDecimal("40.00").compareTo(invoice!!.grossAmount))
+        assertEquals(1, invoice.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        assertEquals(0, BigDecimal("15.00").compareTo(invoice.lineItems.first { it.type == LineItemType.MONTHLY_FEE }.amount))
+        assertEquals(1, invoice.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, invoice.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `October invoice bills the full monthly fee and no initial fees`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 15))
+
+        // First bill September (consumes the once-per-season initial fees)...
+        invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
+        // ...then October should be a clean full month.
+        val october = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(october)
+        assertEquals(0, BigDecimal("30.00").compareTo(october!!.grossAmount))
+        assertEquals(0, october.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(0, october.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `late second-half joiner is not billed the monthly fee in the start month`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        // Enrolls Sep 25 -> NEXT_MONTH tier: no monthly fee for September, but initial fees still due.
+        enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 25))
+
+        val september = invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
+
+        assertNotNull(september)
+        assertEquals(0, september!!.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        // 15 insurance + 10 enrollment
+        assertEquals(0, BigDecimal("25.00").compareTo(september.grossAmount))
+    }
+
+    @Test
+    fun `catch-up invoice bills a late joiner immediately on its own off-cycle document`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 10, 1))
+        // Joins Oct 5 (FULL tier), after October's run already happened.
+        val enrollment = enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 10, 5))
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+
+        assertNotNull(catchUp)
+        assertTrue(catchUp!!.offCycle)
+        // 30 monthly (full) + 15 insurance + 10 enrollment = 55
+        assertEquals(0, BigDecimal("55.00").compareTo(catchUp.grossAmount))
+        assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+}
