@@ -485,4 +485,82 @@ class InvoiceGenerationServiceTest {
         assertEquals(0, result!!.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
         assertEquals(1, result.lineItems.count { it.type == LineItemType.INSURANCE })
     }
+
+    // --- Off-cycle catch-up invoice ---
+
+    @Test
+    fun `catch-up invoice covers only the enrollment prorated fee and initial fees`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        activity.insuranceFee = BigDecimal("15.00")
+        activity.annualEnrollmentFee = BigDecimal("10.00")
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
+        whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
+            DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
+        )
+        whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+        // Mid-month (HALF) join in October: 30 -> 15 monthly + 15 insurance + 10 enrollment = 40.
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("15.00"),
+            ))
+
+        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(true, result!!.offCycle)
+        assertEquals(0, BigDecimal("40.00").compareTo(result.grossAmount))
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `catch-up invoice returns null for a non-active enrollment`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        val enrollment = createEnrollment(athlete, parent, activity)
+        enrollment.status = pt.adcca.model.EnrollmentStatus.WAITLISTED
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `catch-up invoice forces initial fees outside September`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity() // season 2026/2027 -> September is 2026-09
+        activity.insuranceFee = BigDecimal("15.00")
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
+        whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
+            DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
+        )
+        whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+
+        // October catch-up (not September) still charges the insurance initial fee.
+        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(1, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
+    }
 }

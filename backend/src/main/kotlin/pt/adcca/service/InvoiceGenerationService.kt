@@ -63,6 +63,64 @@ class InvoiceGenerationService(
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
     }
 
+    /**
+     * Generates an off-cycle catch-up invoice covering ONLY the given enrollment's charges for
+     * [referenceMonth]: its prorated join-month monthly fee plus the season's one-time initial fees
+     * (insurance, annual enrollment). Used when an enrollment becomes active after the month's batch
+     * run already happened, so the athlete is billed immediately on a separate document rather than
+     * waiting for (and mixing into) the next month's invoice.
+     *
+     * Unlike [generateForParent] this is NOT keyed by parent+month, so multiple late joiners in the
+     * same family each get their own invoice. Returns null if there is nothing to bill (e.g. the
+     * enrollment is not active, is suspended, or prorates to zero with no initial fees due).
+     */
+    @Transactional
+    fun generateCatchUpForEnrollment(enrollmentId: UUID, referenceMonth: String): Invoice? {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+
+        if (enrollment.status != EnrollmentStatus.ACTIVE) return null
+
+        val athlete = enrollment.athlete
+        val parent = athlete.parent
+        val parentId = parent.id!!
+
+        if (feeSuspensionService.isParentSuspended(parentId) ||
+            feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
+            feeSuspensionService.isEnrollmentSuspended(enrollmentId)
+        ) {
+            return null
+        }
+
+        val invoice = Invoice(
+            parent = parent,
+            referenceMonth = referenceMonth,
+            grossAmount = BigDecimal.ZERO,
+            netAmount = BigDecimal.ZERO,
+            offCycle = true,
+        )
+
+        val settings = settingsService.getSettings()
+        val activeEnrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+        val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
+
+        val lineItems = mutableListOf<InvoiceLineItem>()
+        addMonthlyFee(
+            enrollment,
+            settings,
+            discountContext.hasSibling,
+            discountContext.isCoachChild,
+            discountContext.activeEnrollmentCount,
+            athlete,
+            invoice,
+            lineItems,
+        )
+        addFirstMonthFees(enrollment, athlete, invoice, lineItems, forceInitialFees = true)
+
+        return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
+    }
+
     private fun finalizeInvoice(
         invoice: Invoice,
         lineItems: List<InvoiceLineItem>,

@@ -41,6 +41,10 @@ class Invoice(
     @Column(name = "pay_link_url", length = 500)
     var payLinkUrl: String? = null,
 
+    /** True for invoices generated outside the monthly batch (e.g. a late-joiner catch-up invoice). */
+    @Column(name = "off_cycle", nullable = false)
+    var offCycle: Boolean = false,
+
     @Column(name = "sent_at")
     var sentAt: Instant? = null,
 

@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -25,8 +24,7 @@ class InvoiceScheduler(
     private val parentRepository: ParentRepository,
     private val invoiceRepository: InvoiceRepository,
     private val invoiceGenerationService: InvoiceGenerationService,
-    private val ifthenpayService: IfthenpayService,
-    private val emailService: EmailService,
+    private val invoiceDeliveryService: InvoiceDeliveryService,
 ) {
 
     private val log = LoggerFactory.getLogger(InvoiceScheduler::class.java)
@@ -63,15 +61,7 @@ class InvoiceScheduler(
                 val invoice = invoiceGenerationService.generateForParent(parent.id!!, referenceMonth)
                     ?: continue
 
-                val payLink = ifthenpayService.createPayByLink(invoice)
-                if (payLink != null) {
-                    invoice.payLinkUrl = payLink
-                }
-
-                emailService.sendPaymentEmail(invoice, parent, payLink ?: "")
-                invoice.status = InvoiceStatus.SENT
-                invoice.sentAt = Instant.now()
-                invoiceRepository.save(invoice)
+                invoiceDeliveryService.deliver(invoice)
 
                 generated++
             } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {

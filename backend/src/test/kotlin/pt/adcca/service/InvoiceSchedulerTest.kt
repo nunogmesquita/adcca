@@ -40,9 +40,7 @@ class InvoiceSchedulerTest {
     @Mock
     private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Mock
-    private lateinit var ifthenpayService: IfthenpayService
-    @Mock
-    private lateinit var emailService: EmailService
+    private lateinit var invoiceDeliveryService: InvoiceDeliveryService
 
     private fun createParent(): Parent {
         val p = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
@@ -79,23 +77,19 @@ class InvoiceSchedulerTest {
     }
 
     @Test
-    fun `generates invoice, creates pay link, sends email on payment day`() {
+    fun `generates and delivers invoice on payment day`() {
         settingsWithDay(8)
         val parent = createParent()
         val invoice = createInvoice(parent)
 
         whenever(parentRepository.findAll()).thenReturn(listOf(parent))
         whenever(invoiceGenerationService.generateForParent(parent.id!!, "2026-10")).thenReturn(invoice)
-        whenever(ifthenpayService.createPayByLink(invoice)).thenReturn("https://pay.link/123")
-        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
         whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
 
         scheduler.runForDate(LocalDate.of(2026, 10, 8))
 
         verify(invoiceGenerationService).generateForParent(parent.id!!, "2026-10")
-        verify(ifthenpayService).createPayByLink(invoice)
-        verify(emailService).sendPaymentEmail(eq(invoice), eq(parent), eq("https://pay.link/123"))
-        verify(invoiceRepository).save(invoice)
+        verify(invoiceDeliveryService).deliver(invoice)
     }
 
     @Test
@@ -109,8 +103,7 @@ class InvoiceSchedulerTest {
 
         scheduler.runForDate(LocalDate.of(2026, 10, 8))
 
-        verify(ifthenpayService, never()).createPayByLink(any())
-        verify(emailService, never()).sendPaymentEmail(any(), any(), any())
+        verify(invoiceDeliveryService, never()).deliver(any())
     }
 
     @Test
@@ -147,13 +140,11 @@ class InvoiceSchedulerTest {
             .thenThrow(RuntimeException("DB error"))
         whenever(invoiceGenerationService.generateForParent(parent2.id!!, "2026-10"))
             .thenReturn(invoice2)
-        whenever(ifthenpayService.createPayByLink(invoice2)).thenReturn("https://link")
-        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
         whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
 
         scheduler.runForDate(LocalDate.of(2026, 10, 8))
 
-        // Parent2 still processed despite parent1 failure
-        verify(emailService).sendPaymentEmail(eq(invoice2), eq(parent2), eq("https://link"))
+        // Parent2 still processed despite parent1 failure.
+        verify(invoiceDeliveryService).deliver(invoice2)
     }
 }
