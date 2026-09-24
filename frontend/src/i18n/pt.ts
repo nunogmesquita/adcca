@@ -963,6 +963,13 @@ export const pt = {
 			downloadSelectionSingle: "Descarregar",
 			skippedMessage: "{{count}} documento(s) em falta e ignorado(s).",
 		},
+		notifications: {
+			title: "Notificações",
+			duplicatesTitle: "Possíveis atletas duplicados",
+			duplicateLine: "Estes dois atletas podem ser a mesma pessoa:",
+			empty: "Sem notificações pendentes.",
+			dismiss: "Dispensar (são atletas diferentes)",
+		},
 		layout: {
 			orgName: "Associação Desportiva do Colégio das Caldinhas",
 			dashboard: "Dashboard",
