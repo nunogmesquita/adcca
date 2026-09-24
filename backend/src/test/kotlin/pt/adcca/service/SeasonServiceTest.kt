@@ -40,6 +40,9 @@ class SeasonServiceTest {
     @Mock
     private lateinit var googleCalendarEditorRepository: GoogleCalendarEditorRepository
 
+    @Mock
+    private lateinit var teamService: TeamService
+
     @Test
     fun `Should create a new season`() {
         // Given
@@ -127,8 +130,12 @@ class SeasonServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            whatsappGroupLink = "https://chat.whatsapp.com/abc",
+            maxAthletes = 12,
+            waitlistEnabled = true,
         )
         activity.id = activityId
+        val copiedId = UUID.randomUUID()
 
         whenever(seasonRepository.findByName("2027/2028")).thenReturn(Optional.empty())
         whenever(seasonRepository.save(any<Season>())).thenAnswer {
@@ -136,7 +143,7 @@ class SeasonServiceTest {
         }
         whenever(activityRepository.findAllById(listOf(activityId))).thenReturn(listOf(activity))
         whenever(activityRepository.save(any<Activity>())).thenAnswer {
-            (it.arguments[0] as Activity).also { a -> a.id = UUID.randomUUID() }
+            (it.arguments[0] as Activity).also { a -> a.id = copiedId }
         }
 
         // When
@@ -146,8 +153,13 @@ class SeasonServiceTest {
             activityIdsToCopy = listOf(activityId),
         )
 
-        // Then
-        verify(activityRepository).save(any<Activity>())
+        // Then: extras carried over, and a default team is created for the copied activity.
+        val saved = org.mockito.kotlin.argumentCaptor<Activity>()
+        verify(activityRepository).save(saved.capture())
+        assertEquals("https://chat.whatsapp.com/abc", saved.firstValue.whatsappGroupLink)
+        assertEquals(12, saved.firstValue.maxAthletes)
+        assertTrue(saved.firstValue.waitlistEnabled)
+        verify(teamService).getOrCreateDefaultTeam(copiedId)
     }
 
     // --- activateSeason + Google Calendar ---

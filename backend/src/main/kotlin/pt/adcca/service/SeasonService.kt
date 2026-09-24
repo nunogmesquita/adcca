@@ -18,6 +18,7 @@ class SeasonService(
     private val activityRepository: ActivityRepository,
     private val googleCalendarService: GoogleCalendarService,
     private val googleCalendarEditorRepository: GoogleCalendarEditorRepository,
+    private val teamService: TeamService,
 ) {
 
     fun getAllSeasons(): List<Season> {
@@ -50,7 +51,9 @@ class SeasonService(
                 .filter { it.season == copyFromSeason }
 
             activitiesToCopy.forEach { source ->
-                activityRepository.save(
+                // startDate is intentionally reset (new season starts later); everything else,
+                // including WhatsApp/capacity config, carries over to match createActivity.
+                val copied = activityRepository.save(
                     Activity(
                         sport = source.sport,
                         level = source.level,
@@ -66,8 +69,13 @@ class SeasonService(
                         note = source.note,
                         insuranceFee = source.insuranceFee,
                         annualEnrollmentFee = source.annualEnrollmentFee,
+                        whatsappGroupLink = source.whatsappGroupLink,
+                        maxAthletes = source.maxAthletes,
+                        waitlistEnabled = source.waitlistEnabled,
                     ),
                 )
+                // Mirror createActivity: every activity gets its default team up front.
+                teamService.getOrCreateDefaultTeam(copied.id!!)
             }
         }
 
