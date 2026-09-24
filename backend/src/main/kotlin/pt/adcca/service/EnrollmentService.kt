@@ -478,8 +478,11 @@ class EnrollmentService(
                 ?: return athletes.take(MAX_SEARCH_RESULTS).map { it.toSearchResult() }
 
             when (filter.uppercase()) {
+                // Renewal targets genuine returners: at least one past enrollment, and not already
+                // enrolled in the active season. Never-enrolled athletes have nothing to renew.
                 "RENEWAL" -> athletes.filter { athlete ->
-                    enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isEmpty()
+                    enrollmentRepository.findByAthleteId(athlete.id!!).isNotEmpty() &&
+                        enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isEmpty()
                 }
                 "ADD_ACTIVITY" -> athletes.filter { athlete ->
                     enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isNotEmpty()

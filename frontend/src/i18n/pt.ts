@@ -684,7 +684,8 @@ export const pt = {
 			newEnrollment: "Nova Inscrição",
 			newEnrollmentDesc: "Primeira inscrição de um novo atleta na ADCCA para a época {{season}}",
 			renewal: "Renovação",
-			renewalDesc: "Renovar inscrição de atleta existente para a época {{season}}",
+			renewalDesc:
+				"Voltar a inscrever um/a atleta que já esteve inscrito/a numa época anterior, para a época {{season}}. Os dados são preenchidos automaticamente.",
 			addActivity: "Adicionar Atividade",
 			addActivityDesc: "Adicionar nova atividade para atleta já inscrito na época {{season}}",
 			feriasTitle: "Férias Desportivas",
@@ -832,7 +833,7 @@ export const pt = {
 		renewal: {
 			searchTitle: "Renovação de inscrição",
 			searchSubtitle:
-				"Renove a inscrição de um atleta existente para a época {{season}}. Os dados pessoais serão atualizados automaticamente.",
+				"Procure um/a atleta que já esteve inscrito/a numa época anterior para o/a reinscrever na época {{season}}. Só aparecem atletas com inscrições anteriores; os dados pessoais são preenchidos automaticamente.",
 			searchPlaceholder: "Nome do/a atleta...",
 			noResults: "Nenhum atleta encontrado",
 			loading: "A pesquisar...",

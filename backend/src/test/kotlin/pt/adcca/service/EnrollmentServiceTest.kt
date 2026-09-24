@@ -954,28 +954,38 @@ class EnrollmentServiceTest {
     // --- Search with filter tests ---
 
     @Test
-    fun `searchAthletes with RENEWAL filter excludes enrolled athletes`() {
+    fun `searchAthletes with RENEWAL filter returns only past returners not enrolled this season`() {
         // Given
         mockActiveSeason()
         val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.PAI, whatsAppConsent = false)
         parent.id = UUID.randomUUID()
-        val enrolled = Athlete(name = "Enrolled", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
-        enrolled.id = UUID.randomUUID()
-        val notEnrolled = Athlete(name = "NotEnrolled", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
-        notEnrolled.id = UUID.randomUUID()
+        // Enrolled this season -> excluded.
+        val enrolledThisSeason = Athlete(name = "EnrolledNow", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
+        enrolledThisSeason.id = UUID.randomUUID()
+        // Has a past enrollment, not this season -> the genuine renewal.
+        val returner = Athlete(name = "Returner", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
+        returner.id = UUID.randomUUID()
+        // Never enrolled -> nothing to renew, excluded.
+        val neverEnrolled = Athlete(name = "NeverEnrolled", birthDate = LocalDate.of(2017, 1, 1), gender = Gender.F, parent = parent)
+        neverEnrolled.id = UUID.randomUUID()
 
-        whenever(athleteRepository.searchByNameActive("test")).thenReturn(listOf(enrolled, notEnrolled))
-        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolled.id!!), any()))
+        whenever(athleteRepository.searchByNameActive("test"))
+            .thenReturn(listOf(enrolledThisSeason, returner, neverEnrolled))
+        whenever(enrollmentRepository.findByAthleteId(eq(enrolledThisSeason.id!!))).thenReturn(listOf(org.mockito.kotlin.mock()))
+        whenever(enrollmentRepository.findByAthleteId(eq(returner.id!!))).thenReturn(listOf(org.mockito.kotlin.mock()))
+        whenever(enrollmentRepository.findByAthleteId(eq(neverEnrolled.id!!))).thenReturn(emptyList())
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolledThisSeason.id!!), any()))
             .thenReturn(listOf(org.mockito.kotlin.mock()))
-        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(notEnrolled.id!!), any()))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(returner.id!!), any()))
             .thenReturn(emptyList())
+        // neverEnrolled is dropped by the past-enrollment check before the season check runs.
 
         // When
         val results = enrollmentService.searchAthletes("test", "RENEWAL")
 
         // Then
         assertEquals(1, results.size)
-        assertEquals("NotEnrolled", results[0].name)
+        assertEquals("Returner", results[0].name)
     }
 
     @Test
