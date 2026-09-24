@@ -20,6 +20,8 @@ import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import org.mockito.kotlin.whenever
+import pt.adcca.model.AssociationSettings
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DuplicateReviewRepository
@@ -27,6 +29,7 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CognitoService
 import pt.adcca.service.EnrollmentService
+import pt.adcca.service.SettingsService
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -41,11 +44,17 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
 
     @MockitoBean private lateinit var cognitoService: CognitoService
 
+    // Pin the payment day to 31 so the AFTER_COMMIT catch-up billing listener always short-circuits
+    // (today.dayOfMonth <= paymentDay), keeping this IT from generating invoices/ifthenpay rows that
+    // would pollute the shared container and break other ITs' deleteAll cleanup.
+    @MockitoBean private lateinit var settingsService: SettingsService
+
     private val birthDate = LocalDate.of(2016, 5, 20)
 
     @BeforeEach
     fun setup() {
         doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentDayOfMonth = 31))
         seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
         val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
         season.isActive = true

@@ -22,6 +22,9 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CognitoService
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.mockito.kotlin.whenever
+import pt.adcca.model.AssociationSettings
+import pt.adcca.service.SettingsService
 
 class EnrollmentControllerIT : IntegrationTestBase() {
 
@@ -40,8 +43,15 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @MockitoBean
     private lateinit var cognitoService: CognitoService
 
+    // Pin payment day to 31 so the AFTER_COMMIT catch-up billing listener short-circuits and this IT
+    // does not leave stray invoices/line items in the shared container (which would break other ITs).
+    @MockitoBean
+    private lateinit var settingsService: SettingsService
+
     @BeforeEach
     fun setupSeason() {
+        whenever(settingsService.getSettings())
+            .thenReturn(AssociationSettings(paymentDayOfMonth = 31))
         seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
         val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
         season.isActive = true

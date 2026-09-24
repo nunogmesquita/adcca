@@ -32,6 +32,7 @@ import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.repository.InvoiceRepository
 
 class SuspensionResolutionIT : IntegrationTestBase() {
 
@@ -68,6 +69,9 @@ class SuspensionResolutionIT : IntegrationTestBase() {
     @Autowired
     private lateinit var feeSuspensionRepository: FeeSuspensionRepository
 
+    @Autowired
+    private lateinit var invoiceRepository: InvoiceRepository
+
     private lateinit var season: Season
     private lateinit var activity: Activity
     private lateinit var parent: Parent
@@ -79,6 +83,9 @@ class SuspensionResolutionIT : IntegrationTestBase() {
         feeSuspensionRepository.deleteAll()
         teamAthleteRepository.deleteAll()
         teamRepository.deleteAll()
+        // Clear invoices first (cascades line items) so deleting enrollments can't hit the
+        // invoice_line_items FK from rows another IT left in the shared container.
+        invoiceRepository.deleteAll()
         enrollmentRepository.deleteAll()
         enrollmentSubmissionRepository.deleteAll()
 

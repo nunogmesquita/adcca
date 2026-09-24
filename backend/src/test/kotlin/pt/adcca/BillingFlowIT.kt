@@ -43,7 +43,11 @@ class BillingFlowIT : IntegrationTestBase() {
     private val season = "2026/2027"
 
     @BeforeEach
+    @org.junit.jupiter.api.AfterEach
     fun clean() {
+        // Also runs AFTER each test: this IT generates invoices with line items; leaving them in the
+        // shared Testcontainers DB would break other ITs whose setup does enrollmentRepository.deleteAll()
+        // (invoice_line_items still reference those enrollments). invoiceRepository.deleteAll cascades line items.
         invoiceRepository.deleteAll()
         enrollmentRepository.deleteAll()
         enrollmentSubmissionRepository.deleteAll()

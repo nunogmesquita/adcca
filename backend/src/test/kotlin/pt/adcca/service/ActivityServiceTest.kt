@@ -41,6 +41,9 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.springframework.context.ApplicationEventPublisher
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.repository.TeamAthleteRepository
 
 @ExtendWith(MockitoExtension::class)
 class ActivityServiceTest {
@@ -115,14 +118,17 @@ class ActivityServiceTest {
     private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
 
     @Mock
-    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+    private lateinit var eventPublisher: ApplicationEventPublisher
+
+    @Mock
+    private lateinit var teamAthleteRepository: TeamAthleteRepository
 
     @org.junit.jupiter.api.BeforeEach
     fun defaultStatusResolution() {
         // New admin enrollments default to ACTIVE; capacity edge cases are covered elsewhere.
         org.mockito.Mockito.lenient()
             .whenever(enrollmentStatusResolver.resolve(any()))
-            .thenReturn(pt.adcca.model.EnrollmentStatus.ACTIVE)
+            .thenReturn(EnrollmentStatus.ACTIVE)
     }
 
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {

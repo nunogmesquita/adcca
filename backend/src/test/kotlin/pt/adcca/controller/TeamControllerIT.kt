@@ -34,6 +34,7 @@ import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.repository.InvoiceRepository
 
 class TeamControllerIT : IntegrationTestBase() {
 
@@ -69,6 +70,9 @@ class TeamControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Autowired
+    private lateinit var invoiceRepository: InvoiceRepository
 
     private lateinit var season: Season
     private lateinit var activity: Activity
