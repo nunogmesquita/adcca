@@ -235,4 +235,5 @@ object Messages {
     const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"
     const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
         "O atleta de destino já está inscrito em %s - %s"
+    const val DUPLICATE_REVIEW_NOT_FOUND = "Revisão de duplicado não encontrada: %s"
 }

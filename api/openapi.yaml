@@ -1573,6 +1573,40 @@ paths:
 
   # ─── Admin Duplicate Review ──────────────────────────────────────────
 
+  /api/v1/admin/duplicate-reviews:
+    get:
+      summary: List pending suspected-duplicate athlete reviews
+      tags: [Admin - Duplicate Review]
+      responses:
+        "200":
+          description: Pending reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DuplicateReviewResponse"
+
+  /api/v1/admin/duplicate-reviews/{id}/resolve:
+    post:
+      summary: Mark a duplicate review as resolved
+      tags: [Admin - Duplicate Review]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Resolved
+
+  /api/v1/admin/duplicate-reviews/{id}/dismiss:
+    post:
+      summary: Dismiss a duplicate review (confirm distinct athletes; suppress future flags)
+      tags: [Admin - Duplicate Review]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          description: Dismissed
+
   /api/v1/admin/enrollments/{id}/reassign:
     post:
       summary: Reassign an enrollment (and its team seat) to another athlete
@@ -3996,6 +4030,22 @@ components:
         targetAthleteId:
           type: string
           format: uuid
+
+    DuplicateReviewResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        newAthleteId:
+          type: string
+        newAthleteName:
+          type: string
+        matchedAthleteId:
+          type: string
+        matchedAthleteName:
+          type: string
+        createdAt:
+          type: [string, "null"]
 
     AthleteMatchRequest:
       type: object
