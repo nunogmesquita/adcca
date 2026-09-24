@@ -109,8 +109,8 @@ class InvoiceGenerationServiceTest {
         return e
     }
 
-    private fun stubCommon(parent: Parent, athletes: List<Athlete>) {
-        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(null)
+    private fun stubCommon(parent: Parent, athletes: List<Athlete>, month: String = "2026-10") {
+        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, month)).thenReturn(null)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(athletes)
@@ -118,8 +118,8 @@ class InvoiceGenerationServiceTest {
         whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
         )
-        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(emptyList())
-        whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, "2026-10"))
+        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, month)).thenReturn(emptyList())
+        whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, month))
             .thenReturn(emptyList())
         whenever(coloniaEnrollmentService.listByParent(parent.id!!)).thenReturn(emptyList())
         whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
@@ -187,7 +187,7 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
-    fun `adds insurance and enrollment fee on first month only`() {
+    fun `adds insurance and enrollment fee on the season September invoice`() {
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity()
@@ -195,7 +195,34 @@ class InvoiceGenerationServiceTest {
         activity.annualEnrollmentFee = BigDecimal("10.00")
         val enrollment = createEnrollment(athlete, parent, activity)
 
-        stubCommon(parent, listOf(athlete))
+        stubCommon(parent, listOf(athlete), month = "2026-09")
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+
+        val result = service.generateForParent(parent.id!!, "2026-09")
+
+        assertNotNull(result)
+        // 30 + 15 + 10 = 55
+        assertEquals(0, BigDecimal("55.00").compareTo(result!!.grossAmount))
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `does not add initial fees on a non-September invoice`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        activity.insuranceFee = BigDecimal("15.00")
+        activity.annualEnrollmentFee = BigDecimal("10.00")
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete)) // month defaults to 2026-10
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
@@ -207,10 +234,10 @@ class InvoiceGenerationServiceTest {
         val result = service.generateForParent(parent.id!!, "2026-10")
 
         assertNotNull(result)
-        // 30 + 15 + 10 = 55
-        assertEquals(0, BigDecimal("55.00").compareTo(result!!.grossAmount))
-        assertEquals(1, result.lineItems.count { it.type == LineItemType.INSURANCE })
-        assertEquals(1, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+        // Only the monthly fee, no INSURANCE / ENROLLMENT_FEE outside September.
+        assertEquals(0, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(0, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+        assertEquals(0, BigDecimal("30.00").compareTo(result.grossAmount))
     }
 
     @Test
@@ -221,7 +248,7 @@ class InvoiceGenerationServiceTest {
         activity.insuranceFee = BigDecimal("15.00")
         val enrollment = createEnrollment(athlete, parent, activity)
 
-        stubCommon(parent, listOf(athlete))
+        stubCommon(parent, listOf(athlete), month = "2026-09")
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
@@ -237,7 +264,7 @@ class InvoiceGenerationServiceTest {
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
             ))
 
-        val result = service.generateForParent(parent.id!!, "2026-10")
+        val result = service.generateForParent(parent.id!!, "2026-09")
 
         assertEquals(0, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
     }
@@ -383,7 +410,8 @@ class InvoiceGenerationServiceTest {
         activity.annualEnrollmentFee = BigDecimal("10.00")
         val enrollment = createEnrollment(athlete, parent, activity)
 
-        stubCommon(parent, listOf(athlete))
+        // Billed on the new season's September.
+        stubCommon(parent, listOf(athlete), month = "2027-09")
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
@@ -400,7 +428,7 @@ class InvoiceGenerationServiceTest {
                 ),
             )
 
-        val result = service.generateForParent(parent.id!!, "2026-10")
+        val result = service.generateForParent(parent.id!!, "2027-09")
 
         assertNotNull(result)
         assertEquals(1, result!!.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
@@ -436,11 +464,12 @@ class InvoiceGenerationServiceTest {
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity()
-        // Insurance keeps the invoice non-empty so we isolate the missing monthly-fee line.
+        // September so the insurance line keeps the invoice non-empty, isolating the missing
+        // monthly-fee line for a mid/late joiner whose join-month fee prorates to zero.
         activity.insuranceFee = BigDecimal("15.00")
         val enrollment = createEnrollment(athlete, parent, activity)
 
-        stubCommon(parent, listOf(athlete))
+        stubCommon(parent, listOf(athlete), month = "2026-09")
         whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
@@ -450,7 +479,7 @@ class InvoiceGenerationServiceTest {
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal.ZERO,
             ))
 
-        val result = service.generateForParent(parent.id!!, "2026-10")
+        val result = service.generateForParent(parent.id!!, "2026-09")
 
         assertNotNull(result)
         assertEquals(0, result!!.lineItems.count { it.type == LineItemType.MONTHLY_FEE })

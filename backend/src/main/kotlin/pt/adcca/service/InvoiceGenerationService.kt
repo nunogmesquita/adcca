@@ -193,12 +193,24 @@ class InvoiceGenerationService(
         }
     }
 
+    /**
+     * Adds the season's one-time initial fees (insurance, annual enrollment) to the invoice.
+     *
+     * These target the season's September invoice. On the regular monthly batch they are only added
+     * when [invoice]'s reference month is that September. [forceInitialFees] is the escape hatch for
+     * the off-cycle catch-up invoice (see the catch-up path): an athlete who joins after September's
+     * run gets their initial fees on that first catch-up invoice instead. The once-per-season keying
+     * in [shouldChargeInsurance]/[shouldChargeEnrollmentFee] still prevents any double billing.
+     */
     private fun addFirstMonthFees(
         enrollment: Enrollment,
         athlete: Athlete,
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
+        forceInitialFees: Boolean = false,
     ) {
+        if (!forceInitialFees && !isSeptemberInvoice(enrollment, invoice)) return
+
         val activity = enrollment.activity
 
         if (shouldChargeInsurance(enrollment)) {
@@ -225,6 +237,10 @@ class InvoiceGenerationService(
             )
         }
     }
+
+    /** True when [invoice]'s reference month is the September of the enrollment's season. */
+    private fun isSeptemberInvoice(enrollment: Enrollment, invoice: Invoice): Boolean =
+        BillingCalendar.septemberOf(enrollment.activity.season) == YearMonth.parse(invoice.referenceMonth)
 
     /**
      * Once-per-season charges are keyed by athlete + sport + season, so they are billed exactly
