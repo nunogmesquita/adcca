@@ -26,6 +26,40 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     @Query("SELECT a FROM Athlete a WHERE LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     fun searchByName(name: String): List<Athlete>
 
+    /**
+     * Fetches potential identity-match candidates for duplicate detection. Matches when any strong
+     * ID equals its normalized argument, OR when normalized name and birth date both match.
+     *
+     * IDs are compared through athlete_normalize_id (the same immutable normalization the lookup
+     * indexes use), so callers pass already-normalized values. normalized_name is the
+     * trigger-maintained column. Archived (soft-deleted) athletes ARE included: a returning family
+     * may have an archived record from a prior season.
+     *
+     * Any of the id params may be null (no match on that field); pass null when the incoming
+     * enrollment did not provide that ID.
+     */
+    @Query(
+        value = """
+            SELECT * FROM athletes a
+            WHERE (CAST(:cc AS text) IS NOT NULL AND athlete_normalize_id(a.cc) = CAST(:cc AS text))
+               OR (CAST(:niss AS text) IS NOT NULL AND athlete_normalize_id(a.niss) = CAST(:niss AS text))
+               OR (CAST(:nif AS text) IS NOT NULL AND athlete_normalize_id(a.nif) = CAST(:nif AS text))
+               OR (CAST(:healthNumber AS text) IS NOT NULL
+                   AND athlete_normalize_id(a.health_number) = CAST(:healthNumber AS text))
+               OR (CAST(:normalizedName AS text) IS NOT NULL AND a.normalized_name = CAST(:normalizedName AS text)
+                   AND CAST(:birthDate AS date) IS NOT NULL AND a.birth_date = CAST(:birthDate AS date))
+        """,
+        nativeQuery = true,
+    )
+    fun findIdentityMatchCandidates(
+        cc: String?,
+        niss: String?,
+        nif: String?,
+        healthNumber: String?,
+        normalizedName: String?,
+        birthDate: java.time.LocalDate?,
+    ): List<Athlete>
+
     // --- Soft-delete aware queries (mirrors ParentRepository) ---
 
     @Query("SELECT a FROM Athlete a WHERE a.deletedAt IS NULL")
