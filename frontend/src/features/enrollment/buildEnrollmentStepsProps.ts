@@ -11,6 +11,7 @@ interface BuildEnrollmentStepsPropsParams {
 	onAthleteBack: () => void;
 	onConclude: () => void;
 	handleAthleteNext: () => void;
+	onConfirmedMatch?: (match: import("@/api/client").AthleteMatchResponse) => void;
 }
 
 export function buildEnrollmentStepsProps({
@@ -20,6 +21,7 @@ export function buildEnrollmentStepsProps({
 	onAthleteBack,
 	onConclude,
 	handleAthleteNext,
+	onConfirmedMatch,
 }: BuildEnrollmentStepsPropsParams) {
 	const {
 		name: athleteName,
@@ -222,6 +224,7 @@ export function buildEnrollmentStepsProps({
 				consentImage,
 				observations,
 			}),
+		onConfirmedMatch,
 		onAthleteBack,
 		onStepBack: (s: NavigableStep) => setStep(STEP_BACK[s] ?? "athlete"),
 		onStepNext: (s: NavigableStep) => {

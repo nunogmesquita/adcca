@@ -259,6 +259,44 @@ export async function fetchAthleteRenewalData(id: string): Promise<AthleteRenewa
 	return response.json();
 }
 
+// --- Public: duplicate-athlete failsafe (match check on the enrollment form) ---
+
+export interface AthleteMatchRequest {
+	name: string;
+	birthDate: string;
+	nif?: string;
+	cc?: string;
+	niss?: string;
+	healthNumber?: string;
+}
+
+export interface AthleteMatchResponse {
+	tier: "CONFIDENT" | "NONE";
+	athleteId?: string;
+	hasPriorEnrollment: boolean;
+	alreadyEnrolledThisSeason: boolean;
+}
+
+/**
+ * Checks whether the athlete being entered likely already exists. Accepts an optional AbortSignal
+ * so callers can cancel an in-flight request when the form fields change again.
+ */
+export async function matchAthlete(
+	request: AthleteMatchRequest,
+	signal?: AbortSignal,
+): Promise<AthleteMatchResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/athletes/match`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+		signal,
+	});
+	if (!response.ok) {
+		throw new Error(`Failed to check athlete match: ${response.status}`);
+	}
+	return response.json();
+}
+
 // --- Add Activity: fetch active sports and submit additional activities ---
 
 export type ActiveSportStatus = "ACTIVE" | "WAITLISTED";

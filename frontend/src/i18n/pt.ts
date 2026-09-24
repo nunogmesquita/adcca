@@ -724,6 +724,18 @@ export const pt = {
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
 		},
 
+		duplicateMatch: {
+			title: "Atleta já registado",
+			renewalMessage:
+				"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a reinscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+			reuseMessage:
+				"Encontrámos um/a atleta com estes dados já registado/a. Continue para reutilizar o registo existente em vez de criar um novo.",
+			alreadyEnrolledMessage:
+				"Este/a atleta já se encontra inscrito/a na época atual. Não é necessária uma nova inscrição.",
+			continueExisting: "Continuar com o registo existente",
+			continueNew: "Não, é outro/a atleta",
+		},
+
 		stepActivities: {
 			title: "Atividades disponíveis",
 			subtitle:
