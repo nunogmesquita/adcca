@@ -114,6 +114,9 @@ class ActivityServiceTest {
     @Mock
     private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
 
+    @Mock
+    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+
     @org.junit.jupiter.api.BeforeEach
     fun defaultStatusResolution() {
         // New admin enrollments default to ACTIVE; capacity edge cases are covered elsewhere.
@@ -621,7 +624,11 @@ class ActivityServiceTest {
         whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(voleibolActivity))
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
 
         // When
         val result = adminEnrollmentService.updateAdminEnrollment(

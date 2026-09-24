@@ -90,6 +90,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var athleteArchivingService: AthleteArchivingService
 
+    @Mock
+    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+
     @BeforeEach
     fun defaultStatusResolution() {
         // By default an enrollment fits (ACTIVE). Capacity-specific tests override this.
@@ -181,7 +184,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -206,7 +212,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -261,7 +270,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -284,7 +296,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -316,7 +331,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -355,7 +373,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -382,7 +403,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -408,7 +432,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -467,7 +494,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -517,7 +547,10 @@ class EnrollmentServiceTest {
             }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val request = createValidRequest().copy(hasSibling = false)
@@ -572,6 +605,7 @@ class EnrollmentServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).also { s ->
                 if (s.id == null) s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
                 savedSubmission = s
             }
         }
@@ -600,7 +634,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -653,7 +690,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -697,7 +737,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val xadrezRequest = CreateEnrollmentRequest(
@@ -757,7 +800,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When — should NOT throw
@@ -809,7 +855,10 @@ class EnrollmentServiceTest {
             .thenReturn(emptyList())
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] as Athlete }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val request = createRenewRequest(athlete.id!!)
@@ -999,6 +1048,7 @@ class EnrollmentServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).also { s ->
                 if (s.id == null) s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
                 savedSubmission = s
             }
         }
@@ -1134,7 +1184,10 @@ class EnrollmentServiceTest {
         whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(athlete.id!!), any()))
             .thenReturn(emptyList())
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val request = AddActivityRequest(

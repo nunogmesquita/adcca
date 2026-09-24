@@ -17,6 +17,7 @@ import pt.adcca.repository.ColoniaEnrollmentRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import java.time.LocalDate
 import java.util.UUID
 
 /**
@@ -39,6 +40,7 @@ class WaitlistPromotionService(
     private val coloniaEditionRepository: ColoniaEditionRepository,
     private val feriasEnrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val feriasEditionRepository: FeriasDesportivasEditionRepository,
+    private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
 ) {
 
     /**
@@ -67,6 +69,9 @@ class WaitlistPromotionService(
 
     private fun promote(enrollment: Enrollment, activity: Activity) {
         enrollment.status = EnrollmentStatus.ACTIVE
+        // Billing starts from the promotion date (an athlete held on the waitlist is only billed once
+        // they actually get a secured spot), never before the activity has started.
+        enrollment.effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now())
         enrollmentRepository.save(enrollment)
 
         val athlete = enrollment.athlete
@@ -78,6 +83,8 @@ class WaitlistPromotionService(
             activity = "${activity.sport} - ${activity.level}",
             season = activity.season,
         )
+
+        eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
     }
 
     /**

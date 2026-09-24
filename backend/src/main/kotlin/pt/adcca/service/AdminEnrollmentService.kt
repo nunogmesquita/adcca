@@ -38,6 +38,7 @@ class AdminEnrollmentService(
     private val emailService: EmailService,
     private val athleteArchivingService: AthleteArchivingService,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
+    private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
 ) {
 
     @Transactional(readOnly = true)
@@ -94,6 +95,7 @@ class AdminEnrollmentService(
                     activityId = enrollment.activity.id!!,
                     athleteId = athlete.id!!,
                 )
+                eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
             }
 
         // Notify parent of the added activities (suppressed internally when empty).
@@ -139,12 +141,24 @@ class AdminEnrollmentService(
         submission.isCoachChild = request.isCoachChild
         submission.observations = request.observations?.trim()?.ifBlank { null }
 
-        val (addedLabels, removedLabels) = replaceEnrollments(submission, athlete, request.selections)
+        val diff = replaceEnrollments(submission, athlete, request.selections)
 
         val saved = enrollmentSubmissionRepository.save(submission)
 
+        // Bill only genuinely-added activities that resolved to ACTIVE (not pre-existing seats).
+        saved.enrollments
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+            .filter { (it.activity.sport to it.activity.level) in diff.addedKeys }
+            .forEach { eventPublisher.publishEvent(EnrollmentActivatedEvent(it.id!!)) }
+
         // Notify parent of the enrollment diff, then reconcile archive state.
-        emailService.sendEnrollmentChanges(parent, athlete.name, addedLabels, removedLabels, submission.season)
+        emailService.sendEnrollmentChanges(
+            parent,
+            athlete.name,
+            diff.addedLabels,
+            diff.removedLabels,
+            submission.season,
+        )
         athleteArchivingService.syncArchiveState(athlete.id!!, submission.season)
 
         return mapToAdminResponse(saved)
@@ -159,13 +173,14 @@ class AdminEnrollmentService(
         submission: EnrollmentSubmission,
         athlete: Athlete,
         selections: List<pt.adcca.controller.dto.AdminEnrollmentSelectionRequest>,
-    ): Pair<List<String>, List<String>> {
+    ): EnrollmentDiff {
         val priorStatusBySelection = submission.enrollments.associate {
             (it.activity.sport to it.activity.level) to it.status
         }
         val oldKeys = submission.enrollments.map { it.activity.sport to it.activity.level }.toSet()
         val newKeys = selections.map { it.sport to it.level }.toSet()
-        val addedLabels = (newKeys - oldKeys).map { "${it.first} - ${it.second}" }
+        val addedKeys = newKeys - oldKeys
+        val addedLabels = addedKeys.map { "${it.first} - ${it.second}" }
         val removedLabels = (oldKeys - newKeys).map { "${it.first} - ${it.second}" }
 
         submission.enrollments.clear()
@@ -178,8 +193,14 @@ class AdminEnrollmentService(
             }
         }
         submission.enrollments.addAll(newEnrollments)
-        return addedLabels to removedLabels
+        return EnrollmentDiff(addedLabels = addedLabels, removedLabels = removedLabels, addedKeys = addedKeys)
     }
+
+    private data class EnrollmentDiff(
+        val addedLabels: List<String>,
+        val removedLabels: List<String>,
+        val addedKeys: Set<Pair<String, String>>,
+    )
 
     @Transactional
     fun cancelEnrollment(

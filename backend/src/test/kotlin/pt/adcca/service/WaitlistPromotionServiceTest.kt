@@ -67,6 +67,9 @@ class WaitlistPromotionServiceTest {
     @Mock
     private lateinit var feriasEditionRepository: pt.adcca.repository.FeriasDesportivasEditionRepository
 
+    @Mock
+    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+
     private val activityId = UUID.randomUUID()
 
     private fun activity(maxAthletes: Int?): Activity = Activity(

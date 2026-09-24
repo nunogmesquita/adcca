@@ -86,6 +86,9 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
 
+    @Mock
+    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+
     // --- getEnrollmentsBySeason ---
 
     @Test
@@ -143,6 +146,7 @@ class AdminEnrollmentServiceTest {
             (it.arguments[0] as EnrollmentSubmission).apply {
                 id = UUID.randomUUID()
                 createdAt = Instant.now()
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
             }
         }
 
@@ -235,7 +239,11 @@ class AdminEnrollmentServiceTest {
             .thenReturn(listOf(activity))
         whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).apply { id = UUID.randomUUID(); createdAt = Instant.now() }
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                id = UUID.randomUUID()
+                createdAt = Instant.now()
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         service.createAdminEnrollment(season, request)
@@ -258,7 +266,11 @@ class AdminEnrollmentServiceTest {
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
         whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
             .thenReturn(listOf(activity))
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
 
         service.updateAdminEnrollment(submissionId, request)
 
@@ -282,7 +294,9 @@ class AdminEnrollmentServiceTest {
         whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
             .thenReturn(listOf(activity))
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            it.arguments[0]
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val result = service.updateAdminEnrollment(submissionId, request)

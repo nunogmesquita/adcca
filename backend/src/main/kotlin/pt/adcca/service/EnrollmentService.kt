@@ -55,6 +55,7 @@ class EnrollmentService(
     private val enrollmentStatusResolver: EnrollmentStatusResolver,
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val athleteArchivingService: AthleteArchivingService,
+    private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
 ) {
 
     @Transactional
@@ -341,6 +342,7 @@ class EnrollmentService(
                 activityId = enrollment.activity.id!!,
                 athleteId = athlete.id!!,
             )
+            eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
         }
 
         if (confirmed.isNotEmpty()) {
