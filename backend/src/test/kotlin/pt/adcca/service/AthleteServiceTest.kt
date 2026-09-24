@@ -905,19 +905,28 @@ class AthleteServiceTest {
     }
 
     @Test
-    fun `Should delete athlete when exists`() {
+    fun `Should soft-delete athlete when exists`() {
         val id = UUID.randomUUID()
-        whenever(athleteRepository.existsById(id)).thenReturn(true)
+        val athlete = Athlete(
+            name = "To Archive",
+            birthDate = LocalDate.of(2015, 1, 1),
+            gender = Gender.M,
+            parent = createParent(id = UUID.randomUUID(), name = "P"),
+        )
+        athlete.id = id
+        whenever(athleteRepository.findById(id)).thenReturn(java.util.Optional.of(athlete))
 
         athleteService.deleteAthlete(id)
 
-        verify(athleteRepository).deleteById(id)
+        assertNotNull(athlete.deletedAt)
+        verify(athleteRepository).save(athlete)
+        verify(athleteRepository, Mockito.never()).deleteById(id)
     }
 
     @Test
     fun `Should throw NotFoundException when deleting non-existent athlete`() {
         val id = UUID.randomUUID()
-        whenever(athleteRepository.existsById(id)).thenReturn(false)
+        whenever(athleteRepository.findById(id)).thenReturn(java.util.Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
             athleteService.deleteAthlete(id)

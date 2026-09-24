@@ -183,10 +183,18 @@ class AthleteService(
         }
     }
 
+    /**
+     * Soft-deletes (archives) an athlete, mirroring [ParentService.softDeleteParent]. Sets
+     * [Athlete.deletedAt] rather than removing the row, so enrollments/history/team memberships and
+     * FK references stay intact and the action is reversible. A hard delete would fail on any
+     * athlete that has enrollments.
+     */
     @Transactional
     fun deleteAthlete(id: UUID) {
-        if (!athleteRepository.existsById(id)) throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id))
-        athleteRepository.deleteById(id)
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+        athlete.deletedAt = java.time.Instant.now()
+        athleteRepository.save(athlete)
     }
 
     @Transactional
