@@ -25,6 +25,7 @@ import pt.adcca.repository.EnrollmentRepository
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Optional
 import java.util.UUID
 
@@ -488,5 +489,93 @@ class FeeCalculationServiceTest {
 
         assertEquals(athlete.id, athleteId)
         assertEquals(null, enrollment.joinMonthFeePercentage)
+    }
+
+    // --- Join-month proration in computeFeeBreakdown ---
+
+    private fun breakdownFor(
+        priceEuro: String,
+        effectiveStart: LocalDate,
+        billingMonth: YearMonth?,
+        joinMonthPercentage: Int? = null,
+        hasSibling: Boolean = false,
+        siblingDiscount: BigDecimal = BigDecimal("10.00"),
+    ): BigDecimal {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity(BigDecimal(priceEuro))
+        val enrollment = createEnrollment(
+            athlete = athlete, parent = parent, activity = activity, hasSibling = hasSibling,
+        )
+        enrollment.effectiveStartDate = effectiveStart
+        enrollment.joinMonthFeePercentage = joinMonthPercentage
+
+        return feeCalculationService.computeFeeBreakdown(
+            enrollment = enrollment,
+            settings = createSettings(siblingDiscount = siblingDiscount),
+            hasSibling = hasSibling,
+            isCoachChild = false,
+            activeEnrollmentCount = 1,
+            billingMonth = billingMonth,
+        ).totalMonthlyFee
+    }
+
+    @Test
+    fun `No billing month yields the full un-prorated fee`() {
+        val fee = breakdownFor("30.00", LocalDate.of(2026, 9, 15), billingMonth = null)
+        assertEquals(0, BigDecimal("30.00").compareTo(fee))
+    }
+
+    @Test
+    fun `Join month at FULL tier bills 100 percent`() {
+        val fee = breakdownFor("30.00", LocalDate.of(2026, 9, 5), YearMonth.of(2026, 9))
+        assertEquals(0, BigDecimal("30.00").compareTo(fee))
+    }
+
+    @Test
+    fun `Join month at HALF tier bills 50 percent of post-discount fee`() {
+        val fee = breakdownFor("30.00", LocalDate.of(2026, 9, 15), YearMonth.of(2026, 9))
+        assertEquals(0, BigDecimal("15.00").compareTo(fee))
+    }
+
+    @Test
+    fun `Late joiner is not billed in the effective start month`() {
+        val fee = breakdownFor("30.00", LocalDate.of(2026, 9, 25), YearMonth.of(2026, 9))
+        assertEquals(0, BigDecimal.ZERO.compareTo(fee))
+    }
+
+    @Test
+    fun `Late joiner bills full fee the following month`() {
+        val fee = breakdownFor("30.00", LocalDate.of(2026, 9, 25), YearMonth.of(2026, 10))
+        assertEquals(0, BigDecimal("30.00").compareTo(fee))
+    }
+
+    @Test
+    fun `Month after a HALF join bills full fee`() {
+        val fee = breakdownFor("30.00", LocalDate.of(2026, 9, 15), YearMonth.of(2026, 10))
+        assertEquals(0, BigDecimal("30.00").compareTo(fee))
+    }
+
+    @Test
+    fun `Admin join-month override replaces the tier default`() {
+        // Would be HALF (50%) by tier, but admin sets 25%.
+        val fee = breakdownFor("40.00", LocalDate.of(2026, 9, 15), YearMonth.of(2026, 9), joinMonthPercentage = 25)
+        assertEquals(0, BigDecimal("10.00").compareTo(fee))
+    }
+
+    @Test
+    fun `Admin override does not affect months after the join month`() {
+        val fee = breakdownFor("40.00", LocalDate.of(2026, 9, 15), YearMonth.of(2026, 10), joinMonthPercentage = 25)
+        assertEquals(0, BigDecimal("40.00").compareTo(fee))
+    }
+
+    @Test
+    fun `Half join month applies to the post-discount fee`() {
+        // 40 base - 10% sibling discount = 36 post-discount; HALF join month -> 18.
+        val fee = breakdownFor(
+            "40.00", LocalDate.of(2026, 9, 15), YearMonth.of(2026, 9),
+            hasSibling = true, siblingDiscount = BigDecimal("10.00"),
+        )
+        assertEquals(0, BigDecimal("18.00").compareTo(fee))
     }
 }

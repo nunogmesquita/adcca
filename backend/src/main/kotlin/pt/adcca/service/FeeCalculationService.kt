@@ -18,6 +18,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.YearMonth
 import java.util.UUID
 
 @Service
@@ -80,18 +81,30 @@ class FeeCalculationService(
         )
     }
 
+    /**
+     * Computes an enrollment's fee breakdown.
+     *
+     * When [billingMonth] is provided, the resulting [FeeBreakdownResponse.totalMonthlyFee] is
+     * prorated for that month via [resolveMonthPercentage] (join-month tier or admin override,
+     * 100% for later months, 0% before the first billed month). When [billingMonth] is null the
+     * standard, un-prorated monthly fee is returned — this is what the payment-overview UI shows.
+     */
     fun computeFeeBreakdown(
         enrollment: Enrollment,
         settings: AssociationSettings,
         hasSibling: Boolean,
         isCoachChild: Boolean,
         activeEnrollmentCount: Int,
+        billingMonth: YearMonth? = null,
     ): FeeBreakdownResponse {
+        val monthPercentage = resolveMonthPercentage(enrollment, billingMonth)
+
         if (enrollment.feeOverrideAmount != null) {
+            val proratedOverride = applyPercentage(enrollment.feeOverrideAmount!!, monthPercentage)
             return FeeBreakdownResponse(
                 basePrice = enrollment.feeOverrideAmount!!,
                 discounts = emptyList(),
-                totalMonthlyFee = enrollment.feeOverrideAmount!!,
+                totalMonthlyFee = proratedOverride,
                 isOverridden = true,
                 overrideNote = enrollment.feeOverrideNote,
             )
@@ -121,7 +134,7 @@ class FeeCalculationService(
         var totalDiscount = BigDecimal.ZERO
         for ((label, percentage) in applicableDiscounts) {
             val discountAmount = basePrice.multiply(percentage)
-                .divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
+                .divide(HUNDRED_PERCENT, 2, RoundingMode.HALF_UP)
             discounts.add(
                 DiscountLineResponse(
                     label = label,
@@ -132,8 +145,9 @@ class FeeCalculationService(
             totalDiscount = totalDiscount.add(discountAmount)
         }
 
-        val totalMonthlyFee = basePrice.subtract(totalDiscount)
+        val postDiscountFee = basePrice.subtract(totalDiscount)
             .max(BigDecimal.ZERO)
+        val totalMonthlyFee = applyPercentage(postDiscountFee, monthPercentage)
 
         return FeeBreakdownResponse(
             basePrice = basePrice,
@@ -141,6 +155,28 @@ class FeeCalculationService(
             totalMonthlyFee = totalMonthlyFee,
         )
     }
+
+    /**
+     * The proration percentage to apply to [enrollment]'s fee for [billingMonth]:
+     * - null [billingMonth] -> 100% (no proration; used by the standard payment overview),
+     * - the join month -> the admin override [Enrollment.joinMonthFeePercentage] if set, else the
+     *   default tier from [BillingCalendar],
+     * - any other month -> the [BillingCalendar] value (100% after the first billed month, 0% before).
+     */
+    private fun resolveMonthPercentage(enrollment: Enrollment, billingMonth: YearMonth?): BigDecimal {
+        if (billingMonth == null) return HUNDRED_PERCENT
+        val start = enrollment.effectiveStartDate
+        val override = enrollment.joinMonthFeePercentage
+        return if (override != null && BillingCalendar.isJoinMonth(start, billingMonth)) {
+            BigDecimal(override)
+        } else {
+            BillingCalendar.monthPercentage(start, billingMonth)
+        }
+    }
+
+    private fun applyPercentage(amount: BigDecimal, percentage: BigDecimal): BigDecimal =
+        amount.multiply(percentage)
+            .divide(HUNDRED_PERCENT, 2, RoundingMode.HALF_UP)
 
     private fun filterByCumulativeness(
         discounts: MutableList<Pair<String, BigDecimal>>,
@@ -261,6 +297,7 @@ class FeeCalculationService(
         const val COACH_SON_DISCOUNT_KEY = "Desconto Filho de Treinador"
         const val JOIN_MONTH_PERCENTAGE_MIN = 0
         const val JOIN_MONTH_PERCENTAGE_MAX = 100
+        val HUNDRED_PERCENT: BigDecimal = BigDecimal("100")
     }
 }
 
