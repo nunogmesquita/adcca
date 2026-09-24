@@ -18,6 +18,7 @@ import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import java.math.BigDecimal
+import java.time.YearMonth
 import java.util.UUID
 
 @Service
@@ -173,8 +174,11 @@ class InvoiceGenerationService(
             hasSibling = hasSibling,
             isCoachChild = isCoachChild,
             activeEnrollmentCount = activeCount,
+            billingMonth = YearMonth.parse(invoice.referenceMonth),
         )
 
+        // Proration may reduce the fee to zero for a late joiner's effective start month, or for any
+        // month before the enrollment's first billed month; such months add no monthly-fee line.
         val fee = breakdown.totalMonthlyFee
         if (fee > BigDecimal.ZERO) {
             lineItems.add(

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.UpdateParentRequest
@@ -213,6 +214,7 @@ class ParentServiceTest {
             hasSibling = any(),
             isCoachChild = any(),
             activeEnrollmentCount = any(),
+            billingMonth = anyOrNull(),
         )).thenReturn(pt.adcca.controller.dto.FeeBreakdownResponse(
             basePrice = java.math.BigDecimal("30.00"),
             discounts = emptyList(),
