@@ -20,6 +20,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SportRepository
+import java.time.LocalDate
 import java.util.UUID
 
 @Service
@@ -237,6 +238,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
             status = enrollmentStatusResolver.resolve(activity),
         )
     }
@@ -260,6 +262,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
             status = status,
         )
     }

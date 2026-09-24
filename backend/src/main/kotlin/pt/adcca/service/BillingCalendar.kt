@@ -61,6 +61,18 @@ object BillingCalendar {
     fun septemberOf(seasonName: String): YearMonth = billingWindow(seasonName).start
 
     /**
+     * The effective start date for billing an enrollment: the later of the activity's start date
+     * (if set) and the date the enrollment became active ([enrollmentDate]). An athlete is never
+     * billed for time before they enrolled, nor before the activity has started.
+     */
+    fun effectiveStartDate(activityStartDate: LocalDate?, enrollmentDate: LocalDate): LocalDate =
+        if (activityStartDate != null && activityStartDate.isAfter(enrollmentDate)) {
+            activityStartDate
+        } else {
+            enrollmentDate
+        }
+
+    /**
      * The proration tier for the join month, decided by the day-of-month of [effectiveStart].
      */
     fun prorationTier(effectiveStart: LocalDate): ProrationTier = when {

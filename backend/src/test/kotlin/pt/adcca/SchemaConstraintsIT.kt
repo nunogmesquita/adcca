@@ -136,4 +136,37 @@ class SchemaConstraintsIT : IntegrationTestBase() {
         val updated = activityRepository.saveAndFlush(saved)
         assertEquals(1L, updated.version)
     }
+
+    @Test
+    fun `enrollment persists effective start date and optional join-month percentage`() {
+        val saved = enrollmentRepository.saveAndFlush(
+            Enrollment(
+                submission = submission,
+                athlete = athlete,
+                activity = activity,
+                effectiveStartDate = LocalDate.of(2026, 9, 15),
+                status = EnrollmentStatus.ACTIVE,
+                joinMonthFeePercentage = 50,
+            ),
+        )
+        val reloaded = enrollmentRepository.findById(saved.id!!).orElseThrow()
+        assertEquals(LocalDate.of(2026, 9, 15), reloaded.effectiveStartDate)
+        assertEquals(50, reloaded.joinMonthFeePercentage)
+    }
+
+    @Test
+    fun `join-month percentage outside 0 to 100 is rejected by the database`() {
+        assertThrows(DataIntegrityViolationException::class.java) {
+            enrollmentRepository.saveAndFlush(
+                Enrollment(
+                    submission = submission,
+                    athlete = athlete,
+                    activity = activity,
+                    effectiveStartDate = LocalDate.of(2026, 9, 1),
+                    status = EnrollmentStatus.ACTIVE,
+                    joinMonthFeePercentage = 150,
+                ),
+            )
+        }
+    }
 }

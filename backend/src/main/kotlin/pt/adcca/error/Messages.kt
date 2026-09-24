@@ -69,6 +69,7 @@ object Messages {
 
     // Enrollment / Submission
     const val ENROLLMENT_NOT_FOUND = "Inscrição não encontrada: %s"
+    const val JOIN_MONTH_PERCENTAGE_INVALID = "A percentagem do mês de entrada deve estar entre 0 e 100"
     const val ENROLLMENT_CONSENTS_REQUIRED = "Os consentimentos obrigatórios devem ser aceites"
     const val ENROLLMENT_ACTIVITY_ALREADY_ENROLLED = "Atleta já está inscrito em %s - %s"
     const val ENROLLMENT_ATHLETE_ALREADY_ENROLLED_SEASON = "Atleta já tem inscrições ativas na época atual"

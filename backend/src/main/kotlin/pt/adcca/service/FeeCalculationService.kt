@@ -7,6 +7,7 @@ import pt.adcca.controller.dto.DiscountLineResponse
 import pt.adcca.controller.dto.EnrollmentPaymentResponse
 import pt.adcca.controller.dto.FeeBreakdownResponse
 import pt.adcca.controller.dto.FeeOverrideInfo
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
@@ -213,6 +214,32 @@ class FeeCalculationService(
     }
 
     /**
+     * Sets the admin override for the enrollment's join-month proration percentage (0-100),
+     * replacing the default tier for the enrollment's first billed month only.
+     */
+    @Transactional
+    fun setJoinMonthFeePercentage(enrollmentId: UUID, percentage: Int): UUID {
+        if (percentage !in JOIN_MONTH_PERCENTAGE_MIN..JOIN_MONTH_PERCENTAGE_MAX) {
+            throw BadRequestException(Messages.JOIN_MONTH_PERCENTAGE_INVALID)
+        }
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        enrollment.joinMonthFeePercentage = percentage
+        enrollmentRepository.save(enrollment)
+        return enrollment.athlete.id!!
+    }
+
+    /** Clears the join-month override so the default proration tier applies again. */
+    @Transactional
+    fun clearJoinMonthFeePercentage(enrollmentId: UUID): UUID {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        enrollment.joinMonthFeePercentage = null
+        enrollmentRepository.save(enrollment)
+        return enrollment.athlete.id!!
+    }
+
+    /**
      * Resolves discount eligibility context for an athlete's active enrollments.
      */
     fun resolveDiscountContext(
@@ -232,6 +259,8 @@ class FeeCalculationService(
         const val BROTHER_DISCOUNT_KEY = "Desconto Irmão"
         const val MULTI_ACTIVITY_DISCOUNT_KEY = "Desconto Multiatividade"
         const val COACH_SON_DISCOUNT_KEY = "Desconto Filho de Treinador"
+        const val JOIN_MONTH_PERCENTAGE_MIN = 0
+        const val JOIN_MONTH_PERCENTAGE_MAX = 100
     }
 }
 

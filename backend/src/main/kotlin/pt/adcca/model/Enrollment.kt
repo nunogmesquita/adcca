@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import java.math.BigDecimal
+import java.time.LocalDate
 
 @Entity
 @Table(name = "enrollments")
@@ -26,6 +27,15 @@ class Enrollment(
     @JoinColumn(name = "activity_id", nullable = false)
     var activity: Activity,
 
+    /**
+     * The date from which this enrollment is billed: the later of the activity start date and the
+     * date the enrollment became ACTIVE. Drives the join-month proration tier (see [BillingCalendar]).
+     * Defaults to today; production enrollment paths set it explicitly via
+     * [BillingCalendar.effectiveStartDate].
+     */
+    @Column(name = "effective_start_date", nullable = false)
+    var effectiveStartDate: LocalDate = LocalDate.now(),
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     var status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
@@ -35,6 +45,13 @@ class Enrollment(
 
     @Column(name = "fee_override_note", length = 500)
     var feeOverrideNote: String? = null,
+
+    /**
+     * Admin override of the join-month proration percentage (0-100). When null, the default tier
+     * from [BillingCalendar] applies. Only affects the enrollment's first billed (join) month.
+     */
+    @Column(name = "join_month_fee_percentage")
+    var joinMonthFeePercentage: Int? = null,
 
 ) : BaseEntity()
 

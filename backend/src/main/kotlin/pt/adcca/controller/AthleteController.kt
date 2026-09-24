@@ -22,6 +22,7 @@ import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.controller.dto.SetFeeOverrideRequest
+import pt.adcca.controller.dto.SetJoinMonthPercentageRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.Messages
@@ -140,6 +141,26 @@ class AthleteController(
     @PreAuthorize("hasRole('ADMIN')")
     fun clearEnrollmentFeeOverride(@PathVariable id: UUID): AthletePaymentOverviewResponse {
         val athleteId = feeCalculationService.clearEnrollmentFeeOverride(enrollmentId = id)
+        return feeCalculationService.getAthletePayments(athleteId)
+    }
+
+    @PutMapping("/enrollments/{id}/join-month-percentage")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun setJoinMonthPercentage(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: SetJoinMonthPercentageRequest,
+    ): AthletePaymentOverviewResponse {
+        val athleteId = feeCalculationService.setJoinMonthFeePercentage(
+            enrollmentId = id,
+            percentage = request.percentage,
+        )
+        return feeCalculationService.getAthletePayments(athleteId)
+    }
+
+    @DeleteMapping("/enrollments/{id}/join-month-percentage")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun clearJoinMonthPercentage(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        val athleteId = feeCalculationService.clearJoinMonthFeePercentage(enrollmentId = id)
         return feeCalculationService.getAthletePayments(athleteId)
     }
 
