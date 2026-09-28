@@ -18,6 +18,7 @@ import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { ActivityFormFields } from "./components/ActivityFormFields";
+import { EmailParentsButton } from "./EmailParentsButton";
 import { type ActivityFormValues, useActivityFormState } from "./useActivityFormState";
 
 function activityToForm(activity: AdminActivity): ActivityFormValues {
@@ -328,6 +329,13 @@ export function ActivityDetailPage() {
 								</p>
 							) : (
 								<div className="overflow-x-auto">
+									<div className="mb-4">
+										<EmailParentsButton
+											athletes={athletes}
+											sport={activity.sport}
+											level={activity.level}
+										/>
+									</div>
 									<div className="mb-3 flex flex-wrap items-center gap-3">
 										<AthleteCountBadge
 											activeCount={
