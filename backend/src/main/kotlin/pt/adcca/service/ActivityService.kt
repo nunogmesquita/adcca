@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -61,6 +62,8 @@ class ActivityService(
         annualEnrollmentFee: BigDecimal?,
         extras: ActivityExtras = ActivityExtras(),
     ): Activity {
+        requireConsistentGroupPrice(season = season, sport = sport, level = level, price = price, selfId = null)
+
         val activity = Activity(
             sport = sport,
             level = level,
@@ -108,6 +111,14 @@ class ActivityService(
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
+        requireConsistentGroupPrice(
+            season = activity.season,
+            sport = activity.sport,
+            level = level,
+            price = price,
+            selfId = id,
+        )
+
         val capacityIncreased = isCapacityIncreased(old = activity.maxAthletes, new = extras.maxAthletes)
 
         activity.level = level
@@ -134,6 +145,28 @@ class ActivityService(
         }
 
         return saved
+    }
+
+    /**
+     * The public enrollment form groups activities by sport + level and shows a single price per
+     * group. So all activities sharing (season, sport, level) must agree on price, otherwise the
+     * form would silently misprice the group. Reject any create/update that would introduce a
+     * differing price within an existing group. Compared with BigDecimal.compareTo so scale
+     * differences (27 vs 27.00) don't count as a mismatch.
+     */
+    private fun requireConsistentGroupPrice(
+        season: String,
+        sport: String,
+        level: String,
+        price: BigDecimal,
+        selfId: UUID?,
+    ) {
+        val conflicting = activityRepository.findBySeasonAndSportAndLevel(season, sport, level)
+            .firstOrNull { it.id != selfId && it.price.compareTo(price) != 0 }
+            ?: return
+        throw BadRequestException(
+            Messages.ACTIVITY_PRICE_MISMATCH.format(sport, level, conflicting.price.toPlainString()),
+        )
     }
 
     /**

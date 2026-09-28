@@ -438,6 +438,119 @@ class ActivityServiceTest {
         }
     }
 
+    // --- Same sport+level+season price consistency guard ---
+
+    @Test
+    fun `Should reject creating activity when same sport+level+season has different price`() {
+        val existing = createActivity(UUID.randomUUID(), "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(existing))
+
+        assertThrows(BadRequestException::class.java) {
+            activityService.createActivity(
+                season = "2026/2027",
+                sport = "Futsal",
+                level = "PETIZES",
+                schedule = emptyList(),
+                coachId = null,
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = emptyList(),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
+        }
+    }
+
+    @Test
+    fun `Should allow creating activity when same sport+level+season shares the price (scale differs)`() {
+        val existing = createActivity(UUID.randomUUID(), "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(existing))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
+        }
+
+        val result = activityService.createActivity(
+            season = "2026/2027",
+            sport = "Futsal",
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("27"), // same value, different scale
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        assertEquals(0, BigDecimal("27").compareTo(result.price))
+    }
+
+    @Test
+    fun `Should reject updating activity to a price different from its sport+level+season group`() {
+        val id = UUID.randomUUID()
+        val target = createActivity(id, "Futsal", "PETIZES") // price 27.00
+        val sibling = createActivity(UUID.randomUUID(), "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(target)
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(target, sibling))
+
+        assertThrows(BadRequestException::class.java) {
+            activityService.updateActivity(
+                id = id,
+                level = "PETIZES",
+                schedule = emptyList(),
+                coachId = null,
+                price = BigDecimal("31.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = emptyList(),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
+        }
+    }
+
+    @Test
+    fun `Should allow updating activity price when it is the only one in its group (self excluded)`() {
+        val id = UUID.randomUUID()
+        val target = createActivity(id, "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(target)
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(target))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        val result = activityService.updateActivity(
+            id = id,
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("31.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        assertEquals(0, BigDecimal("31.00").compareTo(result.price))
+    }
+
     // --- Admin Enrollment CRUD Tests ---
 
     private val validAdminAthleteRequest = AdminAthleteRequest(
