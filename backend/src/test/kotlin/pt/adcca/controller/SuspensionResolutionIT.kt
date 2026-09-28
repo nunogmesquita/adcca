@@ -153,6 +153,7 @@ class SuspensionResolutionIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$[0].suspended") { value(false) }
                 jsonPath("$[0].athleteId") { value(athlete.id.toString()) }
+                jsonPath("$[0].parentEmail") { value(parent.email) }
             }
     }
 

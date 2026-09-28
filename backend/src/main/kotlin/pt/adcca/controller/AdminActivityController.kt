@@ -260,6 +260,7 @@ class AdminActivityController(
                 gender = athlete.gender.name,
                 schoolYear = athlete.schoolYear,
                 parentName = athlete.parent.name,
+                parentEmail = athlete.parent.email,
                 enrollmentId = enrollment.id.toString(),
                 enrollmentStatus = enrollment.status.name,
                 suspended = suspended,
