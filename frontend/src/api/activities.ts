@@ -57,6 +57,7 @@ export interface ActivityEnrolledAthlete {
 	gender: string;
 	schoolYear: string | null;
 	parentName: string;
+	parentEmail: string;
 	enrollmentId: string;
 	enrollmentStatus: string;
 	suspended: boolean;
