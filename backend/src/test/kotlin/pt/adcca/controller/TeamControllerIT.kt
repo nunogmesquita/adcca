@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -28,13 +30,11 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import pt.adcca.repository.InvoiceRepository
 
 class TeamControllerIT : IntegrationTestBase() {
 

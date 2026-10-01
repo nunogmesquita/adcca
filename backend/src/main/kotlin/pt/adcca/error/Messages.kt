@@ -66,6 +66,7 @@ object Messages {
 
     // Coach
     const val COACH_NOT_FOUND = "Treinador não encontrado: %s"
+    const val COACH_ID_REQUIRED = "ID do treinador é obrigatório"
 
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"

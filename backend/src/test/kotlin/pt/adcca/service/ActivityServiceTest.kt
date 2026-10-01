@@ -1,13 +1,24 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.Mockito.mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.context.ApplicationEventPublisher
 import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
@@ -19,6 +30,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
@@ -31,18 +43,6 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.Mockito.mock
-import org.mockito.junit.jupiter.MockitoExtension
-import org.springframework.context.ApplicationEventPublisher
-import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.TeamAthleteRepository
 
 @ExtendWith(MockitoExtension::class)
