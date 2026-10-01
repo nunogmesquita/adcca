@@ -4,6 +4,7 @@ import {
 	fetchInvoicesByParent,
 	type InvoiceDetail,
 	type InvoiceListItem,
+	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
 import { Badge, EmptyState } from "@/components/ui";
@@ -18,6 +19,12 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	const [loading, setLoading] = useState(true);
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [detail, setDetail] = useState<InvoiceDetail | null>(null);
+	const [remindedId, setRemindedId] = useState<string | null>(null);
+
+	async function handleRemind(invoiceId: string) {
+		await remindInvoice(invoiceId);
+		setRemindedId(invoiceId);
+	}
 
 	useEffect(() => {
 		fetchInvoicesByParent(parentId)
@@ -106,6 +113,17 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 										className="text-xs text-text-light hover:text-primary cursor-pointer"
 									>
 										{t("admin.parents.invoices.resendEmail")}
+									</button>
+								)}
+								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
+									<button
+										type="button"
+										onClick={() => void handleRemind(inv.id)}
+										className="text-xs text-text-light hover:text-primary cursor-pointer"
+									>
+										{remindedId === inv.id
+											? t("admin.parents.invoices.reminderSent")
+											: t("admin.parents.invoices.sendReminder")}
 									</button>
 								)}
 								{inv.paidAt && (

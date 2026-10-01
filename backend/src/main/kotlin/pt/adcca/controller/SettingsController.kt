@@ -43,6 +43,7 @@ class SettingsController(
         s.siblingCoachChildCumulative = request.siblingCoachChildCumulative
         s.multiActivityCoachChildCumulative = request.multiActivityCoachChildCumulative
         s.paymentDayOfMonth = request.paymentDayOfMonth
+        s.paymentReminderDayOfMonth = request.paymentReminderDayOfMonth
         s.birthdayEmailEnabled = request.birthdayEmailEnabled
         s.schedulesInfoItems = request.schedulesInfoItems
             .map { it.trim() }
@@ -76,6 +77,7 @@ private fun AssociationSettings.toResponse() = SettingsResponse(
     siblingCoachChildCumulative = siblingCoachChildCumulative,
     multiActivityCoachChildCumulative = multiActivityCoachChildCumulative,
     paymentDayOfMonth = paymentDayOfMonth,
+    paymentReminderDayOfMonth = paymentReminderDayOfMonth,
     birthdayEmailEnabled = birthdayEmailEnabled,
     schedulesInfoItems = schedulesInfoItems,
 )

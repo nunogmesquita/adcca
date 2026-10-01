@@ -23,6 +23,8 @@ import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.EmailService
 import pt.adcca.service.InvoiceGenerationService
+import pt.adcca.service.PaymentReminderService
+import pt.adcca.service.ReminderResult
 import java.util.UUID
 
 @RestController
@@ -33,6 +35,7 @@ class InvoiceController(
     private val invoiceRepository: InvoiceRepository,
     private val invoiceGenerationService: InvoiceGenerationService,
     private val emailService: EmailService,
+    private val paymentReminderService: PaymentReminderService,
 ) {
 
     @GetMapping
@@ -67,6 +70,16 @@ class InvoiceController(
             .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
         emailService.sendPaymentEmail(invoice, invoice.parent, invoice.payLinkUrl ?: "")
     }
+
+    /** Manually sends a payment reminder for a single unpaid invoice. */
+    @PostMapping("/{id}/remind")
+    fun remindInvoice(@PathVariable id: UUID): ReminderResult =
+        paymentReminderService.sendReminderForInvoice(id)
+
+    /** Manually sends payment reminders to every parent with an unpaid (SENT / OVERDUE) invoice. */
+    @PostMapping("/remind")
+    fun remindAllUnpaid(): ReminderResult =
+        paymentReminderService.sendRemindersForAllUnpaid()
 
     @PostMapping("/generate")
     @ResponseStatus(HttpStatus.CREATED)

@@ -2763,6 +2763,32 @@ paths:
         "204":
           description: Invoice resent
 
+  /api/v1/admin/invoices/{id}/remind:
+    post:
+      summary: Send a payment reminder for a single unpaid invoice
+      tags: [Admin - Invoices]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Reminder result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReminderResult"
+
+  /api/v1/admin/invoices/remind:
+    post:
+      summary: Send payment reminders to all parents with unpaid invoices
+      tags: [Admin - Invoices]
+      responses:
+        "200":
+          description: Reminder result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReminderResult"
+
   # ─── Equipment (Public) ──────────────────────────────────────────────
 
   /api/v1/equipment/items:
@@ -5524,6 +5550,8 @@ components:
           type: boolean
         paymentDayOfMonth:
           type: integer
+        paymentReminderDayOfMonth:
+          type: integer
         schedulesInfoItems:
           type: array
           items:
@@ -5531,7 +5559,7 @@ components:
 
     UpdateSettingsRequest:
       type: object
-      required: [siblingDiscount, multiActivityDiscount, coachChildDiscount, siblingMultiActivityCumulative, siblingCoachChildCumulative, multiActivityCoachChildCumulative, paymentDayOfMonth, schedulesInfoItems]
+      required: [siblingDiscount, multiActivityDiscount, coachChildDiscount, siblingMultiActivityCumulative, siblingCoachChildCumulative, multiActivityCoachChildCumulative, paymentDayOfMonth, paymentReminderDayOfMonth, schedulesInfoItems]
       properties:
         siblingDiscount:
           type: number
@@ -5555,6 +5583,10 @@ components:
         multiActivityCoachChildCumulative:
           type: boolean
         paymentDayOfMonth:
+          type: integer
+          minimum: 1
+          maximum: 28
+        paymentReminderDayOfMonth:
           type: integer
           minimum: 1
           maximum: 28
@@ -6482,6 +6514,16 @@ components:
           format: double
         type:
           type: string
+
+    ReminderResult:
+      type: object
+      properties:
+        sent:
+          type: integer
+        skipped:
+          type: integer
+        failed:
+          type: integer
 
     GenerateInvoiceRequest:
       type: object

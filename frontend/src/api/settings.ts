@@ -8,6 +8,7 @@ export interface AssociationSettings {
 	siblingCoachChildCumulative: boolean;
 	multiActivityCoachChildCumulative: boolean;
 	paymentDayOfMonth: number;
+	paymentReminderDayOfMonth: number;
 	birthdayEmailEnabled: boolean;
 	schedulesInfoItems: string[];
 }

@@ -1296,6 +1296,8 @@ export const pt = {
 				creditApplied: "Crédito aplicado",
 				paymentLink: "Link de pagamento",
 				resendEmail: "Reenviar email",
+				sendReminder: "Enviar lembrete",
+				reminderSent: "Lembrete enviado",
 				paidAt: "Pago em {{date}}",
 				statusPaid: "Pago",
 				statusSent: "Enviado",
@@ -2205,6 +2207,7 @@ export const pt = {
 				pairSiblingCoach: "Irmãos + Filho de treinador",
 				pairMultiCoach: "Múltiplas atividades + Filho de treinador",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
+				paymentReminderDayLabel: "Dia do mês para lembretes de pagamento",
 			},
 			birthdayEmail: {
 				title: "Email de aniversário",

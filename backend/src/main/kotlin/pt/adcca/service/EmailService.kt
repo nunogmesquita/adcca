@@ -105,6 +105,28 @@ class EmailService(
         log.info("Payment email sent to {} for invoice {}", parent.email, invoice.id)
     }
 
+    /**
+     * Reminds a parent of an unpaid invoice. Reuses the same rendered body/subject as the payment
+     * notification but from the DB-stored PAYMENT_REMINDER template. Returns true if the email was
+     * dispatched (SES accepted it), false if skipped because email is globally disabled or the
+     * template is missing — the bulk reminder caller uses this to tally sent vs skipped.
+     */
+    fun sendPaymentReminder(invoice: Invoice, parent: Parent): Boolean {
+        if (!enabled) {
+            log.debug("Email disabled, skipping payment reminder for invoice {}", invoice.id)
+            return false
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_PAYMENT_REMINDER) ?: return false
+
+        val html = renderTemplate(template.bodyHtml, invoice, parent, invoice.payLinkUrl ?: "")
+        val subject = renderSubject(template.subject, invoice)
+
+        sendEmail(parent.email, subject, html)
+        log.info("Payment reminder sent to {} for invoice {}", parent.email, invoice.id)
+        return true
+    }
+
     fun sendReceiptEmail(invoice: Invoice, parent: Parent) {
         if (!enabled) {
             log.debug("Email disabled, skipping receipt email for invoice {}", invoice.id)
@@ -290,6 +312,7 @@ class EmailService(
     companion object {
         const val TEMPLATE_PAYMENT_NOTIFICATION = "PAYMENT_NOTIFICATION"
         const val TEMPLATE_PAYMENT_RECEIPT = "PAYMENT_RECEIPT"
+        const val TEMPLATE_PAYMENT_REMINDER = "PAYMENT_REMINDER"
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_ENROLLMENT_CHANGES = "ENROLLMENT_CHANGES"
         const val TEMPLATE_COLONIA_CONFIRMATION = "COLONIA_ENROLLMENT_CONFIRMATION"
