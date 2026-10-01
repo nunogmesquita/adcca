@@ -26,6 +26,12 @@
         <zonky-embedded-database-spring.version>2.8.0</zonky-embedded-database-spring.version>
         <org.owasp.dependency-check-maven.version>12.2.2</org.owasp.dependency-check-maven.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
+        <flying-saucer.version>10.5.0</flying-saucer.version>
+        <!-- jakarta-mail.version is a Spring Boot-managed property controlling jakarta.mail-api;
+             keep it at the Spring Boot 4.1 default (2.1.5) so the API resolves. -->
+        <jakarta-mail.version>2.1.5</jakarta-mail.version>
+        <!-- angus-mail is the Jakarta Mail impl; not managed by Spring Boot, so pin explicitly. -->
+        <angus-mail.version>2.0.5</angus-mail.version>
 
         <!-- Dependency version overrides to fix CVEs -->
         <httpclient5.version>5.6.4</httpclient5.version>
@@ -94,7 +100,7 @@
         </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
-            <artifactId>ses</artifactId>
+            <artifactId>sesv2</artifactId>
         </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
@@ -115,6 +121,20 @@
             <groupId>com.google.auth</groupId>
             <artifactId>google-auth-library-oauth2-http</artifactId>
             <version>1.50.0</version>
+        </dependency>
+
+        <!-- PDF generation (HTML/CSS -> PDF via Flying Saucer + PDFBOX) -->
+        <dependency>
+            <groupId>org.xhtmlrenderer</groupId>
+            <artifactId>flying-saucer-pdf</artifactId>
+            <version>${flying-saucer.version}</version>
+        </dependency>
+
+        <!-- Jakarta Mail (compose MIME messages for SES raw sends with attachments) -->
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+            <version>${angus-mail.version}</version>
         </dependency>
 
         <!-- ShedLock (distributed scheduler lock) -->
