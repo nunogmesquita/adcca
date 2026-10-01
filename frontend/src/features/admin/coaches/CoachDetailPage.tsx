@@ -415,6 +415,43 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="COACH_CERTIFICATE"
+						label={t("admin.coaches.sections.coachCertificate")}
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "COACH_CERTIFICATE") as
+								| DocumentInfo
+								| undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="PHOTO"
+						label={t("admin.coaches.sections.photo")}
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "PHOTO") as DocumentInfo | undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="CRIMINAL_RECORD"
+						label={t("admin.coaches.sections.criminalRecord")}
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "CRIMINAL_RECORD") as
+								| DocumentInfo
+								| undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
 				</div>
 			</DetailSection>
 

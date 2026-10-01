@@ -356,5 +356,7 @@ class AthleteService(
     companion object {
         const val PHOTO_DOCUMENT_TYPE = "Fotografia"
         const val CC_DOCUMENT_TYPE = "Cartão de Cidadão"
+        const val COACH_CERTIFICATE_DOCUMENT_TYPE = "Certificado de Treinador"
+        const val CRIMINAL_RECORD_DOCUMENT_TYPE = "Registo Criminal"
     }
 }
