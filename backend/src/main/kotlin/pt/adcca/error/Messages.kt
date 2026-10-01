@@ -143,6 +143,9 @@ object Messages {
         "Numa fatura paga só é possível manter ou emitir crédito"
     const val INVOICE_ADJUSTMENT_INVALID_FOR_UNPAID =
         "Só é possível emitir crédito em faturas já pagas"
+    const val INVOICE_CANNOT_CANCEL_PAID =
+        "Não é possível cancelar uma fatura já paga. Use o fluxo de reembolso."
+    const val INVOICE_ALREADY_CANCELLED = "A fatura já está cancelada"
 
     // Email template
     const val EMAIL_TEMPLATE_NOT_FOUND = "Template não encontrado: %s"

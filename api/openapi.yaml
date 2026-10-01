@@ -2789,6 +2789,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/ReminderResult"
 
+  /api/v1/admin/invoices/{id}/cancel:
+    post:
+      summary: Cancel/void a non-paid invoice (restores applied credit)
+      tags: [Admin - Invoices]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: Cancelled invoice detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetailResponse"
+
   # ─── Equipment (Public) ──────────────────────────────────────────────
 
   /api/v1/equipment/items:

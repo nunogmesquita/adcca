@@ -49,6 +49,9 @@ class IfthenpayServiceTest {
     @Mock
     private lateinit var receiptNumberService: ReceiptNumberService
 
+    @Mock
+    private lateinit var emailService: EmailService
+
     private fun createInvoice(): Invoice {
         val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
         parent.id = UUID.randomUUID()
@@ -162,6 +165,26 @@ class IfthenpayServiceTest {
         assertFalse(result.newlyPaid)
         // No re-save of the transaction on replay.
         verify(transactionRepository, never()).save(any<IfthenpayTransaction>())
+    }
+
+    @Test
+    fun `processWebhook on a CANCELLED invoice acks without marking paid and flags for follow-up`() {
+        val invoice = createInvoice()
+        invoice.status = InvoiceStatus.CANCELLED
+        val transaction = pendingTransaction(invoice)
+
+        whenever(properties.antiPhishingKey).thenReturn("correct-key")
+        whenever(transactionRepository.findByOrderId("order-123")).thenReturn(transaction)
+        whenever(transactionRepository.save(any<IfthenpayTransaction>())).thenAnswer { it.arguments[0] }
+
+        val result = service.processWebhook("45.00", "order-123", "txn-456", "correct-key")
+
+        assertFalse(result.newlyPaid)
+        assertEquals(InvoiceStatus.CANCELLED, result.invoice.status)
+        assertEquals(TransactionStatus.PAID_ON_CANCELLED, transaction.status)
+        // Must not allocate a receipt number for a payment on a cancelled invoice.
+        verify(receiptNumberService, never()).assign(any())
+        verify(emailService).sendInvoiceCancelled(invoice, invoice.parent)
     }
 
     private fun pendingTransaction(invoice: Invoice): IfthenpayTransaction {

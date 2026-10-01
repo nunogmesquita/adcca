@@ -36,5 +36,11 @@ class IfthenpayTransaction(
 ) : BaseEntity()
 
 enum class TransactionStatus {
-    PENDING, PAID, EXPIRED, FAILED
+    PENDING,
+    PAID,
+    EXPIRED,
+    FAILED,
+
+    /** A payment callback arrived for an invoice that had already been cancelled — flagged for admin follow-up. */
+    PAID_ON_CANCELLED,
 }

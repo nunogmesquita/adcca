@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+	cancelInvoice,
 	fetchInvoiceDetail,
 	fetchInvoicesByParent,
 	type InvoiceDetail,
@@ -25,6 +26,18 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 		await remindInvoice(invoiceId);
 		setRemindedId(invoiceId);
 	}
+
+	async function handleCancel(invoiceId: string) {
+		if (!window.confirm(t("admin.parents.invoices.cancelConfirm"))) return;
+		const updated = await cancelInvoice(invoiceId);
+		setInvoices((prev) =>
+			prev.map((inv) => (inv.id === invoiceId ? { ...inv, status: updated.status } : inv)),
+		);
+		setDetail((prev) => (prev && prev.id === invoiceId ? updated : prev));
+	}
+
+	const cancellable = (status: string) =>
+		status === "DRAFT" || status === "SENT" || status === "OVERDUE";
 
 	useEffect(() => {
 		fetchInvoicesByParent(parentId)
@@ -124,6 +137,15 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 										{remindedId === inv.id
 											? t("admin.parents.invoices.reminderSent")
 											: t("admin.parents.invoices.sendReminder")}
+									</button>
+								)}
+								{cancellable(inv.status) && (
+									<button
+										type="button"
+										onClick={() => void handleCancel(inv.id)}
+										className="text-xs text-primary hover:underline cursor-pointer"
+									>
+										{t("admin.parents.invoices.cancelInvoice")}
 									</button>
 								)}
 								{inv.paidAt && (

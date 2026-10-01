@@ -1,0 +1,49 @@
+package pt.adcca.service
+
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.repository.InvoiceRepository
+import java.util.UUID
+
+/**
+ * Cancels/voids non-paid invoices. A DRAFT / SENT / OVERDUE invoice becomes CANCELLED; any parent
+ * credit that had been applied to it is restored, and the parent is notified. PAID invoices are
+ * rejected here — reversing a settled payment is a separate refund flow, out of scope.
+ */
+@Service
+class InvoiceCancellationService(
+    private val invoiceRepository: InvoiceRepository,
+    private val parentCreditService: ParentCreditService,
+    private val emailService: EmailService,
+) {
+
+    private val log = LoggerFactory.getLogger(InvoiceCancellationService::class.java)
+
+    /** Cancels the invoice [id], restoring applied credit and notifying the parent. */
+    @Transactional
+    fun cancel(id: UUID): Invoice {
+        val invoice = invoiceRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
+
+        if (invoice.status == InvoiceStatus.PAID) {
+            throw BadRequestException(Messages.INVOICE_CANNOT_CANCEL_PAID)
+        }
+        if (invoice.status == InvoiceStatus.CANCELLED) {
+            throw BadRequestException(Messages.INVOICE_ALREADY_CANCELLED)
+        }
+
+        val restored = parentCreditService.restoreForInvoice(invoice)
+        invoice.status = InvoiceStatus.CANCELLED
+        invoiceRepository.save(invoice)
+        log.info("Invoice {} cancelled; restored {} credit", id, restored)
+
+        emailService.sendInvoiceCancelled(invoice, invoice.parent)
+        return invoice
+    }
+}

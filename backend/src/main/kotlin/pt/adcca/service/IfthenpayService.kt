@@ -23,6 +23,7 @@ class IfthenpayService(
     private val restClient: RestClient,
     private val failureRecorder: IfthenpayFailureRecorder,
     private val receiptNumberService: ReceiptNumberService,
+    private val emailService: EmailService,
 ) {
 
     private val log = LoggerFactory.getLogger(IfthenpayService::class.java)
@@ -90,6 +91,14 @@ class IfthenpayService(
 
         val invoice = transaction.invoice
 
+        // A payment that lands on an already-cancelled invoice must be acknowledged (so ifthenpay
+        // stops retrying) but must NOT mark the invoice paid or allocate a receipt. We flag it for
+        // admin follow-up, restore any credit the cancellation had already given back is left intact,
+        // and notify the parent. Handled before idempotency since a cancelled invoice was never PAID.
+        if (invoice.status == InvoiceStatus.CANCELLED) {
+            return handlePaymentOnCancelled(transaction, invoice, orderId)
+        }
+
         // Idempotency: a replayed callback for an already-settled transaction must not re-pay or
         // re-notify. Treat it as a successful no-op.
         if (transaction.status == TransactionStatus.PAID) {
@@ -125,6 +134,29 @@ class IfthenpayService(
         receiptNumberService.assign(invoice)
 
         return WebhookResult(invoice = invoice, newlyPaid = true)
+    }
+
+    /**
+     * Records a payment callback received for an already-cancelled invoice. Flags the transaction as
+     * [TransactionStatus.PAID_ON_CANCELLED] for admin follow-up (a real payment may need refunding),
+     * does NOT mark the invoice paid and does NOT allocate a receipt number, and notifies the parent
+     * via the standard cancellation email. Returns [WebhookResult.newlyPaid] = false so the caller
+     * still 200-acks but skips the receipt.
+     */
+    private fun handlePaymentOnCancelled(
+        transaction: IfthenpayTransaction,
+        invoice: Invoice,
+        orderId: String,
+    ): WebhookResult {
+        log.warn(
+            "Payment callback on CANCELLED invoice {} (orderId={}) — flagging for admin follow-up, not marking paid",
+            invoice.id,
+            orderId,
+        )
+        transaction.status = TransactionStatus.PAID_ON_CANCELLED
+        transactionRepository.save(transaction)
+        emailService.sendInvoiceCancelled(invoice, invoice.parent)
+        return WebhookResult(invoice = invoice, newlyPaid = false)
     }
 
     private fun parseAmount(amount: String): BigDecimal? =

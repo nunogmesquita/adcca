@@ -127,6 +127,26 @@ class EmailService(
         return true
     }
 
+    /**
+     * Notifies a parent that an invoice has been cancelled/voided. The DB-stored INVOICE_CANCELLED
+     * template shows the restored-credit note when the invoice carried applied credit (handled by
+     * the shared [renderTemplate] conditional block). Suppressed when email is globally disabled.
+     */
+    fun sendInvoiceCancelled(invoice: Invoice, parent: Parent) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping cancellation email for invoice {}", invoice.id)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_INVOICE_CANCELLED) ?: return
+
+        val html = renderTemplate(template.bodyHtml, invoice, parent, null)
+        val subject = renderSubject(template.subject, invoice)
+
+        sendEmail(parent.email, subject, html)
+        log.info("Invoice cancellation email sent to {} for invoice {}", parent.email, invoice.id)
+    }
+
     fun sendReceiptEmail(invoice: Invoice, parent: Parent) {
         if (!enabled) {
             log.debug("Email disabled, skipping receipt email for invoice {}", invoice.id)
@@ -313,6 +333,7 @@ class EmailService(
         const val TEMPLATE_PAYMENT_NOTIFICATION = "PAYMENT_NOTIFICATION"
         const val TEMPLATE_PAYMENT_RECEIPT = "PAYMENT_RECEIPT"
         const val TEMPLATE_PAYMENT_REMINDER = "PAYMENT_REMINDER"
+        const val TEMPLATE_INVOICE_CANCELLED = "INVOICE_CANCELLED"
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_ENROLLMENT_CHANGES = "ENROLLMENT_CHANGES"
         const val TEMPLATE_COLONIA_CONFIRMATION = "COLONIA_ENROLLMENT_CONFIRMATION"

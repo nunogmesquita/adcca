@@ -64,3 +64,11 @@ export async function remindAllUnpaid(): Promise<ReminderResult> {
 	});
 	return response.json();
 }
+
+/** Cancels/voids a non-paid invoice (DRAFT/SENT/OVERDUE). Returns the updated invoice detail. */
+export async function cancelInvoice(invoiceId: string): Promise<InvoiceDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/${invoiceId}/cancel`, {
+		method: "POST",
+	});
+	return response.json();
+}

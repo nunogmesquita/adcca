@@ -23,6 +23,7 @@ import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.EmailService
 import pt.adcca.service.InvoiceGenerationService
+import pt.adcca.service.InvoiceCancellationService
 import pt.adcca.service.PaymentReminderService
 import pt.adcca.service.ReminderResult
 import java.util.UUID
@@ -36,6 +37,7 @@ class InvoiceController(
     private val invoiceGenerationService: InvoiceGenerationService,
     private val emailService: EmailService,
     private val paymentReminderService: PaymentReminderService,
+    private val invoiceCancellationService: InvoiceCancellationService,
 ) {
 
     @GetMapping
@@ -80,6 +82,11 @@ class InvoiceController(
     @PostMapping("/remind")
     fun remindAllUnpaid(): ReminderResult =
         paymentReminderService.sendRemindersForAllUnpaid()
+
+    /** Cancels/voids a non-paid invoice (DRAFT/SENT/OVERDUE), restoring applied credit. */
+    @PostMapping("/{id}/cancel")
+    fun cancelInvoice(@PathVariable id: UUID): InvoiceDetailResponse =
+        invoiceCancellationService.cancel(id).toDetailResponse()
 
     @PostMapping("/generate")
     @ResponseStatus(HttpStatus.CREATED)

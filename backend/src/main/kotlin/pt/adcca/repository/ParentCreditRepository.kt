@@ -10,6 +10,9 @@ interface ParentCreditRepository : JpaRepository<ParentCredit, UUID> {
     fun findByParentId(parentId: UUID): List<ParentCredit>
     fun findByParentIdAndRemainingGreaterThan(parentId: UUID, remaining: BigDecimal): List<ParentCredit>
 
+    /** Credits whose consumed balance was applied to the given invoice (used to restore on cancel). */
+    fun findByAppliedInvoiceId(invoiceId: UUID): List<ParentCredit>
+
     @Query(
         """
         SELECT COALESCE(SUM(c.remaining), 0)

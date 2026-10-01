@@ -1298,6 +1298,9 @@ export const pt = {
 				resendEmail: "Reenviar email",
 				sendReminder: "Enviar lembrete",
 				reminderSent: "Lembrete enviado",
+				cancelInvoice: "Anular fatura",
+				cancelConfirm:
+					"Tem a certeza que pretende anular esta fatura? O crédito aplicado será reposto e o encarregado será notificado.",
 				paidAt: "Pago em {{date}}",
 				statusPaid: "Pago",
 				statusSent: "Enviado",
