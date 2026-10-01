@@ -14,6 +14,9 @@ interface ParentFields {
     val nif: String?
     val cc: String?
     val ccValidity: LocalDate?
+    val address: String?
+    val postalCode: String?
+    val city: String?
     val relation: String
     val whatsAppConsent: Boolean
 }
@@ -42,6 +45,9 @@ data class ParentDetailResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: String?,
+    val address: String?,
+    val postalCode: String?,
+    val city: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
     val athletes: List<ParentAthleteResponse>,
@@ -123,6 +129,15 @@ data class CreateParentRequest(
 
     val ccValidity: LocalDate? = null,
 
+    @field:Size(max = 255)
+    val address: String? = null,
+
+    @field:Size(max = 20)
+    val postalCode: String? = null,
+
+    @field:Size(max = 120)
+    val city: String? = null,
+
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
@@ -156,6 +171,15 @@ data class UpdateParentRequest(
     override val cc: String? = null,
 
     override val ccValidity: LocalDate? = null,
+
+    @field:Size(max = 255)
+    override val address: String? = null,
+
+    @field:Size(max = 20)
+    override val postalCode: String? = null,
+
+    @field:Size(max = 120)
+    override val city: String? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(

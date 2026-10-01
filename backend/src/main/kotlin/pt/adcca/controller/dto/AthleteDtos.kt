@@ -198,6 +198,15 @@ data class UpdateAthleteParentRequest(
 
     override val ccValidity: LocalDate? = null,
 
+    @field:Size(max = 255)
+    override val address: String? = null,
+
+    @field:Size(max = 20)
+    override val postalCode: String? = null,
+
+    @field:Size(max = 120)
+    override val city: String? = null,
+
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(
         regexp = "^(PAI|MAE|TUTOR|OUTRO)$",

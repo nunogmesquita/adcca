@@ -33,6 +33,15 @@ class Parent(
     @Column(name = "cc_validity")
     var ccValidity: LocalDate? = null,
 
+    @Column(length = 255)
+    var address: String? = null,
+
+    @Column(name = "postal_code", length = 20)
+    var postalCode: String? = null,
+
+    @Column(length = 120)
+    var city: String? = null,
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     var relation: ParentRelation,

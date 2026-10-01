@@ -5229,6 +5229,12 @@ components:
           type: [string, "null"]
         cc:
           type: [string, "null"]
+        address:
+          type: [string, "null"]
+        postalCode:
+          type: [string, "null"]
+        city:
+          type: [string, "null"]
         relation:
           $ref: "#/components/schemas/ParentRelation"
         whatsAppConsent:
@@ -5284,6 +5290,15 @@ components:
           type: [string, "null"]
           maxLength: 13
           pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
+        address:
+          type: [string, "null"]
+          maxLength: 255
+        postalCode:
+          type: [string, "null"]
+          maxLength: 20
+        city:
+          type: [string, "null"]
+          maxLength: 120
         relation:
           $ref: "#/components/schemas/ParentRelation"
         whatsAppConsent:
@@ -5313,6 +5328,15 @@ components:
           type: [string, "null"]
           maxLength: 13
           pattern: "^$|^\\d{8}\\s?[A-Z0-9]{4}$"
+        address:
+          type: [string, "null"]
+          maxLength: 255
+        postalCode:
+          type: [string, "null"]
+          maxLength: 20
+        city:
+          type: [string, "null"]
+          maxLength: 120
         relation:
           $ref: "#/components/schemas/ParentRelation"
         whatsAppConsent:
