@@ -1,11 +1,11 @@
 package pt.adcca.service
 
+import java.time.Clock
+import java.time.ZoneId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Invoice
 import pt.adcca.repository.ReceiptNumberCounterRepository
-import java.time.Clock
-import java.time.ZoneId
 
 /**
  * Allocates legal receipt numbers formatted as "YYYY/NNNN".

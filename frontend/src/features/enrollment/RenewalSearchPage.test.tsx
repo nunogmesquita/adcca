@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { confirmVerificationCode, fetchMyAthletes, requestVerificationCode } from "@/api/client";
 import { RenewalSearchPage } from "./RenewalSearchPage";
 
 const mockNavigate = vi.fn();
@@ -21,8 +22,6 @@ vi.mock("@/api/client", () => ({
 vi.mock("@/api/parentVerification", () => ({
 	setParentVerificationToken: vi.fn(),
 }));
-
-import { confirmVerificationCode, fetchMyAthletes, requestVerificationCode } from "@/api/client";
 
 afterEach(() => {
 	cleanup();

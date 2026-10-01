@@ -1,10 +1,13 @@
 package pt.adcca.service.identity
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import pt.adcca.IntegrationTestBase
@@ -13,6 +16,7 @@ import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.model.Activity
+import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.DuplicateReview
 import pt.adcca.model.DuplicateReviewStatus
@@ -20,8 +24,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import org.mockito.kotlin.whenever
-import pt.adcca.model.AssociationSettings
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DuplicateReviewRepository
@@ -30,8 +32,6 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CognitoService
 import pt.adcca.service.EnrollmentService
 import pt.adcca.service.SettingsService
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class DuplicateReviewRecordingIT : IntegrationTestBase() {
 

@@ -1,5 +1,10 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -35,11 +40,6 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 @MockitoSettings(strictness = Strictness.LENIENT)

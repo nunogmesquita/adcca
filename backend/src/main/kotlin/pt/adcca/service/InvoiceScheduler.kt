@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
@@ -7,9 +10,6 @@ import org.springframework.stereotype.Component
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 
 /**
  * Daily scheduled job that on the configured payment day:

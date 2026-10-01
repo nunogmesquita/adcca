@@ -1,17 +1,17 @@
 package pt.adcca.service
 
+import java.security.SecureRandom
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.OtpProperties
 import pt.adcca.error.BadRequestException
-import pt.adcca.error.TooManyRequestsException
 import pt.adcca.error.Messages
+import pt.adcca.error.TooManyRequestsException
 import pt.adcca.model.OtpChallenge
 import pt.adcca.repository.OtpChallengeRepository
-import java.security.SecureRandom
-import java.time.Instant
 
 /**
  * Email one-time-code verification for parent self-service.

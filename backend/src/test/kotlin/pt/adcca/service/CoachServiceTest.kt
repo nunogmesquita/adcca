@@ -1,10 +1,18 @@
 package pt.adcca.service
 
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
 import org.mockito.Mockito
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -15,14 +23,6 @@ import pt.adcca.model.Coach
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.junit.jupiter.MockitoExtension
 
 @ExtendWith(MockitoExtension::class)
 class CoachServiceTest {

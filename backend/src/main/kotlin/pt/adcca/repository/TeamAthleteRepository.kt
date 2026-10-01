@@ -1,9 +1,9 @@
 package pt.adcca.repository
 
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
-import java.util.UUID
 
 interface TeamAthleteRepository : JpaRepository<TeamAthlete, TeamAthleteId> {
 

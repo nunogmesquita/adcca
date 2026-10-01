@@ -1,5 +1,7 @@
 package pt.adcca.controller
 
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
@@ -14,8 +16,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.ParentService
-import java.time.LocalDate
-import java.util.UUID
 
 class ParentSoftDeleteIT : IntegrationTestBase() {
 

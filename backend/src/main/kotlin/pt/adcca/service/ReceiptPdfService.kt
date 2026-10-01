@@ -1,5 +1,11 @@
 package pt.adcca.service
 
+import java.io.ByteArrayOutputStream
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.ClassPathResource
@@ -8,12 +14,7 @@ import org.xhtmlrenderer.pdf.ITextRenderer
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.Parent
-import java.io.ByteArrayOutputStream
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import pt.adcca.service.ReceiptPdfService.Companion.TEMPLATE_PATH
 
 /**
  * Renders a legal-style PDF receipt (Recibo) from a classpath HTML/CSS template using Flying

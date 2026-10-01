@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -20,7 +21,6 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentOrderRepository
 import pt.adcca.repository.ParentRepository
-import java.time.LocalDate
 
 class EquipmentControllerIT : IntegrationTestBase() {
 

@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -9,8 +11,6 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.ParentCredit
 import pt.adcca.repository.ParentCreditRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.util.UUID
 
 @Service
 class ParentCreditService(

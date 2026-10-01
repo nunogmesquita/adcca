@@ -1,6 +1,11 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import pt.adcca.IntegrationTestBase
@@ -12,11 +17,6 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 
 class AthleteRepositoryIT : IntegrationTestBase() {
 

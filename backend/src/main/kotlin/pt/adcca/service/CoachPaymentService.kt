@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
@@ -10,10 +14,6 @@ import pt.adcca.model.FinancialEntry
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.YearMonth
-import java.util.UUID
 
 /**
  * Manages coach payments, modeled as [FinancialEntry] COST rows in the

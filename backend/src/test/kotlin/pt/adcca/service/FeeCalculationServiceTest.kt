@@ -1,5 +1,11 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,12 +28,6 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class FeeCalculationServiceTest {

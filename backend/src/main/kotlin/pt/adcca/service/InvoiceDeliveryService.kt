@@ -1,11 +1,11 @@
 package pt.adcca.service
 
+import java.time.Instant
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
-import java.time.Instant
 
 /**
  * Delivers a generated invoice to the parent: creates an ifthenpay Pay By Link, emails it, and

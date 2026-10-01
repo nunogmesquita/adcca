@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AthleteAdminResponse
@@ -20,8 +22,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SportRepository
-import java.time.LocalDate
-import java.util.UUID
 
 @Service
 class AdminEnrollmentService(

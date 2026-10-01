@@ -1,13 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { submitEnrollment } from "@/api/client";
+import { type SubmitFields, useEnrollmentSubmit } from "./useEnrollmentSubmit";
 
 // Mock the API module
 vi.mock("@/api/client", () => ({
 	submitEnrollment: vi.fn(),
 }));
-
-import { submitEnrollment } from "@/api/client";
-import { type SubmitFields, useEnrollmentSubmit } from "./useEnrollmentSubmit";
 
 const mockedSubmit = vi.mocked(submitEnrollment);
 

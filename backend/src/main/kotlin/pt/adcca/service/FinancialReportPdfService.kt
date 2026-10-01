@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import java.io.ByteArrayOutputStream
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.util.Base64
 import org.slf4j.LoggerFactory
 import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Service
@@ -9,10 +13,6 @@ import pt.adcca.controller.dto.DebtorResponse
 import pt.adcca.controller.dto.FinancialExportRow
 import pt.adcca.controller.dto.FinancialReportData
 import pt.adcca.controller.dto.SportRevenueResponse
-import java.io.ByteArrayOutputStream
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.util.Base64
 
 /**
  * Renders a [FinancialReportData] aggregate into a PDF via Flying Saucer, reusing the same

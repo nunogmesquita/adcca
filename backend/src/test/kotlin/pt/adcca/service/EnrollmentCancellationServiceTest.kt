@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -25,10 +29,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class EnrollmentCancellationServiceTest {

@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -26,9 +28,6 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 class ReassignEnrollmentIT : IntegrationTestBase() {
 

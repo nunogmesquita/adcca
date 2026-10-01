@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.ForbiddenException
@@ -8,7 +9,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import java.util.UUID
 
 /**
  * Enforces that a parent self-service action targets only athletes the verified email owns.

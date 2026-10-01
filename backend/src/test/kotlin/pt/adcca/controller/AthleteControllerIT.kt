@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -24,8 +26,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class AthleteControllerIT : IntegrationTestBase() {
 

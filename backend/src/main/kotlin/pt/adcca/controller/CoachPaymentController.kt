@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -18,7 +19,6 @@ import pt.adcca.controller.dto.CreateCoachPaymentRequest
 import pt.adcca.controller.dto.UpdateCoachPaymentRequest
 import pt.adcca.controller.dto.toCoachPaymentResponse
 import pt.adcca.service.CoachPaymentService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches/{coachId}/payments")

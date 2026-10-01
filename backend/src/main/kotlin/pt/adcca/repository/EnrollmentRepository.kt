@@ -1,10 +1,10 @@
 package pt.adcca.repository
 
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
-import java.util.UUID
 
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     fun findByAthleteId(athleteId: UUID): List<Enrollment>

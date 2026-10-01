@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -16,10 +20,6 @@ import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialEntryRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class RecurringEntrySchedulerTest {

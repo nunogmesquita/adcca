@@ -1,10 +1,13 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -16,14 +19,11 @@ import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.model.Activity
+import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CognitoService
-import java.math.BigDecimal
-import java.time.LocalDate
-import org.mockito.kotlin.whenever
-import pt.adcca.model.AssociationSettings
 import pt.adcca.service.SettingsService
 
 class EnrollmentControllerIT : IntegrationTestBase() {

@@ -1,9 +1,9 @@
 package pt.adcca.repository
 
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.enums.FinancialCategoryType
-import java.util.UUID
 
 interface FinancialCategoryRepository : JpaRepository<FinancialCategory, UUID> {
     fun findByType(type: FinancialCategoryType): List<FinancialCategory>

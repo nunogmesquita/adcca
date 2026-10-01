@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoachDocumentResponse
@@ -12,7 +13,6 @@ import pt.adcca.model.Coach
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
-import java.util.UUID
 
 @Service
 class CoachService(

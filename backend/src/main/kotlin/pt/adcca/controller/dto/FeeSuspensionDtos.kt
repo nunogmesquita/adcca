@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 data class CreateFeeSuspensionRequest(
     val parentId: String? = null,

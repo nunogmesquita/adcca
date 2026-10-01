@@ -1,10 +1,10 @@
 package pt.adcca.repository
 
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.FeeSuspension
-import java.time.LocalDate
-import java.util.UUID
 
 interface FeeSuspensionRepository : JpaRepository<FeeSuspension, UUID> {
     fun findByParentId(parentId: UUID): List<FeeSuspension>

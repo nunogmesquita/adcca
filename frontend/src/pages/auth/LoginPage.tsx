@@ -1,9 +1,9 @@
 import type React from "react";
-import {useState} from "react";
-import {Link, Navigate, useNavigate} from "react-router";
-import {Button} from "@/components/ui";
-import {t} from "@/i18n";
-import {useAuth} from "../../auth/AuthContext";
+import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router";
+import { Button } from "@/components/ui";
+import { t } from "@/i18n";
+import { useAuth } from "../../auth/AuthContext";
 
 export function LoginPage() {
 	const { user, login } = useAuth();

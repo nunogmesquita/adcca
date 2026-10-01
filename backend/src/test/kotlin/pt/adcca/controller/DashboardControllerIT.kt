@@ -1,5 +1,7 @@
 package pt.adcca.controller
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -12,8 +14,6 @@ import pt.adcca.model.FinancialEntry
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class DashboardControllerIT : IntegrationTestBase() {
 

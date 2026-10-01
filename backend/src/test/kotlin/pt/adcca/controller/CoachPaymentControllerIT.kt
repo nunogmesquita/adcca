@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.util.UUID
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,7 +14,6 @@ import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
-import java.util.UUID
 
 class CoachPaymentControllerIT : IntegrationTestBase() {
 

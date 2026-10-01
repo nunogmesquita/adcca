@@ -1,11 +1,11 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
-import java.math.BigDecimal
-import java.util.UUID
 
 @Suppress("TooManyFunctions")
 interface InvoiceRepository : JpaRepository<Invoice, UUID> {

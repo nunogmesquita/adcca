@@ -1,12 +1,12 @@
 package pt.adcca.service
 
+import java.time.Instant
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.repository.OtpChallengeRepository
-import java.time.Instant
 
 /** Hourly purge of expired OTP challenges so the table does not accumulate stale rows. */
 @Component

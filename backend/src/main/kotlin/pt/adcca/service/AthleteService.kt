@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AthleteDetailResponse
@@ -26,7 +27,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.util.UUID
 
 @Service
 class AthleteService(

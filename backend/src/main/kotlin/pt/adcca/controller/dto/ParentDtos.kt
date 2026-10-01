@@ -4,8 +4,8 @@ import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 interface ParentFields {
     val name: String

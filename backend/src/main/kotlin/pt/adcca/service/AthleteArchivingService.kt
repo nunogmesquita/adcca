@@ -1,11 +1,11 @@
 package pt.adcca.service
 
+import java.time.Instant
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import java.time.Instant
-import java.util.UUID
 
 /**
  * Soft-delete lifecycle for athletes, mirroring the parent soft-delete pattern. An athlete is

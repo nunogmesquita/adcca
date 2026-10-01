@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -10,7 +11,6 @@ import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
-import java.util.UUID
 
 @Service
 class SeasonService(

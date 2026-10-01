@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -14,6 +17,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.web.client.RestClient
 import pt.adcca.config.IfthenpayProperties
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.IfthenpayTransaction
@@ -23,10 +27,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.TransactionStatus
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.IfthenpayTransactionRepository
-import org.springframework.web.client.RestClient
-import java.math.BigDecimal
-import java.time.Instant
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class IfthenpayServiceTest {

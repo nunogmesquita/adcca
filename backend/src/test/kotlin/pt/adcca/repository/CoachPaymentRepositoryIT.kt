@@ -1,5 +1,7 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -11,8 +13,6 @@ import pt.adcca.model.Coach
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class CoachPaymentRepositoryIT : IntegrationTestBase() {
 

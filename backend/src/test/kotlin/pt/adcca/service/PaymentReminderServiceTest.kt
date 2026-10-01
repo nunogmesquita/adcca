@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -16,9 +19,6 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
-import java.math.BigDecimal
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class PaymentReminderServiceTest {

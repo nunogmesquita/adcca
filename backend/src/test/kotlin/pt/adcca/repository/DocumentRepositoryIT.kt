@@ -1,8 +1,11 @@
 package pt.adcca.repository
 
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
@@ -11,9 +14,6 @@ import pt.adcca.model.Document
 import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
-import java.time.Instant
-import java.util.UUID
-import org.junit.jupiter.api.Assertions.assertThrows
 
 class DocumentRepositoryIT : IntegrationTestBase() {
 

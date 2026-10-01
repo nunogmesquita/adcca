@@ -1,9 +1,9 @@
 package pt.adcca.service
 
-import pt.adcca.error.BadRequestException
-import pt.adcca.error.Messages
 import java.time.LocalDate
 import java.time.Month
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 
 /**
  * Resolves a sports-season name to its fixed financial window.

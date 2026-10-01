@@ -1,5 +1,12 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.WeekFields
+import java.util.Locale
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -15,13 +22,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.WeekFields
-import java.util.Locale
-import java.util.UUID
 
 @Service
 class FeriasDesportivasEnrollmentService(

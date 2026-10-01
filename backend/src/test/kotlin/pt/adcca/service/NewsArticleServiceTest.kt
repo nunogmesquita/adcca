@@ -1,9 +1,13 @@
 package pt.adcca.service
 
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import org.junit.jupiter.api.Test
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
@@ -17,10 +21,6 @@ import pt.adcca.controller.dto.UpdateNewsArticleRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.NewsArticle
 import pt.adcca.repository.NewsArticleRepository
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class NewsArticleServiceTest {

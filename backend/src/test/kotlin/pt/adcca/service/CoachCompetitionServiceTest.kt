@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -22,9 +25,6 @@ import pt.adcca.model.TeamCompetition
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
-import java.math.BigDecimal
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class CoachCompetitionServiceTest {

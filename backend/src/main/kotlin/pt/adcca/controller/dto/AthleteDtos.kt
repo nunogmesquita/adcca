@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 // --- Athlete List Response (one row per athlete, deduplicated) ---
 

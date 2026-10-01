@@ -1,17 +1,17 @@
 package pt.adcca.service
 
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.whenever
-import org.mockito.Mock
 import org.springframework.security.oauth2.jwt.Jwt
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
-import java.time.Instant
 
 @ExtendWith(MockitoExtension::class)
 class CoachAuthServiceTest {

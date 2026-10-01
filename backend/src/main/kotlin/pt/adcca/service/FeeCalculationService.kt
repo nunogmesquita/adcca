@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.YearMonth
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AthletePaymentOverviewResponse
@@ -16,10 +20,6 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.time.YearMonth
-import java.util.UUID
 
 @Service
 class FeeCalculationService(

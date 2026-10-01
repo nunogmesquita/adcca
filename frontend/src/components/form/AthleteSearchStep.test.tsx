@@ -1,13 +1,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { searchAthletes } from "@/api/client";
 import { AthleteSearchStep } from "./AthleteSearchStep";
 
 vi.mock("@/api/client", () => ({
 	searchAthletes: vi.fn(),
 }));
-
-import { searchAthletes } from "@/api/client";
 
 afterEach(() => {
 	cleanup();

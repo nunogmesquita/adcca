@@ -2,14 +2,13 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { dismissDuplicateReview, fetchPendingDuplicateReviews } from "@/api/duplicateReviews";
+import { NotificationBell } from "./NotificationBell";
 
 vi.mock("@/api/duplicateReviews", () => ({
 	fetchPendingDuplicateReviews: vi.fn(),
 	dismissDuplicateReview: vi.fn(),
 }));
-
-import { dismissDuplicateReview, fetchPendingDuplicateReviews } from "@/api/duplicateReviews";
-import { NotificationBell } from "./NotificationBell";
 
 afterEach(() => {
 	cleanup();

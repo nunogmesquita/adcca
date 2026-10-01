@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -32,7 +33,6 @@ import pt.adcca.service.CoachService
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.TeamService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")

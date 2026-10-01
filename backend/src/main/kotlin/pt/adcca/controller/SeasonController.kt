@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -19,7 +20,6 @@ import pt.adcca.controller.dto.SeasonResponse
 import pt.adcca.controller.dto.UpdateSeasonRequest
 import pt.adcca.service.SeasonCoachService
 import pt.adcca.service.SeasonService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/seasons")

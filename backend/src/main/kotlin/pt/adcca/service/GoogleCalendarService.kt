@@ -4,11 +4,11 @@ import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.services.calendar.Calendar
 import com.google.api.services.calendar.model.AclRule
 import com.google.api.services.calendar.model.AclRule.Scope
-import com.google.api.services.calendar.model.Calendar as CalendarModel
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
 import pt.adcca.config.GoogleCalendarProperties
+import com.google.api.services.calendar.model.Calendar as CalendarModel
 
 data class CalendarSharedEmail(val email: String, val role: String)
 

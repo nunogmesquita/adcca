@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -13,7 +14,6 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
-import java.math.BigDecimal
 
 /**
  * Applies the admin's per-invoice decision when an enrollment that has already been billed is

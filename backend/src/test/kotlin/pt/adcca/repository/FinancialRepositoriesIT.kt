@@ -1,5 +1,7 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -21,8 +23,6 @@ import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentCredit
 import pt.adcca.model.enums.ParentRelation
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class FinancialRepositoriesIT : IntegrationTestBase() {
 

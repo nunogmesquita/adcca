@@ -1,9 +1,9 @@
 package pt.adcca.repository
 
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.ColoniaEnrollment
 import pt.adcca.model.ColoniaEnrollmentStatus
-import java.util.UUID
 
 interface ColoniaEnrollmentRepository : JpaRepository<ColoniaEnrollment, UUID> {
     fun findByEditionId(editionId: UUID): List<ColoniaEnrollment>

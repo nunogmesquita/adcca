@@ -1,13 +1,13 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import java.time.LocalDate
-import java.util.UUID
 
 class AthleteFactoryTest {
 

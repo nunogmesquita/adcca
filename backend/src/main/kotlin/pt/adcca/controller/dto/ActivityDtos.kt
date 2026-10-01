@@ -10,9 +10,9 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 data class CreateActivityRequest(
     @field:NotBlank(message = Messages.SEASON_REQUIRED)

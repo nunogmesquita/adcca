@@ -7,9 +7,9 @@ import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 // --- Edition DTOs ---
 

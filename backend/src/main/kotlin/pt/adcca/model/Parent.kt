@@ -7,9 +7,9 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import pt.adcca.model.enums.ParentRelation
 import java.time.Instant
 import java.time.LocalDate
+import pt.adcca.model.enums.ParentRelation
 
 @Entity
 @Table(name = "parents")

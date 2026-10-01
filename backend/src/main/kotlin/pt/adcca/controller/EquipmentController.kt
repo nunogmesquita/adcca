@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -40,7 +41,6 @@ import pt.adcca.model.PaymentStatus
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.OrderItemRequest
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/equipment")

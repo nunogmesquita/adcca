@@ -1,5 +1,6 @@
 package pt.adcca
 
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -12,7 +13,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.ParentRepository
-import java.time.LocalDate
 
 /**
  * Exercises the native countSuspendedAthletes query against a real database: it must count an

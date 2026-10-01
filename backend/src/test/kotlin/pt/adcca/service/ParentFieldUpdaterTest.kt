@@ -1,12 +1,12 @@
 package pt.adcca.service
 
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import pt.adcca.controller.dto.ParentFields
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
-import java.time.LocalDate
 
 class ParentFieldUpdaterTest {
 

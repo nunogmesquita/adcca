@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -10,7 +11,6 @@ import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
-import java.math.BigDecimal
 
 /**
  * Verifies the season-clone bug fix: copied activities carry WhatsApp/capacity config and each

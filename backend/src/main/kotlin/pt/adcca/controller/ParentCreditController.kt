@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
@@ -15,7 +16,6 @@ import pt.adcca.controller.dto.ParentBalanceResponse
 import pt.adcca.controller.dto.ParentCreditResponse
 import pt.adcca.model.ParentCredit
 import pt.adcca.service.ParentCreditService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/parents/{parentId}/credits")

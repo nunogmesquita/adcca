@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -39,8 +41,6 @@ import pt.adcca.service.ParentService
 import pt.adcca.service.PriceTierInput
 import pt.adcca.service.SeasonService
 import pt.adcca.service.TierSelection
-import java.time.LocalDate
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1")

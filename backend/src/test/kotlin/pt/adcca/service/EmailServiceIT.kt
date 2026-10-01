@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -19,7 +20,6 @@ import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import software.amazon.awssdk.services.sesv2.SesV2Client
 import software.amazon.awssdk.services.sesv2.model.CreateEmailIdentityRequest
-import java.math.BigDecimal
 
 class EmailServiceIT : IntegrationTestBase() {
 

@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,8 +21,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.time.LocalDate
 
 /**
  * Verifies deleteAthlete soft-deletes (the critical-path bug fix): an enrolled athlete can be

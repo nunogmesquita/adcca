@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -21,8 +23,6 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.FeeSuspension
 import pt.adcca.service.FeeSuspensionService
-import java.time.LocalDate
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/suspensions")

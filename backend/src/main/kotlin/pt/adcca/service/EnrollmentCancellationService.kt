@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -12,7 +13,6 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
-import java.util.UUID
 
 /**
  * Cancels an enrollment and runs the side effects that must accompany it: freeing a confirmed spot

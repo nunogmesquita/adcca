@@ -1,5 +1,6 @@
 package pt.adcca.controller
 
+import java.math.BigDecimal
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -15,7 +16,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
 
 class WebhookControllerIT : IntegrationTestBase() {
 

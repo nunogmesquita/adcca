@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -15,9 +18,6 @@ import pt.adcca.model.enums.FinancialPeriod
 import pt.adcca.repository.FinancialEntryRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.YearMonth
 
 @ExtendWith(MockitoExtension::class)
 class FinancialReportServiceTest {

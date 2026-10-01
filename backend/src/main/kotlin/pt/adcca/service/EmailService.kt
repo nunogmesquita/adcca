@@ -6,6 +6,10 @@ import jakarta.mail.internet.MimeBodyPart
 import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
 import jakarta.mail.util.ByteArrayDataSource
+import java.io.ByteArrayOutputStream
+import java.time.LocalDate
+import java.time.Period
+import java.util.Properties
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -24,10 +28,6 @@ import software.amazon.awssdk.services.sesv2.model.EmailContent
 import software.amazon.awssdk.services.sesv2.model.Message
 import software.amazon.awssdk.services.sesv2.model.RawMessage
 import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
-import java.io.ByteArrayOutputStream
-import java.time.LocalDate
-import java.time.Period
-import java.util.Properties
 
 /**
  * Sends transactional emails via AWS SES using DB-stored templates.

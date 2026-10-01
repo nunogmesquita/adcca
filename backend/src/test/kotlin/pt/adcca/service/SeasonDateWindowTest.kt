@@ -1,10 +1,10 @@
 package pt.adcca.service
 
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import pt.adcca.error.BadRequestException
-import java.time.LocalDate
 
 class SeasonDateWindowTest {
 

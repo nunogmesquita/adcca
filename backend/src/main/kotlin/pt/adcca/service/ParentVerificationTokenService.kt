@@ -6,11 +6,11 @@ import com.nimbusds.jose.crypto.MACSigner
 import com.nimbusds.jose.crypto.MACVerifier
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
+import java.time.Instant
+import java.util.Date
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import pt.adcca.config.OtpProperties
-import java.time.Instant
-import java.util.Date
 
 /**
  * Issues and validates the short-lived, self-issued "parent verification" token (HS256).

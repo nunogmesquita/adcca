@@ -1,10 +1,10 @@
 package pt.adcca.service
 
+import java.time.LocalDate
 import pt.adcca.controller.dto.AthleteFieldsRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
-import java.time.LocalDate
 
 /**
  * Shared factory for creating Athlete entities from request DTOs.

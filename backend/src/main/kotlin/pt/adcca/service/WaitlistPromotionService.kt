@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Activity
@@ -17,8 +19,6 @@ import pt.adcca.repository.ColoniaEnrollmentRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
-import java.time.LocalDate
-import java.util.UUID
 
 /**
  * Promotes waitlisted athletes to confirmed enrollments when spots free up in an activity —

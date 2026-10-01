@@ -1,5 +1,7 @@
 package pt.adcca.service.identity
 
+import java.time.Instant
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.DuplicateReviewResponse
@@ -8,8 +10,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.DuplicateReviewStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DuplicateReviewRepository
-import java.time.Instant
-import java.util.UUID
 
 /**
  * Read + resolution operations for the duplicate-review queue. Recording lives in

@@ -1,7 +1,9 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -12,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.security.access.prepost.PreAuthorize
 import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AddEditorRequest
 import pt.adcca.controller.dto.GoogleCalendarEditorResponse
@@ -31,7 +32,6 @@ import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.service.GoogleCalendarService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/google-calendar")

@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -17,6 +20,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRequest
@@ -24,7 +28,6 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.error.BadRequestException
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -35,9 +38,6 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class EnrollmentServiceTest {

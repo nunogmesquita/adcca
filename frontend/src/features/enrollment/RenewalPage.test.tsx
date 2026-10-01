@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { fetchAthleteRenewalData } from "@/api/client";
 import { RenewalPage } from "./RenewalPage";
 
 beforeAll(() => {
@@ -21,8 +22,6 @@ vi.mock("@/api/client", () => ({
 	submitEnrollment: vi.fn(),
 	submitRenewal: vi.fn(),
 }));
-
-import { fetchAthleteRenewalData } from "@/api/client";
 
 afterEach(() => {
 	cleanup();

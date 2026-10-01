@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -22,11 +23,10 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.EmailService
-import pt.adcca.service.InvoiceGenerationService
 import pt.adcca.service.InvoiceCancellationService
+import pt.adcca.service.InvoiceGenerationService
 import pt.adcca.service.PaymentReminderService
 import pt.adcca.service.ReminderResult
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/invoices")

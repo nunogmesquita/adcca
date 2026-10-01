@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchFinancialDashboard } from "@/api/dashboard";
 import { FinancialDashboardPage } from "./FinancialDashboardPage";
 
 vi.mock("@/api/dashboard", () => ({
@@ -14,8 +15,6 @@ vi.mock("@/api/admin", () => ({
 		{ id: "s2", name: "2024/2025", active: false },
 	]),
 }));
-
-import { fetchFinancialDashboard } from "@/api/dashboard";
 
 const mockFetch = fetchFinancialDashboard as ReturnType<typeof vi.fn>;
 

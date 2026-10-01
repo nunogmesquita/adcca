@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -9,7 +10,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
-import java.util.UUID
 
 /** Outcome of a payment-reminder run: how many emails were sent, skipped (disabled/no template), or failed. */
 data class ReminderResult(

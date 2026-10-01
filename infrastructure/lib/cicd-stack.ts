@@ -1,6 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
-import type { Construct } from "constructs";
+import type {Construct} from "constructs";
 
 export interface CicdStackProps extends cdk.StackProps {
 	/**

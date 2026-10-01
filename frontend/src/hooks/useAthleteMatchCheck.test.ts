@@ -1,12 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { matchAthlete } from "@/api/client";
+import { useAthleteMatchCheck } from "./useAthleteMatchCheck";
 
 vi.mock("@/api/client", () => ({
 	matchAthlete: vi.fn(),
 }));
-
-import { matchAthlete } from "@/api/client";
-import { useAthleteMatchCheck } from "./useAthleteMatchCheck";
 
 const baseInput = {
 	name: "João Silva",

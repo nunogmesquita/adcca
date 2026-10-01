@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -10,8 +12,6 @@ import pt.adcca.model.EquipmentItem
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
-import java.math.BigDecimal
-import java.util.UUID
 
 @Service
 class EquipmentService(

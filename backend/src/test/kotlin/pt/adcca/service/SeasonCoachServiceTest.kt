@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -18,8 +20,6 @@ import pt.adcca.model.Coach
 import pt.adcca.model.Season
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SeasonRepository
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class SeasonCoachServiceTest {

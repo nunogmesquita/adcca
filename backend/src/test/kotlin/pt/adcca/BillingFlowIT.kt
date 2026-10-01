@@ -1,5 +1,7 @@
 package pt.adcca
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,8 +24,6 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.InvoiceGenerationService
-import java.math.BigDecimal
-import java.time.LocalDate
 
 /**
  * End-to-end billing flow against a real database (no mocks): season -> activity with a start date

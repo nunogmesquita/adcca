@@ -1,10 +1,10 @@
 package pt.adcca.repository
 
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.LineItemType
-import java.util.UUID
 
 interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun findByInvoiceId(invoiceId: UUID): List<InvoiceLineItem>

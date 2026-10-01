@@ -1,5 +1,7 @@
 package pt.adcca.service.identity
 
+import java.time.Instant
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -12,8 +14,6 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ParentRepository
-import java.time.Instant
-import java.time.LocalDate
 
 class AthleteMatchServiceIT : IntegrationTestBase() {
 

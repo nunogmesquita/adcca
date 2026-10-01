@@ -1,10 +1,10 @@
 package pt.adcca.service
 
+import java.time.LocalDate
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
-import java.time.LocalDate
 
 /**
  * Daily scheduled job that, on the configured reminder day of the month, emails every parent with

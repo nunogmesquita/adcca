@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
+import java.util.UUID
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -13,7 +14,6 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.EmailTemplate
 import pt.adcca.repository.EmailTemplateRepository
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/email-templates")

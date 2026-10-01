@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -14,8 +16,6 @@ import pt.adcca.model.Activity
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.EnrollmentRepository
-import java.math.BigDecimal
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class EnrollmentStatusResolverTest {

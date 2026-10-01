@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -11,9 +14,6 @@ import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
-import java.math.BigDecimal
-import java.time.Instant
-import java.util.UUID
 
 class ReceiptPdfServiceTest {
 

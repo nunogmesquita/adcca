@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCategory, fetchCategories } from "@/api/financial";
 import { FinancialCategoriesPage } from "./FinancialCategoriesPage";
 
 // Mock the API module
@@ -11,8 +12,6 @@ vi.mock("@/api/financial", () => ({
 	updateCategory: vi.fn(),
 	deleteCategory: vi.fn(),
 }));
-
-import { createCategory, fetchCategories } from "@/api/financial";
 
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
 const mockCreateCategory = createCategory as ReturnType<typeof vi.fn>;

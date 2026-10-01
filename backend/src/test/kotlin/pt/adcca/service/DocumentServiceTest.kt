@@ -1,5 +1,10 @@
 package pt.adcca.service
 
+import java.net.URI
+import java.time.Duration
+import java.time.Instant
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
@@ -21,11 +26,6 @@ import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.DocumentRepository
-import java.net.URI
-import java.time.Duration
-import java.time.Instant
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class DocumentServiceTest {

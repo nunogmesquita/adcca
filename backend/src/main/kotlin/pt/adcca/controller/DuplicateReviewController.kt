@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
@@ -14,7 +15,6 @@ import pt.adcca.controller.dto.DuplicateReviewResponse
 import pt.adcca.controller.dto.ReassignEnrollmentRequest
 import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.identity.DuplicateReviewService
-import java.util.UUID
 
 /**
  * Admin endpoints for resolving suspected-duplicate athletes: listing the pending queue,

@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.Optional
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
@@ -10,7 +11,6 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.whenever
 import pt.adcca.model.AssociationSettings
 import pt.adcca.repository.AssociationSettingsRepository
-import java.util.Optional
 
 @ExtendWith(MockitoExtension::class)
 class SettingsServiceTest {

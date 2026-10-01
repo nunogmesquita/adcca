@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
-import { AuthStack } from "../lib/auth-stack";
-import { BackendStack } from "../lib/backend-stack";
-import { BudgetStack } from "../lib/budget-stack";
-import { CicdStack } from "../lib/cicd-stack";
-import { AWS_ACCOUNT, env } from "../lib/config";
-import { DatabaseStack } from "../lib/database-stack";
-import { FrontendStack } from "../lib/frontend-stack";
-import { NetworkStack } from "../lib/network-stack";
-import { StorageStack } from "../lib/storage-stack";
+import {AuthStack} from "../lib/auth-stack";
+import {BackendStack} from "../lib/backend-stack";
+import {BudgetStack} from "../lib/budget-stack";
+import {CicdStack} from "../lib/cicd-stack";
+import {AWS_ACCOUNT, env} from "../lib/config";
+import {DatabaseStack} from "../lib/database-stack";
+import {FrontendStack} from "../lib/frontend-stack";
+import {NetworkStack} from "../lib/network-stack";
+import {StorageStack} from "../lib/storage-stack";
 
 const app = new cdk.App();
 

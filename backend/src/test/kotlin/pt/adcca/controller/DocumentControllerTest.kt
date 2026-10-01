@@ -1,5 +1,7 @@
 package pt.adcca.controller
 
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -13,8 +15,6 @@ import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
-import java.util.UUID
-import org.junit.jupiter.api.Assertions.assertEquals
 
 @ExtendWith(MockitoExtension::class)
 class DocumentControllerTest {

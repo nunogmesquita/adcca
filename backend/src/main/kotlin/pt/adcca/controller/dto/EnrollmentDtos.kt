@@ -9,9 +9,9 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.error.Messages
 
 data class CreateEnrollmentRequest(
 

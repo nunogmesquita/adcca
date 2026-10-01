@@ -14,10 +14,10 @@ import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
-import pt.adcca.model.enums.ClinicalStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.enums.ClinicalStatus
 
 @Entity
 @Table(

@@ -1,6 +1,13 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchSports } from "@/api/activities";
+import {
+	createKitGroup,
+	deleteKitGroup,
+	fetchEquipmentItems,
+	fetchKitGroups,
+} from "@/api/equipment";
 import { EquipmentKitsTab } from "./EquipmentKitsTab";
 
 vi.mock("@/api/equipment", () => ({
@@ -14,14 +21,6 @@ vi.mock("@/api/equipment", () => ({
 vi.mock("@/api/activities", () => ({
 	fetchSports: vi.fn(),
 }));
-
-import { fetchSports } from "@/api/activities";
-import {
-	createKitGroup,
-	deleteKitGroup,
-	fetchEquipmentItems,
-	fetchKitGroups,
-} from "@/api/equipment";
 
 const mockFetchKitGroups = fetchKitGroups as ReturnType<typeof vi.fn>;
 const mockFetchItems = fetchEquipmentItems as ReturnType<typeof vi.fn>;

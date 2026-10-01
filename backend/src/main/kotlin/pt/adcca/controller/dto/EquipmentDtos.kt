@@ -5,8 +5,8 @@ import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
-import pt.adcca.error.Messages
 import java.math.BigDecimal
+import pt.adcca.error.Messages
 
 data class EquipmentItemResponse(
     val id: String,

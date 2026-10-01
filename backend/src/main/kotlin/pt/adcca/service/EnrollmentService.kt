@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.GoogleCalendarProperties
@@ -25,17 +28,14 @@ import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.SchoolYear
-import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
-import java.time.Instant
-import java.time.LocalDate
-import java.util.UUID
 
 @Service
 @Suppress("TooManyFunctions") // Enrollment orchestrator: create/renew/add-remove plus their helpers

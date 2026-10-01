@@ -4,10 +4,10 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
-import pt.adcca.error.Messages
-import pt.adcca.model.FinancialEntry
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.error.Messages
+import pt.adcca.model.FinancialEntry
 
 /**
  * Whether a coach payment is the assumed monthly fee (recurring template or a

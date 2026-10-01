@@ -1,5 +1,6 @@
 package pt.adcca.config
 
+import java.net.URI
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
@@ -12,7 +13,6 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.sesv2.SesV2Client
-import java.net.URI
 
 @Configuration
 @EnableConfigurationProperties(StorageProperties::class)

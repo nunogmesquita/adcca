@@ -1,5 +1,6 @@
 package pt.adcca.controller
 
+import java.util.UUID
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -8,7 +9,6 @@ import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentItemsBySportResponse
 import pt.adcca.model.EquipmentItem
 import pt.adcca.service.EquipmentService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/equipment")

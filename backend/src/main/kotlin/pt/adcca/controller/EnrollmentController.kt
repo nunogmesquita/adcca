@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.config.OtpProperties
 import pt.adcca.controller.dto.ActiveSportResponse
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteMatchRequest
@@ -28,9 +30,7 @@ import pt.adcca.service.EnrollmentCancellationService
 import pt.adcca.service.EnrollmentService
 import pt.adcca.service.OtpService
 import pt.adcca.service.ParentEnrollmentGuard
-import pt.adcca.config.OtpProperties
 import pt.adcca.service.identity.EnrollmentMatchService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/enrollments")

@@ -1,7 +1,9 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AvailableAthleteResponse
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.ScheduleSlotRequest
@@ -14,7 +16,6 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Weekday
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -24,7 +25,6 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
-import java.util.UUID
 
 @Service
 class TeamService(

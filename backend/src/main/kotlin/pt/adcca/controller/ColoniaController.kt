@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -23,7 +24,6 @@ import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
 import pt.adcca.service.ColoniaEditionService
 import pt.adcca.service.ColoniaEnrollmentService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1")

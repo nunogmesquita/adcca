@@ -6,9 +6,9 @@
 // `git rev-parse HEAD`. Failures here must never break the build, so any error
 // is logged and the script exits 0.
 
-import { execSync } from "node:child_process";
-import { appendFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import {execSync} from "node:child_process";
+import {appendFileSync, existsSync} from "node:fs";
+import {resolve} from "node:path";
 
 const indexPath = resolve(process.cwd(), "dist", "index.html");
 

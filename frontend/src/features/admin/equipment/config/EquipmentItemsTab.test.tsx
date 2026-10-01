@@ -1,6 +1,13 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createEquipmentItem,
+	deleteEquipmentItem,
+	fetchAvailableSizes,
+	fetchEquipmentItems,
+	updateEquipmentItem,
+} from "@/api/equipment";
 import { EquipmentItemsTab } from "./EquipmentItemsTab";
 
 vi.mock("@/api/equipment", () => ({
@@ -16,14 +23,6 @@ vi.mock("@/api/documents", () => ({
 	uploadFileToS3: vi.fn(),
 	confirmUpload: vi.fn(),
 }));
-
-import {
-	createEquipmentItem,
-	deleteEquipmentItem,
-	fetchAvailableSizes,
-	fetchEquipmentItems,
-	updateEquipmentItem,
-} from "@/api/equipment";
 
 const mockFetchItems = fetchEquipmentItems as ReturnType<typeof vi.fn>;
 const mockFetchSizes = fetchAvailableSizes as ReturnType<typeof vi.fn>;

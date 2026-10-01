@@ -1,12 +1,12 @@
 package pt.adcca.repository
 
+import java.time.Instant
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.Document
 import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
-import java.time.Instant
-import java.util.UUID
 
 interface DocumentRepository : JpaRepository<Document, UUID> {
 

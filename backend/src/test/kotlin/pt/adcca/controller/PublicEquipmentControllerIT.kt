@@ -1,5 +1,7 @@
 package pt.adcca.controller
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
@@ -16,8 +18,6 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class PublicEquipmentControllerIT : IntegrationTestBase() {
 

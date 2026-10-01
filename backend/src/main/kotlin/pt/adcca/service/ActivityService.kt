@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -13,9 +16,6 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.SeasonRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 @Service
 class ActivityService(

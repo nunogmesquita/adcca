@@ -1,4 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createNewsArticle,
+	deleteNewsArticle,
+	fetchAdminNews,
+	fetchAdminNewsArticle,
+	fetchPublicNews,
+	updateNewsArticle,
+	updateNewsArticleVisibility,
+	uploadNewsImage,
+} from "./news";
 
 const mocks = vi.hoisted(() => ({
 	mockAuthFetch: vi.fn(),
@@ -19,17 +29,6 @@ vi.mock("./documents", () => ({
 	uploadFileToS3: mocks.mockUploadFileToS3,
 	confirmUpload: mocks.mockConfirmUpload,
 }));
-
-import {
-	createNewsArticle,
-	deleteNewsArticle,
-	fetchAdminNews,
-	fetchAdminNewsArticle,
-	fetchPublicNews,
-	updateNewsArticle,
-	updateNewsArticleVisibility,
-	uploadNewsImage,
-} from "./news";
 
 const article = {
 	id: "news-1",

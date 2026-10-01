@@ -11,8 +11,8 @@ import jakarta.persistence.ManyToMany
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import pt.adcca.model.enums.Gender
 import java.time.LocalDate
+import pt.adcca.model.enums.Gender
 
 @Entity
 @Table(name = "athletes")

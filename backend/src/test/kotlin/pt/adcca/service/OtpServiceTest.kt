@@ -1,10 +1,10 @@
 package pt.adcca.service
 
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -19,7 +19,6 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.TooManyRequestsException
 import pt.adcca.model.OtpChallenge
 import pt.adcca.repository.OtpChallengeRepository
-import java.time.Instant
 
 @ExtendWith(MockitoExtension::class)
 class OtpServiceTest {

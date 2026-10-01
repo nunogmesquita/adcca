@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.SeasonCoachResponse
@@ -8,7 +9,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SeasonRepository
-import java.util.UUID
 
 /**
  * Manages the deliberate assignment of (global) coaches to a season. Coaches do NOT

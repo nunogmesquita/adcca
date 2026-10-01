@@ -1,5 +1,6 @@
 package pt.adcca
 
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -10,7 +11,6 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ParentRepository
-import java.time.LocalDate
 
 /**
  * Verifies the V4 identity-matching migration: the trigger-maintained normalized_name column and

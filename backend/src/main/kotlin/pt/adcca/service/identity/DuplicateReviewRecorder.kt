@@ -1,12 +1,12 @@
 package pt.adcca.service.identity
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Athlete
 import pt.adcca.model.DuplicateReview
 import pt.adcca.model.DuplicateReviewStatus
 import pt.adcca.repository.DuplicateReviewRepository
-import java.util.UUID
 
 /**
  * Records near-miss duplicate flags when a new athlete is created during enrollment. Isolated from

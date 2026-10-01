@@ -10,7 +10,7 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
 import type * as rds from "aws-cdk-lib/aws-rds";
 import type * as s3 from "aws-cdk-lib/aws-s3";
-import type { Construct } from "constructs";
+import type {Construct} from "constructs";
 
 export interface BackendStackProps extends cdk.StackProps {
 	vpc: ec2.Vpc;

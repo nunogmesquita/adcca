@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -39,7 +40,6 @@ import pt.adcca.service.ActivityService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.SeasonService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin")

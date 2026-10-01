@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -14,9 +17,6 @@ import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.DocumentRepository
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 
 @Service
 class DocumentService(
