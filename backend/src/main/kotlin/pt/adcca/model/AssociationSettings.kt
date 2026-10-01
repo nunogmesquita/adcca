@@ -36,6 +36,10 @@ class AssociationSettings(
     @Column(name = "payment_day_of_month", nullable = false)
     var paymentDayOfMonth: Int = 8,
 
+    /** First receipt number allocated the first time a given calendar year is used. */
+    @Column(name = "receipt_number_start", nullable = false)
+    var receiptNumberStart: Int = 1,
+
     @Column(name = "birthday_email_enabled", nullable = false)
     var birthdayEmailEnabled: Boolean = false,
 

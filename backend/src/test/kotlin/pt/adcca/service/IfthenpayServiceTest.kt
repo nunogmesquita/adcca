@@ -46,6 +46,9 @@ class IfthenpayServiceTest {
     @Mock
     private lateinit var failureRecorder: IfthenpayFailureRecorder
 
+    @Mock
+    private lateinit var receiptNumberService: ReceiptNumberService
+
     private fun createInvoice(): Invoice {
         val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
         parent.id = UUID.randomUUID()
@@ -110,6 +113,8 @@ class IfthenpayServiceTest {
         assertEquals(TransactionStatus.PAID, transaction.status)
         assertEquals("txn-456", transaction.transactionId)
         verify(transactionRepository).save(transaction)
+        // The receipt number is allocated inside the same PAID transition.
+        verify(receiptNumberService).assign(invoice)
     }
 
     @Test

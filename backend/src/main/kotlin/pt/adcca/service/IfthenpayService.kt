@@ -22,6 +22,7 @@ class IfthenpayService(
     private val transactionRepository: IfthenpayTransactionRepository,
     private val restClient: RestClient,
     private val failureRecorder: IfthenpayFailureRecorder,
+    private val receiptNumberService: ReceiptNumberService,
 ) {
 
     private val log = LoggerFactory.getLogger(IfthenpayService::class.java)
@@ -119,6 +120,9 @@ class IfthenpayService(
 
         invoice.status = InvoiceStatus.PAID
         invoice.paidAt = Instant.now()
+        // Allocate the legal receipt number in the same transaction as the PAID transition so the
+        // number and the paid state commit together (never a paid invoice without a receipt no.).
+        receiptNumberService.assign(invoice)
 
         return WebhookResult(invoice = invoice, newlyPaid = true)
     }

@@ -51,6 +51,16 @@ class Invoice(
     @Column(name = "paid_at")
     var paidAt: Instant? = null,
 
+    /** Formatted receipt number "YYYY/NNNN", allocated once when the invoice is paid. */
+    @Column(name = "receipt_number", length = 20)
+    var receiptNumber: String? = null,
+
+    @Column(name = "receipt_year")
+    var receiptYear: Int? = null,
+
+    @Column(name = "receipt_sequence")
+    var receiptSequence: Int? = null,
+
     @OneToMany(mappedBy = "invoice", cascade = [CascadeType.ALL], orphanRemoval = true)
     var lineItems: MutableList<InvoiceLineItem> = mutableListOf(),
 
