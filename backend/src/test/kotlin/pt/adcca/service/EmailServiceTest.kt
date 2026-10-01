@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -460,5 +461,46 @@ class EmailServiceTest {
         assertEquals("UTF-8", content.subject().charset())
         assertEquals("UTF-8", content.body().html().charset())
         assertTrue(content.body().html().data().contains("Olá Maria Silva"))
+    }
+
+    // --- Receipt PDF attachment (raw MIME) tests ---
+
+    @Test
+    fun `sendReceiptEmailWithPdf sends a raw MIME message carrying the PDF attachment`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val invoice = createInvoice(parent)
+        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_RECEIPT)
+        val pdf = "%PDF-1.7 fake-receipt-bytes".toByteArray()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_RECEIPT))
+            .thenReturn(template)
+        val captor = argumentCaptor<SendEmailRequest>()
+        whenever(sesClient.sendEmail(captor.capture()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-receipt-pdf").build())
+
+        service.sendReceiptEmailWithPdf(invoice, parent, pdf, "2025/3081")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        val request = captor.firstValue
+        assertEquals("noreply@adcca.pt", request.fromEmailAddress())
+        assertEquals(parent.email, request.destination().toAddresses().single())
+        // SES v2 attachments ride a raw MIME payload, not simple content.
+        assertNull(request.content().simple())
+        val mime = request.content().raw().data().asByteArray().decodeToString()
+        assertTrue(mime.contains("multipart/mixed"), "expected a multipart/mixed MIME envelope")
+        assertTrue(mime.contains("Recibo_2025_3081.pdf"), "expected the PDF attachment filename")
+        assertTrue(mime.contains("application/pdf"), "expected the PDF content type")
+    }
+
+    @Test
+    fun `sendReceiptEmailWithPdf does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+        val invoice = createInvoice(parent)
+
+        service.sendReceiptEmailWithPdf(invoice, parent, "pdf".toByteArray(), "2025/0001")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
 }
