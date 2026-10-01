@@ -38,6 +38,15 @@ object Messages {
     const val AUTH_UNAUTHENTICATED = "Autenticação necessária"
     const val AUTH_FORBIDDEN = "Sem permissões para aceder a este recurso"
 
+    // OTP / parent verification
+    const val OTP_INVALID_OR_EXPIRED = "Código inválido ou expirado"
+    const val OTP_TOO_MANY_ATTEMPTS = "Demasiadas tentativas. Peça um novo código."
+    const val OTP_TOO_MANY_REQUESTS = "Aguarde antes de pedir um novo código."
+    const val PARENT_VERIFICATION_REQUIRED = "Verificação de email necessária"
+    const val PARENT_NOT_OWNER = "Não tem permissões para alterar as inscrições deste atleta"
+    const val OTP_CODE_REQUIRED = "Código é obrigatório"
+    const val ENROLLMENT_ID_REQUIRED = "ID da inscrição é obrigatório"
+
     // Season
     const val SEASON_NOT_FOUND = "Época não encontrada"
     const val SEASON_NO_ACTIVE = "Nenhuma época ativa definida"

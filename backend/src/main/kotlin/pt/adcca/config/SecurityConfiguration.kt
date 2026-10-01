@@ -61,7 +61,15 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/api/v1/seasons/active").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/schedules-content").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
+                    // Parent self-service gated by email-OTP verification token at the controller
+                    // layer (header X-Parent-Verification + server-side ownership check), not by
+                    // Spring Security. These are permitAll so the controller guard is the gate.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/verify/request").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/verify/confirm").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/my-athletes").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/renew").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/add-activity").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/parent-cancel").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/athletes/match").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/documents/public-upload-url").permitAll()

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CreateEnrollmentRequest } from "@/api/client";
 import { submitEnrollment, submitRenewal } from "@/api/client";
+import { getParentVerificationToken } from "@/api/parentVerification";
 import { t } from "@/i18n";
 
 const RELATION_MAP: Record<string, string> = {
@@ -109,7 +110,10 @@ export function useEnrollmentSubmit(
 
 		try {
 			const result = options?.athleteId
-				? await submitRenewal({ ...request, athleteId: options.athleteId })
+				? await submitRenewal(
+						{ ...request, athleteId: options.athleteId },
+						getParentVerificationToken(),
+					)
 				: await submitEnrollment(request);
 			onSuccess(result.athleteId, result.parentId, result.whatsappLinks ?? []);
 		} catch (err) {

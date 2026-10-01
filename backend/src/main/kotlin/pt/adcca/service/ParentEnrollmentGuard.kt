@@ -1,0 +1,62 @@
+package pt.adcca.service
+
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.ForbiddenException
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Athlete
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+import java.util.UUID
+
+/**
+ * Enforces that a parent self-service action targets only athletes the verified email owns.
+ *
+ * The verified email comes from a short-lived verification token issued after email-OTP
+ * ([ParentVerificationTokenService]). Every gated action resolves the email from the token and
+ * checks it against the target athlete's parent email (server-side; the UI check is not trusted).
+ */
+@Service
+class ParentEnrollmentGuard(
+    private val tokenService: ParentVerificationTokenService,
+    private val athleteRepository: AthleteRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+) {
+
+    /** Resolves the verified email from a token, or throws 403 if missing/invalid/expired. */
+    fun requireVerifiedEmail(token: String?): String =
+        tokenService.verifiedEmailOrNull(token)
+            ?: throw ForbiddenException(Messages.PARENT_VERIFICATION_REQUIRED)
+
+    /** Verifies the token and that the verified email owns [athleteId]. Throws 403 otherwise. */
+    fun requireAthleteOwnership(token: String?, athleteId: UUID) {
+        val email = requireVerifiedEmail(token)
+        val athlete = athleteRepository.findById(athleteId)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
+        if (!ownsAthlete(email, athlete)) {
+            throw ForbiddenException(Messages.PARENT_NOT_OWNER)
+        }
+    }
+
+    /** Verifies the token and that the verified email owns the athlete of [enrollmentId]. */
+    fun requireEnrollmentOwnership(token: String?, enrollmentId: UUID) {
+        val email = requireVerifiedEmail(token)
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        val ownerEmail = enrollment.submission.parent.email
+        if (!ownerEmail.equals(email, ignoreCase = true)) {
+            throw ForbiddenException(Messages.PARENT_NOT_OWNER)
+        }
+    }
+
+    /** Lists the active athletes owned by the verified email (for the "your children" selector). */
+    @Transactional(readOnly = true)
+    fun listOwnedAthletes(token: String?): List<Athlete> {
+        val email = requireVerifiedEmail(token)
+        return athleteRepository.findActiveByParentEmail(email)
+    }
+
+    private fun ownsAthlete(email: String, athlete: Athlete): Boolean =
+        athlete.parent.email.equals(email, ignoreCase = true)
+}

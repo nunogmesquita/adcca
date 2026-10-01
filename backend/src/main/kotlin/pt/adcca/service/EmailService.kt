@@ -192,6 +192,7 @@ class EmailService(
         const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
         const val TEMPLATE_EQUIPMENT_PICKUP_READY = "EQUIPMENT_PICKUP_READY"
+        const val TEMPLATE_OTP_VERIFICATION = "OTP_VERIFICATION"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "BIRTHDAY_CONGRATULATIONS"
         const val TEMPLATE_WAITLIST_OPENING = "ENROLLMENT_WAITLIST_OPENING"
         const val PLACEHOLDER_PARENT_NAME = "{{parent_name}}"
@@ -388,6 +389,26 @@ class EmailService(
 
         sendEmail(parent.email, template.subject, html)
         log.info("Equipment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    /**
+     * Sends a one-time verification code to [email]. The plaintext [code] is passed in by the
+     * caller (which stores only its hash). Suppressed when email is disabled.
+     */
+    fun sendOtpVerification(email: String, code: String, ttlMinutes: Long) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping OTP verification for {}", email)
+            return
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_OTP_VERIFICATION) ?: return
+
+        val html = template.bodyHtml
+            .replace("{{code}}", code)
+            .replace("{{ttl_minutes}}", ttlMinutes.toString())
+
+        sendEmail(email, template.subject, html)
+        log.info("OTP verification email sent to {}", email)
     }
 
     /**

@@ -8,6 +8,7 @@ import {
 	fetchAthleteRenewalData,
 	submitAddActivity,
 } from "@/api/client";
+import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
 import { Button, PageHero } from "@/components/ui";
@@ -101,7 +102,10 @@ export function AddActivityPage() {
 		setSubmitError(null);
 
 		try {
-			const response = await submitAddActivity({ athleteId: id, selections, removals });
+			const response = await submitAddActivity(
+				{ athleteId: id, selections, removals },
+				getParentVerificationToken(),
+			);
 			setResult(response);
 			setArchived(willArchive);
 			setStep("success");

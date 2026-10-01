@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RenewalSearchPage } from "./RenewalSearchPage";
 
 const mockNavigate = vi.fn();
@@ -12,26 +12,24 @@ vi.mock("react-router", async () => {
 });
 
 vi.mock("@/api/client", () => ({
-	searchAthletes: vi.fn(),
+	requestVerificationCode: vi.fn(),
+	confirmVerificationCode: vi.fn(),
+	fetchMyAthletes: vi.fn(),
 	fetchActiveSeason: vi.fn().mockResolvedValue({ name: "2026/2027" }),
 }));
 
-import { searchAthletes } from "@/api/client";
+vi.mock("@/api/parentVerification", () => ({
+	setParentVerificationToken: vi.fn(),
+}));
+
+import { confirmVerificationCode, fetchMyAthletes, requestVerificationCode } from "@/api/client";
 
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 });
 
-beforeEach(() => {
-	vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-
-afterEach(() => {
-	vi.useRealTimers();
-});
-
-const mockAthleteResult = { id: "abc-123", name: "João Silva", birthDate: "2017-05-15" };
+const mockAthlete = { id: "abc-123", name: "João Silva", birthDate: "2017-05-15" };
 
 function renderPage() {
 	return render(
@@ -41,100 +39,83 @@ function renderPage() {
 	);
 }
 
-describe("RenewalSearchPage", () => {
-	it("should render page title and search input", () => {
-		// Given / When
+describe("RenewalSearchPage (OTP-gated)", () => {
+	it("should render the verification email step first (no public name search)", () => {
 		renderPage();
 
-		// Then
 		expect(screen.getByText("Renovação de inscrição")).toBeInTheDocument();
-		expect(screen.getByPlaceholderText("Nome do/a atleta...")).toBeInTheDocument();
-	});
-
-	it("should render back button", () => {
-		// Given / When
-		renderPage();
-
-		// Then
-		expect(screen.getByText("← Voltar")).toBeInTheDocument();
+		expect(screen.getByLabelText("Email")).toBeInTheDocument();
+		expect(screen.getByText("Enviar código")).toBeInTheDocument();
+		expect(screen.queryByPlaceholderText("Nome do/a atleta...")).not.toBeInTheDocument();
 	});
 
 	it("should navigate back to /inscricoes when back button clicked", async () => {
-		// Given
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const user = userEvent.setup();
 		renderPage();
 
-		// When
 		await user.click(screen.getByText("← Voltar"));
 
-		// Then
 		expect(mockNavigate).toHaveBeenCalledWith("/inscricoes");
 	});
 
-	it("should search athletes when typing 3+ chars", async () => {
-		// Given
-		vi.mocked(searchAthletes).mockResolvedValue([mockAthleteResult]);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+	it("should request a code then confirm and list the parent's own athletes", async () => {
+		vi.mocked(requestVerificationCode).mockResolvedValue(undefined);
+		vi.mocked(confirmVerificationCode).mockResolvedValue({ token: "tok", expiresInMinutes: 20 });
+		vi.mocked(fetchMyAthletes).mockResolvedValue([mockAthlete]);
+		const user = userEvent.setup();
 		renderPage();
 
-		// When
-		await user.type(screen.getByPlaceholderText("Nome do/a atleta..."), "João");
-		vi.advanceTimersByTime(300);
+		await user.type(screen.getByLabelText("Email"), "maria@test.com");
+		await user.click(screen.getByText("Enviar código"));
 
-		// Then
+		await waitFor(() => expect(requestVerificationCode).toHaveBeenCalledWith("maria@test.com"));
+
+		await user.type(screen.getByLabelText("Código de verificação"), "123456");
+		await user.click(screen.getByText("Confirmar"));
+
 		await waitFor(() => {
-			expect(searchAthletes).toHaveBeenCalledWith("João", "RENEWAL");
-		});
-	});
-
-	it("should display search results with name and formatted date", async () => {
-		// Given
-		vi.mocked(searchAthletes).mockResolvedValue([mockAthleteResult]);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-		renderPage();
-
-		// When
-		await user.type(screen.getByPlaceholderText("Nome do/a atleta..."), "João");
-		vi.advanceTimersByTime(300);
-
-		// Then
-		await waitFor(() => {
+			expect(confirmVerificationCode).toHaveBeenCalledWith("maria@test.com", "123456");
 			expect(screen.getByText("João Silva")).toBeInTheDocument();
 			expect(screen.getByText("15/05/2017")).toBeInTheDocument();
 		});
 	});
 
-	it("should navigate to renewal page on athlete select", async () => {
-		// Given
-		vi.mocked(searchAthletes).mockResolvedValue([mockAthleteResult]);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+	it("should navigate to the renewal page when an owned athlete is selected", async () => {
+		vi.mocked(requestVerificationCode).mockResolvedValue(undefined);
+		vi.mocked(confirmVerificationCode).mockResolvedValue({ token: "tok", expiresInMinutes: 20 });
+		vi.mocked(fetchMyAthletes).mockResolvedValue([mockAthlete]);
+		const user = userEvent.setup();
 		renderPage();
 
-		// When
-		await user.type(screen.getByPlaceholderText("Nome do/a atleta..."), "João");
-		vi.advanceTimersByTime(300);
-		await waitFor(() => {
-			expect(screen.getByText("João Silva")).toBeInTheDocument();
-		});
+		await user.type(screen.getByLabelText("Email"), "maria@test.com");
+		await user.click(screen.getByText("Enviar código"));
+		await waitFor(() => expect(requestVerificationCode).toHaveBeenCalled());
+		await user.type(screen.getByLabelText("Código de verificação"), "123456");
+		await user.click(screen.getByText("Confirmar"));
+		await waitFor(() => expect(screen.getByText("João Silva")).toBeInTheDocument());
+
 		await user.click(screen.getByText("João Silva"));
 
-		// Then
 		expect(mockNavigate).toHaveBeenCalledWith("/inscricoes/renovacao/abc-123");
 	});
 
-	it("should show no results message when search returns empty", async () => {
-		// Given
-		vi.mocked(searchAthletes).mockResolvedValue([]);
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+	it("should show an empty-state message when the email owns no athletes", async () => {
+		vi.mocked(requestVerificationCode).mockResolvedValue(undefined);
+		vi.mocked(confirmVerificationCode).mockResolvedValue({ token: "tok", expiresInMinutes: 20 });
+		vi.mocked(fetchMyAthletes).mockResolvedValue([]);
+		const user = userEvent.setup();
 		renderPage();
 
-		// When
-		await user.type(screen.getByPlaceholderText("Nome do/a atleta..."), "xyz");
-		vi.advanceTimersByTime(300);
+		await user.type(screen.getByLabelText("Email"), "maria@test.com");
+		await user.click(screen.getByText("Enviar código"));
+		await waitFor(() => expect(requestVerificationCode).toHaveBeenCalled());
+		await user.type(screen.getByLabelText("Código de verificação"), "123456");
+		await user.click(screen.getByText("Confirmar"));
 
-		// Then
 		await waitFor(() => {
-			expect(screen.getByText("Nenhum atleta encontrado")).toBeInTheDocument();
+			expect(
+				screen.getByText("Não encontrámos atletas associados a este email."),
+			).toBeInTheDocument();
 		});
 	});
 });

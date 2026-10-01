@@ -843,6 +843,20 @@ export const pt = {
 				"Este atleta já está inscrito na época atual. Use a opção 'Adicionar Atividade' para inscrever numa nova modalidade.",
 		},
 
+		verification: {
+			emailLabel: "Email",
+			emailPlaceholder: "o.seu.email@exemplo.pt",
+			emailHint:
+				"Por segurança, enviamos um código para o email do/a encarregado/a de educação. Só poderá alterar inscrições dos seus educandos.",
+			sendCode: "Enviar código",
+			codeLabel: "Código de verificação",
+			codePlaceholder: "000000",
+			codeHint: "Introduza o código de 6 dígitos enviado para {{email}}.",
+			confirm: "Confirmar",
+			invalidCode: "Código inválido ou expirado",
+			noAthletes: "Não encontrámos atletas associados a este email.",
+		},
+
 		addActivity: {
 			searchTitle: "Adicionar atividade",
 			searchSubtitle: "Adicione uma nova atividade para um atleta já inscrito na época {{season}}.",

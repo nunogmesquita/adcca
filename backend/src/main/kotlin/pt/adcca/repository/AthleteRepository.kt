@@ -9,6 +9,12 @@ import java.util.UUID
 interface AthleteRepository : JpaRepository<Athlete, UUID> {
     fun findByParentId(parentId: UUID): List<Athlete>
 
+    /** Active athletes belonging to the parent with the given (normalized) email. */
+    @Query(
+        "SELECT a FROM Athlete a WHERE a.deletedAt IS NULL AND LOWER(a.parent.email) = LOWER(:email)",
+    )
+    fun findActiveByParentEmail(email: String): List<Athlete>
+
     @Query(
         """
         SELECT DISTINCT a FROM Athlete a

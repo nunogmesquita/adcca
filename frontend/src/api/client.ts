@@ -169,14 +169,82 @@ export async function submitEnrollment(
 	return response.json();
 }
 
+// --- Parent email-OTP verification (gates renewal / add / cancel) ---
+
+const VERIFICATION_HEADER = "X-Parent-Verification";
+
+/** Builds request headers including the verification token when provided. */
+function verifiedHeaders(token?: string): Record<string, string> {
+	const headers: Record<string, string> = { "Content-Type": "application/json" };
+	if (token) headers[VERIFICATION_HEADER] = token;
+	return headers;
+}
+
+/** Requests a verification code be emailed. Always resolves (server returns 204 regardless). */
+export async function requestVerificationCode(email: string): Promise<void> {
+	await fetch(`${API_BASE_URL}/api/v1/enrollments/verify/request`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ email }),
+	});
+}
+
+export interface VerificationTokenResponse {
+	token: string;
+	expiresInMinutes: number;
+}
+
+/** Confirms a code and returns a short-lived verification token. Throws on invalid/expired code. */
+export async function confirmVerificationCode(
+	email: string,
+	code: string,
+): Promise<VerificationTokenResponse> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/verify/confirm`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ email, code }),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Verification failed: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Lists the verified parent's own athletes. Requires a verification token. */
+export async function fetchMyAthletes(token: string): Promise<AthleteSearchResult[]> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/my-athletes`, {
+		headers: verifiedHeaders(token),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Failed to load athletes: ${response.status}`);
+	}
+	return response.json();
+}
+
+/** Parent-initiated cancellation of one of their enrollments. Requires a verification token. */
+export async function parentCancelEnrollment(enrollmentId: string, token: string): Promise<void> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/parent-cancel`, {
+		method: "POST",
+		headers: verifiedHeaders(token),
+		body: JSON.stringify({ enrollmentId }),
+	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Failed to cancel enrollment: ${response.status}`);
+	}
+}
+
 export type RenewEnrollmentRequest = CreateEnrollmentRequest & { athleteId: string };
 
 export async function submitRenewal(
 	request: RenewEnrollmentRequest,
+	token?: string,
 ): Promise<EnrollmentSubmissionResponse> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/renew`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: verifiedHeaders(token),
 		body: JSON.stringify(request),
 	});
 	if (!response.ok) {
@@ -326,10 +394,11 @@ export interface AddActivityRequest {
 
 export async function submitAddActivity(
 	request: AddActivityRequest,
+	token?: string,
 ): Promise<EnrollmentSubmissionResponse> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/add-activity`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: verifiedHeaders(token),
 		body: JSON.stringify(request),
 	});
 	if (!response.ok) {

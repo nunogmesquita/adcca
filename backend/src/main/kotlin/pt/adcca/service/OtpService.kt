@@ -1,0 +1,121 @@
+package pt.adcca.service
+
+import org.slf4j.LoggerFactory
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.OtpProperties
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.TooManyRequestsException
+import pt.adcca.error.Messages
+import pt.adcca.model.OtpChallenge
+import pt.adcca.repository.OtpChallengeRepository
+import java.security.SecureRandom
+import java.time.Instant
+
+/**
+ * Email one-time-code verification for parent self-service.
+ *
+ * requestCode: generates a code, stores only its hash, emails it, rate-limited per email.
+ * confirmCode: validates the code (expiry + attempt cap), consumes the challenge, and returns a
+ * short-lived verification token the client sends on gated calls.
+ *
+ * To avoid email enumeration the request flow NEVER reveals whether an email is known; the caller
+ * (controller) always returns 200.
+ */
+@Service
+class OtpService(
+    private val otpChallengeRepository: OtpChallengeRepository,
+    private val passwordEncoder: PasswordEncoder,
+    private val emailService: EmailService,
+    private val tokenService: ParentVerificationTokenService,
+    private val otpProperties: OtpProperties,
+) {
+
+    private val log = LoggerFactory.getLogger(OtpService::class.java)
+    private val random = SecureRandom()
+
+    /**
+     * Generates and emails a fresh code for [rawEmail]. Rate-limited: if a code was issued within
+     * the configured interval, this is a silent no-op (no new code, no resend). Replaces any prior
+     * challenge for the email so only the latest code is valid.
+     */
+    @Transactional
+    fun requestCode(rawEmail: String) {
+        val email = normalize(rawEmail)
+        if (email.isBlank()) return
+
+        val existing = otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc(email)
+        val now = Instant.now()
+        if (existing != null) {
+            val issuedAt = existing.createdAt ?: Instant.EPOCH
+            val secondsSince = now.epochSecond - issuedAt.epochSecond
+            if (secondsSince < otpProperties.requestIntervalSeconds) {
+                log.debug("OTP request throttled for {} ({}s since last)", email, secondsSince)
+                return
+            }
+        }
+
+        // Only the latest code should ever be valid.
+        otpChallengeRepository.deleteByEmail(email)
+
+        val code = generateCode()
+        val codeHash: String = requireNotNull(passwordEncoder.encode(code)) { "Encoded hash must not be null" }
+        val challenge = OtpChallenge(
+            email = email,
+            codeHash = codeHash,
+            expiresAt = now.plusSeconds(otpProperties.ttlMinutes * SECONDS_PER_MINUTE),
+        )
+        otpChallengeRepository.save(challenge)
+
+        emailService.sendOtpVerification(email, code, otpProperties.ttlMinutes)
+    }
+
+    /**
+     * Validates [rawCode] for [rawEmail]. On success consumes the challenge and returns a
+     * verification token. Throws on invalid/expired code or too many attempts.
+     */
+    @Transactional
+    fun confirmCode(rawEmail: String, rawCode: String): String {
+        val email = normalize(rawEmail)
+        val challenge = otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc(email)
+            ?: throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
+
+        if (challenge.expiresAt.isBefore(Instant.now())) {
+            throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
+        }
+        if (challenge.attempts >= otpProperties.maxAttempts) {
+            throw TooManyRequestsException(Messages.OTP_TOO_MANY_ATTEMPTS)
+        }
+
+        if (!passwordEncoder.matches(rawCode.trim(), challenge.codeHash)) {
+            challenge.attempts += 1
+            otpChallengeRepository.save(challenge)
+            throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
+        }
+
+        challenge.consumed = true
+        otpChallengeRepository.save(challenge)
+
+        return tokenService.issue(email)
+    }
+
+    private fun normalize(email: String): String = email.trim().lowercase()
+
+    private fun generateCode(): String {
+        val bound = TEN.pow(otpProperties.codeLength)
+        val value = random.nextInt(bound)
+        return value.toString().padStart(otpProperties.codeLength, '0')
+    }
+
+    private fun Int.pow(exp: Int): Int {
+        var result = 1
+        repeat(exp) { result *= this }
+        return result
+    }
+
+    private companion object {
+        const val SECONDS_PER_MINUTE = 60L
+        const val TEN = 10
+    }
+}
