@@ -61,7 +61,13 @@ export interface UnifiedFinancialMetrics {
 	yearOverYear: YearOverYear;
 }
 
-export type FinancialPeriod = "THIS_MONTH" | "THIS_QUARTER" | "THIS_YEAR" | "LAST_YEAR" | "CUSTOM";
+export type FinancialPeriod =
+	| "THIS_MONTH"
+	| "THIS_QUARTER"
+	| "THIS_YEAR"
+	| "LAST_YEAR"
+	| "BY_SEASON"
+	| "CUSTOM";
 
 export interface FinancialDashboard {
 	revenueThisMonth: number;
@@ -79,11 +85,13 @@ export async function fetchFinancialDashboard(
 	period?: FinancialPeriod,
 	from?: string,
 	to?: string,
+	season?: string,
 ): Promise<FinancialDashboard> {
 	const params = new URLSearchParams();
 	if (period) params.set("period", period);
 	if (from) params.set("from", from);
 	if (to) params.set("to", to);
+	if (season) params.set("season", season);
 
 	const qs = params.toString();
 	const url = qs
@@ -109,12 +117,14 @@ export async function fetchFinancialExport(
 	from?: string,
 	to?: string,
 	type?: "REVENUE" | "COST",
+	season?: string,
 ): Promise<FinancialExportRow[]> {
 	const params = new URLSearchParams();
 	if (period) params.set("period", period);
 	if (from) params.set("from", from);
 	if (to) params.set("to", to);
 	if (type) params.set("type", type);
+	if (season) params.set("season", season);
 
 	const qs = params.toString();
 	const url = qs

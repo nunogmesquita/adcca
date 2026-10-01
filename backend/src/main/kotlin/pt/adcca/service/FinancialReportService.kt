@@ -9,6 +9,8 @@ import pt.adcca.controller.dto.MonthlyProfitLossResponse
 import pt.adcca.controller.dto.UnifiedFinancialMetrics
 import pt.adcca.controller.dto.YearOverYearMonthResponse
 import pt.adcca.controller.dto.YearOverYearResponse
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialPeriod
@@ -30,8 +32,9 @@ class FinancialReportService(
         period: FinancialPeriod?,
         from: LocalDate?,
         to: LocalDate?,
+        seasonName: String? = null,
     ): UnifiedFinancialMetrics {
-        val (dateFrom, dateTo) = resolveDateRange(period, from, to)
+        val (dateFrom, dateTo) = resolveDateRange(period, from, to, seasonName)
         val monthFrom = YearMonth.from(dateFrom).format(MONTH_FORMAT)
         val monthTo = YearMonth.from(dateTo).format(MONTH_FORMAT)
 
@@ -65,6 +68,7 @@ class FinancialReportService(
         period: FinancialPeriod?,
         from: LocalDate?,
         to: LocalDate?,
+        seasonName: String? = null,
     ): Pair<LocalDate, LocalDate> {
         val effectivePeriod = period ?: FinancialPeriod.THIS_YEAR
         val today = LocalDate.now()
@@ -85,6 +89,11 @@ class FinancialReportService(
             FinancialPeriod.LAST_YEAR -> {
                 val lastYear = today.year - 1
                 LocalDate.of(lastYear, 1, 1) to LocalDate.of(lastYear, DECEMBER, LAST_DAY_DEC)
+            }
+            FinancialPeriod.BY_SEASON -> {
+                val name = seasonName
+                    ?: throw BadRequestException(Messages.SEASON_NAME_REQUIRED_FOR_PERIOD)
+                SeasonDateWindow.resolve(name)
             }
             FinancialPeriod.CUSTOM -> {
                 val dateFrom = from ?: LocalDate.of(today.year, 1, 1)
@@ -209,8 +218,9 @@ class FinancialReportService(
         from: LocalDate?,
         to: LocalDate?,
         type: FinancialCategoryType?,
+        seasonName: String? = null,
     ): List<FinancialExportRow> {
-        val (dateFrom, dateTo) = resolveDateRange(period, from, to)
+        val (dateFrom, dateTo) = resolveDateRange(period, from, to, seasonName)
         val monthFrom = YearMonth.from(dateFrom).format(MONTH_FORMAT)
         val monthTo = YearMonth.from(dateTo).format(MONTH_FORMAT)
 

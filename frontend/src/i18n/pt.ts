@@ -2099,9 +2099,12 @@ export const pt = {
 				thisQuarter: "Este trimestre",
 				thisYear: "Este ano",
 				lastYear: "Último ano",
+				bySeason: "Por época",
 				custom: "Personalizado",
 				startDate: "Data início",
 				endDate: "Data fim",
+				seasonSelectLabel: "Época",
+				noSeasons: "Sem épocas",
 			},
 			// Categories management
 			categories: {

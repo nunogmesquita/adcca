@@ -7,8 +7,13 @@ interface PeriodFilterProps {
 	period: FinancialPeriod;
 	from: string;
 	to: string;
+	/** Available season names (e.g. "2025/2026"), newest first, for the per-season view. */
+	seasons: string[];
+	/** Currently selected season name when period is BY_SEASON. */
+	season: string;
 	onPeriodChange: (period: FinancialPeriod) => void;
 	onCustomRange: (from: string, to: string) => void;
+	onSeasonChange: (season: string) => void;
 }
 
 const PERIODS: { value: FinancialPeriod; label: string }[] = [
@@ -16,6 +21,7 @@ const PERIODS: { value: FinancialPeriod; label: string }[] = [
 	{ value: "THIS_QUARTER", label: t("admin.financial.periods.thisQuarter") },
 	{ value: "THIS_YEAR", label: t("admin.financial.periods.thisYear") },
 	{ value: "LAST_YEAR", label: t("admin.financial.periods.lastYear") },
+	{ value: "BY_SEASON", label: t("admin.financial.periods.bySeason") },
 	{ value: "CUSTOM", label: t("admin.financial.periods.custom") },
 ];
 
@@ -23,8 +29,11 @@ export function PeriodFilter({
 	period,
 	from,
 	to,
+	seasons,
+	season,
 	onPeriodChange,
 	onCustomRange,
+	onSeasonChange,
 }: Readonly<PeriodFilterProps>) {
 	const [localFrom, setLocalFrom] = useState(from);
 	const [localTo, setLocalTo] = useState(to);
@@ -55,6 +64,24 @@ export function PeriodFilter({
 					{p.label}
 				</button>
 			))}
+
+			{period === "BY_SEASON" && (
+				<select
+					value={season}
+					onChange={(e) => onSeasonChange(e.target.value)}
+					className="ml-2 rounded-lg border border-border bg-surface px-2 py-1 text-xs"
+					aria-label={t("admin.financial.periods.seasonSelectLabel")}
+				>
+					{seasons.length === 0 && (
+						<option value="">{t("admin.financial.periods.noSeasons")}</option>
+					)}
+					{seasons.map((s) => (
+						<option key={s} value={s}>
+							{s}
+						</option>
+					))}
+				</select>
+			)}
 
 			{period === "CUSTOM" && (
 				<div className="flex items-center gap-2 ml-2">

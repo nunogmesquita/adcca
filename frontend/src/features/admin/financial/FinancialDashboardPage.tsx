@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { fetchSeasons } from "@/api/admin";
 import {
 	type FinancialDashboard,
 	type FinancialPeriod,
@@ -21,18 +22,33 @@ export function FinancialDashboardPage() {
 	const [period, setPeriod] = useState<FinancialPeriod>("THIS_YEAR");
 	const [customFrom, setCustomFrom] = useState("");
 	const [customTo, setCustomTo] = useState("");
+	const [seasons, setSeasons] = useState<string[]>([]);
+	const [season, setSeason] = useState("");
 	const [showExportDialog, setShowExportDialog] = useState(false);
 
+	useEffect(() => {
+		fetchSeasons()
+			.then((list) => {
+				const names = list.map((s) => s.name);
+				setSeasons(names);
+				setSeason((current) => current || names[0] || "");
+			})
+			.catch(() => {});
+	}, []);
+
 	const loadData = useCallback(() => {
+		// Wait for a season to be selected before loading the per-season view.
+		if (period === "BY_SEASON" && !season) return;
 		setLoading(true);
 		setError(null);
 		const from = period === "CUSTOM" ? customFrom : undefined;
 		const to = period === "CUSTOM" ? customTo : undefined;
-		fetchFinancialDashboard(period, from, to)
+		const seasonArg = period === "BY_SEASON" ? season : undefined;
+		fetchFinancialDashboard(period, from, to, seasonArg)
 			.then(setData)
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
-	}, [period, customFrom, customTo]);
+	}, [period, customFrom, customTo, season]);
 
 	useEffect(() => {
 		loadData();
@@ -86,8 +102,11 @@ export function FinancialDashboardPage() {
 					period={period}
 					from={customFrom}
 					to={customTo}
+					seasons={seasons}
+					season={season}
 					onPeriodChange={handlePeriodChange}
 					onCustomRange={handleCustomRange}
+					onSeasonChange={setSeason}
 				/>
 				<Button variant="outline" onClick={() => setShowExportDialog(true)}>
 					{t("admin.financial.export.title")}
@@ -161,6 +180,7 @@ export function FinancialDashboardPage() {
 				period={period}
 				customFrom={customFrom}
 				customTo={customTo}
+				season={season}
 			/>
 		</div>
 	);

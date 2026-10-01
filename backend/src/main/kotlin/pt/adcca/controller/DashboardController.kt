@@ -26,9 +26,10 @@ class DashboardController(
         @RequestParam(required = false) period: FinancialPeriod?,
         @RequestParam(required = false) from: LocalDate?,
         @RequestParam(required = false) to: LocalDate?,
+        @RequestParam(required = false) season: String?,
     ): FinancialDashboardResponse {
         val baseDashboard = financialDashboardService.getDashboard()
-        val unifiedMetrics = financialReportService.getUnifiedMetrics(period, from, to)
+        val unifiedMetrics = financialReportService.getUnifiedMetrics(period, from, to, season)
         return baseDashboard.copy(unifiedMetrics = unifiedMetrics)
     }
 
@@ -38,7 +39,8 @@ class DashboardController(
         @RequestParam(required = false) from: LocalDate?,
         @RequestParam(required = false) to: LocalDate?,
         @RequestParam(required = false) type: FinancialCategoryType?,
+        @RequestParam(required = false) season: String?,
     ): List<FinancialExportRow> {
-        return financialReportService.getExportData(period, from, to, type)
+        return financialReportService.getExportData(period, from, to, type, season)
     }
 }

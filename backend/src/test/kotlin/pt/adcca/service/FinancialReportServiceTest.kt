@@ -84,6 +84,36 @@ class FinancialReportServiceTest {
     }
 
     @Test
+    fun `resolveDateRange BY_SEASON returns the season window 1 Sept to 31 Aug`() {
+        val expected = LocalDate.of(2025, 9, 1) to LocalDate.of(2026, 8, 31)
+
+        val result = service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, "2025/2026")
+
+        assertEquals(expected, result)
+    }
+
+    @Test
+    fun `resolveDateRange BY_SEASON attributes a July entry to the previous-named season`() {
+        // A date of 2026-07-15 falls within the 2025/2026 window (Sep 2025 - Aug 2026),
+        // NOT the 2026/2027 window, even though 2026/2027 may already be the active season.
+        val (from, to) = service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, "2025/2026")
+        val july2026 = LocalDate.of(2026, 7, 15)
+        val august2026 = LocalDate.of(2026, 8, 31)
+
+        assert(!july2026.isBefore(from) && !july2026.isAfter(to))
+        assert(!august2026.isBefore(from) && !august2026.isAfter(to))
+    }
+
+    @Test
+    fun `resolveDateRange BY_SEASON without a season name throws`() {
+        org.junit.jupiter.api.Assertions.assertThrows(
+            pt.adcca.error.BadRequestException::class.java,
+        ) {
+            service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, null)
+        }
+    }
+
+    @Test
     fun `resolveDateRange THIS_QUARTER resolves correctly`() {
         val result = service.resolveDateRange(FinancialPeriod.THIS_QUARTER, null, null)
 
