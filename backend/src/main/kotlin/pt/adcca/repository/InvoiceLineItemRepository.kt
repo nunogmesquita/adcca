@@ -52,4 +52,23 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
         """,
     )
     fun getRevenuePerSport(): List<Array<Any>>
+
+    /**
+     * Revenue per sport for paid MONTHLY_FEE lines whose invoice falls within the given
+     * [monthFrom]..[monthTo] (inclusive, `yyyy-MM`) reference-month window. Used by the rich
+     * financial report so the sport breakdown respects the selected period/season.
+     */
+    @Query(
+        """
+        SELECT li.enrollment.activity.sport, SUM(li.amount)
+        FROM InvoiceLineItem li
+        WHERE li.type = 'MONTHLY_FEE' AND li.enrollment IS NOT NULL
+          AND li.invoice.status = 'PAID'
+          AND li.invoice.referenceMonth >= :monthFrom
+          AND li.invoice.referenceMonth <= :monthTo
+        GROUP BY li.enrollment.activity.sport
+        ORDER BY SUM(li.amount) DESC
+        """,
+    )
+    fun getRevenuePerSportBetween(monthFrom: String, monthTo: String): List<Array<Any>>
 }

@@ -133,3 +133,33 @@ export async function fetchFinancialExport(
 	const response = await authFetch(url);
 	return response.json();
 }
+
+// --- Rich report PDF (server-rendered) ---
+
+/**
+ * Fetches the server-rendered rich financial report as a PDF blob. Reuses the same
+ * period/from/to/season filters as the dashboard. `from`/`to` are only meaningful for CUSTOM and
+ * `season` only for BY_SEASON — the caller is responsible for passing the right ones.
+ */
+export async function fetchFinancialReportPdf(
+	period?: FinancialPeriod,
+	from?: string,
+	to?: string,
+	season?: string,
+): Promise<Blob> {
+	const params = new URLSearchParams();
+	if (period) params.set("period", period);
+	if (from) params.set("from", from);
+	if (to) params.set("to", to);
+	if (season) params.set("season", season);
+
+	const qs = params.toString();
+	const url = qs
+		? `${API_BASE_URL}/api/v1/admin/dashboard/financial/report.pdf?${qs}`
+		: `${API_BASE_URL}/api/v1/admin/dashboard/financial/report.pdf`;
+	const response = await authFetch(url);
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status}`);
+	}
+	return response.blob();
+}

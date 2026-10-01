@@ -42,3 +42,30 @@ export async function mergeAndPrint(
 		}, 2000);
 	};
 }
+
+/** Downloads a PDF/blob under the given filename. */
+export function downloadBlob(blob: Blob, filename: string) {
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = filename;
+	a.click();
+	URL.revokeObjectURL(url);
+}
+
+/** Opens the browser print dialog for a PDF blob via a hidden iframe. */
+export function printPdfBlob(blob: Blob): void {
+	const url = URL.createObjectURL(blob);
+	const iframe = document.createElement("iframe");
+	iframe.style.display = "none";
+	iframe.src = url;
+	document.body.appendChild(iframe);
+	iframe.onload = () => {
+		iframe.contentWindow?.focus();
+		iframe.contentWindow?.print();
+		setTimeout(() => {
+			iframe.remove();
+			URL.revokeObjectURL(url);
+		}, 2000);
+	};
+}

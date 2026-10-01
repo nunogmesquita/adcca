@@ -4,10 +4,12 @@ import {
 	type FinancialDashboard,
 	type FinancialPeriod,
 	fetchFinancialDashboard,
+	fetchFinancialReportPdf,
 } from "@/api/dashboard";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
 import { PeriodFilter } from "./components/PeriodFilter";
@@ -25,6 +27,7 @@ export function FinancialDashboardPage() {
 	const [seasons, setSeasons] = useState<string[]>([]);
 	const [season, setSeason] = useState("");
 	const [showExportDialog, setShowExportDialog] = useState(false);
+	const [reportBusy, setReportBusy] = useState<"download" | "print" | null>(null);
 
 	useEffect(() => {
 		fetchSeasons()
@@ -61,6 +64,26 @@ export function FinancialDashboardPage() {
 	function handleCustomRange(from: string, to: string) {
 		setCustomFrom(from);
 		setCustomTo(to);
+	}
+
+	async function handleReport(mode: "download" | "print") {
+		setReportBusy(mode);
+		setError(null);
+		try {
+			const from = period === "CUSTOM" ? customFrom : undefined;
+			const to = period === "CUSTOM" ? customTo : undefined;
+			const seasonArg = period === "BY_SEASON" ? season : undefined;
+			const blob = await fetchFinancialReportPdf(period, from, to, seasonArg);
+			if (mode === "download") {
+				downloadBlob(blob, "relatorio-financeiro.pdf");
+			} else {
+				printPdfBlob(blob);
+			}
+		} catch {
+			setError(t("admin.financial.report.error"));
+		} finally {
+			setReportBusy(null);
+		}
 	}
 
 	if (loading && !data) {
@@ -108,9 +131,29 @@ export function FinancialDashboardPage() {
 					onCustomRange={handleCustomRange}
 					onSeasonChange={setSeason}
 				/>
-				<Button variant="outline" onClick={() => setShowExportDialog(true)}>
-					{t("admin.financial.export.title")}
-				</Button>
+				<div className="flex items-center gap-2">
+					<Button
+						variant="outline"
+						onClick={() => handleReport("print")}
+						disabled={reportBusy !== null}
+					>
+						{reportBusy === "print"
+							? t("admin.financial.report.generating")
+							: t("admin.financial.report.print")}
+					</Button>
+					<Button
+						variant="outline"
+						onClick={() => handleReport("download")}
+						disabled={reportBusy !== null}
+					>
+						{reportBusy === "download"
+							? t("admin.financial.report.generating")
+							: t("admin.financial.report.downloadPdf")}
+					</Button>
+					<Button variant="outline" onClick={() => setShowExportDialog(true)}>
+						{t("admin.financial.export.title")}
+					</Button>
+				</div>
 			</div>
 
 			{/* Summary cards — existing + new unified metrics */}

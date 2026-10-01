@@ -2175,6 +2175,13 @@ export const pt = {
 				colType: "Tipo",
 				colAmount: "Valor (€)",
 			},
+			// Rich report (PDF / Print)
+			report: {
+				downloadPdf: "Relatório PDF",
+				print: "Imprimir",
+				generating: "A gerar...",
+				error: "Erro ao gerar o relatório.",
+			},
 		},
 		settings: {
 			title: "Configurações",

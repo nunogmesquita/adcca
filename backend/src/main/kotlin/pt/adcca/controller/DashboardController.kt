@@ -1,5 +1,9 @@
 package pt.adcca.controller
 
+import org.springframework.http.ContentDisposition
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -10,6 +14,7 @@ import pt.adcca.controller.dto.FinancialExportRow
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialPeriod
 import pt.adcca.service.FinancialDashboardService
+import pt.adcca.service.FinancialReportPdfService
 import pt.adcca.service.FinancialReportService
 import java.time.LocalDate
 
@@ -19,6 +24,7 @@ import java.time.LocalDate
 class DashboardController(
     private val financialDashboardService: FinancialDashboardService,
     private val financialReportService: FinancialReportService,
+    private val financialReportPdfService: FinancialReportPdfService,
 ) {
 
     @GetMapping("/financial")
@@ -42,5 +48,21 @@ class DashboardController(
         @RequestParam(required = false) season: String?,
     ): List<FinancialExportRow> {
         return financialReportService.getExportData(period, from, to, type, season)
+    }
+
+    @GetMapping("/financial/report.pdf", produces = [MediaType.APPLICATION_PDF_VALUE])
+    fun getFinancialReportPdf(
+        @RequestParam(required = false) period: FinancialPeriod?,
+        @RequestParam(required = false) from: LocalDate?,
+        @RequestParam(required = false) to: LocalDate?,
+        @RequestParam(required = false) season: String?,
+    ): ResponseEntity<ByteArray> {
+        val data = financialReportService.getReportData(period, from, to, season)
+        val pdf = financialReportPdfService.generate(data)
+        val headers = HttpHeaders().apply {
+            contentType = MediaType.APPLICATION_PDF
+            contentDisposition = ContentDisposition.inline().filename("relatorio-financeiro.pdf").build()
+        }
+        return ResponseEntity.ok().headers(headers).body(pdf)
     }
 }

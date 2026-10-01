@@ -2458,6 +2458,7 @@ paths:
         - $ref: "#/components/parameters/QueryFinancialPeriod"
         - $ref: "#/components/parameters/QueryFrom"
         - $ref: "#/components/parameters/QueryTo"
+        - $ref: "#/components/parameters/QuerySeason"
       responses:
         "200":
           description: Financial dashboard
@@ -2474,6 +2475,7 @@ paths:
         - $ref: "#/components/parameters/QueryFinancialPeriod"
         - $ref: "#/components/parameters/QueryFrom"
         - $ref: "#/components/parameters/QueryTo"
+        - $ref: "#/components/parameters/QuerySeason"
         - name: type
           in: query
           required: false
@@ -2488,6 +2490,24 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/FinancialExportRow"
+
+  /api/v1/admin/dashboard/financial/report.pdf:
+    get:
+      summary: Download the rich financial report as a PDF
+      tags: [Admin - Dashboard]
+      parameters:
+        - $ref: "#/components/parameters/QueryFinancialPeriod"
+        - $ref: "#/components/parameters/QueryFrom"
+        - $ref: "#/components/parameters/QueryTo"
+        - $ref: "#/components/parameters/QuerySeason"
+      responses:
+        "200":
+          description: Server-rendered financial report
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
 
   # ─── Admin Financial Categories ──────────────────────────────────────
 
@@ -3451,6 +3471,13 @@ components:
       schema:
         type: string
         format: date
+    QuerySeason:
+      name: season
+      in: query
+      required: false
+      description: Season name (YYYY/YYYY) used when period is BY_SEASON.
+      schema:
+        type: string
 
   schemas:
     # ─── Enums ───────────────────────────────────────────────────────────
