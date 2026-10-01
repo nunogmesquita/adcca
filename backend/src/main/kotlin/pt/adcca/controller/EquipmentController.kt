@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.BulkPickupEmailRequest
 import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
 import pt.adcca.controller.dto.CreateEquipmentItemRequest
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
@@ -23,6 +24,7 @@ import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
+import pt.adcca.controller.dto.PickupEmailResultResponse
 import pt.adcca.controller.dto.UpdateEquipmentItemRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
@@ -285,6 +287,23 @@ class EquipmentController(
         return orders.toResponsesWithImages()
     }
 
+    @PostMapping("/orders/{id}/pickup-email")
+    @Transactional
+    fun sendPickupEmail(@PathVariable id: UUID): PickupEmailResultResponse {
+        val result = equipmentOrderService.sendPickupEmails(listOf(id))
+        return PickupEmailResultResponse(result.sent, result.skipped, result.failed)
+    }
+
+    @PostMapping("/orders/pickup-email")
+    @Transactional
+    fun sendPickupEmailsBulk(
+        @Valid @RequestBody request: BulkPickupEmailRequest,
+    ): PickupEmailResultResponse {
+        val ids = request.ids.map { UUID.fromString(it) }
+        val result = equipmentOrderService.sendPickupEmails(ids)
+        return PickupEmailResultResponse(result.sent, result.skipped, result.failed)
+    }
+
     @PutMapping("/orders/{id}/override")
     @Transactional
     fun overrideOrderAmount(
@@ -354,4 +373,5 @@ private fun EquipmentOrder.toResponse(
     overrideAmount = overrideAmount,
     overrideReason = overrideReason,
     createdAt = createdAt?.toString(),
+    pickupEmailSentAt = pickupEmailSentAt?.toString(),
 )

@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -15,6 +16,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentOrderRepository
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -27,6 +29,10 @@ class EquipmentOrderService(
     private val coachRepository: CoachRepository,
     private val emailService: EmailService,
 ) {
+
+    /** Delay between consecutive bulk sends to stay within the SES send rate. Field-injected so tests default to 0. */
+    @Value($$"${app.email.bulk-throttle-millis:200}")
+    private var sendThrottleMillis: Long = 0
 
     @Transactional
     fun createOrder(
@@ -146,6 +152,72 @@ class EquipmentOrderService(
         return equipmentOrderRepository.save(order)
     }
 
+    /**
+     * Sends "ready for pickup at HQ" emails for the given orders (one id for the single-order case).
+     *
+     * Best-effort: resolves each order's recipient (parent for athlete orders, coach for coach
+     * orders) and skips free-text / email-less recipients. Successfully-emailed orders get their
+     * [EquipmentOrder.pickupEmailSentAt] stamped. Returns a per-outcome summary. Sends are throttled
+     * to stay within the SES account send rate.
+     */
+    @Transactional
+    fun sendPickupEmails(ids: List<UUID>): PickupEmailResult {
+        val orders = equipmentOrderRepository.findAllById(ids)
+        if (orders.size != ids.size) {
+            throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
+        }
+
+        var sent = 0
+        var skipped = 0
+        var failed = 0
+        var first = true
+
+        for (order in orders) {
+            val recipient = resolveRecipient(order)
+            if (recipient == null) {
+                skipped++
+                continue
+            }
+
+            // Throttle between actual send attempts to respect the SES send rate.
+            if (!first) throttle()
+            first = false
+
+            val itemLabels = order.items.filter { it.quantity > 0 }.map { "${it.name} x${it.quantity}" }
+            val dispatched = runCatching {
+                emailService.sendEquipmentPickupReady(recipient.email, recipient.name, itemLabels)
+            }.getOrDefault(false)
+
+            if (dispatched) {
+                order.pickupEmailSentAt = Instant.now()
+                equipmentOrderRepository.save(order)
+                sent++
+            } else {
+                failed++
+            }
+        }
+
+        return PickupEmailResult(sent = sent, skipped = skipped, failed = failed)
+    }
+
+    private fun resolveRecipient(order: EquipmentOrder): PickupRecipient? {
+        val parentEmail = order.parent?.email
+        if (order.parent != null && !parentEmail.isNullOrBlank()) {
+            return PickupRecipient(parentEmail, order.parent!!.name)
+        }
+        val coachEmail = order.coach?.email
+        if (order.coach != null && !coachEmail.isNullOrBlank()) {
+            return PickupRecipient(coachEmail, order.coach!!.name)
+        }
+        return null
+    }
+
+    private fun throttle() {
+        if (sendThrottleMillis > 0) {
+            Thread.sleep(sendThrottleMillis)
+        }
+    }
+
     @Transactional
     fun bulkUpdate(
         ids: List<UUID>,
@@ -206,4 +278,16 @@ data class OrderItemRequest(
     val itemId: String,
     val quantity: Int = 1,
     val size: String? = null,
+)
+
+/** Outcome of a (bulk or single) pickup-email dispatch. */
+data class PickupEmailResult(
+    val sent: Int,
+    val skipped: Int,
+    val failed: Int,
+)
+
+private data class PickupRecipient(
+    val email: String,
+    val name: String,
 )

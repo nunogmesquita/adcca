@@ -55,6 +55,10 @@ class EquipmentOrder(
     @Column(name = "override_reason")
     var overrideReason: String? = null,
 
+    /** When the "ready for pickup at HQ" email was last sent for this order (null if never). */
+    @Column(name = "pickup_email_sent_at")
+    var pickupEmailSentAt: java.time.Instant? = null,
+
 ) : BaseEntity()
 
 data class OrderItem(

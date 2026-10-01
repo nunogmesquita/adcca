@@ -47,6 +47,13 @@ export interface EquipmentOrderResponse {
 	overrideAmount: number | null;
 	overrideReason: string | null;
 	createdAt: string | null;
+	pickupEmailSentAt: string | null;
+}
+
+export interface PickupEmailResult {
+	sent: number;
+	skipped: number;
+	failed: number;
 }
 
 export interface OrderItemResponseDto {
@@ -155,6 +162,24 @@ export async function bulkUpdateEquipmentOrders(request: {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`, {
 		method: "PUT",
 		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** Send a "ready for pickup" email for a single order (admin) */
+export async function sendEquipmentPickupEmail(id: string): Promise<PickupEmailResult> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/pickup-email`,
+		{ method: "POST" },
+	);
+	return response.json();
+}
+
+/** Send "ready for pickup" emails for multiple orders (admin) */
+export async function sendEquipmentPickupEmailsBulk(ids: string[]): Promise<PickupEmailResult> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/pickup-email`, {
+		method: "POST",
+		body: JSON.stringify({ ids }),
 	});
 	return response.json();
 }

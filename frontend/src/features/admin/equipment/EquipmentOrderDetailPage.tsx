@@ -7,6 +7,7 @@ import {
 	fetchEquipmentOrderById,
 	type OrderItemDto,
 	overrideEquipmentOrderAmount,
+	sendEquipmentPickupEmail,
 	updateEquipmentOrderItems,
 	updateEquipmentOrderPaymentStatus,
 	updateEquipmentOrderStatus,
@@ -156,6 +157,7 @@ export function EquipmentOrderDetailPage() {
 							{PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "—"}
 						</Badge>
 					</div>
+					<PickupEmailControl order={order} onUpdate={setOrder} />
 				</div>
 			</DetailSection>
 
@@ -230,6 +232,62 @@ export function EquipmentOrderDetailPage() {
 				<OverrideSection order={order} onUpdate={setOrder} />
 			</DetailSection>
 		</AdminDetailPage>
+	);
+}
+
+function PickupEmailControl({
+	order,
+	onUpdate,
+}: Readonly<{
+	order: EquipmentOrderResponse;
+	onUpdate: (o: EquipmentOrderResponse) => void;
+}>) {
+	const [sending, setSending] = useState(false);
+	const [note, setNote] = useState<string | null>(null);
+
+	// Only athlete orders (with a parent) and coach orders can receive an email.
+	const emailable = Boolean(order.parentId || order.coachId);
+
+	async function handleSend() {
+		if (!order.id) return;
+		setSending(true);
+		setNote(null);
+		try {
+			const result = await sendEquipmentPickupEmail(order.id);
+			if (result.sent > 0) {
+				const refreshed = await fetchEquipmentOrderById(order.id);
+				onUpdate(refreshed);
+				setNote(t("admin.equipment.pickup.sent"));
+			} else if (result.skipped > 0) {
+				setNote(t("admin.equipment.pickup.noEmail"));
+			} else {
+				setNote(t("admin.equipment.pickup.failed"));
+			}
+		} catch {
+			setNote(t("admin.equipment.pickup.failed"));
+		} finally {
+			setSending(false);
+		}
+	}
+
+	return (
+		<div className="flex items-center gap-2">
+			{emailable ? (
+				<Button size="sm" variant="outline" onClick={handleSend} disabled={sending}>
+					{sending ? t("common.processing") : t("admin.equipment.pickup.send")}
+				</Button>
+			) : (
+				<span className="text-xs text-text-light">{t("admin.equipment.pickup.noEmail")}</span>
+			)}
+			{order.pickupEmailSentAt && (
+				<span className="text-xs text-text-light">
+					{t("admin.equipment.pickup.notifiedOn", {
+						date: formatDateTime(order.pickupEmailSentAt),
+					})}
+				</span>
+			)}
+			{note && <span className="text-xs text-text-light">{note}</span>}
+		</div>
 	);
 }
 

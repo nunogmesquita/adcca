@@ -16,6 +16,7 @@ import pt.adcca.model.Coach
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
+import pt.adcca.model.OrderItem
 import pt.adcca.model.Parent
 import pt.adcca.model.PaymentStatus
 import pt.adcca.model.enums.Gender
@@ -339,6 +340,98 @@ class EquipmentOrderServiceTest {
     fun `bulkUpdate throws when no field to update`() {
         assertThrows(BadRequestException::class.java) {
             service.bulkUpdate(listOf(UUID.randomUUID()), null, null)
+        }
+    }
+
+    // --- sendPickupEmails ---
+
+    private fun orderFor(parent: Parent? = null, coach: Coach? = null, recipientName: String? = null): EquipmentOrder {
+        val order = EquipmentOrder(
+            athlete = null,
+            parent = parent,
+            coach = coach,
+            recipientName = recipientName,
+            items = listOf(OrderItem(itemId = UUID.randomUUID().toString(), name = "Camisola", quantity = 1)),
+            totalAmount = BigDecimal("25.00"),
+            billingMonth = "2026-10",
+        )
+        order.id = UUID.randomUUID()
+        return order
+    }
+
+    @Test
+    fun `sendPickupEmails emails the parent and stamps the order on success`() {
+        val parent = createParent()
+        val order = orderFor(parent = parent)
+        whenever(equipmentOrderRepository.findAllById(listOf(order.id!!))).thenReturn(listOf(order))
+        whenever(emailService.sendEquipmentPickupReady(any(), any(), any())).thenReturn(true)
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.sendPickupEmails(listOf(order.id!!))
+
+        assertEquals(1, result.sent)
+        assertEquals(0, result.skipped)
+        assertEquals(0, result.failed)
+        org.junit.jupiter.api.Assertions.assertNotNull(order.pickupEmailSentAt)
+        org.mockito.kotlin.verify(emailService)
+            .sendEquipmentPickupReady(org.mockito.kotlin.eq("maria@test.com"), org.mockito.kotlin.eq("Maria"), any())
+    }
+
+    @Test
+    fun `sendPickupEmails emails the coach for a coach order`() {
+        val coach = createCoach().apply { email = "carlos@adcca.pt" }
+        val order = orderFor(coach = coach)
+        whenever(equipmentOrderRepository.findAllById(listOf(order.id!!))).thenReturn(listOf(order))
+        whenever(emailService.sendEquipmentPickupReady(any(), any(), any())).thenReturn(true)
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.sendPickupEmails(listOf(order.id!!))
+
+        assertEquals(1, result.sent)
+        org.mockito.kotlin.verify(emailService)
+            .sendEquipmentPickupReady(org.mockito.kotlin.eq("carlos@adcca.pt"), org.mockito.kotlin.eq("Carlos"), any())
+    }
+
+    @Test
+    fun `sendPickupEmails skips free-text and email-less recipients without stamping`() {
+        val freeText = orderFor(recipientName = "Avó da Inês")
+        val coachNoEmail = orderFor(coach = createCoach()) // coach has no email
+        whenever(equipmentOrderRepository.findAllById(any<List<UUID>>()))
+            .thenReturn(listOf(freeText, coachNoEmail))
+
+        val result = service.sendPickupEmails(listOf(freeText.id!!, coachNoEmail.id!!))
+
+        assertEquals(0, result.sent)
+        assertEquals(2, result.skipped)
+        assertEquals(0, result.failed)
+        org.mockito.kotlin.verify(emailService, org.mockito.kotlin.never())
+            .sendEquipmentPickupReady(any(), any(), any())
+        org.mockito.kotlin.verify(equipmentOrderRepository, org.mockito.kotlin.never())
+            .save(any<EquipmentOrder>())
+    }
+
+    @Test
+    fun `sendPickupEmails counts a failed send and does not stamp the order`() {
+        val parent = createParent()
+        val order = orderFor(parent = parent)
+        whenever(equipmentOrderRepository.findAllById(listOf(order.id!!))).thenReturn(listOf(order))
+        whenever(emailService.sendEquipmentPickupReady(any(), any(), any())).thenReturn(false)
+
+        val result = service.sendPickupEmails(listOf(order.id!!))
+
+        assertEquals(0, result.sent)
+        assertEquals(1, result.failed)
+        org.junit.jupiter.api.Assertions.assertNull(order.pickupEmailSentAt)
+        org.mockito.kotlin.verify(equipmentOrderRepository, org.mockito.kotlin.never())
+            .save(any<EquipmentOrder>())
+    }
+
+    @Test
+    fun `sendPickupEmails throws when some ids are not found`() {
+        whenever(equipmentOrderRepository.findAllById(any<List<UUID>>())).thenReturn(emptyList())
+
+        assertThrows(NotFoundException::class.java) {
+            service.sendPickupEmails(listOf(UUID.randomUUID()))
         }
     }
 }

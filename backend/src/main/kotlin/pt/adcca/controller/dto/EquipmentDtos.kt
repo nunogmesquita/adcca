@@ -65,6 +65,7 @@ data class EquipmentOrderResponse(
     val overrideAmount: BigDecimal?,
     val overrideReason: String?,
     val createdAt: String?,
+    val pickupEmailSentAt: String? = null,
 )
 
 data class OrderItemResponseDto(
@@ -98,6 +99,18 @@ data class BulkUpdateEquipmentOrdersRequest(
 data class OverrideEquipmentOrderAmountRequest(
     val amount: BigDecimal?,
     val reason: String? = null,
+)
+
+data class BulkPickupEmailRequest(
+    @field:NotEmpty(message = Messages.EQUIPMENT_ORDERS_REQUIRED)
+    val ids: List<String>,
+)
+
+/** Summary of a (single or bulk) pickup-email dispatch. */
+data class PickupEmailResultResponse(
+    val sent: Int,
+    val skipped: Int,
+    val failed: Int,
 )
 
 data class UpdateEquipmentOrderItemsRequest(

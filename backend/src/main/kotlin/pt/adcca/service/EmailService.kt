@@ -191,6 +191,7 @@ class EmailService(
         const val TEMPLATE_COLONIA_CONFIRMATION = "COLONIA_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_FERIAS_CONFIRMATION = "FERIAS_ENROLLMENT_CONFIRMATION"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "EQUIPMENT_ORDER_CONFIRMATION"
+        const val TEMPLATE_EQUIPMENT_PICKUP_READY = "EQUIPMENT_PICKUP_READY"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "BIRTHDAY_CONGRATULATIONS"
         const val TEMPLATE_WAITLIST_OPENING = "ENROLLMENT_WAITLIST_OPENING"
         const val PLACEHOLDER_PARENT_NAME = "{{parent_name}}"
@@ -387,6 +388,32 @@ class EmailService(
 
         sendEmail(parent.email, template.subject, html)
         log.info("Equipment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+    }
+
+    /**
+     * Notifies a recipient (a parent or a coach) that their equipment order is ready for pickup at
+     * HQ. Returns true if the email was actually dispatched; false when email is disabled or the
+     * template is missing. The caller is responsible for recording the send on the order.
+     */
+    fun sendEquipmentPickupReady(
+        recipientEmail: String,
+        recipientName: String,
+        items: List<String>,
+    ): Boolean {
+        if (!enabled) {
+            log.debug("Email disabled, skipping equipment pickup email for {}", recipientEmail)
+            return false
+        }
+
+        val template = findTemplateOrLog(TEMPLATE_EQUIPMENT_PICKUP_READY) ?: return false
+
+        val html = template.bodyHtml
+            .replace("{{recipient_name}}", recipientName)
+            .replace("{{items_list}}", buildHtmlList(items))
+
+        sendEmail(recipientEmail, template.subject, html)
+        log.info("Equipment pickup email sent to {}", recipientEmail)
+        return true
     }
 
     private fun buildHtmlList(items: List<String>): String {
