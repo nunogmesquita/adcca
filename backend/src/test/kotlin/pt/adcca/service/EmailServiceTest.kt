@@ -22,9 +22,9 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.EmailTemplateRepository
-import software.amazon.awssdk.services.ses.SesClient
-import software.amazon.awssdk.services.ses.model.SendEmailRequest
-import software.amazon.awssdk.services.ses.model.SendEmailResponse
+import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
+import software.amazon.awssdk.services.sesv2.model.SendEmailResponse
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -33,7 +33,7 @@ import java.util.UUID
 @ExtendWith(MockitoExtension::class)
 class EmailServiceTest {
 
-    private val sesClient: SesClient = mock()
+    private val sesClient: SesV2Client = mock()
     private val emailTemplateRepository: EmailTemplateRepository = mock()
 
     private fun createService(enabled: Boolean = true): EmailService {
@@ -209,11 +209,12 @@ class EmailServiceTest {
         service.sendBirthdayEmail(athlete, LocalDate.of(2026, 8, 4))
 
         verify(sesClient).sendEmail(requestCaptor.capture())
-        assertEquals("Feliz aniversário, Tomás Silva!", requestCaptor.firstValue.message().subject().data())
+        val sentMessage = requestCaptor.firstValue.content().simple()
+        assertEquals("Feliz aniversário, Tomás Silva!", sentMessage.subject().data())
         assertEquals(parent.email, requestCaptor.firstValue.destination().toAddresses().single())
-        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("Maria Silva"))
-        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("Tomás Silva"))
-        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("12"))
+        assertTrue(sentMessage.body().html().data().contains("Maria Silva"))
+        assertTrue(sentMessage.body().html().data().contains("Tomás Silva"))
+        assertTrue(sentMessage.body().html().data().contains("12"))
     }
 
     // --- Enrollment confirmation tests ---
@@ -287,8 +288,8 @@ class EmailServiceTest {
 
         verify(sesClient).sendEmail(any<SendEmailRequest>())
         val sent = captor.firstValue
-        val subject = sent.message().subject().data()
-        val body = sent.message().body().html().data()
+        val subject = sent.content().simple().subject().data()
+        val body = sent.content().simple().body().html().data()
         assertTrue(subject.contains("Tomás Silva"))
         assertTrue(body.contains("Maria"))
         assertTrue(body.contains("Futsal - Petizes"))
@@ -428,5 +429,36 @@ class EmailServiceTest {
         service.sendEquipmentConfirmation(parent, "Tomás", listOf("T-shirt"))
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    // --- SES v2 parity regression ---
+
+    /**
+     * Guards the SES v1 -> v2 migration: every transactional send funnels through the single
+     * private sendEmail(), so one representative dispatch must produce a well-formed sesv2
+     * SendEmailRequest — from address, single destination, and a UTF-8 HTML simple content body.
+     */
+    @Test
+    fun `sendEmail builds a well-formed SES v2 request with sender, destination and UTF-8 HTML body`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val invoice = createInvoice(parent)
+        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_NOTIFICATION)
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_NOTIFICATION))
+            .thenReturn(template)
+        val captor = argumentCaptor<SendEmailRequest>()
+        whenever(sesClient.sendEmail(captor.capture()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-parity").build())
+
+        service.sendPaymentEmail(invoice, parent, "https://pay.link/parity")
+
+        val request = captor.firstValue
+        assertEquals("noreply@adcca.pt", request.fromEmailAddress())
+        assertEquals(parent.email, request.destination().toAddresses().single())
+        val content = request.content().simple()
+        assertEquals("UTF-8", content.subject().charset())
+        assertEquals("UTF-8", content.body().html().charset())
+        assertTrue(content.body().html().data().contains("Olá Maria Silva"))
     }
 }

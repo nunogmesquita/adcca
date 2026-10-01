@@ -11,7 +11,7 @@ import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
-import software.amazon.awssdk.services.ses.SesClient
+import software.amazon.awssdk.services.sesv2.SesV2Client
 import java.net.URI
 
 @Configuration
@@ -69,16 +69,16 @@ class AwsConfiguration {
 
     @Bean
     @Profile("prod")
-    fun sesClient(@Value($$"${cognito.region}") region: String): SesClient {
-        return SesClient.builder()
+    fun sesClient(@Value($$"${cognito.region}") region: String): SesV2Client {
+        return SesV2Client.builder()
             .region(Region.of(region))
             .build()
     }
 
     @Bean
     @Profile("!prod")
-    fun localSesClient(properties: StorageProperties): SesClient {
-        val builder = SesClient.builder()
+    fun localSesClient(properties: StorageProperties): SesV2Client {
+        val builder = SesV2Client.builder()
             .region(Region.of(properties.region))
 
         properties.endpoint?.let { endpoint ->

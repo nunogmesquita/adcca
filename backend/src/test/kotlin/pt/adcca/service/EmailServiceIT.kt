@@ -17,8 +17,8 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import software.amazon.awssdk.services.ses.SesClient
-import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityRequest
+import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.CreateEmailIdentityRequest
 import java.math.BigDecimal
 
 class EmailServiceIT : IntegrationTestBase() {
@@ -27,7 +27,7 @@ class EmailServiceIT : IntegrationTestBase() {
     private lateinit var emailService: EmailService
 
     @Autowired
-    private lateinit var sesClient: SesClient
+    private lateinit var sesClient: SesV2Client
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
@@ -54,8 +54,8 @@ class EmailServiceIT : IntegrationTestBase() {
     @BeforeEach
     fun verifySender() {
         // Verify sender identity in Floci SES (required even in mock mode)
-        sesClient.verifyEmailIdentity(
-            VerifyEmailIdentityRequest.builder().emailAddress("noreply@adcca.pt").build(),
+        sesClient.createEmailIdentity(
+            CreateEmailIdentityRequest.builder().emailIdentity("noreply@adcca.pt").build(),
         )
     }
 

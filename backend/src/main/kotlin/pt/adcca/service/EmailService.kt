@@ -9,12 +9,13 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.Parent
 import pt.adcca.repository.EmailTemplateRepository
-import software.amazon.awssdk.services.ses.SesClient
-import software.amazon.awssdk.services.ses.model.Body
-import software.amazon.awssdk.services.ses.model.Content
-import software.amazon.awssdk.services.ses.model.Destination
-import software.amazon.awssdk.services.ses.model.Message
-import software.amazon.awssdk.services.ses.model.SendEmailRequest
+import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.Body
+import software.amazon.awssdk.services.sesv2.model.Content
+import software.amazon.awssdk.services.sesv2.model.Destination
+import software.amazon.awssdk.services.sesv2.model.EmailContent
+import software.amazon.awssdk.services.sesv2.model.Message
+import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
 import java.time.LocalDate
 import java.time.Period
 
@@ -27,7 +28,7 @@ import java.time.Period
 @Service
 @Suppress("TooManyFunctions") // Cohesive email dispatcher: one send* method per transactional email
 class EmailService(
-    private val sesClient: SesClient,
+    private val sesClient: SesV2Client,
     private val emailTemplateRepository: EmailTemplateRepository,
     @Value($$"${app.email.sender:info@adcca.pt}") private val senderEmail: String,
     @Value($$"${app.email.enabled:false}") private val enabled: Boolean,
@@ -155,15 +156,15 @@ class EmailService(
         }
 
     private fun sendEmail(to: String, subject: String, htmlBody: String) {
+        val message = Message.builder()
+            .subject(Content.builder().data(subject).charset("UTF-8").build())
+            .body(Body.builder().html(Content.builder().data(htmlBody).charset("UTF-8").build()).build())
+            .build()
+
         val request = SendEmailRequest.builder()
-            .source(senderEmail)
+            .fromEmailAddress(senderEmail)
             .destination(Destination.builder().toAddresses(to).build())
-            .message(
-                Message.builder()
-                    .subject(Content.builder().data(subject).charset("UTF-8").build())
-                    .body(Body.builder().html(Content.builder().data(htmlBody).charset("UTF-8").build()).build())
-                    .build(),
-            )
+            .content(EmailContent.builder().simple(message).build())
             .build()
 
         try {
