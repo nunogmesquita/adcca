@@ -132,16 +132,7 @@ class FeriasDesportivasEnrollmentService(
             observations = observations?.trim()?.ifBlank { null },
         )
 
-        val saved = enrollmentRepository.save(enrollment)
-        autoCloseFeriasIfFull(edition)
-
-        // Confirmed enrollments get the confirmation email; waitlisted ones are notified on promotion.
-        if (!waitlisted) {
-            val dayLabels = formatDaysForEmail(selectedDays, pricing)
-            emailService.sendFeriasConfirmation(parent.email, parent.name, childName.trim(), edition.name, dayLabels)
-        }
-
-        return saved
+        return persistEnrollment(enrollment) { formatDaysForEmail(selectedDays, pricing) }
     }
 
     /**
@@ -186,13 +177,28 @@ class FeriasDesportivasEnrollmentService(
             observations = observations?.trim()?.ifBlank { null },
         )
 
-        val saved = enrollmentRepository.save(enrollment)
-        autoCloseFeriasIfFull(edition)
+        return persistEnrollment(enrollment) { resolvedTiers.map { tier -> "${tier.label} x${tier.quantity}" } }
+    }
 
-        // Confirmed enrollments get the confirmation email; waitlisted ones are notified on promotion.
-        if (!waitlisted) {
-            val tierLabels = resolvedTiers.map { "${it.label} x${it.quantity}" }
-            emailService.sendFeriasConfirmation(parent.email, parent.name, childName.trim(), edition.name, tierLabels)
+    /**
+     * Persists the enrollment, auto-closes the edition if full, and sends the confirmation email
+     * for confirmed (non-waitlisted) enrollments. Waitlisted enrollments are notified on promotion.
+     */
+    private fun persistEnrollment(
+        enrollment: FeriasDesportivasEnrollment,
+        emailLabels: () -> List<String>,
+    ): FeriasDesportivasEnrollment {
+        val saved = enrollmentRepository.save(enrollment)
+        autoCloseFeriasIfFull(enrollment.edition)
+
+        if (!enrollment.waitlisted) {
+            emailService.sendFeriasConfirmation(
+                enrollment.parent.email,
+                enrollment.parent.name,
+                enrollment.childName,
+                enrollment.edition.name,
+                emailLabels(),
+            )
         }
 
         return saved
