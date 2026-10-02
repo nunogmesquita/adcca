@@ -161,11 +161,22 @@ jobs:
         run: mvn package -DskipTests --no-transfer-progress
         working-directory: backend
 
-      - name: Build & push Docker image
+      # The backend runs on a Graviton (t4g) instance, so the image must be arm64.
+      # Emulation is cheap here because the Dockerfile only does an apk upgrade and a
+      # COPY of the already-built JAR — no compilation happens inside the image build.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build & push Docker image (arm64)
         run: |
           IMAGE_TAG="${GITHUB_SHA}"
-          docker build -t "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}" ./backend
-          docker push "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}"
+          docker buildx build \
+            --platform linux/arm64 \
+            -t "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}" \
+            --push ./backend
           echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
 
       - name: Update image-tag SSM parameter

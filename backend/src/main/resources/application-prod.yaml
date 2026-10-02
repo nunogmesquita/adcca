@@ -12,6 +12,23 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    # Explicit pool config: db.t4g.micro allows ~112 connections, so a pool of 10 is
+    # nowhere near exhaustion. These values are about failure behaviour, not capacity.
+    hikari:
+      pool-name: adcca-pool
+      maximum-pool-size: 10
+      # Hikari defaults minimum-idle to maximum-pool-size, which would hold 10
+      # connections open permanently against a 1 GB database instance.
+      minimum-idle: 2
+      # Default is 30s. Fail fast instead, so that an unreachable database surfaces
+      # on the health endpoint rather than letting requests pile up for 30s each.
+      connection-timeout: 10000
+      validation-timeout: 3000
+      idle-timeout: 300000
+      max-lifetime: 900000
+      # Logs a stack trace for a connection held longer than 30s, which is how a leak
+      # in a controller shows up as a diagnosable event rather than a mystery hang.
+      leak-detection-threshold: 30000
   jpa:
     open-in-view: false
     hibernate:

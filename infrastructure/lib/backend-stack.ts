@@ -3,6 +3,8 @@ import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
+import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
+import * as cloudwatchActions from "aws-cdk-lib/aws-cloudwatch-actions";
 import type * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
@@ -55,8 +57,8 @@ export class BackendStack extends cdk.Stack {
 			imageScanOnPush: true,
 			lifecycleRules: [
 				{
-					maxImageCount: 20,
-					description: "Keep last 20 images",
+					maxImageCount: 5,
+					description: "Keep last 5 images (enough to roll back a few deploys)",
 				},
 			],
 		});
@@ -108,7 +110,15 @@ export class BackendStack extends cdk.Stack {
 		// Cognito permissions (create parent accounts)
 		instanceRole.addToPolicy(
 			new iam.PolicyStatement({
-				actions: ["cognito-idp:AdminCreateUser", "cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminGetUser"],
+				// Must stay in sync with the admin SDK calls in CognitoService.kt.
+				// AdminDisableUser backs account deactivation; CognitoService rethrows
+				// on failure, so a missing grant surfaces as a 500 on a user-facing flow.
+				actions: [
+					"cognito-idp:AdminCreateUser",
+					"cognito-idp:AdminAddUserToGroup",
+					"cognito-idp:AdminGetUser",
+					"cognito-idp:AdminDisableUser",
+				],
 				resources: [props.userPool.userPoolArn],
 			}),
 		);
@@ -170,6 +180,10 @@ export class BackendStack extends cdk.Stack {
 			refreshScriptTemplate,
 		);
 
+		// Watchdog script — acts on the container's HEALTHCHECK verdict. Read from a
+		// real file for the same reason as the refresh script: it stays shellcheck-able.
+		const watchdogScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-watchdog.sh"), "utf-8");
+
 		// User data script: install Docker + Caddy, write refresh script, run it
 		const userData = ec2.UserData.forLinux();
 		userData.addCommands(
@@ -180,11 +194,6 @@ export class BackendStack extends cdk.Stack {
 			"systemctl start docker",
 			"usermod -aG docker ec2-user",
 
-			// Install Caddy
-			"yum install -y yum-utils",
-			"yum-config-manager --add-repo https://copr.fedorainfracloud.org/coprs/caddy/caddy/repo/epel-9-x86_64/",
-			"yum install -y caddy",
-
 			// Write the reusable refresh script (heredoc quoted so nothing expands here)
 			"cat > /usr/local/bin/adcca-refresh.sh << 'ADCCA_REFRESH_EOF'",
 			refreshScript,
@@ -194,21 +203,69 @@ export class BackendStack extends cdk.Stack {
 			// Start the backend for the first time
 			"/usr/local/bin/adcca-refresh.sh",
 
-			// Configure Caddy (reverse proxy; HTTPS terminated by CloudFront)
-			"cat > /etc/caddy/Caddyfile << EOF",
+			// Caddy as a container, not a yum package.
+			//
+			// The previous install pulled an RPM from a copr repo pinned to
+			// `epel-9-x86_64`, which cannot work on Graviton. The official Caddy image
+			// is multi-arch, so this is architecture-agnostic. The named volumes also
+			// mean certificate storage is already in place for when Caddy takes over
+			// TLS from CloudFront (Let's Encrypt) on api.adcca.pt.
+			//
+			// --network host so `localhost:8080` reaches the backend container's
+			// published port without a user-defined network.
+			"mkdir -p /etc/caddy",
+			"cat > /etc/caddy/Caddyfile << 'EOF'",
 			":80 {",
 			"  reverse_proxy localhost:8080",
 			"}",
 			"EOF",
-			"systemctl enable caddy",
-			"systemctl start caddy",
+			"docker rm -f adcca-caddy 2>/dev/null || true",
+			"docker run -d --name adcca-caddy --restart always --network host " +
+				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
+				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
+				"caddy:2-alpine",
+
+			// Watchdog: restart the backend when its HEALTHCHECK goes unhealthy.
+			"cat > /usr/local/bin/adcca-watchdog.sh << 'ADCCA_WATCHDOG_EOF'",
+			watchdogScript,
+			"ADCCA_WATCHDOG_EOF",
+			"chmod +x /usr/local/bin/adcca-watchdog.sh",
+
+			"cat > /etc/systemd/system/adcca-watchdog.service << 'EOF'",
+			"[Unit]",
+			"Description=ADCCA backend health watchdog",
+			"After=docker.service",
+			"Requires=docker.service",
+			"[Service]",
+			"Type=oneshot",
+			"ExecStart=/usr/local/bin/adcca-watchdog.sh",
+			"EOF",
+
+			"cat > /etc/systemd/system/adcca-watchdog.timer << 'EOF'",
+			"[Unit]",
+			"Description=Run the ADCCA backend health watchdog every minute",
+			"[Timer]",
+			"OnBootSec=3min",
+			"OnUnitActiveSec=1min",
+			"AccuracySec=15s",
+			"[Install]",
+			"WantedBy=timers.target",
+			"EOF",
+
+			"systemctl daemon-reload",
+			"systemctl enable --now adcca-watchdog.timer",
 		);
 
 		// EC2 Instance
 		const instance = new ec2.Instance(this, "BackendInstance", {
 			instanceName: "adcca-backend",
-			instanceType: ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.SMALL),
-			machineImage: ec2.MachineImage.latestAmazonLinux2023(),
+			// Graviton (t4g) rather than t3: same 2 GB of memory, ~20% cheaper, and
+			// better price/performance. The backend image is built for linux/arm64 in
+			// the CI and deploy workflows to match.
+			instanceType: ec2.InstanceType.of(ec2.InstanceClass.T4G, ec2.InstanceSize.SMALL),
+			machineImage: ec2.MachineImage.latestAmazonLinux2023({
+				cpuType: ec2.AmazonLinuxCpuType.ARM_64,
+			}),
 			vpc: props.vpc,
 			vpcSubnets: { subnetType: ec2.SubnetType.PUBLIC },
 			securityGroup: ec2SecurityGroup,
@@ -230,6 +287,37 @@ export class BackendStack extends cdk.Stack {
 		const eip = new ec2.CfnEIP(this, "BackendEip", {
 			instanceId: instance.instanceId,
 		});
+
+		// Auto-recovery on host failure.
+		//
+		// There is a single instance and no Auto Scaling group, so nothing otherwise
+		// brings the app back if the underlying hardware fails — recovery time would be
+		// however long it takes a human to notice. The `recover` action migrates the
+		// instance to healthy hardware, preserving the instance ID, the EBS volume and
+		// this Elastic IP.
+		//
+		// Covers host-level failure only. In-process failure (a wedged JVM) is handled
+		// by the container HEALTHCHECK plus adcca-watchdog.timer.
+		//
+		// EC2 status-check metrics are published every minute at no cost, and the first
+		// 10 CloudWatch alarms are free.
+		const systemStatusAlarm = new cloudwatch.Alarm(this, "InstanceSystemStatusAlarm", {
+			alarmName: "adcca-backend-system-status-failed",
+			alarmDescription: "Backend EC2 system status check failed — recovering the instance",
+			metric: new cloudwatch.Metric({
+				namespace: "AWS/EC2",
+				metricName: "StatusCheckFailed_System",
+				dimensionsMap: {InstanceId: instance.instanceId},
+				statistic: "Maximum",
+				period: cdk.Duration.minutes(1),
+			}),
+			threshold: 0,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			// Two consecutive failed minutes, so a single blip does not trigger a recovery.
+			evaluationPeriods: 2,
+			treatMissingData: cloudwatch.TreatMissingData.MISSING,
+		});
+		systemStatusAlarm.addAlarmAction(new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER));
 
 		// CloudFront distribution in front of the backend.
 		//

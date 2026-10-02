@@ -8,6 +8,15 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  task:
+    scheduling:
+      # Spring defaults this to a single thread. InvoiceScheduler and BirthdayScheduler
+      # share the same cron expression (0 0 8 * * *), so on one thread the birthday
+      # emails wait for invoice generation to finish — and InvoiceScheduler's ShedLock
+      # lockAtMostFor allows up to 30 minutes. ShedLock still guarantees one runner per
+      # job across instances, so concurrency here is safe.
+      pool:
+        size: 3
 
 management:
   endpoint:
