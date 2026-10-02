@@ -914,7 +914,7 @@ class AthleteServiceTest {
             parent = createParent(id = UUID.randomUUID(), name = "P"),
         )
         athlete.id = id
-        whenever(athleteRepository.findById(id)).thenReturn(java.util.Optional.of(athlete))
+        whenever(athleteRepository.findById(id)).thenReturn(Optional.of(athlete))
 
         athleteService.deleteAthlete(id)
 
@@ -926,7 +926,7 @@ class AthleteServiceTest {
     @Test
     fun `Should throw NotFoundException when deleting non-existent athlete`() {
         val id = UUID.randomUUID()
-        whenever(athleteRepository.findById(id)).thenReturn(java.util.Optional.empty())
+        whenever(athleteRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
             athleteService.deleteAthlete(id)

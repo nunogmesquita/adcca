@@ -779,7 +779,7 @@ class EnrollmentServiceTest {
         mockNoSiblings()
         mockActivityLookup()
 
-        org.mockito.Mockito.lenient().`when`(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal"))
+        lenient().`when`(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal"))
 
         val team = pt.adcca.model.Team(
             name = "Petizes",
@@ -793,7 +793,7 @@ class EnrollmentServiceTest {
                 program = "Regular",
             ),
         ).apply { id = UUID.randomUUID(); googleCalendarId = "team-cal-id" }
-        org.mockito.Mockito.lenient().`when`(teamService.getOrCreateDefaultTeam(any())).thenReturn(team)
+        lenient().`when`(teamService.getOrCreateDefaultTeam(any())).thenReturn(team)
 
         // Simulate calendar API failure
         whenever(googleCalendarService.shareWithReader(eq("season-cal-id"), any()))

@@ -107,14 +107,14 @@ class BillingCalendarTest {
     fun `monthPercentage applies tier to join month, 100 later, 0 before`() {
         val start = LocalDate.of(2025, 9, 15) // HALF
         assertEquals(BigDecimal.ZERO, BillingCalendar.monthPercentage(start, YearMonth.of(2025, 8)))
-        assertEquals(BigDecimal("50"), BillingCalendar.monthPercentage(start, YearMonth.of(2025, 9)))
-        assertEquals(BigDecimal("100"), BillingCalendar.monthPercentage(start, YearMonth.of(2025, 10)))
+        assertEquals(BillingCalendar.monthPercentage(start, YearMonth.of(2025, 9)), BigDecimal("50"))
+        assertEquals(BillingCalendar.monthPercentage(start, YearMonth.of(2025, 10)), BigDecimal("100"))
     }
 
     @Test
     fun `monthPercentage for late joiner is 0 in start month and 100 from next month`() {
         val start = LocalDate.of(2025, 9, 25) // NEXT_MONTH
         assertEquals(BigDecimal.ZERO, BillingCalendar.monthPercentage(start, YearMonth.of(2025, 9)))
-        assertEquals(BigDecimal("100"), BillingCalendar.monthPercentage(start, YearMonth.of(2025, 10)))
+        assertEquals(BillingCalendar.monthPercentage(start, YearMonth.of(2025, 10)), BigDecimal("100"))
     }
 }

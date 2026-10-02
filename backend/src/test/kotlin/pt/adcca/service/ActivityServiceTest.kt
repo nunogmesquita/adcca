@@ -303,7 +303,7 @@ class ActivityServiceTest {
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
         whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
 
-        val newStart = java.time.LocalDate.of(2026, 9, 15)
+        val newStart = LocalDate.of(2026, 9, 15)
         val result = activityService.updateActivity(
             id = id,
             level = "INFANTIS",
