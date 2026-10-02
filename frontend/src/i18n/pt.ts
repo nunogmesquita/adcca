@@ -728,7 +728,7 @@ export const pt = {
 		duplicateMatch: {
 			title: "Atleta já registado",
 			renewalMessage:
-				"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a reinscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+				"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
 			reuseMessage:
 				"Encontrámos um/a atleta com estes dados já registado/a. Continue para reutilizar o registo existente em vez de criar um novo.",
 			alreadyEnrolledMessage:
@@ -833,7 +833,7 @@ export const pt = {
 		renewal: {
 			searchTitle: "Renovação de inscrição",
 			searchSubtitle:
-				"Procure um/a atleta que já esteve inscrito/a numa época anterior para o/a reinscrever na época {{season}}. Só aparecem atletas com inscrições anteriores; os dados pessoais são preenchidos automaticamente.",
+				"Procure um/a atleta que já esteve inscrito/a numa época anterior para o/a re-inscrever na época {{season}}. Só aparecem atletas com inscrições anteriores; os dados pessoais são preenchidos automaticamente.",
 			searchPlaceholder: "Nome do/a atleta...",
 			noResults: "Nenhum atleta encontrado",
 			loading: "A pesquisar...",
@@ -847,7 +847,7 @@ export const pt = {
 			emailLabel: "Email",
 			emailPlaceholder: "o.seu.email@exemplo.pt",
 			emailHint:
-				"Por segurança, enviamos um código para o email do/a encarregado/a de educação. Só poderá alterar inscrições dos seus educandos.",
+				"Por segurança, enviamos um código para o email do/a encarregado/a de educação. Só poderá alterar inscrições e informações dos seus educandos.",
 			sendCode: "Enviar código",
 			codeLabel: "Código de verificação",
 			codePlaceholder: "000000",
