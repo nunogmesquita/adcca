@@ -123,11 +123,13 @@ export async function fetchAllEquipmentOrders(params?: {
 	athleteId?: string;
 	parentId?: string;
 	coachId?: string;
+	season?: string;
 }): Promise<EquipmentOrderResponse[]> {
 	const searchParams = new URLSearchParams();
 	if (params?.athleteId) searchParams.set("athleteId", params.athleteId);
 	if (params?.parentId) searchParams.set("parentId", params.parentId);
 	if (params?.coachId) searchParams.set("coachId", params.coachId);
+	if (params?.season) searchParams.set("season", params.season);
 	const qs = searchParams.toString();
 	const suffix = qs ? `?${qs}` : "";
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders${suffix}`);

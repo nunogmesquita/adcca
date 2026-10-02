@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
 	bulkUpdateEquipmentOrders,
@@ -11,7 +11,9 @@ import type { ExportColumn } from "@/components/table/ExportDialog";
 import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
 import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
@@ -26,7 +28,13 @@ import { formatDate, PAYMENT_STATUS_LABELS, STATUS_LABELS } from "./equipmentOrd
 export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
 	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
+	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 	const [showCreateForm, setShowCreateForm] = useState(false);
+
+	// Drive the list's season (and its re-fetch) from the shared selector.
+	useEffect(() => {
+		if (selectedSeason) list.setSelectedSeason(selectedSeason);
+	}, [selectedSeason, list.setSelectedSeason]);
 	const [showExportDialog, setShowExportDialog] = useState(false);
 	const [showConfigDialog, setShowConfigDialog] = useState(false);
 
@@ -146,6 +154,9 @@ export function EquipmentOrdersPage() {
 			subtitle={t("admin.equipment.subtitle")}
 			createLabel={t("admin.equipment.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
+			seasonSelector={
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			}
 			actions={
 				<>
 					<Button variant="outline" onClick={() => setShowConfigDialog(true)}>
