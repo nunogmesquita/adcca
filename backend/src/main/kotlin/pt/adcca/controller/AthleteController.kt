@@ -46,8 +46,10 @@ class AthleteController(
     @GetMapping("/athletes")
     fun listAthletes(
         @RequestParam(required = false, defaultValue = "false") includeArchived: Boolean,
+        @RequestParam(required = false) season: String?,
     ): List<AthleteListResponse> {
-        return athleteService.getAthletes(includeArchived)
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return athleteService.getAthletes(includeArchived, targetSeason)
     }
 
     @PostMapping("/athletes")

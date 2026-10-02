@@ -351,6 +351,55 @@ class AthleteServiceTest {
         assertEquals("Futsal", result[0].activeSports[0])
     }
 
+    @Test
+    fun `getAthletes with season scopes to that season's submissions`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(name = "Season Athlete", parent = parent)
+
+        val submission = createSubmission(athlete = athlete, season = "2024/2025")
+        // A quit athlete: enrollment cancelled but submission for the season persists.
+        val cancelled = createEnrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = "Futsal",
+            status = EnrollmentStatus.CANCELLED,
+        )
+        submission.enrollments.add(cancelled)
+
+        whenever(athleteRepository.findActiveBySeason("2024/2025")).thenReturn(listOf(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+
+        // When
+        val result = athleteService.getAthletes(season = "2024/2025")
+
+        // Then — athlete still present in their season despite all enrollments cancelled
+        assertEquals(1, result.size)
+        assertEquals("Season Athlete", result[0].name)
+        assertEquals("INACTIVE", result[0].status)
+        verify(athleteRepository).findActiveBySeason("2024/2025")
+    }
+
+    @Test
+    fun `getAthletes with season and includeArchived uses archived-aware query`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(name = "Archived Season Athlete", parent = parent)
+            .apply { deletedAt = Instant.now() }
+        val submission = createSubmission(athlete = athlete, season = "2024/2025")
+
+        whenever(athleteRepository.findAllBySeason("2024/2025")).thenReturn(listOf(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+
+        // When
+        val result = athleteService.getAthletes(includeArchived = true, season = "2024/2025")
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("ARCHIVED", result[0].status)
+        verify(athleteRepository).findAllBySeason("2024/2025")
+    }
+
     // --- getAthleteById ---
 
     @Test

@@ -40,8 +40,8 @@ class AthleteService(
 ) {
 
     @Transactional(readOnly = true)
-    fun getAthletes(includeArchived: Boolean = false): List<AthleteListResponse> {
-        val allAthletes = listAthletes(includeArchived)
+    fun getAthletes(includeArchived: Boolean = false, season: String? = null): List<AthleteListResponse> {
+        val allAthletes = listAthletes(includeArchived, season)
 
         // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
         val siblingCounts = computeSiblingCounts(allAthletes)
@@ -155,8 +155,12 @@ class AthleteService(
         }
     }
 
-    private fun listAthletes(includeArchived: Boolean): List<Athlete> =
-        if (includeArchived) athleteRepository.findAll().toList() else athleteRepository.findAllActive()
+    private fun listAthletes(includeArchived: Boolean, season: String? = null): List<Athlete> = when {
+        season != null && includeArchived -> athleteRepository.findAllBySeason(season)
+        season != null -> athleteRepository.findActiveBySeason(season)
+        includeArchived -> athleteRepository.findAll().toList()
+        else -> athleteRepository.findAllActive()
+    }
 
     /** ARCHIVED when soft-deleted; else ACTIVE / WAITLISTED / INACTIVE by enrollment state. */
     private fun deriveStatus(athlete: Athlete, enrollments: List<Enrollment>): String = when {
