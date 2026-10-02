@@ -1,8 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
-import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
-import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
 import * as cloudwatchActions from "aws-cdk-lib/aws-cloudwatch-actions";
 import type * as cognito from "aws-cdk-lib/aws-cognito";
@@ -274,6 +272,19 @@ export class BackendStack extends cdk.Stack {
 			securityGroup: ec2SecurityGroup,
 			role: instanceRole,
 			userData,
+			// Force a fresh instance whenever the user-data changes.
+			//
+			// Without this, CloudFormation attaches the new user-data and stops/starts the
+			// instance, but cloud-init only runs user-data once per instance — so the
+			// machine keeps the old bootstrap while the template claims otherwise. That
+			// silent drift is especially dangerous here because the refresh script and the
+			// Caddy/watchdog setup all live in user-data, and because the auto-recovery
+			// alarm and any future replacement depend on that bootstrap being correct.
+			//
+			// CDK implements this by hashing the user-data into the logical ID, so a
+			// change replaces the instance. The app is stateless (no local writes, S3 via
+			// presigned URLs, state in RDS), so replacement is cheap and safe.
+			userDataCausesReplacement: true,
 			associatePublicIpAddress: true,
 			blockDevices: [
 				{
@@ -322,35 +333,25 @@ export class BackendStack extends cdk.Stack {
 		});
 		systemStatusAlarm.addAlarmAction(new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER));
 
-		// CloudFront distribution in front of the backend.
+		// No CloudFront distribution in front of the API, deliberately.
 		//
-		// During the MVP there is no custom domain, so the SPA is served from a
-		// CloudFront *.cloudfront.net URL (HTTPS). A browser on an HTTPS page cannot
-		// call the EC2 instance over HTTP (mixed content), so we front the backend
-		// with CloudFront to terminate TLS and proxy to the instance over HTTP.
+		// There used to be one whose only job was terminating TLS, because the HTTPS SPA
+		// cannot call a plain-HTTP origin (mixed content) and Caddy has no certificate
+		// without a domain name. That design is no longer possible: CloudFront rejects a
+		// bare IP as a custom origin ("The parameter origin name cannot be an IP address"),
+		// so the distribution could never actually be created.
 		//
-		// Caddy on the instance stays HTTP-only (no cert): CloudFront handles HTTPS.
-		// When a real domain (e.g. api.adcca.pt) is available later, this can be
-		// swapped for an alias + ACM cert and Caddy's automatic HTTPS re-enabled.
-		const apiOrigin = new origins.HttpOrigin(eip.attrPublicIp, {
-			protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
-			httpPort: 80,
-			// The EC2 uses a self-signed/no cert; only HTTP is exposed via Caddy.
-			readTimeout: cdk.Duration.seconds(30),
-		});
-
-		const apiDistribution = new cloudfront.Distribution(this, "ApiDistribution", {
-			comment: "ADCCA backend API (HTTPS termination in front of EC2)",
-			defaultBehavior: {
-				origin: apiOrigin,
-				viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-				// The API is dynamic and authenticated: never cache, and forward the
-				// Authorization header, all query strings, and cookies to the origin.
-				cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-				originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-				allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-			},
-		});
+		// The replacement is the thing that should have been done anyway: api.adcca.pt
+		// resolves to the Elastic IP below, and Caddy obtains a Let's Encrypt certificate
+		// for it directly. That removes a pure-proxy distribution with CACHING_DISABLED
+		// (zero caching value) and decouples the frontend from a generated CloudFront
+		// hostname.
+		//
+		// Until that DNS record exists, Caddy stays HTTP-only on :80 — pointing it at a
+		// hostname that does not resolve would fail the ACME HTTP-01 challenge in a loop
+		// and risk Let's Encrypt rate limits. The API is reachable over HTTP at the
+		// Elastic IP in the meantime, which is enough to verify the backend and its
+		// migrations, but not enough for the HTTPS SPA to call it.
 
 		// Outputs
 		new cdk.CfnOutput(this, "EcrRepositoryUri", {
@@ -361,11 +362,6 @@ export class BackendStack extends cdk.Stack {
 		new cdk.CfnOutput(this, "InstancePublicIp", {
 			value: eip.attrPublicIp,
 			description: "Backend EC2 public IP (Elastic IP)",
-		});
-
-		new cdk.CfnOutput(this, "ApiDistributionUrl", {
-			value: `https://${apiDistribution.distributionDomainName}`,
-			description: "Backend API URL (CloudFront, HTTPS) — use as VITE_API_URL and in CORS/allowed-origins",
 		});
 
 		new cdk.CfnOutput(this, "InstanceId", {

@@ -45,7 +45,7 @@ docker run -d --name adcca-backend --restart always -p 8080:8080 \
   --log-driver=awslogs \
   --log-opt awslogs-region="$REGION" \
   --log-opt awslogs-group="$LOG_GROUP" \
-  --log-opt awslogs-stream-prefix=backend \
+  --log-opt awslogs-stream=backend \
   --log-opt awslogs-multiline-pattern='^\{"ts"' \
   -e SPRING_PROFILES_ACTIVE=prod \
   -e DB_URL="$DB_URL" \
