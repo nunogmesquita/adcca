@@ -13,7 +13,7 @@ import {
 	FERIAS_TYPES,
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
-import { Field, FormSection, SelectField } from "@/components/form";
+import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
@@ -39,6 +39,7 @@ export function FeriasEditionForm() {
 	const [startDate, setStartDate] = useState("");
 	const [endDate, setEndDate] = useState("");
 	const [maxCapacity, setMaxCapacity] = useState("");
+	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
 	const [observations, setObservations] = useState("");
 
 	// Pricing
@@ -90,6 +91,7 @@ export function FeriasEditionForm() {
 				setStartDate(edition.startDate);
 				setEndDate(edition.endDate);
 				setMaxCapacity(edition.maxCapacity?.toString() ?? "");
+				setWaitlistEnabled(edition.waitlistEnabled ?? false);
 				setObservations(edition.observations ?? "");
 				setPricePerDayAthlete(edition.pricePerDayAthlete?.toString() ?? "");
 				setPricePerDayNonAthlete(edition.pricePerDayNonAthlete?.toString() ?? "");
@@ -136,6 +138,7 @@ export function FeriasEditionForm() {
 					season,
 					observations: observations || undefined,
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
+					waitlistEnabled,
 					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
 					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
 					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
@@ -153,6 +156,7 @@ export function FeriasEditionForm() {
 					season,
 					observations: observations || undefined,
 					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
+					waitlistEnabled,
 					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
 					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
 					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
@@ -263,6 +267,13 @@ export function FeriasEditionForm() {
 							<p className="mt-1 text-xs text-text-light">
 								{t("admin.feriasDesportivas.editionForm.maxCapacityHint")}
 							</p>
+						</div>
+						<div className="flex items-end pb-1">
+							<CheckboxField
+								label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
+								checked={waitlistEnabled}
+								onChange={setWaitlistEnabled}
+							/>
 						</div>
 					</div>
 					<div className="mt-4">

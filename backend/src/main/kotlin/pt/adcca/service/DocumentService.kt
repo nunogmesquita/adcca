@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -14,9 +17,6 @@ import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.DocumentRepository
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 
 @Service
 class DocumentService(
@@ -33,11 +33,15 @@ class DocumentService(
         fileName: String,
         contentType: String,
         fileSize: Long,
+        publicUpload: Boolean = false,
+        replaceDocumentId: UUID? = null,
     ): UploadUrlResponse {
         validateFileSize(fileSize)
-        validateNewsImageContentType(docType, contentType)
+        validateContentType(docType, contentType)
 
-        if (!isNewsImage(entityType, docType)) {
+        if (publicUpload) {
+            handlePublicReplace(entityType, entityId, docType, replaceDocumentId)
+        } else if (!isNewsImage(entityType, docType)) {
             removeExistingDocument(entityType, entityId, docType)
         }
 
@@ -128,6 +132,37 @@ class DocumentService(
         }
     }
 
+    /**
+     * Decides whether a public (unauthenticated) upload is allowed when a document already exists
+     * for the same slot.
+     *
+     * A public caller must never destroy an arbitrary document by guessing an entity id. Replacing
+     * is therefore only allowed when the caller supplies the id of the exact document it is
+     * replacing (proving it owns that document) and that document matches the target slot. Any other
+     * case where an ACTIVE document already exists is refused.
+     */
+    private fun handlePublicReplace(
+        entityType: EntityType,
+        entityId: UUID,
+        docType: DocumentType,
+        replaceDocumentId: UUID?,
+    ) {
+        val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
+            ?: return
+
+        if (existing.status != DocumentStatus.ACTIVE) {
+            // A stale PENDING document for the slot can always be cleared and re-created.
+            removeExistingDocument(entityType, entityId, docType)
+            return
+        }
+
+        if (replaceDocumentId == null || existing.id != replaceDocumentId) {
+            throw BadRequestException(Messages.DOCUMENT_ALREADY_EXISTS)
+        }
+
+        removeExistingDocument(entityType, entityId, docType)
+    }
+
     private fun removeExistingDocument(entityType: EntityType, entityId: UUID, docType: DocumentType) {
         val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
             ?: return
@@ -178,13 +213,30 @@ class DocumentService(
         }
     }
 
-    private fun validateNewsImageContentType(docType: DocumentType, contentType: String) {
-        if (docType == DocumentType.NEWS_IMAGE && !contentType.startsWith("image/")) {
+    /**
+     * News images must be images; every other document must be one of the accepted document types
+     * (PDF or common image formats). Prevents uploading arbitrary content types.
+     */
+    private fun validateContentType(docType: DocumentType, contentType: String) {
+        val normalized = contentType.lowercase().substringBefore(';').trim()
+        val allowed = if (docType == DocumentType.NEWS_IMAGE) {
+            normalized.startsWith("image/")
+        } else {
+            normalized in ALLOWED_DOCUMENT_CONTENT_TYPES
+        }
+        if (!allowed) {
             throw BadRequestException(Messages.DOCUMENT_CONTENT_TYPE_INVALID)
         }
     }
 
     companion object {
         private const val BYTES_PER_MB = 1024L * 1024L
+        private val ALLOWED_DOCUMENT_CONTENT_TYPES = setOf(
+            "application/pdf",
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        )
     }
 }

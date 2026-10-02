@@ -1,4 +1,4 @@
-import type { ActivityGroupResponse, DocumentSummary } from "@/api/client";
+import type { ActivityGroupResponse, AthleteMatchResponse, DocumentSummary } from "@/api/client";
 import type { NavigableStep } from "../enrollment.navigation";
 import { StepActivities } from "../steps/StepActivities";
 import { StepAthlete } from "../steps/StepAthlete";
@@ -93,6 +93,7 @@ interface Props {
 	onAthleteBack: () => void;
 	onStepBack: (s: NavigableStep) => void;
 	onStepNext: (s: NavigableStep) => void;
+	onConfirmedMatch?: (match: AthleteMatchResponse) => void;
 	submissionResult: {
 		athleteId: string;
 		parentId: string;
@@ -135,6 +136,7 @@ export function EnrollmentSteps({
 	onAthleteBack,
 	onStepBack,
 	onStepNext,
+	onConfirmedMatch,
 	submissionResult,
 	onConclude,
 	existingDocuments,
@@ -183,6 +185,7 @@ export function EnrollmentSteps({
 							activities={activities}
 							onBack={onAthleteBack}
 							onNext={() => onStepNext("athlete")}
+							onConfirmedMatch={onConfirmedMatch}
 						/>
 					)}
 				</>

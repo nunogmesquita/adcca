@@ -1,0 +1,63 @@
+package pt.adcca.service
+
+import java.time.Instant
+import java.util.UUID
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+
+/**
+ * Soft-delete lifecycle for athletes, mirroring the parent soft-delete pattern. An athlete is
+ * "archived" ([pt.adcca.model.Athlete.deletedAt] set) when they have no ACTIVE or WAITLISTED
+ * enrollment left in the active season, and "restored" (deletedAt cleared) as soon as they gain
+ * one again.
+ *
+ * Kept separate from the enrollment services so both the public flow ([EnrollmentService]) and the
+ * admin flow ([AdminEnrollmentService]) can drive the same archive/restore decision.
+ */
+@Service
+class AthleteArchivingService(
+    private val athleteRepository: AthleteRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+) {
+
+    /** True when the athlete has at least one ACTIVE or WAITLISTED enrollment in [season]. */
+    @Transactional(readOnly = true)
+    fun hasLiveEnrollment(athleteId: UUID, season: String): Boolean =
+        enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season).isNotEmpty()
+
+    /** Archives the athlete (sets deletedAt) if not already archived. */
+    @Transactional
+    fun archive(athleteId: UUID) {
+        val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
+        if (athlete.deletedAt == null) {
+            athlete.deletedAt = Instant.now()
+            athleteRepository.save(athlete)
+        }
+    }
+
+    /** Restores the athlete (clears deletedAt) if currently archived. */
+    @Transactional
+    fun restore(athleteId: UUID) {
+        val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
+        if (athlete.deletedAt != null) {
+            athlete.deletedAt = null
+            athleteRepository.save(athlete)
+        }
+    }
+
+    /**
+     * Reconciles archive state against the athlete's current enrollments in [season]: archives when
+     * no live enrollment remains, restores when at least one does. Call once after a batch of
+     * add/remove operations.
+     */
+    @Transactional
+    fun syncArchiveState(athleteId: UUID, season: String) {
+        if (hasLiveEnrollment(athleteId, season)) {
+            restore(athleteId)
+        } else {
+            archive(athleteId)
+        }
+    }
+}

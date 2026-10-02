@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.net.URL
+import java.time.Duration
 import org.springframework.stereotype.Service
 import pt.adcca.config.StorageProperties
 import software.amazon.awssdk.services.s3.S3Client
@@ -9,8 +11,6 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
-import java.net.URL
-import java.time.Duration
 
 @Service
 class S3StorageService(

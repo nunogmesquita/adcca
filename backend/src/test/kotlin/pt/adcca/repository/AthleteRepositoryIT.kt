@@ -1,6 +1,11 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import pt.adcca.IntegrationTestBase
@@ -12,8 +17,6 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class AthleteRepositoryIT : IntegrationTestBase() {
 
@@ -53,6 +56,72 @@ class AthleteRepositoryIT : IntegrationTestBase() {
 
         assertEquals(setOf(activeAthlete.id), result.map { it.id }.toSet())
         assertEquals(activeAthlete.parent.email, result.single().parent.email)
+    }
+
+    @Test
+    fun `findAllActive excludes archived athletes`() {
+        val active = createAthlete("Active${System.nanoTime()}", LocalDate.of(2015, 1, 1))
+        val archived = createAthlete("Archived${System.nanoTime()}", LocalDate.of(2015, 1, 1))
+        archived.deletedAt = Instant.now()
+        athleteRepository.saveAndFlush(archived)
+
+        val ids = athleteRepository.findAllActive().map { it.id }.toSet()
+
+        assertEquals(true, active.id in ids)
+        assertEquals(false, archived.id in ids)
+    }
+
+    @Test
+    fun `findActiveById returns empty for archived athlete`() {
+        val archived = createAthlete("Archived${System.nanoTime()}", LocalDate.of(2015, 1, 1))
+        archived.deletedAt = Instant.now()
+        athleteRepository.saveAndFlush(archived)
+
+        assertEquals(true, athleteRepository.findActiveById(archived.id!!).isEmpty)
+        assertEquals(true, athleteRepository.findById(archived.id!!).isPresent)
+    }
+
+    @Test
+    fun `searchByNameActive excludes archived athletes`() {
+        val name = "Zephyr${System.nanoTime()}"
+        val active = createAthlete(name, LocalDate.of(2015, 1, 1))
+        val archived = createAthlete(name, LocalDate.of(2015, 1, 1))
+        archived.deletedAt = Instant.now()
+        athleteRepository.saveAndFlush(archived)
+
+        val ids = athleteRepository.searchByNameActive(name).map { it.id }.toSet()
+
+        assertEquals(true, active.id in ids)
+        assertEquals(false, archived.id in ids)
+    }
+
+    @Test
+    fun `findActiveOrWaitlistedByAthleteIdAndSeason returns active and waitlisted only`() {
+        val suffix = System.nanoTime()
+        val season = "S$suffix"
+        val athlete = createAthlete("Mixed$suffix", LocalDate.of(2015, 1, 1))
+        val actAct = createActivity(season)
+        val actWait = createActivity(season)
+        val actCancel = createActivity(season)
+        createEnrollment(athlete, actAct, EnrollmentStatus.ACTIVE)
+        createEnrollment(athlete, actWait, EnrollmentStatus.WAITLISTED)
+        createEnrollment(athlete, actCancel, EnrollmentStatus.CANCELLED)
+
+        val result = enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athlete.id!!, season)
+
+        assertEquals(setOf(actAct.id, actWait.id), result.map { it.activity.id }.toSet())
+    }
+
+    @Test
+    fun `athlete persists with null deletedAt by default and can be archived`() {
+        val athlete = createAthlete("Archivable", LocalDate.of(2015, 1, 1))
+        assertNull(athlete.deletedAt)
+
+        athlete.deletedAt = Instant.now()
+        athleteRepository.saveAndFlush(athlete)
+
+        val reloaded = athleteRepository.findById(athlete.id!!).orElseThrow()
+        assertNotNull(reloaded.deletedAt)
     }
 
     private fun createActivity(season: String): Activity = activityRepository.saveAndFlush(

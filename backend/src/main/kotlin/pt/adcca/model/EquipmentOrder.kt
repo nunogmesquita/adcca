@@ -8,9 +8,9 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
-import java.math.BigDecimal
 
 @Entity
 @Table(name = "equipment_orders")
@@ -54,6 +54,10 @@ class EquipmentOrder(
 
     @Column(name = "override_reason")
     var overrideReason: String? = null,
+
+    /** When the "ready for pickup at HQ" email was last sent for this order (null if never). */
+    @Column(name = "pickup_email_sent_at")
+    var pickupEmailSentAt: java.time.Instant? = null,
 
 ) : BaseEntity()
 

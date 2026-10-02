@@ -1,6 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
-import type { Construct } from "constructs";
+import type {Construct} from "constructs";
 
 export class NetworkStack extends cdk.Stack {
 	public readonly vpc: ec2.Vpc;

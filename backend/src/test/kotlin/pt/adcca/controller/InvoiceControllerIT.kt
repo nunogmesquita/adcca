@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
@@ -15,7 +16,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
 
 class InvoiceControllerIT : IntegrationTestBase() {
 

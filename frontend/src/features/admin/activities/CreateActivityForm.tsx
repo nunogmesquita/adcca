@@ -1,22 +1,10 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import {
-	type Coach,
-	createActivity,
-	fetchCoaches,
-	fetchLocations,
-	fetchPrograms,
-	fetchSports,
-} from "@/api/admin";
+import { createActivity } from "@/api/admin";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { ActivityFormFields } from "./components/ActivityFormFields";
-
-interface ScheduleEntry {
-	weekday: string;
-	startTime: string;
-	endTime: string;
-}
+import { useActivityFormState } from "./useActivityFormState";
 
 interface CreateActivityFormProps {
 	season: string;
@@ -32,44 +20,54 @@ export function CreateActivityForm({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// Reference data
-	const [sports, setSports] = useState<string[]>([]);
-	const [locations, setLocations] = useState<string[]>([]);
-	const [programs, setPrograms] = useState<string[]>([]);
-	const [coaches, setCoaches] = useState<Coach[]>([]);
-
-	// Form state
-	const [sport, setSport] = useState("");
-	const [level, setLevel] = useState("");
-	const [schedule, setSchedule] = useState<ScheduleEntry[]>([
-		{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" },
-	]);
-	const [coachId, setCoachId] = useState("");
-	const [price, setPrice] = useState("");
-	const [location, setLocation] = useState("");
-	const [program, setProgram] = useState("Regular");
-	const [birthYears, setBirthYears] = useState("");
-	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(new Set());
-	const [startDate, setStartDate] = useState("");
-	const [note, setNote] = useState("");
-	const [insuranceFee, setInsuranceFee] = useState("");
-	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
-	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
+	const {
+		sport,
+		setSport,
+		level,
+		setLevel,
+		schedule,
+		setSchedule,
+		coachId,
+		setCoachId,
+		price,
+		setPrice,
+		location,
+		setLocation,
+		program,
+		setProgram,
+		birthYears,
+		setBirthYears,
+		selectedSchoolYears,
+		setSelectedSchoolYears,
+		startDate,
+		setStartDate,
+		note,
+		setNote,
+		insuranceFee,
+		setInsuranceFee,
+		annualEnrollmentFee,
+		setAnnualEnrollmentFee,
+		whatsappGroupLink,
+		setWhatsappGroupLink,
+		maxAthletes,
+		setMaxAthletes,
+		waitlistEnabled,
+		setWaitlistEnabled,
+		sports,
+		setSports,
+		locations,
+		programs,
+		coaches,
+		setCoaches,
+		loadReferenceData,
+	} = useActivityFormState({
+		initialProgram: "Regular",
+		initialSchedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
+	});
 
 	useEffect(() => {
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
-		fetchLocations()
-			.then(setLocations)
-			.catch(() => {});
-		fetchPrograms()
-			.then(setPrograms)
-			.catch(() => {});
-		fetchCoaches()
-			.then(setCoaches)
-			.catch(() => {});
-	}, []);
+		loadReferenceData();
+	}, [loadReferenceData]);
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
@@ -98,6 +96,8 @@ export function CreateActivityForm({
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
 				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
+				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
+				waitlistEnabled,
 			});
 			onSave();
 		} catch (err) {
@@ -152,6 +152,10 @@ export function CreateActivityForm({
 				setAnnualEnrollmentFee={setAnnualEnrollmentFee}
 				whatsappGroupLink={whatsappGroupLink}
 				setWhatsappGroupLink={setWhatsappGroupLink}
+				maxAthletes={maxAthletes}
+				setMaxAthletes={setMaxAthletes}
+				waitlistEnabled={waitlistEnabled}
+				setWaitlistEnabled={setWaitlistEnabled}
 				sports={sports}
 				setSports={setSports}
 				locations={locations}

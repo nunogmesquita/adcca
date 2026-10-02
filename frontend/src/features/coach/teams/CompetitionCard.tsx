@@ -7,6 +7,7 @@ import {
 	type TeamCompetition,
 	updateCompetition,
 } from "@/api/coachTeams";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { useTeamContext } from "./TeamContext";
 
@@ -129,7 +130,7 @@ export function CompetitionCard() {
 					<button
 						type="button"
 						onClick={() => setShowDeleteConfirm(true)}
-						className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition"
+						className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-red-50 transition"
 					>
 						{t("coach.competition.delete")}
 					</button>
@@ -344,20 +345,18 @@ function CompetitionForm({
 			</div>
 
 			<div className="mt-4 flex gap-2">
-				<button
+				<Button
 					type="submit"
+					size="sm"
+					loading={saving}
+					loadingText={t("coach.competition.saving")}
 					disabled={saving || !competitionName.trim()}
-					className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-primary/90 transition disabled:opacity-50"
 				>
-					{saving ? t("coach.competition.saving") : t("coach.competition.save")}
-				</button>
-				<button
-					type="button"
-					onClick={onCancel}
-					className="cursor-pointer rounded-lg border border-border px-4 py-2 text-xs font-medium text-text-light hover:bg-surface-dim transition"
-				>
+					{t("coach.competition.save")}
+				</Button>
+				<Button type="button" variant="outline" size="sm" onClick={onCancel}>
 					{t("coach.competition.cancel")}
-				</button>
+				</Button>
 			</div>
 		</form>
 	);

@@ -1,6 +1,9 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -15,9 +18,6 @@ import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 class FinancialCategoryControllerIT : IntegrationTestBase() {
 

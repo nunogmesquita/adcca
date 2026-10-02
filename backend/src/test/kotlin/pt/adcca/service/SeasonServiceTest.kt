@@ -1,9 +1,16 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -14,13 +21,6 @@ import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
-import java.math.BigDecimal
-import java.util.Optional
-import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.junit.jupiter.MockitoExtension
 
 @ExtendWith(MockitoExtension::class)
 class SeasonServiceTest {
@@ -39,6 +39,9 @@ class SeasonServiceTest {
 
     @Mock
     private lateinit var googleCalendarEditorRepository: GoogleCalendarEditorRepository
+
+    @Mock
+    private lateinit var teamService: TeamService
 
     @Test
     fun `Should create a new season`() {
@@ -127,8 +130,12 @@ class SeasonServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            whatsappGroupLink = "https://chat.whatsapp.com/abc",
+            maxAthletes = 12,
+            waitlistEnabled = true,
         )
         activity.id = activityId
+        val copiedId = UUID.randomUUID()
 
         whenever(seasonRepository.findByName("2027/2028")).thenReturn(Optional.empty())
         whenever(seasonRepository.save(any<Season>())).thenAnswer {
@@ -136,7 +143,7 @@ class SeasonServiceTest {
         }
         whenever(activityRepository.findAllById(listOf(activityId))).thenReturn(listOf(activity))
         whenever(activityRepository.save(any<Activity>())).thenAnswer {
-            (it.arguments[0] as Activity).also { a -> a.id = UUID.randomUUID() }
+            (it.arguments[0] as Activity).also { a -> a.id = copiedId }
         }
 
         // When
@@ -146,8 +153,13 @@ class SeasonServiceTest {
             activityIdsToCopy = listOf(activityId),
         )
 
-        // Then
-        verify(activityRepository).save(any<Activity>())
+        // Then: extras carried over, and a default team is created for the copied activity.
+        val saved = org.mockito.kotlin.argumentCaptor<Activity>()
+        verify(activityRepository).save(saved.capture())
+        assertEquals("https://chat.whatsapp.com/abc", saved.firstValue.whatsappGroupLink)
+        assertEquals(12, saved.firstValue.maxAthletes)
+        assertTrue(saved.firstValue.waitlistEnabled)
+        verify(teamService).getOrCreateDefaultTeam(copiedId)
     }
 
     // --- activateSeason + Google Calendar ---
@@ -285,6 +297,49 @@ class SeasonServiceTest {
 
         assertThrows(NotFoundException::class.java) {
             seasonService.deleteSeason(id)
+        }
+    }
+
+    // --- updateSeason ---
+
+    @Test
+    fun `Should update safe metadata when name is unchanged`() {
+        val season = Season(name = "2026/2027").also { it.id = UUID.randomUUID() }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+        whenever(seasonRepository.save(any<Season>())).thenAnswer { it.arguments[0] }
+
+        val result = seasonService.updateSeason(
+            id = season.id!!,
+            name = "2026/2027",
+            googleCalendarId = "new-cal-id",
+        )
+
+        assertEquals("2026/2027", result.name)
+        assertEquals("new-cal-id", result.googleCalendarId)
+    }
+
+    @Test
+    fun `Should reject renaming a season`() {
+        val season = Season(name = "2026/2027").also { it.id = UUID.randomUUID() }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+
+        assertThrows(BadRequestException::class.java) {
+            seasonService.updateSeason(
+                id = season.id!!,
+                name = "2027/2028",
+                googleCalendarId = null,
+            )
+        }
+        verify(seasonRepository, org.mockito.kotlin.never()).save(any<Season>())
+    }
+
+    @Test
+    fun `Should throw NotFoundException when updating unknown season`() {
+        val id = UUID.randomUUID()
+        whenever(seasonRepository.findById(id)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            seasonService.updateSeason(id = id, name = "2026/2027", googleCalendarId = null)
         }
     }
 }

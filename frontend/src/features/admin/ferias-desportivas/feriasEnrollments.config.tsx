@@ -2,6 +2,8 @@ import { fetchFeriasEnrollmentsByEdition } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
+import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
+import { statusLabel } from "../shared/statusLabel";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type FeriasEnrollmentSortField =
@@ -115,34 +117,6 @@ export function createFeriasEnrollmentsConfig(
 	};
 }
 
-function statusLabel(status: string): string {
-	switch (status) {
-		case "PENDING":
-			return t("admin.feriasDesportivas.filters.statusPending");
-		case "INVOICED":
-			return t("admin.feriasDesportivas.filters.statusInvoiced");
-		case "CANCELLED":
-			return t("admin.feriasDesportivas.filters.statusCancelled");
-		default:
-			return status;
-	}
-}
-
-function statusBadge(status: string) {
-	const colors: Record<string, string> = {
-		PENDING: "bg-yellow-100 text-yellow-700",
-		INVOICED: "bg-status-success-bg text-status-success-text",
-		CANCELLED: "bg-status-danger-bg text-status-danger-text",
-	};
-	return (
-		<span
-			className={`rounded-full px-2 py-0.5 text-xs font-medium ${colors[status] ?? "bg-surface-container text-on-surface-variant"}`}
-		>
-			{statusLabel(status)}
-		</span>
-	);
-}
-
 export function renderFeriasEnrollmentCell(
 	e: FeriasDesportivasEnrollmentResponse,
 	field: FeriasEnrollmentSortField,
@@ -177,7 +151,7 @@ export function renderFeriasEnrollmentCell(
 				</span>
 			);
 		case "status":
-			return statusBadge(e.status);
+			return <EnrollmentStatusBadge status={e.status} />;
 		case "createdAt":
 			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}

@@ -41,6 +41,7 @@ export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField
 
 export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> = {
 	fetchFn: fetchAthletes,
+	useSeasons: true,
 	columns: ATHLETES_COLUMNS,
 	defaultSortField: "name",
 	searchPlaceholder: t("admin.athletes.searchPlaceholder"),

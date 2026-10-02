@@ -28,7 +28,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 	EquipmentOrderResponse,
 	EquipmentOrderSortField
 > = {
-	fetchFn: () => fetchAllEquipmentOrders(),
+	fetchFn: (season) => fetchAllEquipmentOrders({ season }),
 	columns: [
 		{ key: "athleteName", label: t("admin.equipment.ordersColumns.recipient"), toggleable: false },
 		{ key: "parentName", label: t("admin.equipment.ordersColumns.parent") },
@@ -40,7 +40,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
 	searchPlaceholder: t("admin.equipment.config.searchPlaceholder"),
-	useSeasons: false,
+	useSeasons: true,
 	filters: [
 		{
 			key: "status",

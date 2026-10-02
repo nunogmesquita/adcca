@@ -165,7 +165,7 @@ export function ContactForm({
 						</div>
 
 						{status === "error" && (
-							<p className="text-body-sm text-red-600">{tk("contactError")}</p>
+							<p className="text-body-sm text-primary">{tk("contactError")}</p>
 						)}
 
 						<Button

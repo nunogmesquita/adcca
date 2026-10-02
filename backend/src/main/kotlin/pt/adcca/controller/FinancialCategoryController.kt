@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -17,7 +18,6 @@ import pt.adcca.controller.dto.FinancialCategoryResponse
 import pt.adcca.controller.dto.UpdateFinancialCategoryRequest
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.service.FinancialCategoryService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/financial/categories")

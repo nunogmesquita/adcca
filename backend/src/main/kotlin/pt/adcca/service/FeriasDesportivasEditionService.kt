@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
@@ -10,13 +13,11 @@ import pt.adcca.model.FeriasDesportivasPriceTier
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
 import pt.adcca.repository.FeriasDesportivasEditionRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 @Service
 class FeriasDesportivasEditionService(
     private val editionRepository: FeriasDesportivasEditionRepository,
+    private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
     @Transactional
@@ -34,6 +35,7 @@ class FeriasDesportivasEditionService(
         pricePerWeekAthlete: BigDecimal? = null,
         pricePerWeekNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
+        waitlistEnabled: Boolean = false,
     ): FeriasDesportivasEdition {
         val edition = FeriasDesportivasEdition(
             name = name.trim(),
@@ -43,6 +45,7 @@ class FeriasDesportivasEditionService(
             season = season,
             observations = observations?.trim()?.ifBlank { null },
             maxCapacity = maxCapacity,
+            waitlistEnabled = waitlistEnabled,
             isOpen = true,
             pricePerDayAthlete = pricePerDayAthlete,
             pricePerDayNonAthlete = pricePerDayNonAthlete,
@@ -90,14 +93,17 @@ class FeriasDesportivasEditionService(
         pricePerWeekAthlete: BigDecimal? = null,
         pricePerWeekNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
+        waitlistEnabled: Boolean = false,
     ): FeriasDesportivasEdition {
         val edition = findById(editionId)
+        val capacityIncreased = isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
         edition.name = name.trim()
         edition.startDate = startDate
         edition.endDate = endDate
         edition.season = season
         edition.observations = observations?.trim()?.ifBlank { null }
         edition.maxCapacity = maxCapacity
+        edition.waitlistEnabled = waitlistEnabled
         edition.pricePerDayAthlete = pricePerDayAthlete
         edition.pricePerDayNonAthlete = pricePerDayNonAthlete
         edition.pricePerWeekAthlete = pricePerWeekAthlete
@@ -127,7 +133,18 @@ class FeriasDesportivasEditionService(
             )
         }
 
-        return editionRepository.save(edition)
+        val saved = editionRepository.save(edition)
+        if (capacityIncreased) {
+            waitlistPromotionService.promoteForFeriasEdition(saved.id!!)
+        }
+        return saved
+    }
+
+    /** More room than before: higher finite cap, or the cap was removed (null = unlimited). */
+    private fun isCapacityIncreased(old: Int?, new: Int?): Boolean {
+        if (old == null) return false
+        if (new == null) return true
+        return new > old
     }
 
     @Transactional(readOnly = true)

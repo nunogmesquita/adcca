@@ -47,6 +47,13 @@ export interface EquipmentOrderResponse {
 	overrideAmount: number | null;
 	overrideReason: string | null;
 	createdAt: string | null;
+	pickupEmailSentAt: string | null;
+}
+
+export interface PickupEmailResult {
+	sent: number;
+	skipped: number;
+	failed: number;
 }
 
 export interface OrderItemResponseDto {
@@ -86,14 +93,28 @@ export async function fetchEquipmentItemsForAthlete(
 	return response.json();
 }
 
-/** Submit a new equipment order */
+/**
+ * Submit an equipment order as a parent on the public page.
+ *
+ * Email-OTP gated: the caller must pass the verification token obtained from the OTP flow; it is
+ * sent in the X-Parent-Verification header and the server enforces that the targeted athlete is
+ * owned by the verified parent.
+ */
 export async function submitEquipmentOrder(
 	request: CreateEquipmentOrderRequest,
+	token?: string,
 ): Promise<EquipmentOrderResponse> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders`, {
+	const headers: Record<string, string> = { "Content-Type": "application/json" };
+	if (token) headers["X-Parent-Verification"] = token;
+	const response = await fetch(`${API_BASE_URL}/api/v1/equipment/orders`, {
 		method: "POST",
+		headers,
 		body: JSON.stringify(request),
 	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao submeter encomenda: ${response.status}`);
+	}
 	return response.json();
 }
 
@@ -102,11 +123,13 @@ export async function fetchAllEquipmentOrders(params?: {
 	athleteId?: string;
 	parentId?: string;
 	coachId?: string;
+	season?: string;
 }): Promise<EquipmentOrderResponse[]> {
 	const searchParams = new URLSearchParams();
 	if (params?.athleteId) searchParams.set("athleteId", params.athleteId);
 	if (params?.parentId) searchParams.set("parentId", params.parentId);
 	if (params?.coachId) searchParams.set("coachId", params.coachId);
+	if (params?.season) searchParams.set("season", params.season);
 	const qs = searchParams.toString();
 	const suffix = qs ? `?${qs}` : "";
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders${suffix}`);
@@ -155,6 +178,24 @@ export async function bulkUpdateEquipmentOrders(request: {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`, {
 		method: "PUT",
 		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** Send a "ready for pickup" email for a single order (admin) */
+export async function sendEquipmentPickupEmail(id: string): Promise<PickupEmailResult> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/pickup-email`,
+		{ method: "POST" },
+	);
+	return response.json();
+}
+
+/** Send "ready for pickup" emails for multiple orders (admin) */
+export async function sendEquipmentPickupEmailsBulk(ids: string[]): Promise<PickupEmailResult> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/pickup-email`, {
+		method: "POST",
+		body: JSON.stringify({ ids }),
 	});
 	return response.json();
 }

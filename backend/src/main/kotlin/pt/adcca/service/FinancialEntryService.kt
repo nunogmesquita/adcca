@@ -4,6 +4,9 @@ import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.CriteriaQuery
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -13,9 +16,6 @@ import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 @Service
 class FinancialEntryService(

@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.util.UUID
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -13,7 +14,6 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ParentRepository
-import java.util.UUID
 
 class ColoniaControllerIT : IntegrationTestBase() {
 

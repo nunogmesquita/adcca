@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.BulkPickupEmailRequest
 import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
 import pt.adcca.controller.dto.CreateEquipmentItemRequest
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
@@ -23,6 +25,7 @@ import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
+import pt.adcca.controller.dto.PickupEmailResultResponse
 import pt.adcca.controller.dto.UpdateEquipmentItemRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
@@ -38,7 +41,7 @@ import pt.adcca.model.PaymentStatus
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.OrderItemRequest
-import java.util.UUID
+import pt.adcca.service.SeasonService
 
 @RestController
 @RequestMapping("/api/v1/admin/equipment")
@@ -48,6 +51,7 @@ import java.util.UUID
 class EquipmentController(
     private val equipmentService: EquipmentService,
     private val equipmentOrderService: EquipmentOrderService,
+    private val seasonService: SeasonService,
 ) {
 
     private fun buildImageUrlMap(orders: List<EquipmentOrder>): Map<String, String?> {
@@ -215,12 +219,13 @@ class EquipmentController(
         @RequestParam(required = false) athleteId: UUID?,
         @RequestParam(required = false) parentId: UUID?,
         @RequestParam(required = false) coachId: UUID?,
+        @RequestParam(required = false) season: String?,
     ): List<EquipmentOrderResponse> {
         val orders = when {
             athleteId != null -> equipmentOrderService.listByAthlete(athleteId)
             parentId != null -> equipmentOrderService.listByParent(parentId)
             coachId != null -> equipmentOrderService.listByCoach(coachId)
-            else -> equipmentOrderService.listAll()
+            else -> equipmentOrderService.listBySeason(season ?: seasonService.getActiveSeason().name)
         }
         return orders.toResponsesWithImages()
     }
@@ -283,6 +288,23 @@ class EquipmentController(
         }
         val orders = equipmentOrderService.bulkUpdate(ids, status, paymentStatus)
         return orders.toResponsesWithImages()
+    }
+
+    @PostMapping("/orders/{id}/pickup-email")
+    @Transactional
+    fun sendPickupEmail(@PathVariable id: UUID): PickupEmailResultResponse {
+        val result = equipmentOrderService.sendPickupEmails(listOf(id))
+        return PickupEmailResultResponse(result.sent, result.skipped, result.failed)
+    }
+
+    @PostMapping("/orders/pickup-email")
+    @Transactional
+    fun sendPickupEmailsBulk(
+        @Valid @RequestBody request: BulkPickupEmailRequest,
+    ): PickupEmailResultResponse {
+        val ids = request.ids.map { UUID.fromString(it) }
+        val result = equipmentOrderService.sendPickupEmails(ids)
+        return PickupEmailResultResponse(result.sent, result.skipped, result.failed)
     }
 
     @PutMapping("/orders/{id}/override")
@@ -354,4 +376,5 @@ private fun EquipmentOrder.toResponse(
     overrideAmount = overrideAmount,
     overrideReason = overrideReason,
     createdAt = createdAt?.toString(),
+    pickupEmailSentAt = pickupEmailSentAt?.toString(),
 )

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { confirmUpload, requestUploadUrl, uploadFileToS3 } from "@/api/documents";
 import { ImageUploadField } from "./ImageUploadField";
 
 vi.mock("@/api/documents", () => ({
@@ -8,8 +9,6 @@ vi.mock("@/api/documents", () => ({
 	uploadFileToS3: vi.fn(),
 	confirmUpload: vi.fn(),
 }));
-
-import { confirmUpload, requestUploadUrl, uploadFileToS3 } from "@/api/documents";
 
 const mockRequestUploadUrl = requestUploadUrl as ReturnType<typeof vi.fn>;
 const mockUploadFileToS3 = uploadFileToS3 as ReturnType<typeof vi.fn>;

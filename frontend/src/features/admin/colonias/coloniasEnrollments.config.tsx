@@ -2,6 +2,8 @@ import { fetchColoniaEnrollmentsByEdition } from "@/api/adminColonias";
 import type { ColoniaEnrollmentResponse } from "@/api/colonias";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
+import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
+import { statusLabel } from "../shared/statusLabel";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ColoniaEnrollmentSortField =
@@ -94,34 +96,6 @@ export function createColoniasEnrollmentsConfig(
 	};
 }
 
-function statusLabel(status: string): string {
-	switch (status) {
-		case "PENDING":
-			return t("admin.colonias.filters.statusPending");
-		case "INVOICED":
-			return t("admin.colonias.filters.statusInvoiced");
-		case "CANCELLED":
-			return t("admin.colonias.filters.statusCancelled");
-		default:
-			return status;
-	}
-}
-
-function statusBadge(status: string) {
-	const colors: Record<string, string> = {
-		PENDING: "bg-status-warning-bg text-status-warning-text",
-		INVOICED: "bg-status-success-bg text-status-success-text",
-		CANCELLED: "bg-status-danger-bg text-status-danger-text",
-	};
-	return (
-		<span
-			className={`rounded-full px-2 py-0.5 text-xs font-medium ${colors[status] ?? "bg-surface-container text-on-surface-variant"}`}
-		>
-			{statusLabel(status)}
-		</span>
-	);
-}
-
 export function renderColoniaEnrollmentCell(
 	e: ColoniaEnrollmentResponse,
 	field: ColoniaEnrollmentSortField,
@@ -148,7 +122,7 @@ export function renderColoniaEnrollmentCell(
 				</span>
 			);
 		case "status":
-			return statusBadge(e.status);
+			return <EnrollmentStatusBadge status={e.status} />;
 		case "createdAt":
 			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}

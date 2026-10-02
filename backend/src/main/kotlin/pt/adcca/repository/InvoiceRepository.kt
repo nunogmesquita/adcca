@@ -1,17 +1,18 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
-import java.math.BigDecimal
-import java.util.UUID
 
 @Suppress("TooManyFunctions")
 interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     fun findByParentId(parentId: UUID): List<Invoice>
     fun findByParentIdAndReferenceMonth(parentId: UUID, referenceMonth: String): Invoice?
     fun findByStatus(status: InvoiceStatus): List<Invoice>
+    fun findByStatusIn(statuses: Collection<InvoiceStatus>): List<Invoice>
     fun findByReferenceMonth(referenceMonth: String): List<Invoice>
     fun findByStatusAndReferenceMonth(status: InvoiceStatus, referenceMonth: String): List<Invoice>
 

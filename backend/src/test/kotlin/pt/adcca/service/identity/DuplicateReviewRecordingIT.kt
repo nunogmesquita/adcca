@@ -1,0 +1,164 @@
+package pt.adcca.service.identity
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doNothing
+import org.mockito.kotlin.whenever
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import pt.adcca.IntegrationTestBase
+import pt.adcca.controller.dto.ActivitySelectionRequest
+import pt.adcca.controller.dto.AthleteRequest
+import pt.adcca.controller.dto.CreateEnrollmentRequest
+import pt.adcca.controller.dto.ParentRequest
+import pt.adcca.model.Activity
+import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Athlete
+import pt.adcca.model.DuplicateReview
+import pt.adcca.model.DuplicateReviewStatus
+import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.DuplicateReviewRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.CognitoService
+import pt.adcca.service.EnrollmentService
+import pt.adcca.service.SettingsService
+
+class DuplicateReviewRecordingIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var enrollmentService: EnrollmentService
+    @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var parentRepository: ParentRepository
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var duplicateReviewRepository: DuplicateReviewRepository
+
+    @MockitoBean private lateinit var cognitoService: CognitoService
+
+    // Pin the payment day to 31 so the AFTER_COMMIT catch-up billing listener always short-circuits
+    // (today.dayOfMonth <= paymentDay), keeping this IT from generating invoices/ifthenpay rows that
+    // would pollute the shared container and break other ITs' deleteAll cleanup.
+    @MockitoBean private lateinit var settingsService: SettingsService
+
+    private val birthDate = LocalDate.of(2016, 5, 20)
+
+    @BeforeEach
+    fun setup() {
+        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentDayOfMonth = 31))
+        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
+        val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }
+        season.isActive = true
+        seasonRepository.saveAndFlush(season)
+        if (activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").isEmpty()) {
+            activityRepository.save(
+                Activity(
+                    sport = "Futsal",
+                    level = "PETIZES",
+                    season = "2026/2027",
+                    price = BigDecimal("30.00"),
+                    location = "Pavilhão",
+                    program = "Regular",
+                    birthYears = listOf(2016, 2017),
+                    schoolYears = listOf("ANO_4", "ANO_5"),
+                ),
+            )
+        }
+    }
+
+    private fun seedExistingAthlete(name: String): Athlete {
+        val parent = parentRepository.saveAndFlush(
+            Parent(name = "Existing", email = "dup-existing-${System.nanoTime()}@test.com", relation = ParentRelation.PAI),
+        )
+        return athleteRepository.saveAndFlush(
+            Athlete(name = name, birthDate = birthDate, gender = Gender.M, parent = parent),
+        )
+    }
+
+    private fun enroll(name: String, email: String) = enrollmentService.createEnrollment(
+        CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = name,
+                birthDate = birthDate,
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "New Parent",
+                email = email,
+                phone = "913456789",
+                relation = "PAI",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+        ),
+    )
+
+    @Test
+    fun `records a pending review for a name-plus-dob near miss`() {
+        val name = "Duplicado Silva${System.nanoTime()}"
+        val existing = seedExistingAthlete(name)
+
+        val response = enroll(name, "dup-new-${System.nanoTime()}@test.com")
+
+        val pairKey = DuplicateReview.pairKeyOf(existing.id!!, java.util.UUID.fromString(response.athleteId))
+        val review = duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)
+        assertEquals(existing.id, review?.matchedAthleteId)
+        assertEquals(java.util.UUID.fromString(response.athleteId), review?.newAthleteId)
+    }
+
+    @Test
+    fun `does not record a review for an unrelated athlete`() {
+        val response = enroll("Sozinho Unico${System.nanoTime()}", "dup-solo-${System.nanoTime()}@test.com")
+
+        val reviews = duplicateReviewRepository.findAll()
+            .filter { it.newAthleteId == java.util.UUID.fromString(response.athleteId) }
+        assertEquals(0, reviews.size)
+    }
+
+    @Test
+    fun `does not re-flag a dismissed pair`() {
+        val name = "Dispensado Costa${System.nanoTime()}"
+        val existing = seedExistingAthlete(name)
+
+        val first = enroll(name, "dup-dismiss1-${System.nanoTime()}@test.com")
+
+        // Dismiss the pair.
+        val pairKey = DuplicateReview.pairKeyOf(existing.id!!, java.util.UUID.fromString(first.athleteId))
+        val review = duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)!!
+        review.status = DuplicateReviewStatus.DISMISSED
+        duplicateReviewRepository.saveAndFlush(review)
+
+        // A new enrollment matching the SAME existing athlete must not create a fresh flag for that pair.
+        val second = enroll(name, "dup-dismiss2-${System.nanoTime()}@test.com")
+        val secondPairKey = DuplicateReview.pairKeyOf(existing.id!!, java.util.UUID.fromString(second.athleteId))
+
+        // second is a different new athlete, so it may flag against existing anew — but the FIRST
+        // dismissed pair stays dismissed and is not resurrected.
+        assertEquals(
+            DuplicateReviewStatus.DISMISSED,
+            duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.DISMISSED)?.status,
+        )
+        // sanity: the dismissed original pair has no PENDING row
+        assertEquals(null, duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING))
+        // and the second, distinct pair did get flagged
+        assertEquals(
+            second.athleteId,
+            duplicateReviewRepository.findByPairKeyAndStatus(secondPairKey, DuplicateReviewStatus.PENDING)?.newAthleteId?.toString(),
+        )
+    }
+}

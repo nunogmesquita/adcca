@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -9,13 +12,12 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
+import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialPeriod
 import pt.adcca.repository.FinancialEntryRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.YearMonth
 
 @ExtendWith(MockitoExtension::class)
 class FinancialReportServiceTest {
@@ -25,6 +27,9 @@ class FinancialReportServiceTest {
 
     @Mock
     private lateinit var invoiceRepository: InvoiceRepository
+
+    @Mock
+    private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
 
     @Mock
     private lateinit var entryRepository: FinancialEntryRepository
@@ -81,6 +86,36 @@ class FinancialReportServiceTest {
         val result = service.resolveDateRange(null, null, null)
 
         assertEquals(expected, result)
+    }
+
+    @Test
+    fun `resolveDateRange BY_SEASON returns the season window 1 Sept to 31 Aug`() {
+        val expected = LocalDate.of(2025, 9, 1) to LocalDate.of(2026, 8, 31)
+
+        val result = service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, "2025/2026")
+
+        assertEquals(expected, result)
+    }
+
+    @Test
+    fun `resolveDateRange BY_SEASON attributes a July entry to the previous-named season`() {
+        // A date of 2026-07-15 falls within the 2025/2026 window (Sep 2025 - Aug 2026),
+        // NOT the 2026/2027 window, even though 2026/2027 may already be the active season.
+        val (from, to) = service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, "2025/2026")
+        val july2026 = LocalDate.of(2026, 7, 15)
+        val august2026 = LocalDate.of(2026, 8, 31)
+
+        assert(!july2026.isBefore(from) && !july2026.isAfter(to))
+        assert(!august2026.isBefore(from) && !august2026.isAfter(to))
+    }
+
+    @Test
+    fun `resolveDateRange BY_SEASON without a season name throws`() {
+        org.junit.jupiter.api.Assertions.assertThrows(
+            pt.adcca.error.BadRequestException::class.java,
+        ) {
+            service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, null)
+        }
     }
 
     @Test
@@ -183,5 +218,57 @@ class FinancialReportServiceTest {
         assertEquals(12, result.yearOverYear.previousYearData.size)
         assertEquals(LocalDate.now().year, result.yearOverYear.currentYear)
         assertEquals(LocalDate.now().year - 1, result.yearOverYear.previousYear)
+    }
+
+    // --- Report data tests ---
+
+    @Test
+    fun `getReportData aggregates totals, sport breakdown, debtors and rows`() {
+        whenever(invoiceRepository.getTotalRevenueBetween(any(), any()))
+            .thenReturn(BigDecimal("1000.00"))
+        whenever(entryRepository.sumAmountByTypeAndDateBetween(eq(FinancialCategoryType.REVENUE), any(), any()))
+            .thenReturn(BigDecimal("200.00"))
+        whenever(entryRepository.sumAmountByTypeAndDateBetween(eq(FinancialCategoryType.COST), any(), any()))
+            .thenReturn(BigDecimal("300.00"))
+        whenever(invoiceRepository.getRevenuePerMonthBetween(any(), any())).thenReturn(emptyList())
+        whenever(entryRepository.sumAmountPerMonthAndType(any(), any())).thenReturn(emptyList())
+        whenever(entryRepository.sumAmountByCategoryAndDateBetween(any(), any(), any())).thenReturn(emptyList())
+        whenever(invoiceLineItemRepository.getRevenuePerSportBetween(any(), any()))
+            .thenReturn(listOf(arrayOf("FUTSAL" as Any, BigDecimal("600.00") as Any)))
+        whenever(invoiceRepository.getDebtPerParent())
+            .thenReturn(listOf(arrayOf("p1" as Any, "Ana" as Any, BigDecimal("150.00") as Any)))
+        whenever(invoiceRepository.findByStatusAndReferenceMonthRange(any(), any())).thenReturn(emptyList())
+        whenever(entryRepository.findAll(any<org.springframework.data.jpa.domain.Specification<FinancialEntry>>()))
+            .thenReturn(emptyList())
+
+        val result = service.getReportData(FinancialPeriod.THIS_YEAR, null, null, null)
+
+        assertEquals(BigDecimal("1000.00"), result.totalInvoiceRevenue)
+        assertEquals(BigDecimal("200.00"), result.totalCustomRevenue)
+        assertEquals(BigDecimal("300.00"), result.totalCustomCosts)
+        assertEquals(BigDecimal("900.00"), result.netProfitLoss) // 1000 + 200 - 300
+        assertEquals(1, result.revenueBySport.size)
+        assertEquals("FUTSAL", result.revenueBySport[0].sport)
+        assertEquals(1, result.topDebtors.size)
+        assertEquals("Ana", result.topDebtors[0].parentName)
+        assertEquals("Ano ${LocalDate.now().year}", result.periodLabel)
+    }
+
+    @Test
+    fun `getReportData BY_SEASON uses the season label`() {
+        whenever(invoiceRepository.getTotalRevenueBetween(any(), any())).thenReturn(BigDecimal.ZERO)
+        whenever(entryRepository.sumAmountByTypeAndDateBetween(any(), any(), any())).thenReturn(BigDecimal.ZERO)
+        whenever(invoiceRepository.getRevenuePerMonthBetween(any(), any())).thenReturn(emptyList())
+        whenever(entryRepository.sumAmountPerMonthAndType(any(), any())).thenReturn(emptyList())
+        whenever(entryRepository.sumAmountByCategoryAndDateBetween(any(), any(), any())).thenReturn(emptyList())
+        whenever(invoiceLineItemRepository.getRevenuePerSportBetween(any(), any())).thenReturn(emptyList())
+        whenever(invoiceRepository.getDebtPerParent()).thenReturn(emptyList())
+        whenever(invoiceRepository.findByStatusAndReferenceMonthRange(any(), any())).thenReturn(emptyList())
+        whenever(entryRepository.findAll(any<org.springframework.data.jpa.domain.Specification<FinancialEntry>>()))
+            .thenReturn(emptyList())
+
+        val result = service.getReportData(FinancialPeriod.BY_SEASON, null, null, "2025/2026")
+
+        assertEquals("Época 2025/2026", result.periodLabel)
     }
 }

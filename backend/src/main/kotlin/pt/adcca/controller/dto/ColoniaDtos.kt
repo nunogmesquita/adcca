@@ -6,9 +6,9 @@ import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 data class CreateColoniaEditionRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
@@ -29,6 +29,8 @@ data class CreateColoniaEditionRequest(
 
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
+
+    val waitlistEnabled: Boolean? = null,
 
     val observations: String? = null,
 )
@@ -53,6 +55,8 @@ data class UpdateColoniaEditionRequest(
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
 
+    val waitlistEnabled: Boolean? = null,
+
     val observations: String? = null,
 )
 
@@ -64,6 +68,8 @@ data class ColoniaEditionResponse(
     val season: String,
     val price: BigDecimal,
     val maxCapacity: Int?,
+    @get:JsonProperty("waitlistEnabled")
+    val waitlistEnabled: Boolean,
     val observations: String?,
     @get:JsonProperty("isOpen")
     val isOpen: Boolean,
@@ -119,6 +125,8 @@ data class ColoniaEnrollmentResponse(
     val amount: BigDecimal,
     val billingMonth: String,
     val status: String,
+    @get:JsonProperty("waitlisted")
+    val waitlisted: Boolean,
     val observations: String?,
     val createdAt: String?,
 )

@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
@@ -12,7 +13,6 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.NewsArticle
 import pt.adcca.repository.NewsArticleRepository
-import java.util.UUID
 
 @Service
 class NewsArticleService(

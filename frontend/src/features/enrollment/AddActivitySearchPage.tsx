@@ -1,26 +1,19 @@
-import { useCallback } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { searchAthletes } from "@/api/client";
-import { Button, PageHero } from "@/components/ui";
-import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
+import type { AthleteSearchResult } from "@/api/client";
+import { PageHero } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
+import { AthletePicker } from "./components/AthletePicker";
+import { ParentVerificationGate } from "./components/ParentVerificationGate";
 
 export function AddActivitySearchPage() {
 	const navigate = useNavigate();
 	const { season } = useActiveSeason();
+	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
 
-	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
-		const results = await searchAthletes(query, "ADD_ACTIVITY");
-		return results.map((a) => ({
-			id: a.id,
-			label: a.name,
-			sublabel: new Date(a.birthDate).toLocaleDateString("pt-PT"),
-		}));
-	}, []);
-
-	function handleSelect(item: TypeaheadItem) {
-		navigate(`/inscricoes/adicionar/${item.id}`);
+	function handleSelect(id: string) {
+		navigate(`/inscricoes/adicionar/${id}`);
 	}
 
 	return (
@@ -40,20 +33,11 @@ export function AddActivitySearchPage() {
 						{t("enrollment.addActivity.searchSubtitle", { season: season ?? "" })}
 					</p>
 
-					<Typeahead
-						placeholder={t("enrollment.addActivity.searchPlaceholder")}
-						onSearch={handleSearch}
-						onSelect={handleSelect}
-						noResultsText={t("enrollment.addActivity.noResults")}
-						loadingText={t("enrollment.addActivity.loading")}
-						minChars={3}
-					/>
-
-					<div className="pt-4">
-						<Button variant="ghost" onClick={() => navigate("/inscricoes")}>
-							{t("common.back")}
-						</Button>
-					</div>
+					{athletes === null ? (
+						<ParentVerificationGate onVerified={(_token, list) => setAthletes(list)} />
+					) : (
+						<AthletePicker athletes={athletes} onSelect={handleSelect} />
+					)}
 				</div>
 			</div>
 		</div>

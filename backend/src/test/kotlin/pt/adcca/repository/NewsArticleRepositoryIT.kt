@@ -1,12 +1,12 @@
 package pt.adcca.repository
 
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.NewsArticle
-import java.time.LocalDate
 
 class NewsArticleRepositoryIT : IntegrationTestBase() {
 

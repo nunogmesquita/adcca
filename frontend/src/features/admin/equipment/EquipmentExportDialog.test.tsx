@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { printTable, printTableWithImages } from "@/components/table/ExportDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
 
 vi.mock("@/components/table/ExportDialog", async () => {
@@ -11,8 +12,6 @@ vi.mock("@/components/table/ExportDialog", async () => {
 		printTableWithImages: vi.fn(),
 	};
 });
-
-import { printTable, printTableWithImages } from "@/components/table/ExportDialog";
 
 const mockPrintTable = printTable as ReturnType<typeof vi.fn>;
 const mockPrintTableWithImages = printTableWithImages as ReturnType<typeof vi.fn>;

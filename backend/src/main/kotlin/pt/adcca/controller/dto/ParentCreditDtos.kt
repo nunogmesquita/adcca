@@ -4,8 +4,8 @@ import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.math.BigDecimal
+import pt.adcca.error.Messages
 
 data class AddParentCreditRequest(
     @field:NotNull(message = Messages.PARENT_CREDIT_VALUE_REQUIRED)

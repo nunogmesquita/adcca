@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -10,7 +11,6 @@ import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.GoogleCalendarEditorRepository
 import pt.adcca.repository.SeasonRepository
-import java.util.UUID
 
 @Service
 class SeasonService(
@@ -18,6 +18,7 @@ class SeasonService(
     private val activityRepository: ActivityRepository,
     private val googleCalendarService: GoogleCalendarService,
     private val googleCalendarEditorRepository: GoogleCalendarEditorRepository,
+    private val teamService: TeamService,
 ) {
 
     fun getAllSeasons(): List<Season> {
@@ -50,7 +51,9 @@ class SeasonService(
                 .filter { it.season == copyFromSeason }
 
             activitiesToCopy.forEach { source ->
-                activityRepository.save(
+                // startDate is intentionally reset (new season starts later); everything else,
+                // including WhatsApp/capacity config, carries over to match createActivity.
+                val copied = activityRepository.save(
                     Activity(
                         sport = source.sport,
                         level = source.level,
@@ -66,12 +69,35 @@ class SeasonService(
                         note = source.note,
                         insuranceFee = source.insuranceFee,
                         annualEnrollmentFee = source.annualEnrollmentFee,
+                        whatsappGroupLink = source.whatsappGroupLink,
+                        maxAthletes = source.maxAthletes,
+                        waitlistEnabled = source.waitlistEnabled,
                     ),
                 )
+                // Mirror createActivity: every activity gets its default team up front.
+                teamService.getOrCreateDefaultTeam(copied.id!!)
             }
         }
 
         return season
+    }
+
+    /**
+     * Updates safe metadata on a season. The season name is immutable: it is used as a foreign key
+     * by activities and enrollment submissions (which store the season by name), so renaming would
+     * orphan those rows. A rename attempt is rejected; only safe fields are updated.
+     */
+    @Transactional
+    fun updateSeason(id: UUID, name: String, googleCalendarId: String?): Season {
+        val season = seasonRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }
+
+        if (name != season.name) {
+            throw BadRequestException(Messages.SEASON_RENAME_NOT_ALLOWED)
+        }
+
+        season.googleCalendarId = googleCalendarId
+        return seasonRepository.save(season)
     }
 
     @Transactional

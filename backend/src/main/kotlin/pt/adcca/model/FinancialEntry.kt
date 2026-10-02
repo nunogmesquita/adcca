@@ -36,4 +36,8 @@ class FinancialEntry(
     @JoinColumn(name = "parent_entry_id")
     var parentEntry: FinancialEntry? = null,
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "coach_id")
+    var coach: Coach? = null,
+
 ) : BaseEntity()

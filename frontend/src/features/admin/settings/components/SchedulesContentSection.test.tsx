@@ -14,6 +14,7 @@ function baseForm(overrides: Partial<AssociationSettings> = {}): AssociationSett
 		siblingCoachChildCumulative: false,
 		multiActivityCoachChildCumulative: false,
 		paymentDayOfMonth: 8,
+		paymentReminderDayOfMonth: 20,
 		birthdayEmailEnabled: false,
 		schedulesInfoItems: [],
 		...overrides,

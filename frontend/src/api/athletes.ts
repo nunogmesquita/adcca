@@ -128,8 +128,9 @@ export interface UpdateAthleteRequest {
 
 // --- API functions ---
 
-export async function fetchAthletes(): Promise<AthleteListItem[]> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes`);
+export async function fetchAthletes(season?: string): Promise<AthleteListItem[]> {
+	const params = season ? `?season=${encodeURIComponent(season)}` : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes${params}`);
 	return response.json();
 }
 

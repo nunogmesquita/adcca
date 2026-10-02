@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,7 +14,6 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
-import java.math.BigDecimal
 
 class WhatsAppLinkControllerIT : IntegrationTestBase() {
 

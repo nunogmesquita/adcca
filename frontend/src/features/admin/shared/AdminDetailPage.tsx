@@ -75,7 +75,7 @@ export function AdminDetailPage({
 				)}
 			</div>
 
-			{error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+			{error && <p className="mb-4 text-sm text-primary">{error}</p>}
 
 			{/* Header with avatar */}
 			{(avatarInitial || avatarContent || title) && (

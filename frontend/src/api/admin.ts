@@ -60,6 +60,18 @@ export {
 	updateCoach,
 } from "./coaches";
 export type {
+	CoachPayment,
+	CoachPaymentKind,
+	CreateCoachPaymentRequest,
+	UpdateCoachPaymentRequest,
+} from "./coachPayments";
+export {
+	createCoachPayment,
+	deleteCoachPayment,
+	fetchCoachPayments,
+	updateCoachPayment,
+} from "./coachPayments";
+export type {
 	AthleteAdmin,
 	CreateAdminEnrollmentRequest,
 	DeleteEnrollmentResponse,
@@ -101,7 +113,15 @@ export type {
 	FeeBreakdown,
 	FeeOverrideInfo,
 } from "./payments";
-export type { CreateSeasonRequest, Season } from "./seasons";
-export { activateSeason, createSeason, deleteSeason, fetchSeasons } from "./seasons";
+export type { CreateSeasonRequest, Season, SeasonCoach } from "./seasons";
+export {
+	activateSeason,
+	assignSeasonCoach,
+	createSeason,
+	deleteSeason,
+	fetchSeasonCoaches,
+	fetchSeasons,
+	unassignSeasonCoach,
+} from "./seasons";
 export type { AssociationSettings } from "./settings";
 export { fetchSettings, inviteAdmin, updateSettings } from "./settings";

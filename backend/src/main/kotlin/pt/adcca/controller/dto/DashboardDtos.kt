@@ -75,3 +75,27 @@ data class YearOverYearMonthResponse(
     val revenue: BigDecimal,
     val costs: BigDecimal,
 )
+
+// --- Rich Financial Report (Task 8) ---
+
+/**
+ * Full data set for the rich financial report (PDF / Print). Aggregates the figures already shown
+ * piecemeal on the dashboard into a single period-scoped payload: a human-readable period heading,
+ * summary totals, revenue/cost category breakdowns, a period-aware sport breakdown, the current
+ * top-debtors snapshot, and the itemized rows that back the CSV export.
+ */
+data class FinancialReportData(
+    val periodLabel: String,
+    val fromDate: String,
+    val toDate: String,
+    val generatedAt: String,
+    val totalInvoiceRevenue: BigDecimal,
+    val totalCustomRevenue: BigDecimal,
+    val totalCustomCosts: BigDecimal,
+    val netProfitLoss: BigDecimal,
+    val revenueByCategory: List<CategoryBreakdownResponse>,
+    val costByCategory: List<CategoryBreakdownResponse>,
+    val revenueBySport: List<SportRevenueResponse>,
+    val topDebtors: List<DebtorResponse>,
+    val rows: List<FinancialExportRow>,
+)

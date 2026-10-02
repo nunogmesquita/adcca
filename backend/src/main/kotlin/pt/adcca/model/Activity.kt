@@ -7,10 +7,11 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import org.hibernate.annotations.JdbcTypeCode
-import org.hibernate.type.SqlTypes
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 
 @Entity
 @Table(name = "activities")
@@ -71,7 +72,19 @@ class Activity(
     @Column(name = "whatsapp_group_link", length = 500)
     var whatsappGroupLink: String? = null,
 
+    /** Maximum number of confirmed athletes for this activity (optional; null means unlimited) */
+    @Column(name = "max_athletes")
+    var maxAthletes: Int? = null,
+
+    /** When capacity is reached, allow enrollment onto a waiting list instead of blocking */
+    @Column(name = "waitlist_enabled", nullable = false)
+    var waitlistEnabled: Boolean = false,
+
     @OneToMany(mappedBy = "activity")
     var enrollments: MutableList<Enrollment> = mutableListOf(),
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}

@@ -1,10 +1,12 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.YearMonth
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
@@ -18,8 +20,6 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.util.UUID
 
 @Service
 @Suppress("TooManyFunctions")
@@ -60,6 +60,66 @@ class InvoiceGenerationService(
         )
 
         val lineItems = collectLineItems(parentId, referenceMonth, invoice)
+        return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
+    }
+
+    /**
+     * Generates an off-cycle catch-up invoice covering ONLY the given enrollment's charges for
+     * [referenceMonth]: its prorated join-month monthly fee plus the season's one-time initial fees
+     * (insurance, annual enrollment). Used when an enrollment becomes active after the month's batch
+     * run already happened, so the athlete is billed immediately on a separate document rather than
+     * waiting for (and mixing into) the next month's invoice.
+     *
+     * Unlike [generateForParent] this is NOT keyed by parent+month, so multiple late joiners in the
+     * same family each get their own invoice. Returns null if there is nothing to bill (e.g. the
+     * enrollment is not active, is suspended, or prorates to zero with no initial fees due).
+     */
+    @Transactional
+    fun generateCatchUpForEnrollment(enrollmentId: UUID, referenceMonth: String): Invoice? {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+
+        val athlete = enrollment.athlete
+        val parent = athlete.parent
+        val parentId = parent.id!!
+
+        // Nothing to bill when the enrollment is not active, the month is off-season (outside the
+        // Sept-June window), or the parent/athlete/enrollment is suspended.
+        val offSeason = !BillingCalendar.billingWindow(enrollment.activity.season)
+            .contains(YearMonth.parse(referenceMonth))
+        val suspended = feeSuspensionService.isParentSuspended(parentId) ||
+            feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
+            feeSuspensionService.isEnrollmentSuspended(enrollmentId)
+        if (enrollment.status != EnrollmentStatus.ACTIVE || offSeason || suspended) {
+            return null
+        }
+
+        val invoice = Invoice(
+            parent = parent,
+            referenceMonth = referenceMonth,
+            grossAmount = BigDecimal.ZERO,
+            netAmount = BigDecimal.ZERO,
+            offCycle = true,
+        )
+
+        val settings = settingsService.getSettings()
+        val activeEnrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+        val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
+
+        val lineItems = mutableListOf<InvoiceLineItem>()
+        addMonthlyFee(
+            enrollment,
+            settings,
+            discountContext.hasSibling,
+            discountContext.isCoachChild,
+            discountContext.activeEnrollmentCount,
+            athlete,
+            invoice,
+            lineItems,
+        )
+        addFirstMonthFees(enrollment, athlete, invoice, lineItems, forceInitialFees = true)
+
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
     }
 
@@ -145,14 +205,18 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        lineItems.add(
-            InvoiceLineItem(
-                invoice = invoice,
-                description = "Mensalidade ${athlete.name} (valor fixado)",
-                amount = athlete.feeOverrideAmount!!,
-                type = LineItemType.MONTHLY_FEE,
-            ),
-        )
+        // Only charge the fixed monthly fee when at least one enrollment's season window covers this
+        // month, so the override does not keep billing off-season (July/August).
+        if (enrollments.any { isWithinBillingWindow(it, invoice) }) {
+            lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    description = "Mensalidade ${athlete.name} (valor fixado)",
+                    amount = athlete.feeOverrideAmount!!,
+                    type = LineItemType.MONTHLY_FEE,
+                ),
+            )
+        }
         enrollments
             .filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
             .forEach { addFirstMonthFees(it, athlete, invoice, lineItems) }
@@ -168,14 +232,21 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
+        // The monthly fee is only charged within the season's Sept-June window. Off-season months
+        // (July/August) bill nothing even if the enrollment is still ACTIVE.
+        if (!isWithinBillingWindow(enrollment, invoice)) return
+
         val breakdown = feeCalculationService.computeFeeBreakdown(
             enrollment = enrollment,
             settings = settings,
             hasSibling = hasSibling,
             isCoachChild = isCoachChild,
             activeEnrollmentCount = activeCount,
+            billingMonth = YearMonth.parse(invoice.referenceMonth),
         )
 
+        // Proration may reduce the fee to zero for a late joiner's effective start month, or for any
+        // month before the enrollment's first billed month; such months add no monthly-fee line.
         val fee = breakdown.totalMonthlyFee
         if (fee > BigDecimal.ZERO) {
             lineItems.add(
@@ -190,16 +261,27 @@ class InvoiceGenerationService(
         }
     }
 
+    /**
+     * Adds the season's one-time initial fees (insurance, annual enrollment) to the invoice.
+     *
+     * These target the season's September invoice. On the regular monthly batch they are only added
+     * when [invoice]'s reference month is that September. [forceInitialFees] is the escape hatch for
+     * the off-cycle catch-up invoice (see the catch-up path): an athlete who joins after September's
+     * run gets their initial fees on that first catch-up invoice instead. The once-per-season keying
+     * in [shouldChargeInsurance]/[shouldChargeEnrollmentFee] still prevents any double billing.
+     */
     private fun addFirstMonthFees(
         enrollment: Enrollment,
         athlete: Athlete,
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
+        forceInitialFees: Boolean = false,
     ) {
-        val priorItems = invoiceLineItemRepository.findByEnrollmentId(enrollment.id!!)
+        if (!forceInitialFees && !isSeptemberInvoice(enrollment, invoice)) return
+
         val activity = enrollment.activity
 
-        if (shouldChargeInsurance(activity, priorItems)) {
+        if (shouldChargeInsurance(enrollment)) {
             lineItems.add(
                 InvoiceLineItem(
                     invoice = invoice,
@@ -211,7 +293,7 @@ class InvoiceGenerationService(
             )
         }
 
-        if (shouldChargeEnrollmentFee(activity, priorItems)) {
+        if (shouldChargeEnrollmentFee(enrollment)) {
             lineItems.add(
                 InvoiceLineItem(
                     invoice = invoice,
@@ -224,22 +306,42 @@ class InvoiceGenerationService(
         }
     }
 
-    private fun shouldChargeInsurance(
-        activity: Activity,
-        priorItems: List<InvoiceLineItem>,
-    ): Boolean {
+    /** True when [invoice]'s reference month is the September of the enrollment's season. */
+    private fun isSeptemberInvoice(enrollment: Enrollment, invoice: Invoice): Boolean =
+        BillingCalendar.septemberOf(enrollment.activity.season) == YearMonth.parse(invoice.referenceMonth)
+
+    /** True when [invoice]'s reference month falls within the enrollment season's Sept-June window. */
+    private fun isWithinBillingWindow(enrollment: Enrollment, invoice: Invoice): Boolean =
+        BillingCalendar.billingWindow(enrollment.activity.season)
+            .contains(YearMonth.parse(invoice.referenceMonth))
+
+    /**
+     * Once-per-season charges are keyed by athlete + sport + season, so they are billed exactly
+     * once per season even across re-enrollment (a new Enrollment row) and are re-billed in a new
+     * season.
+     */
+    private fun shouldChargeInsurance(enrollment: Enrollment): Boolean {
+        val activity = enrollment.activity
         return activity.insuranceFee != null &&
             activity.insuranceFee!! > BigDecimal.ZERO &&
-            priorItems.none { it.type == LineItemType.INSURANCE }
+            !invoiceLineItemRepository.existsSeasonCharge(
+                athleteId = enrollment.athlete.id!!,
+                sport = activity.sport,
+                season = activity.season,
+                type = LineItemType.INSURANCE,
+            )
     }
 
-    private fun shouldChargeEnrollmentFee(
-        activity: Activity,
-        priorItems: List<InvoiceLineItem>,
-    ): Boolean {
+    private fun shouldChargeEnrollmentFee(enrollment: Enrollment): Boolean {
+        val activity = enrollment.activity
         return activity.annualEnrollmentFee != null &&
             activity.annualEnrollmentFee!! > BigDecimal.ZERO &&
-            priorItems.none { it.type == LineItemType.ENROLLMENT_FEE }
+            !invoiceLineItemRepository.existsSeasonCharge(
+                athleteId = enrollment.athlete.id!!,
+                sport = activity.sport,
+                season = activity.season,
+                type = LineItemType.ENROLLMENT_FEE,
+            )
     }
 
     private fun addEquipmentOrders(
@@ -267,17 +369,20 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth).forEach { enrollment ->
-            lineItems.add(
-                InvoiceLineItem(
-                    invoice = invoice,
-                    feriasDesportivasEnrollment = enrollment,
-                    description = "Férias Desportivas - ${enrollment.childName}",
-                    amount = enrollment.totalAmount,
-                    type = LineItemType.FERIAS_DESPORTIVAS,
-                ),
-            )
-        }
+        feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth)
+            // Never bill waitlisted (not a secured spot) or cancelled enrollments.
+            .filter { !it.waitlisted && it.status != pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED }
+            .forEach { enrollment ->
+                lineItems.add(
+                    InvoiceLineItem(
+                        invoice = invoice,
+                        feriasDesportivasEnrollment = enrollment,
+                        description = "Férias Desportivas - ${enrollment.childName}",
+                        amount = enrollment.totalAmount,
+                        type = LineItemType.FERIAS_DESPORTIVAS,
+                    ),
+                )
+            }
     }
 
     private fun addColoniaCharges(
@@ -288,6 +393,8 @@ class InvoiceGenerationService(
     ) {
         coloniaEnrollmentService.listByParent(parentId)
             .filter { it.billingMonth == referenceMonth }
+            // Never bill waitlisted (not a secured spot) or cancelled enrollments.
+            .filter { !it.waitlisted && it.status != pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED }
             .forEach { enrollment ->
                 lineItems.add(
                     InvoiceLineItem(

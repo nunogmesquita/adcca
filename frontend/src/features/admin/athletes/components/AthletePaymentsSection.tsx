@@ -98,7 +98,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 	}
 
 	if (error) {
-		return <p className="text-sm text-red-600">{error}</p>;
+		return <p className="text-sm text-primary">{error}</p>;
 	}
 
 	if (!data || data.enrollments.length === 0) {

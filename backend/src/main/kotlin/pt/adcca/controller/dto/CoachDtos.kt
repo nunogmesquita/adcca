@@ -2,9 +2,9 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 data class CreateCoachRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)

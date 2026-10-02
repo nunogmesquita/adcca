@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -21,8 +23,6 @@ import pt.adcca.controller.dto.toResponse
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.service.FinancialEntryService
 import pt.adcca.service.RecurringEntryScheduler
-import java.time.LocalDate
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/financial/entries")

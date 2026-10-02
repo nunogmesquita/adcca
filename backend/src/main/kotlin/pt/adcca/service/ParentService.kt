@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CreateParentRequest
@@ -24,8 +26,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.util.UUID
 
 @Service
 class ParentService(
@@ -110,11 +110,12 @@ class ParentService(
     }
 
     @Transactional(readOnly = true)
-    fun getParents(includeDeleted: Boolean = false): List<ParentListResponse> {
-        val parents = if (includeDeleted) {
-            parentRepository.findAllIncludingDeleted()
-        } else {
-            parentRepository.findAllActive()
+    fun getParents(includeDeleted: Boolean = false, season: String? = null): List<ParentListResponse> {
+        val parents = when {
+            season != null && includeDeleted -> parentRepository.findAllBySeason(season)
+            season != null -> parentRepository.findActiveBySeason(season)
+            includeDeleted -> parentRepository.findAllIncludingDeleted()
+            else -> parentRepository.findAllActive()
         }
         val allAthletes = athleteRepository.findAll()
         val athletesByParent = allAthletes.groupBy { it.parent.id }
@@ -180,6 +181,9 @@ class ParentService(
             nif = request.nif?.ifBlank { null },
             cc = request.cc?.ifBlank { null },
             ccValidity = request.ccValidity,
+            address = request.address?.ifBlank { null },
+            postalCode = request.postalCode?.ifBlank { null },
+            city = request.city?.ifBlank { null },
             relation = ParentRelation.valueOf(request.relation),
             whatsAppConsent = request.whatsAppConsent,
         )
@@ -263,6 +267,9 @@ class ParentService(
             nif = parent.nif,
             cc = parent.cc,
             ccValidity = parent.ccValidity?.toString(),
+            address = parent.address,
+            postalCode = parent.postalCode,
+            city = parent.city,
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,
             athletes = athleteResponses,

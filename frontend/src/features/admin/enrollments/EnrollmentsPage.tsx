@@ -23,6 +23,7 @@ export function EnrollmentsPage() {
 	const preselectedAthleteId = searchParams.get("athleteId");
 	const navigate = useNavigate();
 	const [seasons, setSeasons] = useState<Season[]>([]);
+	const [seasonError, setSeasonError] = useState<string | null>(null);
 	const [editingEnrollment, setEditingEnrollment] = useState<EnrollmentSubmissionAdmin | null>(
 		null,
 	);
@@ -32,11 +33,13 @@ export function EnrollmentsPage() {
 
 	// Load seasons and set active
 	useEffect(() => {
-		fetchSeasons().then((data) => {
-			setSeasons(data);
-			const active = data.find((s) => s.active);
-			if (active) list.setSelectedSeason(active.name);
-		});
+		fetchSeasons()
+			.then((data) => {
+				setSeasons(data);
+				const active = data.find((s) => s.active);
+				if (active) list.setSelectedSeason(active.name);
+			})
+			.catch(() => setSeasonError(t("common.loadError")));
 	}, [list.setSelectedSeason]);
 
 	// Handle URL id param for editing
@@ -85,7 +88,9 @@ export function EnrollmentsPage() {
 	const filters = enrollmentsConfig.filters ?? [];
 
 	let content: ReactNode;
-	if (list.loading) {
+	if (seasonError) {
+		content = <EmptyState message={seasonError} variant="card" className="mt-6" />;
+	} else if (list.loading) {
 		content = <EmptyState message={t("common.loading")} className="mt-6" />;
 	} else if (list.items.length === 0) {
 		content = <EmptyState message={t("admin.enrollments.emptyState")} className="mt-6" />;

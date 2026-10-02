@@ -1,21 +1,26 @@
 package pt.adcca.controller
 
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
+import org.junit.jupiter.api.BeforeEach
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Athlete
+import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.ParentService
-import java.time.LocalDate
-import java.util.UUID
 
 class ParentSoftDeleteIT : IntegrationTestBase() {
 
@@ -29,7 +34,21 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
     private lateinit var athleteRepository: AthleteRepository
 
     @Autowired
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
+
+    @Autowired
     private lateinit var parentService: ParentService
+
+    private lateinit var activeSeason: Season
+
+    @BeforeEach
+    fun setupActiveSeason() {
+        // The admin parents list is scoped to the active season, so every test needs one.
+        activeSeason = seasonRepository.save(Season(name = "2026/2027", isActive = true))
+    }
 
     // --- Soft Delete ---
 
@@ -67,6 +86,7 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
     @Test
     fun `should exclude soft-deleted parents from list`() {
         val parent = createParent()
+        enrollInActiveSeason(parent)
 
         mockMvc.delete("/api/v1/admin/parents/${parent.id}")
             .andExpect { status { isNoContent() } }
@@ -162,6 +182,7 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
     @Test
     fun `should include soft-deleted parents in list when includeDeleted is true`() {
         val parent = createParent()
+        enrollInActiveSeason(parent)
 
         mockMvc.delete("/api/v1/admin/parents/${parent.id}")
             .andExpect { status { isNoContent() } }
@@ -254,4 +275,29 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
             relation = ParentRelation.PAI,
         ),
     )
+
+    /**
+     * Gives the parent an enrollment submission in the active season so it falls within the
+     * season-scoped admin parents list.
+     */
+    private fun enrollInActiveSeason(parent: Parent) {
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = "Child of ${parent.name}",
+                birthDate = LocalDate.of(2015, 5, 10),
+                gender = Gender.M,
+                isCaldinhasStudent = false,
+                parent = parent,
+            ),
+        )
+        enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = parent,
+                season = activeSeason.name,
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+    }
 }

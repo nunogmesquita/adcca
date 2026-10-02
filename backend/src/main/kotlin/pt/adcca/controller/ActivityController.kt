@@ -105,6 +105,9 @@ data class ActivityResponse(
     val whatsappGroupLink: String? = null,
     val enrolledAthleteCount: Int = 0,
     val suspendedAthleteCount: Int = 0,
+    val maxAthletes: Int? = null,
+    val waitlistEnabled: Boolean = false,
+    val waitlistedAthleteCount: Int = 0,
 )
 
 data class ScheduleSlotResponse(
@@ -132,6 +135,8 @@ private fun Activity.toResponse() = ActivityResponse(
     insuranceFee = insuranceFee?.toDouble(),
     annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
     whatsappGroupLink = whatsappGroupLink,
+    maxAthletes = maxAthletes,
+    waitlistEnabled = waitlistEnabled,
 )
 
 private fun ScheduleSlot.toResponse() = ScheduleSlotResponse(

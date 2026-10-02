@@ -61,17 +61,29 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/api/v1/seasons/active").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/schedules-content").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
+                    // Parent self-service gated by email-OTP verification token at the controller
+                    // layer (header X-Parent-Verification + server-side ownership check), not by
+                    // Spring Security. These are permitAll so the controller guard is the gate.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/verify/request").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/verify/confirm").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/my-athletes").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/renew").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/add-activity").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/parent-cancel").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/athletes/match").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/documents/public-upload-url").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/documents/*/confirm").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/webhooks/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/ferias-desportivas/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/ferias-desportivas/**").permitAll()
+                    // Only the public enrollment endpoint is open; admin routes live under /admin/**.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/ferias-desportivas/enrollments").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/colonias/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/colonias/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/colonias/enrollments").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/equipment/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/equipment/**").permitAll()
+                    // Public equipment order submission gated by email-OTP at the controller layer
+                    // (X-Parent-Verification header + ownership check), like the enrollment routes above.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/equipment/orders").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
                     .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_COACH")
                     .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")
@@ -128,7 +140,8 @@ class SecurityConfiguration(
         val configuration = CorsConfiguration()
         configuration.allowedOrigins = corsProperties.allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
-        configuration.allowedHeaders = listOf("*")
+        // Explicit header allow-list (not "*") since credentials are allowed.
+        configuration.allowedHeaders = listOf("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With")
         configuration.allowCredentials = true
         val source = UrlBasedCorsConfigurationSource()
         source.registerCorsConfiguration("/**", configuration)

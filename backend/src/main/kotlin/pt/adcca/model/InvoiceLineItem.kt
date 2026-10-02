@@ -46,6 +46,14 @@ class InvoiceLineItem(
     @Column(nullable = false, precision = 10, scale = 2)
     var amount: BigDecimal,
 
+    /** VAT rate as a percentage (e.g. 23.00). ADCCA fees are currently exempt, so defaults to 0. */
+    @Column(name = "vat_rate", nullable = false, precision = 5, scale = 2)
+    var vatRate: BigDecimal = BigDecimal.ZERO,
+
+    /** Per-line discount amount in currency. Defaults to 0 (no discount). */
+    @Column(nullable = false, precision = 10, scale = 2)
+    var discount: BigDecimal = BigDecimal.ZERO,
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     var type: LineItemType,
@@ -65,5 +73,21 @@ class InvoiceLineItem(
 }
 
 enum class LineItemType {
-    MONTHLY_FEE, INSURANCE, ENROLLMENT_FEE, EQUIPMENT, FERIAS_DESPORTIVAS, COLONIA, CREDIT
+    MONTHLY_FEE, INSURANCE, ENROLLMENT_FEE, EQUIPMENT, FERIAS_DESPORTIVAS, COLONIA, CREDIT,
+    ;
+
+    /**
+     * Short "Código" shown in the receipt line-items table. Kept compact to fit the Código column
+     * on the Recibo, mirroring the reference receipt layout.
+     */
+    val receiptCode: String
+        get() = when (this) {
+            MONTHLY_FEE -> "Mensalidade"
+            INSURANCE -> "Seguro"
+            ENROLLMENT_FEE -> "Taxa Insc"
+            EQUIPMENT -> "Equipamento"
+            FERIAS_DESPORTIVAS -> "Férias Desp"
+            COLONIA -> "Colónia"
+            CREDIT -> "Crédito"
+        }
 }

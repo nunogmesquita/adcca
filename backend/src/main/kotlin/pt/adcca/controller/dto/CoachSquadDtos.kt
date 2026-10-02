@@ -1,10 +1,10 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotNull
-import pt.adcca.model.enums.ClinicalStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.enums.ClinicalStatus
 
 // --- Responses ---
 

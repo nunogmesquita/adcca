@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
+	type ActiveSport,
 	type ActivityGroupResponse,
-	type ActivitySelection,
 	type EnrollmentSubmissionResponse,
 	fetchAthleteActiveSports,
 	fetchAthleteRenewalData,
 	submitAddActivity,
 } from "@/api/client";
+import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
 import { Button, PageHero } from "@/components/ui";
@@ -18,16 +19,20 @@ import { StepActivities } from "./steps/StepActivities";
 
 type PageStep = "activities" | "confirm" | "success";
 
+type Selection = { sport: string; level: string };
+
 export function AddActivityPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const { season } = useActiveSeason();
 
 	const [step, setStep] = useState<PageStep>("activities");
-	const [selections, setSelections] = useState<{ sport: string; level: string }[]>([]);
+	const [selections, setSelections] = useState<Selection[]>([]);
+	const [removals, setRemovals] = useState<Selection[]>([]);
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [result, setResult] = useState<EnrollmentSubmissionResponse | null>(null);
+	const [archived, setArchived] = useState(false);
 
 	// Athlete data
 	const [athleteName, setAthleteName] = useState("");
@@ -35,8 +40,8 @@ export function AddActivityPage() {
 	const [birthYear, setBirthYear] = useState<number | null>(null);
 	const [schoolYear, setSchoolYear] = useState("");
 
-	// Already enrolled sports
-	const [activeSports, setActiveSports] = useState<ActivitySelection[]>([]);
+	// Already enrolled sports (ACTIVE + WAITLISTED) with status and waitlist rank
+	const [activeSports, setActiveSports] = useState<ActiveSport[]>([]);
 
 	// Loading states
 	const [loadingData, setLoadingData] = useState(true);
@@ -65,17 +70,30 @@ export function AddActivityPage() {
 			.finally(() => setLoadingData(false));
 	}, [id]);
 
-	// Filter out already-enrolled activities
-	const availableActivities = useMemo(() => {
-		const enrolledKeys = new Set(activeSports.map((s) => `${s.sport}::${s.level}`));
-		return activities.filter((a) => !enrolledKeys.has(`${a.sport}::${a.level}`));
+	const enrolledKeys = useMemo(
+		() => new Set(activeSports.map((s) => `${s.sport}::${s.level}`)),
+		[activeSports],
+	);
+
+	// Filter out already-enrolled activities from the addable list
+	const availableActivities = useMemo(
+		() => activities.filter((a) => !enrolledKeys.has(`${a.sport}::${a.level}`)),
+		[activities, enrolledKeys],
+	);
+
+	// Enrolled activities with their status/rank, for the removable list
+	const enrolledInfos = useMemo(() => {
+		return activeSports.flatMap((sport) => {
+			const activity = activities.find((a) => a.sport === sport.sport && a.level === sport.level);
+			return activity ? [{ activity, status: sport.status, waitlistRank: sport.waitlistRank }] : [];
+		});
 	}, [activities, activeSports]);
 
-	// Get the activity details for already-enrolled sports (for greyed-out display)
-	const enrolledActivityDetails = useMemo(() => {
-		const enrolledKeys = new Set(activeSports.map((s) => `${s.sport}::${s.level}`));
-		return activities.filter((a) => enrolledKeys.has(`${a.sport}::${a.level}`));
-	}, [activities, activeSports]);
+	// After this change, would the athlete have zero remaining enrolled activities?
+	const willArchive = useMemo(() => {
+		if (selections.length > 0) return false;
+		return activeSports.length > 0 && removals.length >= activeSports.length;
+	}, [selections, removals, activeSports]);
 
 	async function handleSubmit() {
 		if (!id) return;
@@ -84,11 +102,12 @@ export function AddActivityPage() {
 		setSubmitError(null);
 
 		try {
-			const response = await submitAddActivity({
-				athleteId: id,
-				selections,
-			});
+			const response = await submitAddActivity(
+				{ athleteId: id, selections, removals },
+				getParentVerificationToken(),
+			);
 			setResult(response);
+			setArchived(willArchive);
 			setStep("success");
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("enrollment.addActivity.errorSubmit"));
@@ -147,7 +166,9 @@ export function AddActivityPage() {
 						athleteGender={athleteGender}
 						onBack={() => navigate("/inscricoes/adicionar")}
 						onNext={() => setStep("confirm")}
-						enrolledActivities={enrolledActivityDetails}
+						enrolledActivities={enrolledInfos}
+						removals={removals}
+						setRemovals={setRemovals}
 					/>
 				)}
 
@@ -155,7 +176,9 @@ export function AddActivityPage() {
 					<ConfirmStep
 						athleteName={athleteName}
 						selections={selections}
-						activities={availableActivities}
+						removals={removals}
+						activities={activities}
+						willArchive={willArchive}
 						submitting={submitting}
 						submitError={submitError}
 						onBack={() => setStep("activities")}
@@ -165,11 +188,12 @@ export function AddActivityPage() {
 
 				{step === "success" && result && (
 					<EnrollmentSuccess
-						title={t("enrollment.addActivity.successTitle")}
-						subtitle={t("enrollment.addActivity.successMessage", {
-							name: athleteName,
-							count: result.enrollmentCount,
-						})}
+						title={t("enrollment.addActivity.successChangesTitle")}
+						subtitle={
+							archived
+								? t("enrollment.addActivity.successArchivedMessage", { name: athleteName })
+								: t("enrollment.addActivity.successChangesMessage", { name: athleteName })
+						}
 						onConclude={() => navigate("/")}
 					>
 						{result.whatsappLinks.length > 0 && <WhatsAppLinksCard links={result.whatsappLinks} />}
@@ -182,10 +206,41 @@ export function AddActivityPage() {
 
 // --- Confirm Step ---
 
+function ChangeCard({
+	sport,
+	level,
+	activities,
+	tone,
+}: Readonly<{
+	sport: string;
+	level: string;
+	activities: ActivityGroupResponse[];
+	tone: "add" | "remove";
+}>) {
+	const activity = activities.find((a) => a.sport === sport && a.level === level);
+	const label = activity?.program === "Hoopi" ? t("pages.schedules.hoopiPrefix", { sport }) : sport;
+	const cls = tone === "add" ? "border-primary bg-primary/5" : "border-red-300 bg-red-50";
+	return (
+		<div className={`rounded-lg border-2 p-4 ${cls}`}>
+			<div className="font-heading text-base font-semibold text-gray-800">{label}</div>
+			<div className="mt-0.5 text-xs font-medium text-secondary">
+				{activity?.levelDisplayName ?? level}
+			</div>
+			{activity && (
+				<div className="mt-1 text-xs text-text-light">
+					{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
+				</div>
+			)}
+		</div>
+	);
+}
+
 function ConfirmStep({
 	athleteName,
 	selections,
+	removals,
 	activities,
+	willArchive,
 	submitting,
 	submitError,
 	onBack,
@@ -193,7 +248,9 @@ function ConfirmStep({
 }: Readonly<{
 	athleteName: string;
 	selections: { sport: string; level: string }[];
+	removals: { sport: string; level: string }[];
 	activities: ActivityGroupResponse[];
+	willArchive: boolean;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
@@ -202,42 +259,57 @@ function ConfirmStep({
 	return (
 		<div className="space-y-5">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.addActivity.confirmTitle")}
+				{t("enrollment.addActivity.changesTitle")}
 			</h2>
 			<p className="text-sm text-text-light">
-				{t("enrollment.addActivity.confirmSubtitle", { name: athleteName })}
+				{t("enrollment.addActivity.changesSubtitle", { name: athleteName })}
 			</p>
 
-			<div className="space-y-3">
-				{selections.map((sel) => {
-					const activity = activities.find((a) => a.sport === sel.sport && a.level === sel.level);
-					return (
-						<div
-							key={`${sel.sport}-${sel.level}`}
-							className="rounded-lg border-2 border-primary bg-primary/5 p-4"
-						>
-							<div className="font-heading text-base font-semibold text-gray-800">
-								{activity?.program === "Hoopi"
-									? t("pages.schedules.hoopiPrefix", { sport: sel.sport })
-									: sel.sport}
-							</div>
-							<div className="mt-0.5 text-xs font-medium text-secondary">
-								{activity?.levelDisplayName ?? sel.level}
-							</div>
-							{activity && (
-								<div className="mt-1 text-xs text-text-light">
-									{activity.location} ·{" "}
-									{t("common.pricePerMonth", { price: String(activity.price) })}
-								</div>
-							)}
-						</div>
-					);
-				})}
-			</div>
+			{selections.length > 0 && (
+				<div className="space-y-3">
+					<h3 className="font-heading text-sm font-semibold text-gray-700">
+						{t("enrollment.addActivity.addedSectionTitle")}
+					</h3>
+					{selections.map((sel) => (
+						<ChangeCard
+							key={`add-${sel.sport}-${sel.level}`}
+							sport={sel.sport}
+							level={sel.level}
+							activities={activities}
+							tone="add"
+						/>
+					))}
+				</div>
+			)}
+
+			{removals.length > 0 && (
+				<div className="space-y-3">
+					<h3 className="font-heading text-sm font-semibold text-gray-700">
+						{t("enrollment.addActivity.removedSectionTitle")}
+					</h3>
+					{removals.map((sel) => (
+						<ChangeCard
+							key={`remove-${sel.sport}-${sel.level}`}
+							sport={sel.sport}
+							level={sel.level}
+							activities={activities}
+							tone="remove"
+						/>
+					))}
+				</div>
+			)}
+
+			{willArchive && (
+				<div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+					<p className="text-sm text-amber-800">
+						{t("enrollment.addActivity.archiveNotice", { name: athleteName })}
+					</p>
+				</div>
+			)}
 
 			{submitError && (
 				<div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-					<p className="text-sm text-red-600">{submitError}</p>
+					<p className="text-sm text-primary">{submitError}</p>
 				</div>
 			)}
 

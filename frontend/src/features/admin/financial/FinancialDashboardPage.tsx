@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
+import { fetchSeasons } from "@/api/admin";
 import {
 	type FinancialDashboard,
 	type FinancialPeriod,
 	fetchFinancialDashboard,
+	fetchFinancialReportPdf,
 } from "@/api/dashboard";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
 import { PeriodFilter } from "./components/PeriodFilter";
@@ -21,18 +24,34 @@ export function FinancialDashboardPage() {
 	const [period, setPeriod] = useState<FinancialPeriod>("THIS_YEAR");
 	const [customFrom, setCustomFrom] = useState("");
 	const [customTo, setCustomTo] = useState("");
+	const [seasons, setSeasons] = useState<string[]>([]);
+	const [season, setSeason] = useState("");
 	const [showExportDialog, setShowExportDialog] = useState(false);
+	const [reportBusy, setReportBusy] = useState<"download" | "print" | null>(null);
+
+	useEffect(() => {
+		fetchSeasons()
+			.then((list) => {
+				const names = list.map((s) => s.name);
+				setSeasons(names);
+				setSeason((current) => current || names[0] || "");
+			})
+			.catch(() => {});
+	}, []);
 
 	const loadData = useCallback(() => {
+		// Wait for a season to be selected before loading the per-season view.
+		if (period === "BY_SEASON" && !season) return;
 		setLoading(true);
 		setError(null);
 		const from = period === "CUSTOM" ? customFrom : undefined;
 		const to = period === "CUSTOM" ? customTo : undefined;
-		fetchFinancialDashboard(period, from, to)
+		const seasonArg = period === "BY_SEASON" ? season : undefined;
+		fetchFinancialDashboard(period, from, to, seasonArg)
 			.then(setData)
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
-	}, [period, customFrom, customTo]);
+	}, [period, customFrom, customTo, season]);
 
 	useEffect(() => {
 		loadData();
@@ -47,12 +66,32 @@ export function FinancialDashboardPage() {
 		setCustomTo(to);
 	}
 
+	async function handleReport(mode: "download" | "print") {
+		setReportBusy(mode);
+		setError(null);
+		try {
+			const from = period === "CUSTOM" ? customFrom : undefined;
+			const to = period === "CUSTOM" ? customTo : undefined;
+			const seasonArg = period === "BY_SEASON" ? season : undefined;
+			const blob = await fetchFinancialReportPdf(period, from, to, seasonArg);
+			if (mode === "download") {
+				downloadBlob(blob, "relatorio-financeiro.pdf");
+			} else {
+				printPdfBlob(blob);
+			}
+		} catch {
+			setError(t("admin.financial.report.error"));
+		} finally {
+			setReportBusy(null);
+		}
+	}
+
 	if (loading && !data) {
 		return <p className="text-sm text-text-light">{t("admin.financial.loadingFinancial")}</p>;
 	}
 
 	if (error && !data) {
-		return <p className="text-sm text-red-600">{error}</p>;
+		return <p className="text-sm text-primary">{error}</p>;
 	}
 
 	if (!data) return null;
@@ -86,12 +125,35 @@ export function FinancialDashboardPage() {
 					period={period}
 					from={customFrom}
 					to={customTo}
+					seasons={seasons}
+					season={season}
 					onPeriodChange={handlePeriodChange}
 					onCustomRange={handleCustomRange}
+					onSeasonChange={setSeason}
 				/>
-				<Button variant="outline" onClick={() => setShowExportDialog(true)}>
-					{t("admin.financial.export.title")}
-				</Button>
+				<div className="flex items-center gap-2">
+					<Button
+						variant="outline"
+						onClick={() => handleReport("print")}
+						disabled={reportBusy !== null}
+					>
+						{reportBusy === "print"
+							? t("admin.financial.report.generating")
+							: t("admin.financial.report.print")}
+					</Button>
+					<Button
+						variant="outline"
+						onClick={() => handleReport("download")}
+						disabled={reportBusy !== null}
+					>
+						{reportBusy === "download"
+							? t("admin.financial.report.generating")
+							: t("admin.financial.report.downloadPdf")}
+					</Button>
+					<Button variant="outline" onClick={() => setShowExportDialog(true)}>
+						{t("admin.financial.export.title")}
+					</Button>
+				</div>
 			</div>
 
 			{/* Summary cards — existing + new unified metrics */}
@@ -161,6 +223,7 @@ export function FinancialDashboardPage() {
 				period={period}
 				customFrom={customFrom}
 				customTo={customTo}
+				season={season}
 			/>
 		</div>
 	);
@@ -174,7 +237,7 @@ function MetricCard({
 	accent,
 }: Readonly<{ label: string; value: string; accent?: "red" | "green" }>) {
 	const colors: Record<string, string> = {
-		red: "text-red-600",
+		red: "text-primary",
 		green: "text-green-600",
 	};
 	const accentColor = accent ? colors[accent] : "text-on-surface";

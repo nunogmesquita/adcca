@@ -1,13 +1,24 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.Mockito.mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.context.ApplicationEventPublisher
 import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
@@ -19,6 +30,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
@@ -31,16 +43,7 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.Mockito.mock
-import org.mockito.junit.jupiter.MockitoExtension
+import pt.adcca.repository.TeamAthleteRepository
 
 @ExtendWith(MockitoExtension::class)
 class ActivityServiceTest {
@@ -59,6 +62,12 @@ class ActivityServiceTest {
 
     @Mock
     private lateinit var enrollmentRepository: EnrollmentRepository
+
+    @Mock
+    private lateinit var invoiceLineItemRepository: pt.adcca.repository.InvoiceLineItemRepository
+
+    @Mock
+    private lateinit var feeSuspensionRepository: pt.adcca.repository.FeeSuspensionRepository
 
     @Mock
     private lateinit var seasonRepository: SeasonRepository
@@ -89,6 +98,38 @@ class ActivityServiceTest {
 
     @Mock
     private lateinit var settingsRepository: pt.adcca.repository.AssociationSettingsRepository
+
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
+
+    @Mock
+    private lateinit var enrollmentCancellationService: EnrollmentCancellationService
+
+    @Mock
+    private lateinit var emailService: EmailService
+
+    @Mock
+    private lateinit var athleteArchivingService: AthleteArchivingService
+
+    @Mock
+    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
+    @Mock
+    private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
+
+    @Mock
+    private lateinit var eventPublisher: ApplicationEventPublisher
+
+    @Mock
+    private lateinit var teamAthleteRepository: TeamAthleteRepository
+
+    @org.junit.jupiter.api.BeforeEach
+    fun defaultStatusResolution() {
+        // New admin enrollments default to ACTIVE; capacity edge cases are covered elsewhere.
+        org.mockito.Mockito.lenient()
+            .whenever(enrollmentStatusResolver.resolve(any()))
+            .thenReturn(EnrollmentStatus.ACTIVE)
+    }
 
     private fun createActivity(id: UUID, sport: String, levelName: String): Activity {
         val activity = Activity(
@@ -248,6 +289,144 @@ class ActivityServiceTest {
     }
 
     @Test
+    fun `updateActivity keeps sport and season immutable while updating level and start date`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        val newStart = LocalDate.of(2026, 9, 15)
+        val result = activityService.updateActivity(
+            id = id,
+            level = "INFANTIS",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = listOf(2015),
+            schoolYears = emptyList(),
+            startDate = newStart,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        // Editable fields changed...
+        assertEquals("INFANTIS", result.level)
+        assertEquals(newStart, result.startDate)
+        // ...but sport and season are fixed at creation (updateActivity takes no such params).
+        assertEquals("Futsal", result.sport)
+        assertEquals("2026/2027", result.season)
+    }
+
+    @Test
+    fun `Should create activity with capacity and waitlist settings`() {
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
+        }
+
+        val result = activityService.createActivity(
+            season = "2026/2027",
+            sport = "Futsal",
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+            extras = ActivityExtras(maxAthletes = 12, waitlistEnabled = true),
+        )
+
+        assertEquals(12, result.maxAthletes)
+        assertEquals(true, result.waitlistEnabled)
+    }
+
+    @Test
+    fun `Should promote from waitlist when max athletes is increased`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            maxAthletes = 10,
+            waitlistEnabled = true,
+        ).also { it.id = id }
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        activityService.updateActivity(
+            id = id,
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+            extras = ActivityExtras(maxAthletes = 15, waitlistEnabled = true),
+        )
+
+        verify(waitlistPromotionService).promoteForActivity(id)
+    }
+
+    @Test
+    fun `Should NOT promote when max athletes is lowered`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            maxAthletes = 10,
+            waitlistEnabled = true,
+        ).also { it.id = id }
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        activityService.updateActivity(
+            id = id,
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+            extras = ActivityExtras(maxAthletes = 5, waitlistEnabled = true),
+        )
+
+        verify(waitlistPromotionService, org.mockito.kotlin.never()).promoteForActivity(any())
+    }
+
+    @Test
     fun `Should throw NotFoundException for unknown activity ID`() {
         // Given
         val id = UUID.randomUUID()
@@ -257,6 +436,119 @@ class ActivityServiceTest {
         assertThrows(NotFoundException::class.java) {
             activityService.getActivityById(id)
         }
+    }
+
+    // --- Same sport+level+season price consistency guard ---
+
+    @Test
+    fun `Should reject creating activity when same sport+level+season has different price`() {
+        val existing = createActivity(UUID.randomUUID(), "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(existing))
+
+        assertThrows(BadRequestException::class.java) {
+            activityService.createActivity(
+                season = "2026/2027",
+                sport = "Futsal",
+                level = "PETIZES",
+                schedule = emptyList(),
+                coachId = null,
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = emptyList(),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
+        }
+    }
+
+    @Test
+    fun `Should allow creating activity when same sport+level+season shares the price (scale differs)`() {
+        val existing = createActivity(UUID.randomUUID(), "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(existing))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Activity).also { it.id = UUID.randomUUID() }
+        }
+
+        val result = activityService.createActivity(
+            season = "2026/2027",
+            sport = "Futsal",
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("27"), // same value, different scale
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        assertEquals(0, BigDecimal("27").compareTo(result.price))
+    }
+
+    @Test
+    fun `Should reject updating activity to a price different from its sport+level+season group`() {
+        val id = UUID.randomUUID()
+        val target = createActivity(id, "Futsal", "PETIZES") // price 27.00
+        val sibling = createActivity(UUID.randomUUID(), "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(target)
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(target, sibling))
+
+        assertThrows(BadRequestException::class.java) {
+            activityService.updateActivity(
+                id = id,
+                level = "PETIZES",
+                schedule = emptyList(),
+                coachId = null,
+                price = BigDecimal("31.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = emptyList(),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
+        }
+    }
+
+    @Test
+    fun `Should allow updating activity price when it is the only one in its group (self excluded)`() {
+        val id = UUID.randomUUID()
+        val target = createActivity(id, "Futsal", "PETIZES") // price 27.00
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(target)
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(target))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        val result = activityService.updateActivity(
+            id = id,
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = null,
+            price = BigDecimal("31.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        assertEquals(0, BigDecimal("31.00").compareTo(result.price))
     }
 
     // --- Admin Enrollment CRUD Tests ---
@@ -491,7 +783,11 @@ class ActivityServiceTest {
         whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(listOf(voleibolActivity))
         whenever(athleteRepository.save(any<Athlete>())).thenReturn(athlete)
         whenever(parentRepository.save(any<Parent>())).thenReturn(parent)
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
 
         // When
         val result = adminEnrollmentService.updateAdminEnrollment(

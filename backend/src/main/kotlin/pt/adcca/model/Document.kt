@@ -5,11 +5,11 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
+import java.time.Instant
+import java.util.UUID
 import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
-import java.time.Instant
-import java.util.UUID
 
 @Entity
 @Table(name = "documents")

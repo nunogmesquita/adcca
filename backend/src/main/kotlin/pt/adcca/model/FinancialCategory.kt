@@ -21,4 +21,9 @@ class FinancialCategory(
     @Column(name = "is_default", nullable = false)
     var isDefault: Boolean = false,
 
-) : BaseEntity()
+) : BaseEntity() {
+    companion object {
+        val HONORARIOS_CATEGORY_ID: java.util.UUID =
+            java.util.UUID.fromString("20000000-0000-0000-0000-000000000005")
+    }
+}

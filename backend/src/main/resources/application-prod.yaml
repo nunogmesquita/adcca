@@ -39,15 +39,20 @@ cognito:
 
 web:
   cors:
-    allowed-origins:
-      - https://adcca.pt
-      - https://www.adcca.pt
+    # Comma-separated list, overridable via APP_CORS_ALLOWED_ORIGINS.
+    # During the MVP this is set to the frontend CloudFront URL; defaults to the
+    # production domain for when adcca.pt is cut over.
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://adcca.pt,https://www.adcca.pt}
 
 app:
   email:
     enabled: true
-    sender: noreply@adcca.pt
-    contact-recipient: info@adcca.pt
+    # Sender/recipient are env-driven so the MVP can use a verified individual
+    # email while SES is still in sandbox (no adcca.pt domain verification yet).
+    # Defaults to info@adcca.pt — a real, verifiable mailbox (noreply@adcca.pt
+    # does not exist and cannot be verified in SES).
+    sender: ${APP_EMAIL_SENDER:info@adcca.pt}
+    contact-recipient: ${APP_EMAIL_CONTACT_RECIPIENT:info@adcca.pt}
   google-calendar:
     enabled: true
     credentials-parameter-name: ${GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME}

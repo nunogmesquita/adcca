@@ -1,15 +1,40 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import pt.adcca.controller.dto.AthleteFieldsRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
-import java.time.LocalDate
 
 /**
  * Shared factory for creating Athlete entities from request DTOs.
  * Eliminates duplication between EnrollmentService and AdminEnrollmentService.
  */
 object AthleteFactory {
+
+    /**
+     * Builds an [Athlete] from any [AthleteFieldsRequest] (enrollment or admin), avoiding the
+     * per-service unpacking that was previously duplicated.
+     */
+    fun create(request: AthleteFieldsRequest, parent: Parent): Athlete = create(
+        name = request.name,
+        birthDate = request.birthDate,
+        gender = request.gender,
+        schoolYear = request.schoolYear,
+        nif = request.nif,
+        cc = request.cc,
+        ccValidity = request.ccValidity,
+        niss = request.niss,
+        healthNumber = request.healthNumber,
+        address = request.address,
+        zipCode = request.zipCode,
+        city = request.city,
+        phone = request.phone,
+        height = request.height,
+        weight = request.weight,
+        isCaldinhasStudent = request.isCaldinhasStudent,
+        parent = parent,
+    )
 
     @Suppress("LongParameterList")
     fun create(

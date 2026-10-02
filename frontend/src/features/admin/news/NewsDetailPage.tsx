@@ -55,7 +55,7 @@ export function NewsDetailPage() {
 				>
 					← {t("admin.news.backToNews")}
 				</Button>
-				<p className="text-sm text-red-600">{error ?? t("admin.news.notFound")}</p>
+				<p className="text-sm text-primary">{error ?? t("admin.news.notFound")}</p>
 			</div>
 		);
 	}

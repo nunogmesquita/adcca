@@ -1,11 +1,21 @@
 package pt.adcca.service
 
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
 import org.mockito.Mockito
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.UpdateParentRequest
@@ -21,14 +31,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.junit.jupiter.MockitoExtension
 
 @ExtendWith(MockitoExtension::class)
 class ParentServiceTest {
@@ -136,6 +138,40 @@ class ParentServiceTest {
     }
 
     @Test
+    fun `getParents with season scopes to that season's parents`() {
+        // Given
+        val parent = createParent("Season Parent", "season@example.com")
+        val athlete = createAthlete("Season Athlete", parent)
+
+        whenever(parentRepository.findActiveBySeason("2024/2025")).thenReturn(listOf(parent))
+        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+
+        // When
+        val result = parentService.getParents(season = "2024/2025")
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("Season Parent", result[0].name)
+        verify(parentRepository).findActiveBySeason("2024/2025")
+    }
+
+    @Test
+    fun `getParents with season and includeDeleted uses deleted-aware query`() {
+        // Given
+        val parent = createParent("Archived Parent", "archived@example.com")
+
+        whenever(parentRepository.findAllBySeason("2024/2025")).thenReturn(listOf(parent))
+        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+
+        // When
+        val result = parentService.getParents(includeDeleted = true, season = "2024/2025")
+
+        // Then
+        assertEquals(1, result.size)
+        verify(parentRepository).findAllBySeason("2024/2025")
+    }
+
+    @Test
     fun `Should return parent detail by ID`() {
         // Given
         val parent = createParent("Maria Silva", "maria@example.com")
@@ -213,6 +249,7 @@ class ParentServiceTest {
             hasSibling = any(),
             isCoachChild = any(),
             activeEnrollmentCount = any(),
+            billingMonth = anyOrNull(),
         )).thenReturn(pt.adcca.controller.dto.FeeBreakdownResponse(
             basePrice = java.math.BigDecimal("30.00"),
             discounts = emptyList(),

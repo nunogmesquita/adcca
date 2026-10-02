@@ -2,13 +2,19 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchFinancialDashboard } from "@/api/dashboard";
 import { FinancialDashboardPage } from "./FinancialDashboardPage";
 
 vi.mock("@/api/dashboard", () => ({
 	fetchFinancialDashboard: vi.fn(),
 }));
 
-import { fetchFinancialDashboard } from "@/api/dashboard";
+vi.mock("@/api/admin", () => ({
+	fetchSeasons: vi.fn().mockResolvedValue([
+		{ id: "s1", name: "2025/2026", active: true },
+		{ id: "s2", name: "2024/2025", active: false },
+	]),
+}));
 
 const mockFetch = fetchFinancialDashboard as ReturnType<typeof vi.fn>;
 
@@ -82,6 +88,7 @@ describe("FinancialDashboardPage", () => {
 		expect(screen.getByText("Este trimestre")).toBeInTheDocument();
 		expect(screen.getByText("Este ano")).toBeInTheDocument();
 		expect(screen.getByText("Último ano")).toBeInTheDocument();
+		expect(screen.getByText("Por época")).toBeInTheDocument();
 		expect(screen.getByText("Personalizado")).toBeInTheDocument();
 	});
 
@@ -116,7 +123,23 @@ describe("FinancialDashboardPage", () => {
 
 		await user.click(screen.getByText("Último ano"));
 		await waitFor(() => {
-			expect(mockFetch).toHaveBeenCalledWith("LAST_YEAR", undefined, undefined);
+			expect(mockFetch).toHaveBeenCalledWith("LAST_YEAR", undefined, undefined, undefined);
+		});
+	});
+
+	it("should render the per-season button and query by season when selected", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		await waitFor(() => {
+			expect(screen.getByText("Por época")).toBeInTheDocument();
+		});
+
+		await user.click(screen.getByText("Por época"));
+
+		// A season dropdown appears, defaulting to the first (newest) season,
+		// and the dashboard is queried with BY_SEASON + that season name.
+		await waitFor(() => {
+			expect(mockFetch).toHaveBeenCalledWith("BY_SEASON", undefined, undefined, "2025/2026");
 		});
 	});
 

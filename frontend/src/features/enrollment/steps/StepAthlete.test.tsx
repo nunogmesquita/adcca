@@ -197,6 +197,51 @@ describe("StepAthlete", () => {
 		expect(onBack).toHaveBeenCalledTimes(1);
 	});
 
+	it("should disable continue when NIF is filled but invalid", () => {
+		// Given / When: all required fields valid, but an invalid NIF entered
+		renderStepAthlete({
+			name: "João Silva",
+			birthDate: "2017-05-10",
+			schoolYear: "ANO_1",
+			gender: "M",
+			isColegioStudent: true,
+			nif: "000000000",
+		});
+
+		// Then
+		expect(screen.getByText("Continuar →")).toBeDisabled();
+	});
+
+	it("should enable continue once an invalid NIF is corrected", () => {
+		// Given / When: same required fields, valid NIF
+		renderStepAthlete({
+			name: "João Silva",
+			birthDate: "2017-05-10",
+			schoolYear: "ANO_1",
+			gender: "M",
+			isColegioStudent: true,
+			nif: "123456789",
+		});
+
+		// Then
+		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+	});
+
+	it("should disable continue when NISS is filled but not 11 digits", () => {
+		// Given / When
+		renderStepAthlete({
+			name: "João Silva",
+			birthDate: "2017-05-10",
+			schoolYear: "ANO_1",
+			gender: "M",
+			isColegioStudent: true,
+			niss: "123",
+		});
+
+		// Then
+		expect(screen.getByText("Continuar →")).toBeDisabled();
+	});
+
 	it("should disable continue when isColegioStudent is null", () => {
 		// Given / When
 		renderStepAthlete({

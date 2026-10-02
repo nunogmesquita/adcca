@@ -1,8 +1,9 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AthleteAdminResponse
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSelectionAdmin
@@ -11,20 +12,16 @@ import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.Parent
-import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SportRepository
-import java.util.UUID
 
 @Service
 class AdminEnrollmentService(
@@ -35,12 +32,79 @@ class AdminEnrollmentService(
     private val sportRepository: SportRepository,
     private val parentService: ParentService,
     private val teamService: TeamService,
-    private val googleCalendarService: GoogleCalendarService,
-    private val googleCalendarProperties: GoogleCalendarProperties,
-    private val settingsRepository: pt.adcca.repository.AssociationSettingsRepository,
     private val enrollmentRepository: pt.adcca.repository.EnrollmentRepository,
-    private val seasonRepository: pt.adcca.repository.SeasonRepository,
+    private val enrollmentStatusResolver: EnrollmentStatusResolver,
+    private val enrollmentCancellationService: EnrollmentCancellationService,
+    private val emailService: EmailService,
+    private val athleteArchivingService: AthleteArchivingService,
+    private val invoiceAdjustmentService: InvoiceAdjustmentService,
+    private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
+    private val teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository,
 ) {
+
+    /**
+     * Reassigns an enrollment (and its team seat within the enrollment's activity) from its current
+     * athlete to [targetAthleteId]. Used to resolve a duplicate: after reassignment the empty
+     * duplicate athlete can be soft-deleted.
+     *
+     * Guards:
+     * - reassigning to the same athlete is a no-op error;
+     * - if the target already has a non-cancelled enrollment in the same activity, the move is
+     *   rejected (the partial unique index would block it, and merging seats is out of scope).
+     * Team seats are moved only for teams belonging to this enrollment's activity, preserving the
+     * jersey number; if the target is already on such a team, the source seat is just removed.
+     */
+    @Transactional
+    fun reassignEnrollment(enrollmentId: UUID, targetAthleteId: UUID) {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        val target = athleteRepository.findById(targetAthleteId)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(targetAthleteId)) }
+
+        val sourceAthleteId = enrollment.athlete.id!!
+        if (sourceAthleteId == targetAthleteId) {
+            throw BadRequestException(Messages.ENROLLMENT_REASSIGN_SAME_ATHLETE)
+        }
+
+        val activity = enrollment.activity
+        val targetAlreadyEnrolled = enrollmentRepository.findByAthleteId(targetAthleteId).any {
+            it.activity.id == activity.id && it.status != EnrollmentStatus.CANCELLED
+        }
+        if (targetAlreadyEnrolled) {
+            throw BadRequestException(
+                Messages.ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED.format(activity.sport, activity.level),
+            )
+        }
+
+        moveTeamSeats(sourceAthleteId, targetAthleteId, activity.id!!, target)
+
+        enrollment.athlete = target
+        enrollmentRepository.save(enrollment)
+
+        // Reconcile archive state for both athletes in the enrollment's season.
+        athleteArchivingService.syncArchiveState(sourceAthleteId, activity.season)
+        athleteArchivingService.syncArchiveState(targetAthleteId, activity.season)
+    }
+
+    private fun moveTeamSeats(sourceAthleteId: UUID, targetAthleteId: UUID, activityId: UUID, target: Athlete) {
+        val seatsInActivity = teamAthleteRepository.findByIdAthleteId(sourceAthleteId)
+            .filter { it.team.activity.id == activityId }
+
+        for (seat in seatsInActivity) {
+            val teamId = seat.id.teamId
+            if (!teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId, targetAthleteId)) {
+                teamAthleteRepository.save(
+                    pt.adcca.model.TeamAthlete(
+                        id = pt.adcca.model.TeamAthleteId(teamId = teamId, athleteId = targetAthleteId),
+                        team = seat.team,
+                        athlete = target,
+                        jerseyNumber = seat.jerseyNumber,
+                    ),
+                )
+            }
+            teamAthleteRepository.delete(seat)
+        }
+    }
 
     @Transactional(readOnly = true)
     fun getEnrollmentsBySeason(season: String): List<EnrollmentSubmissionAdminResponse> {
@@ -62,9 +126,8 @@ class AdminEnrollmentService(
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
         )
-        val athlete = createAthleteForAdmin(
-            request = request.athlete,
-            parent = parent,
+        val athlete = athleteRepository.save(
+            AthleteFactory.create(request = request.athlete, parent = parent),
         )
 
         val submission = EnrollmentSubmission(
@@ -89,13 +152,25 @@ class AdminEnrollmentService(
 
         val saved = enrollmentSubmissionRepository.save(submission)
 
-        // Auto-assign athlete to default team for each activity
-        saved.enrollments.forEach { enrollment ->
-            teamService.assignAthleteToDefaultTeam(
-                activityId = enrollment.activity.id!!,
-                athleteId = athlete.id!!,
-            )
-        }
+        // Auto-assign athlete to default team for each confirmed activity (waitlisted are held)
+        saved.enrollments
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+            .forEach { enrollment ->
+                teamService.assignAthleteToDefaultTeam(
+                    activityId = enrollment.activity.id!!,
+                    athleteId = athlete.id!!,
+                )
+                eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
+            }
+
+        // Notify parent of the added activities (suppressed internally when empty).
+        emailService.sendEnrollmentChanges(
+            parent,
+            athlete.name,
+            saved.enrollments.map(::activityLabel),
+            emptyList(),
+            season,
+        )
 
         return mapToAdminResponse(saved)
     }
@@ -108,23 +183,10 @@ class AdminEnrollmentService(
         val submission = enrollmentSubmissionRepository.findById(submissionId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
 
-        // Update athlete
+        // Update athlete via the shared field mapper so every field (incl. ccValidity) stays in sync
+        // with the public enrollment path.
         val athlete = submission.athlete
-        athlete.name = request.athlete.name.trim()
-        athlete.birthDate = request.athlete.birthDate
-        athlete.gender = Gender.valueOf(request.athlete.gender)
-        athlete.schoolYear = request.athlete.schoolYear
-        athlete.nif = request.athlete.nif?.ifBlank { null }
-        athlete.cc = request.athlete.cc?.ifBlank { null }
-        athlete.niss = request.athlete.niss?.ifBlank { null }
-        athlete.healthNumber = request.athlete.healthNumber?.ifBlank { null }
-        athlete.address = request.athlete.address?.trim()?.ifBlank { null }
-        athlete.zipCode = request.athlete.zipCode?.trim()?.ifBlank { null }
-        athlete.city = request.athlete.city?.trim()?.ifBlank { null }
-        athlete.phone = request.athlete.phone?.ifBlank { null }
-        athlete.height = request.athlete.height
-        athlete.weight = request.athlete.weight
-        athlete.isCaldinhasStudent = request.athlete.isCaldinhasStudent
+        athlete.applyFieldsFrom(request.athlete)
         athleteRepository.save(athlete)
 
         // Update parent
@@ -144,19 +206,72 @@ class AdminEnrollmentService(
         submission.isCoachChild = request.isCoachChild
         submission.observations = request.observations?.trim()?.ifBlank { null }
 
-        // Replace enrollments
-        submission.enrollments.clear()
-        val newEnrollments = request.selections.map { sel ->
-            buildEnrollment(submission, athlete, sel.sport, sel.level, submission.season)
-        }
-        submission.enrollments.addAll(newEnrollments)
+        val diff = replaceEnrollments(submission, athlete, request.selections)
 
         val saved = enrollmentSubmissionRepository.save(submission)
+
+        // Bill only genuinely-added activities that resolved to ACTIVE (not pre-existing seats).
+        saved.enrollments
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+            .filter { (it.activity.sport to it.activity.level) in diff.addedKeys }
+            .forEach { eventPublisher.publishEvent(EnrollmentActivatedEvent(it.id!!)) }
+
+        // Notify parent of the enrollment diff, then reconcile archive state.
+        emailService.sendEnrollmentChanges(
+            parent,
+            athlete.name,
+            diff.addedLabels,
+            diff.removedLabels,
+            submission.season,
+        )
+        athleteArchivingService.syncArchiveState(athlete.id!!, submission.season)
+
         return mapToAdminResponse(saved)
     }
 
+    /**
+     * Replaces the submission's enrollments with [selections], preserving the status of selections
+     * the athlete already had (so an edit never re-runs a capacity check against the athlete's own
+     * existing seat). Returns the (addedLabels, removedLabels) diff for change notification.
+     */
+    private fun replaceEnrollments(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        selections: List<pt.adcca.controller.dto.AdminEnrollmentSelectionRequest>,
+    ): EnrollmentDiff {
+        val priorStatusBySelection = submission.enrollments.associate {
+            (it.activity.sport to it.activity.level) to it.status
+        }
+        val oldKeys = submission.enrollments.map { it.activity.sport to it.activity.level }.toSet()
+        val newKeys = selections.map { it.sport to it.level }.toSet()
+        val addedKeys = newKeys - oldKeys
+        val addedLabels = addedKeys.map { "${it.first} - ${it.second}" }
+        val removedLabels = (oldKeys - newKeys).map { "${it.first} - ${it.second}" }
+
+        submission.enrollments.clear()
+        val newEnrollments = selections.map { sel ->
+            val priorStatus = priorStatusBySelection[sel.sport to sel.level]
+            if (priorStatus != null) {
+                buildEnrollmentWithStatus(submission, athlete, sel.sport, sel.level, submission.season, priorStatus)
+            } else {
+                buildEnrollment(submission, athlete, sel.sport, sel.level, submission.season)
+            }
+        }
+        submission.enrollments.addAll(newEnrollments)
+        return EnrollmentDiff(addedLabels = addedLabels, removedLabels = removedLabels, addedKeys = addedKeys)
+    }
+
+    private data class EnrollmentDiff(
+        val addedLabels: List<String>,
+        val removedLabels: List<String>,
+        val addedKeys: Set<Pair<String, String>>,
+    )
+
     @Transactional
-    fun cancelEnrollment(enrollmentId: UUID) {
+    fun cancelEnrollment(
+        enrollmentId: UUID,
+        invoiceAdjustments: List<pt.adcca.controller.dto.InvoiceAdjustment> = emptyList(),
+    ): List<pt.adcca.controller.dto.InvoiceAdjustmentResult> {
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
@@ -164,49 +279,26 @@ class AdminEnrollmentService(
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
 
-        enrollment.status = EnrollmentStatus.CANCELLED
-        enrollmentRepository.save(enrollment)
+        // Capture details for the change email before cancelling.
+        val parent = enrollment.submission.parent
+        val athlete = enrollment.athlete
+        val season = enrollment.activity.season
+        val removedLabel = activityLabel(enrollment)
 
-        // Revoke calendar access if configured
-        val settings = settingsRepository.findById(1L).orElse(null)
-        if (settings?.revokeCalendarOnCancel == true) {
-            revokeCalendarsForEnrollment(enrollment)
-        }
+        // Apply the admin's per-invoice decision (keep / disable / change-value / credit) for any
+        // invoice that already carried this enrollment's charges, then cancel.
+        val adjustmentResults = invoiceAdjustmentService.applyForCancelledEnrollment(enrollment, invoiceAdjustments)
+
+        enrollmentCancellationService.cancel(enrollment)
+
+        emailService.sendEnrollmentChanges(parent, athlete.name, emptyList(), listOf(removedLabel), season)
+        athleteArchivingService.syncArchiveState(athlete.id!!, season)
+
+        return adjustmentResults
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    private fun revokeCalendarsForEnrollment(enrollment: Enrollment) {
-        try {
-            val parentEmail = enrollment.submission.parent.email
-            val activity = enrollment.activity
-
-            // Revoke team calendar for calendar sports
-            if (activity.sport in googleCalendarProperties.calendarSports) {
-                val team = teamService.getOrCreateDefaultTeam(activity.id!!)
-                team.googleCalendarId?.let { calId ->
-                    googleCalendarService.revokeAccess(calId, parentEmail)
-                }
-            }
-
-            // Revoke season calendar only if parent has no other active enrollments
-            val parentId = enrollment.submission.parent.id!!
-            val otherActive = enrollmentRepository.findAll()
-                .filter { it.submission.parent.id == parentId }
-                .filter { it.id != enrollment.id }
-                .any { it.status == EnrollmentStatus.ACTIVE }
-
-            if (!otherActive) {
-                val season = seasonRepository.findByName(activity.season).orElse(null)
-                season?.googleCalendarId?.let { calId ->
-                    googleCalendarService.revokeAccess(calId, parentEmail)
-                }
-            }
-        } catch (e: Exception) {
-            // Fire-and-forget: never fail cancellation due to calendar revocation
-            org.slf4j.LoggerFactory.getLogger(AdminEnrollmentService::class.java)
-                .error("Failed to revoke calendars on enrollment cancellation: {}", e.message)
-        }
-    }
+    private fun activityLabel(enrollment: Enrollment): String =
+        "${enrollment.activity.sport} - ${enrollment.activity.level}"
 
     @Transactional
     fun deleteAdminEnrollment(submissionId: UUID) {
@@ -232,29 +324,33 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            status = enrollmentStatusResolver.resolve(activity),
         )
     }
 
-    private fun createAthleteForAdmin(request: AdminAthleteRequest, parent: Parent): Athlete {
-        val athlete = AthleteFactory.create(
-            name = request.name,
-            birthDate = request.birthDate,
-            gender = request.gender,
-            schoolYear = request.schoolYear,
-            nif = request.nif,
-            cc = request.cc,
-            niss = request.niss,
-            healthNumber = request.healthNumber,
-            address = request.address,
-            zipCode = request.zipCode,
-            city = request.city,
-            phone = request.phone,
-            height = request.height,
-            weight = request.weight,
-            isCaldinhasStudent = request.isCaldinhasStudent,
-            parent = parent,
+    /** Rebuilds an enrollment for an existing selection, keeping its previously resolved [status]. */
+    private fun buildEnrollmentWithStatus(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        sport: String,
+        level: String,
+        season: String,
+        status: EnrollmentStatus,
+    ): Enrollment {
+        val activity = activityRepository.findBySeasonAndSportAndLevel(
+            season = season,
+            sport = sport,
+            level = level,
+        ).firstOrNull()
+            ?: throw BadRequestException(Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sport, level, season))
+        return Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            status = status,
         )
-        return athleteRepository.save(athlete)
     }
 
     private fun mapToAdminResponse(submission: EnrollmentSubmission): EnrollmentSubmissionAdminResponse {

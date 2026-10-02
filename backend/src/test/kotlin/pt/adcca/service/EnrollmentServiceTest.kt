@@ -1,12 +1,17 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -15,13 +20,14 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.ActivitySelectionRequest
+import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.error.BadRequestException
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -32,9 +38,6 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class EnrollmentServiceTest {
@@ -77,6 +80,28 @@ class EnrollmentServiceTest {
 
     @Mock
     private lateinit var documentService: DocumentService
+
+    @Mock
+    private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
+
+    @Mock
+    private lateinit var enrollmentCancellationService: EnrollmentCancellationService
+
+    @Mock
+    private lateinit var athleteArchivingService: AthleteArchivingService
+
+    @Mock
+    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+
+    @Mock
+    private lateinit var duplicateReviewRecorder: pt.adcca.service.identity.DuplicateReviewRecorder
+
+    @BeforeEach
+    fun defaultStatusResolution() {
+        // By default an enrollment fits (ACTIVE). Capacity-specific tests override this.
+        lenient().whenever(enrollmentStatusResolver.resolve(any()))
+            .thenReturn(pt.adcca.model.EnrollmentStatus.ACTIVE)
+    }
 
     private val validAthleteRequest = AthleteRequest(
         name = "João Silva",
@@ -162,7 +187,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -187,7 +215,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -242,7 +273,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -265,7 +299,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -297,7 +334,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -336,7 +376,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -363,7 +406,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -389,7 +435,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -448,7 +497,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -498,7 +550,10 @@ class EnrollmentServiceTest {
             }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val request = createValidRequest().copy(hasSibling = false)
@@ -553,6 +608,7 @@ class EnrollmentServiceTest {
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).also { s ->
                 if (s.id == null) s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
                 savedSubmission = s
             }
         }
@@ -581,7 +637,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = athleteId }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -634,7 +693,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When
@@ -678,7 +740,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val xadrezRequest = CreateEnrollmentRequest(
@@ -714,7 +779,7 @@ class EnrollmentServiceTest {
         mockNoSiblings()
         mockActivityLookup()
 
-        org.mockito.Mockito.lenient().`when`(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal"))
+        lenient().`when`(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal"))
 
         val team = pt.adcca.model.Team(
             name = "Petizes",
@@ -728,7 +793,7 @@ class EnrollmentServiceTest {
                 program = "Regular",
             ),
         ).apply { id = UUID.randomUUID(); googleCalendarId = "team-cal-id" }
-        org.mockito.Mockito.lenient().`when`(teamService.getOrCreateDefaultTeam(any())).thenReturn(team)
+        lenient().`when`(teamService.getOrCreateDefaultTeam(any())).thenReturn(team)
 
         // Simulate calendar API failure
         whenever(googleCalendarService.shareWithReader(eq("season-cal-id"), any()))
@@ -738,7 +803,10 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         // When — should NOT throw
@@ -790,7 +858,10 @@ class EnrollmentServiceTest {
             .thenReturn(emptyList())
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] as Athlete }
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s -> s.id = UUID.randomUUID() }
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val request = createRenewRequest(athlete.id!!)
@@ -805,6 +876,7 @@ class EnrollmentServiceTest {
         assertEquals(1, response.enrollmentCount)
         assertEquals("ANO_7", athlete.schoolYear)
         verify(athleteRepository).save(athlete)
+        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
     }
 
     @Test
@@ -882,28 +954,38 @@ class EnrollmentServiceTest {
     // --- Search with filter tests ---
 
     @Test
-    fun `searchAthletes with RENEWAL filter excludes enrolled athletes`() {
+    fun `searchAthletes with RENEWAL filter returns only past returners not enrolled this season`() {
         // Given
         mockActiveSeason()
         val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.PAI, whatsAppConsent = false)
         parent.id = UUID.randomUUID()
-        val enrolled = Athlete(name = "Enrolled", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
-        enrolled.id = UUID.randomUUID()
-        val notEnrolled = Athlete(name = "NotEnrolled", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
-        notEnrolled.id = UUID.randomUUID()
+        // Enrolled this season -> excluded.
+        val enrolledThisSeason = Athlete(name = "EnrolledNow", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
+        enrolledThisSeason.id = UUID.randomUUID()
+        // Has a past enrollment, not this season -> the genuine renewal.
+        val returner = Athlete(name = "Returner", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
+        returner.id = UUID.randomUUID()
+        // Never enrolled -> nothing to renew, excluded.
+        val neverEnrolled = Athlete(name = "NeverEnrolled", birthDate = LocalDate.of(2017, 1, 1), gender = Gender.F, parent = parent)
+        neverEnrolled.id = UUID.randomUUID()
 
-        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(enrolled, notEnrolled))
-        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolled.id!!), any()))
+        whenever(athleteRepository.searchByNameActive("test"))
+            .thenReturn(listOf(enrolledThisSeason, returner, neverEnrolled))
+        whenever(enrollmentRepository.findByAthleteId(eq(enrolledThisSeason.id!!))).thenReturn(listOf(org.mockito.kotlin.mock()))
+        whenever(enrollmentRepository.findByAthleteId(eq(returner.id!!))).thenReturn(listOf(org.mockito.kotlin.mock()))
+        whenever(enrollmentRepository.findByAthleteId(eq(neverEnrolled.id!!))).thenReturn(emptyList())
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolledThisSeason.id!!), any()))
             .thenReturn(listOf(org.mockito.kotlin.mock()))
-        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(notEnrolled.id!!), any()))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(returner.id!!), any()))
             .thenReturn(emptyList())
+        // neverEnrolled is dropped by the past-enrollment check before the season check runs.
 
         // When
         val results = enrollmentService.searchAthletes("test", "RENEWAL")
 
         // Then
         assertEquals(1, results.size)
-        assertEquals("NotEnrolled", results[0].name)
+        assertEquals("Returner", results[0].name)
     }
 
     @Test
@@ -917,7 +999,7 @@ class EnrollmentServiceTest {
         val notEnrolled = Athlete(name = "NotEnrolled", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.F, parent = parent)
         notEnrolled.id = UUID.randomUUID()
 
-        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(enrolled, notEnrolled))
+        whenever(athleteRepository.searchByNameActive("test")).thenReturn(listOf(enrolled, notEnrolled))
         whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(enrolled.id!!), any()))
             .thenReturn(listOf(org.mockito.kotlin.mock()))
         whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(notEnrolled.id!!), any()))
@@ -939,7 +1021,7 @@ class EnrollmentServiceTest {
         val a1 = Athlete(name = "A1", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent)
         a1.id = UUID.randomUUID()
 
-        whenever(athleteRepository.searchByName("test")).thenReturn(listOf(a1))
+        whenever(athleteRepository.searchByNameActive("test")).thenReturn(listOf(a1))
 
         // When
         val results = enrollmentService.searchAthletes("test", null)
@@ -947,5 +1029,274 @@ class EnrollmentServiceTest {
         // Then
         assertEquals(1, results.size)
         assertEquals("A1", results[0].name)
+    }
+
+    // --- Capacity / waiting-list tests ---
+
+    private fun mockCappedActivity(maxAthletes: Int?, waitlistEnabled: Boolean): pt.adcca.model.Activity {
+        val activity = pt.adcca.model.Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            schedule = emptyList(),
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+            maxAthletes = maxAthletes,
+            waitlistEnabled = waitlistEnabled,
+        )
+        activity.id = UUID.randomUUID()
+        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any()))
+            .thenReturn(listOf(activity))
+        return activity
+    }
+
+    private fun mockSaves(athleteId: UUID = UUID.randomUUID()) {
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> if (a.id == null) a.id = athleteId }
+        }
+        var savedSubmission: EnrollmentSubmission? = null
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                if (s.id == null) s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+                savedSubmission = s
+            }
+        }
+        lastSavedSubmission = { savedSubmission }
+    }
+
+    private var lastSavedSubmission: () -> EnrollmentSubmission? = { null }
+
+    @Test
+    fun `enrollment is ACTIVE when under capacity`() {
+        mockActiveSeason()
+        mockParent()
+        mockNoSiblings()
+        mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
+        mockSaves()
+
+        enrollmentService.createEnrollment(createValidRequest())
+
+        val submission = lastSavedSubmission()!!
+        assertEquals(pt.adcca.model.EnrollmentStatus.ACTIVE, submission.enrollments.first().status)
+        verify(teamService).assignAthleteToDefaultTeam(any(), any())
+    }
+
+    @Test
+    fun `enrollment is WAITLISTED when full and waitlist enabled, with no team assignment`() {
+        mockActiveSeason()
+        mockParent()
+        mockNoSiblings()
+        mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
+        whenever(enrollmentStatusResolver.resolve(any()))
+            .thenReturn(pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        mockSaves()
+
+        enrollmentService.createEnrollment(createValidRequest())
+
+        val submission = lastSavedSubmission()!!
+        assertEquals(pt.adcca.model.EnrollmentStatus.WAITLISTED, submission.enrollments.first().status)
+        // Waitlisted enrollments do not get a team, calendar access, or a confirmation email
+        verify(teamService, never()).assignAthleteToDefaultTeam(any(), any())
+        verify(emailService, never()).sendEnrollmentConfirmation(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `enrollment is blocked when full and waitlist disabled`() {
+        mockActiveSeason()
+        mockParent()
+        mockCappedActivity(maxAthletes = 10, waitlistEnabled = false)
+        whenever(enrollmentStatusResolver.resolve(any()))
+            .thenThrow(BadRequestException(pt.adcca.error.Messages.ACTIVITY_FULL.format("Futsal", "PETIZES")))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> if (a.id == null) a.id = UUID.randomUUID() }
+        }
+
+        assertThrows(BadRequestException::class.java) {
+            enrollmentService.createEnrollment(createValidRequest())
+        }
+    }
+
+    // --- addActivities: removals + empty guard ---
+
+    @Test
+    fun `addActivities throws when neither adds nor removals provided`() {
+        val request = AddActivityRequest(athleteId = UUID.randomUUID(), selections = emptyList(), removals = emptyList())
+
+        assertThrows(BadRequestException::class.java) {
+            enrollmentService.addActivities(request)
+        }
+        verify(enrollmentCancellationService, never()).cancel(any())
+    }
+
+    @Test
+    fun `addActivities remove-only cancels the matching live enrollment`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        val live = liveEnrollment(athlete, "Futsal", "PETIZES", pt.adcca.model.EnrollmentStatus.ACTIVE)
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(listOf(live))
+
+        val request = AddActivityRequest(
+            athleteId = athlete.id!!,
+            selections = emptyList(),
+            removals = listOf(ActivitySelectionRequest("Futsal", "PETIZES")),
+        )
+
+        val response = enrollmentService.addActivities(request)
+
+        verify(enrollmentCancellationService).cancel(live)
+        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
+        verify(emailService).sendEnrollmentChanges(
+            eq(parent),
+            eq(athlete.name),
+            eq(emptyList()),
+            eq(listOf("Futsal - PETIZES")),
+            any(),
+        )
+        assertEquals(athlete.id.toString(), response.athleteId)
+    }
+
+    @Test
+    fun `addActivities silently skips a removal with no matching live enrollment`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(emptyList())
+
+        val request = AddActivityRequest(
+            athleteId = athlete.id!!,
+            selections = emptyList(),
+            removals = listOf(ActivitySelectionRequest("Voleibol", "INFANTIS")),
+        )
+
+        enrollmentService.addActivities(request)
+
+        verify(enrollmentCancellationService, never()).cancel(any())
+    }
+
+    @Test
+    fun `addActivities mixed add and remove cancels removal and creates addition`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        mockActivityLookup()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        val live = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(listOf(live))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(emptyList())
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+
+        val request = AddActivityRequest(
+            athleteId = athlete.id!!,
+            selections = listOf(ActivitySelectionRequest("Futsal", "PETIZES")),
+            removals = listOf(ActivitySelectionRequest("Voleibol", "INFANTIS")),
+        )
+
+        val response = enrollmentService.addActivities(request)
+
+        verify(enrollmentCancellationService).cancel(live)
+        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
+        verify(emailService).sendEnrollmentChanges(
+            eq(parent),
+            eq(athlete.name),
+            eq(listOf("Futsal - PETIZES")),
+            eq(listOf("Voleibol - INFANTIS")),
+            any(),
+        )
+        // No add-only confirmation email in the add/remove flow — the changes summary replaces it.
+        verify(emailService, never()).sendEnrollmentConfirmation(any(), any(), any(), any())
+        assertNotNull(response.submissionId)
+        assertEquals(1, response.enrollmentCount)
+    }
+
+    // --- getAthleteActiveSports: status + waitlist rank ---
+
+    @Test
+    fun `getAthleteActiveSports returns status and null rank for active, FIFO rank for waitlisted`() {
+        val parent = plainParent()
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        val active = liveEnrollment(athlete, "Futsal", "PETIZES", pt.adcca.model.EnrollmentStatus.ACTIVE)
+        val waitlisted = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        whenever(enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(listOf(active, waitlisted))
+
+        // Waitlist for the Voleibol activity: two ahead, target is 3rd.
+        val ahead1 = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        val ahead2 = liveEnrollment(athlete, "Voleibol", "INFANTIS", pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        whenever(
+            enrollmentRepository.findByActivityIdAndStatusOrderByCreatedAtAsc(
+                eq(waitlisted.activity.id!!),
+                eq(pt.adcca.model.EnrollmentStatus.WAITLISTED),
+            ),
+        ).thenReturn(listOf(ahead1, ahead2, waitlisted))
+
+        val result = enrollmentService.getAthleteActiveSports(athlete.id!!)
+
+        val activeDto = result.first { it.sport == "Futsal" }
+        val waitDto = result.first { it.sport == "Voleibol" }
+        assertEquals("ACTIVE", activeDto.status)
+        assertEquals(null, activeDto.waitlistRank)
+        assertEquals("WAITLISTED", waitDto.status)
+        assertEquals(3, waitDto.waitlistRank)
+    }
+
+    private fun plainParent(): Parent = Parent(
+        name = "Maria Silva",
+        email = "maria@example.com",
+        phone = "912345678",
+        relation = ParentRelation.MAE,
+        whatsAppConsent = true,
+    ).apply { id = UUID.randomUUID() }
+
+    private fun liveEnrollment(
+        athlete: Athlete,
+        sport: String,
+        level: String,
+        status: pt.adcca.model.EnrollmentStatus,
+    ): pt.adcca.model.Enrollment {
+        val activity = pt.adcca.model.Activity(
+            sport = sport,
+            level = level,
+            season = "2026/2027",
+            schedule = emptyList(),
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = emptyList(),
+            schoolYears = emptyList(),
+        ).apply { id = UUID.randomUUID() }
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = athlete.parent,
+            season = "2026/2027",
+            consentCancel = true,
+            consentData = true,
+        )
+        return pt.adcca.model.Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+            status = status,
+        ).apply { id = UUID.randomUUID() }
     }
 }

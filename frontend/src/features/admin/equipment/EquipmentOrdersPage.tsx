@@ -1,12 +1,19 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { bulkUpdateEquipmentOrders, type EquipmentOrderResponse } from "@/api/equipment";
+import {
+	bulkUpdateEquipmentOrders,
+	type EquipmentOrderResponse,
+	type PickupEmailResult,
+	sendEquipmentPickupEmailsBulk,
+} from "@/api/equipment";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
 import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
@@ -21,7 +28,13 @@ import { formatDate, PAYMENT_STATUS_LABELS, STATUS_LABELS } from "./equipmentOrd
 export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
 	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
+	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 	const [showCreateForm, setShowCreateForm] = useState(false);
+
+	// Drive the list's season (and its re-fetch) from the shared selector.
+	useEffect(() => {
+		if (selectedSeason) list.setSelectedSeason(selectedSeason);
+	}, [selectedSeason, list.setSelectedSeason]);
 	const [showExportDialog, setShowExportDialog] = useState(false);
 	const [showConfigDialog, setShowConfigDialog] = useState(false);
 
@@ -141,6 +154,9 @@ export function EquipmentOrdersPage() {
 			subtitle={t("admin.equipment.subtitle")}
 			createLabel={t("admin.equipment.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
+			seasonSelector={
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			}
 			actions={
 				<>
 					<Button variant="outline" onClick={() => setShowConfigDialog(true)}>
@@ -173,6 +189,8 @@ function BulkStatusToolbar({
 	const [bulkStatus, setBulkStatus] = useState("");
 	const [bulkPayment, setBulkPayment] = useState("");
 	const [applying, setApplying] = useState(false);
+	const [sendingPickup, setSendingPickup] = useState(false);
+	const [pickupResult, setPickupResult] = useState<PickupEmailResult | null>(null);
 
 	const canApply = bulkStatus || bulkPayment;
 
@@ -192,6 +210,20 @@ function BulkStatusToolbar({
 			// silently fail — could add toast
 		} finally {
 			setApplying(false);
+		}
+	}
+
+	async function handleSendPickup() {
+		setSendingPickup(true);
+		setPickupResult(null);
+		try {
+			const result = await sendEquipmentPickupEmailsBulk([...selectedIds]);
+			setPickupResult(result);
+			onApplied();
+		} catch {
+			// silently fail — could add toast
+		} finally {
+			setSendingPickup(false);
 		}
 	}
 
@@ -223,6 +255,23 @@ function BulkStatusToolbar({
 			<Button size="sm" onClick={handleApply} disabled={!canApply || applying}>
 				{applying ? t("common.processing") : t("admin.equipment.bulkApply")}
 			</Button>
+			<Button
+				size="sm"
+				variant="outline"
+				onClick={handleSendPickup}
+				disabled={sendingPickup || selectedIds.size === 0}
+			>
+				{sendingPickup ? t("common.processing") : t("admin.equipment.pickup.bulkSend")}
+			</Button>
+			{pickupResult && (
+				<span className="text-xs text-text-light">
+					{t("admin.equipment.pickup.summary", {
+						sent: String(pickupResult.sent),
+						skipped: String(pickupResult.skipped),
+						failed: String(pickupResult.failed),
+					})}
+				</span>
+			)}
 		</>
 	);
 }

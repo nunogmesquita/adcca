@@ -1,5 +1,10 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,11 +19,6 @@ import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.repository.ColoniaEditionRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class ColoniaEditionServiceTest {
@@ -28,6 +28,9 @@ class ColoniaEditionServiceTest {
 
     @Mock
     private lateinit var editionRepository: ColoniaEditionRepository
+
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
 
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniaEdition {
         val edition = ColoniaEdition(

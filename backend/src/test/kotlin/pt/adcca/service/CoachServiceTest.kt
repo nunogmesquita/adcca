@@ -1,25 +1,28 @@
 package pt.adcca.service
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import org.mockito.Mockito
-import org.mockito.kotlin.any
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
-import pt.adcca.controller.dto.UpdateCoachRequest
-import pt.adcca.error.NotFoundException
-import pt.adcca.model.Coach
-import pt.adcca.repository.CoachRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.DocumentResponse
+import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Coach
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
+import pt.adcca.repository.CoachRepository
 
 @ExtendWith(MockitoExtension::class)
 class CoachServiceTest {
@@ -32,6 +35,9 @@ class CoachServiceTest {
 
     @Mock
     private lateinit var documentService: DocumentService
+
+    @Mock
+    private lateinit var coachPaymentService: CoachPaymentService
 
     @BeforeEach
     fun setUp() {
@@ -63,6 +69,18 @@ class CoachServiceTest {
         return coach
     }
 
+    private fun documentResponse(docType: DocumentType): DocumentResponse = DocumentResponse(
+        id = UUID.randomUUID().toString(),
+        entityType = EntityType.COACH.name,
+        entityId = UUID.randomUUID().toString(),
+        docType = docType.name,
+        fileName = "${docType.name.lowercase()}.pdf",
+        contentType = "application/pdf",
+        fileSize = 1024,
+        downloadUrl = "https://s3.example.com/${docType.name}",
+        uploadedAt = Instant.now().toString(),
+    )
+
     // --- getCoachById ---
 
     @Test
@@ -83,6 +101,42 @@ class CoachServiceTest {
         assertEquals("912345678", result.phone)
         assertEquals("joao@adcca.pt", result.email)
         assertEquals("123456789", result.nif)
+    }
+
+    @Test
+    fun `Should map all four coach document types to their Portuguese labels`() {
+        // Given
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(
+            listOf(
+                documentResponse(DocumentType.PHOTO),
+                documentResponse(DocumentType.CITIZEN_CARD),
+                documentResponse(DocumentType.COACH_CERTIFICATE),
+                documentResponse(DocumentType.CRIMINAL_RECORD),
+            ),
+        )
+
+        // When
+        val result = coachService.getCoachById(id)
+
+        // Then
+        val labelsByType = result.documents.associate { it.docType to it.label }
+        assertEquals(AthleteService.PHOTO_DOCUMENT_TYPE, labelsByType[DocumentType.PHOTO.name])
+        assertEquals(AthleteService.CC_DOCUMENT_TYPE, labelsByType[DocumentType.CITIZEN_CARD.name])
+        assertEquals(
+            AthleteService.COACH_CERTIFICATE_DOCUMENT_TYPE,
+            labelsByType[DocumentType.COACH_CERTIFICATE.name],
+        )
+        assertEquals(
+            AthleteService.CRIMINAL_RECORD_DOCUMENT_TYPE,
+            labelsByType[DocumentType.CRIMINAL_RECORD.name],
+        )
+        assertEquals(
+            result.documents.first { it.docType == DocumentType.PHOTO.name }.downloadUrl,
+            result.photoUrl,
+        )
     }
 
     @Test

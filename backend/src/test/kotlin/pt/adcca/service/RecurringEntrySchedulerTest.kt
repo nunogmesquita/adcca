@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -11,14 +15,11 @@ import org.mockito.kotlin.argThat
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.model.Coach
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialEntryRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class RecurringEntrySchedulerTest {
@@ -151,6 +152,30 @@ class RecurringEntrySchedulerTest {
         val count = scheduler.generateForMonth(referenceDate)
 
         assertEquals(2, count)
+    }
+
+    @Test
+    fun `generated child carries the template coach`() {
+        val coach = Coach(name = "Coach A")
+        coach.id = UUID.randomUUID()
+        coach.createdAt = Instant.now()
+        val template = createTemplate()
+        template.coach = coach
+        val referenceDate = LocalDate.of(2024, 6, 1)
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(
+            entryRepository.existsByParentEntryIdAndDateBetween(
+                template.id!!,
+                LocalDate.of(2024, 6, 1),
+                LocalDate.of(2024, 6, 30),
+            ),
+        ).thenReturn(false)
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        scheduler.generateForMonth(referenceDate)
+
+        verify(entryRepository).save(argThat<FinancialEntry> { this.coach == coach })
     }
 
     @Test

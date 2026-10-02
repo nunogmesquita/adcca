@@ -1,5 +1,10 @@
 package pt.adcca.service
 
+import java.net.URI
+import java.time.Duration
+import java.time.Instant
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
@@ -21,11 +26,6 @@ import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.DocumentRepository
-import java.net.URI
-import java.time.Duration
-import java.time.Instant
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class DocumentServiceTest {
@@ -205,6 +205,109 @@ class DocumentServiceTest {
         verify(documentRepository, never()).findByEntityTypeAndEntityIdAndDocType(any(), any(), any())
         verify(documentRepository, never()).delete(any<Document>())
         verify(storageService, never()).deleteObject(any())
+    }
+
+    @Test
+    fun `public requestUpload rejects when an active document already exists`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(createDoc(entityId, DocumentStatus.ACTIVE))
+
+        // When / Then — a public caller must not overwrite/destroy an existing document
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.ATHLETE,
+                entityId = entityId,
+                docType = DocumentType.PHOTO,
+                fileName = "photo.jpg",
+                contentType = "image/jpeg",
+                fileSize = 1024,
+                publicUpload = true,
+            )
+        }
+        verify(storageService, never()).deleteObject(any())
+        verify(documentRepository, never()).delete(any<Document>())
+    }
+
+    @Test
+    fun `public requestUpload replaces existing ACTIVE doc when replaceDocumentId matches`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        val existingActive = createDoc(entityId, DocumentStatus.ACTIVE)
+        existingActive.id = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(existingActive)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            invocation.getArgument<Document>(0).apply { id = UUID.randomUUID() }
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        // When
+        documentService.requestUpload(
+            entityType = EntityType.ATHLETE,
+            entityId = entityId,
+            docType = DocumentType.PHOTO,
+            fileName = "new.jpg",
+            contentType = "image/jpeg",
+            fileSize = 1024,
+            publicUpload = true,
+            replaceDocumentId = existingActive.id,
+        )
+
+        // Then — the owned document is deleted (S3 + DB) and a new PENDING document is created
+        verify(storageService).deleteObject(existingActive.s3Key)
+        verify(documentRepository).delete(existingActive)
+        verify(documentRepository).save(argThat<Document> { this.status == DocumentStatus.PENDING })
+    }
+
+    @Test
+    fun `public requestUpload rejects replace when replaceDocumentId does not match`() {
+        // Given
+        val entityId = UUID.randomUUID()
+        val existingActive = createDoc(entityId, DocumentStatus.ACTIVE)
+        existingActive.id = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any()))
+            .thenReturn(existingActive)
+
+        // When / Then — a mismatched id must not be able to destroy someone else's document
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.ATHLETE,
+                entityId = entityId,
+                docType = DocumentType.PHOTO,
+                fileName = "new.jpg",
+                contentType = "image/jpeg",
+                fileSize = 1024,
+                publicUpload = true,
+                replaceDocumentId = UUID.randomUUID(),
+            )
+        }
+        verify(storageService, never()).deleteObject(any())
+        verify(documentRepository, never()).delete(any<Document>())
+    }
+
+    @Test
+    fun `requestUpload rejects an unsupported content type`() {
+        // Given
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+
+        // When / Then
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.ATHLETE,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.PHOTO,
+                fileName = "evil.exe",
+                contentType = "application/octet-stream",
+                fileSize = 1024,
+            )
+        }
     }
 
     @Test

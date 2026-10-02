@@ -7,6 +7,7 @@ export const pt = {
 		searching: "A pesquisar...",
 		error: "Erro",
 		errorGeneric: "Erro ao {{action}}.",
+		loadError: "Erro ao carregar. Tente novamente mais tarde.",
 		edit: "Editar",
 		save: "Guardar",
 		cancel: "Cancelar",
@@ -555,7 +556,7 @@ export const pt = {
 				"Destinam-se a crianças com idades compreendidas entre os 6 e os 12 anos, sejam elas alunos do 1.º e 2.º CEB do INA ou escolas da comunidade envolvente. Têm inscrição obrigatória com uma fidelização mínima de um período escolar e desenvolvem-se às quartas-feiras à tarde, entre as 15h e as 17h.",
 				"Atualmente, fazem parte da oferta formativa as seguintes atividades:",
 			],
-			activities: ["Patinagem", "Ténis", "Xadrez"],
+			activities: ["Patinagem", "Ténis", "Xadrez", "Karaté"],
 			ctaTitle: "Inscrições Abertas",
 			ctaDescription: "Consulte os horários e atividades disponíveis.",
 			ctaBtn: "Inscrever agora",
@@ -683,7 +684,8 @@ export const pt = {
 			newEnrollment: "Nova Inscrição",
 			newEnrollmentDesc: "Primeira inscrição de um novo atleta na ADCCA para a época {{season}}",
 			renewal: "Renovação",
-			renewalDesc: "Renovar inscrição de atleta existente para a época {{season}}",
+			renewalDesc:
+				"Voltar a inscrever um/a atleta que já esteve inscrito/a numa época anterior, para a época {{season}}. Os dados são preenchidos automaticamente.",
 			addActivity: "Adicionar Atividade",
 			addActivityDesc: "Adicionar nova atividade para atleta já inscrito na época {{season}}",
 			feriasTitle: "Férias Desportivas",
@@ -721,6 +723,18 @@ export const pt = {
 			weight: "Peso (kg)",
 			colegioQuestion: "É aluno/a de alguma das escolas do Colégio das Caldinhas?",
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
+		},
+
+		duplicateMatch: {
+			title: "Atleta já registado",
+			renewalMessage:
+				"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+			reuseMessage:
+				"Encontrámos um/a atleta com estes dados já registado/a. Continue para reutilizar o registo existente em vez de criar um novo.",
+			alreadyEnrolledMessage:
+				"Este/a atleta já se encontra inscrito/a na época atual. Não é necessária uma nova inscrição.",
+			continueExisting: "Continuar com o registo existente",
+			continueNew: "Não, é outro/a atleta",
 		},
 
 		stepActivities: {
@@ -789,7 +803,7 @@ export const pt = {
 			title: "Resumo e declarações",
 			subtitle: "Leia e aceite as seguintes declarações para concluir a inscrição.",
 			consentCancel:
-				"Tomei conhecimento que, em caso de desistência, esta só é válida após o envio de informação de cancelamento de inscrição da atividades à direção da ADCCA, via email ou mensagem.",
+				"Tomei conhecimento que, em caso de desistência, esta só é válida após o envio de informação de cancelamento de inscrição da atividades à direção da ADCCA, via email, formulário de contacto ou através do website.",
 			consentData:
 				"Tomei conhecimento e autorizo a ADCCA a utilizar os meus dados pessoais relativos à identificação, endereço e contactos para fins diretamente relacionados com a gestão da formação pela ADCCA, bem como a divulgação de ações de formação e/ou outros eventos relacionados com a sua atividade.",
 			consentImage:
@@ -819,7 +833,7 @@ export const pt = {
 		renewal: {
 			searchTitle: "Renovação de inscrição",
 			searchSubtitle:
-				"Renove a inscrição de um atleta existente para a época {{season}}. Os dados pessoais serão atualizados automaticamente.",
+				"Procure um/a atleta que já esteve inscrito/a numa época anterior para o/a re-inscrever na época {{season}}. Só aparecem atletas com inscrições anteriores; os dados pessoais são preenchidos automaticamente.",
 			searchPlaceholder: "Nome do/a atleta...",
 			noResults: "Nenhum atleta encontrado",
 			loading: "A pesquisar...",
@@ -827,6 +841,20 @@ export const pt = {
 			errorLoadAthlete: "Erro ao carregar dados do atleta",
 			alreadyEnrolled:
 				"Este atleta já está inscrito na época atual. Use a opção 'Adicionar Atividade' para inscrever numa nova modalidade.",
+		},
+
+		verification: {
+			emailLabel: "Email",
+			emailPlaceholder: "o.seu.email@exemplo.pt",
+			emailHint:
+				"Por segurança, enviamos um código para o email do/a encarregado/a de educação. Só poderá alterar inscrições e informações dos seus educandos.",
+			sendCode: "Enviar código",
+			codeLabel: "Código de verificação",
+			codePlaceholder: "000000",
+			codeHint: "Introduza o código de 6 dígitos enviado para {{email}}.",
+			confirm: "Confirmar",
+			invalidCode: "Código inválido ou expirado",
+			noAthletes: "Não encontrámos atletas associados a este email.",
 		},
 
 		addActivity: {
@@ -848,6 +876,20 @@ export const pt = {
 			successTitle: "Inscrição realizada com sucesso!",
 			successMessage: "{{name}} foi inscrito/a em {{count}} nova(s) atividade(s).",
 			errorSubmit: "Erro ao adicionar atividade",
+			enrolledTitle: "Atividades atuais",
+			enrolledHint: "Toque numa atividade para a marcar para remoção.",
+			waitlistBadge: "Lista de espera",
+			waitlistRank: "Posição {{rank}}",
+			markedForRemoval: "Marcada para remover",
+			addedSectionTitle: "Atividades a adicionar",
+			removedSectionTitle: "Atividades a remover",
+			archiveNotice:
+				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivado/a.",
+			changesTitle: "Confirmar alterações",
+			changesSubtitle: "Confirme as alterações às atividades de {{name}}:",
+			successChangesTitle: "Alterações guardadas!",
+			successChangesMessage: "As atividades de {{name}} foram atualizadas.",
+			successArchivedMessage: "{{name}} já não tem atividades ativas e foi arquivado/a.",
 		},
 
 		submitError: "Erro ao submeter inscrição",
@@ -934,6 +976,13 @@ export const pt = {
 			downloadSelection: "ZIP seleção",
 			downloadSelectionSingle: "Descarregar",
 			skippedMessage: "{{count}} documento(s) em falta e ignorado(s).",
+		},
+		notifications: {
+			title: "Notificações",
+			duplicatesTitle: "Possíveis atletas duplicados",
+			duplicateLine: "Estes dois atletas podem ser a mesma pessoa:",
+			empty: "Sem notificações pendentes.",
+			dismiss: "Dispensar (são atletas diferentes)",
 		},
 		layout: {
 			orgName: "Associação Desportiva do Colégio das Caldinhas",
@@ -1120,9 +1169,13 @@ export const pt = {
 			sections: {
 				personalData: "Dados pessoais",
 				monthlyPayment: "Pagamento mensal",
+				payments: "Histórico de pagamentos",
 				sports: "Modalidades",
 				documents: "Documentos",
 				citizenCard: "Cartão de Cidadão",
+				coachCertificate: "Certificado de Treinador",
+				criminalRecord: "Registo Criminal",
+				photo: "Fotografia",
 				equipment: "Equipamentos",
 				accountActive: "Conta ativa",
 				accountNone: "Sem conta",
@@ -1141,6 +1194,32 @@ export const pt = {
 				notDefined: "Não definido",
 				hideValue: "Ocultar valor",
 				showValue: "Mostrar valor",
+			},
+			payments: {
+				loading: "A carregar pagamentos...",
+				empty: "Sem pagamentos registados.",
+				errorLoading: "Erro ao carregar pagamentos.",
+				kindRegular: "Mensalidade",
+				kindExtra: "Extra",
+				addExtra: "Adicionar pagamento",
+				addTitle: "Adicionar pagamento",
+				editTitle: "Editar pagamento",
+				descriptionLabel: "Descrição",
+				descriptionPlaceholder: "Ex: Horas extra",
+				amountLabel: "Valor (€)",
+				amountPlaceholder: "Ex: 50.00",
+				dateLabel: "Data",
+				recurringLabel: "Mensalidade recorrente (gerada todo dia 1)",
+				save: "Guardar",
+				saving: "A guardar...",
+				deleteTitle: "Eliminar pagamento",
+				deleteMessage: "Tem a certeza que pretende eliminar este pagamento?",
+				deleteRecurringMessage:
+					"Este é o modelo da mensalidade recorrente. Eliminá-lo remove também os pagamentos futuros gerados. Continuar?",
+				edit: "Editar",
+				delete: "Eliminar",
+				errorSave: "Erro ao guardar pagamento",
+				errorDelete: "Erro ao eliminar pagamento",
 			},
 			sports: {
 				noSports: "Sem modalidades registadas.",
@@ -1217,6 +1296,11 @@ export const pt = {
 				creditApplied: "Crédito aplicado",
 				paymentLink: "Link de pagamento",
 				resendEmail: "Reenviar email",
+				sendReminder: "Enviar lembrete",
+				reminderSent: "Lembrete enviado",
+				cancelInvoice: "Anular fatura",
+				cancelConfirm:
+					"Tem a certeza que pretende anular esta fatura? O crédito aplicado será reposto e o encarregado será notificado.",
 				paidAt: "Pago em {{date}}",
 				statusPaid: "Pago",
 				statusSent: "Enviado",
@@ -1299,17 +1383,39 @@ export const pt = {
 				location: "Local",
 				program: "Programa",
 				coach: "Treinador",
+				schedule: "Horário",
+				birthYears: "Anos de nascimento",
+				schoolYears: "Anos escolares",
+				startDate: "Data de início",
+				note: "Nota",
+				maxAthletes: "Número máximo de atletas",
+				noMaxAthletes: "Sem limite",
+				waitlist: "Lista de espera",
+				waitlistOn: "Ativa quando lotado",
+				waitlistOff: "Desativada",
 				insurance: "Seguro",
 				annualFee: "Inscrição anual",
 				whatsappLink: "Link WhatsApp",
 				whatsappOpen: "Abrir grupo →",
+				empty: "—",
 				enrolledAthletes: "Atletas inscritos",
 				noEnrolledAthletes: "Nenhum atleta inscrito nesta atividade.",
+				emailParents: "Enviar email aos encarregados",
+				emailParentsCount: "Email aos encarregados ({{count}})",
+				emailParentsSubject: "{{sport}} — {{level}}",
+				copyEmails: "Copiar emails",
+				copiedEmails: "Copiado",
+				noParentEmails: "Sem encarregados para contactar",
 				colName: "Nome",
+				colStatus: "Estado",
 				colBirth: "Nascimento",
 				colGender: "Género",
 				colSchoolYear: "Ano escolar",
 				colParent: "Encarregado de Educação",
+				statusConfirmed: "Confirmado",
+				statusWaitlisted: "Lista de espera",
+				capacityInfo: "{{confirmed}}/{{max}} vagas ocupadas",
+				waitlistCount: "{{count}} em lista de espera",
 			},
 			form: {
 				sportLabel: "Modalidade",
@@ -1332,6 +1438,9 @@ export const pt = {
 				annualFeePlaceholder: "Ex: 40.00",
 				whatsappLabel: "Link WhatsApp",
 				whatsappPlaceholder: "https://chat.whatsapp.com/...",
+				maxAthletesLabel: "Número máximo de atletas",
+				maxAthletesPlaceholder: "Sem limite se vazio",
+				waitlistLabel: "Ativar lista de espera quando lotado",
 				createSportPlaceholder: "Nome (ex: Basquetebol)",
 				createCoachPlaceholder: "Nome do treinador",
 				createBtn: "Criar",
@@ -1594,6 +1703,7 @@ export const pt = {
 				endDate: "Data de fim",
 				maxCapacity: "Capacidade máxima",
 				maxCapacityHint: "Deixar vazio para ilimitado",
+				waitlistLabel: "Ativar lista de espera quando lotado",
 				observations: "Observações",
 				sectionDetails: "Detalhes",
 				sectionTiers: "Escalões de preço",
@@ -1688,6 +1798,7 @@ export const pt = {
 				labelPrice: "Preço (€)",
 				labelMaxCapacity: "Capacidade máxima",
 				labelMaxCapacityHint: "Deixar vazio para ilimitado",
+				labelWaitlist: "Ativar lista de espera quando lotado",
 				labelObservations: "Observações",
 				deleteTitle: "Eliminar edição",
 				deleteMessage:
@@ -1788,6 +1899,15 @@ export const pt = {
 			bulkPaymentLabel: "Alterar pagamento",
 			bulkPaymentPlaceholder: "Pagamento...",
 			bulkApply: "Aplicar",
+			pickup: {
+				send: "Enviar email de levantamento",
+				bulkSend: "Email de levantamento",
+				sent: "Email enviado.",
+				noEmail: "Sem email disponível.",
+				failed: "Falha no envio.",
+				notifiedOn: "Notificado em {{date}}",
+				summary: "Enviados: {{sent}} · Ignorados: {{skipped}} · Falhas: {{failed}}",
+			},
 			createLabel: "Nova encomenda",
 			createTitle: "Criar encomenda de equipamento",
 			backToList: "Voltar aos equipamentos",
@@ -2018,9 +2138,12 @@ export const pt = {
 				thisQuarter: "Este trimestre",
 				thisYear: "Este ano",
 				lastYear: "Último ano",
+				bySeason: "Por época",
 				custom: "Personalizado",
 				startDate: "Data início",
 				endDate: "Data fim",
+				seasonSelectLabel: "Época",
+				noSeasons: "Sem épocas",
 			},
 			// Categories management
 			categories: {
@@ -2068,6 +2191,13 @@ export const pt = {
 				colType: "Tipo",
 				colAmount: "Valor (€)",
 			},
+			// Rich report (PDF / Print)
+			report: {
+				downloadPdf: "Relatório PDF",
+				print: "Imprimir",
+				generating: "A gerar...",
+				error: "Erro ao gerar o relatório.",
+			},
 		},
 		settings: {
 			title: "Configurações",
@@ -2091,6 +2221,7 @@ export const pt = {
 				pairSiblingCoach: "Irmãos + Filho de treinador",
 				pairMultiCoach: "Múltiplas atividades + Filho de treinador",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
+				paymentReminderDayLabel: "Dia do mês para lembretes de pagamento",
 			},
 			birthdayEmail: {
 				title: "Email de aniversário",
@@ -2132,6 +2263,16 @@ export const pt = {
 				createSuccess: 'Época "{{name}}" criada com sucesso.',
 				deleteSuccess: 'Época "{{name}}" eliminada.',
 				activateSuccess: 'Época "{{name}}" ativa.',
+				manageCoaches: "Treinadores",
+				coaches: {
+					title: "Treinadores — {{season}}",
+					addLabel: "Adicionar treinador",
+					selectPlaceholder: "Selecione um treinador...",
+					noneAvailable: "Todos os treinadores já estão atribuídos",
+					add: "Adicionar",
+					assignedCount: "Atribuídos ({{count}})",
+					empty: "Nenhum treinador atribuído a esta época.",
+				},
 			},
 			sportsLocations: {
 				title: "Modalidades, Locais e Programas",
@@ -2176,6 +2317,7 @@ export const pt = {
 				feriasConfirmation: "Confirmação de inscrição (férias desportivas)",
 				equipmentConfirmation: "Confirmação de encomenda (equipamentos)",
 				birthdayCongratulations: "Felicitações de aniversário",
+				waitlistOpening: "Vaga disponível (lista de espera)",
 			},
 			adminInvite: {
 				title: "Administradores",
@@ -2427,6 +2569,15 @@ export const pt = {
 		stepSearch: {
 			title: "Procurar atleta",
 			subtitle: "Introduza o nome do atleta inscrito na ADCCA",
+		},
+		stepVerify: {
+			title: "Verifique o seu email",
+			subtitle:
+				"Para encomendar equipamento, confirme o seu email. Enviámos-lhe um código para aceder aos seus atletas.",
+		},
+		stepPick: {
+			title: "Selecione o atleta",
+			subtitle: "Escolha o atleta para o qual pretende encomendar equipamento.",
 		},
 		stepInfo: {
 			title: "Informação importante",

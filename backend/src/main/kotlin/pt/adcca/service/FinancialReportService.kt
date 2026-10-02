@@ -1,37 +1,108 @@
 package pt.adcca.service
 
-import org.springframework.data.jpa.domain.Specification
-import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.CategoryBreakdownResponse
-import pt.adcca.controller.dto.FinancialExportRow
-import pt.adcca.controller.dto.MonthlyProfitLossResponse
-import pt.adcca.controller.dto.UnifiedFinancialMetrics
-import pt.adcca.controller.dto.YearOverYearMonthResponse
-import pt.adcca.controller.dto.YearOverYearResponse
-import pt.adcca.model.FinancialEntry
-import pt.adcca.model.enums.FinancialCategoryType
-import pt.adcca.model.enums.FinancialPeriod
-import pt.adcca.repository.FinancialEntryRepository
-import pt.adcca.repository.InvoiceRepository
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import org.springframework.data.jpa.domain.Specification
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.CategoryBreakdownResponse
+import pt.adcca.controller.dto.DebtorResponse
+import pt.adcca.controller.dto.FinancialExportRow
+import pt.adcca.controller.dto.FinancialReportData
+import pt.adcca.controller.dto.MonthlyProfitLossResponse
+import pt.adcca.controller.dto.SportRevenueResponse
+import pt.adcca.controller.dto.UnifiedFinancialMetrics
+import pt.adcca.controller.dto.YearOverYearMonthResponse
+import pt.adcca.controller.dto.YearOverYearResponse
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
+import pt.adcca.model.FinancialEntry
+import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.model.enums.FinancialPeriod
+import pt.adcca.repository.FinancialEntryRepository
+import pt.adcca.repository.InvoiceLineItemRepository
+import pt.adcca.repository.InvoiceRepository
 
 @Service
 class FinancialReportService(
     private val invoiceRepository: InvoiceRepository,
+    private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val entryRepository: FinancialEntryRepository,
 ) {
+
+    /**
+     * Builds the full data set for the rich financial report (PDF / Print). Reuses
+     * [resolveDateRange] so the period heading and totals match the dashboard, pulls the itemized
+     * rows from [getExportData], and adds a period-aware sport breakdown plus the current
+     * top-debtors snapshot. Top debtors are an outstanding-balance snapshot (SENT + OVERDUE) and
+     * are intentionally not period-filtered.
+     */
+    @Transactional(readOnly = true)
+    fun getReportData(
+        period: FinancialPeriod?,
+        from: LocalDate?,
+        to: LocalDate?,
+        seasonName: String? = null,
+    ): FinancialReportData {
+        val metrics = getUnifiedMetrics(period, from, to, seasonName)
+        val (dateFrom, dateTo) = resolveDateRange(period, from, to, seasonName)
+        val monthFrom = YearMonth.from(dateFrom).format(MONTH_FORMAT)
+        val monthTo = YearMonth.from(dateTo).format(MONTH_FORMAT)
+
+        val revenueBySport = invoiceLineItemRepository.getRevenuePerSportBetween(monthFrom, monthTo)
+            .map { row -> SportRevenueResponse(sport = row[0] as String, revenue = row[1] as BigDecimal) }
+
+        val topDebtors = invoiceRepository.getDebtPerParent()
+            .take(TOP_DEBTORS_LIMIT)
+            .map { row ->
+                DebtorResponse(
+                    parentId = row[0].toString(),
+                    parentName = row[1] as String,
+                    amountOwed = row[2] as BigDecimal,
+                )
+            }
+
+        return FinancialReportData(
+            periodLabel = periodLabel(period ?: FinancialPeriod.THIS_YEAR, seasonName, dateFrom, dateTo),
+            fromDate = dateFrom.format(DATE_FORMAT),
+            toDate = dateTo.format(DATE_FORMAT),
+            generatedAt = LocalDate.now().format(DATE_FORMAT),
+            totalInvoiceRevenue = metrics.totalInvoiceRevenue,
+            totalCustomRevenue = metrics.totalCustomRevenue,
+            totalCustomCosts = metrics.totalCustomCosts,
+            netProfitLoss = metrics.netProfitLoss,
+            revenueByCategory = metrics.revenueByCategoryBreakdown,
+            costByCategory = metrics.costByCategoryBreakdown,
+            revenueBySport = revenueBySport,
+            topDebtors = topDebtors,
+            rows = getExportData(period, from, to, null, seasonName),
+        )
+    }
+
+    private fun periodLabel(
+        period: FinancialPeriod,
+        seasonName: String?,
+        dateFrom: LocalDate,
+        dateTo: LocalDate,
+    ): String = when (period) {
+        FinancialPeriod.THIS_MONTH -> "Este mês"
+        FinancialPeriod.THIS_QUARTER -> "Este trimestre"
+        FinancialPeriod.THIS_YEAR -> "Ano ${dateFrom.year}"
+        FinancialPeriod.LAST_YEAR -> "Ano ${dateFrom.year}"
+        FinancialPeriod.BY_SEASON -> "Época ${seasonName.orEmpty()}"
+        FinancialPeriod.CUSTOM -> "${dateFrom.format(DATE_FORMAT)} a ${dateTo.format(DATE_FORMAT)}"
+    }
 
     @Transactional(readOnly = true)
     fun getUnifiedMetrics(
         period: FinancialPeriod?,
         from: LocalDate?,
         to: LocalDate?,
+        seasonName: String? = null,
     ): UnifiedFinancialMetrics {
-        val (dateFrom, dateTo) = resolveDateRange(period, from, to)
+        val (dateFrom, dateTo) = resolveDateRange(period, from, to, seasonName)
         val monthFrom = YearMonth.from(dateFrom).format(MONTH_FORMAT)
         val monthTo = YearMonth.from(dateTo).format(MONTH_FORMAT)
 
@@ -65,6 +136,7 @@ class FinancialReportService(
         period: FinancialPeriod?,
         from: LocalDate?,
         to: LocalDate?,
+        seasonName: String? = null,
     ): Pair<LocalDate, LocalDate> {
         val effectivePeriod = period ?: FinancialPeriod.THIS_YEAR
         val today = LocalDate.now()
@@ -85,6 +157,11 @@ class FinancialReportService(
             FinancialPeriod.LAST_YEAR -> {
                 val lastYear = today.year - 1
                 LocalDate.of(lastYear, 1, 1) to LocalDate.of(lastYear, DECEMBER, LAST_DAY_DEC)
+            }
+            FinancialPeriod.BY_SEASON -> {
+                val name = seasonName
+                    ?: throw BadRequestException(Messages.SEASON_NAME_REQUIRED_FOR_PERIOD)
+                SeasonDateWindow.resolve(name)
             }
             FinancialPeriod.CUSTOM -> {
                 val dateFrom = from ?: LocalDate.of(today.year, 1, 1)
@@ -209,8 +286,9 @@ class FinancialReportService(
         from: LocalDate?,
         to: LocalDate?,
         type: FinancialCategoryType?,
+        seasonName: String? = null,
     ): List<FinancialExportRow> {
-        val (dateFrom, dateTo) = resolveDateRange(period, from, to)
+        val (dateFrom, dateTo) = resolveDateRange(period, from, to, seasonName)
         val monthFrom = YearMonth.from(dateFrom).format(MONTH_FORMAT)
         val monthTo = YearMonth.from(dateTo).format(MONTH_FORMAT)
 
@@ -292,9 +370,11 @@ class FinancialReportService(
 
     companion object {
         private val MONTH_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM")
+        private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
         private const val DECEMBER = 12
         private const val LAST_DAY_DEC = 31
         private const val SOURCE_INVOICE = "Fatura"
         private const val SOURCE_MANUAL = "Entrada manual"
+        private const val TOP_DEBTORS_LIMIT = 10
     }
 }

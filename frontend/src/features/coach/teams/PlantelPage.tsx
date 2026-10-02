@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
+import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
+import { initials } from "@/utils/initials";
 import { AthleteDetailModal } from "./AthleteDetailModal";
 import { CompetitionCard } from "./CompetitionCard";
 import { useTeamContext } from "./TeamContext";
@@ -147,17 +150,13 @@ function AthleteRow({
 			</td>
 			<td className="px-4 py-3">
 				<div className="flex items-center gap-3">
-					{athlete.photoUrl ? (
-						<img
-							src={athlete.photoUrl}
-							alt={athlete.name}
-							className="h-8 w-8 rounded-full object-cover"
-						/>
-					) : (
-						<div className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-high text-xs font-medium text-text-light">
-							{initials(athlete.name)}
-						</div>
-					)}
+					<Avatar
+						initial={initials(athlete.name)}
+						photoUrl={athlete.photoUrl}
+						alt={athlete.name}
+						size="sm"
+						className="h-8 w-8 text-xs"
+					/>
 					<span className="text-sm font-medium text-on-surface">{athlete.name}</span>
 				</div>
 			</td>
@@ -194,49 +193,33 @@ function AthleteRow({
 function StatusBadge({ status }: Readonly<{ status: string }>) {
 	const config = statusConfig(status);
 	return (
-		<span
-			className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${config.classes}`}
-		>
-			<span>{config.dot}</span>
+		<Badge variant={config.variant}>
+			<span className="mr-1">{config.dot}</span>
 			{config.label}
-		</span>
+		</Badge>
 	);
 }
 
 // --- Helpers ---
 
-function statusConfig(status: string): { dot: string; label: string; classes: string } {
+type StatusBadgeVariant = "green" | "red" | "amber" | "gray";
+
+function statusConfig(status: string): {
+	dot: string;
+	label: string;
+	variant: StatusBadgeVariant;
+} {
 	switch (status) {
 		case "AVAILABLE":
-			return {
-				dot: "🟢",
-				label: t("coach.clinicalStatus.available"),
-				classes: "bg-green-50 text-green-700",
-			};
+			return { dot: "🟢", label: t("coach.clinicalStatus.available"), variant: "green" };
 		case "INJURED":
-			return {
-				dot: "🔴",
-				label: t("coach.clinicalStatus.injured"),
-				classes: "bg-red-50 text-red-700",
-			};
+			return { dot: "🔴", label: t("coach.clinicalStatus.injured"), variant: "red" };
 		case "RECOVERING":
-			return {
-				dot: "🟡",
-				label: t("coach.clinicalStatus.recovering"),
-				classes: "bg-yellow-50 text-yellow-700",
-			};
+			return { dot: "🟡", label: t("coach.clinicalStatus.recovering"), variant: "amber" };
 		case "SUSPENDED":
-			return {
-				dot: "⚫",
-				label: t("coach.clinicalStatus.suspended"),
-				classes: "bg-surface-container text-on-surface-variant",
-			};
+			return { dot: "⚫", label: t("coach.clinicalStatus.suspended"), variant: "gray" };
 		default:
-			return {
-				dot: "🟢",
-				label: t("coach.clinicalStatus.available"),
-				classes: "bg-green-50 text-green-700",
-			};
+			return { dot: "🟢", label: t("coach.clinicalStatus.available"), variant: "green" };
 	}
 }
 
@@ -271,16 +254,6 @@ function sortSquad(squad: SquadAthlete[], sortBy: SortField): SquadAthlete[] {
 				return 0;
 		}
 	});
-}
-
-function initials(name: string): string {
-	return name
-		.split(" ")
-		.filter((p) => p.length > 0)
-		.slice(0, 2)
-		.map((p) => p[0])
-		.join("")
-		.toUpperCase();
 }
 
 function formatDateShort(dateStr: string): string {

@@ -36,6 +36,7 @@ CREATE TABLE athletes (
     parent_id UUID NOT NULL REFERENCES parents(id),
     fee_override_amount NUMERIC(10, 2),
     fee_override_note VARCHAR(500),
+    deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -74,6 +75,9 @@ CREATE TABLE activities (
     insurance_fee DECIMAL(10,2),
     annual_enrollment_fee DECIMAL(10,2),
     whatsapp_group_link VARCHAR(500),
+    max_athletes INTEGER,
+    waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -124,6 +128,11 @@ CREATE TABLE enrollments (
     updated_at TIMESTAMPTZ NOT NULL
 );
 
+-- At most one non-cancelled enrollment per (athlete, activity) — capacity/duplicate backstop.
+CREATE UNIQUE INDEX uq_enrollment_athlete_activity_active
+    ON enrollments(athlete_id, activity_id)
+    WHERE status <> 'CANCELLED';
+
 -- Invoices (parent-level monthly aggregate)
 CREATE TABLE invoices (
     id UUID PRIMARY KEY,
@@ -136,6 +145,7 @@ CREATE TABLE invoices (
     pay_link_url VARCHAR(500),
     sent_at TIMESTAMPTZ,
     paid_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
     UNIQUE (parent_id, reference_month)
@@ -193,6 +203,7 @@ CREATE TABLE parent_credits (
     remaining DECIMAL(10,2) NOT NULL,
     reason VARCHAR(500) NOT NULL,
     applied_invoice_id UUID REFERENCES invoices(id),
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL
 );
 
@@ -206,11 +217,13 @@ CREATE TABLE ferias_desportivas_editions (
     season VARCHAR(20) NOT NULL,
     observations TEXT,
     max_capacity INTEGER,
+    waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
     price_per_day_athlete DECIMAL(10,2),
     price_per_day_non_athlete DECIMAL(10,2),
     price_per_week_athlete DECIMAL(10,2),
     price_per_week_non_athlete DECIMAL(10,2),
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -248,6 +261,7 @@ CREATE TABLE ferias_desportivas_enrollments (
     total_amount DECIMAL(10,2) NOT NULL,
     billing_month VARCHAR(7) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    waitlisted BOOLEAN NOT NULL DEFAULT FALSE,
     observations TEXT,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
@@ -262,8 +276,10 @@ CREATE TABLE colonia_editions (
     season VARCHAR(20) NOT NULL,
     price DECIMAL(10,2) NOT NULL,
     max_capacity INTEGER,
+    waitlist_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     observations TEXT,
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -280,6 +296,7 @@ CREATE TABLE colonia_enrollments (
     amount DECIMAL(10,2) NOT NULL,
     billing_month VARCHAR(7) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    waitlisted BOOLEAN NOT NULL DEFAULT FALSE,
     observations TEXT,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
@@ -588,6 +605,14 @@ INSERT INTO email_templates (id, template_key, subject, body_html, updated_at) V
     ('00000000-0000-0000-0000-000000000007', 'BIRTHDAY_CONGRATULATIONS',
      'ADCCA - Feliz aniversário, {{athlete_name}}!',
      '<h2>Olá {{parent_name}},</h2><p>Hoje é um dia especial: <strong>{{athlete_name}}</strong> faz <strong>{{athlete_age}} anos</strong>!</p><p>Desejamos-lhe um dia muito feliz, cheio de alegria e boas celebrações.</p><p>Parabéns,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000008', 'ENROLLMENT_WAITLIST_OPENING',
+     'ADCCA - Vaga disponível para {{athlete_name}}',
+     '<h2>Olá {{parent_name}},</h2><p>Abriu uma vaga na atividade <strong>{{activity}}</strong> para a época <strong>{{season}}</strong> e <strong>{{athlete_name}}</strong> passou da lista de espera para inscrito.</p><p>A inscrição está agora confirmada. Receberá em breve as informações de pagamento.</p><p>Obrigado,<br/>ADCCA</p>',
+     NOW()),
+    ('00000000-0000-0000-0000-000000000009', 'ENROLLMENT_CHANGES',
+     'ADCCA - Alteração de inscrição de {{athlete_name}}',
+     '<h2>Olá {{parent_name}},</h2><p>Registámos alterações às atividades de <strong>{{athlete_name}}</strong> na época <strong>{{season}}</strong>.</p><h3>Atividades adicionadas:</h3>{{added_list}}<h3>Atividades removidas:</h3>{{removed_list}}<p>Obrigado,<br/>ADCCA</p>',
      NOW());
 
 -- Seed equipment items (fixed catalog)
@@ -647,7 +672,8 @@ INSERT INTO financial_categories (id, name, type, is_default, created_at, update
     ('20000000-0000-0000-0000-000000000001', 'Aluguer de pavilhão', 'REVENUE', TRUE, NOW(), NOW()),
     ('20000000-0000-0000-0000-000000000002', 'Festas de aniversário', 'REVENUE', TRUE, NOW(), NOW()),
     ('20000000-0000-0000-0000-000000000003', 'Manutenção', 'COST', TRUE, NOW(), NOW()),
-    ('20000000-0000-0000-0000-000000000004', 'Material', 'COST', TRUE, NOW(), NOW());
+    ('20000000-0000-0000-0000-000000000004', 'Material', 'COST', TRUE, NOW(), NOW()),
+    ('20000000-0000-0000-0000-000000000005', 'Honorários', 'COST', TRUE, NOW(), NOW());
 
 -- Financial Entries (manual/recurring revenues and costs)
 CREATE TABLE financial_entries (
@@ -659,6 +685,7 @@ CREATE TABLE financial_entries (
     is_recurring BOOLEAN NOT NULL DEFAULT FALSE,
     recurrence_end DATE,
     parent_entry_id UUID REFERENCES financial_entries(id) ON DELETE SET NULL,
+    coach_id UUID REFERENCES coaches(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
 );
@@ -667,4 +694,5 @@ CREATE TABLE financial_entries (
 CREATE INDEX idx_financial_entries_category_id ON financial_entries(category_id);
 CREATE INDEX idx_financial_entries_date ON financial_entries(date);
 CREATE INDEX idx_financial_entries_parent_entry_id ON financial_entries(parent_entry_id);
+CREATE INDEX idx_financial_entries_coach_id ON financial_entries(coach_id);
 CREATE INDEX idx_financial_entries_recurring ON financial_entries(is_recurring) WHERE is_recurring = TRUE;

@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -17,9 +18,9 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
-import software.amazon.awssdk.services.ses.SesClient
-import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityRequest
-import java.math.BigDecimal
+import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.AlreadyExistsException
+import software.amazon.awssdk.services.sesv2.model.CreateEmailIdentityRequest
 
 class EmailServiceIT : IntegrationTestBase() {
 
@@ -27,7 +28,7 @@ class EmailServiceIT : IntegrationTestBase() {
     private lateinit var emailService: EmailService
 
     @Autowired
-    private lateinit var sesClient: SesClient
+    private lateinit var sesClient: SesV2Client
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
@@ -53,10 +54,16 @@ class EmailServiceIT : IntegrationTestBase() {
 
     @BeforeEach
     fun verifySender() {
-        // Verify sender identity in Floci SES (required even in mock mode)
-        sesClient.verifyEmailIdentity(
-            VerifyEmailIdentityRequest.builder().emailAddress("noreply@adcca.pt").build(),
-        )
+        // Verify sender identity in Floci SES (required even in mock mode). The Floci container is
+        // shared across test methods, so the identity persists between tests — treat an already
+        // verified identity as success rather than failing @BeforeEach.
+        try {
+            sesClient.createEmailIdentity(
+                CreateEmailIdentityRequest.builder().emailIdentity("noreply@adcca.pt").build(),
+            )
+        } catch (_: AlreadyExistsException) {
+            // Identity already verified from a previous test method; nothing to do.
+        }
     }
 
     private fun createInvoiceWithParent(): Pair<Invoice, Parent> {
@@ -102,6 +109,48 @@ class EmailServiceIT : IntegrationTestBase() {
 
         assertDoesNotThrow {
             emailService.sendReceiptEmail(invoice, parent)
+        }
+    }
+
+    @Test
+    fun `sendEnrollmentChanges sends through Floci SES`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Changes Parent",
+                email = "changes-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+
+        assertDoesNotThrow {
+            emailService.sendEnrollmentChanges(
+                parent = parent,
+                athleteName = "Tomás",
+                added = listOf("Futsal - PETIZES"),
+                removed = listOf("Voleibol - INFANTIS"),
+                season = "2026/2027",
+            )
+        }
+    }
+
+    @Test
+    fun `sendEnrollmentChanges is suppressed when there are no changes`() {
+        val parent = parentRepository.save(
+            Parent(
+                name = "No Changes Parent",
+                email = "nochanges-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+
+        assertDoesNotThrow {
+            emailService.sendEnrollmentChanges(
+                parent = parent,
+                athleteName = "Tomás",
+                added = emptyList(),
+                removed = emptyList(),
+                season = "2026/2027",
+            )
         }
     }
 }

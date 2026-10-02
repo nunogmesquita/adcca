@@ -164,7 +164,7 @@ export function ParentDetailPage() {
 				>
 					← {t("admin.parents.backToList")}
 				</Button>
-				<p className="text-sm text-red-600">{t("admin.parents.notFound")}</p>
+				<p className="text-sm text-primary">{t("admin.parents.notFound")}</p>
 			</div>
 		);
 	}

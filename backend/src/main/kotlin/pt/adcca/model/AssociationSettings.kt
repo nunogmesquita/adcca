@@ -4,9 +4,9 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
-import java.math.BigDecimal
 
 @Entity
 @Table(name = "association_settings")
@@ -35,6 +35,14 @@ class AssociationSettings(
 
     @Column(name = "payment_day_of_month", nullable = false)
     var paymentDayOfMonth: Int = 8,
+
+    /** Day of month on which the automated payment-reminder job emails parents with unpaid invoices. */
+    @Column(name = "payment_reminder_day_of_month", nullable = false)
+    var paymentReminderDayOfMonth: Int = 20,
+
+    /** First receipt number allocated the first time a given calendar year is used. */
+    @Column(name = "receipt_number_start", nullable = false)
+    var receiptNumberStart: Int = 1,
 
     @Column(name = "birthday_email_enabled", nullable = false)
     var birthdayEmailEnabled: Boolean = false,

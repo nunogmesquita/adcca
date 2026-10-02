@@ -1,7 +1,10 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type React from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Import after mocks
+import { TeamsPage } from "./TeamsPage";
 
 let capturedOnDragEnd: ((event: unknown) => void) | null = null;
 
@@ -194,10 +197,6 @@ vi.mock("@/api/teams", () => ({
 	updateJerseyNumber: vi.fn(),
 	setTeamsTokenProvider: vi.fn(),
 }));
-
-import type React from "react";
-// Import after mocks
-import { TeamsPage } from "./TeamsPage";
 
 function renderPage() {
 	return render(

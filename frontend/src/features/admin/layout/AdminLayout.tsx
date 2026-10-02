@@ -5,6 +5,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { PanelTopBar } from "@/components/layout/PanelTopBar";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { NotificationBell } from "@/features/admin/notifications/NotificationBell";
 import { t } from "@/i18n";
 
 export function AdminLayout() {
@@ -104,7 +105,7 @@ export function AdminLayout() {
 
 				{/* Main content */}
 				<main className="flex-1 overflow-y-auto bg-bg-light">
-					<PanelTopBar />
+					<PanelTopBar actions={<NotificationBell />} />
 					<div className="p-8">
 						<ReadOnlyProvider readOnly={false}>
 							<Outlet />

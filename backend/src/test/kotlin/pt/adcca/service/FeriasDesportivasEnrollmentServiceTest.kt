@@ -1,5 +1,10 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -26,11 +31,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class FeriasDesportivasEnrollmentServiceTest {
@@ -54,7 +54,10 @@ class FeriasDesportivasEnrollmentServiceTest {
     private lateinit var emailService: EmailService
 
     @Spy
-    private var capacityHelper: EditionCapacityHelper = EditionCapacityHelper()
+    private var capacityHelper: CapacityHelper = CapacityHelper()
+
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
 
     private fun createParent(): Parent {
         val parent = Parent(name = "Maria", email = "maria@test.com", relation = ParentRelation.MAE)
@@ -172,7 +175,12 @@ class FeriasDesportivasEnrollmentServiceTest {
     fun `enroll throws when capacity reached`() {
         val edition = createEdition(maxCapacity = 5)
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
-        whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(5L)
+        whenever(
+            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                edition.id!!,
+                FeriasDesportivasEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(5L)
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
 
         assertThrows(BadRequestException::class.java) {
@@ -240,7 +248,12 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.countByEditionId(edition.id!!)).thenReturn(1L, 2L)
+        whenever(
+            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                edition.id!!,
+                FeriasDesportivasEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(1L, 2L)
         whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
 
@@ -257,6 +270,65 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertFalse(edition.isOpen)
         verify(editionRepository).save(edition)
+    }
+
+    @Test
+    fun `enroll waitlists when full and waitlist enabled, sends no confirmation`() {
+        val parent = createParent()
+        val edition = createEdition(maxCapacity = 5)
+        edition.waitlistEnabled = true
+        val tier = edition.priceTiers[0]
+
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(
+            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                edition.id!!,
+                FeriasDesportivasEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(5L)
+        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val result = service.enroll(
+            editionId = edition.id!!,
+            parentId = parent.id!!,
+            athleteId = null,
+            childName = "Waitlisted",
+            childBirthDate = LocalDate.of(2015, 1, 1),
+            isAdccaAthlete = true,
+            selectedTiers = listOf(TierSelection(tier.id.toString(), 1)),
+            observations = null,
+        )
+
+        org.junit.jupiter.api.Assertions.assertTrue(result.waitlisted)
+        org.junit.jupiter.api.Assertions.assertTrue(edition.isOpen)
+        verify(emailService, org.mockito.kotlin.never())
+            .sendFeriasConfirmation(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `cancelEnrollment promotes from waitlist when a confirmed spot is freed`() {
+        val parent = createParent()
+        val edition = createEdition()
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = emptyList(),
+            totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-07",
+            status = FeriasDesportivasEnrollmentStatus.PENDING,
+            waitlisted = false,
+        ).also { it.id = UUID.randomUUID() }
+
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService).promoteForFeriasEdition(edition.id!!)
     }
 
     @Test

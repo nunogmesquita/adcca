@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
 import { t } from "@/i18n";
@@ -48,23 +49,31 @@ export function AdminSchedulesPage() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 	const [filterSports, setFilterSports] = useState<Set<string>>(new Set());
 	const [filterLocations, setFilterLocations] = useState<Set<string>>(new Set(["Pavilhão"]));
 
 	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
 
 	useEffect(() => {
-		fetchSeasons().then((data) => {
-			setSeasons(data);
-			if (!data.some((s) => s.active)) setLoading(false);
-		});
+		fetchSeasons()
+			.then((data) => {
+				setSeasons(data);
+				if (!data.some((s) => s.active)) setLoading(false);
+			})
+			.catch(() => {
+				setError(t("common.loadError"));
+				setLoading(false);
+			});
 	}, []);
 
 	useEffect(() => {
 		if (!activeSeason) return;
 		setLoading(true);
+		setError(null);
 		fetchAdminActivities(activeSeason.name)
 			.then(setActivities)
+			.catch(() => setError(t("common.loadError")))
 			.finally(() => setLoading(false));
 	}, [activeSeason]);
 
@@ -141,6 +150,16 @@ export function AdminSchedulesPage() {
 					{t("admin.schedules.title")}
 				</h1>
 				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
+			</div>
+		);
+
+	if (error)
+		return (
+			<div>
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
+					{t("admin.schedules.title")}
+				</h1>
+				<EmptyState message={error} variant="card" className="mt-6" />
 			</div>
 		);
 

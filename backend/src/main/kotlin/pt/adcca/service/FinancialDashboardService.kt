@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.DebtorResponse
@@ -8,15 +12,10 @@ import pt.adcca.controller.dto.MonthlyRevenueResponse
 import pt.adcca.controller.dto.PaymentRateResponse
 import pt.adcca.controller.dto.SportRevenueResponse
 import pt.adcca.model.InvoiceStatus
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentCreditRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 
 @Service
 class FinancialDashboardService(
@@ -24,7 +23,6 @@ class FinancialDashboardService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val feeSuspensionRepository: FeeSuspensionRepository,
     private val parentCreditRepository: ParentCreditRepository,
-    private val athleteRepository: AthleteRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -62,37 +60,11 @@ class FinancialDashboardService(
         return PaymentRateResponse(paid = paid, overdue = overdue, pending = sent, total = total)
     }
 
-    private fun getSuspendedAthleteCount(): Long {
-        val today = LocalDate.now()
-        // Athletes directly suspended
-        val directlySuspendedIds = feeSuspensionRepository.findAll()
-            .filter { it.athlete != null && it.isActiveOn(today) }
-            .mapNotNull { it.athlete?.id }
-            .toSet()
+    private fun getSuspendedAthleteCount(): Long =
+        feeSuspensionRepository.countSuspendedAthletes(LocalDate.now())
 
-        // Athletes whose parent is suspended (cascade)
-        val suspendedParentIds = feeSuspensionRepository.findAll()
-            .filter { it.parent != null && it.isActiveOn(today) }
-            .mapNotNull { it.parent?.id }
-            .toSet()
-
-        val parentCascadedIds = if (suspendedParentIds.isNotEmpty()) {
-            athleteRepository.findAll()
-                .filter { it.parent.id in suspendedParentIds }
-                .mapNotNull { it.id }
-                .toSet()
-        } else {
-            emptySet()
-        }
-
-        return (directlySuspendedIds + parentCascadedIds).size.toLong()
-    }
-
-    private fun getCreditBalanceOutstanding(): BigDecimal {
-        return parentCreditRepository.findAll()
-            .filter { it.remaining > BigDecimal.ZERO }
-            .sumOf { it.remaining }
-    }
+    private fun getCreditBalanceOutstanding(): BigDecimal =
+        parentCreditRepository.getTotalOutstandingBalance()
 
     private fun getRevenuePerMonth(): List<MonthlyRevenueResponse> {
         return invoiceRepository.getRevenuePerMonth()

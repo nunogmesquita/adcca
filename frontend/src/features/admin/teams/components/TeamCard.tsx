@@ -65,7 +65,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => onDeleteTeam(team)}
-						className="rounded-md p-1.5 text-text-light hover:bg-status-danger-bg hover:text-red-600 cursor-pointer"
+						className="rounded-md p-1.5 text-text-light hover:bg-status-danger-bg hover:text-primary cursor-pointer"
 						title={t("admin.teams.deleteTitle")}
 					>
 						<TrashIcon />

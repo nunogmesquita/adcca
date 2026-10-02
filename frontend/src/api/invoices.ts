@@ -42,3 +42,33 @@ export async function resendInvoiceEmail(invoiceId: string): Promise<void> {
 		method: "POST",
 	});
 }
+
+export interface ReminderResult {
+	sent: number;
+	skipped: number;
+	failed: number;
+}
+
+/** Sends a payment reminder for a single unpaid invoice. */
+export async function remindInvoice(invoiceId: string): Promise<ReminderResult> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/${invoiceId}/remind`, {
+		method: "POST",
+	});
+	return response.json();
+}
+
+/** Sends payment reminders to every parent with an unpaid (SENT / OVERDUE) invoice. */
+export async function remindAllUnpaid(): Promise<ReminderResult> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/remind`, {
+		method: "POST",
+	});
+	return response.json();
+}
+
+/** Cancels/voids a non-paid invoice (DRAFT/SENT/OVERDUE). Returns the updated invoice detail. */
+export async function cancelInvoice(invoiceId: string): Promise<InvoiceDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/${invoiceId}/cancel`, {
+		method: "POST",
+	});
+	return response.json();
+}

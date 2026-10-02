@@ -204,7 +204,7 @@ export function EntryFormDialog({
 					</div>
 				)}
 
-				{error && <p className="text-sm text-red-600">{error}</p>}
+				{error && <p className="text-sm text-primary">{error}</p>}
 
 				<div className="flex justify-end gap-3 pt-2">
 					<Button variant="outline" type="button" onClick={onClose}>

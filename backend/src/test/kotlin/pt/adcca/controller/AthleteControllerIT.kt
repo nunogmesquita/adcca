@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -24,8 +26,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class AthleteControllerIT : IntegrationTestBase() {
 
@@ -105,13 +105,22 @@ class AthleteControllerIT : IntegrationTestBase() {
             relation = ParentRelation.MAE,
             whatsAppConsent = true,
         ))
-        athleteRepository.save(Athlete(
+        val athlete = athleteRepository.save(Athlete(
             name = "IT Athlete List",
             birthDate = LocalDate.of(2016, 3, 15),
             gender = Gender.M,
             schoolYear = "ANO_5",
             isCaldinhasStudent = true,
             parent = parent,
+        ))
+        // The admin athletes list is scoped to the active season: only athletes with an
+        // enrollment submission in that season appear.
+        enrollmentSubmissionRepository.save(EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = "2026/2027",
+            consentCancel = true,
+            consentData = true,
         ))
 
         mockMvc.get("/api/v1/admin/athletes")

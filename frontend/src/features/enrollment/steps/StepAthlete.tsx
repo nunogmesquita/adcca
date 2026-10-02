@@ -1,8 +1,11 @@
-import type { ActivityGroupResponse } from "@/api/client.ts";
+import { useState } from "react";
+import type { ActivityGroupResponse, AthleteMatchResponse } from "@/api/client.ts";
 import { NavButtons } from "@/components/form";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
+import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
+import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 import { Field } from "../components/Field";
 import { ToggleBtn } from "../components/ToggleBtn";
 import { validateCc, validateNif } from "../enrollment.utils";
@@ -43,6 +46,12 @@ interface StepAthleteProps {
 	activities: ActivityGroupResponse[];
 	onBack: () => void;
 	onNext: () => void;
+	/**
+	 * Called when the parent confirms a detected duplicate (CONFIDENT match) and chooses to
+	 * continue reusing the existing record. Absent on the renewal flow (where the athlete is
+	 * already known), which also disables the match check.
+	 */
+	onConfirmedMatch?: (match: AthleteMatchResponse) => void;
 }
 
 export function StepAthlete({
@@ -81,7 +90,17 @@ export function StepAthlete({
 	activities,
 	onBack,
 	onNext,
+	onConfirmedMatch,
 }: Readonly<StepAthleteProps>) {
+	const [dismissedAthleteId, setDismissedAthleteId] = useState<string | null>(null);
+	const detectedMatch = useAthleteMatchCheck(
+		{ name, birthDate, nif, cc, niss, healthNumber: utente },
+		onConfirmedMatch != null,
+	);
+	// Suppress the dialog for a match the parent already dismissed (avoids re-nagging on each keypress).
+	const activeMatch =
+		detectedMatch && detectedMatch.athleteId !== dismissedAthleteId ? detectedMatch : null;
+
 	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
 	const hasMatchingActivities = birthYear
 		? activities.some((a) => a.birthYears.includes(birthYear))
@@ -96,7 +115,11 @@ export function StepAthlete({
 		schoolYear &&
 		gender &&
 		hasMatchingActivities &&
-		isColegioStudent !== null;
+		isColegioStudent !== null &&
+		nifValid &&
+		ccValid &&
+		nissValid &&
+		utenteValid;
 
 	return (
 		<div className="space-y-5">
@@ -326,6 +349,12 @@ export function StepAthlete({
 				</div>
 			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />
+
+			<DuplicateMatchDialog
+				match={activeMatch}
+				onContinue={(m) => onConfirmedMatch?.(m)}
+				onDismiss={() => setDismissedAthleteId(activeMatch?.athleteId ?? null)}
+			/>
 		</div>
 	);
 }

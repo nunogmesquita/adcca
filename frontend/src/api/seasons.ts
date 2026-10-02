@@ -37,3 +37,30 @@ export async function deleteSeason(id: string): Promise<void> {
 		method: "DELETE",
 	});
 }
+
+export interface SeasonCoach {
+	id: string;
+	name: string;
+	sports: string[];
+	phone: string | null;
+	email: string | null;
+}
+
+export async function fetchSeasonCoaches(seasonId: string): Promise<SeasonCoach[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/seasons/${seasonId}/coaches`);
+	return response.json();
+}
+
+export async function assignSeasonCoach(seasonId: string, coachId: string): Promise<SeasonCoach[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/seasons/${seasonId}/coaches`, {
+		method: "POST",
+		body: JSON.stringify({ coachId }),
+	});
+	return response.json();
+}
+
+export async function unassignSeasonCoach(seasonId: string, coachId: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/seasons/${seasonId}/coaches/${coachId}`, {
+		method: "DELETE",
+	});
+}

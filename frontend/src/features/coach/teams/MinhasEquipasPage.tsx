@@ -15,11 +15,18 @@ export function MinhasEquipasPage() {
 
 	// Load seasons on mount
 	useEffect(() => {
-		fetchSeasons().then((data) => {
-			setSeasons(data);
-			const active = data.find((s) => s.active);
-			setSelectedSeason(active?.name ?? data[0]?.name ?? "");
-		});
+		fetchSeasons()
+			.then((data) => {
+				setSeasons(data);
+				const active = data.find((s) => s.active);
+				setSelectedSeason(active?.name ?? data[0]?.name ?? "");
+				// No season to load teams for: clear the spinner here.
+				if (data.length === 0) setLoading(false);
+			})
+			.catch(() => {
+				setError(t("coach.myTeams.errorLoad"));
+				setLoading(false);
+			});
 	}, []);
 
 	// Load teams when season changes

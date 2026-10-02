@@ -1,18 +1,19 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.repository.ColoniaEditionRepository
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 @Service
 class ColoniaEditionService(
     private val editionRepository: ColoniaEditionRepository,
+    private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
     @Transactional
@@ -28,16 +29,31 @@ class ColoniaEditionService(
         price: BigDecimal,
         maxCapacity: Int?,
         observations: String?,
+        waitlistEnabled: Boolean = false,
     ): ColoniaEdition {
         val edition = findById(editionId)
+        val capacityIncreased = isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
         edition.name = name.trim()
         edition.startDate = startDate
         edition.endDate = endDate
         edition.season = season
         edition.price = price
         edition.maxCapacity = maxCapacity
+        edition.waitlistEnabled = waitlistEnabled
         edition.observations = observations?.trim()?.ifBlank { null }
-        return editionRepository.save(edition)
+        val saved = editionRepository.save(edition)
+
+        if (capacityIncreased) {
+            waitlistPromotionService.promoteForColoniaEdition(saved.id!!)
+        }
+        return saved
+    }
+
+    /** More room than before: higher finite cap, or the cap was removed (null = unlimited). */
+    private fun isCapacityIncreased(old: Int?, new: Int?): Boolean {
+        if (old == null) return false
+        if (new == null) return true
+        return new > old
     }
 
     @Transactional(readOnly = true)

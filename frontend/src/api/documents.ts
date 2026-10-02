@@ -2,7 +2,13 @@ import { t } from "@/i18n";
 import { API_BASE_URL, authFetch } from "./authFetch";
 
 export type EntityType = "ATHLETE" | "PARENT" | "COACH" | "NEWS" | "EQUIPMENT_ITEM";
-export type DocumentType = "PHOTO" | "CITIZEN_CARD" | "NEWS_IMAGE" | "EQUIPMENT_IMAGE";
+export type DocumentType =
+	| "PHOTO"
+	| "CITIZEN_CARD"
+	| "COACH_CERTIFICATE"
+	| "CRIMINAL_RECORD"
+	| "NEWS_IMAGE"
+	| "EQUIPMENT_IMAGE";
 
 export interface DocumentInfo {
 	id: string;
@@ -29,6 +35,9 @@ interface RequestUploadParams {
 	fileName: string;
 	contentType: string;
 	fileSize: number;
+	// When replacing an already-uploaded document on the public enrollment form, pass the id of
+	// the document being replaced so the backend can authorize deleting that specific document.
+	replaceDocumentId?: string;
 }
 
 export async function requestUploadUrl(params: RequestUploadParams): Promise<UploadUrlResponse> {

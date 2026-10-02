@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AthleteDetailResponse
@@ -14,6 +15,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -25,7 +27,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.util.UUID
 
 @Service
 class AthleteService(
@@ -39,8 +40,8 @@ class AthleteService(
 ) {
 
     @Transactional(readOnly = true)
-    fun getAthletes(): List<AthleteListResponse> {
-        val allAthletes = athleteRepository.findAll().toList()
+    fun getAthletes(includeArchived: Boolean = false, season: String? = null): List<AthleteListResponse> {
+        val allAthletes = listAthletes(includeArchived, season)
 
         // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
         val siblingCounts = computeSiblingCounts(allAthletes)
@@ -99,6 +100,8 @@ class AthleteService(
                 siblingCount = siblingCount,
                 futsalLevel = futsalLevel,
                 totalMonthlyFee = totalMonthlyFee,
+                status = deriveStatus(athlete, allEnrollments),
+                deletedAt = athlete.deletedAt?.toString(),
             )
         }
     }
@@ -152,6 +155,21 @@ class AthleteService(
         }
     }
 
+    private fun listAthletes(includeArchived: Boolean, season: String? = null): List<Athlete> = when {
+        season != null && includeArchived -> athleteRepository.findAllBySeason(season)
+        season != null -> athleteRepository.findActiveBySeason(season)
+        includeArchived -> athleteRepository.findAll().toList()
+        else -> athleteRepository.findAllActive()
+    }
+
+    /** ARCHIVED when soft-deleted; else ACTIVE / WAITLISTED / INACTIVE by enrollment state. */
+    private fun deriveStatus(athlete: Athlete, enrollments: List<Enrollment>): String = when {
+        athlete.deletedAt != null -> "ARCHIVED"
+        enrollments.any { it.status == EnrollmentStatus.ACTIVE } -> "ACTIVE"
+        enrollments.any { it.status == EnrollmentStatus.WAITLISTED } -> "WAITLISTED"
+        else -> "INACTIVE"
+    }
+
     private fun findSiblings(athlete: Athlete): List<AthleteSiblingResponse> {
         val explicit = athlete.siblings.map { it.id!! }.toSet()
         val implicit = athleteRepository.findByParentId(athlete.parent.id!!)
@@ -169,10 +187,18 @@ class AthleteService(
         }
     }
 
+    /**
+     * Soft-deletes (archives) an athlete, mirroring [ParentService.softDeleteParent]. Sets
+     * [Athlete.deletedAt] rather than removing the row, so enrollments/history/team memberships and
+     * FK references stay intact and the action is reversible. A hard delete would fail on any
+     * athlete that has enrollments.
+     */
     @Transactional
     fun deleteAthlete(id: UUID) {
-        if (!athleteRepository.existsById(id)) throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id))
-        athleteRepository.deleteById(id)
+        val athlete = athleteRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+        athlete.deletedAt = java.time.Instant.now()
+        athleteRepository.save(athlete)
     }
 
     @Transactional
@@ -334,5 +360,7 @@ class AthleteService(
     companion object {
         const val PHOTO_DOCUMENT_TYPE = "Fotografia"
         const val CC_DOCUMENT_TYPE = "Cartão de Cidadão"
+        const val COACH_CERTIFICATE_DOCUMENT_TYPE = "Certificado de Treinador"
+        const val CRIMINAL_RECORD_DOCUMENT_TYPE = "Registo Criminal"
     }
 }

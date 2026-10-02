@@ -1,7 +1,10 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEnrollment
@@ -10,8 +13,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniaEditionRepository
 import pt.adcca.repository.ColoniaEnrollmentRepository
 import pt.adcca.repository.ParentRepository
-import java.time.LocalDate
-import java.util.UUID
 
 @Service
 class ColoniaEnrollmentService(
@@ -21,7 +22,8 @@ class ColoniaEnrollmentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val emailService: EmailService,
-    private val capacityHelper: EditionCapacityHelper,
+    private val capacityHelper: CapacityHelper,
+    private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
     @Transactional
@@ -35,14 +37,20 @@ class ColoniaEnrollmentService(
         observations: String?,
     ): ColoniaEnrollment {
         val edition = editionService.findById(editionId)
-        capacityHelper.validateCapacity(
+        // Lock the edition row so concurrent enrollments serialize on the capacity check.
+        editionRepository.findByIdForUpdate(edition.id!!)
+        val confirmedCount = enrollmentRepository
+            .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniaEnrollmentStatus.CANCELLED)
+        val decision = capacityHelper.validateCapacity(
             isOpen = edition.isOpen,
-            currentCount = enrollmentRepository.countByEditionId(edition.id!!),
+            currentCount = confirmedCount,
             maxCapacity = edition.maxCapacity,
+            waitlistEnabled = edition.waitlistEnabled,
         ) {
             edition.isOpen = false
             editionRepository.save(edition)
         }
+        val waitlisted = decision == CapacityDecision.WAITLIST
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
@@ -61,21 +69,26 @@ class ColoniaEnrollmentService(
             amount = edition.price,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = ColoniaEnrollmentStatus.PENDING,
+            waitlisted = waitlisted,
             observations = observations?.trim()?.ifBlank { null },
         )
 
         val saved = enrollmentRepository.save(enrollment)
         capacityHelper.autoCloseIfFull(
-            currentCount = enrollmentRepository.countByEditionId(edition.id!!),
+            currentCount = enrollmentRepository
+                .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniaEnrollmentStatus.CANCELLED),
             maxCapacity = edition.maxCapacity,
+            waitlistEnabled = edition.waitlistEnabled,
         ) {
             edition.isOpen = false
             editionRepository.save(edition)
         }
 
-        // Send confirmation email
-        val dates = "${edition.startDate} - ${edition.endDate}"
-        emailService.sendColoniaConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
+        // Confirmed enrollments get the confirmation email; waitlisted ones are notified on promotion.
+        if (!waitlisted) {
+            val dates = "${edition.startDate} - ${edition.endDate}"
+            emailService.sendColoniaConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
+        }
 
         return saved
     }
@@ -104,8 +117,20 @@ class ColoniaEnrollmentService(
     @Transactional
     fun cancelEnrollment(id: UUID): ColoniaEnrollment {
         val enrollment = findById(id)
+        if (enrollment.status == ColoniaEnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
+        }
+        // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
+        val freedConfirmedSpot = !enrollment.waitlisted
+        val editionId = enrollment.edition.id!!
+
         enrollment.status = ColoniaEnrollmentStatus.CANCELLED
-        return enrollmentRepository.save(enrollment)
+        val saved = enrollmentRepository.save(enrollment)
+
+        if (freedConfirmedSpot) {
+            waitlistPromotionService.promoteForColoniaEdition(editionId)
+        }
+        return saved
     }
 
     @Transactional

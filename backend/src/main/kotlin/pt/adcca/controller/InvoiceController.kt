@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -22,8 +23,10 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.EmailService
+import pt.adcca.service.InvoiceCancellationService
 import pt.adcca.service.InvoiceGenerationService
-import java.util.UUID
+import pt.adcca.service.PaymentReminderService
+import pt.adcca.service.ReminderResult
 
 @RestController
 @RequestMapping("/api/v1/admin/invoices")
@@ -33,6 +36,8 @@ class InvoiceController(
     private val invoiceRepository: InvoiceRepository,
     private val invoiceGenerationService: InvoiceGenerationService,
     private val emailService: EmailService,
+    private val paymentReminderService: PaymentReminderService,
+    private val invoiceCancellationService: InvoiceCancellationService,
 ) {
 
     @GetMapping
@@ -67,6 +72,21 @@ class InvoiceController(
             .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
         emailService.sendPaymentEmail(invoice, invoice.parent, invoice.payLinkUrl ?: "")
     }
+
+    /** Manually sends a payment reminder for a single unpaid invoice. */
+    @PostMapping("/{id}/remind")
+    fun remindInvoice(@PathVariable id: UUID): ReminderResult =
+        paymentReminderService.sendReminderForInvoice(id)
+
+    /** Manually sends payment reminders to every parent with an unpaid (SENT / OVERDUE) invoice. */
+    @PostMapping("/remind")
+    fun remindAllUnpaid(): ReminderResult =
+        paymentReminderService.sendRemindersForAllUnpaid()
+
+    /** Cancels/voids a non-paid invoice (DRAFT/SENT/OVERDUE), restoring applied credit. */
+    @PostMapping("/{id}/cancel")
+    fun cancelInvoice(@PathVariable id: UUID): InvoiceDetailResponse =
+        invoiceCancellationService.cancel(id).toDetailResponse()
 
     @PostMapping("/generate")
     @ResponseStatus(HttpStatus.CREATED)

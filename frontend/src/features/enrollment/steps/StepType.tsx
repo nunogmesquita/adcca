@@ -48,7 +48,7 @@ function EnrollmentCard({
 		<button
 			type="button"
 			onClick={onClick}
-			className="rounded-xl border-2 border-primary bg-white p-6 text-left transition hover:bg-primary/5 cursor-pointer"
+			className="rounded-xl border-2 border-primary bg-white p-6 text-left transition hover:bg-primary/5 cursor-pointer text-justify"
 		>
 			<div className="text-2xl">{emoji}</div>
 			<h3 className="mt-2 font-heading text-lg font-semibold text-primary">{title}</h3>

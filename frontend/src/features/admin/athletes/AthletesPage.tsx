@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById } from "@/api/athletes";
@@ -18,7 +18,9 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
@@ -67,6 +69,12 @@ export function AthletesPage() {
 	const [showCcDialog, setShowCcDialog] = useState(false);
 
 	const list = useAdminList<AthleteListItem, AthleteSortField>(athletesConfig);
+	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+
+	// Drive the list's season (and its re-fetch) from the shared selector.
+	useEffect(() => {
+		if (selectedSeason) list.setSelectedSeason(selectedSeason);
+	}, [selectedSeason, list.setSelectedSeason]);
 
 	// --- Domain-specific computed data for bulk PDFs ---
 	const futsalAthletes = useMemo(
@@ -258,6 +266,9 @@ export function AthletesPage() {
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
 			readOnly={readOnly}
+			seasonSelector={
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			}
 		>
 			{tableContent}
 

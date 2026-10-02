@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -32,8 +33,6 @@ import pt.adcca.service.CoachService
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.TeamService
-import pt.adcca.service.applyFieldsFrom
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")
@@ -138,12 +137,8 @@ class CoachController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
-    fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse {
-        val coach = Coach(name = request.name.trim())
-        coach.applyFieldsFrom(request)
-        val savedCoach = coachRepository.save(coach)
-        return savedCoach.toResponse()
-    }
+    fun createCoach(@Valid @RequestBody request: CreateCoachRequest): CoachResponse =
+        coachService.createCoach(request)
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")

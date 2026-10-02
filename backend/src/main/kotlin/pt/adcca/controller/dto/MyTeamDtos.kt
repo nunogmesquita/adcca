@@ -1,8 +1,8 @@
 package pt.adcca.controller.dto
 
+import java.util.UUID
 import pt.adcca.model.Team
 import pt.adcca.model.TeamCompetition
-import java.util.UUID
 
 // --- Responses ---
 

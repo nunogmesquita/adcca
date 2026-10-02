@@ -7,9 +7,9 @@ import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 // --- Edition DTOs ---
 
@@ -33,6 +33,8 @@ data class CreateFeriasDesportivasEditionRequest(
 
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
+
+    val waitlistEnabled: Boolean? = null,
 
     val tiers: List<@Valid PriceTierDto> = emptyList(),
 
@@ -64,6 +66,8 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
     val maxCapacity: Int? = null,
+
+    val waitlistEnabled: Boolean? = null,
 
     val tiers: List<@Valid PriceTierDto> = emptyList(),
 
@@ -108,6 +112,8 @@ data class FeriasDesportivasEditionResponse(
     val season: String,
     val observations: String?,
     val maxCapacity: Int?,
+    @get:JsonProperty("waitlistEnabled")
+    val waitlistEnabled: Boolean,
     @get:JsonProperty("isOpen")
     val isOpen: Boolean,
     val enrollmentCount: Long,
@@ -217,6 +223,8 @@ data class FeriasDesportivasEnrollmentResponse(
     val totalAmount: BigDecimal,
     val billingMonth: String,
     val status: String,
+    @get:JsonProperty("waitlisted")
+    val waitlisted: Boolean,
     val observations: String?,
     val createdAt: String?,
 )

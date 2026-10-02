@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -23,7 +24,6 @@ import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
 import pt.adcca.service.ColoniaEditionService
 import pt.adcca.service.ColoniaEnrollmentService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1")
@@ -60,6 +60,7 @@ class ColoniaController(
                 season = request.season,
                 price = request.price,
                 maxCapacity = request.maxCapacity,
+                waitlistEnabled = request.waitlistEnabled ?: false,
                 observations = request.observations?.trim()?.ifBlank { null },
                 isOpen = true,
             ),
@@ -82,6 +83,7 @@ class ColoniaController(
             price = request.price,
             maxCapacity = request.maxCapacity,
             observations = request.observations,
+            waitlistEnabled = request.waitlistEnabled ?: false,
         )
         return edition.toResponse()
     }
@@ -180,6 +182,7 @@ class ColoniaController(
             season = season,
             price = price,
             maxCapacity = maxCapacity,
+            waitlistEnabled = waitlistEnabled,
             observations = observations,
             isOpen = isOpen,
             enrollmentCount = count,
@@ -202,6 +205,7 @@ class ColoniaController(
             amount = amount,
             billingMonth = billingMonth,
             status = status.name,
+            waitlisted = waitlisted,
             observations = observations,
             createdAt = createdAt?.toString(),
         )

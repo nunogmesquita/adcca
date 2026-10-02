@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.transaction.annotation.Transactional
@@ -39,7 +40,6 @@ import pt.adcca.service.ActivityService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.SeasonService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -120,7 +120,11 @@ class AdminActivityController(
             note = request.note?.trim()?.ifBlank { null },
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
-            whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
+            extras = pt.adcca.service.ActivityExtras(
+                whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
+                maxAthletes = request.maxAthletes,
+                waitlistEnabled = request.waitlistEnabled,
+            ),
         )
         return activity.toAdminResponse(enrolledAthleteCount = 0)
     }
@@ -151,11 +155,16 @@ class AdminActivityController(
             note = request.note?.trim()?.ifBlank { null },
             insuranceFee = request.insuranceFee,
             annualEnrollmentFee = request.annualEnrollmentFee,
-            whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
+            extras = pt.adcca.service.ActivityExtras(
+                whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
+                maxAthletes = request.maxAthletes,
+                waitlistEnabled = request.waitlistEnabled,
+            ),
         )
-        val count = enrollmentRepository.findByActivityId(id)
-            .count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
-        return activity.toAdminResponse(enrolledAthleteCount = count)
+        val activeEnrollments = enrollmentRepository.findByActivityId(id)
+        val count = activeEnrollments.count { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+        val waitlistCount = activeEnrollments.count { it.status == pt.adcca.model.EnrollmentStatus.WAITLISTED }
+        return activity.toAdminResponse(enrolledAthleteCount = count, waitlistedAthleteCount = waitlistCount)
     }
 
     @DeleteMapping("/activities/{id}")
@@ -225,8 +234,19 @@ class AdminActivityController(
     @GetMapping("/activities/{id}/athletes")
     @Transactional(readOnly = true)
     fun getActivityAthletes(@PathVariable id: UUID): List<ActivityEnrolledAthleteResponse> {
+        // Include both confirmed (ACTIVE) and WAITLISTED so the admin sees the full picture.
+        // Confirmed first, then waitlisted in FIFO (createdAt) order.
         val enrollments = enrollmentRepository.findByActivityId(id)
-            .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
+            .filter {
+                it.status == pt.adcca.model.EnrollmentStatus.ACTIVE ||
+                    it.status == pt.adcca.model.EnrollmentStatus.WAITLISTED
+            }
+            .sortedWith(
+                compareBy(
+                    { if (it.status == pt.adcca.model.EnrollmentStatus.ACTIVE) 0 else 1 },
+                    { it.createdAt },
+                ),
+            )
 
         return enrollments.map { enrollment ->
             val athlete = enrollment.athlete
@@ -240,6 +260,7 @@ class AdminActivityController(
                 gender = athlete.gender.name,
                 schoolYear = athlete.schoolYear,
                 parentName = athlete.parent.name,
+                parentEmail = athlete.parent.email,
                 enrollmentId = enrollment.id.toString(),
                 enrollmentStatus = enrollment.status.name,
                 suspended = suspended,
@@ -328,7 +349,11 @@ class AdminActivityController(
     }
 }
 
-private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0, suspendedAthleteCount: Int = 0) = ActivityResponse(
+private fun Activity.toAdminResponse(
+    enrolledAthleteCount: Int = 0,
+    suspendedAthleteCount: Int = 0,
+    waitlistedAthleteCount: Int = 0,
+) = ActivityResponse(
     id = id.toString(),
     sport = sport,
     level = level,
@@ -355,6 +380,9 @@ private fun Activity.toAdminResponse(enrolledAthleteCount: Int = 0, suspendedAth
     whatsappGroupLink = whatsappGroupLink,
     enrolledAthleteCount = enrolledAthleteCount,
     suspendedAthleteCount = suspendedAthleteCount,
+    maxAthletes = maxAthletes,
+    waitlistEnabled = waitlistEnabled,
+    waitlistedAthleteCount = waitlistedAthleteCount,
 )
 
 private fun Map<String, String>.requireName() =

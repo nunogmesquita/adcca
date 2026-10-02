@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.LocalDate
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -18,7 +19,6 @@ import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
-import java.time.LocalDate
 
 @ExtendWith(MockitoExtension::class)
 class BirthdaySchedulerTest {

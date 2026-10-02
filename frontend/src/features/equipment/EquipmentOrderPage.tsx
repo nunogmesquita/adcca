@@ -8,8 +8,11 @@ import {
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
-import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
+import { getParentVerificationToken } from "@/api/parentVerification";
+import { EnrollmentSuccess } from "@/components/form";
 import { PageHero } from "@/components/ui";
+import { AthletePicker } from "@/features/enrollment/components/AthletePicker";
+import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
@@ -17,7 +20,7 @@ import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
 
-type Step = "search" | "info" | "items" | "summary" | "success";
+type Step = "verify" | "pick" | "info" | "items" | "summary" | "success";
 
 interface EquipmentFormState {
 	step: Step;
@@ -29,15 +32,18 @@ interface EquipmentFormState {
 export function EquipmentOrderPage() {
 	const navigate = useNavigate();
 	const { athleteId: urlAthleteId } = useParams<{ athleteId?: string }>();
-	const [step, setStep] = useState<Step>(urlAthleteId ? "info" : "search");
+	// Submission is email-OTP gated, so every visitor starts at the verification step — even when a
+	// deep link carries an athleteId (the server still enforces ownership on submit).
+	const [step, setStep] = useState<Step>("verify");
 
 	useStepHistory({
 		step,
 		setStep,
-		initialStep: urlAthleteId ? "info" : "search",
+		initialStep: "verify",
 		exitSteps: ["success"],
 	});
 
+	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
 	const [athleteId, setAthleteId] = useState(urlAthleteId ?? "");
 	const [athleteName, setAthleteName] = useState("");
 	const [itemsData, setItemsData] = useState<EquipmentItemsBySportResponse | null>(null);
@@ -46,60 +52,37 @@ export function EquipmentOrderPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
-	// Persistence
+	// Persistence (only once past the gated steps; never restore back into verify/pick)
 	const formState: EquipmentFormState = useMemo(
 		() => ({ step, athleteId, athleteName, selections }),
 		[step, athleteId, athleteName, selections],
 	);
 
-	const restoreState = useCallback(
-		(data: EquipmentFormState) => {
-			// Don't restore if we came from a URL with athleteId
-			if (urlAthleteId) return;
-			if (data.step && data.step !== "success") setStep(data.step);
-			if (data.athleteId) setAthleteId(data.athleteId);
-			if (data.athleteName) setAthleteName(data.athleteName);
-			if (data.selections) setSelections(data.selections);
-		},
-		[urlAthleteId],
-	);
+	const restoreState = useCallback((data: EquipmentFormState) => {
+		// Only restore the in-progress order steps; verification is session-scoped and not persisted.
+		const restorableSteps: Step[] = ["info", "items", "summary"];
+		if (data.step && restorableSteps.includes(data.step)) setStep(data.step);
+		if (data.athleteId) setAthleteId(data.athleteId);
+		if (data.athleteName) setAthleteName(data.athleteName);
+		if (data.selections) setSelections(data.selections);
+	}, []);
 
 	const { clearPersistedState } = useFormPersistence<EquipmentFormState>(
 		"enrollment:equipment",
 		formState,
 		restoreState,
-		{ enabled: step !== "search" },
+		{ enabled: step === "info" || step === "items" || step === "summary" },
 	);
 
-	// Auto-load items when athleteId is set (from URL, restore, or search)
-	useEffect(() => {
-		const resolvedId = urlAthleteId || athleteId;
-		if (!resolvedId || itemsData) return;
+	function loadItemsFor(id: string, name: string) {
 		setLoadError(null);
-		fetchEquipmentItemsForAthlete(resolvedId)
-			.then((data) => {
-				setItemsData(data);
-				// Only init selections if they weren't restored from persistence
-				if (selections.length === 0) {
-					const allItems = [...Object.values(data.kits).flat(), ...data.extras];
-					setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
-				}
-			})
-			.catch((err) => {
-				setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
-				setStep("search");
-			});
-	}, [urlAthleteId, athleteId, itemsData, selections.length]);
-
-	function handleAthleteSelect(athlete: AthleteSearchResult) {
-		setAthleteId(athlete.id);
-		setAthleteName(athlete.name);
-		setLoadError(null);
-		fetchEquipmentItemsForAthlete(athlete.id)
+		fetchEquipmentItemsForAthlete(id)
 			.then((data) => {
 				setItemsData(data);
 				const allItems = [...Object.values(data.kits).flat(), ...data.extras];
 				setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+				setAthleteId(id);
+				setAthleteName(name);
 				setStep("info");
 			})
 			.catch((err) => {
@@ -107,17 +90,51 @@ export function EquipmentOrderPage() {
 			});
 	}
 
+	function handleVerified(_token: string, owned: AthleteSearchResult[]) {
+		setAthletes(owned);
+		// If the deep-link athleteId belongs to the verified parent, skip the picker.
+		const match = urlAthleteId ? owned.find((a) => a.id === urlAthleteId) : undefined;
+		if (match) {
+			loadItemsFor(match.id, match.name);
+		} else {
+			setStep("pick");
+		}
+	}
+
+	function handleAthleteSelect(id: string) {
+		const picked = athletes?.find((a) => a.id === id);
+		loadItemsFor(id, picked?.name ?? "");
+	}
+
 	function getAllItems(): EquipmentItem[] {
 		if (!itemsData) return [];
 		return [...Object.values(itemsData.kits).flat(), ...itemsData.extras];
 	}
+
+	// Re-load items after a persistence restore that put us past the gate without itemsData in memory.
+	useEffect(() => {
+		if (!itemsData && athleteId && (step === "info" || step === "items" || step === "summary")) {
+			fetchEquipmentItemsForAthlete(athleteId)
+				.then((data) => {
+					setItemsData(data);
+					if (selections.length === 0) {
+						const allItems = [...Object.values(data.kits).flat(), ...data.extras];
+						setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+					}
+				})
+				.catch((err) => {
+					setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
+					setStep("verify");
+				});
+		}
+	}, [itemsData, athleteId, step, selections.length]);
 
 	async function handleSubmit() {
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
 			const selectedItems = selections.filter((s) => s.quantity > 0);
-			await submitEquipmentOrder({ athleteId, items: selectedItems });
+			await submitEquipmentOrder({ athleteId, items: selectedItems }, getParentVerificationToken());
 			clearPersistedState();
 			setStep("success");
 		} catch (err) {
@@ -136,20 +153,33 @@ export function EquipmentOrderPage() {
 			/>
 
 			<div className="container max-w-2xl py-10">
-				{step === "search" && (
-					<>
-						<AthleteSearchStep
-							title={t("equipment.stepSearch.title")}
-							subtitle={t("equipment.stepSearch.subtitle")}
-							onSelect={handleAthleteSelect}
-							onBack={() => navigate("/")}
-						/>
-						{loadError && <p className="mt-4 text-sm text-red-600">{loadError}</p>}
-					</>
+				{step === "verify" && (
+					<div className="space-y-5">
+						<h2 className="font-heading text-2xl font-semibold text-gray-800">
+							{t("equipment.stepVerify.title")}
+						</h2>
+						<p className="text-sm text-text-light">{t("equipment.stepVerify.subtitle")}</p>
+						<ParentVerificationGate onVerified={handleVerified} />
+						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+					</div>
+				)}
+
+				{step === "pick" && athletes && (
+					<div className="space-y-5">
+						<h2 className="font-heading text-2xl font-semibold text-gray-800">
+							{t("equipment.stepPick.title")}
+						</h2>
+						<p className="text-sm text-text-light">{t("equipment.stepPick.subtitle")}</p>
+						<AthletePicker athletes={athletes} onSelect={handleAthleteSelect} />
+						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+					</div>
 				)}
 
 				{step === "info" && (
-					<StepInfo onBack={() => setStep("search")} onNext={() => setStep("items")} />
+					<StepInfo
+						onBack={() => setStep(athletes && athletes.length > 1 ? "pick" : "verify")}
+						onNext={() => setStep("items")}
+					/>
 				)}
 
 				{step === "items" && itemsData && (

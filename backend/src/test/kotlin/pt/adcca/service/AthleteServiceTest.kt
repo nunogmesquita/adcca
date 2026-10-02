@@ -1,12 +1,21 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
 import org.mockito.Mockito
+import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -24,15 +33,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.junit.jupiter.MockitoExtension
 
 @ExtendWith(MockitoExtension::class)
 class AthleteServiceTest {
@@ -212,7 +212,7 @@ class AthleteServiceTest {
         )
         submission1.enrollments.addAll(listOf(enrollment1, enrollment2))
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete1, athlete2))
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete1, athlete2))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete1.id!!)).thenReturn(listOf(submission1))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete2.id!!)).thenReturn(emptyList())
 
@@ -232,18 +232,50 @@ class AthleteServiceTest {
         assertTrue(first.activeSports.contains("Futsal"))
         assertTrue(first.activeSports.contains("Xadrez"))
         assertEquals(1, first.siblingCount)
+        assertEquals("ACTIVE", first.status)
+        assertEquals(null, first.deletedAt)
 
         val second = result[1]
         assertEquals("Beatriz Ferreira", second.name)
         assertEquals(0, second.enrollmentCount)
         assertEquals(0, second.activeSports.size)
         assertEquals(1, second.siblingCount)
+        assertEquals("INACTIVE", second.status)
+    }
+
+    @Test
+    fun `getAthletes derives WAITLISTED status and includes archived when requested`() {
+        val parent = createParent()
+        val waitlistedAthlete = createAthlete(name = "Wait Athlete", parent = parent)
+        val archivedAthlete = createAthlete(name = "Archived Athlete", parent = parent)
+            .apply { deletedAt = Instant.now() }
+
+        val submission = createSubmission(athlete = waitlistedAthlete)
+        val waitEnrollment = createEnrollment(
+            submission = submission,
+            athlete = waitlistedAthlete,
+            sport = "Voleibol",
+            status = EnrollmentStatus.WAITLISTED,
+        )
+        submission.enrollments.add(waitEnrollment)
+
+        whenever(athleteRepository.findAll()).thenReturn(listOf(waitlistedAthlete, archivedAthlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(waitlistedAthlete.id!!))
+            .thenReturn(listOf(submission))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(archivedAthlete.id!!)).thenReturn(emptyList())
+
+        val result = athleteService.getAthletes(includeArchived = true)
+
+        assertEquals("WAITLISTED", result.first { it.name == "Wait Athlete" }.status)
+        val archived = result.first { it.name == "Archived Athlete" }
+        assertEquals("ARCHIVED", archived.status)
+        assertNotNull(archived.deletedAt)
     }
 
     @Test
     fun `Should return empty list when no athletes exist`() {
         // Given
-        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+        whenever(athleteRepository.findAllActive()).thenReturn(emptyList())
 
         // When
         val result = athleteService.getAthletes()
@@ -273,7 +305,7 @@ class AthleteServiceTest {
         )
         submission.enrollments.addAll(listOf(activeEnrollment, cancelledEnrollment))
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
 
         // When
@@ -308,7 +340,7 @@ class AthleteServiceTest {
         )
         submission2.enrollments.add(enrollment2)
 
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission1, submission2))
 
         // When
@@ -317,6 +349,55 @@ class AthleteServiceTest {
         // Then
         assertEquals(1, result[0].activeSports.size)
         assertEquals("Futsal", result[0].activeSports[0])
+    }
+
+    @Test
+    fun `getAthletes with season scopes to that season's submissions`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(name = "Season Athlete", parent = parent)
+
+        val submission = createSubmission(athlete = athlete, season = "2024/2025")
+        // A quit athlete: enrollment cancelled but submission for the season persists.
+        val cancelled = createEnrollment(
+            submission = submission,
+            athlete = athlete,
+            sport = "Futsal",
+            status = EnrollmentStatus.CANCELLED,
+        )
+        submission.enrollments.add(cancelled)
+
+        whenever(athleteRepository.findActiveBySeason("2024/2025")).thenReturn(listOf(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+
+        // When
+        val result = athleteService.getAthletes(season = "2024/2025")
+
+        // Then — athlete still present in their season despite all enrollments cancelled
+        assertEquals(1, result.size)
+        assertEquals("Season Athlete", result[0].name)
+        assertEquals("INACTIVE", result[0].status)
+        verify(athleteRepository).findActiveBySeason("2024/2025")
+    }
+
+    @Test
+    fun `getAthletes with season and includeArchived uses archived-aware query`() {
+        // Given
+        val parent = createParent()
+        val athlete = createAthlete(name = "Archived Season Athlete", parent = parent)
+            .apply { deletedAt = Instant.now() }
+        val submission = createSubmission(athlete = athlete, season = "2024/2025")
+
+        whenever(athleteRepository.findAllBySeason("2024/2025")).thenReturn(listOf(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+
+        // When
+        val result = athleteService.getAthletes(includeArchived = true, season = "2024/2025")
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("ARCHIVED", result[0].status)
+        verify(athleteRepository).findAllBySeason("2024/2025")
     }
 
     // --- getAthleteById ---
@@ -873,19 +954,28 @@ class AthleteServiceTest {
     }
 
     @Test
-    fun `Should delete athlete when exists`() {
+    fun `Should soft-delete athlete when exists`() {
         val id = UUID.randomUUID()
-        whenever(athleteRepository.existsById(id)).thenReturn(true)
+        val athlete = Athlete(
+            name = "To Archive",
+            birthDate = LocalDate.of(2015, 1, 1),
+            gender = Gender.M,
+            parent = createParent(id = UUID.randomUUID(), name = "P"),
+        )
+        athlete.id = id
+        whenever(athleteRepository.findById(id)).thenReturn(Optional.of(athlete))
 
         athleteService.deleteAthlete(id)
 
-        verify(athleteRepository).deleteById(id)
+        assertNotNull(athlete.deletedAt)
+        verify(athleteRepository).save(athlete)
+        verify(athleteRepository, Mockito.never()).deleteById(id)
     }
 
     @Test
     fun `Should throw NotFoundException when deleting non-existent athlete`() {
         val id = UUID.randomUUID()
-        whenever(athleteRepository.existsById(id)).thenReturn(false)
+        whenever(athleteRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
             athleteService.deleteAthlete(id)

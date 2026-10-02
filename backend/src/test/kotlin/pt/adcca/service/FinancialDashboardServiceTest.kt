@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -9,12 +11,10 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import pt.adcca.model.InvoiceStatus
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentCreditRepository
-import java.math.BigDecimal
 
 @ExtendWith(MockitoExtension::class)
 class FinancialDashboardServiceTest {
@@ -30,8 +30,6 @@ class FinancialDashboardServiceTest {
     private lateinit var feeSuspensionRepository: FeeSuspensionRepository
     @Mock
     private lateinit var parentCreditRepository: ParentCreditRepository
-    @Mock
-    private lateinit var athleteRepository: AthleteRepository
 
     @Test
     fun `getDashboard returns payment rate counts`() {
@@ -44,8 +42,8 @@ class FinancialDashboardServiceTest {
         whenever(invoiceRepository.getRevenuePerMonth()).thenReturn(emptyList())
         whenever(invoiceRepository.getDebtPerParent()).thenReturn(emptyList())
         whenever(invoiceLineItemRepository.getRevenuePerSport()).thenReturn(emptyList())
-        whenever(feeSuspensionRepository.findAll()).thenReturn(emptyList())
-        whenever(parentCreditRepository.findAll()).thenReturn(emptyList())
+        whenever(feeSuspensionRepository.countSuspendedAthletes(any<LocalDate>())).thenReturn(0L)
+        whenever(parentCreditRepository.getTotalOutstandingBalance()).thenReturn(BigDecimal.ZERO)
 
         val result = service.getDashboard()
 
@@ -68,8 +66,8 @@ class FinancialDashboardServiceTest {
         whenever(invoiceRepository.getRevenuePerMonth()).thenReturn(revenueData)
         whenever(invoiceRepository.getDebtPerParent()).thenReturn(emptyList())
         whenever(invoiceLineItemRepository.getRevenuePerSport()).thenReturn(emptyList())
-        whenever(feeSuspensionRepository.findAll()).thenReturn(emptyList())
-        whenever(parentCreditRepository.findAll()).thenReturn(emptyList())
+        whenever(feeSuspensionRepository.countSuspendedAthletes(any<LocalDate>())).thenReturn(0L)
+        whenever(parentCreditRepository.getTotalOutstandingBalance()).thenReturn(BigDecimal.ZERO)
 
         val result = service.getDashboard()
 
@@ -91,8 +89,8 @@ class FinancialDashboardServiceTest {
         whenever(invoiceRepository.getRevenuePerMonth()).thenReturn(emptyList())
         whenever(invoiceRepository.getDebtPerParent()).thenReturn(emptyList())
         whenever(invoiceLineItemRepository.getRevenuePerSport()).thenReturn(sportData)
-        whenever(feeSuspensionRepository.findAll()).thenReturn(emptyList())
-        whenever(parentCreditRepository.findAll()).thenReturn(emptyList())
+        whenever(feeSuspensionRepository.countSuspendedAthletes(any<LocalDate>())).thenReturn(0L)
+        whenever(parentCreditRepository.getTotalOutstandingBalance()).thenReturn(BigDecimal.ZERO)
 
         val result = service.getDashboard()
 

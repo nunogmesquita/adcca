@@ -1,10 +1,10 @@
 package pt.adcca.repository
 
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.FeeSuspension
-import java.time.LocalDate
-import java.util.UUID
 
 interface FeeSuspensionRepository : JpaRepository<FeeSuspension, UUID> {
     fun findByParentId(parentId: UUID): List<FeeSuspension>
@@ -40,4 +40,29 @@ interface FeeSuspensionRepository : JpaRepository<FeeSuspension, UUID> {
         """,
     )
     fun findActiveByEnrollmentId(enrollmentId: UUID, date: LocalDate): List<FeeSuspension>
+
+    /**
+     * Count distinct athletes suspended on [date], either directly or because their parent is
+     * suspended (cascade). Computed in SQL rather than loading whole tables into memory.
+     */
+    @Query(
+        value = """
+        SELECT COUNT(*) FROM (
+            SELECT s.athlete_id AS athlete_id
+            FROM fee_suspensions s
+            WHERE s.athlete_id IS NOT NULL
+              AND s.start_date <= :date
+              AND (s.end_date IS NULL OR s.end_date >= :date)
+            UNION
+            SELECT a.id AS athlete_id
+            FROM fee_suspensions s
+            JOIN athletes a ON a.parent_id = s.parent_id
+            WHERE s.parent_id IS NOT NULL
+              AND s.start_date <= :date
+              AND (s.end_date IS NULL OR s.end_date >= :date)
+        ) suspended_athletes
+        """,
+        nativeQuery = true,
+    )
+    fun countSuspendedAthletes(date: LocalDate): Long
 }

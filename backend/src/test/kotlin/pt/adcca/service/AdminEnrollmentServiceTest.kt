@@ -1,5 +1,10 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -11,9 +16,9 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
 import pt.adcca.controller.dto.AdminParentRequest
@@ -24,23 +29,17 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class AdminEnrollmentServiceTest {
@@ -70,19 +69,28 @@ class AdminEnrollmentServiceTest {
     private lateinit var teamService: TeamService
 
     @Mock
-    private lateinit var googleCalendarService: GoogleCalendarService
-
-    @Mock
-    private lateinit var googleCalendarProperties: GoogleCalendarProperties
-
-    @Mock
-    private lateinit var settingsRepository: AssociationSettingsRepository
-
-    @Mock
     private lateinit var enrollmentRepository: EnrollmentRepository
 
     @Mock
-    private lateinit var seasonRepository: SeasonRepository
+    private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
+
+    @Mock
+    private lateinit var enrollmentCancellationService: EnrollmentCancellationService
+
+    @Mock
+    private lateinit var emailService: EmailService
+
+    @Mock
+    private lateinit var athleteArchivingService: AthleteArchivingService
+
+    @Mock
+    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
+    @Mock
+    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+
+    @Mock
+    private lateinit var teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository
 
     // --- getEnrollmentsBySeason ---
 
@@ -136,10 +144,12 @@ class AdminEnrollmentServiceTest {
         whenever(sportRepository.existsById("Futsal")).thenReturn(true)
         whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
             .thenReturn(listOf(activity))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).apply {
                 id = UUID.randomUUID()
                 createdAt = Instant.now()
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
             }
         }
 
@@ -207,6 +217,69 @@ class AdminEnrollmentServiceTest {
         }
     }
 
+    @Test
+    fun `createAdminEnrollment persists athlete ccValidity`() {
+        val season = "2025/2026"
+        val parent = createParent()
+        val ccValidity = LocalDate.of(2030, 6, 30)
+        val request = createCreateRequest().let {
+            it.copy(athlete = it.athlete.copy(ccValidity = ccValidity))
+        }
+        val activity = createActivity(season)
+        val saved = mutableListOf<Athlete>()
+
+        whenever(
+            parentService.findOrCreate(
+                email = any(), name = any(), phone = any(), nif = anyOrNull(), cc = anyOrNull(),
+                ccValidity = anyOrNull(), relation = any(), whatsAppConsent = any(),
+            ),
+        ).thenReturn(parent)
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).apply { id = UUID.randomUUID() }.also(saved::add)
+        }
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                id = UUID.randomUUID()
+                createdAt = Instant.now()
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+
+        service.createAdminEnrollment(season, request)
+
+        assertEquals(ccValidity, saved.single().ccValidity)
+    }
+
+    @Test
+    fun `updateAdminEnrollment persists athlete ccValidity`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        val activity = createActivity("2025/2026")
+        val ccValidity = LocalDate.of(2031, 1, 15)
+        val request = createUpdateRequest().let {
+            it.copy(athlete = it.athlete.copy(ccValidity = ccValidity))
+        }
+
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+
+        service.updateAdminEnrollment(submissionId, request)
+
+        assertEquals(ccValidity, submission.athlete.ccValidity)
+    }
+
     // --- updateAdminEnrollment ---
 
     @Test
@@ -224,7 +297,9 @@ class AdminEnrollmentServiceTest {
         whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
             .thenReturn(listOf(activity))
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            it.arguments[0]
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
         }
 
         val result = service.updateAdminEnrollment(submissionId, request)
@@ -246,6 +321,39 @@ class AdminEnrollmentServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.updateAdminEnrollment(submissionId, createUpdateRequest())
         }
+    }
+
+    // --- cancelEnrollment ---
+
+    @Test
+    fun `cancelEnrollment cancels, emails the removed activity and reconciles archive state`() {
+        val submission = createSubmissionWithEnrollment()
+        val enrollment = submission.enrollments.first()
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(enrollmentCancellationService).cancel(enrollment)
+        verify(emailService).sendEnrollmentChanges(
+            eq(enrollment.submission.parent),
+            eq(enrollment.athlete.name),
+            eq(emptyList()),
+            eq(listOf("Futsal - PETIZES")),
+            eq("2025/2026"),
+        )
+        verify(athleteArchivingService).syncArchiveState(eq(enrollment.athlete.id!!), eq("2025/2026"))
+    }
+
+    @Test
+    fun `cancelEnrollment throws when already cancelled`() {
+        val submission = createSubmissionWithEnrollment()
+        val enrollment = submission.enrollments.first().apply { status = EnrollmentStatus.CANCELLED }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        assertThrows(BadRequestException::class.java) {
+            service.cancelEnrollment(enrollment.id!!)
+        }
+        verify(enrollmentCancellationService, never()).cancel(any())
     }
 
     // --- deleteAdminEnrollment ---

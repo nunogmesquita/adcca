@@ -45,7 +45,7 @@ export function EquipmentOrdersSection({
 	}
 
 	if (error) {
-		return <p className="text-sm text-red-600">{error}</p>;
+		return <p className="text-sm text-primary">{error}</p>;
 	}
 
 	if (orders.length === 0) {

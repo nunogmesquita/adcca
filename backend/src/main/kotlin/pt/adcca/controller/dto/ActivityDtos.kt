@@ -10,9 +10,9 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 data class CreateActivityRequest(
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
@@ -54,6 +54,11 @@ data class CreateActivityRequest(
 
     @field:Size(max = 500)
     val whatsappGroupLink: String? = null,
+
+    @field:Positive(message = Messages.ACTIVITY_MAX_ATHLETES_POSITIVE)
+    val maxAthletes: Int? = null,
+
+    val waitlistEnabled: Boolean = false,
 )
 
 data class UpdateActivityRequest(
@@ -90,6 +95,11 @@ data class UpdateActivityRequest(
 
     @field:Size(max = 500)
     val whatsappGroupLink: String? = null,
+
+    @field:Positive(message = Messages.ACTIVITY_MAX_ATHLETES_POSITIVE)
+    val maxAthletes: Int? = null,
+
+    val waitlistEnabled: Boolean = false,
 )
 
 data class ScheduleSlotRequest(
@@ -117,6 +127,13 @@ data class CreateSeasonRequest(
 
     val copyFromSeason: String? = null,
     val activityIdsToCopy: List<String>? = null,
+)
+
+data class UpdateSeasonRequest(
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    val name: String,
+
+    val googleCalendarId: String? = null,
 )
 
 data class SeasonResponse(
@@ -223,53 +240,55 @@ data class UpdateAdminEnrollmentRequest(
 data class AdminAthleteRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    val name: String,
+    override val name: String,
 
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     @field:Past(message = Messages.ATHLETE_BIRTH_DATE_PAST)
-    var birthDate: LocalDate,
+    override var birthDate: LocalDate,
 
     @field:NotBlank(message = Messages.GENDER_REQUIRED)
     @field:Pattern(regexp = "^[MF]$", message = Messages.ATHLETE_GENDER_INVALID)
-    val gender: String,
+    override val gender: String,
 
     @field:Size(max = 50)
-    val schoolYear: String? = null,
+    override val schoolYear: String? = null,
 
     @field:Size(max = 9)
-    val nif: String? = null,
+    override val nif: String? = null,
 
     @field:Size(max = 12)
-    val cc: String? = null,
+    override val cc: String? = null,
+
+    override val ccValidity: LocalDate? = null,
 
     @field:Size(max = 11)
-    val niss: String? = null,
+    override val niss: String? = null,
 
     @field:Size(max = 9)
-    val healthNumber: String? = null,
+    override val healthNumber: String? = null,
 
     @field:Size(max = 255)
-    val address: String? = null,
+    override val address: String? = null,
 
     @field:Size(max = 10)
     @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
-    val zipCode: String? = null,
+    override val zipCode: String? = null,
 
     @field:Size(max = 100)
-    val city: String? = null,
+    override val city: String? = null,
 
     @field:Size(max = 9)
-    val phone: String? = null,
+    override val phone: String? = null,
 
     @field:Positive(message = Messages.ATHLETE_HEIGHT_POSITIVE)
-    val height: Int? = null,
+    override val height: Int? = null,
 
     @field:Positive(message = Messages.ATHLETE_WEIGHT_POSITIVE)
-    val weight: Int? = null,
+    override val weight: Int? = null,
 
     @JsonProperty("isCaldinhasStudent")
-    val isCaldinhasStudent: Boolean = false,
-)
+    override val isCaldinhasStudent: Boolean = false,
+) : AthleteFieldsRequest
 
 data class AdminParentRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
@@ -324,6 +343,7 @@ data class ActivityEnrolledAthleteResponse(
     val gender: String,
     val schoolYear: String?,
     val parentName: String,
+    val parentEmail: String,
     val enrollmentId: String,
     val enrollmentStatus: String,
     val suspended: Boolean = false,

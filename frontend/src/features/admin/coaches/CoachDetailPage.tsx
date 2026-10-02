@@ -14,6 +14,7 @@ import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -171,7 +172,7 @@ export function CoachDetailPage() {
 				>
 					← {t("admin.coaches.backToList")}
 				</button>
-				<p className="text-sm text-red-600">{error}</p>
+				<p className="text-sm text-primary">{error}</p>
 			</div>
 		);
 	}
@@ -414,6 +415,43 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="COACH_CERTIFICATE"
+						label={t("admin.coaches.sections.coachCertificate")}
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "COACH_CERTIFICATE") as
+								| DocumentInfo
+								| undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="PHOTO"
+						label={t("admin.coaches.sections.photo")}
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "PHOTO") as DocumentInfo | undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="CRIMINAL_RECORD"
+						label={t("admin.coaches.sections.criminalRecord")}
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "CRIMINAL_RECORD") as
+								| DocumentInfo
+								| undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
 				</div>
 			</DetailSection>
 
@@ -444,7 +482,7 @@ export function CoachDetailPage() {
 									setAccountLoading(false);
 								}
 							}}
-							className="text-xs font-medium text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+							className="text-xs font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
 						>
 							{accountLoading
 								? t("admin.coaches.sections.accountDisabling")
@@ -491,6 +529,11 @@ export function CoachDetailPage() {
 						)}
 					</div>
 				)}
+			</DetailSection>
+
+			{/* Payment history */}
+			<DetailSection title={t("admin.coaches.sections.payments")}>
+				<CoachPaymentsSection coachId={id as string} />
 			</DetailSection>
 
 			{/* Equipment orders */}

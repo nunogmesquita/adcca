@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.TeamCompetitionResponse
@@ -12,7 +13,6 @@ import pt.adcca.model.TeamCompetition
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
-import java.util.UUID
 
 @Service
 class CoachCompetitionService(

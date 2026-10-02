@@ -19,6 +19,9 @@ export interface AdminActivity {
 	whatsappGroupLink: string | null;
 	enrolledAthleteCount: number;
 	suspendedAthleteCount: number;
+	maxAthletes: number | null;
+	waitlistEnabled: boolean;
+	waitlistedAthleteCount: number;
 }
 
 export interface CreateActivityRequest {
@@ -37,6 +40,8 @@ export interface CreateActivityRequest {
 	insuranceFee?: number;
 	annualEnrollmentFee?: number;
 	whatsappGroupLink?: string;
+	maxAthletes?: number;
+	waitlistEnabled?: boolean;
 }
 
 export interface DeleteActivityResponse {
@@ -52,6 +57,7 @@ export interface ActivityEnrolledAthlete {
 	gender: string;
 	schoolYear: string | null;
 	parentName: string;
+	parentEmail: string;
 	enrollmentId: string;
 	enrollmentStatus: string;
 	suspended: boolean;

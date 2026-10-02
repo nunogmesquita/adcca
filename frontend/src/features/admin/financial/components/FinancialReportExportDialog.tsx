@@ -15,6 +15,7 @@ interface FinancialReportExportDialogProps {
 	period: FinancialPeriod;
 	customFrom: string;
 	customTo: string;
+	season?: string;
 }
 
 type ReportType = "REVENUE" | "COST" | "ALL";
@@ -34,6 +35,7 @@ export function FinancialReportExportDialog({
 	period,
 	customFrom,
 	customTo,
+	season,
 }: Readonly<FinancialReportExportDialogProps>) {
 	const [reportType, setReportType] = useState<ReportType>("ALL");
 	const [loading, setLoading] = useState(false);
@@ -47,7 +49,8 @@ export function FinancialReportExportDialog({
 			const typeFilter = reportType === "ALL" ? undefined : reportType;
 			const from = period === "CUSTOM" ? customFrom : undefined;
 			const to = period === "CUSTOM" ? customTo : undefined;
-			const rows = await fetchFinancialExport(period, from, to, typeFilter);
+			const seasonArg = period === "BY_SEASON" ? season : undefined;
+			const rows = await fetchFinancialExport(period, from, to, typeFilter, seasonArg);
 			const mapped = rows.map(mapRowToExport);
 			setExportData(mapped);
 		} catch (err) {
@@ -102,7 +105,7 @@ export function FinancialReportExportDialog({
 					</select>
 				</div>
 
-				{error && <p className="text-sm text-red-600">{error}</p>}
+				{error && <p className="text-sm text-primary">{error}</p>}
 
 				<div className="flex justify-end gap-3 pt-2">
 					<Button variant="outline" onClick={handleClose}>

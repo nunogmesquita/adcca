@@ -1,5 +1,12 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.WeekFields
+import java.util.Locale
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -15,13 +22,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.ParentRepository
-import java.math.BigDecimal
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.WeekFields
-import java.util.Locale
-import java.util.UUID
 
 @Service
 class FeriasDesportivasEnrollmentService(
@@ -30,23 +30,30 @@ class FeriasDesportivasEnrollmentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val emailService: EmailService,
-    private val capacityHelper: EditionCapacityHelper,
+    private val capacityHelper: CapacityHelper,
+    private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
     private data class EnrollmentContext(
         val edition: FeriasDesportivasEdition,
         val parent: Parent,
         val athlete: Athlete?,
+        val waitlisted: Boolean,
     )
 
     private fun resolveEnrollmentContext(editionId: UUID, parentId: UUID, athleteId: UUID?): EnrollmentContext {
         val edition = editionRepository.findById(editionId)
             .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
+        // Lock the edition row so concurrent enrollments serialize on the capacity check.
+        editionRepository.findByIdForUpdate(editionId)
 
-        capacityHelper.validateCapacity(
+        val confirmedCount = enrollmentRepository
+            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)
+        val decision = capacityHelper.validateCapacity(
             isOpen = edition.isOpen,
-            currentCount = enrollmentRepository.countByEditionId(editionId),
+            currentCount = confirmedCount,
             maxCapacity = edition.maxCapacity,
+            waitlistEnabled = edition.waitlistEnabled,
         ) {
             edition.isOpen = false
             editionRepository.save(edition)
@@ -59,7 +66,22 @@ class FeriasDesportivasEnrollmentService(
             athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
-        return EnrollmentContext(edition, parent, athlete)
+        return EnrollmentContext(edition, parent, athlete, waitlisted = decision == CapacityDecision.WAITLIST)
+    }
+
+    private fun autoCloseFeriasIfFull(edition: FeriasDesportivasEdition) {
+        capacityHelper.autoCloseIfFull(
+            currentCount = enrollmentRepository
+                .countByEditionIdAndWaitlistedFalseAndStatusNot(
+                    edition.id!!,
+                    FeriasDesportivasEnrollmentStatus.CANCELLED,
+                ),
+            maxCapacity = edition.maxCapacity,
+            waitlistEnabled = edition.waitlistEnabled,
+        ) {
+            edition.isOpen = false
+            editionRepository.save(edition)
+        }
     }
 
     /**
@@ -78,7 +100,11 @@ class FeriasDesportivasEnrollmentService(
         selectedDays: List<LocalDate>,
         observations: String?,
     ): FeriasDesportivasEnrollment {
-        val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
+        val ctx = resolveEnrollmentContext(editionId, parentId, athleteId)
+        val edition = ctx.edition
+        val parent = ctx.parent
+        val athlete = ctx.athlete
+        val waitlisted = ctx.waitlisted
 
         if (selectedDays.isEmpty()) {
             throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
@@ -102,23 +128,11 @@ class FeriasDesportivasEnrollmentService(
             totalAmount = pricing.totalAmount,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = FeriasDesportivasEnrollmentStatus.PENDING,
+            waitlisted = waitlisted,
             observations = observations?.trim()?.ifBlank { null },
         )
 
-        val saved = enrollmentRepository.save(enrollment)
-        capacityHelper.autoCloseIfFull(
-            currentCount = enrollmentRepository.countByEditionId(editionId),
-            maxCapacity = edition.maxCapacity,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
-
-        // Send confirmation email with day info
-        val dayLabels = formatDaysForEmail(selectedDays, pricing)
-        emailService.sendFeriasConfirmation(parent.email, parent.name, childName.trim(), edition.name, dayLabels)
-
-        return saved
+        return persistEnrollment(enrollment) { formatDaysForEmail(selectedDays, pricing) }
     }
 
     /**
@@ -135,7 +149,11 @@ class FeriasDesportivasEnrollmentService(
         selectedTiers: List<TierSelection>,
         observations: String?,
     ): FeriasDesportivasEnrollment {
-        val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
+        val ctx = resolveEnrollmentContext(editionId, parentId, athleteId)
+        val edition = ctx.edition
+        val parent = ctx.parent
+        val athlete = ctx.athlete
+        val waitlisted = ctx.waitlisted
 
         if (selectedTiers.isEmpty()) {
             throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
@@ -155,21 +173,33 @@ class FeriasDesportivasEnrollmentService(
             totalAmount = totalAmount,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = FeriasDesportivasEnrollmentStatus.PENDING,
+            waitlisted = waitlisted,
             observations = observations?.trim()?.ifBlank { null },
         )
 
-        val saved = enrollmentRepository.save(enrollment)
-        capacityHelper.autoCloseIfFull(
-            currentCount = enrollmentRepository.countByEditionId(editionId),
-            maxCapacity = edition.maxCapacity,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
+        return persistEnrollment(enrollment) { resolvedTiers.map { tier -> "${tier.label} x${tier.quantity}" } }
+    }
 
-        // Send confirmation email
-        val tierLabels = resolvedTiers.map { "${it.label} x${it.quantity}" }
-        emailService.sendFeriasConfirmation(parent.email, parent.name, childName.trim(), edition.name, tierLabels)
+    /**
+     * Persists the enrollment, auto-closes the edition if full, and sends the confirmation email
+     * for confirmed (non-waitlisted) enrollments. Waitlisted enrollments are notified on promotion.
+     */
+    private fun persistEnrollment(
+        enrollment: FeriasDesportivasEnrollment,
+        emailLabels: () -> List<String>,
+    ): FeriasDesportivasEnrollment {
+        val saved = enrollmentRepository.save(enrollment)
+        autoCloseFeriasIfFull(enrollment.edition)
+
+        if (!enrollment.waitlisted) {
+            emailService.sendFeriasConfirmation(
+                enrollment.parent.email,
+                enrollment.parent.name,
+                enrollment.childName,
+                enrollment.edition.name,
+                emailLabels(),
+            )
+        }
 
         return saved
     }
@@ -354,10 +384,19 @@ class FeriasDesportivasEnrollmentService(
     fun cancelEnrollment(enrollmentId: UUID): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
         if (enrollment.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
-            throw BadRequestException(Messages.FERIAS_ENROLLMENT_ALREADY_CANCELLED)
+            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
+        // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
+        val freedConfirmedSpot = !enrollment.waitlisted
+        val editionId = enrollment.edition.id!!
+
         enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
-        return enrollmentRepository.save(enrollment)
+        val saved = enrollmentRepository.save(enrollment)
+
+        if (freedConfirmedSpot) {
+            waitlistPromotionService.promoteForFeriasEdition(editionId)
+        }
+        return saved
     }
 
     @Transactional

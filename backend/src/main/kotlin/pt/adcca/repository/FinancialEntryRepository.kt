@@ -1,14 +1,14 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
 
 interface FinancialEntryRepository : JpaRepository<FinancialEntry, UUID>, JpaSpecificationExecutor<FinancialEntry> {
 
@@ -17,6 +17,10 @@ interface FinancialEntryRepository : JpaRepository<FinancialEntry, UUID>, JpaSpe
     fun findByParentEntryId(parentEntryId: UUID): List<FinancialEntry>
 
     fun findByIsRecurringTrueAndParentEntryIsNull(): List<FinancialEntry>
+
+    fun findByCoachIdOrderByDateDesc(coachId: UUID): List<FinancialEntry>
+
+    fun findByCoachIdAndIsRecurringTrueAndParentEntryIsNull(coachId: UUID): FinancialEntry?
 
     fun existsByParentEntryIdAndDateBetween(
         parentEntryId: UUID,

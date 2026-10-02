@@ -73,7 +73,7 @@ export function NewsSection() {
 				</div>
 
 				{loading && <p className="text-body-md text-text-muted">{t("pages.home.newsLoading")}</p>}
-				{error && <p className="text-body-md text-red-600">{t("pages.home.newsError")}</p>}
+				{error && <p className="text-body-md text-primary">{t("pages.home.newsError")}</p>}
 				{!loading && !error && articles.length === 0 && (
 					<p className="text-body-md text-text-muted">{t("pages.home.newsEmpty")}</p>
 				)}

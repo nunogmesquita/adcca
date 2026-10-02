@@ -1,6 +1,13 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createSuspension,
+	deleteSuspension,
+	endSuspension,
+	fetchSuspensionsByAthlete,
+	fetchSuspensionsByParent,
+} from "@/api/suspensions";
 import { SuspensionSection } from "./SuspensionSection";
 
 vi.mock("@/api/suspensions", () => ({
@@ -10,14 +17,6 @@ vi.mock("@/api/suspensions", () => ({
 	endSuspension: vi.fn(),
 	deleteSuspension: vi.fn(),
 }));
-
-import {
-	createSuspension,
-	deleteSuspension,
-	endSuspension,
-	fetchSuspensionsByAthlete,
-	fetchSuspensionsByParent,
-} from "@/api/suspensions";
 
 const mockFetchParent = fetchSuspensionsByParent as ReturnType<typeof vi.fn>;
 const mockFetchAthlete = fetchSuspensionsByAthlete as ReturnType<typeof vi.fn>;

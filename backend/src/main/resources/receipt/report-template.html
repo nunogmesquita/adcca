@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Relat&#243;rio Financeiro</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.6cm 1.8cm;
+        }
+
+        body {
+            font-family: Helvetica, sans-serif;
+            font-size: 10pt;
+            color: #1a1a1a;
+            line-height: 1.4;
+        }
+
+        .header {
+            width: 100%;
+        }
+
+        .header td {
+            vertical-align: top;
+        }
+
+        .crest {
+            width: 64px;
+            height: auto;
+        }
+
+        .title-cell {
+            text-align: right;
+        }
+
+        .report-title {
+            font-size: 15pt;
+            font-weight: bold;
+            color: #0b3d6b;
+            margin: 0;
+        }
+
+        .report-period {
+            font-size: 10pt;
+            color: #555555;
+            margin-top: 2px;
+        }
+
+        .report-generated {
+            font-size: 8pt;
+            color: #777777;
+            margin-top: 2px;
+        }
+
+        .assoc-name {
+            font-weight: bold;
+            font-size: 10pt;
+            color: #0b3d6b;
+            margin-top: 10px;
+        }
+
+        .section-title {
+            font-size: 11pt;
+            font-weight: bold;
+            color: #0b3d6b;
+            margin-top: 22px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid #cfcfcf;
+            padding-bottom: 3px;
+        }
+
+        table.summary {
+            width: 60%;
+            border-collapse: collapse;
+            margin-top: 4px;
+        }
+
+        table.summary td {
+            padding: 5px 8px;
+            font-size: 10pt;
+            border-bottom: 1px solid #e4e4e4;
+        }
+
+        table.summary td.val {
+            text-align: right;
+            font-weight: bold;
+        }
+
+        table.summary tr.total td {
+            border-top: 2px solid #0b3d6b;
+            border-bottom: none;
+            font-size: 11pt;
+            font-weight: bold;
+            color: #0b3d6b;
+        }
+
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+        }
+
+        table.data th {
+            background: #0b3d6b;
+            color: #ffffff;
+            font-size: 8.5pt;
+            text-align: left;
+            padding: 5px 8px;
+        }
+
+        table.data th.num, table.data td.num {
+            text-align: right;
+        }
+
+        table.data td {
+            padding: 5px 8px;
+            border-bottom: 1px solid #e4e4e4;
+            font-size: 9pt;
+        }
+
+        .muted {
+            color: #777777;
+            font-size: 9pt;
+            padding: 6px 2px;
+        }
+
+        .footer {
+            margin-top: 26px;
+            padding-top: 8px;
+            border-top: 1px solid #cfcfcf;
+            font-size: 8pt;
+            color: #777777;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<table class="header">
+    <tr>
+        <td style="width:80px"><img class="crest" src="{{logo_src}}" alt="ADCCA"/></td>
+        <td class="title-cell">
+            <div class="report-title">Relat&#243;rio Financeiro</div>
+            <div class="report-period">{{period_label}} &#183; {{from_date}} a {{to_date}}</div>
+            <div class="report-generated">Gerado em {{generated_at}}</div>
+        </td>
+    </tr>
+</table>
+
+<div class="assoc-name">Associa&#231;&#227;o Desportiva Col&#233;gio Caldinhas</div>
+
+<div class="section-title">Resumo</div>
+<table class="summary">
+    <tr>
+        <td>Receita de faturas</td>
+        <td class="val">{{total_invoice_revenue}} &#8364;</td>
+    </tr>
+    <tr>
+        <td>Receita extra</td>
+        <td class="val">{{total_custom_revenue}} &#8364;</td>
+    </tr>
+    <tr>
+        <td>Custos</td>
+        <td class="val">{{total_custom_costs}} &#8364;</td>
+    </tr>
+    <tr class="total">
+        <td>Resultado l&#237;quido</td>
+        <td class="val">{{net_profit_loss}} &#8364;</td>
+    </tr>
+</table>
+
+<div class="section-title">Receita por categoria</div>
+<table class="data">
+    <thead>
+        <tr>
+            <th>Categoria</th>
+            <th class="num">Valor</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{revenue_category_rows}}
+    </tbody>
+</table>
+
+<div class="section-title">Custos por categoria</div>
+<table class="data">
+    <thead>
+        <tr>
+            <th>Categoria</th>
+            <th class="num">Valor</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{cost_category_rows}}
+    </tbody>
+</table>
+
+<div class="section-title">Receita por modalidade</div>
+<table class="data">
+    <thead>
+        <tr>
+            <th>Modalidade</th>
+            <th class="num">Valor</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{sport_rows}}
+    </tbody>
+</table>
+
+<div class="section-title">Maiores devedores</div>
+<table class="data">
+    <thead>
+        <tr>
+            <th>Encarregado</th>
+            <th class="num">Valor em d&#237;vida</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{debtor_rows}}
+    </tbody>
+</table>
+
+<div class="section-title">Movimentos</div>
+<table class="data">
+    <thead>
+        <tr>
+            <th>Data</th>
+            <th>Origem</th>
+            <th>Categoria</th>
+            <th>Descri&#231;&#227;o</th>
+            <th>Tipo</th>
+            <th class="num">Valor</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{movement_rows}}
+    </tbody>
+</table>
+
+<div class="footer">
+    Associa&#231;&#227;o Desportiva Col&#233;gio Caldinhas &#183; Documento gerado automaticamente
+</div>
+
+</body>
+</html>

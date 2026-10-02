@@ -1,9 +1,9 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotBlank
-import pt.adcca.model.TeamCompetition
 import java.time.Instant
 import java.util.UUID
+import pt.adcca.model.TeamCompetition
 
 // --- Responses ---
 

@@ -14,6 +14,7 @@ export interface CreateColoniaEditionRequest {
 	season: string;
 	price: number;
 	maxCapacity?: number;
+	waitlistEnabled?: boolean;
 	observations?: string;
 }
 
@@ -24,6 +25,7 @@ export interface UpdateColoniaEditionRequest {
 	season: string;
 	price: number;
 	maxCapacity?: number;
+	waitlistEnabled?: boolean;
 	observations?: string;
 }
 

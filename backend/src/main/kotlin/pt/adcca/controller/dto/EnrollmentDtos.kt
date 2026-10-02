@@ -9,9 +9,9 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.error.Messages
 
 data class CreateEnrollmentRequest(
 
@@ -160,12 +160,27 @@ data class WhatsAppGroupLinkDto(
     val link: String,
 )
 
+/**
+ * An athlete's current enrollment in the active season: sport/level plus its status. For
+ * WAITLISTED entries, [waitlistRank] is the 1-based FIFO position (by createdAt) in that
+ * activity's waiting list; null for ACTIVE entries.
+ */
+data class ActiveSportResponse(
+    val sport: String,
+    val level: String,
+    val status: String,
+    val waitlistRank: Int? = null,
+)
+
 data class AddActivityRequest(
     @field:NotNull(message = Messages.ENROLLMENT_ATHLETE_DATA_REQUIRED)
     val athleteId: UUID,
 
-    @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    val selections: List<@Valid ActivitySelectionRequest>,
+    // Activities to add. May be empty when the request only removes activities.
+    val selections: List<@Valid ActivitySelectionRequest> = emptyList(),
+
+    // Activities to remove (cancel). May be empty when the request only adds activities.
+    val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
 )
 
 data class RenewEnrollmentRequest(

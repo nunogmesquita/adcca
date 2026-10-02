@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.Instant
 
@@ -40,16 +41,34 @@ class Invoice(
     @Column(name = "pay_link_url", length = 500)
     var payLinkUrl: String? = null,
 
+    /** True for invoices generated outside the monthly batch (e.g. a late-joiner catch-up invoice). */
+    @Column(name = "off_cycle", nullable = false)
+    var offCycle: Boolean = false,
+
     @Column(name = "sent_at")
     var sentAt: Instant? = null,
 
     @Column(name = "paid_at")
     var paidAt: Instant? = null,
 
+    /** Formatted receipt number "YYYY/NNNN", allocated once when the invoice is paid. */
+    @Column(name = "receipt_number", length = 20)
+    var receiptNumber: String? = null,
+
+    @Column(name = "receipt_year")
+    var receiptYear: Int? = null,
+
+    @Column(name = "receipt_sequence")
+    var receiptSequence: Int? = null,
+
     @OneToMany(mappedBy = "invoice", cascade = [CascadeType.ALL], orphanRemoval = true)
     var lineItems: MutableList<InvoiceLineItem> = mutableListOf(),
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}
 
 enum class InvoiceStatus {
     DRAFT, SENT, PAID, OVERDUE, CANCELLED, SUSPENDED

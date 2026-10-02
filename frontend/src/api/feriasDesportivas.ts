@@ -46,6 +46,7 @@ export interface FeriasDesportivasEdition {
 	season: string;
 	observations: string | null;
 	maxCapacity: number | null;
+	waitlistEnabled: boolean;
 	isOpen: boolean;
 	enrollmentCount: number;
 	tiers: PriceTier[];

@@ -7,10 +7,18 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
+import java.time.LocalDate
 import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Athlete
+import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
 
 class ParentControllerIT : IntegrationTestBase() {
 
@@ -20,17 +28,45 @@ class ParentControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var parentRepository: ParentRepository
 
+    @Autowired
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
+
     @Test
     fun `Should list parents`() {
-        if (parentRepository.findAll().isEmpty()) {
-            parentRepository.save(
-                Parent(
-                    name = "Test Parent",
-                    email = "parent-it@test.com",
-                    relation = ParentRelation.MAE,
-                ),
-            )
-        }
+        val season = seasonRepository.save(Season(name = "2026/2027", isActive = true))
+        val parent = parentRepository.save(
+            Parent(
+                name = "Test Parent",
+                email = "parent-it@test.com",
+                relation = ParentRelation.MAE,
+            ),
+        )
+        // The admin parents list is scoped to the active season: only parents with an
+        // enrollment submission in that season appear.
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = "Test Athlete",
+                birthDate = LocalDate.of(2016, 3, 15),
+                gender = Gender.M,
+                isCaldinhasStudent = false,
+                parent = parent,
+            ),
+        )
+        enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = parent,
+                season = season.name,
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
 
         mockMvc.get("/api/v1/admin/parents")
             .andExpect {

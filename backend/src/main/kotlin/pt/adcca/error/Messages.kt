@@ -38,15 +38,31 @@ object Messages {
     const val AUTH_UNAUTHENTICATED = "Autenticação necessária"
     const val AUTH_FORBIDDEN = "Sem permissões para aceder a este recurso"
 
+    // OTP / parent verification
+    const val OTP_INVALID_OR_EXPIRED = "Código inválido ou expirado"
+    const val OTP_TOO_MANY_ATTEMPTS = "Demasiadas tentativas. Peça um novo código."
+    const val OTP_TOO_MANY_REQUESTS = "Aguarde antes de pedir um novo código."
+    const val PARENT_VERIFICATION_REQUIRED = "Verificação de email necessária"
+    const val PARENT_NOT_OWNER = "Não tem permissões para alterar as inscrições deste atleta"
+    const val OTP_CODE_REQUIRED = "Código é obrigatório"
+    const val ENROLLMENT_ID_REQUIRED = "ID da inscrição é obrigatório"
+
     // Season
     const val SEASON_NOT_FOUND = "Época não encontrada"
     const val SEASON_NO_ACTIVE = "Nenhuma época ativa definida"
     const val SEASON_INVALID_FORMAT = "Formato de época inválido. Use YYYY/YYYY (ex: 2027/2028)"
+    const val SEASON_NAME_REQUIRED_FOR_PERIOD = "Nome da época é obrigatório para o filtro por época"
     const val SEASON_ALREADY_EXISTS = "A época  já existe"
+    const val SEASON_RENAME_NOT_ALLOWED =
+        "O nome da época não pode ser alterado porque é usado pelas atividades e inscrições associadas"
 
     // Activity
     const val ACTIVITY_NOT_FOUND = "Atividade não encontrada: %s"
     const val ACTIVITY_NOT_FOUND_FOR_SELECTION = "Atividade não encontrada para %s / %s na época %s"
+    const val ACTIVITY_FULL = "A atividade %s / %s atingiu a lotação máxima"
+    const val ACTIVITY_PRICE_MISMATCH =
+        "Já existe uma atividade %s / %s nesta época com um preço diferente (%s EUR). " +
+            "Atividades da mesma modalidade e escalão devem ter o mesmo preço."
 
     // Athlete
     const val ATHLETE_NOT_FOUND = "Atleta não encontrado: %s"
@@ -60,6 +76,7 @@ object Messages {
 
     // Coach
     const val COACH_NOT_FOUND = "Treinador não encontrado: %s"
+    const val COACH_ID_REQUIRED = "ID do treinador é obrigatório"
 
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
@@ -68,9 +85,11 @@ object Messages {
 
     // Enrollment / Submission
     const val ENROLLMENT_NOT_FOUND = "Inscrição não encontrada: %s"
+    const val JOIN_MONTH_PERCENTAGE_INVALID = "A percentagem do mês de entrada deve estar entre 0 e 100"
     const val ENROLLMENT_CONSENTS_REQUIRED = "Os consentimentos obrigatórios devem ser aceites"
     const val ENROLLMENT_ACTIVITY_ALREADY_ENROLLED = "Atleta já está inscrito em %s - %s"
     const val ENROLLMENT_ATHLETE_ALREADY_ENROLLED_SEASON = "Atleta já tem inscrições ativas na época atual"
+    const val ENROLLMENT_NO_CHANGES = "Deve adicionar ou remover pelo menos uma atividade"
 
     // Sport / Location / Program
     const val SPORT_ALREADY_EXISTS = "Modalidade já existe: %s"
@@ -97,6 +116,7 @@ object Messages {
     // Document
     const val DOCUMENT_NOT_FOUND = "Documento não encontrado"
     const val DOCUMENT_FILE_NOT_FOUND = "Ficheiro não encontrado no armazenamento"
+    const val DOCUMENT_ALREADY_EXISTS = "Já existe um documento deste tipo para este registo"
 
     // News
     const val NEWS_ARTICLE_NOT_FOUND = "Notícia não encontrada: %s"
@@ -111,13 +131,21 @@ object Messages {
     const val FERIAS_EDITION_TIMEFRAME = "Deve selecionar pelo menos um período"
     const val FERIAS_PERIOD_NOT_FOUND = "Período não encontrado: %s"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"
-    const val FERIAS_ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
 
     // Colónia
     const val COLONIA_EDITION_NOT_FOUND = "Edição de colónia não encontrada: %s"
 
     // Invoice
     const val INVOICE_NOT_FOUND = "Fatura não encontrada: %s"
+    const val INVOICE_NOT_FOR_ENROLLMENT = "A fatura %s não contém encargos desta inscrição"
+    const val INVOICE_ADJUSTMENT_AMOUNT_REQUIRED = "É necessário indicar o valor para esta ação"
+    const val INVOICE_ADJUSTMENT_INVALID_FOR_PAID =
+        "Numa fatura paga só é possível manter ou emitir crédito"
+    const val INVOICE_ADJUSTMENT_INVALID_FOR_UNPAID =
+        "Só é possível emitir crédito em faturas já pagas"
+    const val INVOICE_CANNOT_CANCEL_PAID =
+        "Não é possível cancelar uma fatura já paga. Use o fluxo de reembolso."
+    const val INVOICE_ALREADY_CANCELLED = "A fatura já está cancelada"
 
     // Email template
     const val EMAIL_TEMPLATE_NOT_FOUND = "Template não encontrado: %s"
@@ -132,6 +160,7 @@ object Messages {
     const val FINANCIAL_AMOUNT_POSITIVE = "Valor deve ser positivo"
     const val FINANCIAL_DATE_REQUIRED = "Data é obrigatória"
     const val FINANCIAL_TYPE_REQUIRED = "Tipo é obrigatório"
+    const val COACH_PAYMENT_NOT_FOUND = "Pagamento de treinador não encontrado: %s"
 
     // Validation fallbacks
     const val VALIDATION_INVALID_VALUE = "Valor inválido"
@@ -171,6 +200,7 @@ object Messages {
     const val ACTIVITY_PROGRAM_REQUIRED = "Programa é obrigatório"
     const val ACTIVITY_INSURANCE_FEE_POSITIVE = "Valor do seguro deve ser positivo"
     const val ACTIVITY_ENROLLMENT_FEE_POSITIVE = "Valor da inscrição anual deve ser positivo"
+    const val ACTIVITY_MAX_ATHLETES_POSITIVE = "O número máximo de atletas deve ser positivo"
 
     // DTO validation — schedules content
     const val SCHEDULES_INFO_ITEM_TOO_LONG = "Cada nota deve ter no máximo %d caracteres"
@@ -217,4 +247,10 @@ object Messages {
     const val GOOGLE_CALENDAR_TEAM_NO_CALENDAR = "Equipa não tem calendário associado"
     const val GOOGLE_CALENDAR_NO_ACTIVE_SEASON = "Nenhuma época ativa"
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
+
+    // Enrollment reassignment (duplicate resolution)
+    const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"
+    const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
+        "O atleta de destino já está inscrito em %s - %s"
+    const val DUPLICATE_REVIEW_NOT_FOUND = "Revisão de duplicado não encontrada: %s"
 }

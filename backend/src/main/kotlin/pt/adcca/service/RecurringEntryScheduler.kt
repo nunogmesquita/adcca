@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.time.LocalDate
+import java.time.YearMonth
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
@@ -7,8 +9,6 @@ import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.FinancialEntry
 import pt.adcca.repository.FinancialEntryRepository
-import java.time.LocalDate
-import java.time.YearMonth
 
 /**
  * Monthly scheduled job that generates financial entries from recurring templates.
@@ -50,6 +50,7 @@ class RecurringEntryScheduler(
                 date = firstOfMonth,
                 isRecurring = false,
                 parentEntry = template,
+                coach = template.coach,
             )
             entryRepository.save(entry)
         }

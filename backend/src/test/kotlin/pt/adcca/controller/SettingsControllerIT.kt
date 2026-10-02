@@ -43,6 +43,7 @@ class SettingsControllerIT : IntegrationTestBase() {
                     "siblingCoachChildCumulative": false,
                     "multiActivityCoachChildCumulative": false,
                     "paymentDayOfMonth": 10,
+                    "paymentReminderDayOfMonth": 20,
                     "birthdayEmailEnabled": true,
                     "schedulesInfoItems": ["Nota de teste"]
                 }
@@ -69,6 +70,7 @@ class SettingsControllerIT : IntegrationTestBase() {
                     "siblingCoachChildCumulative": false,
                     "multiActivityCoachChildCumulative": false,
                     "paymentDayOfMonth": 10,
+                    "paymentReminderDayOfMonth": 20,
                     "birthdayEmailEnabled": true,
                     "schedulesInfoItems": ["  Primeira nota  ", "", "   ", "Segunda nota"]
                 }
@@ -97,6 +99,7 @@ class SettingsControllerIT : IntegrationTestBase() {
             "siblingCoachChildCumulative" to false,
             "multiActivityCoachChildCumulative" to false,
             "paymentDayOfMonth" to 8,
+            "paymentReminderDayOfMonth" to 20,
             "birthdayEmailEnabled" to true,
             "schedulesInfoItems" to emptyList<String>(),
         )

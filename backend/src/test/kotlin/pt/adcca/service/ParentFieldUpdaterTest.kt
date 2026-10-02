@@ -1,12 +1,12 @@
 package pt.adcca.service
 
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import pt.adcca.controller.dto.ParentFields
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
-import java.time.LocalDate
 
 class ParentFieldUpdaterTest {
 
@@ -27,6 +27,9 @@ class ParentFieldUpdaterTest {
             ccValidity = LocalDate.of(2030, 12, 31),
             relation = "PAI",
             whatsAppConsent = true,
+            address = "Rua das Flores, 10",
+            postalCode = "4780-123",
+            city = "Santo Tirso",
         )
 
         ParentFieldUpdater.apply(parent, fields)
@@ -37,6 +40,9 @@ class ParentFieldUpdaterTest {
         assertEquals("123456789", parent.nif)
         assertEquals("12345678ZZ9", parent.cc)
         assertEquals(LocalDate.of(2030, 12, 31), parent.ccValidity)
+        assertEquals("Rua das Flores, 10", parent.address)
+        assertEquals("4780-123", parent.postalCode)
+        assertEquals("Santo Tirso", parent.city)
         assertEquals(ParentRelation.PAI, parent.relation)
         assertEquals(true, parent.whatsAppConsent)
     }
@@ -51,6 +57,9 @@ class ParentFieldUpdaterTest {
             phone = "912345678"
             nif = "123456789"
             cc = "12345678ZZ9"
+            address = "Rua Velha"
+            postalCode = "1000-001"
+            city = "Porto"
         }
 
         val fields = TestParentFields(
@@ -62,6 +71,9 @@ class ParentFieldUpdaterTest {
             ccValidity = null,
             relation = "PAI",
             whatsAppConsent = false,
+            address = "",
+            postalCode = "  ",
+            city = "",
         )
 
         ParentFieldUpdater.apply(parent, fields)
@@ -70,6 +82,9 @@ class ParentFieldUpdaterTest {
         assertNull(parent.nif)
         assertNull(parent.cc)
         assertNull(parent.ccValidity)
+        assertNull(parent.address)
+        assertNull(parent.postalCode)
+        assertNull(parent.city)
     }
 
     @Test
@@ -111,5 +126,8 @@ class ParentFieldUpdaterTest {
         override val ccValidity: LocalDate?,
         override val relation: String,
         override val whatsAppConsent: Boolean,
+        override val address: String? = null,
+        override val postalCode: String? = null,
+        override val city: String? = null,
     ) : ParentFields
 }

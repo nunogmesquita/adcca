@@ -1,13 +1,27 @@
 import * as cdk from "aws-cdk-lib";
 import * as cognito from "aws-cdk-lib/aws-cognito";
-import type { Construct } from "constructs";
+import type {Construct} from "constructs";
+
+export interface AuthStackProps extends cdk.StackProps {
+	/**
+	 * Base URL of the frontend where users log in (e.g. the CloudFront
+	 * distribution URL for the MVP, or https://adcca.pt once the domain is cut over).
+	 * Used in the Cognito invitation email login link.
+	 */
+	frontendUrl?: string;
+}
 
 export class AuthStack extends cdk.Stack {
 	public readonly userPool: cognito.UserPool;
 	public readonly userPoolClient: cognito.UserPoolClient;
 
-	constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+	constructor(scope: Construct, id: string, props?: AuthStackProps) {
 		super(scope, id, props);
+
+		// Frontend login URL for the invitation email. Defaults to the production
+		// domain; overridden with the CloudFront URL during the MVP (no custom domain yet).
+		const frontendUrl = props?.frontendUrl ?? "https://adcca.pt";
+		const loginUrl = `${frontendUrl.replace(/\/$/, "")}/login`;
 
 		// Cognito User Pool
 		this.userPool = new cognito.UserPool(this, "UserPool", {
@@ -44,8 +58,7 @@ export class AuthStack extends cdk.Stack {
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
 			userInvitation: {
 				emailSubject: "ADCCA - A sua conta foi criada",
-				emailBody:
-					"Olá {username},\n\nFoi criada uma conta na plataforma da ADCCA.\n\nA sua palavra-passe temporária é: {####}\n\nAceda a https://adcca.pt/login para entrar e definir uma nova palavra-passe.\n\nObrigado,\nADCCA",
+				emailBody: `Olá {username},\n\nFoi criada uma conta na plataforma da ADCCA.\n\nA sua palavra-passe temporária é: {####}\n\nAceda a ${loginUrl} para entrar e definir uma nova palavra-passe.\n\nObrigado,\nADCCA`,
 			},
 		});
 
@@ -73,6 +86,12 @@ export class AuthStack extends cdk.Stack {
 			userPoolId: this.userPool.userPoolId,
 			groupName: "PARENT",
 			description: "Parents - read access to their own enrollments and payments",
+		});
+
+		new cognito.CfnUserPoolGroup(this, "CoachGroup", {
+			userPoolId: this.userPool.userPoolId,
+			groupName: "COACH",
+			description: "Coaches - manage their assigned teams (squad, clinical status, competitions)",
 		});
 
 		// Outputs

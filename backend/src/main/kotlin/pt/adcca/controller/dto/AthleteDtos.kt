@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
-import pt.adcca.error.Messages
 import java.time.LocalDate
+import pt.adcca.error.Messages
 
 // --- Athlete List Response (one row per athlete, deduplicated) ---
 
@@ -28,6 +28,8 @@ data class AthleteListResponse(
     val siblingCount: Int,
     val futsalLevel: String?,
     val totalMonthlyFee: Double?,
+    val status: String,
+    val deletedAt: String? = null,
 )
 
 // --- Athlete Detail Response (full info + parent + enrollment history) ---
@@ -195,6 +197,15 @@ data class UpdateAthleteParentRequest(
     override val cc: String? = null,
 
     override val ccValidity: LocalDate? = null,
+
+    @field:Size(max = 255)
+    override val address: String? = null,
+
+    @field:Size(max = 20)
+    override val postalCode: String? = null,
+
+    @field:Size(max = 120)
+    override val city: String? = null,
 
     @field:NotBlank(message = Messages.PARENT_RELATION_REQUIRED)
     @field:Pattern(

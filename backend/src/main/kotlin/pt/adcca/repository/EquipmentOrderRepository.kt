@@ -1,10 +1,10 @@
 package pt.adcca.repository
 
+import java.util.Optional
+import java.util.UUID
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.EquipmentOrder
-import java.util.Optional
-import java.util.UUID
 
 interface EquipmentOrderRepository : JpaRepository<EquipmentOrder, UUID> {
 

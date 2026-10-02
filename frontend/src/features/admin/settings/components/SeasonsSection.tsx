@@ -11,6 +11,7 @@ import {
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
+import { SeasonCoachesDialog } from "./SeasonCoachesDialog";
 
 export function SeasonsSection() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
@@ -26,6 +27,7 @@ export function SeasonsSection() {
 	const [confirmCreate, setConfirmCreate] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState<Season | null>(null);
 	const [deleteLoading, setDeleteLoading] = useState(false);
+	const [manageCoachesSeason, setManageCoachesSeason] = useState<Season | null>(null);
 
 	useEffect(() => {
 		fetchSeasons().then(setSeasons);
@@ -126,16 +128,21 @@ export function SeasonsSection() {
 									</Badge>
 								)}
 							</div>
-							{!s.active && (
-								<div className="flex items-center gap-2">
-									<Button variant="ghost" size="sm" onClick={() => handleActivate(s)}>
-										{t("admin.settings.seasons.setActive")}
-									</Button>
-									<Button variant="danger" size="sm" onClick={() => setConfirmDelete(s)}>
-										{t("common.delete")}
-									</Button>
-								</div>
-							)}
+							<div className="flex items-center gap-2">
+								<Button variant="ghost" size="sm" onClick={() => setManageCoachesSeason(s)}>
+									{t("admin.settings.seasons.manageCoaches")}
+								</Button>
+								{!s.active && (
+									<>
+										<Button variant="ghost" size="sm" onClick={() => handleActivate(s)}>
+											{t("admin.settings.seasons.setActive")}
+										</Button>
+										<Button variant="danger" size="sm" onClick={() => setConfirmDelete(s)}>
+											{t("common.delete")}
+										</Button>
+									</>
+								)}
+							</div>
 						</div>
 					))}
 				</div>
@@ -249,6 +256,12 @@ export function SeasonsSection() {
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmDelete(null)}
 			/>
+			{manageCoachesSeason && (
+				<SeasonCoachesDialog
+					season={manageCoachesSeason}
+					onClose={() => setManageCoachesSeason(null)}
+				/>
+			)}
 		</section>
 	);
 }

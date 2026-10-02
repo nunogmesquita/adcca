@@ -1,5 +1,10 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Optional
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -17,11 +22,6 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
 import pt.adcca.repository.FeriasDesportivasEditionRepository
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.Optional
-import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class FeriasDesportivasEditionServiceTest {
@@ -31,6 +31,9 @@ class FeriasDesportivasEditionServiceTest {
 
     @Mock
     private lateinit var editionRepository: FeriasDesportivasEditionRepository
+
+    @Mock
+    private lateinit var waitlistPromotionService: WaitlistPromotionService
 
     @Test
     fun `createEdition saves edition with tiers`() {

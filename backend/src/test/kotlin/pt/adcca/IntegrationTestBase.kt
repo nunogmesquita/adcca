@@ -1,7 +1,11 @@
 package pt.adcca
 
+import Profiles
+import org.junit.jupiter.api.BeforeEach
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -11,6 +15,9 @@ import org.testcontainers.containers.PostgreSQLContainer
 @AutoConfigureMockMvc
 @ActiveProfiles(Profiles.TEST)
 abstract class IntegrationTestBase {
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     companion object {
         // Singleton container — shared across ALL integration tests
@@ -26,5 +33,43 @@ abstract class IntegrationTestBase {
             registry.add("spring.datasource.username", postgres::getUsername)
             registry.add("spring.datasource.password", postgres::getPassword)
         }
+
+        // Reference/seed tables populated by Flyway migrations. These are left intact so
+        // FK references from test data continue to resolve.
+        private val PRESERVED_TABLES = setOf(
+            "flyway_schema_history",
+            "sports",
+            "locations",
+            "programs",
+            "equipment_kit_groups",
+            "email_templates",
+            "association_settings",
+            // Catalog/default rows seeded by Flyway migration V1.
+            "equipment_items",
+            "financial_categories",
+        )
+    }
+
+    /**
+     * Runs before every integration test (JUnit executes superclass @BeforeEach first).
+     * Truncates all data tables in the shared container so each test starts from a clean
+     * state, regardless of rows left behind by previously executed test classes. Using
+     * a single CASCADE TRUNCATE avoids the fragile, FK-order-dependent deleteAll() chains
+     * that each test used to maintain.
+     */
+    @BeforeEach
+    fun cleanDatabase() {
+        val tables = jdbcTemplate.queryForList(
+            """
+            SELECT tablename FROM pg_tables
+            WHERE schemaname = 'public'
+            """.trimIndent(),
+            String::class.java,
+        ).filter { it !in PRESERVED_TABLES }
+
+        if (tables.isEmpty()) return
+
+        val quoted = tables.joinToString(", ") { "\"$it\"" }
+        jdbcTemplate.execute("TRUNCATE TABLE $quoted RESTART IDENTITY CASCADE")
     }
 }

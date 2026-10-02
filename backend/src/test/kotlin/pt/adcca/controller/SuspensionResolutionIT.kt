@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -12,8 +14,8 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
-import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.Team
@@ -26,12 +28,11 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.FeeSuspensionRepository
+import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class SuspensionResolutionIT : IntegrationTestBase() {
 
@@ -68,6 +69,9 @@ class SuspensionResolutionIT : IntegrationTestBase() {
     @Autowired
     private lateinit var feeSuspensionRepository: FeeSuspensionRepository
 
+    @Autowired
+    private lateinit var invoiceRepository: InvoiceRepository
+
     private lateinit var season: Season
     private lateinit var activity: Activity
     private lateinit var parent: Parent
@@ -79,6 +83,9 @@ class SuspensionResolutionIT : IntegrationTestBase() {
         feeSuspensionRepository.deleteAll()
         teamAthleteRepository.deleteAll()
         teamRepository.deleteAll()
+        // Clear invoices first (cascades line items) so deleting enrollments can't hit the
+        // invoice_line_items FK from rows another IT left in the shared container.
+        invoiceRepository.deleteAll()
         enrollmentRepository.deleteAll()
         enrollmentSubmissionRepository.deleteAll()
 
@@ -146,6 +153,7 @@ class SuspensionResolutionIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$[0].suspended") { value(false) }
                 jsonPath("$[0].athleteId") { value(athlete.id.toString()) }
+                jsonPath("$[0].parentEmail") { value(parent.email) }
             }
     }
 

@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -16,10 +17,13 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AthleteDetailResponse
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthletePaymentOverviewResponse
+import pt.adcca.controller.dto.CancelEnrollmentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
+import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.controller.dto.SetFeeOverrideRequest
+import pt.adcca.controller.dto.SetJoinMonthPercentageRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.Messages
@@ -27,7 +31,6 @@ import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.SeasonService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -41,8 +44,12 @@ class AthleteController(
     // --- Athletes ---
 
     @GetMapping("/athletes")
-    fun listAthletes(): List<AthleteListResponse> {
-        return athleteService.getAthletes()
+    fun listAthletes(
+        @RequestParam(required = false, defaultValue = "false") includeArchived: Boolean,
+        @RequestParam(required = false) season: String?,
+    ): List<AthleteListResponse> {
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return athleteService.getAthletes(includeArchived, targetSeason)
     }
 
     @PostMapping("/athletes")
@@ -139,6 +146,26 @@ class AthleteController(
         return feeCalculationService.getAthletePayments(athleteId)
     }
 
+    @PutMapping("/enrollments/{id}/join-month-percentage")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun setJoinMonthPercentage(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: SetJoinMonthPercentageRequest,
+    ): AthletePaymentOverviewResponse {
+        val athleteId = feeCalculationService.setJoinMonthFeePercentage(
+            enrollmentId = id,
+            percentage = request.percentage,
+        )
+        return feeCalculationService.getAthletePayments(athleteId)
+    }
+
+    @DeleteMapping("/enrollments/{id}/join-month-percentage")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun clearJoinMonthPercentage(@PathVariable id: UUID): AthletePaymentOverviewResponse {
+        val athleteId = feeCalculationService.clearJoinMonthFeePercentage(enrollmentId = id)
+        return feeCalculationService.getAthletePayments(athleteId)
+    }
+
     // --- Enrollments ---
 
     @GetMapping("/enrollments")
@@ -177,8 +204,11 @@ class AthleteController(
 
     @PutMapping("/enrollments/{id}/cancel")
     @PreAuthorize("hasRole('ADMIN')")
-    fun cancelEnrollment(@PathVariable id: UUID) {
-        adminEnrollmentService.cancelEnrollment(id)
+    fun cancelEnrollment(
+        @PathVariable id: UUID,
+        @Valid @RequestBody(required = false) request: CancelEnrollmentRequest?,
+    ): List<InvoiceAdjustmentResult> {
+        return adminEnrollmentService.cancelEnrollment(id, request?.adjustments ?: emptyList())
     }
 
     @DeleteMapping("/enrollments/{id}")

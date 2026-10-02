@@ -3,6 +3,7 @@ package pt.adcca.model
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -28,10 +29,17 @@ class ColoniaEdition(
     @Column(name = "max_capacity")
     var maxCapacity: Int? = null,
 
+    @Column(name = "waitlist_enabled", nullable = false)
+    var waitlistEnabled: Boolean = false,
+
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
     @Column(name = "is_open", nullable = false)
     var isOpen: Boolean = true,
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}

@@ -3,15 +3,10 @@ import { useNavigate, useParams } from "react-router";
 import {
 	type ActivityEnrolledAthlete,
 	type AdminActivity,
-	type Coach,
 	deleteActivity,
 	fetchActivityAthletes,
 	fetchAdminActivities,
-	fetchCoaches,
-	fetchLocations,
-	fetchPrograms,
 	fetchSeasons,
-	fetchSports,
 	updateActivity,
 } from "@/api/admin.ts";
 import { weekdayLabel } from "@/data/constants.ts";
@@ -23,14 +18,10 @@ import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { ActivityFormFields } from "./components/ActivityFormFields";
+import { EmailParentsButton } from "./EmailParentsButton";
+import { type ActivityFormValues, useActivityFormState } from "./useActivityFormState";
 
-interface ScheduleEntry {
-	weekday: string;
-	startTime: string;
-	endTime: string;
-}
-
-function activityToForm(activity: AdminActivity) {
+function activityToForm(activity: AdminActivity): ActivityFormValues {
 	return {
 		level: activity.level,
 		schedule: activity.schedule.map((s) => ({
@@ -50,6 +41,8 @@ function activityToForm(activity: AdminActivity) {
 		annualEnrollmentFee:
 			activity.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
 		whatsappGroupLink: activity.whatsappGroupLink || "",
+		maxAthletes: activity.maxAthletes != null ? String(activity.maxAthletes) : "",
+		waitlistEnabled: activity.waitlistEnabled,
 	};
 }
 
@@ -65,43 +58,48 @@ export function ActivityDetailPage() {
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
 
-	// Form state
-	const [level, setLevel] = useState("");
-	const [schedule, setSchedule] = useState<ScheduleEntry[]>([]);
-	const [coachId, setCoachId] = useState("");
-	const [price, setPrice] = useState("");
-	const [location, setLocation] = useState("");
-	const [program, setProgram] = useState("");
-	const [birthYears, setBirthYears] = useState("");
-	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(new Set());
-	const [startDate, setStartDate] = useState("");
-	const [note, setNote] = useState("");
-	const [insuranceFee, setInsuranceFee] = useState("");
-	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
-	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
+	const {
+		level,
+		setLevel,
+		schedule,
+		setSchedule,
+		coachId,
+		setCoachId,
+		price,
+		setPrice,
+		location,
+		setLocation,
+		program,
+		setProgram,
+		birthYears,
+		setBirthYears,
+		selectedSchoolYears,
+		setSelectedSchoolYears,
+		startDate,
+		setStartDate,
+		note,
+		setNote,
+		insuranceFee,
+		setInsuranceFee,
+		annualEnrollmentFee,
+		setAnnualEnrollmentFee,
+		whatsappGroupLink,
+		setWhatsappGroupLink,
+		maxAthletes,
+		setMaxAthletes,
+		waitlistEnabled,
+		setWaitlistEnabled,
+		sports,
+		setSports,
+		locations,
+		programs,
+		coaches,
+		setCoaches,
+		reset,
+		loadReferenceData,
+	} = useActivityFormState();
 
-	// Reference data
-	const [sports, setSports] = useState<string[]>([]);
-	const [locations, setLocations] = useState<string[]>([]);
-	const [programs, setPrograms] = useState<string[]>([]);
-	const [coaches, setCoaches] = useState<Coach[]>([]);
-
-	const resetForm = useCallback((act: AdminActivity) => {
-		const f = activityToForm(act);
-		setLevel(f.level);
-		setSchedule(f.schedule);
-		setCoachId(f.coachId);
-		setPrice(f.price);
-		setLocation(f.location);
-		setProgram(f.program);
-		setBirthYears(f.birthYears);
-		setSelectedSchoolYears(f.selectedSchoolYears);
-		setStartDate(f.startDate);
-		setNote(f.note);
-		setInsuranceFee(f.insuranceFee);
-		setAnnualEnrollmentFee(f.annualEnrollmentFee);
-		setWhatsappGroupLink(f.whatsappGroupLink);
-	}, []);
+	const resetForm = useCallback((act: AdminActivity) => reset(activityToForm(act)), [reset]);
 
 	useEffect(() => {
 		if (!id) return;
@@ -135,19 +133,8 @@ export function ActivityDetailPage() {
 
 	useEffect(() => {
 		if (!editing) return;
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
-		fetchLocations()
-			.then(setLocations)
-			.catch(() => {});
-		fetchPrograms()
-			.then(setPrograms)
-			.catch(() => {});
-		fetchCoaches()
-			.then(setCoaches)
-			.catch(() => {});
-	}, [editing]);
+		loadReferenceData();
+	}, [editing, loadReferenceData]);
 
 	function handleCancelEdit() {
 		if (activity) resetForm(activity);
@@ -180,6 +167,8 @@ export function ActivityDetailPage() {
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
 				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
+				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
+				waitlistEnabled,
 			});
 			setActivity(updated);
 			resetForm(updated);
@@ -207,7 +196,7 @@ export function ActivityDetailPage() {
 				>
 					← {t("admin.activities.backToActivities")}
 				</button>
-				<p className="text-sm text-red-600">{error ?? t("admin.activities.notFound")}</p>
+				<p className="text-sm text-primary">{error ?? t("admin.activities.notFound")}</p>
 			</div>
 		);
 	}
@@ -268,6 +257,10 @@ export function ActivityDetailPage() {
 						setAnnualEnrollmentFee={setAnnualEnrollmentFee}
 						whatsappGroupLink={whatsappGroupLink}
 						setWhatsappGroupLink={setWhatsappGroupLink}
+						maxAthletes={maxAthletes}
+						setMaxAthletes={setMaxAthletes}
+						waitlistEnabled={waitlistEnabled}
+						setWaitlistEnabled={setWaitlistEnabled}
 						sports={sports}
 						setSports={setSports}
 						locations={locations}
@@ -297,6 +290,56 @@ export function ActivityDetailPage() {
 									label={t("admin.activities.detail.coach")}
 									value={activity.coach ?? t("admin.activities.coachTbd")}
 								/>
+								<DetailField
+									label={t("admin.activities.detail.schedule")}
+									value={
+										activity.schedule.length > 0
+											? activity.schedule
+													.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+													.join(", ")
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.birthYears")}
+									value={
+										activity.birthYears.length > 0
+											? activity.birthYears.join(", ")
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.schoolYears")}
+									value={
+										activity.schoolYears.length > 0
+											? activity.schoolYears.map((sy) => formatSchoolYear(sy)).join(", ")
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.startDate")}
+									value={
+										activity.startDate
+											? formatDate(activity.startDate)
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.maxAthletes")}
+									value={
+										activity.maxAthletes != null
+											? String(activity.maxAthletes)
+											: t("admin.activities.detail.noMaxAthletes")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.waitlist")}
+									value={
+										activity.waitlistEnabled
+											? t("admin.activities.detail.waitlistOn")
+											: t("admin.activities.detail.waitlistOff")
+									}
+								/>
 								{activity.insuranceFee != null && (
 									<DetailField
 										label={t("admin.activities.detail.insurance")}
@@ -310,6 +353,9 @@ export function ActivityDetailPage() {
 											price: String(activity.annualEnrollmentFee),
 										})}
 									/>
+								)}
+								{activity.note && (
+									<DetailField label={t("admin.activities.detail.note")} value={activity.note} />
 								)}
 								{activity.whatsappGroupLink && (
 									<div>
@@ -336,16 +382,49 @@ export function ActivityDetailPage() {
 								</p>
 							) : (
 								<div className="overflow-x-auto">
-									<div className="mb-3">
-										<AthleteCountBadge
-											activeCount={athletes.filter((a) => !a.suspended).length}
-											suspendedCount={athletes.filter((a) => a.suspended).length}
+									<div className="mb-4">
+										<EmailParentsButton
+											athletes={athletes}
+											sport={activity.sport}
+											level={activity.level}
 										/>
+									</div>
+									<div className="mb-3 flex flex-wrap items-center gap-3">
+										<AthleteCountBadge
+											activeCount={
+												athletes.filter((a) => a.enrollmentStatus === "ACTIVE" && !a.suspended)
+													.length
+											}
+											suspendedCount={
+												athletes.filter((a) => a.enrollmentStatus === "ACTIVE" && a.suspended)
+													.length
+											}
+										/>
+										{activity.maxAthletes != null && (
+											<span className="text-xs text-text-light">
+												{t("admin.activities.detail.capacityInfo", {
+													confirmed: String(
+														athletes.filter((a) => a.enrollmentStatus === "ACTIVE").length,
+													),
+													max: String(activity.maxAthletes),
+												})}
+											</span>
+										)}
+										{athletes.some((a) => a.enrollmentStatus === "WAITLISTED") && (
+											<span className="text-xs text-text-light">
+												{t("admin.activities.detail.waitlistCount", {
+													count: String(
+														athletes.filter((a) => a.enrollmentStatus === "WAITLISTED").length,
+													),
+												})}
+											</span>
+										)}
 									</div>
 									<table className="w-full text-sm">
 										<thead>
 											<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colName")}</th>
+												<th className="pb-2 pr-4">{t("admin.activities.detail.colStatus")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colBirth")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colGender")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colSchoolYear")}</th>
@@ -371,6 +450,17 @@ export function ActivityDetailPage() {
 																</span>
 															)}
 														</span>
+													</td>
+													<td className="py-2 pr-4">
+														{a.enrollmentStatus === "WAITLISTED" ? (
+															<span className="inline-block rounded bg-status-warning-bg px-1.5 py-0.5 text-[10px] font-medium text-status-warning-text">
+																{t("admin.activities.detail.statusWaitlisted")}
+															</span>
+														) : (
+															<span className="inline-block rounded bg-status-success-bg px-1.5 py-0.5 text-[10px] font-medium text-status-success-text">
+																{t("admin.activities.detail.statusConfirmed")}
+															</span>
+														)}
 													</td>
 													<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
 													<td className="py-2 pr-4">

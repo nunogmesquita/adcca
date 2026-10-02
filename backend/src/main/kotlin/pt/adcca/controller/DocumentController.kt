@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,7 +18,6 @@ import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
-import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1")
@@ -50,6 +50,8 @@ class DocumentController(
             fileName = request.fileName,
             contentType = request.contentType,
             fileSize = request.fileSize,
+            publicUpload = true,
+            replaceDocumentId = request.replaceDocumentId?.let { UUID.fromString(it) },
         )
     }
 

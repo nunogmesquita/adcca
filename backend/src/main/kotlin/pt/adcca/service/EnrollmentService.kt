@@ -1,8 +1,12 @@
 package pt.adcca.service
 
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.GoogleCalendarProperties
+import pt.adcca.controller.dto.ActiveSportResponse
 import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
@@ -20,21 +24,21 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.SchoolYear
-import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
-import java.time.Instant
-import java.util.UUID
 
 @Service
+@Suppress("TooManyFunctions") // Enrollment orchestrator: create/renew/add-remove plus their helpers
 class EnrollmentService(
     private val parentService: ParentService,
     private val athleteRepository: AthleteRepository,
@@ -48,7 +52,14 @@ class EnrollmentService(
     private val googleCalendarService: GoogleCalendarService,
     private val googleCalendarProperties: GoogleCalendarProperties,
     private val documentService: DocumentService,
+    private val enrollmentStatusResolver: EnrollmentStatusResolver,
+    private val enrollmentCancellationService: EnrollmentCancellationService,
+    private val athleteArchivingService: AthleteArchivingService,
+    private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
+    private val duplicateReviewRecorder: pt.adcca.service.identity.DuplicateReviewRecorder,
 ) {
+
+    private val log = org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
 
     @Transactional
     fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
@@ -67,7 +78,11 @@ class EnrollmentService(
             whatsAppConsent = request.parent.whatsAppConsent,
         )
 
-        val athlete = createAthlete(request = request.athlete, parent = parent)
+        val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
+
+        // Server-side duplicate re-check (the frontend match is UX only). Records a near-miss
+        // review for admin follow-up; never blocks the enrollment.
+        recordDuplicateReview(athlete)
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
@@ -125,6 +140,9 @@ class EnrollmentService(
         autoLinkSiblings(athlete, parent, submission)
         createCognitoAccount(parent.name, parent.email)
 
+        // Renewing an archived athlete brings them back.
+        athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
+
         return buildResponse(savedSubmission, athlete, parent)
     }
 
@@ -152,27 +170,43 @@ class EnrollmentService(
             observations = request.observations?.trim()?.ifBlank { null },
         )
 
-        val enrollments = request.selections.map { sel ->
-            val activity = activityRepository.findBySeasonAndSportAndLevel(
-                season = season,
-                sport = sel.sport,
-                level = sel.level,
-            ).firstOrNull()
-                ?: throw BadRequestException(
-                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
-                )
-            Enrollment(
-                submission = submission,
-                athlete = athlete,
-                activity = activity,
-            )
-        }
-        submission.enrollments.addAll(enrollments)
+        submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission
+    }
+
+    /**
+     * Resolves each selection to its activity for [season] and builds an [Enrollment] tied to
+     * [submission]. Throws [BadRequestException] if a selection has no matching activity.
+     */
+    private fun buildEnrollments(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        season: String,
+        selections: List<ActivitySelectionRequest>,
+    ): List<Enrollment> = selections.map { sel ->
+        val activity = activityRepository.findBySeasonAndSportAndLevel(
+            season = season,
+            sport = sel.sport,
+            level = sel.level,
+        ).firstOrNull()
+            ?: throw BadRequestException(
+                Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
+            )
+        Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            status = enrollmentStatusResolver.resolve(activity),
+        )
     }
 
     @Transactional
     fun addActivities(request: AddActivityRequest): EnrollmentSubmissionResponse {
+        if (request.selections.isEmpty() && request.removals.isEmpty()) {
+            throw BadRequestException(Messages.ENROLLMENT_NO_CHANGES)
+        }
+
         val athlete = athleteRepository.findById(request.athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(request.athleteId)) }
 
@@ -181,22 +215,79 @@ class EnrollmentService(
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
-        // Check for duplicate enrollments
-        validateNoDuplicateEnrollments(athlete.id!!, activeSeason.name, request.selections)
+        // Apply removals first: cancel matching live (ACTIVE/WAITLISTED) enrollments. Stale removals
+        // (no matching live enrollment) are silently skipped — the desired end state already holds.
+        val removedLabels = applyRemovals(athlete.id!!, activeSeason.name, request.removals)
 
-        // Get consents from the most recent submission for this athlete
-        val latestSubmission = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
-            .maxByOrNull { it.createdAt ?: Instant.MIN }
+        val response: EnrollmentSubmissionResponse
+        val addedLabels: List<String>
 
-        val submission =
-            buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)
-        val savedSubmission = enrollmentSubmissionRepository.save(submission)
+        if (request.selections.isEmpty()) {
+            // Remove-only request: no new submission to create.
+            addedLabels = emptyList()
+            response = buildRemovalOnlyResponse(athlete, parent)
+        } else {
+            validateNoDuplicateEnrollments(athlete.id!!, activeSeason.name, request.selections)
 
-        // Side effects: team assignment, calendars, email
-        applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
+            // Get consents from the most recent submission for this athlete
+            val latestSubmission = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
+                .maxByOrNull { it.createdAt ?: Instant.MIN }
 
-        return buildResponse(savedSubmission, athlete, parent)
+            val submission =
+                buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)
+            val savedSubmission = enrollmentSubmissionRepository.save(submission)
+
+            // Team assignment + calendars, but not the enrollment-confirmation email: a single
+            // change-summary email covers both adds and removes below.
+            applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent, sendConfirmationEmail = false)
+
+            addedLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
+            response = buildResponse(savedSubmission, athlete, parent)
+        }
+
+        // Reconcile archive state once, after both removals and additions are applied.
+        athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
+
+        // One summary email for the whole change (suppressed internally when nothing changed).
+        emailService.sendEnrollmentChanges(parent, athlete.name, addedLabels, removedLabels, activeSeason.name)
+
+        return response
     }
+
+    /**
+     * Cancels the athlete's ACTIVE/WAITLISTED enrollments matching [removals] for [season]. Each
+     * cancellation runs the shared side effects (free spot, waitlist promotion, calendar revoke).
+     * Removals with no matching live enrollment are ignored (idempotent).
+     */
+    private fun applyRemovals(
+        athleteId: UUID,
+        season: String,
+        removals: List<ActivitySelectionRequest>,
+    ): List<String> {
+        if (removals.isEmpty()) return emptyList()
+
+        val live = enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season)
+        val liveByKey = live.associateBy { "${it.activity.sport}::${it.activity.level}" }
+
+        val removed = mutableListOf<String>()
+        for ((sport, level) in removals) {
+            liveByKey["$sport::$level"]?.let {
+                enrollmentCancellationService.cancel(it)
+                removed.add("${it.activity.sport} - ${it.activity.level}")
+            }
+        }
+        return removed
+    }
+
+    private fun buildRemovalOnlyResponse(athlete: Athlete, parent: Parent): EnrollmentSubmissionResponse =
+        EnrollmentSubmissionResponse(
+            submissionId = "",
+            athleteId = athlete.id.toString(),
+            parentId = parent.id.toString(),
+            enrollmentCount = 0,
+            athleteName = athlete.name,
+            whatsappLinks = emptyList(),
+        )
 
     private fun validateNoDuplicateEnrollments(
         athleteId: UUID,
@@ -231,22 +322,7 @@ class EnrollmentService(
             consentImage = latestSubmission?.consentImage,
         )
 
-        val enrollments = selections.map { sel ->
-            val activity = activityRepository.findBySeasonAndSportAndLevel(
-                season = season,
-                sport = sel.sport,
-                level = sel.level,
-            ).firstOrNull()
-                ?: throw BadRequestException(
-                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
-                )
-            Enrollment(
-                submission = submission,
-                athlete = athlete,
-                activity = activity,
-            )
-        }
-        submission.enrollments.addAll(enrollments)
+        submission.enrollments.addAll(buildEnrollments(submission, athlete, season, selections))
         return submission
     }
 
@@ -255,18 +331,27 @@ class EnrollmentService(
         athlete: Athlete,
         season: Season,
         parent: Parent,
+        sendConfirmationEmail: Boolean = true,
     ) {
-        submission.enrollments.forEach { enrollment ->
+        // Only confirmed (ACTIVE) enrollments get a team, calendar access and appear in the
+        // confirmation email. Waitlisted enrollments are held until a spot frees up.
+        val confirmed = submission.enrollments.filter { it.status == EnrollmentStatus.ACTIVE }
+
+        confirmed.forEach { enrollment ->
             teamService.assignAthleteToDefaultTeam(
                 activityId = enrollment.activity.id!!,
                 athleteId = athlete.id!!,
             )
+            eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
         }
 
-        shareCalendarsWithParent(submission, season, parent.email)
-
-        val activityLabels = submission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
-        emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
+        if (confirmed.isNotEmpty()) {
+            shareCalendarsWithParent(submission, season, parent.email)
+            if (sendConfirmationEmail) {
+                val activityLabels = confirmed.map { "${it.activity.sport} - ${it.activity.level}" }
+                emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
+            }
+        }
     }
 
     private fun buildResponse(
@@ -275,6 +360,7 @@ class EnrollmentService(
         parent: Parent,
     ): EnrollmentSubmissionResponse {
         val whatsappLinks = submission.enrollments
+            .filter { it.status == EnrollmentStatus.ACTIVE }
             .mapNotNull { enrollment ->
                 enrollment.activity.whatsappGroupLink?.let { link ->
                     WhatsAppGroupLinkDto(
@@ -293,6 +379,16 @@ class EnrollmentService(
             athleteName = athlete.name,
             whatsappLinks = whatsappLinks,
         )
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun recordDuplicateReview(athlete: Athlete) {
+        try {
+            duplicateReviewRecorder.record(athlete)
+        } catch (e: Exception) {
+            // Best-effort: a failed review must never fail the enrollment.
+            log.warn("Failed to record duplicate review for athlete {}", athlete.id, e)
+        }
     }
 
     private fun createCognitoAccount(name: String, email: String) {
@@ -345,10 +441,10 @@ class EnrollmentService(
                 googleCalendarService.shareWithReader(calId, parentEmail)
             }
 
-            // Share team calendars for calendar sports
+            // Share team calendars for calendar sports (confirmed enrollments only)
             val calendarSports = googleCalendarProperties.calendarSports
             submission.enrollments
-                .filter { it.activity.sport in calendarSports }
+                .filter { it.status == EnrollmentStatus.ACTIVE && it.activity.sport in calendarSports }
                 .forEach { enrollment ->
                     val team = teamService.getOrCreateDefaultTeam(enrollment.activity.id!!)
                     team.googleCalendarId?.let { calId ->
@@ -362,44 +458,24 @@ class EnrollmentService(
         }
     }
 
-    private fun createAthlete(request: AthleteRequest, parent: Parent): Athlete {
-        val athlete = AthleteFactory.create(
-            name = request.name,
-            birthDate = request.birthDate,
-            gender = request.gender,
-            schoolYear = request.schoolYear,
-            nif = request.nif,
-            cc = request.cc,
-            ccValidity = request.ccValidity,
-            niss = request.niss,
-            healthNumber = request.healthNumber,
-            address = request.address,
-            zipCode = request.zipCode,
-            city = request.city,
-            phone = request.phone,
-            height = request.height,
-            weight = request.weight,
-            isCaldinhasStudent = request.isCaldinhasStudent,
-            parent = parent,
-        )
-        return athleteRepository.save(athlete)
-    }
-
     @Transactional(readOnly = true)
     fun searchAthletes(name: String, filter: String? = null): List<AthleteSearchResult> {
         if (name.isBlank() || name.length < MIN_SEARCH_LENGTH) {
             return emptyList()
         }
 
-        val athletes = athleteRepository.searchByName(name.trim())
+        val athletes = athleteRepository.searchByNameActive(name.trim())
 
         val filtered = if (filter != null) {
             val activeSeason = seasonRepository.findByIsActiveTrue().orElse(null)
                 ?: return athletes.take(MAX_SEARCH_RESULTS).map { it.toSearchResult() }
 
             when (filter.uppercase()) {
+                // Renewal targets genuine returners: at least one past enrollment, and not already
+                // enrolled in the active season. Never-enrolled athletes have nothing to renew.
                 "RENEWAL" -> athletes.filter { athlete ->
-                    enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isEmpty()
+                    enrollmentRepository.findByAthleteId(athlete.id!!).isNotEmpty() &&
+                        enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isEmpty()
                 }
                 "ADD_ACTIVITY" -> athletes.filter { athlete ->
                     enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isNotEmpty()
@@ -436,6 +512,7 @@ class EnrollmentService(
         val parentDocs = documentService.getDocuments(EntityType.PARENT, parent.id!!)
         val documents = (athleteDocs + parentDocs).map { doc ->
             DocumentSummary(
+                id = doc.id,
                 entityType = doc.entityType,
                 docType = doc.docType,
                 fileName = doc.fileName,
@@ -478,20 +555,37 @@ class EnrollmentService(
     }
 
     @Transactional(readOnly = true)
-    fun getAthleteActiveSports(id: UUID): List<ActivitySelectionRequest> {
+    fun getAthleteActiveSports(id: UUID): List<ActiveSportResponse> {
         val athlete = athleteRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
-        return enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name)
+        return enrollmentRepository
+            .findActiveOrWaitlistedByAthleteIdAndSeason(athlete.id!!, activeSeason.name)
             .map { enrollment ->
-                ActivitySelectionRequest(
+                ActiveSportResponse(
                     sport = enrollment.activity.sport,
                     level = enrollment.activity.level,
+                    status = enrollment.status.name,
+                    waitlistRank = waitlistRankOf(enrollment),
                 )
             }
+    }
+
+    /**
+     * 1-based FIFO position of a WAITLISTED enrollment within its activity's waiting list
+     * (ordered by createdAt, matching promotion order). Null for non-waitlisted enrollments.
+     */
+    private fun waitlistRankOf(enrollment: Enrollment): Int? {
+        if (enrollment.status != EnrollmentStatus.WAITLISTED) return null
+        val waitlist = enrollmentRepository.findByActivityIdAndStatusOrderByCreatedAtAsc(
+            enrollment.activity.id!!,
+            EnrollmentStatus.WAITLISTED,
+        )
+        val index = waitlist.indexOfFirst { it.id == enrollment.id }
+        return if (index >= 0) index + 1 else null
     }
 
     private companion object {

@@ -163,7 +163,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 	if (!enrollment) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-red-600">{config.notFoundMessage}</p>
+				<p className="text-sm text-primary">{config.notFoundMessage}</p>
 			</div>
 		);
 	}

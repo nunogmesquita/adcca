@@ -1,7 +1,12 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -22,18 +27,14 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.EmailTemplateRepository
-import software.amazon.awssdk.services.ses.SesClient
-import software.amazon.awssdk.services.ses.model.SendEmailRequest
-import software.amazon.awssdk.services.ses.model.SendEmailResponse
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDate
-import java.util.UUID
+import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
+import software.amazon.awssdk.services.sesv2.model.SendEmailResponse
 
 @ExtendWith(MockitoExtension::class)
 class EmailServiceTest {
 
-    private val sesClient: SesClient = mock()
+    private val sesClient: SesV2Client = mock()
     private val emailTemplateRepository: EmailTemplateRepository = mock()
 
     private fun createService(enabled: Boolean = true): EmailService {
@@ -209,11 +210,12 @@ class EmailServiceTest {
         service.sendBirthdayEmail(athlete, LocalDate.of(2026, 8, 4))
 
         verify(sesClient).sendEmail(requestCaptor.capture())
-        assertEquals("Feliz aniversário, Tomás Silva!", requestCaptor.firstValue.message().subject().data())
+        val sentMessage = requestCaptor.firstValue.content().simple()
+        assertEquals("Feliz aniversário, Tomás Silva!", sentMessage.subject().data())
         assertEquals(parent.email, requestCaptor.firstValue.destination().toAddresses().single())
-        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("Maria Silva"))
-        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("Tomás Silva"))
-        assertTrue(requestCaptor.firstValue.message().body().html().data().contains("12"))
+        assertTrue(sentMessage.body().html().data().contains("Maria Silva"))
+        assertTrue(sentMessage.body().html().data().contains("Tomás Silva"))
+        assertTrue(sentMessage.body().html().data().contains("12"))
     }
 
     // --- Enrollment confirmation tests ---
@@ -259,6 +261,61 @@ class EmailServiceTest {
             .thenReturn(null)
 
         service.sendEnrollmentConfirmation(parent, "Tomás", listOf("Futsal"), "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    // --- Waitlist opening tests ---
+
+    @Test
+    fun `sendWaitlistOpening sends email with rendered placeholders`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val template = EmailTemplate(
+            templateKey = EmailService.TEMPLATE_WAITLIST_OPENING,
+            subject = "ADCCA - Vaga disponível para {{athlete_name}}",
+            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p><p>{{activity}}</p><p>{{season}}</p>",
+        )
+        template.id = UUID.randomUUID()
+        template.updatedAt = Instant.now()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_WAITLIST_OPENING))
+            .thenReturn(template)
+        val captor = argumentCaptor<SendEmailRequest>()
+        whenever(sesClient.sendEmail(captor.capture()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-wait").build())
+
+        service.sendWaitlistOpening(parent, "Tomás Silva", "Futsal - Petizes", "2026/2027")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        val sent = captor.firstValue
+        val subject = sent.content().simple().subject().data()
+        val body = sent.content().simple().body().html().data()
+        assertTrue(subject.contains("Tomás Silva"))
+        assertTrue(body.contains("Maria"))
+        assertTrue(body.contains("Futsal - Petizes"))
+        assertTrue(body.contains("2026/2027"))
+    }
+
+    @Test
+    fun `sendWaitlistOpening does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+
+        service.sendWaitlistOpening(parent, "Tomás", "Futsal - Petizes", "2026/2027")
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
+    fun `sendWaitlistOpening does nothing when template not found`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_WAITLIST_OPENING))
+            .thenReturn(null)
+
+        service.sendWaitlistOpening(parent, "Tomás", "Futsal - Petizes", "2026/2027")
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
@@ -371,6 +428,78 @@ class EmailServiceTest {
         val parent = createParent()
 
         service.sendEquipmentConfirmation(parent, "Tomás", listOf("T-shirt"))
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    // --- SES v2 parity regression ---
+
+    /**
+     * Guards the SES v1 -> v2 migration: every transactional send funnels through the single
+     * private sendEmail(), so one representative dispatch must produce a well-formed sesv2
+     * SendEmailRequest — from address, single destination, and a UTF-8 HTML simple content body.
+     */
+    @Test
+    fun `sendEmail builds a well-formed SES v2 request with sender, destination and UTF-8 HTML body`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val invoice = createInvoice(parent)
+        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_NOTIFICATION)
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_NOTIFICATION))
+            .thenReturn(template)
+        val captor = argumentCaptor<SendEmailRequest>()
+        whenever(sesClient.sendEmail(captor.capture()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-parity").build())
+
+        service.sendPaymentEmail(invoice, parent, "https://pay.link/parity")
+
+        val request = captor.firstValue
+        assertEquals("noreply@adcca.pt", request.fromEmailAddress())
+        assertEquals(parent.email, request.destination().toAddresses().single())
+        val content = request.content().simple()
+        assertEquals("UTF-8", content.subject().charset())
+        assertEquals("UTF-8", content.body().html().charset())
+        assertTrue(content.body().html().data().contains("Olá Maria Silva"))
+    }
+
+    // --- Receipt PDF attachment (raw MIME) tests ---
+
+    @Test
+    fun `sendReceiptEmailWithPdf sends a raw MIME message carrying the PDF attachment`() {
+        val service = createService(enabled = true)
+        val parent = createParent()
+        val invoice = createInvoice(parent)
+        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_RECEIPT)
+        val pdf = "%PDF-1.7 fake-receipt-bytes".toByteArray()
+
+        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_RECEIPT))
+            .thenReturn(template)
+        val captor = argumentCaptor<SendEmailRequest>()
+        whenever(sesClient.sendEmail(captor.capture()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-receipt-pdf").build())
+
+        service.sendReceiptEmailWithPdf(invoice, parent, pdf, "2025/3081")
+
+        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        val request = captor.firstValue
+        assertEquals("noreply@adcca.pt", request.fromEmailAddress())
+        assertEquals(parent.email, request.destination().toAddresses().single())
+        // SES v2 attachments ride a raw MIME payload, not simple content.
+        assertNull(request.content().simple())
+        val mime = request.content().raw().data().asByteArray().decodeToString()
+        assertTrue(mime.contains("multipart/mixed"), "expected a multipart/mixed MIME envelope")
+        assertTrue(mime.contains("Recibo_2025_3081.pdf"), "expected the PDF attachment filename")
+        assertTrue(mime.contains("application/pdf"), "expected the PDF content type")
+    }
+
+    @Test
+    fun `sendReceiptEmailWithPdf does nothing when disabled`() {
+        val service = createService(enabled = false)
+        val parent = createParent()
+        val invoice = createInvoice(parent)
+
+        service.sendReceiptEmailWithPdf(invoice, parent, "pdf".toByteArray(), "2025/0001")
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
