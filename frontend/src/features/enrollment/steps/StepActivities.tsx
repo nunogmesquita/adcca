@@ -83,6 +83,31 @@ function findConflict(
 
 // --- Sub-components ---
 
+function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGroupResponse }>) {
+	return (
+		<>
+			<div className="mt-2 space-y-1">
+				{activity.scheduleOptions.map((option) => {
+					const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
+					return (
+						<div
+							key={`${activity.sport}-${activity.level}-${optionKey}`}
+							className="text-xs text-text-light"
+						>
+							{option.slots
+								.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+								.join(" | ")}
+						</div>
+					);
+				})}
+			</div>
+			<div className="mt-1 text-xs text-text-light">
+				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
+			</div>
+		</>
+	);
+}
+
 function ActivityCard({
 	activity,
 	selected,
@@ -105,24 +130,7 @@ function ActivityCard({
 					<div className="mt-0.5 text-xs font-medium text-secondary">
 						{activity.levelDisplayName}
 					</div>
-					<div className="mt-2 space-y-1">
-						{activity.scheduleOptions.map((option) => {
-							const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
-							return (
-								<div
-									key={`${activity.sport}-${activity.level}-${optionKey}`}
-									className="text-xs text-text-light"
-								>
-									{option.slots
-										.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
-										.join(" | ")}
-								</div>
-							);
-						})}
-					</div>
-					<div className="mt-1 text-xs text-text-light">
-						{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
-					</div>
+					<ActivityScheduleDetails activity={activity} />
 				</div>
 				<div
 					className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${selected ? "border-primary bg-primary text-white" : "border-border"}`}
@@ -175,24 +183,7 @@ function EnrolledActivityCard({
 					<div className="mt-0.5 text-xs font-medium text-secondary">
 						{activity.levelDisplayName}
 					</div>
-					<div className="mt-2 space-y-1">
-						{activity.scheduleOptions.map((option) => {
-							const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
-							return (
-								<div
-									key={`${activity.sport}-${activity.level}-${optionKey}`}
-									className="text-xs text-text-light"
-								>
-									{option.slots
-										.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
-										.join(" | ")}
-								</div>
-							);
-						})}
-					</div>
-					<div className="mt-1 text-xs text-text-light">
-						{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
-					</div>
+					<ActivityScheduleDetails activity={activity} />
 					{markedForRemoval && (
 						<div className="mt-1 text-xs font-semibold text-red-600">
 							{t("enrollment.addActivity.markedForRemoval")}
