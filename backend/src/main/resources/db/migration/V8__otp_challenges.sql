@@ -21,7 +21,7 @@ CREATE INDEX idx_otp_challenges_email ON otp_challenges (email);
 CREATE INDEX idx_otp_challenges_expires_at ON otp_challenges (expires_at);
 
 -- Email template for the verification code. {{code}} and {{ttl_minutes}} are substituted at send time.
-INSERT INTO email_templates (id, template_key, subject, body_html, created_at)
+INSERT INTO email_templates (id, template_key, subject, body_html, updated_at)
 VALUES (
     '00000000-0000-0000-0000-00000000000a',
     'OTP_VERIFICATION',

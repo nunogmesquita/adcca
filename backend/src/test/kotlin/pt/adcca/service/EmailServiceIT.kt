@@ -19,6 +19,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.AlreadyExistsException
 import software.amazon.awssdk.services.sesv2.model.CreateEmailIdentityRequest
 
 class EmailServiceIT : IntegrationTestBase() {
@@ -53,10 +54,16 @@ class EmailServiceIT : IntegrationTestBase() {
 
     @BeforeEach
     fun verifySender() {
-        // Verify sender identity in Floci SES (required even in mock mode)
-        sesClient.createEmailIdentity(
-            CreateEmailIdentityRequest.builder().emailIdentity("noreply@adcca.pt").build(),
-        )
+        // Verify sender identity in Floci SES (required even in mock mode). The Floci container is
+        // shared across test methods, so the identity persists between tests — treat an already
+        // verified identity as success rather than failing @BeforeEach.
+        try {
+            sesClient.createEmailIdentity(
+                CreateEmailIdentityRequest.builder().emailIdentity("noreply@adcca.pt").build(),
+            )
+        } catch (_: AlreadyExistsException) {
+            // Identity already verified from a previous test method; nothing to do.
+        }
     }
 
     private fun createInvoiceWithParent(): Pair<Invoice, Parent> {
