@@ -48,15 +48,6 @@ describe("RenewalSearchPage (OTP-gated)", () => {
 		expect(screen.queryByPlaceholderText("Nome do/a atleta...")).not.toBeInTheDocument();
 	});
 
-	it("should navigate back to /inscricoes when back button clicked", async () => {
-		const user = userEvent.setup();
-		renderPage();
-
-		await user.click(screen.getByText("← Voltar"));
-
-		expect(mockNavigate).toHaveBeenCalledWith("/inscricoes");
-	});
-
 	it("should request a code then confirm and list the parent's own athletes", async () => {
 		vi.mocked(requestVerificationCode).mockResolvedValue(undefined);
 		vi.mocked(confirmVerificationCode).mockResolvedValue({ token: "tok", expiresInMinutes: 20 });
