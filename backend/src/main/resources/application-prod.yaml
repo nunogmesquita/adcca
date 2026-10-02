@@ -77,4 +77,6 @@ app:
     # startup failure rather than a degraded feature. Flip it with the env var once the
     # parameter is populated — no redeploy of the image required.
     enabled: ${APP_GOOGLE_CALENDAR_ENABLED:false}
-    credentials-parameter-name: ${GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME}
+    # Empty default: the backend stack no longer injects this, so Spring must still be
+    # able to resolve the placeholder. Unused while the integration is disabled.
+    credentials-parameter-name: ${GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME:}
