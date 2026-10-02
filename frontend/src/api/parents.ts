@@ -91,9 +91,15 @@ export async function searchParents(query: string): Promise<ParentSearchResult[]
 	return response.json();
 }
 
-export async function fetchParents(includeDeleted = false): Promise<ParentListItem[]> {
-	const params = includeDeleted ? "?includeDeleted=true" : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents${params}`);
+export async function fetchParents(
+	includeDeleted = false,
+	season?: string,
+): Promise<ParentListItem[]> {
+	const params = new URLSearchParams();
+	if (includeDeleted) params.set("includeDeleted", "true");
+	if (season) params.set("season", season);
+	const qs = params.toString();
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents${qs ? `?${qs}` : ""}`);
 	return response.json();
 }
 

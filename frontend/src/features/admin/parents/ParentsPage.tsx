@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ParentListItem } from "@/api/parents";
 import { fetchParentById, fetchParents } from "@/api/parents";
@@ -12,7 +12,9 @@ import {
 	type DocumentUrlResult,
 } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
 import { safeName } from "@/utils/pdfUtils";
 import { CreateParentForm } from "./CreateParentForm";
@@ -39,7 +41,8 @@ export function ParentsPage() {
 	const archivedConfig = useMemo(
 		() => ({
 			...parentsConfig,
-			fetchFn: () => fetchParents(true).then((items) => items.filter((p) => p.deletedAt != null)),
+			fetchFn: (season?: string) =>
+				fetchParents(true, season).then((items) => items.filter((p) => p.deletedAt != null)),
 		}),
 		[],
 	);
@@ -47,6 +50,12 @@ export function ParentsPage() {
 	const list = useAdminList<ParentListItem, ParentSortField>(
 		showArchived ? archivedConfig : parentsConfig,
 	);
+	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+
+	// Drive the list's season (and its re-fetch) from the shared selector.
+	useEffect(() => {
+		if (selectedSeason) list.setSelectedSeason(selectedSeason);
+	}, [selectedSeason, list.setSelectedSeason]);
 
 	const alphabeticalParents = useMemo(
 		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
@@ -133,6 +142,9 @@ export function ParentsPage() {
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
 			readOnly={readOnly}
+			seasonSelector={
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			}
 		>
 			{content}
 
