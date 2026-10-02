@@ -170,25 +170,35 @@ class EnrollmentService(
             observations = request.observations?.trim()?.ifBlank { null },
         )
 
-        val enrollments = request.selections.map { sel ->
-            val activity = activityRepository.findBySeasonAndSportAndLevel(
-                season = season,
-                sport = sel.sport,
-                level = sel.level,
-            ).firstOrNull()
-                ?: throw BadRequestException(
-                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
-                )
-            Enrollment(
-                submission = submission,
-                athlete = athlete,
-                activity = activity,
-                effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
-                status = enrollmentStatusResolver.resolve(activity),
-            )
-        }
-        submission.enrollments.addAll(enrollments)
+        submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission
+    }
+
+    /**
+     * Resolves each selection to its activity for [season] and builds an [Enrollment] tied to
+     * [submission]. Throws [BadRequestException] if a selection has no matching activity.
+     */
+    private fun buildEnrollments(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        season: String,
+        selections: List<ActivitySelectionRequest>,
+    ): List<Enrollment> = selections.map { sel ->
+        val activity = activityRepository.findBySeasonAndSportAndLevel(
+            season = season,
+            sport = sel.sport,
+            level = sel.level,
+        ).firstOrNull()
+            ?: throw BadRequestException(
+                Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
+            )
+        Enrollment(
+            submission = submission,
+            athlete = athlete,
+            activity = activity,
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            status = enrollmentStatusResolver.resolve(activity),
+        )
     }
 
     @Transactional
@@ -312,24 +322,7 @@ class EnrollmentService(
             consentImage = latestSubmission?.consentImage,
         )
 
-        val enrollments = selections.map { sel ->
-            val activity = activityRepository.findBySeasonAndSportAndLevel(
-                season = season,
-                sport = sel.sport,
-                level = sel.level,
-            ).firstOrNull()
-                ?: throw BadRequestException(
-                    Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
-                )
-            Enrollment(
-                submission = submission,
-                athlete = athlete,
-                activity = activity,
-                effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
-                status = enrollmentStatusResolver.resolve(activity),
-            )
-        }
-        submission.enrollments.addAll(enrollments)
+        submission.enrollments.addAll(buildEnrollments(submission, athlete, season, selections))
         return submission
     }
 
