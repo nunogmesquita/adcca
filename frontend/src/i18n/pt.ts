@@ -556,7 +556,7 @@ export const pt = {
 				"Destinam-se a crianças com idades compreendidas entre os 6 e os 12 anos, sejam elas alunos do 1.º e 2.º CEB do INA ou escolas da comunidade envolvente. Têm inscrição obrigatória com uma fidelização mínima de um período escolar e desenvolvem-se às quartas-feiras à tarde, entre as 15h e as 17h.",
 				"Atualmente, fazem parte da oferta formativa as seguintes atividades:",
 			],
-			activities: ["Patinagem", "Ténis", "Xadrez"],
+			activities: ["Patinagem", "Ténis", "Xadrez", "Karaté"],
 			ctaTitle: "Inscrições Abertas",
 			ctaDescription: "Consulte os horários e atividades disponíveis.",
 			ctaBtn: "Inscrever agora",
@@ -2558,6 +2558,15 @@ export const pt = {
 		stepSearch: {
 			title: "Procurar atleta",
 			subtitle: "Introduza o nome do atleta inscrito na ADCCA",
+		},
+		stepVerify: {
+			title: "Verifique o seu email",
+			subtitle:
+				"Para encomendar equipamento, confirme o seu email. Enviámos-lhe um código para aceder aos seus atletas.",
+		},
+		stepPick: {
+			title: "Selecione o atleta",
+			subtitle: "Escolha o atleta para o qual pretende encomendar equipamento.",
 		},
 		stepInfo: {
 			title: "Informação importante",

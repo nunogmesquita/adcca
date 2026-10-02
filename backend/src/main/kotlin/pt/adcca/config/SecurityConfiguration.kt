@@ -81,6 +81,9 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/api/v1/colonias/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/colonias/enrollments").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/equipment/**").permitAll()
+                    // Public equipment order submission gated by email-OTP at the controller layer
+                    // (X-Parent-Verification header + ownership check), like the enrollment routes above.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/equipment/orders").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
                     .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_COACH")
                     .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")

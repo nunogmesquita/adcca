@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
-import { Button, PageHero } from "@/components/ui";
+import { PageHero } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import { AthletePicker } from "./components/AthletePicker";
@@ -38,12 +38,6 @@ export function AddActivitySearchPage() {
 					) : (
 						<AthletePicker athletes={athletes} onSelect={handleSelect} />
 					)}
-
-					<div className="pt-4">
-						<Button variant="ghost" onClick={() => navigate("/inscricoes")}>
-							{t("common.back")}
-						</Button>
-					</div>
 				</div>
 			</div>
 		</div>

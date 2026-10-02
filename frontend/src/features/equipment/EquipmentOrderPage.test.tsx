@@ -8,9 +8,10 @@ vi.mock("@/api/equipment", () => ({
 	submitEquipmentOrder: vi.fn().mockResolvedValue({}),
 }));
 
-describe("EquipmentOrderPage - persistence", () => {
+describe("EquipmentOrderPage - OTP gating", () => {
 	beforeEach(() => {
 		localStorage.clear();
+		sessionStorage.clear();
 		vi.useFakeTimers();
 	});
 
@@ -19,7 +20,7 @@ describe("EquipmentOrderPage - persistence", () => {
 		vi.useRealTimers();
 	});
 
-	it("renders at search step when no persisted data and no URL param", () => {
+	it("renders the email verification gate when no persisted data and no URL param", () => {
 		render(
 			<MemoryRouter initialEntries={["/inscricoes/equipamentos"]}>
 				<Routes>
@@ -28,11 +29,13 @@ describe("EquipmentOrderPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		// Search step shows athlete search combobox
-		expect(screen.getByRole("combobox")).toBeInTheDocument();
+		// Verification step shows the email input; the athlete search combobox is gone.
+		expect(screen.getByText("Verifique o seu email")).toBeInTheDocument();
+		expect(screen.getByLabelText("Email")).toBeInTheDocument();
+		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 	});
 
-	it("does not restore step from localStorage on fresh mount", () => {
+	it("does not restore a persisted order step before verification", () => {
 		const stored = {
 			step: "info",
 			athleteId: "abc-123",
@@ -49,19 +52,12 @@ describe("EquipmentOrderPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		// Should show the first step (search), not the persisted info step
-		expect(screen.getByRole("combobox")).toBeInTheDocument();
+		// Must still start at the verification gate, never the persisted info step.
+		expect(screen.getByText("Verifique o seu email")).toBeInTheDocument();
+		expect(screen.queryByText("Informação importante")).not.toBeInTheDocument();
 	});
 
-	it("does not restore when URL has athleteId param", () => {
-		const stored = {
-			step: "summary",
-			athleteId: "old-id",
-			athleteName: "Old Name",
-			selections: [{ itemId: "x", quantity: 2, size: "M" }],
-		};
-		localStorage.setItem("enrollment:equipment", JSON.stringify(stored));
-
+	it("still requires verification even when the URL carries an athleteId", () => {
 		render(
 			<MemoryRouter initialEntries={["/inscricoes/equipamentos/new-id"]}>
 				<Routes>
@@ -70,7 +66,8 @@ describe("EquipmentOrderPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		// URL takes precedence → info step (after items load)
-		expect(screen.getByText("Informação importante")).toBeInTheDocument();
+		// Deep links do not bypass the gate; ownership is enforced after the parent verifies.
+		expect(screen.getByText("Verifique o seu email")).toBeInTheDocument();
+		expect(screen.queryByText("Informação importante")).not.toBeInTheDocument();
 	});
 });

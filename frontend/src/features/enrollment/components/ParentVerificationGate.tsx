@@ -92,6 +92,7 @@ export function ParentVerificationGate({ onVerified }: Readonly<ParentVerificati
 						inputMode="numeric"
 						autoComplete="one-time-code"
 						value={code}
+						maxLength={6}
 						onChange={(e) => setCode(e.target.value)}
 						placeholder={t("enrollment.verification.codePlaceholder")}
 						className="form-input tracking-widest"

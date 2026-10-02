@@ -2824,6 +2824,41 @@ paths:
               schema:
                 $ref: "#/components/schemas/EquipmentItemsBySportResponse"
 
+  /api/v1/equipment/orders:
+    post:
+      summary: Submit an equipment order (parent, email-OTP gated)
+      description: >
+        Public order submission for a parent's own athlete. Requires a verification token
+        obtained via /api/v1/enrollments/verify/confirm, passed in the X-Parent-Verification
+        header. Ownership of the targeted athlete is enforced server-side.
+      tags: [Equipment]
+      parameters:
+        - name: X-Parent-Verification
+          in: header
+          required: true
+          description: Short-lived parent verification token from the email-OTP flow.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEquipmentOrderRequest"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentOrderResponse"
+        "403":
+          description: Missing/invalid verification token or athlete not owned by the verified parent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
   # ─── Admin Equipment ─────────────────────────────────────────────────
 
   /api/v1/admin/equipment/items:

@@ -93,14 +93,28 @@ export async function fetchEquipmentItemsForAthlete(
 	return response.json();
 }
 
-/** Submit a new equipment order */
+/**
+ * Submit an equipment order as a parent on the public page.
+ *
+ * Email-OTP gated: the caller must pass the verification token obtained from the OTP flow; it is
+ * sent in the X-Parent-Verification header and the server enforces that the targeted athlete is
+ * owned by the verified parent.
+ */
 export async function submitEquipmentOrder(
 	request: CreateEquipmentOrderRequest,
+	token?: string,
 ): Promise<EquipmentOrderResponse> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders`, {
+	const headers: Record<string, string> = { "Content-Type": "application/json" };
+	if (token) headers["X-Parent-Verification"] = token;
+	const response = await fetch(`${API_BASE_URL}/api/v1/equipment/orders`, {
 		method: "POST",
+		headers,
 		body: JSON.stringify(request),
 	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || `Erro ao submeter encomenda: ${response.status}`);
+	}
 	return response.json();
 }
 

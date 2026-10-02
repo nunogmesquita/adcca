@@ -89,7 +89,7 @@ export function PeriodFilter({
 						type="date"
 						value={localFrom}
 						onChange={(e) => setLocalFrom(e.target.value)}
-						className="rounded-lg border border-border px-2 py-1 text-xs"
+						className="rounded-lg border border-border bg-surface px-2 py-1 text-xs"
 						aria-label={t("common.dateFrom")}
 					/>
 					<span className="text-xs text-text-light">–</span>
@@ -97,7 +97,7 @@ export function PeriodFilter({
 						type="date"
 						value={localTo}
 						onChange={(e) => setLocalTo(e.target.value)}
-						className="rounded-lg border border-border px-2 py-1 text-xs"
+						className="rounded-lg border border-border bg-surface px-2 py-1 text-xs"
 						aria-label={t("common.dateTo")}
 					/>
 					<Button type="button" size="sm" onClick={handleApplyCustom}>
