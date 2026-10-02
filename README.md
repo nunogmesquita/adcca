@@ -88,6 +88,20 @@ cd frontend && npm install && npm run dev
 cd backend && docker compose up -d && mvn spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
+### Testing the parent email-OTP flow locally
+
+Some parent self-service pages (equipment orders, enrollment renewal/cancel) are gated behind an
+email one-time code. Email delivery is disabled under the `local` profile, so the generated code is
+written to the backend console instead of being sent:
+
+1. Open a gated page (e.g. the equipment order page) in the browser and request a code using a
+   seeded parent email such as `ana.santos@email.pt` (see `db/migration-local/V1000__seed_data.sql`).
+2. Read the code from the backend log line: `[LOCAL DEV] OTP for <email> = <code> (valid 10 min)`.
+3. Enter it in the verification step to obtain the token and continue the flow.
+
+Notes: a new code for the same email is throttled to once per 60s, and this logging is strictly
+limited to the `local` profile — codes are never logged under `prod`.
+
 ### Tests
 
 ```bash
