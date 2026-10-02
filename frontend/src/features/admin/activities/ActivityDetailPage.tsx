@@ -290,6 +290,56 @@ export function ActivityDetailPage() {
 									label={t("admin.activities.detail.coach")}
 									value={activity.coach ?? t("admin.activities.coachTbd")}
 								/>
+								<DetailField
+									label={t("admin.activities.detail.schedule")}
+									value={
+										activity.schedule.length > 0
+											? activity.schedule
+													.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
+													.join(", ")
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.birthYears")}
+									value={
+										activity.birthYears.length > 0
+											? activity.birthYears.join(", ")
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.schoolYears")}
+									value={
+										activity.schoolYears.length > 0
+											? activity.schoolYears.map((sy) => formatSchoolYear(sy)).join(", ")
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.startDate")}
+									value={
+										activity.startDate
+											? formatDate(activity.startDate)
+											: t("admin.activities.detail.empty")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.maxAthletes")}
+									value={
+										activity.maxAthletes != null
+											? String(activity.maxAthletes)
+											: t("admin.activities.detail.noMaxAthletes")
+									}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.waitlist")}
+									value={
+										activity.waitlistEnabled
+											? t("admin.activities.detail.waitlistOn")
+											: t("admin.activities.detail.waitlistOff")
+									}
+								/>
 								{activity.insuranceFee != null && (
 									<DetailField
 										label={t("admin.activities.detail.insurance")}
@@ -303,6 +353,9 @@ export function ActivityDetailPage() {
 											price: String(activity.annualEnrollmentFee),
 										})}
 									/>
+								)}
+								{activity.note && (
+									<DetailField label={t("admin.activities.detail.note")} value={activity.note} />
 								)}
 								{activity.whatsappGroupLink && (
 									<div>
