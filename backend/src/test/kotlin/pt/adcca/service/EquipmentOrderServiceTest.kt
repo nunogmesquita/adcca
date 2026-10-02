@@ -306,6 +306,31 @@ class EquipmentOrderServiceTest {
     }
 
     @Test
+    fun `listBySeason keeps only orders whose billingMonth falls in the season window`() {
+        // Season 2025/2026 window = 2025-09-01 .. 2026-08-31
+        fun order(month: String): EquipmentOrder {
+            val o = EquipmentOrder(
+                athlete = null, parent = null, items = emptyList(),
+                totalAmount = BigDecimal("10.00"), billingMonth = month,
+            )
+            o.id = UUID.randomUUID()
+            return o
+        }
+        val sept2025 = order("2025-09") // boundary start → in
+        val aug2026 = order("2026-08") // boundary end → in
+        val aug2025 = order("2025-08") // prior season → out
+        val sept2026 = order("2026-09") // next season → out
+
+        whenever(equipmentOrderRepository.findAllByOrderByCreatedAtDesc())
+            .thenReturn(listOf(sept2025, aug2026, aug2025, sept2026))
+
+        val result = service.listBySeason("2025/2026")
+
+        assertEquals(2, result.size)
+        assertEquals(setOf(sept2025.id, aug2026.id), result.map { it.id }.toSet())
+    }
+
+    @Test
     fun `bulkUpdate updates status and paymentStatus for multiple orders`() {
         val order1 = EquipmentOrder(
             athlete = null, parent = null, items = emptyList(),

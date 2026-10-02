@@ -112,6 +112,24 @@ class EquipmentOrderService(
     fun listAll(): List<EquipmentOrder> =
         equipmentOrderRepository.findAllByOrderByCreatedAtDesc()
 
+    /**
+     * Orders belonging to the given season. An order has no season column, so it is attributed by
+     * its [EquipmentOrder.billingMonth] (yyyy-MM): the order belongs to the season whose financial
+     * window (1 Sep – 31 Aug, see [SeasonDateWindow]) contains that month. This yields exactly one
+     * season per order and, for athlete orders placed during the enrolled season, lines up with the
+     * athlete's enrollment season.
+     */
+    @Transactional(readOnly = true)
+    fun listBySeason(season: String): List<EquipmentOrder> {
+        val (start, end) = SeasonDateWindow.resolve(season)
+        return equipmentOrderRepository.findAllByOrderByCreatedAtDesc().filter { order ->
+            val monthStart = runCatching {
+                LocalDate.parse("${order.billingMonth}-01")
+            }.getOrNull() ?: return@filter false
+            !monthStart.isBefore(start) && !monthStart.isAfter(end)
+        }
+    }
+
     @Transactional(readOnly = true)
     fun findById(orderId: UUID): EquipmentOrder =
         equipmentOrderRepository.findById(orderId)

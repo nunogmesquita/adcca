@@ -41,6 +41,7 @@ import pt.adcca.model.PaymentStatus
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.OrderItemRequest
+import pt.adcca.service.SeasonService
 
 @RestController
 @RequestMapping("/api/v1/admin/equipment")
@@ -50,6 +51,7 @@ import pt.adcca.service.OrderItemRequest
 class EquipmentController(
     private val equipmentService: EquipmentService,
     private val equipmentOrderService: EquipmentOrderService,
+    private val seasonService: SeasonService,
 ) {
 
     private fun buildImageUrlMap(orders: List<EquipmentOrder>): Map<String, String?> {
@@ -217,12 +219,13 @@ class EquipmentController(
         @RequestParam(required = false) athleteId: UUID?,
         @RequestParam(required = false) parentId: UUID?,
         @RequestParam(required = false) coachId: UUID?,
+        @RequestParam(required = false) season: String?,
     ): List<EquipmentOrderResponse> {
         val orders = when {
             athleteId != null -> equipmentOrderService.listByAthlete(athleteId)
             parentId != null -> equipmentOrderService.listByParent(parentId)
             coachId != null -> equipmentOrderService.listByCoach(coachId)
-            else -> equipmentOrderService.listAll()
+            else -> equipmentOrderService.listBySeason(season ?: seasonService.getActiveSeason().name)
         }
         return orders.toResponsesWithImages()
     }
