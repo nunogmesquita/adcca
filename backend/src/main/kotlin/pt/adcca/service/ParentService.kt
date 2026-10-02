@@ -110,11 +110,12 @@ class ParentService(
     }
 
     @Transactional(readOnly = true)
-    fun getParents(includeDeleted: Boolean = false): List<ParentListResponse> {
-        val parents = if (includeDeleted) {
-            parentRepository.findAllIncludingDeleted()
-        } else {
-            parentRepository.findAllActive()
+    fun getParents(includeDeleted: Boolean = false, season: String? = null): List<ParentListResponse> {
+        val parents = when {
+            season != null && includeDeleted -> parentRepository.findAllBySeason(season)
+            season != null -> parentRepository.findActiveBySeason(season)
+            includeDeleted -> parentRepository.findAllIncludingDeleted()
+            else -> parentRepository.findAllActive()
         }
         val allAthletes = athleteRepository.findAll()
         val athletesByParent = allAthletes.groupBy { it.parent.id }

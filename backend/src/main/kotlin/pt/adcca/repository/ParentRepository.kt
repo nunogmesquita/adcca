@@ -25,6 +25,31 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
     @Query("SELECT p FROM Parent p WHERE p.deletedAt IS NULL ORDER BY p.name")
     fun findAllActive(): List<Parent>
 
+    /**
+     * Parents with at least one enrollment submission in the given season. Scopes the admin parents
+     * list to a single season, mirroring the athletes list. Active-only (excludes soft-deleted).
+     */
+    @Query(
+        """
+        SELECT DISTINCT p FROM Parent p
+        JOIN EnrollmentSubmission s ON s.parent = p
+        WHERE p.deletedAt IS NULL AND s.season = :season
+        ORDER BY p.name
+        """,
+    )
+    fun findActiveBySeason(season: String): List<Parent>
+
+    /** As [findActiveBySeason] but includes soft-deleted parents. */
+    @Query(
+        """
+        SELECT DISTINCT p FROM Parent p
+        JOIN EnrollmentSubmission s ON s.parent = p
+        WHERE s.season = :season
+        ORDER BY p.name
+        """,
+    )
+    fun findAllBySeason(season: String): List<Parent>
+
     @Query("SELECT p FROM Parent p WHERE p.id = :id AND p.deletedAt IS NULL")
     fun findActiveById(id: UUID): Optional<Parent>
 

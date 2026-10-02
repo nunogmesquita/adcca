@@ -15,6 +15,7 @@ import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.UpdateParentRequest
@@ -134,6 +135,40 @@ class ParentServiceTest {
 
         // Then
         assertEquals(0, result.size)
+    }
+
+    @Test
+    fun `getParents with season scopes to that season's parents`() {
+        // Given
+        val parent = createParent("Season Parent", "season@example.com")
+        val athlete = createAthlete("Season Athlete", parent)
+
+        whenever(parentRepository.findActiveBySeason("2024/2025")).thenReturn(listOf(parent))
+        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+
+        // When
+        val result = parentService.getParents(season = "2024/2025")
+
+        // Then
+        assertEquals(1, result.size)
+        assertEquals("Season Parent", result[0].name)
+        verify(parentRepository).findActiveBySeason("2024/2025")
+    }
+
+    @Test
+    fun `getParents with season and includeDeleted uses deleted-aware query`() {
+        // Given
+        val parent = createParent("Archived Parent", "archived@example.com")
+
+        whenever(parentRepository.findAllBySeason("2024/2025")).thenReturn(listOf(parent))
+        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+
+        // When
+        val result = parentService.getParents(includeDeleted = true, season = "2024/2025")
+
+        // Then
+        assertEquals(1, result.size)
+        verify(parentRepository).findAllBySeason("2024/2025")
     }
 
     @Test

@@ -20,18 +20,22 @@ import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.service.ParentService
+import pt.adcca.service.SeasonService
 
 @RestController
 @RequestMapping("/api/v1/admin/parents")
 class ParentController(
     private val parentService: ParentService,
+    private val seasonService: SeasonService,
 ) {
 
     @GetMapping
     fun listParents(
         @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
+        @RequestParam(required = false) season: String?,
     ): List<ParentListResponse> {
-        return parentService.getParents(includeDeleted)
+        val targetSeason = season ?: seasonService.getActiveSeason().name
+        return parentService.getParents(includeDeleted, targetSeason)
     }
 
     @GetMapping("/search")
