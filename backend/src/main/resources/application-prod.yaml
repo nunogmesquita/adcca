@@ -71,5 +71,10 @@ app:
     sender: ${APP_EMAIL_SENDER:info@adcca.pt}
     contact-recipient: ${APP_EMAIL_CONTACT_RECIPIENT:info@adcca.pt}
   google-calendar:
-    enabled: true
+    # Off until /adcca/google-calendar-credentials holds a real service-account JSON.
+    # The bean is @ConditionalOnProperty(havingValue = "true") and reads that parameter
+    # eagerly during context refresh, so enabling it without valid credentials is a hard
+    # startup failure rather than a degraded feature. Flip it with the env var once the
+    # parameter is populated — no redeploy of the image required.
+    enabled: ${APP_GOOGLE_CALENDAR_ENABLED:false}
     credentials-parameter-name: ${GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME}

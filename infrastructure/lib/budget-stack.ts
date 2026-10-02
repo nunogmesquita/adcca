@@ -6,15 +6,14 @@ import type {Construct} from "constructs";
 /**
  * Cost guardrails.
  *
- * AWS Budgets bills nothing for the first two budgets per account, so this stack
- * deliberately uses exactly two:
+ * AWS Budgets bills nothing for the first two budgets per account, and one of those
+ * two slots is already taken by the "My Zero-Spend Budget" that AWS creates
+ * automatically. That one is worth keeping: it fires on the first real charge, which
+ * is the earliest possible warning that the account's promotional credits have run
+ * out. So this stack defines exactly one budget, the account-wide limit.
  *
- *  - an account-wide budget, which is the one that would actually catch a surprise
- *  - a CloudWatch-specific budget, since log ingestion is the line item most likely
- *    to grow quietly without anyone changing the architecture
- *
- * Adding a third would start costing $0.02/day, so prefer widening a filter over
- * creating another budget.
+ * Anything beyond that costs $0.02/day, so widen this budget's scope rather than
+ * adding another one.
  */
 export class BudgetStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -75,21 +74,5 @@ export class BudgetStack extends cdk.Stack {
 			],
 		});
 
-		// $2/month budget for CloudWatch costs
-		new budgets.CfnBudget(this, "CloudWatchBudget", {
-			budget: {
-				budgetName: "adcca-cloudwatch-monthly",
-				budgetType: "COST",
-				timeUnit: "MONTHLY",
-				budgetLimit: {
-					amount: 2,
-					unit: "USD",
-				},
-				costFilters: {
-					Service: ["Amazon CloudWatch"],
-				},
-			},
-			notificationsWithSubscribers: [actualCostAlert(80), actualCostAlert(100)],
-		});
 	}
 }

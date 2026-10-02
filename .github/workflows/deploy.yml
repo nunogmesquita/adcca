@@ -101,6 +101,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          # Both lockfiles, since this job runs npm ci in infrastructure/ and frontend/.
+          # Without an explicit path setup-node cannot resolve which one to key the cache on.
+          cache-dependency-path: |
+            infrastructure/package-lock.json
+            frontend/package-lock.json
 
       - name: Set up Java 21
         uses: actions/setup-java@v5
@@ -119,15 +124,6 @@ jobs:
       - name: Install infra deps
         run: npm ci
         working-directory: infrastructure
-
-      # FrontendStack's BucketDeployment sources ../frontend/dist, which must
-      # exist at synth/deploy time. The real content is uploaded later by the
-      # explicit S3 sync (step 5), so a placeholder is enough here to satisfy
-      # the asset bundling and avoid the chicken-and-egg with stack outputs.
-      - name: Ensure frontend/dist exists for infra deploy
-        run: |
-          mkdir -p frontend/dist
-          [ -f frontend/dist/index.html ] || echo "<!doctype html><title>ADCCA</title>" > frontend/dist/index.html
 
       - name: cdk deploy --all
         working-directory: infrastructure
@@ -186,22 +182,65 @@ jobs:
 
       # ── 4. Refresh the running backend container ─
       - name: Trigger backend refresh (SSM)
+        env:
+          INSTANCE_ID: ${{ steps.outputs.outputs.instance_id }}
         run: |
+          set -euo pipefail
           CMD_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.outputs.outputs.instance_id }}" \
+            --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --comment "ADCCA backend refresh ${IMAGE_TAG}" \
             --parameters commands='["/usr/local/bin/adcca-refresh.sh"]' \
             --query "Command.CommandId" --output text)
           echo "Sent SSM command $CMD_ID; waiting for completion..."
-          aws ssm wait command-executed \
-            --command-id "$CMD_ID" \
-            --instance-id "${{ steps.outputs.outputs.instance_id }}" || true
-          aws ssm get-command-invocation \
-            --command-id "$CMD_ID" \
-            --instance-id "${{ steps.outputs.outputs.instance_id }}" \
-            --query "{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}" \
-            --output json
+
+          # `wait` exits non-zero when the command fails. Swallow that here so the
+          # script can surface the command's own stdout/stderr first, then fail
+          # explicitly on the status below.
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" || true
+
+          STATUS=$(aws ssm get-command-invocation \
+            --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query "Status" --output text)
+
+          echo "--- refresh script stdout ---"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query "StandardOutputContent" --output text
+
+          if [ "$STATUS" != "Success" ]; then
+            echo "--- refresh script stderr ---"
+            aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+              --query "StandardErrorContent" --output text
+            echo "::error::Backend refresh failed (SSM command status: $STATUS)"
+            exit 1
+          fi
+          echo "Backend refresh reported Success."
+
+      # Gate the frontend publish on the backend actually serving traffic. The SSM
+      # command succeeding only means the container was started, not that Spring Boot
+      # finished booting — or that it booted at all. Without this, a backend that
+      # crashes on startup still produces a green deploy and a frontend pointed at a
+      # dead API.
+      - name: Verify backend health
+        env:
+          API_URL: ${{ steps.outputs.outputs.api_url }}
+        run: |
+          set -uo pipefail
+          if [ -z "$API_URL" ] || [ "$API_URL" = "None" ]; then
+            echo "::error::Could not resolve ApiDistributionUrl from the AdccaBackend stack outputs."
+            exit 1
+          fi
+          for i in $(seq 1 30); do
+            CODE=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 10 "$API_URL/actuator/health" || echo "000")
+            if [ "$CODE" = "200" ] && grep -q '"status":"UP"' /tmp/health.json; then
+              echo "Backend healthy after $i attempt(s)."
+              exit 0
+            fi
+            echo "attempt $i/30: http=$CODE"
+            sleep 10
+          done
+          echo "::error::Backend did not report UP within 5 minutes."
+          exit 1
 
       # ── 5. Build & deploy frontend ──────────────
       - name: Install frontend deps
