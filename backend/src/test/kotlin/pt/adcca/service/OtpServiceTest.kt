@@ -1,5 +1,8 @@
 package pt.adcca.service
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -9,10 +12,13 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.core.env.Environment
 import org.springframework.security.crypto.password.PasswordEncoder
 import pt.adcca.config.OtpProperties
 import pt.adcca.error.BadRequestException
@@ -41,7 +47,28 @@ class OtpServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     fun setUp() {
-        service = OtpService(otpChallengeRepository, passwordEncoder, emailService, tokenService, props)
+        service = newService()
+    }
+
+    /** Builds a service with the given active profiles (none by default, i.e. not local). */
+    private fun newService(vararg activeProfiles: String): OtpService {
+        val environment = mock<Environment> {
+            on { getActiveProfiles() } doReturn activeProfiles
+        }
+        return OtpService(otpChallengeRepository, passwordEncoder, emailService, tokenService, props, environment)
+    }
+
+    private fun attachListAppender(): ListAppender<ILoggingEvent> {
+        val logger = org.slf4j.LoggerFactory.getLogger(OtpService::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>()
+        appender.start()
+        logger.addAppender(appender)
+        return appender
+    }
+
+    private fun detachListAppender(appender: ListAppender<ILoggingEvent>) {
+        val logger = org.slf4j.LoggerFactory.getLogger(OtpService::class.java) as Logger
+        logger.detachAppender(appender)
     }
 
     private fun challenge(
@@ -72,6 +99,43 @@ class OtpServiceTest {
         assertEquals("maria@test.com", captor.firstValue.email)
         assertEquals("hashed-code", captor.firstValue.codeHash)
         verify(emailService).sendOtpVerification(eq("maria@test.com"), any(), eq(10L))
+    }
+
+    @Test
+    fun `requestCode logs the plaintext code when the local profile is active`() {
+        whenever(otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
+            .thenReturn(null)
+        whenever(passwordEncoder.encode(any())).thenReturn("hashed-code")
+        whenever(otpChallengeRepository.save(any<OtpChallenge>())).thenAnswer { it.arguments[0] }
+
+        val appender = attachListAppender()
+        try {
+            newService("local").requestCode("maria@test.com")
+        } finally {
+            detachListAppender(appender)
+        }
+
+        val devLogs = appender.list.filter { it.formattedMessage.contains("[LOCAL DEV] OTP") }
+        assertEquals(1, devLogs.size)
+    }
+
+    @Test
+    fun `requestCode does not log the plaintext code when the local profile is inactive`() {
+        whenever(otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
+            .thenReturn(null)
+        whenever(passwordEncoder.encode(any())).thenReturn("hashed-code")
+        whenever(otpChallengeRepository.save(any<OtpChallenge>())).thenAnswer { it.arguments[0] }
+
+        val appender = attachListAppender()
+        try {
+            // Default service has no active profiles (not local).
+            service.requestCode("maria@test.com")
+        } finally {
+            detachListAppender(appender)
+        }
+
+        val devLogs = appender.list.filter { it.formattedMessage.contains("[LOCAL DEV] OTP") }
+        assertEquals(0, devLogs.size)
     }
 
     @Test

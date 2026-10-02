@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.security.SecureRandom
 import java.time.Instant
 import org.slf4j.LoggerFactory
+import org.springframework.core.env.Environment
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -30,10 +31,18 @@ class OtpService(
     private val emailService: EmailService,
     private val tokenService: ParentVerificationTokenService,
     private val otpProperties: OtpProperties,
+    private val environment: Environment,
 ) {
 
     private val log = LoggerFactory.getLogger(OtpService::class.java)
     private val random = SecureRandom()
+
+    /**
+     * True only when the `local` Spring profile is active. Used to surface the generated OTP code in
+     * the application log so the email-OTP flow can be exercised on localhost without a real mailbox.
+     * Never true under `prod`, so codes are never logged in production.
+     */
+    private val isLocalProfile: Boolean = environment.activeProfiles.contains(LOCAL_PROFILE)
 
     /**
      * Generates and emails a fresh code for [rawEmail]. Rate-limited: if a code was issued within
@@ -67,6 +76,12 @@ class OtpService(
             expiresAt = now.plusSeconds(otpProperties.ttlMinutes * SECONDS_PER_MINUTE),
         )
         otpChallengeRepository.save(challenge)
+
+        // Local-only: emailing is disabled on localhost, so surface the plaintext code in the log to
+        // allow end-to-end testing of the OTP flow. Guarded on the `local` profile — never prod.
+        if (isLocalProfile) {
+            log.info("[LOCAL DEV] OTP for {} = {} (valid {} min)", email, code, otpProperties.ttlMinutes)
+        }
 
         emailService.sendOtpVerification(email, code, otpProperties.ttlMinutes)
     }
@@ -117,5 +132,6 @@ class OtpService(
     private companion object {
         const val SECONDS_PER_MINUTE = 60L
         const val TEN = 10
+        const val LOCAL_PROFILE = "local"
     }
 }
