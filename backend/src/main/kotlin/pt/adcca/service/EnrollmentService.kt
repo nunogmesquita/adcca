@@ -512,6 +512,7 @@ class EnrollmentService(
         val parentDocs = documentService.getDocuments(EntityType.PARENT, parent.id!!)
         val documents = (athleteDocs + parentDocs).map { doc ->
             DocumentSummary(
+                id = doc.id,
                 entityType = doc.entityType,
                 docType = doc.docType,
                 fileName = doc.fileName,

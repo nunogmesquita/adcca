@@ -51,6 +51,7 @@ class DocumentController(
             contentType = request.contentType,
             fileSize = request.fileSize,
             publicUpload = true,
+            replaceDocumentId = request.replaceDocumentId?.let { UUID.fromString(it) },
         )
     }
 

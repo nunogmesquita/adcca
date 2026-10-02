@@ -30,6 +30,7 @@ interface UploadSlot {
 	docType: DocumentType;
 	label: string;
 	existingFileName?: string;
+	existingDocumentId?: string;
 }
 
 export function StepUploads({
@@ -43,9 +44,8 @@ export function StepUploads({
 }: Readonly<StepUploadsProps>) {
 	const article = athleteGender === "M" ? "do" : "da";
 
-	function findExisting(entityType: string, docType: string): string | undefined {
-		const doc = existingDocuments.find((d) => d.entityType === entityType && d.docType === docType);
-		return doc?.fileName;
+	function findExisting(entityType: string, docType: string): DocumentSummary | undefined {
+		return existingDocuments.find((d) => d.entityType === entityType && d.docType === docType);
 	}
 
 	const slots: UploadSlot[] = [
@@ -54,21 +54,24 @@ export function StepUploads({
 			entityId: athleteId,
 			docType: "PHOTO",
 			label: t("enrollment.stepUploads.photoDoc", { article, name: athleteName }),
-			existingFileName: findExisting("ATHLETE", "PHOTO"),
+			existingFileName: findExisting("ATHLETE", "PHOTO")?.fileName,
+			existingDocumentId: findExisting("ATHLETE", "PHOTO")?.id,
 		},
 		{
 			entityType: "ATHLETE",
 			entityId: athleteId,
 			docType: "CITIZEN_CARD",
 			label: t("enrollment.stepUploads.athleteDoc", { article, name: athleteName }),
-			existingFileName: findExisting("ATHLETE", "CITIZEN_CARD"),
+			existingFileName: findExisting("ATHLETE", "CITIZEN_CARD")?.fileName,
+			existingDocumentId: findExisting("ATHLETE", "CITIZEN_CARD")?.id,
 		},
 		{
 			entityType: "PARENT",
 			entityId: parentId,
 			docType: "CITIZEN_CARD",
 			label: t("enrollment.stepUploads.parentDoc", { article }),
-			existingFileName: findExisting("PARENT", "CITIZEN_CARD"),
+			existingFileName: findExisting("PARENT", "CITIZEN_CARD")?.fileName,
+			existingDocumentId: findExisting("PARENT", "CITIZEN_CARD")?.id,
 		},
 	];
 
@@ -137,12 +140,15 @@ function PublicUploadSlot({
 	docType,
 	label,
 	existingFileName,
+	existingDocumentId,
 }: Readonly<UploadSlot>) {
 	const [state, setState] = useState<"idle" | "uploading" | "done" | "error">(
 		existingFileName ? "done" : "idle",
 	);
 	const [error, setError] = useState<string | null>(null);
 	const [fileName, setFileName] = useState<string | null>(existingFileName ?? null);
+	// Id of the document currently occupying this slot, so a replace can authorize deleting it.
+	const [documentId, setDocumentId] = useState<string | null>(existingDocumentId ?? null);
 
 	async function handleFile(file: File) {
 		if (!ALLOWED_TYPES.has(file.type)) {
@@ -158,16 +164,18 @@ function PublicUploadSlot({
 		setError(null);
 
 		try {
-			const { documentId, uploadUrl } = await requestPublicUploadUrl({
+			const { documentId: newDocumentId, uploadUrl } = await requestPublicUploadUrl({
 				entityType,
 				entityId,
 				docType,
 				fileName: file.name,
 				contentType: file.type,
 				fileSize: file.size,
+				replaceDocumentId: documentId ?? undefined,
 			});
 			await uploadFileToS3(uploadUrl, file);
-			await confirmPublicUpload(documentId);
+			await confirmPublicUpload(newDocumentId);
+			setDocumentId(newDocumentId);
 			setState("done");
 			setFileName(file.name);
 		} catch (err) {

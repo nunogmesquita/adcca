@@ -274,6 +274,7 @@ export interface ParentRenewalData {
 }
 
 export interface DocumentSummary {
+	id: string;
 	entityType: string;
 	docType: string;
 	fileName: string;

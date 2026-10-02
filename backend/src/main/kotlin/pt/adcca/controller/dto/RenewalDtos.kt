@@ -44,6 +44,7 @@ data class ParentRenewalResponse(
 )
 
 data class DocumentSummary(
+    val id: String,
     val entityType: String,
     val docType: String,
     val fileName: String,

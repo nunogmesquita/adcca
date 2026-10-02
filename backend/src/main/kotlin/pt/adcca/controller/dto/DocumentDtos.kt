@@ -33,6 +33,11 @@ data class RequestUploadUrlRequest(
     @field:NotNull(message = Messages.DOCUMENT_FILE_SIZE_REQUIRED)
     @field:Positive(message = Messages.DOCUMENT_FILE_SIZE_POSITIVE)
     var fileSize: Long,
+
+    // When replacing a document on the public enrollment form, the caller passes the id of the
+    // document it is replacing. This proves ownership of that specific document, so an anonymous
+    // caller cannot destroy an arbitrary document by guessing an entity id.
+    val replaceDocumentId: String? = null,
 )
 
 data class UploadUrlResponse(

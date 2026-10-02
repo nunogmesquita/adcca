@@ -35,6 +35,9 @@ interface RequestUploadParams {
 	fileName: string;
 	contentType: string;
 	fileSize: number;
+	// When replacing an already-uploaded document on the public enrollment form, pass the id of
+	// the document being replaced so the backend can authorize deleting that specific document.
+	replaceDocumentId?: string;
 }
 
 export async function requestUploadUrl(params: RequestUploadParams): Promise<UploadUrlResponse> {

@@ -34,17 +34,13 @@ class DocumentService(
         contentType: String,
         fileSize: Long,
         publicUpload: Boolean = false,
+        replaceDocumentId: UUID? = null,
     ): UploadUrlResponse {
         validateFileSize(fileSize)
         validateContentType(docType, contentType)
 
         if (publicUpload) {
-            // A public (unauthenticated) caller must never destroy an existing document by guessing
-            // an entity id: refuse if one already exists rather than replacing it.
-            val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
-            if (existing != null && existing.status == DocumentStatus.ACTIVE) {
-                throw BadRequestException(Messages.DOCUMENT_ALREADY_EXISTS)
-            }
+            handlePublicReplace(entityType, entityId, docType, replaceDocumentId)
         } else if (!isNewsImage(entityType, docType)) {
             removeExistingDocument(entityType, entityId, docType)
         }
@@ -134,6 +130,37 @@ class DocumentService(
         if (!isValidNewsImage) {
             throw BadRequestException(Messages.NEWS_IMAGE_INVALID)
         }
+    }
+
+    /**
+     * Decides whether a public (unauthenticated) upload is allowed when a document already exists
+     * for the same slot.
+     *
+     * A public caller must never destroy an arbitrary document by guessing an entity id. Replacing
+     * is therefore only allowed when the caller supplies the id of the exact document it is
+     * replacing (proving it owns that document) and that document matches the target slot. Any other
+     * case where an ACTIVE document already exists is refused.
+     */
+    private fun handlePublicReplace(
+        entityType: EntityType,
+        entityId: UUID,
+        docType: DocumentType,
+        replaceDocumentId: UUID?,
+    ) {
+        val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(entityType, entityId, docType)
+            ?: return
+
+        if (existing.status != DocumentStatus.ACTIVE) {
+            // A stale PENDING document for the slot can always be cleared and re-created.
+            removeExistingDocument(entityType, entityId, docType)
+            return
+        }
+
+        if (replaceDocumentId == null || existing.id != replaceDocumentId) {
+            throw BadRequestException(Messages.DOCUMENT_ALREADY_EXISTS)
+        }
+
+        removeExistingDocument(entityType, entityId, docType)
     }
 
     private fun removeExistingDocument(entityType: EntityType, entityId: UUID, docType: DocumentType) {
