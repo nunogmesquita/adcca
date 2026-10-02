@@ -78,6 +78,10 @@ vi.mock("@/api/athletes", async () => {
 	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
 });
 
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s-1", name: "2026/2027", active: true }]),
+}));
+
 describe("AdminAthletes", () => {
 	afterEach(() => cleanup());
 
@@ -188,5 +192,16 @@ describe("AdminAthletes", () => {
 		await user.click(screen.getByText("+ Novo atleta"));
 		expect(screen.getByText("Novo atleta")).toBeInTheDocument();
 		expect(screen.getByText("← Voltar aos atletas")).toBeInTheDocument();
+	});
+
+	it("should default the season selector to the active season", async () => {
+		render(<AthletesPage />);
+
+		await waitFor(() => {
+			expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();
+		});
+
+		const seasonSelect = screen.getByLabelText("Selecionar época") as HTMLSelectElement;
+		expect(seasonSelect.value).toBe("2026/2027");
 	});
 });
