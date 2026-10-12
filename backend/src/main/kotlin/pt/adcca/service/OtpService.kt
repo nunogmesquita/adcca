@@ -90,10 +90,12 @@ class OtpService(
      * Validates [rawCode] for [rawEmail]. On success consumes the challenge and returns a
      * verification token. Throws on invalid/expired code or too many attempts.
      */
-    @Transactional
+    // A wrong code throws, but the incremented attempt counter must still be committed, otherwise
+    // the cap never triggers. Hence noRollbackFor on the two exceptions this method raises.
+    @Transactional(noRollbackFor = [BadRequestException::class, TooManyRequestsException::class])
     fun confirmCode(rawEmail: String, rawCode: String): String {
         val email = normalize(rawEmail)
-        val challenge = otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc(email)
+        val challenge = otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc(email)
             ?: throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
 
         if (challenge.expiresAt.isBefore(Instant.now())) {

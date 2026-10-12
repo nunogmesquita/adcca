@@ -155,7 +155,7 @@ class OtpServiceTest {
     @Test
     fun `confirmCode returns a token on a correct code and consumes the challenge`() {
         val c = challenge(hash = "hashed")
-        whenever(otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
+        whenever(otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
             .thenReturn(c)
         whenever(passwordEncoder.matches("123456", "hashed")).thenReturn(true)
         whenever(otpChallengeRepository.save(any<OtpChallenge>())).thenAnswer { it.arguments[0] }
@@ -170,7 +170,7 @@ class OtpServiceTest {
     @Test
     fun `confirmCode increments attempts and throws on a wrong code`() {
         val c = challenge(hash = "hashed", attempts = 0)
-        whenever(otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
+        whenever(otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
             .thenReturn(c)
         whenever(passwordEncoder.matches("000000", "hashed")).thenReturn(false)
         whenever(otpChallengeRepository.save(any<OtpChallenge>())).thenAnswer { it.arguments[0] }
@@ -183,7 +183,7 @@ class OtpServiceTest {
 
     @Test
     fun `confirmCode throws when no challenge exists`() {
-        whenever(otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc(any()))
+        whenever(otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc(any()))
             .thenReturn(null)
 
         assertThrows(BadRequestException::class.java) {
@@ -194,7 +194,7 @@ class OtpServiceTest {
     @Test
     fun `confirmCode throws when the challenge is expired`() {
         val c = challenge(expiresAt = Instant.now().minusSeconds(1))
-        whenever(otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
+        whenever(otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
             .thenReturn(c)
 
         assertThrows(BadRequestException::class.java) {
@@ -205,7 +205,7 @@ class OtpServiceTest {
     @Test
     fun `confirmCode throws too-many-attempts once the cap is reached`() {
         val c = challenge(attempts = 5)
-        whenever(otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
+        whenever(otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
             .thenReturn(c)
 
         assertThrows(TooManyRequestsException::class.java) {
