@@ -20,7 +20,7 @@ separate defects each independently prevented the container from starting (see
 | Backend | Running. `/actuator/health` returns `{"status":"UP"}` |
 | Database | PostgreSQL 16.13, schema at Flyway **v12** (all 12 migrations applied) |
 | Frontend | Stale July build in S3. Needs a rebuild + redeploy |
-| HTTPS on the API | **Not yet** — blocked on the `api.adcca.pt` DNS record |
+| HTTPS on the API | Via Cloudflare only: `api.adcca.pt` exists but is **proxied (orange cloud)**, so Cloudflare terminates TLS and reaches Caddy over plain HTTP. See §4b |
 | CI/CD pipeline | Can now run, but **has never completed a real run** |
 | SES | **Production access GRANTED**. 50,000/day, 14/sec |
 | AWS account plan | **Paid** (upgraded this session from the Free plan) |
@@ -28,7 +28,8 @@ separate defects each independently prevented the container from starting (see
 All 8 CDK stacks are deployed: `AdccaNetwork`, `AdccaAuth`, `AdccaDatabase`,
 `AdccaStorage`, `AdccaBackend`, `AdccaFrontend`, `AdccaBudget`, `AdccaCicd`.
 
-Git: branch `feat/improve-ec2-instance`, HEAD `6807dab`, **pushed**, working tree clean.
+Git: branch `feat/improve-ec2-instance`. Follow-up work (12 October 2026) is on the same
+branch; see the PR into `main`.
 
 ---
 
@@ -96,14 +97,14 @@ These were worked through deliberately. Reopening them wastes time.
 
 ### 4a. Ready now, nothing blocking
 
-**1. Retain the Elastic IP** *(small, do first)*
+**1. ~~Retain the Elastic IP~~** — *done 12 Oct 2026, pending deploy*
 
 `CfnEIP` in `infrastructure/lib/backend-stack.ts` has no removal policy, so it defaults to
 `Delete`. A `cdk destroy AdccaBackend` would permanently release `34.248.165.117` — the
 address DNS is about to depend on, and which cannot be recovered once released. Add
 `removalPolicy: cdk.RemovalPolicy.RETAIN`.
 
-**2. Cognito invitation emails via SES** *(now unblocked — SES access was granted)*
+**2. ~~Cognito invitation emails via SES~~** — *done 12 Oct 2026, pending deploy*
 
 `infrastructure/lib/auth-stack.ts` sets no `email` property on the user pool, so it uses
 `COGNITO_DEFAULT`, which is **hard-capped at 50 emails/day**. That is fine in testing and
@@ -139,7 +140,8 @@ that silently drifts. Use **age**, not KMS — a customer-managed KMS key costs 
 against a ~$36 bill, whereas an age private key stored as a GitHub Actions secret is free.
 Keep the flow strictly one-way: git → SSM, never the reverse.
 
-**6. Add a pre-migrate database snapshot to the deploy pipeline**
+**6. ~~Add a pre-migrate database snapshot to the deploy pipeline~~** — *done 12 Oct 2026:
+`adcca-predeploy-*` snapshots, newest 3 kept, pending deploy*
 
 Flyway runs automatically on every container start with no snapshot beforehand. Recovery
 today means RDS point-in-time restore within the 7-day window. An `aws rds
@@ -159,6 +161,13 @@ A request has been sent to Alexandre, who manages the Cloudflare zone for `adcca
 record must be **DNS-only (grey cloud)**; Cloudflare proxying would interfere with the
 ACME HTTP-01 challenge.
 
+**Update 12 Oct 2026:** the record now exists but is **proxied (orange cloud)** — it resolves
+to Cloudflare IPs and responses carry `Server: cloudflare`. `https://api.adcca.pt` works
+today because Cloudflare terminates TLS and forwards to Caddy on `:80`, so the frontend can
+already use it. Before step 1 below, ask for it to be switched to DNS-only; confirm with
+`dig +short api.adcca.pt` returning `34.248.165.117`. Until then the Cloudflare → EC2 hop
+is unencrypted.
+
 Once it resolves, do all of this in **one pass**:
 
 1. **Caddyfile → `api.adcca.pt`** in the `backend-stack.ts` user-data, replacing the
@@ -168,7 +177,8 @@ Once it resolves, do all of this in **one pass**:
 2. **Fix CORS.** This is the one that breaks silently. `corsAllowedOrigins` currently
    defaults to `https://adcca.pt,https://www.adcca.pt`, so the backend rejects requests
    from the actual frontend origin with nothing but a browser console message.
-3. **Wire a `FRONTEND_URL` repository variable** passed as `-c frontendUrl=...` in the
+3. ~~**Wire a `FRONTEND_URL` repository variable**~~ *(done 12 Oct 2026 — this and item 2
+   are handled by setting the variable)* passed as `-c frontendUrl=...` in the
    deploy workflow. `bin/app.ts` already derives both the CORS origins and the Cognito
    invitation email login link from that context value, but nothing passes it, so both
    fall back to `adcca.pt`. Set it to `https://d202ndkvgr2ql2.cloudfront.net` for now.
@@ -246,7 +256,8 @@ Each of these cost real debugging time. Please do not rediscover them.
    deploy that would replace the database **fails and rolls back** instead. This is
    deliberate — keep it. It is a guardrail on a stack deployed automatically from CI.
 10. **Flyway runs on every container start**, against the live database, with
-    `baseline-on-migrate: true` and no pre-migrate snapshot. See §4a item 6.
+    `baseline-on-migrate: true`. The deploy workflow now snapshots first
+    (`adcca-predeploy-*`); manual deploys outside the workflow do not.
 11. **The Billing console is gated by an account-level switch**, independent of IAM. Even
     `AdministratorAccess` is denied until the root user activates *"IAM user and role access
     to Billing information"* under Account settings. The CLI is unaffected, which makes the
