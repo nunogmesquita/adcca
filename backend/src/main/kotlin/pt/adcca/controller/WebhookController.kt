@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.model.Invoice
-import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.EmailService
 import pt.adcca.service.IfthenpayService
 import pt.adcca.service.ReceiptPdfService
@@ -23,7 +22,6 @@ import pt.adcca.service.ReceiptPdfService
 @RequestMapping("/api/v1/webhooks")
 class WebhookController(
     private val ifthenpayService: IfthenpayService,
-    private val invoiceRepository: InvoiceRepository,
     private val emailService: EmailService,
     private val receiptPdfService: ReceiptPdfService,
 ) {
@@ -44,7 +42,6 @@ class WebhookController(
         val invoice = result.invoice
 
         if (result.newlyPaid) {
-            invoiceRepository.save(invoice)
             sendReceipt(invoice)
             log.info("Invoice {} marked as PAID", invoice.id)
         } else {

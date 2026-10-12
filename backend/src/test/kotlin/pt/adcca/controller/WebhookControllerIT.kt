@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
@@ -17,6 +18,7 @@ import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 
+@TestPropertySource(properties = ["app.ifthenpay.enabled=true"])
 class WebhookControllerIT : IntegrationTestBase() {
 
     @Autowired

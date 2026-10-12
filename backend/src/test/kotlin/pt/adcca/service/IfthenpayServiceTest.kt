@@ -81,7 +81,18 @@ class IfthenpayServiceTest {
     }
 
     @Test
+    fun `processWebhook rejects callbacks while the integration is disabled`() {
+        whenever(properties.enabled).thenReturn(false)
+
+        assertThrows(BadRequestException::class.java) {
+            service.processWebhook("45.00", "order-123", "txn-456", "any-key")
+        }
+        verify(transactionRepository, never()).findByOrderId(any())
+    }
+
+    @Test
     fun `processWebhook throws when anti-phishing key invalid`() {
+        whenever(properties.enabled).thenReturn(true)
         whenever(properties.antiPhishingKey).thenReturn("correct-key")
 
         assertThrows(BadRequestException::class.java) {
@@ -91,6 +102,7 @@ class IfthenpayServiceTest {
 
     @Test
     fun `processWebhook throws when transaction not found`() {
+        whenever(properties.enabled).thenReturn(true)
         whenever(properties.antiPhishingKey).thenReturn("correct-key")
         whenever(transactionRepository.findByOrderId("unknown-order")).thenReturn(null)
 
@@ -101,6 +113,7 @@ class IfthenpayServiceTest {
 
     @Test
     fun `processWebhook marks transaction and invoice PAID on matching amount`() {
+        whenever(properties.enabled).thenReturn(true)
         val invoice = createInvoice()
         val transaction = pendingTransaction(invoice)
 
@@ -122,6 +135,7 @@ class IfthenpayServiceTest {
 
     @Test
     fun `processWebhook rejects amount that does not match invoice net amount`() {
+        whenever(properties.enabled).thenReturn(true)
         val invoice = createInvoice()
         val transaction = pendingTransaction(invoice)
 
@@ -139,6 +153,7 @@ class IfthenpayServiceTest {
 
     @Test
     fun `processWebhook rejects unparseable amount`() {
+        whenever(properties.enabled).thenReturn(true)
         val invoice = createInvoice()
         val transaction = pendingTransaction(invoice)
 
@@ -152,6 +167,7 @@ class IfthenpayServiceTest {
 
     @Test
     fun `processWebhook is idempotent on replay of already-PAID transaction`() {
+        whenever(properties.enabled).thenReturn(true)
         val invoice = createInvoice()
         invoice.status = InvoiceStatus.PAID
         val transaction = pendingTransaction(invoice)
@@ -169,6 +185,7 @@ class IfthenpayServiceTest {
 
     @Test
     fun `processWebhook on a CANCELLED invoice acks without marking paid and flags for follow-up`() {
+        whenever(properties.enabled).thenReturn(true)
         val invoice = createInvoice()
         invoice.status = InvoiceStatus.CANCELLED
         val transaction = pendingTransaction(invoice)
@@ -185,6 +202,24 @@ class IfthenpayServiceTest {
         // Must not allocate a receipt number for a payment on a cancelled invoice.
         verify(receiptNumberService, never()).assign(any())
         verify(emailService).sendInvoiceCancelled(invoice, invoice.parent)
+    }
+
+    @Test
+    fun `processWebhook replay on an already flagged cancelled payment is a silent no-op`() {
+        whenever(properties.enabled).thenReturn(true)
+        val invoice = createInvoice()
+        invoice.status = InvoiceStatus.CANCELLED
+        val transaction = pendingTransaction(invoice)
+        transaction.status = TransactionStatus.PAID_ON_CANCELLED
+
+        whenever(properties.antiPhishingKey).thenReturn("correct-key")
+        whenever(transactionRepository.findByOrderId("order-123")).thenReturn(transaction)
+
+        val result = service.processWebhook("45.00", "order-123", "txn-456", "correct-key")
+
+        assertFalse(result.newlyPaid)
+        verify(transactionRepository, never()).save(any<IfthenpayTransaction>())
+        verify(emailService, never()).sendInvoiceCancelled(any(), any())
     }
 
     private fun pendingTransaction(invoice: Invoice): IfthenpayTransaction {

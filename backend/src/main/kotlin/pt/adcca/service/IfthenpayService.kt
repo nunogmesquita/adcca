@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.security.MessageDigest
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -82,12 +83,10 @@ class IfthenpayService(
         transactionId: String,
         antiPhishingKey: String,
     ): WebhookResult {
-        if (antiPhishingKey != properties.antiPhishingKey) {
-            throw BadRequestException("Invalid anti-phishing key")
-        }
+        requireAuthenticCallback(antiPhishingKey)
 
         val transaction = transactionRepository.findByOrderId(orderId)
-            ?: throw BadRequestException("Transaction not found for orderId: $orderId")
+            ?: throw BadRequestException(INVALID_CALLBACK)
 
         val invoice = transaction.invoice
 
@@ -108,7 +107,7 @@ class IfthenpayService(
 
         // Never trust the caller's amount: it must match exactly what was billed.
         val reportedAmount = parseAmount(amount)
-            ?: throw BadRequestException("Invalid amount: $amount")
+            ?: throw BadRequestException(INVALID_CALLBACK)
         if (reportedAmount.compareTo(invoice.netAmount) != 0) {
             log.warn(
                 "Webhook amount mismatch for orderId={}: reported={}, expected={}",
@@ -119,7 +118,7 @@ class IfthenpayService(
             // Persist the FAILED marker in its own transaction so the audit trail survives the
             // rollback triggered by the exception below.
             failureRecorder.markFailed(orderId)
-            throw BadRequestException("Amount mismatch for orderId: $orderId")
+            throw BadRequestException(INVALID_CALLBACK)
         }
 
         log.info("Webhook accepted: orderId={}, amount={}, txnId={}", orderId, amount, transactionId)
@@ -148,6 +147,11 @@ class IfthenpayService(
         invoice: Invoice,
         orderId: String,
     ): WebhookResult {
+        // Replays of a callback already flagged must not re-notify the parent.
+        if (transaction.status == TransactionStatus.PAID_ON_CANCELLED) {
+            log.info("Webhook replay ignored for already-flagged PAID_ON_CANCELLED orderId={}", orderId)
+            return WebhookResult(invoice = invoice, newlyPaid = false)
+        }
         log.warn(
             "Payment callback on CANCELLED invoice {} (orderId={}) — flagging for admin follow-up, not marking paid",
             invoice.id,
@@ -157,6 +161,24 @@ class IfthenpayService(
         transactionRepository.save(transaction)
         emailService.sendInvoiceCancelled(invoice, invoice.parent)
         return WebhookResult(invoice = invoice, newlyPaid = false)
+    }
+
+    /**
+     * Rejects callbacks while the integration is disabled (there are no legitimate ones then, and
+     * the configured key may still be the placeholder) or when the anti-phishing key differs. The
+     * key is compared in constant time so response timing doesn't reveal how much of it matched.
+     */
+    private fun requireAuthenticCallback(antiPhishingKey: String) {
+        if (!properties.enabled) {
+            throw BadRequestException(INVALID_CALLBACK)
+        }
+        val keyMatches = MessageDigest.isEqual(
+            antiPhishingKey.toByteArray(Charsets.UTF_8),
+            properties.antiPhishingKey.toByteArray(Charsets.UTF_8),
+        )
+        if (!keyMatches) {
+            throw BadRequestException(INVALID_CALLBACK)
+        }
     }
 
     private fun parseAmount(amount: String): BigDecimal? =
@@ -199,6 +221,9 @@ class IfthenpayService(
 
     companion object {
         private const val MAX_ORDER_ID_LENGTH = 15
+
+        /** Single generic rejection message: details go to the log, never back to the caller. */
+        private const val INVALID_CALLBACK = "Invalid payment callback"
     }
 }
 
