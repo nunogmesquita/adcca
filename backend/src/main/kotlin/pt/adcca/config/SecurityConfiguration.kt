@@ -56,7 +56,6 @@ class SecurityConfiguration(
                 permitPublicRoutes(auth)
                 restrictAdminRoutes(auth)
                 auth
-                    .requestMatchers("/api/v1/me/**").hasAnyAuthority("ROLE_PARENT", "ROLE_ADMIN")
                     .requestMatchers("/api/v1/**").authenticated()
                     .anyRequest().denyAll()
             }
@@ -202,7 +201,7 @@ class SecurityConfiguration(
 
 /**
  * Extracts Cognito groups from the JWT "cognito:groups" claim
- * and maps them to Spring Security authorities as ROLE_ADMIN, ROLE_PARENT.
+ * and maps them to Spring Security authorities (ROLE_ADMIN, ROLE_COACH).
  */
 class CognitoGroupsConverter : Converter<Jwt, Collection<GrantedAuthority>> {
     override fun convert(jwt: Jwt): Collection<GrantedAuthority> {

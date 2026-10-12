@@ -42,7 +42,6 @@ class EnrollmentService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val enrollmentRepository: EnrollmentRepository,
-    private val cognitoService: CognitoService,
     private val seasonRepository: SeasonRepository,
     private val activityRepository: ActivityRepository,
     private val teamService: TeamService,
@@ -89,7 +88,6 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent, submission)
-        createCognitoAccount(parent.name, parent.email)
 
         return buildResponse(savedSubmission, athlete, parent)
     }
@@ -134,7 +132,6 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent, submission)
-        createCognitoAccount(parent.name, parent.email)
 
         // Renewing an archived athlete brings them back.
         athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
@@ -384,15 +381,6 @@ class EnrollmentService(
             // Best-effort: a failed review must never fail the enrollment.
             log.warn("Failed to record duplicate review for athlete {}", athlete.id, e)
         }
-    }
-
-    private fun createCognitoAccount(name: String, email: String) {
-        val nameParts = name.split(" ", limit = 2)
-        cognitoService.createParentAccount(
-            email = email,
-            givenName = nameParts.first(),
-            familyName = nameParts.getOrElse(1) { "" },
-        )
     }
 
     /**

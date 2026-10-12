@@ -22,54 +22,6 @@ class CognitoService(
     private val log = LoggerFactory.getLogger(CognitoService::class.java)
 
     /**
-     * Creates a parent account in Cognito and assigns them to the PARENT group.
-     * If the user already exists, skips creation.
-     * The parent will receive an email with a temporary password.
-     */
-    fun createParentAccount(email: String, givenName: String, familyName: String) {
-        if (!enabled) {
-            log.debug("Cognito disabled, skipping account creation for: {}", email)
-            return
-        }
-
-        val normalizedEmail = email.trim().lowercase()
-
-        if (userExists(normalizedEmail)) {
-            log.info("Cognito user already exists for email: {}", normalizedEmail)
-            return
-        }
-
-        try {
-            cognitoClient.adminCreateUser(
-                AdminCreateUserRequest.builder()
-                    .userPoolId(userPoolId)
-                    .username(normalizedEmail)
-                    .userAttributes(
-                        AttributeType.builder().name("email").value(normalizedEmail).build(),
-                        AttributeType.builder().name("email_verified").value("true").build(),
-                        AttributeType.builder().name("given_name").value(givenName).build(),
-                        AttributeType.builder().name("family_name").value(familyName).build(),
-                    )
-                    .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
-                    .build(),
-            )
-
-            cognitoClient.adminAddUserToGroup(
-                AdminAddUserToGroupRequest.builder()
-                    .userPoolId(userPoolId)
-                    .username(normalizedEmail)
-                    .groupName("PARENT")
-                    .build(),
-            )
-
-            log.info("Created Cognito account for parent: {}", normalizedEmail)
-        } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
-            log.error("Failed to create Cognito account for {}: {}", normalizedEmail, e.message, e)
-            // Don't fail the enrollment if Cognito creation fails
-        }
-    }
-
-    /**
      * Creates an admin account in Cognito (or promotes existing user) and assigns them to the ADMIN group.
      * The user will receive an email with a temporary password if they are new.
      * If the user already exists (e.g. a parent), they are simply added to the ADMIN group.

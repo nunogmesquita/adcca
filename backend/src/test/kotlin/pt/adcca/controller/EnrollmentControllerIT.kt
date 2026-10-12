@@ -5,8 +5,6 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -23,7 +21,6 @@ import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.SeasonRepository
-import pt.adcca.service.CognitoService
 import pt.adcca.service.SettingsService
 
 class EnrollmentControllerIT : IntegrationTestBase() {
@@ -40,8 +37,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var activityRepository: ActivityRepository
 
-    @MockitoBean
-    private lateinit var cognitoService: CognitoService
 
     // Pin payment day to 31 so the AFTER_COMMIT catch-up billing listener short-circuits and this IT
     // does not leave stray invoices/line items in the shared container (which would break other ITs).
@@ -76,7 +71,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Test
     fun `Should create enrollment successfully`() {
         // Given
-        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
 
         val request = CreateEnrollmentRequest(
             athlete = AthleteRequest(
@@ -186,7 +180,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return 400 when athlete CC is invalid`() {
         // Given
-        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
 
         val request = CreateEnrollmentRequest(
             athlete = AthleteRequest(
@@ -223,7 +216,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Test
     fun `Should create enrollment with parent ccValidity`() {
         // Given
-        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
 
         val request = CreateEnrollmentRequest(
             athlete = AthleteRequest(
@@ -264,7 +256,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return whatsappLinks when activities have links configured`() {
         // Given
-        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
 
         val suffix = System.nanoTime()
         activityRepository.saveAndFlush(
@@ -322,7 +313,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return empty whatsappLinks when activities have no links`() {
         // Given
-        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
 
         val suffix = System.nanoTime()
         activityRepository.saveAndFlush(

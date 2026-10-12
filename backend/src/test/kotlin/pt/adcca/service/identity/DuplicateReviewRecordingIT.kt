@@ -5,8 +5,6 @@ import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -29,7 +27,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DuplicateReviewRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
-import pt.adcca.service.CognitoService
 import pt.adcca.service.EnrollmentService
 import pt.adcca.service.SettingsService
 
@@ -42,8 +39,6 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var duplicateReviewRepository: DuplicateReviewRepository
 
-    @MockitoBean private lateinit var cognitoService: CognitoService
-
     // Pin the payment day to 31 so the AFTER_COMMIT catch-up billing listener always short-circuits
     // (today.dayOfMonth <= paymentDay), keeping this IT from generating invoices/ifthenpay rows that
     // would pollute the shared container and break other ITs' deleteAll cleanup.
@@ -53,7 +48,6 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
 
     @BeforeEach
     fun setup() {
-        doNothing().`when`(cognitoService).createParentAccount(any(), any(), any())
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentDayOfMonth = 31))
         seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
         val season = seasonRepository.findByName("2026/2027").orElseGet { seasonRepository.saveAndFlush(Season(name = "2026/2027")) }

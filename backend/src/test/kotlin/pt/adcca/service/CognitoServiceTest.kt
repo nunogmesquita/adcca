@@ -38,62 +38,6 @@ class CognitoServiceTest {
         )
     }
 
-    @Test
-    fun `Should create user and add to PARENT group`() {
-        // Given
-        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
-            .thenThrow(UserNotFoundException.builder().message("User not found").build())
-        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
-            .thenReturn(AdminCreateUserResponse.builder().build())
-
-        // When
-        cognitoService.createParentAccount(
-            email = "parent@example.com",
-            givenName = "João",
-            familyName = "Silva",
-        )
-
-        // Then
-        verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
-        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
-    }
-
-    @Test
-    fun `Should skip creation when user already exists`() {
-        // Given
-        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
-            .thenReturn(AdminGetUserResponse.builder().username("parent@example.com").build())
-
-        // When
-        cognitoService.createParentAccount(
-            email = "parent@example.com",
-            givenName = "João",
-            familyName = "Silva",
-        )
-
-        // Then
-        verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
-    }
-
-    @Test
-    fun `Should normalize email to lowercase`() {
-        // Given
-        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
-            .thenThrow(UserNotFoundException.builder().message("User not found").build())
-        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
-            .thenReturn(AdminCreateUserResponse.builder().build())
-
-        // When
-        cognitoService.createParentAccount(
-            email = "  Parent@Example.COM  ",
-            givenName = "João",
-            familyName = "Silva",
-        )
-
-        // Then
-        verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
-    }
-
     // --- inviteAdminAccount ---
 
     @Test
