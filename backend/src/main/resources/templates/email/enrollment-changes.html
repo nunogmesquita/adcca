@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Alteração de inscrição de ${athleteName}|">ADCCA - Alteração de inscrição</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>Registámos alterações às atividades de <strong th:text="${athleteName}">Tomás</strong> na época <strong th:text="${season}">2026/2027</strong>.</p>
+    <th:block th:unless="${#lists.isEmpty(added)}">
+        <h3>Atividades adicionadas:</h3>
+        <th:block th:replace="~{email/fragments :: list(${added})}"></th:block>
+    </th:block>
+    <th:block th:unless="${#lists.isEmpty(removed)}">
+        <h3>Atividades removidas:</h3>
+        <th:block th:replace="~{email/fragments :: list(${removed})}"></th:block>
+    </th:block>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

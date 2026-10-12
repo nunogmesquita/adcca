@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Fatura anulada ${month}|">ADCCA - Fatura anulada</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>Informamos que a fatura referente ao mês de <strong th:text="${month}">Outubro 2026</strong> foi anulada e não deverá ser paga.</p>
+    <p th:if="${creditApplied != null}">O crédito que havia sido aplicado nesta fatura (<span th:text="${creditApplied}">5.00</span> EUR) foi reposto na sua conta.</p>
+    <p>Em caso de dúvida, contacte-nos.</p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

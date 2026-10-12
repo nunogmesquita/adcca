@@ -17,8 +17,10 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.thymeleaf.spring6.SpringTemplateEngine
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
-import pt.adcca.model.EmailTemplate
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
@@ -26,8 +28,8 @@ import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.EmailTemplateRepository
 import software.amazon.awssdk.services.sesv2.SesV2Client
+import software.amazon.awssdk.services.sesv2.model.Message
 import software.amazon.awssdk.services.sesv2.model.SendEmailRequest
 import software.amazon.awssdk.services.sesv2.model.SendEmailResponse
 
@@ -35,20 +37,19 @@ import software.amazon.awssdk.services.sesv2.model.SendEmailResponse
 class EmailServiceTest {
 
     private val sesClient: SesV2Client = mock()
-    private val emailTemplateRepository: EmailTemplateRepository = mock()
 
-    private fun createService(enabled: Boolean = true): EmailService {
+    private fun createService(enabled: Boolean = true, renderer: EmailRenderer = testEmailRenderer()): EmailService {
         return EmailService(
             sesClient = sesClient,
-            emailTemplateRepository = emailTemplateRepository,
+            emailRenderer = renderer,
             senderEmail = "noreply@adcca.pt",
             enabled = enabled,
             contactRecipient = "info@adcca.pt",
         )
     }
 
-    private fun createParent(): Parent {
-        val p = Parent(name = "Maria Silva", email = "maria@test.com", relation = ParentRelation.MAE)
+    private fun createParent(name: String = "Maria Silva"): Parent {
+        val p = Parent(name = name, email = "maria@test.com", relation = ParentRelation.MAE)
         p.id = UUID.randomUUID()
         p.createdAt = Instant.now()
         p.updatedAt = Instant.now()
@@ -84,355 +85,292 @@ class EmailServiceTest {
         return inv
     }
 
-    private fun createTemplate(key: String): EmailTemplate {
-        val t = EmailTemplate(
-            templateKey = key,
-            subject = "ADCCA - Pagamento {{month}}",
-            bodyHtml = "<p>Olá {{parent_name}},</p>{{line_items_table}}<p>Total: {{net_amount}} EUR</p>" +
-                "{{#credit_applied}}<p>Crédito: -{{credit_applied}} EUR</p>{{/credit_applied}}" +
-                "<a href=\"{{pay_link}}\">Pagar</a>",
-        )
-        t.id = UUID.randomUUID()
-        t.updatedAt = Instant.now()
-        return t
+    /** Stubs SES and returns a captor holding every request sent. */
+    private fun captureSent() = argumentCaptor<SendEmailRequest>().also { captor ->
+        whenever(sesClient.sendEmail(captor.capture()))
+            .thenReturn(SendEmailResponse.builder().messageId("msg-123").build())
     }
+
+    private val SendEmailRequest.message: Message get() = content().simple()
+    private val SendEmailRequest.subject: String get() = message.subject().data()
+    private val SendEmailRequest.html: String get() = message.body().html().data()
+
+    // --- Disabled / render failure ---
 
     @Test
     fun `sendPaymentEmail does nothing when disabled`() {
         val service = createService(enabled = false)
         val parent = createParent()
-        val invoice = createInvoice(parent)
 
-        service.sendPaymentEmail(invoice, parent, "https://pay.link")
-
-        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
-    }
-
-    @Test
-    fun `sendPaymentEmail sends email with rendered template`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
-        val invoice = createInvoice(parent)
-        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_NOTIFICATION)
-
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_NOTIFICATION))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-123").build())
-
-        service.sendPaymentEmail(invoice, parent, "https://pay.link/abc")
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
-    }
-
-    @Test
-    fun `sendReceiptEmail sends email`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
-        val invoice = createInvoice(parent)
-        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_RECEIPT)
-
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_RECEIPT))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-456").build())
-
-        service.sendReceiptEmail(invoice, parent)
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
-    }
-
-    @Test
-    fun `renderTemplate replaces all placeholders`() {
-        val service = createService()
-        val parent = createParent()
-        val invoice = createInvoice(parent)
-
-        val html = "<p>{{parent_name}}</p><p>{{net_amount}}</p><p>{{month}}</p>" +
-            "{{#credit_applied}}<p>Crédito: {{credit_applied}}</p>{{/credit_applied}}" +
-            "<a href=\"{{pay_link}}\">Pagar</a>{{line_items_table}}"
-
-        val result = service.renderTemplate(html, invoice, parent, "https://link.com")
-
-        assertTrue(result.contains("Maria Silva"))
-        assertTrue(result.contains("45.00"))
-        assertTrue(result.contains("Outubro 2026"))
-        assertTrue(result.contains("https://link.com"))
-        assertTrue(result.contains("Crédito: 5.00"))
-        assertTrue(result.contains("Futsal - PETIZES"))
-    }
-
-    @Test
-    fun `renderTemplate removes credit block when no credit`() {
-        val service = createService()
-        val parent = createParent()
-        val invoice = createInvoice(parent)
-        invoice.creditApplied = BigDecimal.ZERO
-
-        val html = "{{#credit_applied}}<p>Crédito: {{credit_applied}}</p>{{/credit_applied}}"
-
-        val result = service.renderTemplate(html, invoice, parent, null)
-
-        assertFalse(result.contains("Crédito"))
-    }
-
-    @Test
-    fun `sendPaymentEmail does nothing when template not found`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
-        val invoice = createInvoice(parent)
-
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_NOTIFICATION))
-            .thenReturn(null)
-
-        service.sendPaymentEmail(invoice, parent, "https://pay.link")
+        service.sendPaymentEmail(createInvoice(parent), parent, "https://pay.link")
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
 
     @Test
-    fun `sendBirthdayEmail renders parent athlete and age placeholders`() {
-        val service = createService(enabled = true)
+    fun `send methods skip the email when the template fails to render`() {
+        val brokenRenderer = EmailRenderer(
+            templateEngine = SpringTemplateEngine().apply {
+                setTemplateResolver(ClassLoaderTemplateResolver().apply { prefix = "no-such-dir/" })
+            },
+            assetBaseUrl = "https://assets.example.com",
+            assocAddress = "",
+            assocEmail = "",
+            assocWebsite = "",
+        )
+        val service = createService(renderer = brokenRenderer)
+        val parent = createParent()
+        val invoice = createInvoice(parent)
+
+        service.sendPaymentEmail(invoice, parent, "https://pay.link")
+        assertFalse(service.sendPaymentReminder(invoice, parent))
+        assertFalse(service.sendEquipmentPickupReady("maria@test.com", "Maria", listOf("T-shirt")))
+
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    // --- Invoice emails ---
+
+    @Test
+    fun `sendPaymentEmail renders invoice details, line items, credit and pay link`() {
+        val sent = captureSent()
+        val parent = createParent()
+
+        createService().sendPaymentEmail(createInvoice(parent), parent, "https://pay.link/abc")
+
+        val request = sent.firstValue
+        assertEquals("ADCCA - Pagamento mensal Outubro 2026", request.subject)
+        assertTrue(request.html.contains("Olá <span>Maria Silva</span>"))
+        assertTrue(request.html.contains("45.00"))
+        assertTrue(request.html.contains("Futsal - PETIZES (Tomás)"))
+        assertTrue(request.html.contains("30.00 EUR"))
+        assertTrue(request.html.contains("Crédito aplicado: -<span>5.00</span> EUR"))
+        assertTrue(request.html.contains("href=\"https://pay.link/abc\""))
+    }
+
+    @Test
+    fun `invoice emails omit the credit block when no credit was applied`() {
+        val sent = captureSent()
+        val parent = createParent()
+        val invoice = createInvoice(parent).apply { creditApplied = BigDecimal.ZERO }
+
+        createService().sendPaymentEmail(invoice, parent, "https://pay.link")
+        createService().sendInvoiceCancelled(invoice, parent)
+
+        assertFalse(sent.firstValue.html.contains("Crédito"))
+        assertFalse(sent.secondValue.html.contains("crédito"))
+    }
+
+    @Test
+    fun `sendInvoiceCancelled mentions restored credit when credit was applied`() {
+        val sent = captureSent()
+        val parent = createParent()
+
+        createService().sendInvoiceCancelled(createInvoice(parent), parent)
+
+        assertEquals("ADCCA - Fatura anulada Outubro 2026", sent.firstValue.subject)
+        assertTrue(sent.firstValue.html.contains("foi reposto na sua conta"))
+    }
+
+    @Test
+    fun `sendPaymentReminder omits the pay button when the invoice has no pay link`() {
+        val sent = captureSent()
+        val parent = createParent()
+
+        assertTrue(createService().sendPaymentReminder(createInvoice(parent), parent))
+
+        assertEquals("ADCCA - Lembrete de pagamento Outubro 2026", sent.firstValue.subject)
+        assertFalse(sent.firstValue.html.contains("Efetuar pagamento"))
+    }
+
+    @Test
+    fun `sendReceiptEmail sends the receipt confirmation`() {
+        val sent = captureSent()
+        val parent = createParent()
+
+        createService().sendReceiptEmail(createInvoice(parent), parent)
+
+        assertEquals("ADCCA - Confirmação de pagamento Outubro 2026", sent.firstValue.subject)
+        assertTrue(sent.firstValue.html.contains("Valor pago: <span>45.00</span> EUR"))
+    }
+
+    // --- Escaping ---
+
+    @Test
+    fun `user supplied values are HTML-escaped in the body and decoded in the subject`() {
+        val sent = captureSent()
+        val parent = createParent(name = "<script>alert(1)</script>")
+
+        createService().sendWaitlistOpening(parent, "Rui & Ana", "Futsal", "2026/2027")
+
+        val request = sent.firstValue
+        assertEquals("ADCCA - Vaga disponível para Rui & Ana", request.subject)
+        assertTrue(request.html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"))
+        assertFalse(request.html.contains("<script>"))
+        assertTrue(request.html.contains("Rui &amp; Ana"))
+    }
+
+    @Test
+    fun `sendContactFormEmail escapes the anonymous message and keeps the subject format`() {
+        val sent = captureSent()
+        val request = ContactRequest(
+            name = "João",
+            email = null,
+            phone = "912345678",
+            subject = "Inscrições",
+            message = "<img src=x onerror=alert(1)>",
+        )
+
+        createService().sendContactFormEmail(request)
+
+        val email = sent.firstValue
+        assertEquals("info@adcca.pt", email.destination().toAddresses().single())
+        assertEquals("[Inscrições] Mensagem de João", email.subject)
+        assertTrue(email.html.contains("&lt;img src=x onerror=alert(1)&gt;"))
+        assertTrue(email.html.contains("—"))
+    }
+
+    // --- Layout ---
+
+    @Test
+    fun `every email is wrapped in the shared layout with logo and footer`() {
+        val sent = captureSent()
+
+        createService().sendOtpVerification("maria@test.com", "123456", 10)
+
+        val html = sent.firstValue.html
+        assertEquals("ADCCA - Código de verificação", sent.firstValue.subject)
+        assertTrue(html.contains("src=\"https://assets.example.com/images/email/logo-adcca.png\""))
+        assertTrue(html.contains("Associação Desportiva Colégio Caldinhas"))
+        assertTrue(html.contains("123456"))
+    }
+
+    // --- Other transactional emails ---
+
+    @Test
+    fun `sendBirthdayEmail renders parent athlete and age`() {
+        val sent = captureSent()
         val parent = createParent()
         val athlete = createAthlete(parent, LocalDate.of(2014, 8, 4))
-        val template = EmailTemplate(
-            templateKey = EmailService.TEMPLATE_BIRTHDAY_CONGRATULATIONS,
-            subject = "Feliz aniversário, {{athlete_name}}!",
-            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p><p>{{athlete_age}}</p>",
-        )
-        val requestCaptor = argumentCaptor<SendEmailRequest>()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_BIRTHDAY_CONGRATULATIONS))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-birthday").build())
+        createService().sendBirthdayEmail(athlete, LocalDate.of(2026, 8, 4))
 
-        service.sendBirthdayEmail(athlete, LocalDate.of(2026, 8, 4))
-
-        verify(sesClient).sendEmail(requestCaptor.capture())
-        val sentMessage = requestCaptor.firstValue.content().simple()
-        assertEquals("Feliz aniversário, Tomás Silva!", sentMessage.subject().data())
-        assertEquals(parent.email, requestCaptor.firstValue.destination().toAddresses().single())
-        assertTrue(sentMessage.body().html().data().contains("Maria Silva"))
-        assertTrue(sentMessage.body().html().data().contains("Tomás Silva"))
-        assertTrue(sentMessage.body().html().data().contains("12"))
+        val request = sent.firstValue
+        assertEquals("ADCCA - Feliz aniversário, Tomás Silva!", request.subject)
+        assertEquals(parent.email, request.destination().toAddresses().single())
+        assertTrue(request.html.contains("Maria Silva"))
+        assertTrue(request.html.contains("<span>12</span> anos"))
     }
 
-    // --- Enrollment confirmation tests ---
-
     @Test
-    fun `sendEnrollmentConfirmation sends email with activities list`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
-        val template = EmailTemplate(
-            templateKey = EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION,
-            subject = "ADCCA - Confirmação de inscrição",
-            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p>{{activities_list}}<p>{{season}}</p>",
+    fun `sendEnrollmentConfirmation renders activities as a list`() {
+        val sent = captureSent()
+
+        createService().sendEnrollmentConfirmation(
+            createParent(), "Tomás Silva", listOf("Futsal - Petizes", "Voleibol - Minis"), "2026/2027",
         )
-        template.id = UUID.randomUUID()
-        template.updatedAt = Instant.now()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-enroll").build())
-
-        service.sendEnrollmentConfirmation(parent, "Tomás Silva", listOf("Futsal - Petizes", "Voleibol - Minis"), "2026/2027")
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        assertTrue(sent.firstValue.html.contains("<li>Futsal - Petizes</li>"))
+        assertTrue(sent.firstValue.html.contains("<li>Voleibol - Minis</li>"))
     }
 
     @Test
     fun `sendEnrollmentConfirmation does nothing when disabled`() {
-        val service = createService(enabled = false)
-        val parent = createParent()
-
-        service.sendEnrollmentConfirmation(parent, "Tomás", listOf("Futsal"), "2026/2027")
+        createService(enabled = false).sendEnrollmentConfirmation(createParent(), "Tomás", listOf("Futsal"), "2026/2027")
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
 
     @Test
-    fun `sendEnrollmentConfirmation does nothing when template not found`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
+    fun `sendEnrollmentChanges only shows the sections that changed`() {
+        val sent = captureSent()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION))
-            .thenReturn(null)
+        createService().sendEnrollmentChanges(createParent(), "Tomás", listOf("Futsal"), emptyList(), "2026/2027")
 
-        service.sendEnrollmentConfirmation(parent, "Tomás", listOf("Futsal"), "2026/2027")
-
-        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
-    }
-
-    // --- Waitlist opening tests ---
-
-    @Test
-    fun `sendWaitlistOpening sends email with rendered placeholders`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
-        val template = EmailTemplate(
-            templateKey = EmailService.TEMPLATE_WAITLIST_OPENING,
-            subject = "ADCCA - Vaga disponível para {{athlete_name}}",
-            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p><p>{{activity}}</p><p>{{season}}</p>",
-        )
-        template.id = UUID.randomUUID()
-        template.updatedAt = Instant.now()
-
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_WAITLIST_OPENING))
-            .thenReturn(template)
-        val captor = argumentCaptor<SendEmailRequest>()
-        whenever(sesClient.sendEmail(captor.capture()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-wait").build())
-
-        service.sendWaitlistOpening(parent, "Tomás Silva", "Futsal - Petizes", "2026/2027")
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
-        val sent = captor.firstValue
-        val subject = sent.content().simple().subject().data()
-        val body = sent.content().simple().body().html().data()
-        assertTrue(subject.contains("Tomás Silva"))
-        assertTrue(body.contains("Maria"))
-        assertTrue(body.contains("Futsal - Petizes"))
-        assertTrue(body.contains("2026/2027"))
+        assertEquals("ADCCA - Alteração de inscrição de Tomás", sent.firstValue.subject)
+        assertTrue(sent.firstValue.html.contains("Atividades adicionadas"))
+        assertFalse(sent.firstValue.html.contains("Atividades removidas"))
     }
 
     @Test
-    fun `sendWaitlistOpening does nothing when disabled`() {
-        val service = createService(enabled = false)
-        val parent = createParent()
-
-        service.sendWaitlistOpening(parent, "Tomás", "Futsal - Petizes", "2026/2027")
+    fun `sendEnrollmentChanges does nothing when nothing changed`() {
+        createService().sendEnrollmentChanges(createParent(), "Tomás", emptyList(), emptyList(), "2026/2027")
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
 
     @Test
-    fun `sendWaitlistOpening does nothing when template not found`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
+    fun `sendWaitlistOpening includes the season`() {
+        val sent = captureSent()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_WAITLIST_OPENING))
-            .thenReturn(null)
+        createService().sendWaitlistOpening(createParent(), "Tomás Silva", "Futsal - Petizes", "2026/2027")
 
-        service.sendWaitlistOpening(parent, "Tomás", "Futsal - Petizes", "2026/2027")
-
-        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+        assertTrue(sent.firstValue.html.contains("Futsal - Petizes"))
+        assertTrue(sent.firstValue.html.contains("para a época"))
     }
 
     @Test
-    fun `sendColoniaConfirmation sends email`() {
-        val service = createService(enabled = true)
-        val template = EmailTemplate(
-            templateKey = EmailService.TEMPLATE_COLONIA_CONFIRMATION,
-            subject = "ADCCA - Colónias",
-            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p><p>{{dates}}</p>",
-        )
-        template.id = UUID.randomUUID()
-        template.updatedAt = Instant.now()
+    fun `sendEditionWaitlistOpening leaves out the season clause`() {
+        val sent = captureSent()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_COLONIA_CONFIRMATION))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-col").build())
+        createService().sendEditionWaitlistOpening("maria@test.com", "Maria", "João", "Colónia Semana 1")
 
-        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        assertEquals("ADCCA - Vaga disponível para João", sent.firstValue.subject)
+        assertTrue(sent.firstValue.html.contains("Colónia Semana 1"))
+        assertFalse(sent.firstValue.html.contains("para a época"))
     }
 
     @Test
-    fun `sendColoniaConfirmation does nothing when disabled`() {
-        val service = createService(enabled = false)
+    fun `sendColoniaConfirmation renders edition and dates`() {
+        val sent = captureSent()
 
-        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+        createService().sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
 
-        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+        assertEquals("ADCCA - Confirmação de inscrição nas Colónias", sent.firstValue.subject)
+        assertTrue(sent.firstValue.html.contains("Semana 1"))
+        assertTrue(sent.firstValue.html.contains("14-18 Jul"))
     }
 
     @Test
     fun `sendColoniaConfirmation does not throw when SES fails`() {
-        val service = createService(enabled = true)
-        val template = EmailTemplate(
-            templateKey = EmailService.TEMPLATE_COLONIA_CONFIRMATION,
-            subject = "ADCCA - Colónias",
-            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p><p>{{dates}}</p>",
-        )
-        template.id = UUID.randomUUID()
-        template.updatedAt = Instant.now()
-
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_COLONIA_CONFIRMATION))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenThrow(RuntimeException("SES connection timeout"))
+        whenever(sesClient.sendEmail(any<SendEmailRequest>())).thenThrow(RuntimeException("SES connection timeout"))
 
         // Should not throw
-        service.sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+        createService().sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
     }
 
     @Test
-    fun `sendFeriasConfirmation sends email with tiers`() {
-        val service = createService(enabled = true)
-        val template = EmailTemplate(
-            templateKey = EmailService.TEMPLATE_FERIAS_CONFIRMATION,
-            subject = "ADCCA - Férias",
-            bodyHtml = "<p>{{parent_name}}</p><p>{{child_name}}</p><p>{{edition_name}}</p>{{tiers_list}}",
+    fun `sendFeriasConfirmation renders the selected days and the total`() {
+        val sent = captureSent()
+
+        createService().sendFeriasConfirmation(
+            "maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã", "Tarde", "Total: 90.00"),
         )
-        template.id = UUID.randomUUID()
-        template.updatedAt = Instant.now()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_FERIAS_CONFIRMATION))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-fer").build())
-
-        service.sendFeriasConfirmation("maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã", "Tarde"))
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        assertTrue(sent.firstValue.html.contains("<li>Manhã</li>"))
+        assertTrue(sent.firstValue.html.contains("<span>90.00</span> EUR"))
     }
 
     @Test
-    fun `sendFeriasConfirmation does nothing when disabled`() {
-        val service = createService(enabled = false)
+    fun `sendEquipmentConfirmation renders items list`() {
+        val sent = captureSent()
 
-        service.sendFeriasConfirmation("maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã"))
+        createService().sendEquipmentConfirmation(createParent(), "Tomás Silva", listOf("T-shirt jogo x2", "Calções x1"))
 
-        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+        assertTrue(sent.firstValue.html.contains("<li>T-shirt jogo x2</li>"))
     }
 
     @Test
-    fun `sendEquipmentConfirmation sends email with items list`() {
-        val service = createService(enabled = true)
-        val parent = createParent()
-        val template = EmailTemplate(
-            templateKey = EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION,
-            subject = "ADCCA - Equipamentos",
-            bodyHtml = "<p>{{parent_name}}</p><p>{{athlete_name}}</p>{{items_list}}",
-        )
-        template.id = UUID.randomUUID()
-        template.updatedAt = Instant.now()
+    fun `sendEquipmentPickupReady returns true once sent`() {
+        val sent = captureSent()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION))
-            .thenReturn(template)
-        whenever(sesClient.sendEmail(any<SendEmailRequest>()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-eq").build())
+        assertTrue(createService().sendEquipmentPickupReady("coach@test.com", "Rui", listOf("Bola")))
 
-        service.sendEquipmentConfirmation(parent, "Tomás Silva", listOf("T-shirt jogo x2", "Calções x1"))
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
+        assertEquals("coach@test.com", sent.firstValue.destination().toAddresses().single())
+        assertTrue(sent.firstValue.html.contains("<li>Bola</li>"))
     }
 
-    @Test
-    fun `sendEquipmentConfirmation does nothing when disabled`() {
-        val service = createService(enabled = false)
-        val parent = createParent()
-
-        service.sendEquipmentConfirmation(parent, "Tomás", listOf("T-shirt"))
-
-        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
-    }
-
-    // --- SES v2 parity regression ---
+    // --- SES v2 request shape ---
 
     /**
      * Guards the SES v1 -> v2 migration: every transactional send funnels through the single
@@ -441,48 +379,29 @@ class EmailServiceTest {
      */
     @Test
     fun `sendEmail builds a well-formed SES v2 request with sender, destination and UTF-8 HTML body`() {
-        val service = createService(enabled = true)
+        val sent = captureSent()
         val parent = createParent()
-        val invoice = createInvoice(parent)
-        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_NOTIFICATION)
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_NOTIFICATION))
-            .thenReturn(template)
-        val captor = argumentCaptor<SendEmailRequest>()
-        whenever(sesClient.sendEmail(captor.capture()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-parity").build())
+        createService().sendPaymentEmail(createInvoice(parent), parent, "https://pay.link/parity")
 
-        service.sendPaymentEmail(invoice, parent, "https://pay.link/parity")
-
-        val request = captor.firstValue
+        val request = sent.firstValue
         assertEquals("noreply@adcca.pt", request.fromEmailAddress())
         assertEquals(parent.email, request.destination().toAddresses().single())
-        val content = request.content().simple()
-        assertEquals("UTF-8", content.subject().charset())
-        assertEquals("UTF-8", content.body().html().charset())
-        assertTrue(content.body().html().data().contains("Olá Maria Silva"))
+        assertEquals("UTF-8", request.message.subject().charset())
+        assertEquals("UTF-8", request.message.body().html().charset())
     }
 
     // --- Receipt PDF attachment (raw MIME) tests ---
 
     @Test
     fun `sendReceiptEmailWithPdf sends a raw MIME message carrying the PDF attachment`() {
-        val service = createService(enabled = true)
+        val sent = captureSent()
         val parent = createParent()
-        val invoice = createInvoice(parent)
-        val template = createTemplate(EmailService.TEMPLATE_PAYMENT_RECEIPT)
         val pdf = "%PDF-1.7 fake-receipt-bytes".toByteArray()
 
-        whenever(emailTemplateRepository.findByTemplateKey(EmailService.TEMPLATE_PAYMENT_RECEIPT))
-            .thenReturn(template)
-        val captor = argumentCaptor<SendEmailRequest>()
-        whenever(sesClient.sendEmail(captor.capture()))
-            .thenReturn(SendEmailResponse.builder().messageId("msg-receipt-pdf").build())
+        createService().sendReceiptEmailWithPdf(createInvoice(parent), parent, pdf, "2025/3081")
 
-        service.sendReceiptEmailWithPdf(invoice, parent, pdf, "2025/3081")
-
-        verify(sesClient).sendEmail(any<SendEmailRequest>())
-        val request = captor.firstValue
+        val request = sent.firstValue
         assertEquals("noreply@adcca.pt", request.fromEmailAddress())
         assertEquals(parent.email, request.destination().toAddresses().single())
         // SES v2 attachments ride a raw MIME payload, not simple content.
@@ -495,11 +414,9 @@ class EmailServiceTest {
 
     @Test
     fun `sendReceiptEmailWithPdf does nothing when disabled`() {
-        val service = createService(enabled = false)
         val parent = createParent()
-        val invoice = createInvoice(parent)
 
-        service.sendReceiptEmailWithPdf(invoice, parent, "pdf".toByteArray(), "2025/0001")
+        createService(enabled = false).sendReceiptEmailWithPdf(createInvoice(parent), parent, "pdf".toByteArray(), "2025/0001")
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="'ADCCA - Código de verificação'">ADCCA - Código de verificação</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Código de verificação</h2>
+    <p>Utilize o seguinte código para confirmar as alterações à inscrição:</p>
+    <p style="font-size:24px;font-weight:bold;letter-spacing:3px" th:text="${code}">123456</p>
+    <p>O código é válido durante <span th:text="${ttlMinutes}">10</span> minutos. Se não pediu este código, ignore este email.</p>
+    <p>ADCCA</p>
+</th:block>
+</body>
+</html>
