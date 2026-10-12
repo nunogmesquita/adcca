@@ -18,11 +18,11 @@ import org.springframework.security.web.access.ExceptionTranslationFilter
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
+import pt.adcca.service.ParentVerificationTokenService
 
 @Configuration
 @EnableMethodSecurity
 @Profile("prod")
-@EnableConfigurationProperties(CorsProperties::class)
 class ProdMethodSecurityConfiguration
 
 @Configuration
@@ -140,8 +140,17 @@ class SecurityConfiguration(
         val configuration = CorsConfiguration()
         configuration.allowedOrigins = corsProperties.allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
-        // Explicit header allow-list (not "*") since credentials are allowed.
-        configuration.allowedHeaders = listOf("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With")
+        // Explicit header allow-list (not "*") since credentials are allowed. The parent
+        // verification header must be listed, or the browser blocks every OTP-gated call at preflight.
+        configuration.allowedHeaders = listOf(
+            "Authorization",
+            "Content-Type",
+            "Accept",
+            "Origin",
+            "X-Requested-With",
+            ParentVerificationTokenService.HEADER,
+        )
+        configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER)
         configuration.allowCredentials = true
         val source = UrlBasedCorsConfigurationSource()
         source.registerCorsConfiguration("/**", configuration)
