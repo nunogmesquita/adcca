@@ -10,6 +10,7 @@ on:
     paths:
       - "backend/pom.xml"
       - "backend/vulnerability-suppressions.xml"
+      - ".github/workflows/security.yml"
 
 jobs:
   owasp-dependency-check:
@@ -26,16 +27,33 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Cache NVD database
-        uses: actions/cache@v4
+      # This scheduled job is what keeps the NVD database cache fresh for every CI run.
+      # The refresh and the cache save are deliberately separate from the check: a plain
+      # actions/cache only saves when the whole job succeeds, so while the check kept
+      # failing on real CVEs the cache was never saved, went seven weeks stale, and every
+      # scan spent ~15 minutes re-downloading NVD updates against a 20-minute CI timeout.
+      - name: Restore NVD database cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/owasp/dependency-check-data
           key: nvd-db-${{ github.run_id }}
           restore-keys: |
             nvd-db-
 
+      - name: Update NVD database
+        run: mvn dependency-check:update-only --no-transfer-progress -DdataDirectory=$HOME/.m2/repository/org/owasp/dependency-check-data
+        working-directory: backend
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
+      - name: Save NVD database cache
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-db-${{ github.run_id }}
+
       - name: Run OWASP Dependency-Check
-        run: mvn dependency-check:check --no-transfer-progress -DdataDirectory=$HOME/.m2/repository/org/owasp/dependency-check-data
+        run: mvn dependency-check:check --no-transfer-progress -DautoUpdate=false -DdataDirectory=$HOME/.m2/repository/org/owasp/dependency-check-data
         working-directory: backend
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
