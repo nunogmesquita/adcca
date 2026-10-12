@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.config.OtpProperties
@@ -120,25 +119,23 @@ class EnrollmentController(
         return enrollmentService.addActivities(request)
     }
 
-    @GetMapping("/athletes/search")
-    fun searchAthletes(
-        @RequestParam name: String,
-        @RequestParam(required = false) filter: String?,
-    ): List<AthleteSearchResult> {
-        return enrollmentService.searchAthletes(name, filter)
-    }
-
+    /** Prefill data for renewing one of the verified parent's own athletes (gated + ownership-checked). */
     @GetMapping("/athletes/{id}/renewal")
     fun getAthleteRenewalData(
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @PathVariable id: UUID,
     ): AthleteRenewalResponse {
+        parentEnrollmentGuard.requireAthleteOwnership(token, id)
         return enrollmentService.getAthleteRenewalData(id)
     }
 
+    /** Active-season sports of one of the verified parent's own athletes (gated + ownership-checked). */
     @GetMapping("/athletes/{id}/active-sports")
     fun getAthleteActiveSports(
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @PathVariable id: UUID,
     ): List<ActiveSportResponse> {
+        parentEnrollmentGuard.requireAthleteOwnership(token, id)
         return enrollmentService.getAthleteActiveSports(id)
     }
 }

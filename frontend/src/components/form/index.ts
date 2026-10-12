@@ -1,4 +1,3 @@
-export { AthleteSearchStep } from "./AthleteSearchStep";
 export { CheckboxField } from "./CheckboxField";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
 export { Field } from "./Field";

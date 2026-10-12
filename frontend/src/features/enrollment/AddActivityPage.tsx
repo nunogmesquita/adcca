@@ -53,7 +53,14 @@ export function AddActivityPage() {
 	useEffect(() => {
 		if (!id) return;
 
-		Promise.all([fetchAthleteRenewalData(id), fetchAthleteActiveSports(id)])
+		// The athlete is only served to its verified parent; without a live token, verify again.
+		const token = getParentVerificationToken();
+		if (!token) {
+			navigate("/inscricoes/adicionar", { replace: true });
+			return;
+		}
+
+		Promise.all([fetchAthleteRenewalData(id, token), fetchAthleteActiveSports(id, token)])
 			.then(([athleteData, sports]) => {
 				setAthleteName(athleteData.name);
 				setAthleteGender(athleteData.gender);
@@ -68,7 +75,7 @@ export function AddActivityPage() {
 				);
 			})
 			.finally(() => setLoadingData(false));
-	}, [id]);
+	}, [id, navigate]);
 
 	const enrolledKeys = useMemo(
 		() => new Set(activeSports.map((s) => `${s.sport}::${s.level}`)),

@@ -10,8 +10,9 @@ import {
 	fetchOpenFeriasDesportivasEditions,
 	submitFeriasDesportivasEnrollment,
 } from "@/api/feriasDesportivas";
-import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
+import { EnrollmentSuccess } from "@/components/form";
 import { Badge, EmptyState, PageHero } from "@/components/ui";
+import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
@@ -198,7 +199,7 @@ export function FeriasDesportivasEnrollmentPage() {
 				)}
 
 				{step === "athleteSearch" && (
-					<AthleteSearchStep onSelect={handleAthleteFound} onBack={() => setStep("childType")} />
+					<VerifiedAthleteStep onSelect={handleAthleteFound} onBack={() => setStep("childType")} />
 				)}
 
 				{step === "childInfo" && (

@@ -1,17 +1,28 @@
 package pt.adcca.controller
 
 import java.time.Instant
+import java.time.LocalDate
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.options
 import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Athlete
 import pt.adcca.model.OtpChallenge
+import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.OtpChallengeRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.ParentVerificationTokenService
 
 /**
  * Parent self-service endpoints are public at the Spring Security layer and gated by the
@@ -24,10 +35,103 @@ class ParentSelfServiceSecurityIT : IntegrationTestBase() {
     private lateinit var mockMvc: MockMvc
 
     @Autowired
+    private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
+
+    @Autowired
+    private lateinit var tokenService: ParentVerificationTokenService
+
+    @Autowired
     private lateinit var otpChallengeRepository: OtpChallengeRepository
 
     @Autowired
     private lateinit var passwordEncoder: PasswordEncoder
+
+    private fun seedAthlete(): Athlete {
+        val parent = parentRepository.save(
+            Parent(
+                name = "Owner Parent",
+                email = "owner-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+                nif = "123456789",
+            ),
+        )
+        return athleteRepository.save(
+            Athlete(
+                name = "Owned Athlete",
+                birthDate = LocalDate.of(2016, 3, 1),
+                gender = Gender.F,
+                parent = parent,
+            ),
+        )
+    }
+
+    private fun activateSeason() {
+        seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
+    }
+
+    @Test
+    fun `renewal data is refused without a verification token`() {
+        val athlete = seedAthlete()
+
+        mockMvc.get("/api/v1/enrollments/athletes/${athlete.id}/renewal")
+            .andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `renewal data is refused to a verified parent who does not own the athlete`() {
+        val athlete = seedAthlete()
+        val strangerToken = tokenService.issue("stranger@test.com")
+
+        mockMvc.get("/api/v1/enrollments/athletes/${athlete.id}/renewal") {
+            header(ParentVerificationTokenService.HEADER, strangerToken)
+        }.andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `renewal data is served to the verified owner`() {
+        val athlete = seedAthlete()
+        val ownerToken = tokenService.issue(athlete.parent.email)
+
+        mockMvc.get("/api/v1/enrollments/athletes/${athlete.id}/renewal") {
+            header(ParentVerificationTokenService.HEADER, ownerToken)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.parent.nif") { value("123456789") }
+        }
+    }
+
+    @Test
+    fun `active sports are refused without a verification token`() {
+        val athlete = seedAthlete()
+
+        mockMvc.get("/api/v1/enrollments/athletes/${athlete.id}/active-sports")
+            .andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `active sports are served to the verified owner`() {
+        activateSeason()
+        val athlete = seedAthlete()
+
+        mockMvc.get("/api/v1/enrollments/athletes/${athlete.id}/active-sports") {
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(athlete.parent.email))
+        }.andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `public athlete name search no longer exists`() {
+        seedAthlete()
+
+        mockMvc.get("/api/v1/enrollments/athletes/search") {
+            param("name", "Owned")
+        }.andExpect { status { isNotFound() } }
+    }
 
     @Test
     fun `CORS preflight allows the parent verification header`() {

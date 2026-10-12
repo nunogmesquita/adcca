@@ -305,23 +305,14 @@ export interface AthleteRenewalData {
 	alreadyEnrolledInActiveSeason: boolean;
 }
 
-export async function searchAthletes(
-	name: string,
-	filter?: "RENEWAL" | "ADD_ACTIVITY",
-): Promise<AthleteSearchResult[]> {
-	const params = new URLSearchParams({ name });
-	if (filter) params.set("filter", filter);
-	const response = await fetch(
-		`${API_BASE_URL}/api/v1/enrollments/athletes/search?${params.toString()}`,
-	);
-	if (!response.ok) {
-		throw new Error(`Failed to search athletes: ${response.status}`);
-	}
-	return response.json();
-}
-
-export async function fetchAthleteRenewalData(id: string): Promise<AthleteRenewalData> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/athletes/${id}/renewal`);
+/** Prefill data for one of the verified parent's own athletes. Requires a verification token. */
+export async function fetchAthleteRenewalData(
+	id: string,
+	token: string,
+): Promise<AthleteRenewalData> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/athletes/${id}/renewal`, {
+		headers: verifiedHeaders(token),
+	});
 	if (!response.ok) {
 		throw new Error(`Failed to fetch athlete renewal data: ${response.status}`);
 	}
@@ -377,9 +368,14 @@ export interface ActiveSport {
 	waitlistRank: number | null;
 }
 
-export async function fetchAthleteActiveSports(athleteId: string): Promise<ActiveSport[]> {
+/** Active-season sports of one of the verified parent's own athletes. Requires a verification token. */
+export async function fetchAthleteActiveSports(
+	athleteId: string,
+	token: string,
+): Promise<ActiveSport[]> {
 	const response = await fetch(
 		`${API_BASE_URL}/api/v1/enrollments/athletes/${athleteId}/active-sports`,
+		{ headers: verifiedHeaders(token) },
 	);
 	if (!response.ok) {
 		throw new Error(`Failed to fetch athlete active sports: ${response.status}`);
