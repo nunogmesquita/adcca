@@ -11,7 +11,6 @@ import { t } from "@/i18n";
 import { AdminInviteSection } from "./components/AdminInviteSection";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { DiscountsSection } from "./components/DiscountsSection";
-import { EmailTemplatesSection } from "./components/EmailTemplatesSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
@@ -100,7 +99,6 @@ export function SettingsPage() {
 			<SportsLocationsSection />
 			<WhatsAppLinksSection />
 			<EquipmentPricesSection />
-			<EmailTemplatesSection />
 			<AdminInviteSection />
 		</div>
 	);

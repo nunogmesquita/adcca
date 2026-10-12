@@ -1,5 +1,6 @@
 package pt.adcca.repository
 
+import org.junit.jupiter.api.Assertions
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -49,9 +50,6 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var equipmentItemRepository: EquipmentItemRepository
-
-    @Autowired
-    private lateinit var emailTemplateRepository: EmailTemplateRepository
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
@@ -105,7 +103,7 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
             netAmount = BigDecimal("40.00"),
         )
 
-        org.junit.jupiter.api.Assertions.assertThrows(
+        Assertions.assertThrows(
             org.springframework.dao.DataIntegrityViolationException::class.java,
         ) {
             invoiceRepository.saveAndFlush(invoice2)
@@ -279,34 +277,6 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
 
         val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
         assertTrue(items.any { it.name == "Camisola Futsal" })
-    }
-
-    @Test
-    fun `email template seeded and queryable`() {
-        val payment = emailTemplateRepository.findByTemplateKey("PAYMENT_NOTIFICATION")
-        assertNotNull(payment)
-        assertTrue(payment!!.bodyHtml.contains("{{parent_name}}"))
-
-        val receipt = emailTemplateRepository.findByTemplateKey("PAYMENT_RECEIPT")
-        assertNotNull(receipt)
-
-        val enrollment = emailTemplateRepository.findByTemplateKey("ENROLLMENT_CONFIRMATION")
-        assertNotNull(enrollment)
-        assertTrue(enrollment!!.bodyHtml.contains("{{athlete_name}}"))
-        assertTrue(enrollment.bodyHtml.contains("{{activities_list}}"))
-
-        val colonia = emailTemplateRepository.findByTemplateKey("COLONIA_ENROLLMENT_CONFIRMATION")
-        assertNotNull(colonia)
-        assertTrue(colonia!!.bodyHtml.contains("{{child_name}}"))
-        assertTrue(colonia.bodyHtml.contains("{{edition_name}}"))
-
-        val ferias = emailTemplateRepository.findByTemplateKey("FERIAS_ENROLLMENT_CONFIRMATION")
-        assertNotNull(ferias)
-        assertTrue(ferias!!.bodyHtml.contains("{{days_list}}"))
-
-        val equipment = emailTemplateRepository.findByTemplateKey("EQUIPMENT_ORDER_CONFIRMATION")
-        assertNotNull(equipment)
-        assertTrue(equipment!!.bodyHtml.contains("{{items_list}}"))
     }
 
     @Test

@@ -855,40 +855,6 @@ paths:
         "204":
           description: Admin invited
 
-  /api/v1/admin/email-templates:
-    get:
-      summary: List email templates
-      tags: [Admin - Settings]
-      responses:
-        "200":
-          description: Email templates
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/EmailTemplateResponse"
-
-  /api/v1/admin/email-templates/{id}:
-    put:
-      summary: Update an email template
-      tags: [Admin - Settings]
-      parameters:
-        - $ref: "#/components/parameters/PathId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateEmailTemplateRequest"
-      responses:
-        "200":
-          description: Template updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/EmailTemplateResponse"
-
   # ─── Admin Sports / Locations / Programs ─────────────────────────────
 
   /api/v1/admin/sports:
@@ -5495,29 +5461,6 @@ components:
         email:
           type: string
           format: email
-
-    EmailTemplateResponse:
-      type: object
-      properties:
-        id:
-          type: string
-        templateKey:
-          type: string
-        subject:
-          type: string
-        bodyHtml:
-          type: string
-        updatedAt:
-          type: [string, "null"]
-
-    UpdateEmailTemplateRequest:
-      type: object
-      required: [subject, bodyHtml]
-      properties:
-        subject:
-          type: string
-        bodyHtml:
-          type: string
 
     # ─── Férias Desportivas ──────────────────────────────────────────────
 
