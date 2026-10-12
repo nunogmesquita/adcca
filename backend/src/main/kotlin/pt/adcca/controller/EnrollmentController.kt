@@ -30,6 +30,7 @@ import pt.adcca.service.EnrollmentCancellationService
 import pt.adcca.service.EnrollmentService
 import pt.adcca.service.OtpService
 import pt.adcca.service.ParentEnrollmentGuard
+import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.identity.EnrollmentMatchService
 
 @RestController
@@ -42,10 +43,6 @@ class EnrollmentController(
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val otpProperties: OtpProperties,
 ) {
-
-    private companion object {
-        const val VERIFICATION_HEADER = "X-Parent-Verification"
-    }
 
     @PostMapping("/athletes/match")
     fun matchAthlete(
@@ -76,7 +73,7 @@ class EnrollmentController(
     /** Lists the verified parent's own athletes (replaces public search for gated flows). */
     @GetMapping("/my-athletes")
     fun myAthletes(
-        @RequestHeader(VERIFICATION_HEADER, required = false) token: String?,
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
     ): List<AthleteSearchResult> {
         return parentEnrollmentGuard.listOwnedAthletes(token).map {
             AthleteSearchResult(id = it.id.toString(), name = it.name, birthDate = it.birthDate)
@@ -87,7 +84,7 @@ class EnrollmentController(
     @PostMapping("/parent-cancel")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun parentCancel(
-        @RequestHeader(VERIFICATION_HEADER, required = false) token: String?,
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: ParentCancelEnrollmentRequest,
     ) {
         val enrollmentId = UUID.fromString(request.enrollmentId)
@@ -106,7 +103,7 @@ class EnrollmentController(
     @PostMapping("/renew")
     @ResponseStatus(HttpStatus.CREATED)
     fun renewEnrollment(
-        @RequestHeader(VERIFICATION_HEADER, required = false) token: String?,
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: RenewEnrollmentRequest,
     ): EnrollmentSubmissionResponse {
         parentEnrollmentGuard.requireAthleteOwnership(token, request.athleteId)
@@ -116,7 +113,7 @@ class EnrollmentController(
     @PostMapping("/add-activity")
     @ResponseStatus(HttpStatus.CREATED)
     fun addActivity(
-        @RequestHeader(VERIFICATION_HEADER, required = false) token: String?,
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: AddActivityRequest,
     ): EnrollmentSubmissionResponse {
         parentEnrollmentGuard.requireAthleteOwnership(token, request.athleteId)

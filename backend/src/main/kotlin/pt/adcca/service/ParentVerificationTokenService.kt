@@ -64,8 +64,10 @@ class ParentVerificationTokenService(
         }
     }
 
-    private companion object {
-        const val ISSUER = "adcca-parent-verification"
-        const val SECONDS_PER_MINUTE = 60L
+    companion object {
+        /** Request header carrying the token on gated parent self-service calls. */
+        const val HEADER = "X-Parent-Verification"
+        private const val ISSUER = "adcca-parent-verification"
+        private const val SECONDS_PER_MINUTE = 60L
     }
 }
