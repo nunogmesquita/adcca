@@ -130,7 +130,12 @@ jobs:
           java-version: 21
           cache: maven
 
+      # The NVD database is refreshed and cached by the daily security.yml run on main.
+      # CI scans against that cache without contacting the NVD API: the API is slow (a
+      # stale cache meant ~15 minutes of downloads) and regularly returns 503s, which
+      # failed unrelated PRs. Only when no cache exists at all does CI download it.
       - name: Restore NVD database cache
+        id: nvd-cache
         uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/owasp/dependency-check-data
@@ -139,10 +144,20 @@ jobs:
             nvd-db-
 
       - name: Run OWASP Dependency-Check
-        run: mvn dependency-check:check --no-transfer-progress -DdataDirectory=$HOME/.m2/repository/org/owasp/dependency-check-data
+        run: |
+          AUTO_UPDATE=false
+          if [ -z "$NVD_CACHE_KEY" ]; then
+            echo "No cached NVD database; downloading it from the NVD API."
+            AUTO_UPDATE=true
+          else
+            echo "Scanning against cached NVD database $NVD_CACHE_KEY (no NVD API calls)."
+          fi
+          mvn dependency-check:check --no-transfer-progress -DautoUpdate=$AUTO_UPDATE \
+            -DdataDirectory=$HOME/.m2/repository/org/owasp/dependency-check-data
         working-directory: backend
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          NVD_CACHE_KEY: ${{ steps.nvd-cache.outputs.cache-matched-key }}
 
       - name: Upload Dependency-Check report
         if: always()
