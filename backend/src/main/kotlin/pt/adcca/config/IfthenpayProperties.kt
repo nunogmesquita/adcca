@@ -6,12 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  * ifthenpay payment gateway configuration.
  *
  * ## Production
- * TODO: Store sensitive keys (gatewayKey, antiPhishingKey, backofficeKey) in AWS Secrets Manager.
- *       Inject via environment variables in ECS/Lambda:
- *       - IFTHENPAY_GATEWAY_KEY
- *       - IFTHENPAY_ANTI_PHISHING_KEY
- *       - IFTHENPAY_BACKOFFICE_KEY
- *       Reference in application-prod.yaml as: ${IFTHENPAY_GATEWAY_KEY}
+ * Disabled by default. Before enabling, the keys must be injected from a secret store;
+ * [ProdSecretsGuard] refuses to start the prod profile with `enabled = true` and a
+ * [PLACEHOLDER_KEY] left in place.
  *
  * ## Local Testing
  * Use WireMock to simulate the ifthenpay API locally:
@@ -23,14 +20,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  */
 @ConfigurationProperties(prefix = "app.ifthenpay")
 data class IfthenpayProperties(
-    /** Gateway key for Pay By Link / PinPay. TODO: move to AWS Secrets Manager for prod */
-    val gatewayKey: String = "CHANGE_ME",
+    /** Gateway key for Pay By Link / PinPay. */
+    val gatewayKey: String = PLACEHOLDER_KEY,
 
-    /** Anti-phishing key for webhook validation. TODO: move to AWS Secrets Manager for prod */
-    val antiPhishingKey: String = "CHANGE_ME",
+    /** Anti-phishing key for webhook validation. */
+    val antiPhishingKey: String = PLACEHOLDER_KEY,
 
-    /** Backoffice key for payment queries. TODO: move to AWS Secrets Manager for prod */
-    val backofficeKey: String = "CHANGE_ME",
+    /** Backoffice key for payment queries. */
+    val backofficeKey: String = PLACEHOLDER_KEY,
 
     /** URL where user is redirected after successful payment */
     val successUrl: String = "http://localhost:5173/pagamento/sucesso",
@@ -46,4 +43,8 @@ data class IfthenpayProperties(
 
     /** Whether ifthenpay integration is enabled */
     val enabled: Boolean = false,
-)
+) {
+    companion object {
+        const val PLACEHOLDER_KEY = "CHANGE_ME"
+    }
+}

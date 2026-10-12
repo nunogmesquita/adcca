@@ -1,0 +1,40 @@
+package pt.adcca.config
+
+import org.springframework.beans.factory.InitializingBean
+import org.springframework.context.annotation.Profile
+import org.springframework.stereotype.Component
+
+/**
+ * Fails prod startup when a secret is still at its source-controlled default.
+ *
+ * The defaults in [OtpProperties] and [IfthenpayProperties] exist so local runs work without
+ * setup. In prod they would let anyone forge parent verification tokens or webhook callbacks, so
+ * refusing to boot is safer than running with them.
+ */
+@Component
+@Profile("prod")
+class ProdSecretsGuard(
+    private val otpProperties: OtpProperties,
+    private val ifthenpayProperties: IfthenpayProperties,
+) : InitializingBean {
+
+    override fun afterPropertiesSet() {
+        val problems = buildList {
+            val otpSecret = otpProperties.jwtSecret
+            if (otpSecret == OtpProperties.LOCAL_DEV_JWT_SECRET) {
+                add("app.otp.jwt-secret is the local default; set APP_OTP_JWT_SECRET")
+            } else if (otpSecret.toByteArray(Charsets.UTF_8).size < OtpProperties.MIN_SECRET_BYTES) {
+                add("app.otp.jwt-secret must be at least ${OtpProperties.MIN_SECRET_BYTES} bytes")
+            }
+            if (ifthenpayProperties.enabled) {
+                val keys = listOf(
+                    "gateway-key" to ifthenpayProperties.gatewayKey,
+                    "anti-phishing-key" to ifthenpayProperties.antiPhishingKey,
+                )
+                keys.filter { (_, value) -> value == IfthenpayProperties.PLACEHOLDER_KEY || value.isBlank() }
+                    .forEach { (name, _) -> add("app.ifthenpay.$name is unset while ifthenpay is enabled") }
+            }
+        }
+        check(problems.isEmpty()) { "Refusing to start with insecure configuration: ${problems.joinToString("; ")}" }
+    }
+}
