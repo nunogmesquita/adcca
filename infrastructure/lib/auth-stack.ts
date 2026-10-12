@@ -67,11 +67,13 @@ export class AuthStack extends cdk.Stack {
 			userInvitation: {
 				emailSubject: "ADCCA - A sua conta foi criada",
 				// Cognito sends this as HTML, so newlines collapse — use markup for paragraphs.
-				// {username} is the email address, hence the plain greeting.
+				// Cognito rejects an invitation body without both {username} and {####}.
+				// {username} is the email address, so it's shown as the login, not in the greeting.
 				emailBody: [
 					"<p>Olá,</p>",
 					"<p>Foi criada uma conta na plataforma da ADCCA.</p>",
-					"<p>A sua palavra-passe temporária é: <strong>{####}</strong></p>",
+					"<p>Utilizador: <strong>{username}</strong><br>",
+					"Palavra-passe temporária: <strong>{####}</strong></p>",
 					`<p>Aceda a <a href="${loginUrl}">${loginUrl}</a> para entrar e definir uma nova palavra-passe.</p>`,
 					"<p>Obrigado,<br>ADCCA</p>",
 				].join("\n"),
