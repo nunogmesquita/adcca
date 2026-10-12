@@ -134,7 +134,7 @@ private fun Activity.toResponse() = ActivityResponse(
     note = note,
     insuranceFee = insuranceFee?.toDouble(),
     annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
-    whatsappGroupLink = whatsappGroupLink,
+    // Public endpoint: the WhatsApp group invite is members-only and is never exposed here.
     maxAthletes = maxAthletes,
     waitlistEnabled = waitlistEnabled,
 )
