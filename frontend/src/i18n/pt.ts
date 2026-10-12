@@ -2458,8 +2458,8 @@ export const pt = {
 	},
 
 	athleteSearch: {
-		title: "Procurar atleta",
-		subtitle: "Introduza o nome do atleta inscrito na ADCCA",
+		title: "Atleta da ADCCA",
+		subtitle: "Confirme o seu email para escolher um dos atletas a seu cargo.",
 		placeholder: "Nome do atleta...",
 		noResults: "Nenhum atleta encontrado",
 		loading: "A procurar...",

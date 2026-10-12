@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
+import { getParentVerificationToken } from "@/api/parentVerification";
 import { Button, PageHero } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
@@ -49,8 +50,15 @@ export function RenewalPage() {
 			return;
 		}
 
+		// The record is only served to its verified parent; without a live token, verify again.
+		const token = getParentVerificationToken();
+		if (!token) {
+			navigate("/inscricoes/renovacao", { replace: true });
+			return;
+		}
+
 		setLoadingData(true);
-		fetchAthleteRenewalData(id)
+		fetchAthleteRenewalData(id, token)
 			.then((data) => {
 				setForm({
 					name: data.name,
@@ -88,6 +96,7 @@ export function RenewalPage() {
 			.finally(() => setLoadingData(false));
 	}, [
 		id,
+		navigate,
 		hydrated,
 		step,
 		athleteName,

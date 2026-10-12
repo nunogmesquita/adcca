@@ -285,37 +285,18 @@ paths:
               schema:
                 $ref: "#/components/schemas/AthleteMatchResponse"
 
-  /api/v1/enrollments/athletes/search:
-    get:
-      summary: Search athletes by name (for renewal/add-activity flows)
-      tags: [Enrollments]
-      parameters:
-        - name: name
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: filter
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Matching athletes
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AthleteSearchResult"
-
   /api/v1/enrollments/athletes/{id}/renewal:
     get:
-      summary: Get prefilled renewal data for an athlete
+      summary: Get prefilled renewal data for one of the verified parent's athletes
       tags: [Enrollments]
       parameters:
         - $ref: "#/components/parameters/PathId"
+        - name: X-Parent-Verification
+          in: header
+          required: true
+          description: Email-OTP verification token; the verified email must own the athlete.
+          schema:
+            type: string
       responses:
         "200":
           description: Renewal data
@@ -326,10 +307,16 @@ paths:
 
   /api/v1/enrollments/athletes/{id}/active-sports:
     get:
-      summary: Get an athlete's active sports
+      summary: Get the active sports of one of the verified parent's athletes
       tags: [Enrollments]
       parameters:
         - $ref: "#/components/parameters/PathId"
+        - name: X-Parent-Verification
+          in: header
+          required: true
+          description: Email-OTP verification token; the verified email must own the athlete.
+          schema:
+            type: string
       responses:
         "200":
           description: Active sports
@@ -1928,6 +1915,27 @@ paths:
           description: Team or coach not found
 
   # ─── Admin Athletes ──────────────────────────────────────────────────
+
+  /api/v1/admin/athletes/search:
+    get:
+      summary: Search active athletes by name (admin typeahead)
+      tags: [Athletes]
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: At least 3 characters; LIKE wildcards are matched literally.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Up to 10 matching athletes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteSearchResult"
 
   /api/v1/admin/athletes:
     get:
@@ -3993,9 +4001,6 @@ components:
           type: string
           enum: [CONFIDENT, NONE]
           description: CONFIDENT means a strong-ID match; parent should be redirected.
-        athleteId:
-          type: [string, "null"]
-          description: Opaque id of the matched athlete; present only for a CONFIDENT match.
         hasPriorEnrollment:
           type: boolean
         alreadyEnrolledThisSeason:

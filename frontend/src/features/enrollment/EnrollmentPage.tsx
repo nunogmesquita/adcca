@@ -31,14 +31,10 @@ export function EnrollmentPage() {
 		onAthleteBack: () => navigate("/inscricoes"),
 		onConclude: () => navigate("/"),
 		handleAthleteNext,
-		// Duplicate failsafe: a confident match reuses the existing record via the renewal flow
-		// (which prefills from the server record — server data wins). Athletes already enrolled
-		// this season only see an informational dialog, so they never reach this callback.
-		onConfirmedMatch: (match) => {
-			if (match.athleteId) {
-				navigate(`/inscricoes/renovacao/${match.athleteId}`);
-			}
-		},
+		// Duplicate failsafe: a confident match sends the parent to the renewal flow, which verifies
+		// their email before showing (and prefilling from) the existing record. Athletes already
+		// enrolled this season only see an informational dialog, so they never reach this callback.
+		onConfirmedMatch: () => navigate("/inscricoes/renovacao"),
 	});
 
 	return (

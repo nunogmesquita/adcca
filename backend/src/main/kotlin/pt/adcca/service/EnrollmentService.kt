@@ -10,7 +10,6 @@ import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
-import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.DocumentSummary
 import pt.adcca.controller.dto.EnrollmentSubmissionFieldsRequest
@@ -421,43 +420,6 @@ class EnrollmentService(
     }
 
     @Transactional(readOnly = true)
-    fun searchAthletes(name: String, filter: String? = null): List<AthleteSearchResult> {
-        if (name.isBlank() || name.length < MIN_SEARCH_LENGTH) {
-            return emptyList()
-        }
-
-        val athletes = athleteRepository.searchByNameActive(name.trim())
-
-        val filtered = if (filter != null) {
-            val activeSeason = seasonRepository.findByIsActiveTrue().orElse(null)
-                ?: return athletes.take(MAX_SEARCH_RESULTS).map { it.toSearchResult() }
-
-            when (filter.uppercase()) {
-                // Renewal targets genuine returners: at least one past enrollment, and not already
-                // enrolled in the active season. Never-enrolled athletes have nothing to renew.
-                "RENEWAL" -> athletes.filter { athlete ->
-                    enrollmentRepository.findByAthleteId(athlete.id!!).isNotEmpty() &&
-                        enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isEmpty()
-                }
-                "ADD_ACTIVITY" -> athletes.filter { athlete ->
-                    enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, activeSeason.name).isNotEmpty()
-                }
-                else -> athletes
-            }
-        } else {
-            athletes
-        }
-
-        return filtered.take(MAX_SEARCH_RESULTS).map { it.toSearchResult() }
-    }
-
-    private fun Athlete.toSearchResult() = AthleteSearchResult(
-        id = this.id.toString(),
-        name = this.name,
-        birthDate = this.birthDate,
-    )
-
-    @Transactional(readOnly = true)
     fun getAthleteRenewalData(id: UUID): AthleteRenewalResponse {
         val athlete = athleteRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
@@ -548,10 +510,5 @@ class EnrollmentService(
         )
         val index = waitlist.indexOfFirst { it.id == enrollment.id }
         return if (index >= 0) index + 1 else null
-    }
-
-    private companion object {
-        const val MIN_SEARCH_LENGTH = 3
-        const val MAX_SEARCH_RESULTS = 10
     }
 }

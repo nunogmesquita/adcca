@@ -46,7 +46,6 @@ class EnrollmentMatchService(
 
         return AthleteMatchResponse(
             tier = MatchTier.CONFIDENT.name,
-            athleteId = athleteId.toString(),
             hasPriorEnrollment = hasPriorEnrollment,
             alreadyEnrolledThisSeason = alreadyEnrolledThisSeason,
         )

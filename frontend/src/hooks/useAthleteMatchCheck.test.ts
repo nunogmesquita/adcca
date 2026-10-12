@@ -41,7 +41,6 @@ describe("useAthleteMatchCheck", () => {
 	it("debounces then returns a confident match", async () => {
 		vi.mocked(matchAthlete).mockResolvedValue({
 			tier: "CONFIDENT",
-			athleteId: "abc-123",
 			hasPriorEnrollment: true,
 			alreadyEnrolledThisSeason: false,
 		});
@@ -54,7 +53,7 @@ describe("useAthleteMatchCheck", () => {
 		});
 
 		expect(matchAthlete).toHaveBeenCalledOnce();
-		expect(result.current?.athleteId).toBe("abc-123");
+		expect(result.current?.tier).toBe("CONFIDENT");
 	});
 
 	it("ignores a NONE result", async () => {

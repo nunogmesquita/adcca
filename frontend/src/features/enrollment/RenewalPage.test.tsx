@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { fetchAthleteRenewalData } from "@/api/client";
+import { getParentVerificationToken } from "@/api/parentVerification";
 import { RenewalPage } from "./RenewalPage";
 
 beforeAll(() => {
@@ -23,9 +24,14 @@ vi.mock("@/api/client", () => ({
 	submitRenewal: vi.fn(),
 }));
 
+vi.mock("@/api/parentVerification", () => ({
+	getParentVerificationToken: vi.fn(() => "verified-token"),
+}));
+
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	vi.mocked(getParentVerificationToken).mockReturnValue("verified-token");
 });
 
 const mockRenewalData = {
@@ -149,8 +155,22 @@ describe("RenewalPage", () => {
 
 		// Then
 		await waitFor(() => {
-			expect(fetchAthleteRenewalData).toHaveBeenCalledWith("test-id-456");
+			expect(fetchAthleteRenewalData).toHaveBeenCalledWith("test-id-456", "verified-token");
 		});
+	});
+
+	it("should send an unverified parent back to verification without fetching", async () => {
+		// Given
+		vi.mocked(getParentVerificationToken).mockReturnValue(undefined);
+
+		// When
+		renderRenewalPage("test-id-456");
+
+		// Then
+		await waitFor(() => {
+			expect(mockNavigate).toHaveBeenCalledWith("/inscricoes/renovacao", { replace: true });
+		});
+		expect(fetchAthleteRenewalData).not.toHaveBeenCalled();
 	});
 
 	it("should render step indicator after data loads", async () => {

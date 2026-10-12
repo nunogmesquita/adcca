@@ -23,17 +23,15 @@ data class AthleteMatchRequest(
 
 /**
  * Public duplicate-check response. Deliberately leaks NO identity data (this endpoint is
- * unauthenticated): only the match tier, an opaque athlete id used solely for the redirect, and
- * two routing booleans. Never echoes the matched athlete's name, ids, or birth date.
+ * unauthenticated): only the match tier and two routing booleans. Never echoes the matched
+ * athlete's name, ids, or birth date.
  *
  * @property tier CONFIDENT (redirect), NEAR_MISS (advisory only, not surfaced to parent), NONE
- * @property athleteId opaque id of the matched athlete, only present for a CONFIDENT match
  * @property hasPriorEnrollment whether the matched athlete has any past enrollment (renewal-eligible)
  * @property alreadyEnrolledThisSeason whether the matched athlete is already active this season
  */
 data class AthleteMatchResponse(
     val tier: String,
-    val athleteId: String? = null,
     val hasPriorEnrollment: Boolean = false,
     val alreadyEnrolledThisSeason: Boolean = false,
 ) {

@@ -48,8 +48,8 @@ export function ParentVerificationGate({ onVerified }: Readonly<ParentVerificati
 		setBusy(true);
 		setError(null);
 		try {
-			const { token } = await confirmVerificationCode(email.trim(), code.trim());
-			setParentVerificationToken(token);
+			const { token, expiresInMinutes } = await confirmVerificationCode(email.trim(), code.trim());
+			setParentVerificationToken(token, expiresInMinutes);
 			const athletes = await fetchMyAthletes(token);
 			onVerified(token, athletes);
 		} catch (e) {

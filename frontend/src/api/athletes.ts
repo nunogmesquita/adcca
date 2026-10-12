@@ -1,4 +1,5 @@
 import { API_BASE_URL, authFetch } from "./authFetch";
+import type { AthleteSearchResult } from "./client";
 import type { AthletePaymentOverview } from "./payments";
 
 // --- List ---
@@ -131,6 +132,13 @@ export interface UpdateAthleteRequest {
 export async function fetchAthletes(season?: string): Promise<AthleteListItem[]> {
 	const params = season ? `?season=${encodeURIComponent(season)}` : "";
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes${params}`);
+	return response.json();
+}
+
+/** Admin typeahead over active athletes by name (min. 3 characters, max. 10 results). */
+export async function searchAthletesAdmin(name: string): Promise<AthleteSearchResult[]> {
+	const params = new URLSearchParams({ name });
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/search?${params}`);
 	return response.json();
 }
 

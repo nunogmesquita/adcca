@@ -1041,4 +1041,27 @@ class AthleteControllerIT : IntegrationTestBase() {
             status { isBadRequest() }
         }
     }
+
+    @Test
+    fun `admin athlete search matches by name and treats LIKE wildcards literally`() {
+        val parent = parentRepository.save(
+            Parent(name = "Search Parent", email = "search-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        athleteRepository.save(
+            Athlete(name = "Rita Pesquisa", birthDate = LocalDate.of(2015, 1, 2), gender = Gender.F, parent = parent),
+        )
+
+        mockMvc.get("/api/v1/admin/athletes/search") { param("name", "pesquisa") }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[0].name") { value("Rita Pesquisa") }
+            }
+
+        // "___" would match every name if the underscores were treated as LIKE wildcards.
+        mockMvc.get("/api/v1/admin/athletes/search") { param("name", "___") }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(0) }
+            }
+    }
 }

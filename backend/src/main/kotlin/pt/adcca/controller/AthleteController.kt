@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AthleteDetailResponse
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthletePaymentOverviewResponse
+import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CancelEnrollmentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
@@ -32,6 +33,7 @@ import pt.adcca.service.AthleteService
 import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.SeasonService
 
+@Suppress("TooManyFunctions")
 @RestController
 @RequestMapping("/api/v1/admin")
 class AthleteController(
@@ -51,6 +53,11 @@ class AthleteController(
         val targetSeason = season ?: seasonService.getActiveSeason().name
         return athleteService.getAthletes(includeArchived, targetSeason)
     }
+
+    @GetMapping("/athletes/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun searchAthletes(@RequestParam name: String): List<AthleteSearchResult> =
+        athleteService.searchByName(name)
 
     @PostMapping("/athletes")
     @ResponseStatus(HttpStatus.CREATED)

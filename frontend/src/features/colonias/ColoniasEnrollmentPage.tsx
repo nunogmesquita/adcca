@@ -6,8 +6,9 @@ import {
 	fetchOpenColoniaEditions,
 	submitColoniaEnrollment,
 } from "@/api/colonias";
-import { AthleteSearchStep, EnrollmentSuccess } from "@/components/form";
+import { EnrollmentSuccess } from "@/components/form";
 import { EmptyState, PageHero } from "@/components/ui";
+import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
@@ -176,7 +177,7 @@ export function ColoniasEnrollmentPage() {
 						)}
 
 						{step === "athleteSearch" && (
-							<AthleteSearchStep
+							<VerifiedAthleteStep
 								onSelect={handleAthleteFound}
 								onBack={() => setStep("childType")}
 							/>

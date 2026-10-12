@@ -6,9 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  * Email-OTP gating configuration for parent self-service actions.
  *
  * ## Production
- * TODO: Store the JWT signing secret in AWS Secrets Manager and inject via env var
- *       APP_OTP_JWT_SECRET (referenced in application-prod.yaml as ${APP_OTP_JWT_SECRET}).
- *       The secret must be at least 32 bytes for HS256.
+ * The JWT signing secret comes from Secrets Manager (`adcca/app-secrets`, key `otpJwtSecret`) and
+ * is injected by the refresh script as APP_OTP_JWT_SECRET. [ProdSecretsGuard] refuses to start
+ * the prod profile with the local default below.
  */
 @ConfigurationProperties(prefix = "app.otp")
 data class OtpProperties(
@@ -32,7 +32,12 @@ data class OtpProperties(
 
     /**
      * HS256 signing secret for the self-issued verification token. MUST be >= 32 bytes.
-     * TODO: move to AWS Secrets Manager for prod.
      */
-    val jwtSecret: String = "local-dev-otp-secret-change-me-please-32b+",
-)
+    val jwtSecret: String = LOCAL_DEV_JWT_SECRET,
+) {
+    companion object {
+        /** Local-only default. Public in source control, so never acceptable in prod. */
+        const val LOCAL_DEV_JWT_SECRET = "local-dev-otp-secret-change-me-please-32b+"
+        const val MIN_SECRET_BYTES = 32
+    }
+}

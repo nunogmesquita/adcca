@@ -24,6 +24,7 @@ import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.OrderItemRequest
 import pt.adcca.service.ParentEnrollmentGuard
+import pt.adcca.service.ParentVerificationTokenService
 
 @RestController
 @RequestMapping("/api/v1/equipment")
@@ -32,10 +33,6 @@ class PublicEquipmentController(
     private val equipmentOrderService: EquipmentOrderService,
     private val parentEnrollmentGuard: ParentEnrollmentGuard,
 ) {
-
-    private companion object {
-        const val VERIFICATION_HEADER = "X-Parent-Verification"
-    }
 
     @GetMapping("/items")
     fun getItemsForAthlete(@RequestParam athleteId: UUID): EquipmentItemsBySportResponse {
@@ -58,7 +55,7 @@ class PublicEquipmentController(
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
     fun createOrder(
-        @RequestHeader(VERIFICATION_HEADER, required = false) token: String?,
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: CreateEquipmentOrderRequest,
     ): EquipmentOrderResponse {
         val rawAthleteId = request.athleteId?.trim()

@@ -411,7 +411,7 @@ class EmailService(
         try {
             sesClient.sendEmail(request)
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.error("Failed to send email to {}: {}", to, e.message, e)
+            log.error("{} Failed to send email to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
         }
     }
 
@@ -443,7 +443,7 @@ class EmailService(
                 .build()
             sesClient.sendEmail(request)
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.error("Failed to send email with attachment to {}: {}", to, e.message, e)
+            log.error("{} Failed to send email with attachment to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
         }
     }
 
@@ -497,6 +497,12 @@ class EmailService(
     }
 
     companion object {
+        /**
+         * Stable token in send-failure log lines. Failures are swallowed so a mail outage never breaks
+         * the business operation, so the CloudWatch metric filter on this marker is how they surface.
+         */
+        const val SEND_FAILED_MARKER = "EMAIL_SEND_FAILED"
+
         // Template file names under classpath:templates/email/ (see EmailRenderer).
         const val TEMPLATE_CONTACT_FORM = "contact-form"
         const val TEMPLATE_PAYMENT_NOTIFICATION = "payment-notification"
