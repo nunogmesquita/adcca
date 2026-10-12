@@ -83,8 +83,9 @@ export class AuthStack extends cdk.Stack {
 		// App Client (for React SPA - no client secret)
 		this.userPoolClient = this.userPool.addClient("WebAppClient", {
 			userPoolClientName: "adcca-web",
+			// SRP only: the SPA signs in with amazon-cognito-identity-js's default SRP flow, so the
+			// USER_PASSWORD_AUTH flow (which sends the plaintext password to Cognito) stays off.
 			authFlows: {
-				userPassword: true,
 				userSrp: true,
 			},
 			preventUserExistenceErrors: true,
@@ -98,12 +99,6 @@ export class AuthStack extends cdk.Stack {
 			userPoolId: this.userPool.userPoolId,
 			groupName: "ADMIN",
 			description: "Administrators - full access to manage activities, enrollments, etc.",
-		});
-
-		new cognito.CfnUserPoolGroup(this, "ParentGroup", {
-			userPoolId: this.userPool.userPoolId,
-			groupName: "PARENT",
-			description: "Parents - read access to their own enrollments and payments",
 		});
 
 		new cognito.CfnUserPoolGroup(this, "CoachGroup", {
