@@ -4,10 +4,15 @@ import type {Construct} from "constructs";
 
 export interface CicdStackProps extends cdk.StackProps {
 	/**
-	 * GitHub repository in "owner/name" form, used to scope the OIDC trust policy.
-	 * @default "nunogmesquita/adcca"
+	 * Prefix of the GitHub OIDC `sub` claim for this repository, used to scope the
+	 * trust policy. The repository uses immutable subject claims, which embed the
+	 * numeric owner and repository IDs ("repo:<owner>@<id>/<repo>@<id>") so a
+	 * deleted-and-recreated repository with the same name cannot assume the role.
+	 * Check the current value with:
+	 *   gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+	 * @default "repo:nunogmesquita@120526748/adcca@1306470162"
 	 */
-	githubRepo?: string;
+	githubSubjectPrefix?: string;
 }
 
 /**
@@ -27,7 +32,7 @@ export class CicdStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props?: CicdStackProps) {
 		super(scope, id, props);
 
-		const githubRepo = props?.githubRepo ?? "nunogmesquita/adcca";
+		const subjectPrefix = props?.githubSubjectPrefix ?? "repo:nunogmesquita@120526748/adcca@1306470162";
 
 		const provider = new iam.OpenIdConnectProvider(this, "GitHubOidcProvider", {
 			url: "https://token.actions.githubusercontent.com",
@@ -42,8 +47,8 @@ export class CicdStack extends cdk.Stack {
 			},
 			StringLike: {
 				"token.actions.githubusercontent.com:sub": [
-					`repo:${githubRepo}:ref:refs/heads/main`,
-					`repo:${githubRepo}:pull_request`,
+					`${subjectPrefix}:ref:refs/heads/main`,
+					`${subjectPrefix}:pull_request`,
 				],
 			},
 		});
