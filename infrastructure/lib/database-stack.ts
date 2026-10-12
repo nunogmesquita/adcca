@@ -32,13 +32,20 @@ export class DatabaseStack extends cdk.Stack {
 			maxAllocatedStorage: 50,
 			storageType: rds.StorageType.GP3,
 			multiAz: false,
-			// 7-day automated backups: this is the recovery window for a bad
-			// auto-applied Flyway migration (migrations run on every deploy with no
-			// pre-migrate snapshot), via point-in-time restore.
+			// 7-day automated backups: point-in-time restore window. The deploy
+			// workflow also takes an `adcca-predeploy-*` snapshot before each backend
+			// refresh, which is the simpler restore point for a bad Flyway migration.
 			backupRetention: cdk.Duration.days(7),
 			deletionProtection: true,
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
 			publiclyAccessible: false,
+		});
+
+		// Read by the deploy workflow to snapshot the database before each backend
+		// refresh, since Flyway migrates the live schema on every container start.
+		new cdk.CfnOutput(this, "DbInstanceId", {
+			value: this.dbInstance.instanceIdentifier,
+			description: "RDS instance identifier (for pre-deploy snapshots)",
 		});
 
 		// Output the secret ARN for reference

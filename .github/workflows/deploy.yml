@@ -141,6 +141,7 @@ jobs:
             echo "ecr_uri=$(get_output AdccaBackend EcrRepositoryUri)"
             echo "instance_id=$(get_output AdccaBackend InstanceId)"
             echo "instance_ip=$(get_output AdccaBackend InstancePublicIp)"
+            echo "db_instance_id=$(get_output AdccaDatabase DbInstanceId)"
             echo "user_pool_id=$(get_output AdccaAuth UserPoolId)"
             echo "client_id=$(get_output AdccaAuth UserPoolClientId)"
             echo "frontend_bucket=$(get_output AdccaFrontend BucketName)"
@@ -181,6 +182,38 @@ jobs:
             --type String --overwrite --value "$IMAGE_TAG"
 
       # ── 4. Refresh the running backend container ─
+      # Flyway migrates the live schema as soon as the new container starts, so take a
+      # named snapshot first. Restoring it is far simpler than a point-in-time restore.
+      # Keeps the newest $KEEP pre-deploy snapshots; manual snapshots are never touched
+      # (the deploy role can only delete `adcca-predeploy-*`).
+      - name: Snapshot database before migrations
+        env:
+          DB_INSTANCE_ID: ${{ steps.outputs.outputs.db_instance_id }}
+          KEEP: 3
+        run: |
+          set -euo pipefail
+          if [ -z "$DB_INSTANCE_ID" ] || [ "$DB_INSTANCE_ID" = "None" ]; then
+            echo "::error::Could not resolve DbInstanceId from the AdccaDatabase stack outputs."
+            exit 1
+          fi
+          SNAPSHOT_ID="adcca-predeploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws rds create-db-snapshot \
+            --db-instance-identifier "$DB_INSTANCE_ID" \
+            --db-snapshot-identifier "$SNAPSHOT_ID" > /dev/null
+          echo "Waiting for snapshot $SNAPSHOT_ID..."
+          aws rds wait db-snapshot-available --db-snapshot-identifier "$SNAPSHOT_ID"
+          echo "Snapshot $SNAPSHOT_ID available."
+          echo "DB_SNAPSHOT_ID=${SNAPSHOT_ID}" >> "$GITHUB_ENV"
+
+          OLD=$(aws rds describe-db-snapshots \
+            --db-instance-identifier "$DB_INSTANCE_ID" --snapshot-type manual \
+            --query "reverse(sort_by(DBSnapshots[?starts_with(DBSnapshotIdentifier, 'adcca-predeploy-')], &SnapshotCreateTime))[${KEEP}:].DBSnapshotIdentifier" \
+            --output text)
+          for id in $OLD; do
+            echo "Pruning old snapshot $id"
+            aws rds delete-db-snapshot --db-snapshot-identifier "$id" > /dev/null
+          done
+
       - name: Trigger backend refresh (SSM)
         env:
           INSTANCE_ID: ${{ steps.outputs.outputs.instance_id }}
@@ -289,6 +322,7 @@ jobs:
         run: |
           echo "### Deploy complete" >> "$GITHUB_STEP_SUMMARY"
           echo "- Image tag: \`${IMAGE_TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Pre-deploy DB snapshot: \`${DB_SNAPSHOT_ID}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Frontend: ${{ steps.outputs.outputs.frontend_url }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Backend instance: ${{ steps.outputs.outputs.instance_ip }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- API (once DNS resolves): ${{ vars.API_URL || 'https://api.adcca.pt' }}" >> "$GITHUB_STEP_SUMMARY"

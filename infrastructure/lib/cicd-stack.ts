@@ -18,6 +18,7 @@ export interface CicdStackProps extends cdk.StackProps {
  *   - assume the CDK bootstrap roles to run `cdk deploy`
  *   - push backend images to ECR
  *   - write the backend image-tag SSM parameter and trigger the EC2 refresh
+ *   - snapshot the database before the refresh (and prune old pre-deploy snapshots)
  *   - sync the frontend bucket and invalidate CloudFront
  */
 export class CicdStack extends cdk.Stack {
@@ -104,6 +105,34 @@ export class CicdStack extends cdk.Stack {
 					`arn:aws:ec2:${this.region}:${this.account}:instance/*`,
 					`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`,
 				],
+			}),
+		);
+
+		// Snapshot the database before the backend refresh (Flyway migrates on start),
+		// and prune old pre-deploy snapshots. Delete is limited to the workflow's own
+		// `adcca-predeploy-*` snapshots so manual restore points can never be removed.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "PreDeploySnapshotCreate",
+				actions: ["rds:CreateDBSnapshot"],
+				resources: [
+					`arn:aws:rds:${this.region}:${this.account}:db:*`,
+					`arn:aws:rds:${this.region}:${this.account}:snapshot:adcca-predeploy-*`,
+				],
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "PreDeploySnapshotDelete",
+				actions: ["rds:DeleteDBSnapshot"],
+				resources: [`arn:aws:rds:${this.region}:${this.account}:snapshot:adcca-predeploy-*`],
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "PreDeploySnapshotDescribe",
+				actions: ["rds:DescribeDBSnapshots"],
+				resources: ["*"],
 			}),
 		);
 
