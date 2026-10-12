@@ -332,7 +332,6 @@ export interface AthleteMatchRequest {
 
 export interface AthleteMatchResponse {
 	tier: "CONFIDENT" | "NONE";
-	athleteId?: string;
 	hasPriorEnrollment: boolean;
 	alreadyEnrolledThisSeason: boolean;
 }

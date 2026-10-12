@@ -4001,9 +4001,6 @@ components:
           type: string
           enum: [CONFIDENT, NONE]
           description: CONFIDENT means a strong-ID match; parent should be redirected.
-        athleteId:
-          type: [string, "null"]
-          description: Opaque id of the matched athlete; present only for a CONFIDENT match.
         hasPriorEnrollment:
           type: boolean
         alreadyEnrolledThisSeason:

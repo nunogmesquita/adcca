@@ -8,7 +8,6 @@ afterEach(() => cleanup());
 
 const confident = (over: Partial<AthleteMatchResponse> = {}): AthleteMatchResponse => ({
 	tier: "CONFIDENT",
-	athleteId: "abc-123",
 	hasPriorEnrollment: true,
 	alreadyEnrolledThisSeason: false,
 	...over,

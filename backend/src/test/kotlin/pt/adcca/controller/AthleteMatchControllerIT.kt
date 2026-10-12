@@ -46,7 +46,8 @@ class AthleteMatchControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.tier") { value("CONFIDENT") }
-            jsonPath("$.athleteId") { value(existing.id.toString()) }
+            // The public endpoint never reveals the matched record's id (it would be a NIF/CC → id oracle).
+            jsonPath("$.athleteId") { doesNotExist() }
             jsonPath("$.hasPriorEnrollment") { value(false) }
             jsonPath("$.alreadyEnrolledThisSeason") { value(false) }
             // No identity fields leaked.
