@@ -1,6 +1,7 @@
 spring:
-  profiles:
-    active: local
+  # No default profile on purpose: `local` opens every endpoint, so a deployment that forgets
+  # SPRING_PROFILES_ACTIVE must fail to start rather than run wide open. Run locally with
+  # -Dspring-boot.run.profiles=local (see README).
   jpa:
     open-in-view: false
     hibernate:
