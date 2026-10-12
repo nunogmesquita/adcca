@@ -20,7 +20,7 @@ export interface CicdStackProps extends cdk.StackProps {
  * workflows assume (no long-lived AWS keys). The role is trust-scoped to this
  * repository and to the main branch / workflow_dispatch runs, and can perform
  * the actions the deploy workflow needs:
- *   - assume the CDK bootstrap roles to run `cdk deploy`
+ *   - assume the CDK bootstrap roles to run `cdk deploy`, and read stack outputs
  *   - push backend images to ECR
  *   - write the backend image-tag SSM parameter and trigger the EC2 refresh
  *   - snapshot the database before the refresh (and prune old pre-deploy snapshots)
@@ -66,6 +66,17 @@ export class CicdStack extends cdk.Stack {
 				sid: "AssumeCdkBootstrapRoles",
 				actions: ["sts:AssumeRole"],
 				resources: [`arn:aws:iam::${this.account}:role/cdk-*`],
+			}),
+		);
+
+		// Read stack outputs (ECR URI, instance id, bucket, ...) after `cdk deploy`. The
+		// deploy itself runs through the CDK bootstrap roles, but the workflow's own
+		// `aws cloudformation describe-stacks` calls use this role directly.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "ReadStackOutputs",
+				actions: ["cloudformation:DescribeStacks"],
+				resources: [`arn:aws:cloudformation:${this.region}:${this.account}:stack/Adcca*/*`],
 			}),
 		);
 
