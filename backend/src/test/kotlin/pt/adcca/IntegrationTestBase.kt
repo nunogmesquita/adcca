@@ -42,7 +42,6 @@ abstract class IntegrationTestBase {
             "locations",
             "programs",
             "equipment_kit_groups",
-            "email_templates",
             "association_settings",
             // Catalog/default rows seeded by Flyway migration V1.
             "equipment_items",
