@@ -26,8 +26,6 @@ data class TeamResponse(
     val athletes: List<TeamAthleteResponse>,
     /** Team-specific schedule, or activity schedule as fallback */
     val schedule: List<TeamScheduleSlotResponse>,
-    val googleCalendarId: String? = null,
-    val googleCalendarUrl: String? = null,
 )
 
 data class TeamCoachResponse(
@@ -109,10 +107,6 @@ fun Team.toResponse(isSuspended: ((TeamAthlete) -> Boolean)? = null): TeamRespon
         schedule = effectiveSchedule
             .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))
             .map { it.toScheduleResponse() },
-        googleCalendarId = this.googleCalendarId,
-        googleCalendarUrl = this.googleCalendarId?.let {
-            "https://calendar.google.com/calendar/embed?src=$it"
-        },
     )
 }
 

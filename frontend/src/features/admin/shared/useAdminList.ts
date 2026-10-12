@@ -1,6 +1,8 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExportColumn } from "@/components/table/ExportDialog";
+import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
+import { t } from "@/i18n";
 
 // --- Types ---
 
@@ -45,6 +47,10 @@ export interface AdminListResult<T, SortField extends string> {
 	// Data
 	items: T[];
 	loading: boolean;
+	/** Message of the last failed fetch, or null */
+	error: string | null;
+	/** Seasonal list with no season selected because the backend has no active season */
+	noActiveSeason: boolean;
 	filtered: T[];
 	sorted: T[];
 	exportData: Record<string, string>[];
@@ -86,8 +92,11 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 ): AdminListResult<T, SortField> {
 	const [items, setItems] = useState<T[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 	const [search, setSearch] = useState("");
 	const [selectedSeason, setSelectedSeason] = useState("");
+	const { status: activeSeasonStatus } = useActiveSeasonStatus();
+	const noActiveSeason = !!config.useSeasons && !selectedSeason && activeSeasonStatus === "none";
 
 	// Dynamic filter state: one value per filter key
 	const [filterValues, setFilterValues] = useState<Record<string, string>>(() => {
@@ -103,10 +112,14 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	const doFetch = useCallback(
 		(season?: string) => {
 			setLoading(true);
+			setError(null);
 			config
 				.fetchFn(season)
 				.then(setItems)
-				.catch(() => setItems([]))
+				.catch((err: unknown) => {
+					setItems([]);
+					setError(err instanceof Error ? err.message : t("common.loadError"));
+				})
 				.finally(() => setLoading(false));
 		},
 		[config],
@@ -200,6 +213,8 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	return {
 		items,
 		loading,
+		error,
+		noActiveSeason,
 		filtered,
 		sorted,
 		exportData,

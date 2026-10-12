@@ -6,6 +6,7 @@ import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
@@ -90,8 +91,12 @@ export function EnrollmentsPage() {
 	let content: ReactNode;
 	if (seasonError) {
 		content = <EmptyState message={seasonError} variant="card" className="mt-6" />;
+	} else if (list.noActiveSeason) {
+		content = <NoActiveSeasonState className="mt-6" />;
 	} else if (list.loading) {
 		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+	} else if (list.error) {
+		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
 	} else if (list.items.length === 0) {
 		content = <EmptyState message={t("admin.enrollments.emptyState")} className="mt-6" />;
 	} else {

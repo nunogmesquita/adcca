@@ -6,6 +6,8 @@ import {
 	fetchAdminActivities,
 	fetchAdminEnrollments,
 } from "@/api/admin.ts";
+import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
+import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { t } from "@/i18n";
 
 interface DashboardStats {
@@ -77,15 +79,31 @@ function computeStats(
 export function AdminDashboard() {
 	const [stats, setStats] = useState<DashboardStats | null>(null);
 	const [loading, setLoading] = useState(true);
+	const { status: seasonStatus } = useActiveSeasonStatus();
+	// Both endpoints default to the active season and 404 without one.
+	const noActiveSeason = seasonStatus === "none";
 
 	useEffect(() => {
+		if (seasonStatus === "loading" || seasonStatus === "none") return;
+		setLoading(true);
 		Promise.all([fetchAdminEnrollments(), fetchAdminActivities()])
 			.then(([enrollments, activities]) => {
 				setStats(computeStats(enrollments, activities));
 			})
 			.catch(() => setStats(null))
 			.finally(() => setLoading(false));
-	}, []);
+	}, [seasonStatus]);
+
+	if (noActiveSeason) {
+		return (
+			<div>
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
+					{t("admin.dashboard.title")}
+				</h1>
+				<NoActiveSeasonState className="mt-6" />
+			</div>
+		);
+	}
 
 	if (loading) {
 		return (

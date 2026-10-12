@@ -1,5 +1,9 @@
+import type { ReactNode } from "react";
+
 interface EmptyStateProps {
 	message: string;
+	/** Optional call to action rendered under the message (card variant only) */
+	action?: ReactNode;
 	className?: string;
 	/** "inline" renders a centered text block; "card" wraps in a prominent card with icon and background */
 	variant?: "inline" | "card";
@@ -9,6 +13,7 @@ export function EmptyState({
 	message,
 	className = "",
 	variant = "inline",
+	action,
 }: Readonly<EmptyStateProps>) {
 	if (variant === "card") {
 		return (
@@ -19,6 +24,7 @@ export function EmptyState({
 					inbox
 				</span>
 				<p className="text-body-md font-medium text-on-surface-variant">{message}</p>
+				{action}
 			</div>
 		);
 	}

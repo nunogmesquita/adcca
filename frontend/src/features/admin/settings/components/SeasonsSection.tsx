@@ -9,6 +9,7 @@ import {
 	type Season,
 } from "@/api/admin";
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
+import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
 import { SeasonCoachesDialog } from "./SeasonCoachesDialog";
@@ -28,6 +29,7 @@ export function SeasonsSection() {
 	const [confirmDelete, setConfirmDelete] = useState<Season | null>(null);
 	const [deleteLoading, setDeleteLoading] = useState(false);
 	const [manageCoachesSeason, setManageCoachesSeason] = useState<Season | null>(null);
+	const { refresh: refreshActiveSeason } = useActiveSeasonStatus();
 
 	useEffect(() => {
 		fetchSeasons().then(setSeasons);
@@ -94,6 +96,7 @@ export function SeasonsSection() {
 		try {
 			await activateSeason(season.id);
 			setSeasons(await fetchSeasons());
+			refreshActiveSeason();
 			setMsg({
 				ok: true,
 				text: t("admin.settings.seasons.activateSuccess", { name: season.name }),

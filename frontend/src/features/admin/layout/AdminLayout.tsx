@@ -3,9 +3,11 @@ import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { PanelTopBar } from "@/components/layout/PanelTopBar";
+import { ActiveSeasonProvider, useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { NotificationBell } from "@/features/admin/notifications/NotificationBell";
+import { NoActiveSeasonBanner } from "@/features/admin/shared/NoActiveSeason";
 import { t } from "@/i18n";
 
 export function AdminLayout() {
@@ -82,12 +84,6 @@ export function AdminLayout() {
 							{t("admin.layout.settings")}
 						</Link>
 						<Link
-							to="/admin/google-calendar"
-							className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
-						>
-							{t("admin.layout.googleCalendar")}
-						</Link>
-						<Link
 							to="/admin/perfil"
 							className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
 						>
@@ -107,14 +103,22 @@ export function AdminLayout() {
 				<main className="flex-1 overflow-y-auto bg-bg-light">
 					<PanelTopBar actions={<NotificationBell />} />
 					<div className="p-8">
-						<ReadOnlyProvider readOnly={false}>
-							<Outlet />
-						</ReadOnlyProvider>
+						<ActiveSeasonProvider>
+							<ActiveSeasonWarning />
+							<ReadOnlyProvider readOnly={false}>
+								<Outlet />
+							</ReadOnlyProvider>
+						</ActiveSeasonProvider>
 					</div>
 				</main>
 			</div>
 		</ThemeProvider>
 	);
+}
+
+function ActiveSeasonWarning() {
+	const { status } = useActiveSeasonStatus();
+	return status === "none" ? <NoActiveSeasonBanner /> : null;
 }
 
 function SidebarLink({

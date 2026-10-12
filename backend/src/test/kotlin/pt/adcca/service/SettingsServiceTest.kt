@@ -23,12 +23,12 @@ class SettingsServiceTest {
 
     @Test
     fun `getSettings returns stored settings`() {
-        val settings = AssociationSettings().apply { revokeCalendarOnCancel = true }
+        val settings = AssociationSettings().apply { birthdayEmailEnabled = true }
         whenever(settingsRepository.findById(1L)).thenReturn(Optional.of(settings))
 
         val result = service.getSettings()
 
-        assertEquals(true, result.revokeCalendarOnCancel)
+        assertEquals(true, result.birthdayEmailEnabled)
     }
 
     @Test

@@ -18,6 +18,7 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
+import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
@@ -210,8 +211,12 @@ export function AthletesPage() {
 	const filters = athletesConfig.filters ?? [];
 
 	let tableContent: ReactNode;
-	if (list.loading) {
+	if (list.noActiveSeason) {
+		tableContent = <NoActiveSeasonState />;
+	} else if (list.loading) {
 		tableContent = <EmptyState message={t("common.loading")} />;
+	} else if (list.error) {
+		tableContent = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {
 		tableContent = <EmptyState message={t("admin.athletes.emptyState")} />;
 	} else {

@@ -17,6 +17,17 @@ export async function fetchSeasons(): Promise<Season[]> {
 	return response.json();
 }
 
+/** Name of the active season, or null when none is active (the endpoint answers 404). */
+export async function fetchActiveSeasonName(): Promise<string | null> {
+	const response = await fetch(`${API_BASE_URL}/api/v1/seasons/active`);
+	if (response.status === 404) return null;
+	if (!response.ok) {
+		throw new Error(`Failed to fetch active season: ${response.status}`);
+	}
+	const body: { name: string } = await response.json();
+	return body.name;
+}
+
 export async function createSeason(request: CreateSeasonRequest): Promise<Season> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/seasons`, {
 		method: "POST",

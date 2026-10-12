@@ -129,13 +129,6 @@ data class CreateSeasonRequest(
     val activityIdsToCopy: List<String>? = null,
 )
 
-data class UpdateSeasonRequest(
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
-    val name: String,
-
-    val googleCalendarId: String? = null,
-)
-
 data class SeasonResponse(
     val id: String,
     val name: String,

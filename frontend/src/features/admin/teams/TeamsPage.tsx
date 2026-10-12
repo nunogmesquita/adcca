@@ -21,6 +21,8 @@ import {
 	updateTeam,
 } from "@/api/teams.ts";
 import { Button, ConfirmDialog } from "@/components/ui";
+import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
+import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
@@ -33,6 +35,9 @@ export function TeamsPage() {
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const { status: seasonStatus } = useActiveSeasonStatus();
+	// Teams and available athletes default to the active season and 404 without one.
+	const seasonReady = seasonStatus !== "loading" && seasonStatus !== "none";
 
 	// Modal state
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -53,7 +58,7 @@ export function TeamsPage() {
 
 	// Load teams + activities when sport or level changes
 	const loadData = useCallback(async () => {
-		if (!sport) return;
+		if (!sport || !seasonReady) return;
 		setLoading(true);
 		setError(null);
 		try {
@@ -75,7 +80,7 @@ export function TeamsPage() {
 		} finally {
 			setLoading(false);
 		}
-	}, [sport, levelFilter]);
+	}, [sport, levelFilter, seasonReady]);
 
 	useEffect(() => {
 		loadData();
@@ -100,14 +105,14 @@ export function TeamsPage() {
 	const [availableAthletes, setAvailableAthletes] = useState<AvailableAthlete[]>([]);
 
 	const refreshAvailableAthletes = useCallback(() => {
-		if (!sport) return;
+		if (!sport || !seasonReady) return;
 		const level = levelFilter !== "all" ? levelFilter : undefined;
 		fetchAvailableAthletes(sport, level)
 			.then(setAvailableAthletes)
 			.catch(() => {
 				setAvailableAthletes([]);
 			});
-	}, [sport, levelFilter]);
+	}, [sport, levelFilter, seasonReady]);
 
 	useEffect(() => {
 		refreshAvailableAthletes();
@@ -265,6 +270,17 @@ export function TeamsPage() {
 		if (count === 0) return base;
 		const plural = count !== 1 ? "s" : "";
 		return t("admin.teams.deleteMessageWithAthletes", { base, count: String(count), plural });
+	}
+
+	if (seasonStatus === "none") {
+		return (
+			<div>
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
+					{t("admin.teams.title")}
+				</h1>
+				<NoActiveSeasonState className="mt-6" />
+			</div>
+		);
 	}
 
 	return (
