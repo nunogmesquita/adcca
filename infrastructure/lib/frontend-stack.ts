@@ -2,7 +2,6 @@ import * as cdk from "aws-cdk-lib";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as s3 from "aws-cdk-lib/aws-s3";
-import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
 import type {Construct} from "constructs";
 
 export class FrontendStack extends cdk.Stack {
@@ -41,13 +40,20 @@ export class FrontendStack extends cdk.Stack {
 			],
 		});
 
-		// Deploy frontend files to S3
-		new s3deploy.BucketDeployment(this, "DeployFrontend", {
-			sources: [s3deploy.Source.asset("../frontend/dist")],
-			destinationBucket: bucket,
-			distribution,
-			distributionPaths: ["/*"],
-		});
+		// No BucketDeployment here, deliberately.
+		//
+		// It used to upload ../frontend/dist at deploy time, which was actively harmful:
+		// the deploy workflow writes a placeholder index.html before `cdk deploy` (because
+		// the asset has to exist at synth time), BucketDeployment defaults to prune: true,
+		// and so every deploy deleted the live site and replaced it with the stub. The real
+		// build was only synced back several minutes later, after the backend JAR build,
+		// the arm64 image push and the container refresh. Net effect: a blank page in
+		// production on every single deploy.
+		//
+		// The frontend is published by the explicit `aws s3 sync` + CloudFront invalidation
+		// in .github/workflows/deploy.yml, which is also the only path that can bake the
+		// correct VITE_* values (they come from stack outputs that do not exist until after
+		// this stack is deployed).
 
 		// Outputs
 		new cdk.CfnOutput(this, "DistributionUrl", {

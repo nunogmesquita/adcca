@@ -8,6 +8,7 @@ import jakarta.persistence.MappedSuperclass
 import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @MappedSuperclass
@@ -26,13 +27,21 @@ abstract class BaseEntity {
 
     @PrePersist
     fun prePersist() {
-        val now = Instant.now()
+        val now = now()
         createdAt = now
         updatedAt = now
     }
 
     @PreUpdate
     fun preUpdate() {
-        updatedAt = Instant.now()
+        updatedAt = now()
     }
+
+    /**
+     * Truncated to microseconds, the precision of a Postgres timestamptz. Instant.now() has
+     * nanosecond precision on Linux, so without truncation the in-memory value never equals
+     * the stored one, and merging a previously persisted entity looks dirty: Hibernate issues
+     * a spurious UPDATE and bumps the @Version, risking needless optimistic-lock conflicts.
+     */
+    private fun now(): Instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
 }

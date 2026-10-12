@@ -10,4 +10,12 @@ COPY target/adcca-service-${VERSION}.jar app.jar
 
 EXPOSE 8080
 
+# Health signal for the host watchdog (adcca-watchdog.timer), which restarts the
+# container when this reports unhealthy. `--restart always` alone only catches a
+# container that has exited, not a JVM that is wedged but still holding the port.
+# start-period covers Spring Boot's cold start; wget and grep are busybox builtins
+# on Alpine, so this adds no packages.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:8080/actuator/health 2>/dev/null | grep -q '"status":"UP"' || exit 1
+
 ENTRYPOINT ["java", "-jar", "app.jar"]

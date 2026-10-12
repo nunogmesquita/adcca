@@ -27,6 +27,11 @@ env:
   AWS_REGION: eu-west-1
   AWS_ROLE_ARN: arn:aws:iam::600696219223:role/adcca-github-deploy
   IMAGE_TAG_PARAM: /adcca/backend/image-tag
+  # The SPA origin. bin/app.ts derives the backend CORS origins and the Cognito
+  # invitation login link from it; when unset both fall back to adcca.pt, which is
+  # not where the SPA is served yet. Set the FRONTEND_URL repository variable
+  # (currently the CloudFront URL) so a domain move is a config change, not code.
+  FRONTEND_URL: ${{ vars.FRONTEND_URL }}
 
 jobs:
   # ──────────────────────────────────────────────
@@ -61,7 +66,7 @@ jobs:
         working-directory: infrastructure
         run: |
           set -o pipefail
-          npx cdk diff --all 2>&1 | tee cdk-diff.txt || true
+          npx cdk diff --all ${FRONTEND_URL:+-c frontendUrl=$FRONTEND_URL} 2>&1 | tee cdk-diff.txt || true
 
       - name: Post diff as PR comment
         uses: actions/github-script@v7
@@ -101,6 +106,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          # Both lockfiles, since this job runs npm ci in infrastructure/ and frontend/.
+          # Without an explicit path setup-node cannot resolve which one to key the cache on.
+          cache-dependency-path: |
+            infrastructure/package-lock.json
+            frontend/package-lock.json
 
       - name: Set up Java 21
         uses: actions/setup-java@v5
@@ -120,18 +130,9 @@ jobs:
         run: npm ci
         working-directory: infrastructure
 
-      # FrontendStack's BucketDeployment sources ../frontend/dist, which must
-      # exist at synth/deploy time. The real content is uploaded later by the
-      # explicit S3 sync (step 5), so a placeholder is enough here to satisfy
-      # the asset bundling and avoid the chicken-and-egg with stack outputs.
-      - name: Ensure frontend/dist exists for infra deploy
-        run: |
-          mkdir -p frontend/dist
-          [ -f frontend/dist/index.html ] || echo "<!doctype html><title>ADCCA</title>" > frontend/dist/index.html
-
       - name: cdk deploy --all
         working-directory: infrastructure
-        run: npx cdk deploy --all --require-approval never --concurrency 2
+        run: npx cdk deploy --all --require-approval never --concurrency 2 ${FRONTEND_URL:+-c frontendUrl=$FRONTEND_URL}
 
       # ── 2. Read stack outputs ───────────────────
       - name: Read stack outputs
@@ -144,7 +145,8 @@ jobs:
           {
             echo "ecr_uri=$(get_output AdccaBackend EcrRepositoryUri)"
             echo "instance_id=$(get_output AdccaBackend InstanceId)"
-            echo "api_url=$(get_output AdccaBackend ApiDistributionUrl)"
+            echo "instance_ip=$(get_output AdccaBackend InstancePublicIp)"
+            echo "db_instance_id=$(get_output AdccaDatabase DbInstanceId)"
             echo "user_pool_id=$(get_output AdccaAuth UserPoolId)"
             echo "client_id=$(get_output AdccaAuth UserPoolClientId)"
             echo "frontend_bucket=$(get_output AdccaFrontend BucketName)"
@@ -161,11 +163,22 @@ jobs:
         run: mvn package -DskipTests --no-transfer-progress
         working-directory: backend
 
-      - name: Build & push Docker image
+      # The backend runs on a Graviton (t4g) instance, so the image must be arm64.
+      # Emulation is cheap here because the Dockerfile only does an apk upgrade and a
+      # COPY of the already-built JAR — no compilation happens inside the image build.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build & push Docker image (arm64)
         run: |
           IMAGE_TAG="${GITHUB_SHA}"
-          docker build -t "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}" ./backend
-          docker push "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}"
+          docker buildx build \
+            --platform linux/arm64 \
+            -t "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}" \
+            --push ./backend
           echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
 
       - name: Update image-tag SSM parameter
@@ -174,23 +187,103 @@ jobs:
             --type String --overwrite --value "$IMAGE_TAG"
 
       # ── 4. Refresh the running backend container ─
-      - name: Trigger backend refresh (SSM)
+      # Flyway migrates the live schema as soon as the new container starts, so take a
+      # named snapshot first. Restoring it is far simpler than a point-in-time restore.
+      # Keeps the newest $KEEP pre-deploy snapshots; manual snapshots are never touched
+      # (the deploy role can only delete `adcca-predeploy-*`).
+      - name: Snapshot database before migrations
+        env:
+          DB_INSTANCE_ID: ${{ steps.outputs.outputs.db_instance_id }}
+          KEEP: 3
         run: |
+          set -euo pipefail
+          if [ -z "$DB_INSTANCE_ID" ] || [ "$DB_INSTANCE_ID" = "None" ]; then
+            echo "::error::Could not resolve DbInstanceId from the AdccaDatabase stack outputs."
+            exit 1
+          fi
+          SNAPSHOT_ID="adcca-predeploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws rds create-db-snapshot \
+            --db-instance-identifier "$DB_INSTANCE_ID" \
+            --db-snapshot-identifier "$SNAPSHOT_ID" > /dev/null
+          echo "Waiting for snapshot $SNAPSHOT_ID..."
+          aws rds wait db-snapshot-available --db-snapshot-identifier "$SNAPSHOT_ID"
+          echo "Snapshot $SNAPSHOT_ID available."
+          echo "DB_SNAPSHOT_ID=${SNAPSHOT_ID}" >> "$GITHUB_ENV"
+
+          OLD=$(aws rds describe-db-snapshots \
+            --db-instance-identifier "$DB_INSTANCE_ID" --snapshot-type manual \
+            --query "reverse(sort_by(DBSnapshots[?starts_with(DBSnapshotIdentifier, 'adcca-predeploy-')], &SnapshotCreateTime))[${KEEP}:].DBSnapshotIdentifier" \
+            --output text)
+          for id in $OLD; do
+            echo "Pruning old snapshot $id"
+            aws rds delete-db-snapshot --db-snapshot-identifier "$id" > /dev/null
+          done
+
+      - name: Trigger backend refresh (SSM)
+        env:
+          INSTANCE_ID: ${{ steps.outputs.outputs.instance_id }}
+        run: |
+          set -euo pipefail
           CMD_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.outputs.outputs.instance_id }}" \
+            --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --comment "ADCCA backend refresh ${IMAGE_TAG}" \
             --parameters commands='["/usr/local/bin/adcca-refresh.sh"]' \
             --query "Command.CommandId" --output text)
           echo "Sent SSM command $CMD_ID; waiting for completion..."
-          aws ssm wait command-executed \
-            --command-id "$CMD_ID" \
-            --instance-id "${{ steps.outputs.outputs.instance_id }}" || true
-          aws ssm get-command-invocation \
-            --command-id "$CMD_ID" \
-            --instance-id "${{ steps.outputs.outputs.instance_id }}" \
-            --query "{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}" \
-            --output json
+
+          # `wait` exits non-zero when the command fails. Swallow that here so the
+          # script can surface the command's own stdout/stderr first, then fail
+          # explicitly on the status below.
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" || true
+
+          STATUS=$(aws ssm get-command-invocation \
+            --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query "Status" --output text)
+
+          echo "--- refresh script stdout ---"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query "StandardOutputContent" --output text
+
+          if [ "$STATUS" != "Success" ]; then
+            echo "--- refresh script stderr ---"
+            aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+              --query "StandardErrorContent" --output text
+            echo "::error::Backend refresh failed (SSM command status: $STATUS)"
+            exit 1
+          fi
+          echo "Backend refresh reported Success."
+
+      # Gate the frontend publish on the backend actually serving traffic. The SSM
+      # command succeeding only means the container was started, not that Spring Boot
+      # finished booting — or that it booted at all. Without this, a backend that
+      # crashes on startup still produces a green deploy and a frontend pointed at a
+      # dead API.
+      # Probed over HTTP against the Elastic IP rather than a public HTTPS URL. Caddy is
+      # HTTP-only until api.adcca.pt exists, and there is no CloudFront distribution in
+      # front of the API (CloudFront rejects an IP as an origin). Once Caddy serves TLS on
+      # api.adcca.pt, point this at https://api.adcca.pt instead.
+      - name: Verify backend health
+        env:
+          HEALTH_URL: http://${{ steps.outputs.outputs.instance_ip }}/actuator/health
+          INSTANCE_IP: ${{ steps.outputs.outputs.instance_ip }}
+        run: |
+          set -uo pipefail
+          if [ -z "$INSTANCE_IP" ] || [ "$INSTANCE_IP" = "None" ]; then
+            echo "::error::Could not resolve InstancePublicIp from the AdccaBackend stack outputs."
+            exit 1
+          fi
+          for i in $(seq 1 30); do
+            CODE=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 10 "$HEALTH_URL" || echo "000")
+            if [ "$CODE" = "200" ] && grep -q '"status":"UP"' /tmp/health.json; then
+              echo "Backend healthy after $i attempt(s)."
+              exit 0
+            fi
+            echo "attempt $i/30: http=$CODE"
+            sleep 10
+          done
+          echo "::error::Backend did not report UP within 5 minutes."
+          exit 1
 
       # ── 5. Build & deploy frontend ──────────────
       - name: Install frontend deps
@@ -200,7 +293,10 @@ jobs:
       - name: Build frontend (prod)
         working-directory: frontend
         env:
-          VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
+          # Baked into the bundle at build time, so it must be a stable hostname rather
+          # than a generated one. Override with the API_URL repository variable if needed;
+          # the default is where Caddy will serve the API once the DNS record exists.
+          VITE_API_URL: ${{ vars.API_URL || 'https://api.adcca.pt' }}
           VITE_COGNITO_USER_POOL_ID: ${{ steps.outputs.outputs.user_pool_id }}
           VITE_COGNITO_CLIENT_ID: ${{ steps.outputs.outputs.client_id }}
           VITE_COGNITO_REGION: ${{ env.AWS_REGION }}
@@ -231,5 +327,7 @@ jobs:
         run: |
           echo "### Deploy complete" >> "$GITHUB_STEP_SUMMARY"
           echo "- Image tag: \`${IMAGE_TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Pre-deploy DB snapshot: \`${DB_SNAPSHOT_ID}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Frontend: ${{ steps.outputs.outputs.frontend_url }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- API: ${{ steps.outputs.outputs.api_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Backend instance: ${{ steps.outputs.outputs.instance_ip }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API (once DNS resolves): ${{ vars.API_URL || 'https://api.adcca.pt' }}" >> "$GITHUB_STEP_SUMMARY"

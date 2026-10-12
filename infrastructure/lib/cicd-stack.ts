@@ -4,10 +4,15 @@ import type {Construct} from "constructs";
 
 export interface CicdStackProps extends cdk.StackProps {
 	/**
-	 * GitHub repository in "owner/name" form, used to scope the OIDC trust policy.
-	 * @default "nunogmesquita/adcca"
+	 * Prefix of the GitHub OIDC `sub` claim for this repository, used to scope the
+	 * trust policy. The repository uses immutable subject claims, which embed the
+	 * numeric owner and repository IDs ("repo:<owner>@<id>/<repo>@<id>") so a
+	 * deleted-and-recreated repository with the same name cannot assume the role.
+	 * Check the current value with:
+	 *   gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+	 * @default "repo:nunogmesquita@120526748/adcca@1306470162"
 	 */
-	githubRepo?: string;
+	githubSubjectPrefix?: string;
 }
 
 /**
@@ -18,6 +23,7 @@ export interface CicdStackProps extends cdk.StackProps {
  *   - assume the CDK bootstrap roles to run `cdk deploy`
  *   - push backend images to ECR
  *   - write the backend image-tag SSM parameter and trigger the EC2 refresh
+ *   - snapshot the database before the refresh (and prune old pre-deploy snapshots)
  *   - sync the frontend bucket and invalidate CloudFront
  */
 export class CicdStack extends cdk.Stack {
@@ -26,7 +32,7 @@ export class CicdStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props?: CicdStackProps) {
 		super(scope, id, props);
 
-		const githubRepo = props?.githubRepo ?? "nunogmesquita/adcca";
+		const subjectPrefix = props?.githubSubjectPrefix ?? "repo:nunogmesquita@120526748/adcca@1306470162";
 
 		const provider = new iam.OpenIdConnectProvider(this, "GitHubOidcProvider", {
 			url: "https://token.actions.githubusercontent.com",
@@ -41,8 +47,8 @@ export class CicdStack extends cdk.Stack {
 			},
 			StringLike: {
 				"token.actions.githubusercontent.com:sub": [
-					`repo:${githubRepo}:ref:refs/heads/main`,
-					`repo:${githubRepo}:pull_request`,
+					`${subjectPrefix}:ref:refs/heads/main`,
+					`${subjectPrefix}:pull_request`,
 				],
 			},
 		});
@@ -104,6 +110,34 @@ export class CicdStack extends cdk.Stack {
 					`arn:aws:ec2:${this.region}:${this.account}:instance/*`,
 					`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`,
 				],
+			}),
+		);
+
+		// Snapshot the database before the backend refresh (Flyway migrates on start),
+		// and prune old pre-deploy snapshots. Delete is limited to the workflow's own
+		// `adcca-predeploy-*` snapshots so manual restore points can never be removed.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "PreDeploySnapshotCreate",
+				actions: ["rds:CreateDBSnapshot"],
+				resources: [
+					`arn:aws:rds:${this.region}:${this.account}:db:*`,
+					`arn:aws:rds:${this.region}:${this.account}:snapshot:adcca-predeploy-*`,
+				],
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "PreDeploySnapshotDelete",
+				actions: ["rds:DeleteDBSnapshot"],
+				resources: [`arn:aws:rds:${this.region}:${this.account}:snapshot:adcca-predeploy-*`],
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "PreDeploySnapshotDescribe",
+				actions: ["rds:DescribeDBSnapshots"],
+				resources: ["*"],
 			}),
 		);
 

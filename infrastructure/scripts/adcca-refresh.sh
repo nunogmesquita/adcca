@@ -20,7 +20,6 @@ LOG_GROUP="__LOG_GROUP__"
 DB_URL="__DB_URL__"
 COGNITO_USER_POOL_ID="__COGNITO_USER_POOL_ID__"
 STORAGE_BUCKET_NAME="__STORAGE_BUCKET_NAME__"
-GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME="__GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME__"
 CORS_ALLOWED_ORIGINS="__CORS_ALLOWED_ORIGINS__"
 EMAIL_SENDER="__EMAIL_SENDER__"
 EMAIL_CONTACT_RECIPIENT="__EMAIL_CONTACT_RECIPIENT__"
@@ -46,7 +45,7 @@ docker run -d --name adcca-backend --restart always -p 8080:8080 \
   --log-driver=awslogs \
   --log-opt awslogs-region="$REGION" \
   --log-opt awslogs-group="$LOG_GROUP" \
-  --log-opt awslogs-stream-prefix=backend \
+  --log-opt awslogs-stream=backend \
   --log-opt awslogs-multiline-pattern='^\{"ts"' \
   -e SPRING_PROFILES_ACTIVE=prod \
   -e DB_URL="$DB_URL" \
@@ -56,7 +55,6 @@ docker run -d --name adcca-backend --restart always -p 8080:8080 \
   -e COGNITO_REGION="$REGION" \
   -e APP_STORAGE_BUCKET_NAME="$STORAGE_BUCKET_NAME" \
   -e APP_STORAGE_REGION="$REGION" \
-  -e GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME="$GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME" \
   -e APP_CORS_ALLOWED_ORIGINS="$CORS_ALLOWED_ORIGINS" \
   -e APP_EMAIL_SENDER="$EMAIL_SENDER" \
   -e APP_EMAIL_CONTACT_RECIPIENT="$EMAIL_CONTACT_RECIPIENT" \

@@ -45,6 +45,10 @@ vi.mock("@/api/athletes", async () => {
 	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
 });
 
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s-1", name: "2026/2027", active: true }]),
+}));
+
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
 // year 2015 → eligible (≤ 2020)

@@ -56,6 +56,14 @@ export class AuthStack extends cdk.Stack {
 			},
 			accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
+			// Send through SES rather than COGNITO_DEFAULT, which is hard-capped at
+			// 50 emails/day — too few for bulk parent invitations at season start.
+			// info@adcca.pt is a verified SES identity in this region.
+			email: cognito.UserPoolEmail.withSES({
+				fromEmail: "info@adcca.pt",
+				fromName: "ADCCA",
+				sesRegion: "eu-west-1",
+			}),
 			userInvitation: {
 				emailSubject: "ADCCA - A sua conta foi criada",
 				emailBody: `Olá {username},\n\nFoi criada uma conta na plataforma da ADCCA.\n\nA sua palavra-passe temporária é: {####}\n\nAceda a ${loginUrl} para entrar e definir uma nova palavra-passe.\n\nObrigado,\nADCCA`,

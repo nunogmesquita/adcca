@@ -117,7 +117,7 @@ cd backend && mvn clean verify      # unit + integration (Testcontainers)
 | Backend  | Kotlin, Spring Boot 4.1, Spring Security, JPA, Flyway |
 | Database | PostgreSQL 16                                         |
 | Auth     | AWS Cognito (OAuth2 JWT)                              |
-| Cloud    | AWS (S3, SES, Cognito, ECS Fargate planned)           |
+| Cloud    | AWS via CDK (EC2 Graviton, RDS, S3, SES, Cognito, CloudFront) |
 | Payments | ifthenpay (Multibanco)                                |
 
 ## Conventions
