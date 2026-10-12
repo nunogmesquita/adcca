@@ -1,7 +1,8 @@
 import type React from "react";
 import { useCallback, useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
-import { type AthleteSearchResult, searchAthletes } from "@/api/client";
+import { searchAthletesAdmin } from "@/api/athletes";
+import type { AthleteSearchResult } from "@/api/client";
 import type { ParentSearchResult } from "@/api/parents";
 import { CheckboxField, Field, FormSection, ParentTypeahead, SelectField } from "@/components/form";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
@@ -208,7 +209,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 
 	const handleSiblingSearch = useCallback(
 		async (query: string): Promise<TypeaheadItem[]> => {
-			const results = await searchAthletes(query);
+			const results = await searchAthletesAdmin(query);
 			return results
 				.filter((a) => !selectedSiblings.some((s) => s.id === a.id))
 				.map((a) => ({

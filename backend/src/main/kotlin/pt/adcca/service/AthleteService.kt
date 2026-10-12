@@ -9,6 +9,7 @@ import pt.adcca.controller.dto.AthleteEnrollmentHistoryEntry
 import pt.adcca.controller.dto.AthleteEnrollmentSelection
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthleteParentResponse
+import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.AthleteSiblingResponse
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.BadRequestException
@@ -38,6 +39,19 @@ class AthleteService(
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
 ) {
+
+    /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
+    @Transactional(readOnly = true)
+    fun searchByName(query: String): List<AthleteSearchResult> {
+        val trimmed = query.trim()
+        if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
+        return athleteRepository.searchByNameActive(escapeLike(trimmed))
+            .take(MAX_SEARCH_RESULTS)
+            .map { AthleteSearchResult(id = it.id.toString(), name = it.name, birthDate = it.birthDate) }
+    }
+
+    private fun escapeLike(value: String): String =
+        value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     @Transactional(readOnly = true)
     fun getAthletes(includeArchived: Boolean = false, season: String? = null): List<AthleteListResponse> {
@@ -362,5 +376,7 @@ class AthleteService(
         const val CC_DOCUMENT_TYPE = "Cartão de Cidadão"
         const val COACH_CERTIFICATE_DOCUMENT_TYPE = "Certificado de Treinador"
         const val CRIMINAL_RECORD_DOCUMENT_TYPE = "Registo Criminal"
+        private const val MIN_SEARCH_LENGTH = 3
+        private const val MAX_SEARCH_RESULTS = 10
     }
 }

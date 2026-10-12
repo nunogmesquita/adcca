@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { searchAthletes } from "@/api/client";
+import { searchAthletesAdmin } from "@/api/athletes";
 import { fetchCoaches } from "@/api/coaches";
 import {
 	type EquipmentItem,
@@ -60,7 +60,7 @@ export function CreateEquipmentOrderForm({
 	}, []);
 
 	const handleAthleteSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
-		const results = await searchAthletes(query);
+		const results = await searchAthletesAdmin(query);
 		return results.map((a) => ({ id: a.id, label: a.name, sublabel: a.birthDate }));
 	}, []);
 

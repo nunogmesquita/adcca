@@ -1929,6 +1929,27 @@ paths:
 
   # ─── Admin Athletes ──────────────────────────────────────────────────
 
+  /api/v1/admin/athletes/search:
+    get:
+      summary: Search active athletes by name (admin typeahead)
+      tags: [Athletes]
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: At least 3 characters; LIKE wildcards are matched literally.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Up to 10 matching athletes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AthleteSearchResult"
+
   /api/v1/admin/athletes:
     get:
       summary: List all athletes (deduplicated, one per athlete)
