@@ -37,6 +37,7 @@ import pt.adcca.repository.LocationRepository
 import pt.adcca.repository.ProgramRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.service.ActivityService
+import pt.adcca.service.CoachScopeService
 import pt.adcca.service.DeleteActivityResult
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.SeasonService
@@ -44,6 +45,7 @@ import pt.adcca.service.SeasonService
 @RestController
 @RequestMapping("/api/v1/admin")
 class AdminActivityController(
+    private val coachScopeService: CoachScopeService,
     private val activityService: ActivityService,
     private val seasonService: SeasonService,
     private val enrollmentRepository: EnrollmentRepository,
@@ -62,7 +64,9 @@ class AdminActivityController(
         @RequestParam(required = false) season: String?,
     ): List<ActivityResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
+        val scope = coachScopeService.currentScope()
         val activities = activityService.getActivitiesBySeason(targetSeason)
+            .filter { scope == null || it.id!! in scope.activityIds }
         val enrollmentCounts = activities.associate { activity ->
             val activeEnrollments = enrollmentRepository.findByActivityId(activity.id!!)
                 .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
@@ -83,6 +87,7 @@ class AdminActivityController(
     @GetMapping("/activities/{id}")
     @Transactional(readOnly = true)
     fun getActivity(@PathVariable id: UUID): ActivityResponse {
+        coachScopeService.currentScope()?.requireActivity(id)
         val activity = activityService.getActivityById(id)
         val activeEnrollments = enrollmentRepository.findByActivityId(id)
             .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
@@ -234,6 +239,7 @@ class AdminActivityController(
     @GetMapping("/activities/{id}/athletes")
     @Transactional(readOnly = true)
     fun getActivityAthletes(@PathVariable id: UUID): List<ActivityEnrolledAthleteResponse> {
+        coachScopeService.currentScope()?.requireActivity(id)
         // Include both confirmed (ACTIVE) and WAITLISTED so the admin sees the full picture.
         // Confirmed first, then waitlisted in FIFO (createdAt) order.
         val enrollments = enrollmentRepository.findByActivityId(id)

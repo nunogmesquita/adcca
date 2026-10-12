@@ -19,12 +19,14 @@ import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.UpdateParentRequest
+import pt.adcca.service.CoachScopeService
 import pt.adcca.service.ParentService
 import pt.adcca.service.SeasonService
 
 @RestController
 @RequestMapping("/api/v1/admin/parents")
 class ParentController(
+    private val coachScopeService: CoachScopeService,
     private val parentService: ParentService,
     private val seasonService: SeasonService,
 ) {
@@ -35,7 +37,9 @@ class ParentController(
         @RequestParam(required = false) season: String?,
     ): List<ParentListResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
-        return parentService.getParents(includeDeleted, targetSeason)
+        val parents = parentService.getParents(includeDeleted, targetSeason)
+        val scope = coachScopeService.currentScope() ?: return parents
+        return parents.filter { UUID.fromString(it.id) in scope.parentIds }.map { it.forCoach() }
     }
 
     @GetMapping("/search")
@@ -51,7 +55,9 @@ class ParentController(
         @PathVariable id: UUID,
         @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
     ): ParentDetailResponse {
-        return parentService.getParentById(id, includeDeleted)
+        val scope = coachScopeService.currentScope() ?: return parentService.getParentById(id, includeDeleted)
+        scope.requireParent(id)
+        return parentService.getParentById(id, includeDeleted).forCoach(scope)
     }
 
     @PostMapping

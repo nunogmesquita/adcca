@@ -68,4 +68,11 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """,
     )
     fun findByCoachIdAndSeason(coachId: UUID, season: String): List<Team>
+
+    /** Activities of the teams [coachId] is assigned to (used to scope the coach panel). */
+    @Query("SELECT DISTINCT t.activity.id FROM Team t JOIN t.coaches c WHERE c.id = :coachId")
+    fun findActivityIdsByCoachId(coachId: UUID): List<UUID>
+
+    @Query("SELECT t.id FROM Team t WHERE t.activity.id IN :activityIds")
+    fun findIdsByActivityIdIn(activityIds: Collection<UUID>): List<UUID>
 }

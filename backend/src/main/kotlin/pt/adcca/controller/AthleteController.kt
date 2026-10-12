@@ -30,6 +30,7 @@ import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.Messages
 import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteService
+import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.SeasonService
 
@@ -37,6 +38,7 @@ import pt.adcca.service.SeasonService
 @RestController
 @RequestMapping("/api/v1/admin")
 class AthleteController(
+    private val coachScopeService: CoachScopeService,
     private val athleteService: AthleteService,
     private val feeCalculationService: FeeCalculationService,
     private val adminEnrollmentService: AdminEnrollmentService,
@@ -51,7 +53,9 @@ class AthleteController(
         @RequestParam(required = false) season: String?,
     ): List<AthleteListResponse> {
         val targetSeason = season ?: seasonService.getActiveSeason().name
-        return athleteService.getAthletes(includeArchived, targetSeason)
+        val athletes = athleteService.getAthletes(includeArchived, targetSeason)
+        val scope = coachScopeService.currentScope() ?: return athletes
+        return athletes.filter { UUID.fromString(it.id) in scope.athleteIds }.map { it.forCoach() }
     }
 
     @GetMapping("/athletes/search")
@@ -68,7 +72,9 @@ class AthleteController(
 
     @GetMapping("/athletes/{id}")
     fun getAthlete(@PathVariable id: UUID): AthleteDetailResponse {
-        return athleteService.getAthleteById(id)
+        val scope = coachScopeService.currentScope() ?: return athleteService.getAthleteById(id)
+        scope.requireAthlete(id)
+        return athleteService.getAthleteById(id).forCoach(scope)
     }
 
     @PutMapping("/athletes/{id}")

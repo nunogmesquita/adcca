@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Athlete
 
+@Suppress("TooManyFunctions")
 interface AthleteRepository : JpaRepository<Athlete, UUID> {
     fun findByParentId(parentId: UUID): List<Athlete>
 
@@ -105,4 +106,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
             "AND LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%')) ESCAPE '\\'",
     )
     fun searchByNameActive(name: String): List<Athlete>
+
+    @Query("SELECT DISTINCT a.parent.id FROM Athlete a WHERE a.id IN :ids")
+    fun findParentIdsByIdIn(ids: Collection<UUID>): List<UUID>
 }
