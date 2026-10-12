@@ -54,21 +54,6 @@ class CoachController(
     @GetMapping("/{id}")
     fun getCoach(@PathVariable id: UUID): CoachResponse = coachService.getCoachById(id)
 
-    @GetMapping("/me")
-    fun getMe(@AuthenticationPrincipal jwt: Jwt?): CoachResponse {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachService.getCoachById(coach.id!!)
-    }
-
-    @PutMapping("/me")
-    fun updateMe(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @Valid @RequestBody request: UpdateCoachRequest,
-    ): CoachResponse {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachService.updateCoach(coach.id!!, request)
-    }
-
     @GetMapping("/my-teams")
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
     fun getMyTeams(

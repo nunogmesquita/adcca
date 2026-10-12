@@ -114,7 +114,7 @@ class SecurityConfiguration(
     }
 
     /**
-     * Coaches reach only what the coach panel needs: their own profile and teams, plus read-only
+     * Coaches reach only what the coach panel needs: their own teams, plus read-only
      * views whose controllers scope results to the coach. Everything else under /admin is
      * ADMIN-only here, so a controller method that forgets @PreAuthorize is still closed to coaches.
      */
@@ -123,8 +123,6 @@ class SecurityConfiguration(
             auth.requestMatchers(HttpMethod.GET, path).hasAnyRole(ADMIN, COACH)
         }
         auth
-            .requestMatchers(HttpMethod.GET, "/api/v1/admin/coaches/me").hasAnyRole(ADMIN, COACH)
-            .requestMatchers(HttpMethod.PUT, "/api/v1/admin/coaches/me").hasAnyRole(ADMIN, COACH)
             .requestMatchers("/api/v1/admin/coaches/my-teams", "/api/v1/admin/coaches/my-teams/**")
             .hasAnyRole(ADMIN, COACH)
             .requestMatchers("/api/v1/admin/**").hasRole(ADMIN)

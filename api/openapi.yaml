@@ -1299,34 +1299,6 @@ paths:
 
   # ─── Coach Portal (self-service; ROLE_COACH or ROLE_ADMIN) ───────────
 
-  /api/v1/admin/coaches/me:
-    get:
-      summary: Get the authenticated coach's profile
-      tags: [Coach Portal]
-      responses:
-        "200":
-          description: Coach profile
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CoachResponse"
-    put:
-      summary: Update the authenticated coach's profile
-      tags: [Coach Portal]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateCoachRequest"
-      responses:
-        "200":
-          description: Profile updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CoachResponse"
-
   /api/v1/admin/coaches/my-teams:
     get:
       summary: List the authenticated coach's teams
