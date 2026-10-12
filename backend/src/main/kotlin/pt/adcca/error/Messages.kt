@@ -145,9 +145,6 @@ object Messages {
         "Não é possível cancelar uma fatura já paga. Use o fluxo de reembolso."
     const val INVOICE_ALREADY_CANCELLED = "A fatura já está cancelada"
 
-    // Email template
-    const val EMAIL_TEMPLATE_NOT_FOUND = "Template não encontrado: %s"
-
     // Financial categories / entries
     const val FINANCIAL_CATEGORY_NOT_FOUND = "Categoria financeira não encontrada: %s"
     const val FINANCIAL_CATEGORY_DUPLICATE = "Já existe uma categoria com o nome '%s' do tipo '%s'"
@@ -234,10 +231,6 @@ object Messages {
     const val FERIAS_TIER_UNIT_REQUIRED = "Unidade é obrigatória"
     const val FERIAS_SELECTIONS_REQUIRED = "Deve selecionar pelo menos um período"
     const val FERIAS_TIER_ID_REQUIRED = "ID do período é obrigatório"
-
-    // DTO validation — email template
-    const val EMAIL_SUBJECT_REQUIRED = "Assunto é obrigatório"
-    const val EMAIL_BODY_REQUIRED = "Corpo do email é obrigatório"
 
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
 

@@ -16,6 +16,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: none
+  thymeleaf:
+    # Pick up email template edits without restarting.
+    cache: false
   mail:
     host: localhost
     port: 1025
@@ -63,3 +66,4 @@ app:
     enabled: false
     sender: noreply@adcca.pt
     contact-recipient: info@adcca.pt
+    asset-base-url: http://localhost:5173

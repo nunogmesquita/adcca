@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="'ADCCA - Confirmação de inscrição nas Colónias'">ADCCA - Confirmação de inscrição nas Colónias</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>A inscrição de <strong th:text="${childName}">João</strong> nas Colónias de Férias foi registada com sucesso.</p>
+    <h3>Detalhes:</h3>
+    <ul>
+        <li><strong>Edição:</strong> <span th:text="${editionName}">Semana 1</span></li>
+        <li><strong>Datas:</strong> <span th:text="${dates}">14-18 Jul</span></li>
+    </ul>
+    <p>O pagamento será incluído na próxima fatura mensal.</p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

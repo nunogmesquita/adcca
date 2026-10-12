@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Confirmação de pagamento ${month}|">ADCCA - Confirmação de pagamento</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>Confirmamos a receção do pagamento referente ao mês de <strong th:text="${month}">Outubro 2026</strong>.</p>
+    <p><strong>Valor pago: <span th:text="${netAmount}">45.00</span> EUR</strong></p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

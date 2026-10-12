@@ -19,9 +19,6 @@ describe("t() helper", () => {
 		expect(t("admin.settings.birthdayEmail.toggle")).toBe(
 			"Enviar email de felicitações de aniversário",
 		);
-		expect(t("admin.settings.emailTemplates.birthdayCongratulations")).toBe(
-			"Felicitações de aniversário",
-		);
 	});
 
 	it("returns key when path not found", () => {

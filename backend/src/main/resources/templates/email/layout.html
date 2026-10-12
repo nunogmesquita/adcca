@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--/*
+    Shared layout for every transactional email. Each email template replaces its <html> with
+    this fragment, passing its <title> (which EmailRenderer reads back as the subject) and its
+    "content" block. Styles are inline or in <head> because email clients ignore external CSS.
+*/-->
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${title}">ADCCA</title>
+    <style>
+        h2 { font-size: 20px; margin: 0 0 16px; color: #111827; }
+        h3 { font-size: 16px; margin: 24px 0 8px; color: #111827; }
+        p { margin: 0 0 12px; }
+        a { color: #b30909; }
+    </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f5;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f4f5;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                   style="width:100%;max-width:600px;background-color:#ffffff;border-radius:8px;border-top:4px solid #b30909;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2937;">
+                <tr>
+                    <td align="center" style="padding:24px 32px 8px;">
+                        <img th:src="|${assetBaseUrl}/images/email/logo-adcca.png|" width="60" alt="ADCCA"
+                             style="display:block;width:60px;height:auto;border:0;">
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 32px 24px;">
+                        <th:block th:replace="${content}">Conteúdo</th:block>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center" style="padding:16px 32px 24px;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#6b7280;">
+                        <strong>Associação Desportiva Colégio Caldinhas</strong><br>
+                        <span th:text="${assocAddress}">Rua de Caldinhas, 4780 Santo Tirso</span><br>
+                        <a th:href="|mailto:${assocEmail}|" th:text="${assocEmail}" style="color:#6b7280;">info@adcca.pt</a>
+                        &middot;
+                        <a th:href="|https://${assocWebsite}|" th:text="${assocWebsite}" style="color:#6b7280;">www.adcca.pt</a>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

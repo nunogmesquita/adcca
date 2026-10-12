@@ -2300,23 +2300,6 @@ export const pt = {
 				fullConfigHint:
 					'Para gestão completa de artigos e kits (criar, editar, imagens), use o botão "Configurar" na página de Equipamentos.',
 			},
-			emailTemplates: {
-				title: "Templates de email",
-				placeholdersAvailable: "Placeholders disponíveis:",
-				loadingTemplates: "A carregar templates...",
-				savedSuccess: "Template guardado com sucesso.",
-				subjectLabel: "Assunto",
-				bodyLabel: "Corpo (HTML)",
-				lastUpdated: "Última atualização:",
-				paymentNotification: "Email de pagamento",
-				paymentReceipt: "Email de confirmação (recibo)",
-				enrollmentConfirmation: "Confirmação de inscrição (modalidades)",
-				coloniaConfirmation: "Confirmação de inscrição (colónias)",
-				feriasConfirmation: "Confirmação de inscrição (férias desportivas)",
-				equipmentConfirmation: "Confirmação de encomenda (equipamentos)",
-				birthdayCongratulations: "Felicitações de aniversário",
-				waitlistOpening: "Vaga disponível (lista de espera)",
-			},
 			adminInvite: {
 				title: "Administradores",
 				subtitle: "Introduza o e-mail da pessoa a convidar.",

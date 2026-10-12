@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="'ADCCA - Confirmação de inscrição'">ADCCA - Confirmação de inscrição</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>A inscrição de <strong th:text="${athleteName}">Tomás</strong> foi registada com sucesso para a época <strong th:text="${season}">2026/2027</strong>.</p>
+    <h3>Atividades inscritas:</h3>
+    <th:block th:replace="~{email/fragments :: list(${activities})}"></th:block>
+    <p>Receberá em breve as informações de pagamento.</p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

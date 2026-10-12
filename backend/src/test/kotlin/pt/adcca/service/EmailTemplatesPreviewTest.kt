@@ -1,0 +1,108 @@
+package pt.adcca.service
+
+import java.io.File
+import java.math.BigDecimal
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Test
+
+/**
+ * Renders every email template with representative data. Guards against a template that fails to
+ * render (which [EmailRenderer] would otherwise only log at send time) and writes each result to
+ * target/email-previews/ so the layout can be checked in a browser.
+ */
+class EmailTemplatesPreviewTest {
+
+    private val renderer = testEmailRenderer()
+
+    private val invoiceVars = mapOf(
+        "parentName" to "Maria Silva",
+        "month" to "Outubro 2026",
+        "netAmount" to "45.00",
+        "creditApplied" to "5.00",
+        "lineItems" to listOf(
+            lineItem("Futsal - PETIZES (Tomás)", "30.00"),
+            lineItem("Seguro - Futsal (Tomás)", "20.00"),
+        ),
+        "payLink" to "https://pay.example.com/abc",
+    )
+
+    private val fixtures: Map<String, Map<String, Any?>> = mapOf(
+        EmailService.TEMPLATE_PAYMENT_NOTIFICATION to invoiceVars,
+        EmailService.TEMPLATE_PAYMENT_REMINDER to invoiceVars,
+        EmailService.TEMPLATE_PAYMENT_RECEIPT to invoiceVars,
+        EmailService.TEMPLATE_INVOICE_CANCELLED to invoiceVars,
+        EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION to mapOf(
+            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",
+            "activities" to listOf("Futsal - Petizes", "Voleibol - Minis"),
+        ),
+        EmailService.TEMPLATE_ENROLLMENT_CHANGES to mapOf(
+            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",
+            "added" to listOf("Xadrez"), "removed" to listOf("Futsal - Petizes"),
+        ),
+        EmailService.TEMPLATE_COLONIA_CONFIRMATION to mapOf(
+            "parentName" to "Maria Silva", "childName" to "João Silva",
+            "editionName" to "Colónia Semana 1", "dates" to "14-18 Jul 2026",
+        ),
+        EmailService.TEMPLATE_FERIAS_CONFIRMATION to mapOf(
+            "parentName" to "Maria Silva", "childName" to "Pedro Silva", "editionName" to "Julho 2026",
+            "days" to listOf("Semana 1 - Manhã", "Semana 2 - Dia inteiro", "Total: 90.00"),
+            "totalAmount" to "90.00",
+        ),
+        EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION to mapOf(
+            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva",
+            "items" to listOf("T-shirt jogo x2", "Calções x1"),
+        ),
+        EmailService.TEMPLATE_EQUIPMENT_PICKUP_READY to mapOf(
+            "recipientName" to "Maria Silva", "items" to listOf("T-shirt jogo x2", "Calções x1"),
+        ),
+        EmailService.TEMPLATE_OTP_VERIFICATION to mapOf("code" to "482913", "ttlMinutes" to 10L),
+        EmailService.TEMPLATE_BIRTHDAY_CONGRATULATIONS to mapOf(
+            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "athleteAge" to 12,
+        ),
+        EmailService.TEMPLATE_WAITLIST_OPENING to mapOf(
+            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva",
+            "activity" to "Futsal - Petizes", "season" to "2026/2027",
+        ),
+        EmailService.TEMPLATE_CONTACT_FORM to mapOf(
+            "formSubject" to "Inscrições", "name" to "João Costa", "phone" to "912345678",
+            "email" to "joao@example.com", "subject" to "Inscrições",
+            "message" to "Bom dia,\nGostaria de saber os horários do futsal.\nObrigado",
+        ),
+    )
+
+    @Test
+    fun `every template file has a fixture`() {
+        val templateDir = File(javaClass.classLoader.getResource("templates/email")!!.toURI())
+        val templates = templateDir.listFiles()!!.map { it.nameWithoutExtension }.toSet() - NON_EMAIL_TEMPLATES
+
+        assertEquals(templates, fixtures.keys)
+    }
+
+    @Test
+    fun `every template renders with subject, layout and no unresolved expressions`() {
+        val outDir = File("target/email-previews").apply { mkdirs() }
+
+        fixtures.forEach { (template, vars) ->
+            val email = renderer.render(template, vars)
+            assertNotNull(email, "$template failed to render")
+            email!!
+            File(outDir, "$template.html").writeText(email.html)
+            assertFalse(email.subject.isBlank(), "$template has an empty subject")
+            assertFalse(email.html.contains("\${"), "$template has an unresolved expression")
+            assertFalse(Regex("\\sth:[a-z]").containsMatchIn(email.html), "$template has an unprocessed th: attribute")
+            assertFalse(email.html.contains("{{"), "$template still has a legacy {{placeholder}}")
+        }
+    }
+
+    /** Stands in for InvoiceLineItem: the template only reads description and amount. */
+    data class LineItemRow(val description: String, val amount: BigDecimal)
+
+    private fun lineItem(description: String, amount: String) = LineItemRow(description, BigDecimal(amount))
+
+    companion object {
+        /** Shared building blocks, not emails on their own. */
+        private val NON_EMAIL_TEMPLATES = setOf("layout", "fragments")
+    }
+}

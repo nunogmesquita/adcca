@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Pagamento mensal ${month}|">ADCCA - Pagamento mensal</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>Segue o resumo do pagamento referente ao mês de <strong th:text="${month}">Outubro 2026</strong>:</p>
+    <th:block th:replace="~{email/fragments :: lineItems(${lineItems})}"></th:block>
+    <p><strong>Total: <span th:text="${netAmount}">45.00</span> EUR</strong></p>
+    <p th:if="${creditApplied != null}">Crédito aplicado: -<span th:text="${creditApplied}">5.00</span> EUR</p>
+    <p th:if="${not #strings.isEmpty(payLink)}">
+        <a th:href="${payLink}" href="#"
+           style="display:inline-block;padding:10px 20px;background-color:#b30909;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Efetuar pagamento</a>
+    </p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

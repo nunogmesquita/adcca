@@ -70,3 +70,7 @@ app:
     # does not exist and cannot be verified in SES).
     sender: ${APP_EMAIL_SENDER:info@adcca.pt}
     contact-recipient: ${APP_EMAIL_CONTACT_RECIPIENT:info@adcca.pt}
+    # Public origin serving email images (logo). Lives here rather than in the refresh
+    # script because changing that script's env vars replaces the EC2 instance.
+    # Update when the frontend moves to adcca.pt.
+    asset-base-url: https://d202ndkvgr2ql2.cloudfront.net

@@ -84,7 +84,7 @@ class SettingsControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should persist birthday email setting and expose birthday template`() {
+    fun `Should persist birthday email setting`() {
         mockMvc.get("/api/v1/admin/settings")
             .andExpect {
                 status { isOk() }
@@ -111,12 +111,6 @@ class SettingsControllerIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.birthdayEmailEnabled") { value(true) }
         }
-
-        mockMvc.get("/api/v1/admin/email-templates")
-            .andExpect {
-                status { isOk() }
-                jsonPath("$[?(@.templateKey == 'BIRTHDAY_CONGRATULATIONS')]") { isNotEmpty() }
-            }
     }
 
     // --- Admin Invite ---

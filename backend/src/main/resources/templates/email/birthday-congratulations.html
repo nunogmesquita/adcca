@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Feliz aniversário, ${athleteName}!|">ADCCA - Feliz aniversário!</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>Hoje é um dia especial: <strong th:text="${athleteName}">Tomás</strong> faz <strong><span th:text="${athleteAge}">12</span> anos</strong>!</p>
+    <p>Desejamos-lhe um dia muito feliz, cheio de alegria e boas celebrações.</p>
+    <p>Parabéns,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

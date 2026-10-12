@@ -8,6 +8,9 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  thymeleaf:
+    # Thymeleaf only renders email templates (templates/email/); the API has no MVC views.
+    check-template-location: false
   task:
     scheduling:
       # Spring defaults this to a single thread. InvoiceScheduler and BirthdayScheduler
