@@ -9,6 +9,7 @@ import {
 	fetchSeasons,
 	updateActivity,
 } from "@/api/admin.ts";
+import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
@@ -49,6 +50,7 @@ function activityToForm(activity: AdminActivity): ActivityFormValues {
 export function ActivityDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const panelBase = usePanelBase();
 	const [activity, setActivity] = useState<AdminActivity | null>(null);
 	const [athletes, setAthletes] = useState<ActivityEnrolledAthlete[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -191,7 +193,7 @@ export function ActivityDetailPage() {
 			<div>
 				<button
 					type="button"
-					onClick={() => navigate("/admin/atividades")}
+					onClick={() => navigate(`${panelBase}/atividades`)}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
 					← {t("admin.activities.backToActivities")}
@@ -215,7 +217,7 @@ export function ActivityDetailPage() {
 		<>
 			<AdminDetailPage
 				backLabel={t("admin.activities.backToActivities")}
-				onBack={() => navigate("/admin/atividades")}
+				onBack={() => navigate(`${panelBase}/atividades`)}
 				title={`${activity.sport} — ${activity.level}`}
 				subtitle={subtitle}
 				editing={editing}
@@ -436,7 +438,7 @@ export function ActivityDetailPage() {
 												<tr
 													key={a.athleteId}
 													className={`border-b border-border/50 hover:bg-bg-light cursor-pointer ${a.suspended ? "opacity-60" : ""}`}
-													onClick={() => navigate(`/admin/atletas/${a.athleteId}`)}
+													onClick={() => navigate(`${panelBase}/atletas/${a.athleteId}`)}
 												>
 													<td className="py-2 pr-4 font-medium text-primary hover:underline">
 														<span className="inline-flex items-center gap-1.5">
@@ -484,12 +486,12 @@ export function ActivityDetailPage() {
 					warning={deleteWarning}
 					onConfirm={async () => {
 						const result = await deleteActivity(activity.id);
-						if (result.deleted) navigate("/admin/atividades");
+						if (result.deleted) navigate(`${panelBase}/atividades`);
 						else setDeleteWarning(result.message);
 					}}
 					onForceConfirm={async () => {
 						await deleteActivity(activity.id, true);
-						navigate("/admin/atividades");
+						navigate(`${panelBase}/atividades`);
 					}}
 					onCancel={() => {
 						setShowDeleteDialog(false);

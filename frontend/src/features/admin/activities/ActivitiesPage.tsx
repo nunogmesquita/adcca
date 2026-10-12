@@ -4,7 +4,7 @@ import type { AdminActivity } from "@/api/activities";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
-import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
@@ -16,6 +16,7 @@ import { CreateActivityForm } from "./CreateActivityForm";
 
 export function ActivitiesPage() {
 	const navigate = useNavigate();
+	const panelBase = usePanelBase();
 	const readOnly = useReadOnly();
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [seasonError, setSeasonError] = useState<string | null>(null);
@@ -41,11 +42,11 @@ export function ActivitiesPage() {
 				onSave={() => {
 					setShowCreateForm(false);
 					list.refresh();
-					navigate("/admin/atividades");
+					navigate(`${panelBase}/atividades`);
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
-					navigate("/admin/atividades");
+					navigate(`${panelBase}/atividades`);
 				}}
 			/>
 		);
@@ -95,7 +96,7 @@ export function ActivitiesPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(a) => navigate(`/admin/atividades/${a.id}`)}
+					onRowClick={(a) => navigate(`${panelBase}/atividades/${a.id}`)}
 					exportTitle={`Atividades - ${list.selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
