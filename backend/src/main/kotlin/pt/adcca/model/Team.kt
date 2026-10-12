@@ -41,10 +41,6 @@ class Team(
     @Column(name = "schedule", columnDefinition = "jsonb")
     var schedule: List<ScheduleSlot>? = null,
 
-    /** Google Calendar ID for this team (set when calendar is auto-created) */
-    @Column(name = "google_calendar_id", length = 255)
-    var googleCalendarId: String? = null,
-
     @OneToMany(mappedBy = "team", cascade = [CascadeType.ALL], orphanRemoval = true)
     var teamAthletes: MutableList<TeamAthlete> = mutableListOf(),
 

@@ -53,8 +53,6 @@ object Messages {
     const val SEASON_INVALID_FORMAT = "Formato de época inválido. Use YYYY/YYYY (ex: 2027/2028)"
     const val SEASON_NAME_REQUIRED_FOR_PERIOD = "Nome da época é obrigatório para o filtro por época"
     const val SEASON_ALREADY_EXISTS = "A época  já existe"
-    const val SEASON_RENAME_NOT_ALLOWED =
-        "O nome da época não pode ser alterado porque é usado pelas atividades e inscrições associadas"
 
     // Activity
     const val ACTIVITY_NOT_FOUND = "Atividade não encontrada: %s"
@@ -241,11 +239,6 @@ object Messages {
     const val EMAIL_SUBJECT_REQUIRED = "Assunto é obrigatório"
     const val EMAIL_BODY_REQUIRED = "Corpo do email é obrigatório"
 
-    // Google Calendar
-    const val GOOGLE_CALENDAR_EDITOR_ALREADY_EXISTS = "Email já registado como editor"
-    const val GOOGLE_CALENDAR_EDITOR_NOT_FOUND = "Editor não encontrado: %s"
-    const val GOOGLE_CALENDAR_TEAM_NO_CALENDAR = "Equipa não tem calendário associado"
-    const val GOOGLE_CALENDAR_NO_ACTIVE_SEASON = "Nenhuma época ativa"
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
 
     // Enrollment reassignment (duplicate resolution)

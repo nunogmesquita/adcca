@@ -19,7 +19,6 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
 import pt.adcca.controller.dto.AdminParentRequest
@@ -89,12 +88,6 @@ class ActivityServiceTest {
 
     @Mock
     private lateinit var teamService: TeamService
-
-    @Mock
-    private lateinit var googleCalendarService: GoogleCalendarService
-
-    @Mock
-    private lateinit var googleCalendarProperties: GoogleCalendarProperties
 
     @Mock
     private lateinit var settingsRepository: pt.adcca.repository.AssociationSettingsRepository

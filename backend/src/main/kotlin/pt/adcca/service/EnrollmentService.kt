@@ -5,7 +5,6 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.ActiveSportResponse
 import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
@@ -49,8 +48,6 @@ class EnrollmentService(
     private val activityRepository: ActivityRepository,
     private val teamService: TeamService,
     private val emailService: EmailService,
-    private val googleCalendarService: GoogleCalendarService,
-    private val googleCalendarProperties: GoogleCalendarProperties,
     private val documentService: DocumentService,
     private val enrollmentStatusResolver: EnrollmentStatusResolver,
     private val enrollmentCancellationService: EnrollmentCancellationService,
@@ -237,7 +234,7 @@ class EnrollmentService(
                 buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)
             val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
-            // Team assignment + calendars, but not the enrollment-confirmation email: a single
+            // Team assignment, but not the enrollment-confirmation email: a single
             // change-summary email covers both adds and removes below.
             applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent, sendConfirmationEmail = false)
 
@@ -256,7 +253,7 @@ class EnrollmentService(
 
     /**
      * Cancels the athlete's ACTIVE/WAITLISTED enrollments matching [removals] for [season]. Each
-     * cancellation runs the shared side effects (free spot, waitlist promotion, calendar revoke).
+     * cancellation runs the shared side effects (free spot, waitlist promotion).
      * Removals with no matching live enrollment are ignored (idempotent).
      */
     private fun applyRemovals(
@@ -333,7 +330,7 @@ class EnrollmentService(
         parent: Parent,
         sendConfirmationEmail: Boolean = true,
     ) {
-        // Only confirmed (ACTIVE) enrollments get a team, calendar access and appear in the
+        // Only confirmed (ACTIVE) enrollments get a team and appear in the
         // confirmation email. Waitlisted enrollments are held until a spot frees up.
         val confirmed = submission.enrollments.filter { it.status == EnrollmentStatus.ACTIVE }
 
@@ -346,7 +343,6 @@ class EnrollmentService(
         }
 
         if (confirmed.isNotEmpty()) {
-            shareCalendarsWithParent(submission, season, parent.email)
             if (sendConfirmationEmail) {
                 val activityLabels = confirmed.map { "${it.activity.sport} - ${it.activity.level}" }
                 emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
@@ -422,40 +418,6 @@ class EnrollmentService(
             }
         }
         athleteRepository.save(athlete)
-    }
-
-    /**
-     * Shares relevant Google Calendars with the parent (fire-and-forget).
-     * - Futsal/Voleibol: team calendar + season calendar
-     * - Other sports: season calendar only
-     */
-    @Suppress("TooGenericExceptionCaught")
-    private fun shareCalendarsWithParent(
-        submission: EnrollmentSubmission,
-        season: Season,
-        parentEmail: String,
-    ) {
-        try {
-            // Share season calendar with parent (all sports)
-            season.googleCalendarId?.let { calId ->
-                googleCalendarService.shareWithReader(calId, parentEmail)
-            }
-
-            // Share team calendars for calendar sports (confirmed enrollments only)
-            val calendarSports = googleCalendarProperties.calendarSports
-            submission.enrollments
-                .filter { it.status == EnrollmentStatus.ACTIVE && it.activity.sport in calendarSports }
-                .forEach { enrollment ->
-                    val team = teamService.getOrCreateDefaultTeam(enrollment.activity.id!!)
-                    team.googleCalendarId?.let { calId ->
-                        googleCalendarService.shareWithReader(calId, parentEmail)
-                    }
-                }
-        } catch (e: Exception) {
-            // Never fail enrollment due to calendar sharing
-            org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
-                .error("Failed to share calendars with {}: {}", parentEmail, e.message)
-        }
     }
 
     @Transactional(readOnly = true)

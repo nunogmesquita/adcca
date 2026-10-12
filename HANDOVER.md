@@ -87,9 +87,9 @@ These were worked through deliberately. Reopening them wastes time.
 - **The five `@Scheduled` jobs stay in-process.** Moving them to EventBridge would unlock
   scale-to-zero compute worth ~$12/month, for a week of engineering. The existing ShedLock
   setup is already multi-instance safe.
-- **Google Calendar is removed from scope.** `app.google-calendar.enabled` defaults to
-  `false` and the SSM parameter reference was deleted from the backend stack. The Kotlin
-  code still exists but is inert. Re-enabling is documented in `backend-stack.ts`.
+- **Google Calendar integration is deleted.** It never ran in production. The backend
+  code, the admin page, the Google API dependencies and the `ssm` SDK dependency are
+  gone, and Flyway `V13__drop_google_calendar.sql` drops its table and columns.
 
 ---
 

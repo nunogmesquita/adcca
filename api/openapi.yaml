@@ -1065,27 +1065,6 @@ paths:
                 $ref: "#/components/schemas/SeasonResponse"
 
   /api/v1/admin/seasons/{id}:
-    put:
-      summary: Update safe season metadata (name is immutable)
-      tags: [Admin - Seasons]
-      parameters:
-        - $ref: "#/components/parameters/PathId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateSeasonRequest"
-      responses:
-        "200":
-          description: Season updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SeasonResponse"
-        "400":
-          description: Rename attempt rejected
-
     delete:
       summary: Delete a season
       tags: [Admin - Seasons]
@@ -3310,133 +3289,6 @@ paths:
         "204":
           description: Document deleted
 
-  # ─── Admin Google Calendar ───────────────────────────────────────────
-
-  /api/v1/admin/google-calendar/settings:
-    get:
-      summary: Get Google Calendar integration settings
-      tags: [Admin - Google Calendar]
-      responses:
-        "200":
-          description: Settings
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/GoogleCalendarSettingsResponse"
-    put:
-      summary: Update the revoke-on-cancel setting
-      tags: [Admin - Google Calendar]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateRevokeSettingRequest"
-      responses:
-        "200":
-          description: Settings updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/GoogleCalendarSettingsResponse"
-
-  /api/v1/admin/google-calendar/editors:
-    get:
-      summary: List calendar editors
-      tags: [Admin - Google Calendar]
-      responses:
-        "200":
-          description: Editors
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/GoogleCalendarEditorResponse"
-    post:
-      summary: Add a calendar editor
-      tags: [Admin - Google Calendar]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AddEditorRequest"
-      responses:
-        "201":
-          description: Editor added
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/GoogleCalendarEditorResponse"
-
-  /api/v1/admin/google-calendar/editors/{email}:
-    delete:
-      summary: Remove a calendar editor
-      tags: [Admin - Google Calendar]
-      parameters:
-        - $ref: "#/components/parameters/PathEmail"
-      responses:
-        "204":
-          description: Editor removed
-
-  /api/v1/admin/google-calendar/teams/{teamId}/calendar:
-    get:
-      summary: Get a team's calendar info
-      tags: [Admin - Google Calendar]
-      parameters:
-        - $ref: "#/components/parameters/PathTeamId"
-      responses:
-        "200":
-          description: Team calendar
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TeamCalendarResponse"
-
-  /api/v1/admin/google-calendar/teams/{teamId}/calendar/share:
-    post:
-      summary: Share a team's calendar with an email
-      tags: [Admin - Google Calendar]
-      parameters:
-        - $ref: "#/components/parameters/PathTeamId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ShareCalendarRequest"
-      responses:
-        "200":
-          description: Calendar shared
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TeamCalendarResponse"
-
-  /api/v1/admin/google-calendar/teams/{teamId}/calendar/share/{email}:
-    delete:
-      summary: Revoke a team calendar share
-      tags: [Admin - Google Calendar]
-      parameters:
-        - $ref: "#/components/parameters/PathTeamId"
-        - $ref: "#/components/parameters/PathEmail"
-      responses:
-        "204":
-          description: Share revoked
-
-  /api/v1/admin/google-calendar/season/calendar:
-    get:
-      summary: Get the active season's calendar info
-      tags: [Admin - Google Calendar]
-      responses:
-        "200":
-          description: Season calendar
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SeasonCalendarResponse"
-
   # ─── Webhooks ────────────────────────────────────────────────────────
 
   /api/v1/webhooks/ifthenpay:
@@ -4534,16 +4386,6 @@ components:
           items:
             type: string
             format: uuid
-
-    UpdateSeasonRequest:
-      type: object
-      required: [name]
-      properties:
-        name:
-          type: string
-          description: Must match the current season name; renaming is not allowed.
-        googleCalendarId:
-          type: [string, "null"]
 
     CreateActivityRequest:
       type: object
@@ -6974,93 +6816,6 @@ components:
           $ref: "#/components/schemas/CoachPaymentKind"
         createdAt:
           type: [string, "null"]
-
-    # ─── Google Calendar ─────────────────────────────────────────────────
-
-    GoogleCalendarSettingsResponse:
-      type: object
-      properties:
-        enabled:
-          type: boolean
-        revokeCalendarOnCancel:
-          type: boolean
-        calendarSports:
-          type: array
-          items:
-            type: string
-
-    UpdateRevokeSettingRequest:
-      type: object
-      required: [revokeCalendarOnCancel]
-      properties:
-        revokeCalendarOnCancel:
-          type: boolean
-
-    GoogleCalendarEditorResponse:
-      type: object
-      properties:
-        id:
-          type: string
-        email:
-          type: string
-
-    AddEditorRequest:
-      type: object
-      required: [email]
-      properties:
-        email:
-          type: string
-          format: email
-
-    ShareCalendarRequest:
-      type: object
-      required: [email]
-      properties:
-        email:
-          type: string
-          format: email
-
-    TeamCalendarResponse:
-      type: object
-      properties:
-        teamId:
-          type: string
-        teamName:
-          type: string
-        sport:
-          type: string
-        level:
-          type: string
-        googleCalendarId:
-          type: [string, "null"]
-        googleCalendarUrl:
-          type: [string, "null"]
-        sharedEmails:
-          type: array
-          items:
-            $ref: "#/components/schemas/SharedEmailResponse"
-
-    SharedEmailResponse:
-      type: object
-      properties:
-        email:
-          type: string
-        role:
-          type: string
-
-    SeasonCalendarResponse:
-      type: object
-      properties:
-        seasonId:
-          type: string
-        seasonName:
-          type: string
-        googleCalendarId:
-          type: [string, "null"]
-        googleCalendarUrl:
-          type: [string, "null"]
-        sharedCount:
-          type: integer
 
     # ─── Error ───────────────────────────────────────────────────────────
 

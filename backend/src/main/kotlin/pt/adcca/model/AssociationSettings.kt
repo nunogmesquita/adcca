@@ -47,9 +47,6 @@ class AssociationSettings(
     @Column(name = "birthday_email_enabled", nullable = false)
     var birthdayEmailEnabled: Boolean = false,
 
-    @Column(name = "revoke_calendar_on_cancel", nullable = false)
-    var revokeCalendarOnCancel: Boolean = false,
-
     /** Ordered list of admin-managed free-text info bullets for the public schedules page */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "schedules_info_items", columnDefinition = "jsonb", nullable = false)

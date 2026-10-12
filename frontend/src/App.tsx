@@ -25,7 +25,6 @@ import {
 import { FinancialCategoriesPage } from "./features/admin/financial/categories/FinancialCategoriesPage";
 import { FinancialEntriesPage } from "./features/admin/financial/entries/FinancialEntriesPage";
 import { FinancialDashboardPage } from "./features/admin/financial/FinancialDashboardPage";
-import { GoogleCalendarPage } from "./features/admin/googleCalendar/GoogleCalendarPage";
 import { AdminDashboard } from "./features/admin/layout/AdminDashboard";
 import { AdminLayout } from "./features/admin/layout/AdminLayout";
 import { NewsDetailPage } from "./features/admin/news/NewsDetailPage";
@@ -138,7 +137,6 @@ export function App() {
 				<Route path="colonias/editions/new" element={<ColoniaEditionForm />} />
 				<Route path="colonias/editions/:id/edit" element={<ColoniaEditionForm />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
-				<Route path="google-calendar" element={<GoogleCalendarPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
 

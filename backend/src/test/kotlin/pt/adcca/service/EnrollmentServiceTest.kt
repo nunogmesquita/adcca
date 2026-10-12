@@ -20,7 +20,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import pt.adcca.config.GoogleCalendarProperties
 import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRequest
@@ -71,12 +70,6 @@ class EnrollmentServiceTest {
 
     @Mock
     private lateinit var emailService: EmailService
-
-    @Mock
-    private lateinit var googleCalendarService: GoogleCalendarService
-
-    @Mock
-    private lateinit var googleCalendarProperties: GoogleCalendarProperties
 
     @Mock
     private lateinit var documentService: DocumentService
@@ -652,171 +645,6 @@ class EnrollmentServiceTest {
         verify(athleteRepository, times(1)).save(any<Athlete>())
     }
 
-    // --- Calendar sharing on enrollment ---
-
-    @Test
-    fun `Should share season and team calendars with parent on enrollment for calendar sport`() {
-        // Given
-        val seasonId = UUID.randomUUID()
-        val season = Season(name = "2026/2027", isActive = true).apply {
-            id = seasonId
-            googleCalendarId = "season-cal-id"
-        }
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
-
-        val parent = mockParent()
-        mockNoSiblings()
-
-        val activity = pt.adcca.model.Activity(
-            sport = "Futsal",
-            level = "PETIZES",
-            season = "2026/2027",
-            schedule = emptyList(),
-            price = java.math.BigDecimal("30.00"),
-            location = "Pavilhão",
-            program = "Regular",
-            birthYears = emptyList(),
-            schoolYears = emptyList(),
-        )
-        activity.id = UUID.randomUUID()
-        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any()))
-            .thenReturn(listOf(activity))
-
-        val team = pt.adcca.model.Team(name = "Petizes", activity = activity).apply {
-            id = UUID.randomUUID()
-            googleCalendarId = "team-cal-id"
-        }
-        whenever(teamService.getOrCreateDefaultTeam(activity.id!!)).thenReturn(team)
-        whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal", "Voleibol"))
-
-        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
-            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
-        }
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s ->
-                s.id = UUID.randomUUID()
-                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
-            }
-        }
-
-        // When
-        enrollmentService.createEnrollment(createValidRequest())
-
-        // Then
-        verify(googleCalendarService).shareWithReader("season-cal-id", parent.email)
-        verify(googleCalendarService).shareWithReader("team-cal-id", parent.email)
-    }
-
-    @Test
-    fun `Should share only season calendar for non-calendar sport`() {
-        // Given
-        val season = Season(name = "2026/2027", isActive = true).apply {
-            id = UUID.randomUUID()
-            googleCalendarId = "season-cal-id"
-        }
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
-
-        val parent = mockParent()
-        mockNoSiblings()
-
-        val activity = pt.adcca.model.Activity(
-            sport = "Xadrez",
-            level = "INICIACAO",
-            season = "2026/2027",
-            schedule = emptyList(),
-            price = java.math.BigDecimal("20.00"),
-            location = "Sala Xadrez",
-            program = "Regular",
-            birthYears = emptyList(),
-            schoolYears = emptyList(),
-        )
-        activity.id = UUID.randomUUID()
-        whenever(activityRepository.findBySeasonAndSportAndLevel(any(), eq("Xadrez"), any()))
-            .thenReturn(listOf(activity))
-
-        whenever(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal", "Voleibol"))
-
-        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
-            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
-        }
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s ->
-                s.id = UUID.randomUUID()
-                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
-            }
-        }
-
-        val xadrezRequest = CreateEnrollmentRequest(
-            athlete = validAthleteRequest,
-            parent = validParentRequest,
-            selections = listOf(ActivitySelectionRequest(sport = "Xadrez", level = "INICIACAO")),
-            hasSibling = false,
-            isCoachChild = false,
-            consentCancel = true,
-            consentData = true,
-            consentImage = true,
-        )
-
-        // When
-        enrollmentService.createEnrollment(xadrezRequest)
-
-        // Then
-        verify(googleCalendarService).shareWithReader("season-cal-id", parent.email)
-        verify(googleCalendarService, never()).shareWithReader(eq("team-cal-id"), any())
-        verify(teamService, never()).getOrCreateDefaultTeam(any())
-    }
-
-    @Test
-    fun `Should not fail enrollment when calendar sharing throws exception`() {
-        // Given
-        val season = Season(name = "2026/2027", isActive = true).apply {
-            id = UUID.randomUUID()
-            googleCalendarId = "season-cal-id"
-        }
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(season))
-
-        val parent = mockParent()
-        mockNoSiblings()
-        mockActivityLookup()
-
-        lenient().`when`(googleCalendarProperties.calendarSports).thenReturn(listOf("Futsal"))
-
-        val team = pt.adcca.model.Team(
-            name = "Petizes",
-            activity = pt.adcca.model.Activity(
-                sport = "Futsal",
-                level = "PETIZES",
-                season = "2026/2027",
-                schedule = emptyList(),
-                price = java.math.BigDecimal("30.00"),
-                location = "Pavilhão",
-                program = "Regular",
-            ),
-        ).apply { id = UUID.randomUUID(); googleCalendarId = "team-cal-id" }
-        lenient().`when`(teamService.getOrCreateDefaultTeam(any())).thenReturn(team)
-
-        // Simulate calendar API failure
-        whenever(googleCalendarService.shareWithReader(eq("season-cal-id"), any()))
-            .thenThrow(RuntimeException("Google API down"))
-
-        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
-            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
-        }
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s ->
-                s.id = UUID.randomUUID()
-                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
-            }
-        }
-
-        // When — should NOT throw
-        val response = enrollmentService.createEnrollment(createValidRequest())
-
-        // Then
-        assertNotNull(response.submissionId)
-        assertEquals(1, response.enrollmentCount)
-    }
-
     // --- Renewal Tests ---
 
     private fun createRenewRequest(athleteId: UUID) = RenewEnrollmentRequest(
@@ -1099,7 +927,7 @@ class EnrollmentServiceTest {
 
         val submission = lastSavedSubmission()!!
         assertEquals(pt.adcca.model.EnrollmentStatus.WAITLISTED, submission.enrollments.first().status)
-        // Waitlisted enrollments do not get a team, calendar access, or a confirmation email
+        // Waitlisted enrollments do not get a team or a confirmation email
         verify(teamService, never()).assignAthleteToDefaultTeam(any(), any())
         verify(emailService, never()).sendEnrollmentConfirmation(any(), any(), any(), any())
     }

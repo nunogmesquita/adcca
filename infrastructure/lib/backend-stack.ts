@@ -124,18 +124,6 @@ export class BackendStack extends cdk.Stack {
 		// S3 documents bucket permissions
 		props.documentsBucket.grantReadWrite(instanceRole);
 
-		// No Google Calendar credentials parameter here.
-		//
-		// The integration is disabled (app.google-calendar.enabled defaults to false), so
-		// the instance has nothing to read. Note that referencing it with
-		// StringParameter.fromStringParameterName would NOT have been free: CDK implements
-		// that as a CloudFormation AWS::SSM::Parameter::Value<String> parameter, which
-		// CloudFormation resolves at deploy time and which fails the whole stack if the
-		// parameter is absent. To re-enable the feature, create
-		// /adcca/google-calendar-credentials as a SecureString first, then add the lookup,
-		// the grantRead, and the GOOGLE_CALENDAR_CREDENTIALS_PARAMETER_NAME substitution
-		// back alongside APP_GOOGLE_CALENDAR_ENABLED=true.
-
 		// Allow the instance (boot + refresh script) to read the image tag parameter.
 		imageTagParameter.grantRead(instanceRole);
 

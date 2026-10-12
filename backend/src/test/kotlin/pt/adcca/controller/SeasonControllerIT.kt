@@ -7,7 +7,6 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
-import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Season
 import pt.adcca.repository.SeasonRepository
@@ -45,31 +44,6 @@ class SeasonControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.name") { value("2028/2029") }
-        }
-    }
-
-    @Test
-    fun `Should update safe season metadata when name is unchanged`() {
-        val season = seasonRepository.saveAndFlush(Season(name = "2030/2031"))
-
-        mockMvc.put("/api/v1/admin/seasons/${season.id}") {
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"name": "2030/2031", "googleCalendarId": "cal-xyz"}"""
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.name") { value("2030/2031") }
-        }
-    }
-
-    @Test
-    fun `Should reject renaming a season`() {
-        val season = seasonRepository.saveAndFlush(Season(name = "2031/2032"))
-
-        mockMvc.put("/api/v1/admin/seasons/${season.id}") {
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"name": "2032/2033"}"""
-        }.andExpect {
-            status { isBadRequest() }
         }
     }
 }

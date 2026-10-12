@@ -63,6 +63,3 @@ app:
     enabled: false
     sender: noreply@adcca.pt
     contact-recipient: info@adcca.pt
-
-  google-calendar:
-    enabled: false

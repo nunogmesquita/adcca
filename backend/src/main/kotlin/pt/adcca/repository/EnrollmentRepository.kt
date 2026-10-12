@@ -69,24 +69,4 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
         """,
     )
     fun findActiveBySeasonAndSportAndLevel(season: String, sport: String, level: String): List<Enrollment>
-
-    /**
-     * Count a parent's ACTIVE enrollments in a season, excluding one enrollment. Used to decide
-     * whether the season calendar can be revoked (only when the parent has no other active seat in
-     * that same season). Scoped by season so a different-season enrollment does not keep access.
-     */
-    @Query(
-        """
-        SELECT COUNT(e) FROM Enrollment e
-        WHERE e.submission.parent.id = :parentId
-          AND e.activity.season = :season
-          AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
-          AND e.id <> :excludeEnrollmentId
-        """,
-    )
-    fun countOtherActiveForParentInSeason(
-        parentId: UUID,
-        season: String,
-        excludeEnrollmentId: UUID,
-    ): Long
 }
