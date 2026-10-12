@@ -142,6 +142,21 @@ export class BackendStack extends cdk.Stack {
 		});
 		appSecrets.grantRead(instanceRole);
 
+		// SES sending. The backend sends every transactional email (OTP codes, receipts,
+		// reminders) through SES v2 with the instance role, so it needs an explicit grant.
+		// Both the address and its domain are listed so the grant keeps working once the
+		// adcca.pt domain identity is verified.
+		const senderDomain = emailSender.split("@")[1];
+		instanceRole.addToPolicy(
+			new iam.PolicyStatement({
+				actions: ["ses:SendEmail", "ses:SendRawEmail"],
+				resources: [
+					`arn:aws:ses:${this.region}:${this.account}:identity/${emailSender}`,
+					`arn:aws:ses:${this.region}:${this.account}:identity/${senderDomain}`,
+				],
+			}),
+		);
+
 		// Allow the instance (boot + refresh script) to read the image tag parameter.
 		imageTagParameter.grantRead(instanceRole);
 
@@ -150,6 +165,26 @@ export class BackendStack extends cdk.Stack {
 			logGroupName: "/adcca/backend",
 			retention: logs.RetentionDays.TWO_WEEKS,
 			removalPolicy: cdk.RemovalPolicy.DESTROY,
+		});
+
+		// Email delivery failures are swallowed by the backend (a mail outage must not break
+		// an enrollment), so they only surface through this metric. The marker is
+		// EmailService.SEND_FAILED_MARKER.
+		const emailFailureMetricFilter = logGroup.addMetricFilter("EmailSendFailures", {
+			filterPattern: logs.FilterPattern.literal('"EMAIL_SEND_FAILED"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "EmailSendFailures",
+			metricValue: "1",
+			defaultValue: 0,
+		});
+		new cloudwatch.Alarm(this, "EmailSendFailuresAlarm", {
+			alarmName: "adcca-backend-email-send-failures",
+			alarmDescription: "The backend failed to send at least one email (check /adcca/backend for EMAIL_SEND_FAILED)",
+			metric: emailFailureMetricFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+			threshold: 0,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
 		});
 
 		// CloudWatch Logs permissions (for Docker awslogs driver)
