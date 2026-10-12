@@ -45,11 +45,11 @@ class SpringBootActuatorIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `authentication is required for metrics endpoint`() {
+    fun `metrics endpoint is not reachable anonymously`() {
         // When
         val response = template.getForEntity<ProblemDetail>("/actuator/metrics")
 
-        // Then
-        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        // Then: the prod chain answers an anonymous request with 401 via the auth entry point
+        assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
     }
 }

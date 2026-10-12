@@ -20,12 +20,15 @@ import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 import pt.adcca.service.ParentVerificationTokenService
 
+/**
+ * One secured filter chain for every profile except `local`.
+ *
+ * Tests run against the same chain and method security as prod, so a missing role check fails
+ * the build instead of shipping. Only the `local` profile (a developer's machine, no Cognito) gets
+ * the permissive chain.
+ */
 @Configuration
 @EnableMethodSecurity
-@Profile("prod")
-class ProdMethodSecurityConfiguration
-
-@Configuration
 @EnableConfigurationProperties(CorsProperties::class)
 class SecurityConfiguration(
     private val authEntryPoint: AuthEntryPoint,
@@ -34,8 +37,8 @@ class SecurityConfiguration(
 ) {
 
     @Bean
-    @Profile("prod")
-    fun prodSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    @Profile("!local")
+    fun securedFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .cors { it.configurationSource(corsConfigurationSource()) }
             .csrf { it.disable() }
@@ -100,29 +103,22 @@ class SecurityConfiguration(
         return http.build()
     }
 
+    /**
+     * Local development only: no Cognito, every request allowed. The anonymous user carries
+     * ROLE_ADMIN so method-level role checks pass on a developer's machine.
+     */
     @Bean
-    @Profile("!prod")
+    @Profile("local")
     fun localSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .cors { it.configurationSource(corsConfigurationSource()) }
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .addFilterBefore(flowIdFilter, ExceptionTranslationFilter::class.java)
+            .anonymous { it.authorities("ROLE_ADMIN") }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers(
-                        "/actuator/health",
-                        "/actuator/health/readiness",
-                        "/actuator/health/liveness",
-                    ).permitAll()
-                    .requestMatchers("/error").permitAll()
-                    .requestMatchers(HttpMethod.OPTIONS).permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/activities/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/activities").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
-                    // In non-prod, allow all admin/me endpoints without auth
-                    .requestMatchers("/api/v1/admin/**").permitAll()
-                    .requestMatchers("/api/v1/me/**").permitAll()
+                    .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
                     .requestMatchers("/api/v1/**").permitAll()
                     .anyRequest().denyAll()
             }
