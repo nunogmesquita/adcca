@@ -102,6 +102,8 @@ export function FeriasDesportivasAdminPage() {
 	let content: ReactNode;
 	if (loadingEditions || list.loading) {
 		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+	} else if (list.error) {
+		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
 	} else if (!currentEdition) {
 		content = (
 			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">

@@ -1,0 +1,59 @@
+import { renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { ActiveSeasonProvider } from "@/contexts/ActiveSeasonContext";
+import { type AdminListConfig, useAdminList } from "./useAdminList";
+
+vi.mock("@/api/seasons", () => ({
+	fetchActiveSeasonName: vi.fn().mockResolvedValue(null),
+}));
+
+type Item = { id: string; name: string };
+
+function config(overrides: Partial<AdminListConfig<Item, "name">>): AdminListConfig<Item, "name"> {
+	return {
+		fetchFn: vi.fn().mockResolvedValue([]),
+		columns: [{ key: "name", label: "Nome" }],
+		getSortValue: (item) => item.name,
+		exportMapper: (item) => ({ name: item.name }),
+		defaultSortField: "name",
+		...overrides,
+	};
+}
+
+const withActiveSeason = ({ children }: { children: ReactNode }) => (
+	<ActiveSeasonProvider>{children}</ActiveSeasonProvider>
+);
+
+describe("useAdminList", () => {
+	it("exposes the fetch error instead of silently returning an empty list", async () => {
+		const cfg = config({
+			fetchFn: vi.fn().mockRejectedValue(new Error("Atividade não encontrada")),
+		});
+
+		const { result } = renderHook(() => useAdminList(cfg));
+
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(result.current.error).toBe("Atividade não encontrada");
+		expect(result.current.items).toEqual([]);
+	});
+
+	it("flags a seasonal list with no active season and does not fetch", async () => {
+		const fetchFn = vi.fn().mockResolvedValue([]);
+		const cfg = config({ fetchFn, useSeasons: true });
+
+		const { result } = renderHook(() => useAdminList(cfg), { wrapper: withActiveSeason });
+
+		await waitFor(() => expect(result.current.noActiveSeason).toBe(true));
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
+	it("does not flag non-seasonal lists", async () => {
+		const cfg = config({});
+
+		const { result } = renderHook(() => useAdminList(cfg), { wrapper: withActiveSeason });
+
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(result.current.noActiveSeason).toBe(false);
+	});
+});

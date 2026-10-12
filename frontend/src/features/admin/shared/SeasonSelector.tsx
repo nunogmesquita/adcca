@@ -15,6 +15,12 @@ export function SeasonSelector({ seasons, selected, onSelect }: Readonly<SeasonS
 			className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted"
 			aria-label={t("admin.shared.seasonSelector")}
 		>
+			{/* Without an active season nothing is preselected; make that visible and selectable */}
+			{!selected && (
+				<option value="" disabled>
+					{t("admin.shared.seasonSelector")}
+				</option>
+			)}
 			{seasons.map((s) => (
 				<option key={s.id} value={s.name}>
 					{s.name} {s.active ? t("admin.shared.seasonActive") : ""}

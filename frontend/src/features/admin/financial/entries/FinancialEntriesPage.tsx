@@ -104,6 +104,8 @@ export function FinancialEntriesPage() {
 	let content: ReactNode;
 	if (isLoading) {
 		content = <EmptyState message={t("common.loading")} />;
+	} else if (list.error) {
+		content = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {
 		content = <EmptyState message={t("common.noResults")} />;
 	} else {

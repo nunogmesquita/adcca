@@ -2404,6 +2404,10 @@ export const pt = {
 			seasonSelector: "Selecionar época",
 			seasonSelectorLabel: "Selecionar época",
 			seasonActive: "(ativa)",
+			noActiveSeasonBanner:
+				"Não existe uma época ativa, por isso inscrições, atividades e equipas não podem ser carregadas.",
+			noActiveSeason: "Sem época ativa. Crie ou ative uma época para ver estes dados.",
+			goToSeasons: "Gerir épocas nas Configurações",
 			statusActive: "Ativo",
 			statusSuspended: "Suspenso",
 			editableList: {

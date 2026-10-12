@@ -11,6 +11,7 @@ import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -105,6 +106,7 @@ function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteReques
 export function AthleteDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const { status: seasonStatus } = useActiveSeasonStatus();
 	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
@@ -153,7 +155,8 @@ export function AthleteDetailPage() {
 
 	// --- Fetch teams ---
 	useEffect(() => {
-		if (!id || !athlete) return;
+		// Teams are looked up in the active season; without one the endpoint 404s.
+		if (!id || !athlete || seasonStatus === "loading" || seasonStatus === "none") return;
 		const sportKeys = [
 			...new Set(
 				athlete.enrollmentHistory
@@ -186,7 +189,7 @@ export function AthleteDetailPage() {
 				setAthleteTeams([]);
 				setAvailableTeamsByActivity({});
 			});
-	}, [id, athlete]);
+	}, [id, athlete, seasonStatus]);
 
 	// --- Actions ---
 	function hasValidationErrors(): boolean {

@@ -12,6 +12,7 @@ import {
 	type DocumentUrlResult,
 } from "@/features/admin/shared/BulkDocumentDownloadDialog";
 import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
@@ -75,8 +76,12 @@ export function ParentsPage() {
 	}
 
 	let content: ReactNode;
-	if (list.loading) {
+	if (list.noActiveSeason) {
+		content = <NoActiveSeasonState />;
+	} else if (list.loading) {
 		content = <EmptyState message={t("common.loading")} />;
+	} else if (list.error) {
+		content = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {
 		content = <EmptyState message={t("admin.parents.emptyState")} />;
 	} else {

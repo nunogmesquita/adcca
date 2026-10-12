@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ActiveSeasonProvider } from "@/contexts/ActiveSeasonContext";
 // Import after mocks
 import { TeamsPage } from "./TeamsPage";
 
@@ -196,6 +197,10 @@ vi.mock("@/api/teams", () => ({
 	removeAthleteFromTeam: vi.fn().mockResolvedValue(undefined),
 	updateJerseyNumber: vi.fn(),
 	setTeamsTokenProvider: vi.fn(),
+}));
+
+vi.mock("@/api/seasons", () => ({
+	fetchActiveSeasonName: vi.fn().mockResolvedValue("2026/2027"),
 }));
 
 function renderPage() {
@@ -423,5 +428,29 @@ describe("AdminTeams", () => {
 		await new Promise((r) => setTimeout(r, 50));
 		expect(addAthletesToTeam).not.toHaveBeenCalled();
 		expect(removeAthleteFromTeam).not.toHaveBeenCalled();
+	});
+
+	it("shows the no-active-season state and skips season-scoped requests", async () => {
+		const { fetchActiveSeasonName } = await import("@/api/seasons");
+		const { fetchTeams, fetchAvailableAthletes } = await import("@/api/teams");
+		vi.mocked(fetchActiveSeasonName).mockResolvedValueOnce(null);
+		vi.mocked(fetchTeams).mockClear();
+		vi.mocked(fetchAvailableAthletes).mockClear();
+
+		render(
+			<MemoryRouter>
+				<ActiveSeasonProvider>
+					<TeamsPage />
+				</ActiveSeasonProvider>
+			</MemoryRouter>,
+		);
+
+		expect(await screen.findByText(/Sem época ativa/)).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: /Gerir épocas/ })).toHaveAttribute(
+			"href",
+			"/admin/configuracoes",
+		);
+		expect(fetchTeams).not.toHaveBeenCalled();
+		expect(fetchAvailableAthletes).not.toHaveBeenCalled();
 	});
 });
