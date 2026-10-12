@@ -301,6 +301,9 @@ export class BackendStack extends cdk.Stack {
 		const eip = new ec2.CfnEIP(this, "BackendEip", {
 			instanceId: instance.instanceId,
 		});
+		// DNS (api.adcca.pt) points at this address, and a released EIP can never be
+		// recovered — so keep it even if the stack is destroyed.
+		eip.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN);
 
 		// Auto-recovery on host failure.
 		//
