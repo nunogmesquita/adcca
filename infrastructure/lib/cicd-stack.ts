@@ -115,12 +115,22 @@ export class CicdStack extends cdk.Stack {
 		this.deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "SendCommandRefresh",
-				actions: ["ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:ListCommandInvocations"],
+				actions: ["ssm:SendCommand"],
 				// SendCommand targets EC2 instances and the AWS-RunShellScript document.
 				resources: [
 					`arn:aws:ec2:${this.region}:${this.account}:instance/*`,
 					`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`,
 				],
+			}),
+		);
+		// Reading the command's status and output. These actions do not support
+		// resource-level permissions, so scoping them to the instance and document ARNs
+		// (as SendCommand is) denies them outright. They only read command results.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "ReadCommandResults",
+				actions: ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"],
+				resources: ["*"],
 			}),
 		);
 
