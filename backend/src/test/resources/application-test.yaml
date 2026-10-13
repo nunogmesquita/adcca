@@ -43,6 +43,9 @@ zonky:
             currentSchema: public
 
 app:
+  # Integration tests share one context and one client address; limits are tested in isolation.
+  rate-limit:
+    enabled: false
   storage:
     bucket-name: test-documents
     region: eu-west-1

@@ -35,9 +35,9 @@ export function ParentVerificationGate({ onVerified }: Readonly<ParentVerificati
 		try {
 			await requestVerificationCode(email.trim());
 			setStep("code");
-		} catch {
-			// Request always succeeds server-side (no enumeration); only network errors land here.
-			setError(t("common.loadError"));
+		} catch (e) {
+			// Unknown emails still succeed (no enumeration); only rate limits and network errors land here.
+			setError(e instanceof Error ? e.message : t("common.loadError"));
 		} finally {
 			setBusy(false);
 		}

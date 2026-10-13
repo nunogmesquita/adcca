@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/api/authFetch";
+import { t } from "@/i18n";
 
 // --- Public: Active season ---
 
@@ -182,13 +183,20 @@ function verifiedHeaders(token?: string): Record<string, string> {
 	return headers;
 }
 
-/** Requests a verification code be emailed. Always resolves (server returns 204 regardless). */
+/**
+ * Requests a verification code be emailed. The server answers 204 whether or not the email is
+ * known; only a rate-limit refusal (429) or other failure rejects, with the server's message.
+ */
 export async function requestVerificationCode(email: string): Promise<void> {
-	await fetch(`${API_BASE_URL}/api/v1/enrollments/verify/request`, {
+	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/verify/request`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ email }),
 	});
+	if (!response.ok) {
+		const error = await response.json().catch(() => null);
+		throw new Error(error?.detail || t("common.loadError"));
+	}
 }
 
 export interface VerificationTokenResponse {
