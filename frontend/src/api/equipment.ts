@@ -1,4 +1,5 @@
 import { authFetch } from "@/api/authFetch";
+import { confirmUpload, type DocumentInfo, requestUploadUrl, uploadFileToS3 } from "./documents";
 import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Types ---
@@ -13,7 +14,9 @@ export interface EquipmentItem {
 	kitItem: boolean;
 	kitGroup: string | null;
 	sortOrder: number;
+	/** Presigned and short-lived: render it, never store it. */
 	imageUrl: string | null;
+	imageDocumentId: string | null;
 	availableSizes: string[] | null;
 	active: boolean;
 }
@@ -278,6 +281,9 @@ export interface UpdateEquipmentItemRequest {
 	availableSizes?: string[] | null;
 	sortOrder?: number;
 	imageUrl?: string | null;
+	/** An uploaded EQUIPMENT_IMAGE of this item; omit to leave the image unchanged. */
+	imageDocumentId?: string | null;
+	removeImage?: boolean;
 }
 
 /** Fetch the global list of available sizes */
@@ -307,6 +313,20 @@ export async function updateEquipmentItem(
 		body: JSON.stringify(request),
 	});
 	return response.json();
+}
+
+/** Upload an image for a saved item; link it with updateEquipmentItem({ imageDocumentId }). */
+export async function uploadEquipmentImage(itemId: string, file: File): Promise<DocumentInfo> {
+	const { documentId, uploadUrl } = await requestUploadUrl({
+		entityType: "EQUIPMENT_ITEM",
+		entityId: itemId,
+		docType: "EQUIPMENT_IMAGE",
+		fileName: file.name,
+		contentType: file.type,
+		fileSize: file.size,
+	});
+	await uploadFileToS3(uploadUrl, file);
+	return confirmUpload(documentId);
 }
 
 /** Soft-delete an equipment item (admin) */
