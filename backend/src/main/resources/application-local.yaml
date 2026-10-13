@@ -23,6 +23,10 @@ spring:
     host: localhost
     port: 1025
 
+springdoc:
+  api-docs:
+    enabled: true
+
 logging:
   level:
     pt.adcca: DEBUG

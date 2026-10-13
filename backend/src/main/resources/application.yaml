@@ -22,6 +22,13 @@ spring:
       pool:
         size: 3
 
+springdoc:
+  api-docs:
+    # The spec is generated from the controllers. Off by default: it maps the whole API surface,
+    # so production does not serve it. Enabled in the local profile and in OpenApiSpecIT, which
+    # writes it to target/openapi.json.
+    enabled: false
+
 management:
   endpoint:
     health:

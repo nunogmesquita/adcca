@@ -28,6 +28,7 @@
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <flying-saucer.version>10.5.0</flying-saucer.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <springdoc.version>3.1.1</springdoc.version>
         <!-- jakarta-mail.version is a Spring Boot-managed property controlling jakarta.mail-api;
              keep it at the Spring Boot 4.1 default (2.1.5) so the API resolves. -->
         <jakarta-mail.version>2.1.5</jakarta-mail.version>
@@ -77,6 +78,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- OpenAPI spec generated from the controllers (/v3/api-docs, off unless enabled) -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
