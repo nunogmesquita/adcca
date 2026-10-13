@@ -12,16 +12,20 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.config.StorageProperties
+import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectResponse
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
+import software.amazon.awssdk.services.s3.model.PutObjectRequest
+import software.amazon.awssdk.services.s3.model.PutObjectResponse
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest
@@ -127,6 +131,27 @@ class S3StorageServiceTest {
 
         // Then
         verify(s3Client).deleteObject(any<DeleteObjectRequest>())
+    }
+
+    @Test
+    fun `putObject uploads the bytes with the given key and content type`() {
+        // Given
+        whenever(storageProperties.bucketName).thenReturn("test-bucket")
+        whenever(s3Client.putObject(any<PutObjectRequest>(), any<RequestBody>()))
+            .thenReturn(PutObjectResponse.builder().build())
+
+        // When
+        service.putObject("documents/EQUIPMENT_ITEM/1/EQUIPMENT_IMAGE/a.jpg", "image/jpeg", byteArrayOf(1, 2))
+
+        // Then
+        verify(s3Client).putObject(
+            argThat<PutObjectRequest> {
+                bucket() == "test-bucket" &&
+                    key() == "documents/EQUIPMENT_ITEM/1/EQUIPMENT_IMAGE/a.jpg" &&
+                    contentType() == "image/jpeg"
+            },
+            any<RequestBody>(),
+        )
     }
 
     private fun mockPresignedPutRequest(url: java.net.URL): PresignedPutObjectRequest {
