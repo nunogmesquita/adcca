@@ -303,6 +303,7 @@ export class BackendStack extends cdk.Stack {
 
 		// EC2 Instance
 		const instance = new ec2.Instance(this, "BackendInstance", {
+			// Also the tag the deploy role's SendCommand permission is scoped to (CicdStack).
 			instanceName: "adcca-backend",
 			// Graviton (t4g) rather than t3: same 2 GB of memory, ~20% cheaper, and
 			// better price/performance. The backend image is built for linux/arm64 in

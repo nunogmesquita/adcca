@@ -10,6 +10,8 @@ export interface FrontendStackProps extends cdk.StackProps {
 }
 
 export class FrontendStack extends cdk.Stack {
+	public readonly distribution: cloudfront.Distribution;
+
 	constructor(scope: Construct, id: string, props: FrontendStackProps) {
 		super(scope, id, props);
 
@@ -102,6 +104,8 @@ export class FrontendStack extends cdk.Stack {
 		// in .github/workflows/deploy.yml, which is also the only path that can bake the
 		// correct VITE_* values (they come from stack outputs that do not exist until after
 		// this stack is deployed).
+
+		this.distribution = distribution;
 
 		// Outputs
 		new cdk.CfnOutput(this, "DistributionUrl", {

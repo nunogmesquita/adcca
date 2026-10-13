@@ -62,11 +62,11 @@ const apiUrl = app.node.tryGetContext("apiUrl") as string | undefined;
 if (!apiUrl) {
 	throw new Error("apiUrl context is required (see cdk.json)");
 }
-new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
+const frontend = new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
 
 new BudgetStack(app, "AdccaBudget", { env });
 
 // CI/CD: GitHub OIDC provider + deploy role. Override the OIDC subject prefix via:
 // cdk deploy AdccaCicd -c githubSubjectPrefix=repo:owner@<id>/name@<id>
 const githubSubjectPrefix = app.node.tryGetContext("githubSubjectPrefix") as string | undefined;
-new CicdStack(app, "AdccaCicd", { env, githubSubjectPrefix });
+new CicdStack(app, "AdccaCicd", { env, githubSubjectPrefix, distribution: frontend.distribution });
