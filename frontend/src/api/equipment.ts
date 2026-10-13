@@ -240,6 +240,15 @@ export async function updateKitGroupPrice(name: string, price: number): Promise<
 	return response.json();
 }
 
+/** Update an individual item's price (admin) */
+export async function updateEquipmentItemPrice(id: string, price: number): Promise<EquipmentItem> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/${id}/price`, {
+		method: "PUT",
+		body: JSON.stringify({ price }),
+	});
+	return response.json();
+}
+
 /** Update equipment order items (admin) */
 export async function updateEquipmentOrderItems(
 	id: string,

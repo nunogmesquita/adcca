@@ -2299,6 +2299,7 @@ export const pt = {
 				priceLabel: "Preço {{name}}",
 				fullConfigHint:
 					'Para gestão completa de artigos e kits (criar, editar, imagens), use o botão "Configurar" na página de Equipamentos.',
+				saveError: "Não foi possível guardar o preço. Tente novamente.",
 			},
 			adminInvite: {
 				title: "Administradores",
