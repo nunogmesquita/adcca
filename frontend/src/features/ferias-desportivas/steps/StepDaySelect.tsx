@@ -10,6 +10,7 @@ import {
 	getWeekdaysInRange,
 	parseLocalDate,
 } from "@/utils/dateUtils";
+import { feriasPricing } from "../feriasPricing";
 
 interface StepDaySelectProps {
 	editions: FeriasDesportivasEdition[];
@@ -78,35 +79,13 @@ export function StepDaySelect({
 		return [...groups.values()];
 	}, [selectedEdition]);
 
-	// Pricing calculation
-	const pricing = useMemo(() => {
-		if (!selectedEdition || selectedDays.length === 0) return null;
-
-		const dayPrice = isAdccaAthlete
-			? (selectedEdition.pricePerDayAthlete ?? 0)
-			: (selectedEdition.pricePerDayNonAthlete ?? 0);
-		const weekPrice = isAdccaAthlete
-			? (selectedEdition.pricePerWeekAthlete ?? 0)
-			: (selectedEdition.pricePerWeekNonAthlete ?? 0);
-
-		let total = 0;
-		let fullWeeks = 0;
-		let individualDays = 0;
-
-		for (const group of weekGroups) {
-			const weekDates = group.days.map((d) => d.date);
-			const selectedInWeek = weekDates.filter((d) => selectedDays.includes(d));
-			if (selectedInWeek.length === weekDates.length && weekDates.length === 5) {
-				total += weekPrice;
-				fullWeeks++;
-			} else {
-				total += selectedInWeek.length * dayPrice;
-				individualDays += selectedInWeek.length;
-			}
-		}
-
-		return { total, fullWeeks, individualDays, dayPrice, weekPrice };
-	}, [selectedEdition, selectedDays, isAdccaAthlete, weekGroups]);
+	const pricing = useMemo(
+		() =>
+			selectedEdition && selectedDays.length > 0
+				? feriasPricing(selectedEdition, selectedDays, isAdccaAthlete)
+				: null,
+		[selectedEdition, selectedDays, isAdccaAthlete],
+	);
 
 	function handleEditionSelect(editionId: string) {
 		setSelectedEditionId(editionId);
