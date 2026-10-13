@@ -7,6 +7,9 @@ spring:
     baseline-on-migrate: true
     schemas: public
     locations: classpath:db/migration, classpath:db/migration-local
+    # Databases created before the seed became a callback still record it as V1000; this lets the
+    # real migrations that come after it apply anyway. Harmless on a fresh database.
+    out-of-order: true
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://127.0.0.1:5432/adcca
