@@ -13,6 +13,8 @@ import java.util.Properties
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.Invoice
@@ -408,11 +410,32 @@ class EmailService(
             .content(EmailContent.builder().simple(message).build())
             .build()
 
-        try {
-            sesClient.sendEmail(request)
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.error("{} Failed to send email to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
+        afterCommit {
+            try {
+                sesClient.sendEmail(request)
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                log.error("{} Failed to send email to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
+            }
         }
+    }
+
+    /**
+     * Runs [send] once the current read-write transaction commits, and never if it rolls back, so
+     * a parent is not told about an enrollment, payment or cancellation that was undone. Outside a
+     * transaction, or in a read-only one (e.g. the throttled bulk reminders), it runs immediately.
+     */
+    private fun afterCommit(send: () -> Unit) {
+        val deferrable = TransactionSynchronizationManager.isSynchronizationActive() &&
+            !TransactionSynchronizationManager.isCurrentTransactionReadOnly()
+        if (!deferrable) {
+            send()
+            return
+        }
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() = send()
+            },
+        )
     }
 
     /**
@@ -430,20 +453,29 @@ class EmailService(
         attachmentName: String,
         attachmentContentType: String = MIME_TYPE_PDF,
     ) {
-        try {
-            val mimeBytes = buildMimeMessage(to, subject, htmlBody, attachment, attachmentName, attachmentContentType)
-            val request = SendEmailRequest.builder()
-                .fromEmailAddress(senderEmail)
-                .destination(Destination.builder().toAddresses(to).build())
-                .content(
-                    EmailContent.builder()
-                        .raw(RawMessage.builder().data(SdkBytes.fromByteArray(mimeBytes)).build())
-                        .build(),
+        afterCommit {
+            try {
+                val mimeBytes = buildMimeMessage(
+                    to,
+                    subject,
+                    htmlBody,
+                    attachment,
+                    attachmentName,
+                    attachmentContentType,
                 )
-                .build()
-            sesClient.sendEmail(request)
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.error("{} Failed to send email with attachment to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
+                val request = SendEmailRequest.builder()
+                    .fromEmailAddress(senderEmail)
+                    .destination(Destination.builder().toAddresses(to).build())
+                    .content(
+                        EmailContent.builder()
+                            .raw(RawMessage.builder().data(SdkBytes.fromByteArray(mimeBytes)).build())
+                            .build(),
+                    )
+                    .build()
+                sesClient.sendEmail(request)
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                log.error("{} Failed to send email with attachment to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
+            }
         }
     }
 
