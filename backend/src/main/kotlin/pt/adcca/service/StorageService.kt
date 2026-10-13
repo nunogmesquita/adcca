@@ -5,9 +5,14 @@ import java.time.Duration
 
 interface StorageService {
 
+    /**
+     * Presigned PUT for [key]. The content type and length are signed into the URL, so the
+     * upload must match what was validated when the URL was requested.
+     */
     fun generatePresignedUploadUrl(
         key: String,
         contentType: String,
+        contentLength: Long,
         expiry: Duration,
     ): URL
 

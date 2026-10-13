@@ -22,6 +22,7 @@ class S3StorageService(
     override fun generatePresignedUploadUrl(
         key: String,
         contentType: String,
+        contentLength: Long,
         expiry: Duration,
     ): URL {
         val presignRequest = PutObjectPresignRequest.builder()
@@ -30,6 +31,7 @@ class S3StorageService(
                 put.bucket(storageProperties.bucketName)
                     .key(key)
                     .contentType(contentType)
+                    .contentLength(contentLength)
             }
             .build()
 
