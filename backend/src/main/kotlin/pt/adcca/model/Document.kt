@@ -16,7 +16,7 @@ import pt.adcca.model.enums.EntityType
 class Document(
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "entity_type", nullable = false, length = 10)
+    @Column(name = "entity_type", nullable = false, length = 20)
     var entityType: EntityType,
 
     @Column(name = "entity_id", nullable = false)
