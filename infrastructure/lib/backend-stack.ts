@@ -256,7 +256,9 @@ export class BackendStack extends cdk.Stack {
 			"}",
 			"EOF",
 			"docker rm -f adcca-caddy 2>/dev/null || true",
+			// json-file logs are capped: Docker's default driver grows without limit.
 			"docker run -d --name adcca-caddy --restart always --network host " +
+				"--log-opt max-size=10m --log-opt max-file=3 " +
 				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
 				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
 				"caddy:2-alpine",
