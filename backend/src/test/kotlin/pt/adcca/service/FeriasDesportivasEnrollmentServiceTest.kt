@@ -31,10 +31,14 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
 class FeriasDesportivasEnrollmentServiceTest {
+
+    @Mock
+    private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
 
     @InjectMocks
     private lateinit var service: FeriasDesportivasEnrollmentService
@@ -110,7 +114,9 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -136,7 +142,9 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -254,7 +262,9 @@ class FeriasDesportivasEnrollmentServiceTest {
                 FeriasDesportivasEnrollmentStatus.CANCELLED,
             ),
         ).thenReturn(1L, 2L)
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
 
         service.enroll(
@@ -287,7 +297,9 @@ class FeriasDesportivasEnrollmentServiceTest {
             ),
         ).thenReturn(5L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -346,7 +358,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         ).also { it.id = UUID.randomUUID() }
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         service.cancelEnrollment(enrollment.id!!)
 
@@ -406,7 +420,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         enrollment.id = UUID.randomUUID()
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.updateEnrollment(
             enrollmentId = enrollment.id!!,
@@ -440,7 +456,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         enrollment.id = UUID.randomUUID()
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.cancelEnrollment(enrollment.id!!)
 

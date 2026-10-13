@@ -254,4 +254,5 @@ object Messages {
     const val INVOICE_CREDIT_OUT_OF_RANGE = "O crédito deve ser positivo e não pode exceder %s €"
     const val DATA_CONFLICT = "O pedido entra em conflito com dados existentes"
     const val CONCURRENT_MODIFICATION = "O registo foi alterado entretanto; recarregue e tente novamente"
+    const val ENROLLMENT_ALREADY_INVOICED = "Esta inscrição já foi faturada; cancele-a em vez de a apagar"
 }

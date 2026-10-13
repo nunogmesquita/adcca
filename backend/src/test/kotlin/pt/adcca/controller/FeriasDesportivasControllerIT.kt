@@ -64,10 +64,10 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         ),
     )
 
-    private fun createEdition(): String {
+    private fun createEdition(overrides: Map<String, Any?> = emptyMap()): String {
         val result = mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(createEditionBody())
+            content = objectMapper.writeValueAsString(createEditionBody() + overrides)
         }.andReturn()
         return objectMapper.readTree(result.response.contentAsString)["id"].asText()
     }
@@ -535,7 +535,10 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `DELETE removes enrollment`() {
-        val (_, enrollmentId) = createEnrollment()
+        // A future edition, so the place hasn't been invoiced yet.
+        val (_, enrollmentId) = createEnrollment(
+            createEdition(mapOf("startDate" to "2099-07-01", "endDate" to "2099-07-15")),
+        )
 
         mockMvc.delete("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
             .andExpect { status { isNoContent() } }

@@ -48,10 +48,10 @@ class ColoniaControllerIT : IntegrationTestBase() {
         "observations" to "Test observations",
     )
 
-    private fun createEdition(): String {
+    private fun createEdition(overrides: Map<String, Any?> = emptyMap()): String {
         val result = mockMvc.post("/api/v1/admin/colonias/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(editionBody())
+            content = objectMapper.writeValueAsString(editionBody() + overrides)
         }.andReturn()
         return objectMapper.readTree(result.response.contentAsString)["id"].asText()
     }
@@ -301,7 +301,8 @@ class ColoniaControllerIT : IntegrationTestBase() {
 
     @Test
     fun `DELETE admin enrollment removes enrollment`() {
-        val editionId = createEdition()
+        // A future edition, so the place hasn't been invoiced yet.
+        val editionId = createEdition(FUTURE_DATES)
         val (enrollmentId, _) = createEnrollment(editionId)
 
         mockMvc.delete("/api/v1/admin/colonias/enrollments/$enrollmentId")
@@ -398,5 +399,9 @@ class ColoniaControllerIT : IntegrationTestBase() {
             jsonPath("$.enrollmentCount") { value(1) }
         }
         check(kept.isNotEmpty())
+    }
+
+    private companion object {
+        val FUTURE_DATES = mapOf("startDate" to "2099-07-20", "endDate" to "2099-07-24")
     }
 }
