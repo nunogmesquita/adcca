@@ -143,7 +143,7 @@ class FeriasDesportivasController(
             dailyPrograms = request.dailyPrograms.orEmpty().map {
                 DailyProgramInput(date = it.date, programName = it.programName)
             },
-            waitlistEnabled = request.waitlistEnabled ?: false,
+            waitlistEnabled = request.waitlistEnabled,
         )
         return edition.toResponse()
     }

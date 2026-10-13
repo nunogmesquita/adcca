@@ -247,4 +247,6 @@ object Messages {
         "[Declarado pelo encarregado] É filho(a) de treinador — verificar desconto."
     const val UPLOAD_NOT_ALLOWED = "Não tem permissão para enviar documentos para este registo"
     const val RATE_LIMITED = "Demasiados pedidos. Tente novamente dentro de alguns minutos."
+    const val EDITION_DATES_INVALID = "A data de fim não pode ser anterior à data de início"
+    const val EDITION_HAS_ENROLLMENTS = "Não é possível apagar uma edição com inscrições; cancele-as ou feche a edição"
 }

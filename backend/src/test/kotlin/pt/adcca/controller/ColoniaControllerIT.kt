@@ -336,4 +336,67 @@ class ColoniaControllerIT : IntegrationTestBase() {
                 jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)) }
             }
     }
+
+    // --- Edition rules ---
+
+    private fun publicEnroll(editionId: String) = mockMvc.post("/api/v1/colonias/enrollments") {
+        contentType = MediaType.APPLICATION_JSON
+        content = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to editionId,
+                "childName" to "Child",
+                "childBirthDate" to "2016-03-15",
+                "parentName" to "Parent",
+                "parentEmail" to "rules-${System.nanoTime()}@test.com",
+            ),
+        )
+    }
+
+    @Test
+    fun `an edition cannot end before it starts`() {
+        mockMvc.post("/api/v1/admin/colonias/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(editionBody() + mapOf("endDate" to "2026-07-10"))
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `an edition with enrollments cannot be deleted`() {
+        val editionId = createEdition()
+        publicEnroll(editionId).andExpect { status { isCreated() } }
+
+        mockMvc.delete("/api/v1/admin/colonias/editions/$editionId")
+            .andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `an update that omits the waitlist flag keeps it`() {
+        val editionId = createEdition()
+        mockMvc.put("/api/v1/admin/colonias/editions/$editionId") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(editionBody() + mapOf("waitlistEnabled" to true))
+        }.andExpect { status { isOk() } }
+
+        mockMvc.put("/api/v1/admin/colonias/editions/$editionId") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(editionBody() - "waitlistEnabled")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.waitlistEnabled") { value(true) }
+        }
+    }
+
+    @Test
+    fun `the enrollment count only includes confirmed places`() {
+        val editionId = createEdition()
+        val kept = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asText()
+        val cancelled = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asText()
+        mockMvc.put("/api/v1/admin/colonias/enrollments/$cancelled/cancel").andExpect { status { isOk() } }
+
+        mockMvc.get("/api/v1/admin/colonias/editions/$editionId").andExpect {
+            status { isOk() }
+            jsonPath("$.enrollmentCount") { value(1) }
+        }
+        check(kept.isNotEmpty())
+    }
 }

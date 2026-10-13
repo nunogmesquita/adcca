@@ -571,4 +571,33 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)) }
             }
     }
+
+    @Test
+    fun `a férias edition cannot end before it starts`() {
+        mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(createEditionBody() + mapOf("endDate" to "2026-06-30"))
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a férias edition with enrollments cannot be deleted`() {
+        val editionId = createEdition()
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "FD Parent",
+                    "parentEmail" to "fd-del-${System.nanoTime()}@test.com",
+                    "childName" to "Child",
+                    "childBirthDate" to "2015-03-10",
+                    "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to 1)),
+                ),
+            )
+        }.andExpect { status { isCreated() } }
+
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/$editionId")
+            .andExpect { status { isConflict() } }
+    }
 }

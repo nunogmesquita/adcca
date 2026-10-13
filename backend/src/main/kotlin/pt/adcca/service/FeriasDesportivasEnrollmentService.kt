@@ -420,8 +420,13 @@ class FeriasDesportivasEnrollmentService(
     fun listByParentAndMonth(parentId: UUID, billingMonth: String): List<FeriasDesportivasEnrollment> =
         enrollmentRepository.findByParentIdAndBillingMonth(parentId, billingMonth)
 
+    /** Confirmed places taken: excludes cancelled and waitlisted enrollments. */
     @Transactional(readOnly = true)
-    fun countByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
+    fun countByEdition(editionId: UUID): Long =
+        enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+            editionId,
+            FeriasDesportivasEnrollmentStatus.CANCELLED,
+        )
 }
 
 data class TierSelection(
