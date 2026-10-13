@@ -1,5 +1,4 @@
 import * as cdk from "aws-cdk-lib";
-import type * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 
@@ -56,12 +55,5 @@ export class StorageStack extends cdk.Stack {
 			value: this.documentsBucket.bucketArn,
 			description: "ARN of documents bucket",
 		});
-	}
-
-	/**
-	 * Grant the backend role read/write access to the documents bucket.
-	 */
-	grantBackendAccess(role: iam.IRole): void {
-		this.documentsBucket.grantReadWrite(role);
 	}
 }
