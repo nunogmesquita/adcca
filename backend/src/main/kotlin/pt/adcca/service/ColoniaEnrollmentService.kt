@@ -133,7 +133,13 @@ class ColoniaEnrollmentService(
     @Transactional
     fun deleteEnrollment(id: UUID) {
         val enrollment = findById(id)
+        // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
+        val freedConfirmedSpot = !enrollment.waitlisted && enrollment.status != ColoniaEnrollmentStatus.CANCELLED
+        val editionId = enrollment.edition.id!!
         enrollmentRepository.delete(enrollment)
+        if (freedConfirmedSpot) {
+            waitlistPromotionService.promoteForColoniaEdition(editionId)
+        }
     }
 
     @Transactional(readOnly = true)

@@ -100,7 +100,7 @@ class WaitlistPromotionServiceTest {
 
     @Test
     fun `promotes the oldest waitlisted athletes that fit the free spots`() {
-        whenever(activityRepository.findById(activityId)).thenReturn(Optional.of(activity(maxAthletes = 10)))
+        whenever(activityRepository.findByIdForUpdate(activityId)).thenReturn(activity(maxAthletes = 10))
         // 8 confirmed, max 10 -> 2 free spots
         whenever(enrollmentRepository.countByActivityIdAndStatus(activityId, EnrollmentStatus.ACTIVE)).thenReturn(8L)
         val w1 = waitlistedEnrollment("Ana")
@@ -123,7 +123,7 @@ class WaitlistPromotionServiceTest {
 
     @Test
     fun `promotes nothing when no free spots`() {
-        whenever(activityRepository.findById(activityId)).thenReturn(Optional.of(activity(maxAthletes = 10)))
+        whenever(activityRepository.findByIdForUpdate(activityId)).thenReturn(activity(maxAthletes = 10))
         whenever(enrollmentRepository.countByActivityIdAndStatus(activityId, EnrollmentStatus.ACTIVE)).thenReturn(10L)
 
         val promoted = service.promoteForActivity(activityId)
@@ -134,7 +134,7 @@ class WaitlistPromotionServiceTest {
 
     @Test
     fun `promotes nothing when over capacity (never demotes)`() {
-        whenever(activityRepository.findById(activityId)).thenReturn(Optional.of(activity(maxAthletes = 10)))
+        whenever(activityRepository.findByIdForUpdate(activityId)).thenReturn(activity(maxAthletes = 10))
         whenever(enrollmentRepository.countByActivityIdAndStatus(activityId, EnrollmentStatus.ACTIVE)).thenReturn(13L)
 
         val promoted = service.promoteForActivity(activityId)
@@ -145,7 +145,7 @@ class WaitlistPromotionServiceTest {
 
     @Test
     fun `promotes all waitlisted when capacity is unlimited`() {
-        whenever(activityRepository.findById(activityId)).thenReturn(Optional.of(activity(maxAthletes = null)))
+        whenever(activityRepository.findByIdForUpdate(activityId)).thenReturn(activity(maxAthletes = null))
         whenever(enrollmentRepository.countByActivityIdAndStatus(activityId, EnrollmentStatus.ACTIVE)).thenReturn(3L)
         val w1 = waitlistedEnrollment("Ana")
         val w2 = waitlistedEnrollment("Bruno")
@@ -173,7 +173,7 @@ class WaitlistPromotionServiceTest {
             maxCapacity = 10,
             waitlistEnabled = true,
         ).also { it.id = editionId }
-        whenever(coloniaEditionRepository.findById(editionId)).thenReturn(Optional.of(edition))
+        whenever(coloniaEditionRepository.findByIdForUpdate(editionId)).thenReturn(edition)
         whenever(
             coloniaEnrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
                 editionId,
@@ -216,7 +216,7 @@ class WaitlistPromotionServiceTest {
             maxCapacity = 10,
             waitlistEnabled = true,
         ).also { it.id = editionId }
-        whenever(feriasEditionRepository.findById(editionId)).thenReturn(Optional.of(edition))
+        whenever(feriasEditionRepository.findByIdForUpdate(editionId)).thenReturn(edition)
         whenever(
             feriasEnrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
                 editionId,

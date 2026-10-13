@@ -400,10 +400,16 @@ class FeriasDesportivasEnrollmentService(
 
     @Transactional
     fun deleteEnrollment(enrollmentId: UUID) {
-        if (!enrollmentRepository.existsById(enrollmentId)) {
-            throw NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId))
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
+        val freedConfirmedSpot = !enrollment.waitlisted &&
+            enrollment.status != FeriasDesportivasEnrollmentStatus.CANCELLED
+        val editionId = enrollment.edition.id!!
+        enrollmentRepository.delete(enrollment)
+        if (freedConfirmedSpot) {
+            waitlistPromotionService.promoteForFeriasEdition(editionId)
         }
-        enrollmentRepository.deleteById(enrollmentId)
     }
 
     @Transactional(readOnly = true)

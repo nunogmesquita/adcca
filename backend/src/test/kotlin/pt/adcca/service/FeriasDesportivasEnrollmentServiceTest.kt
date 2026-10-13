@@ -307,6 +307,28 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `deleting a confirmed enrollment promotes from the waitlist`() {
+        val edition = createEdition()
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = createParent(),
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = emptyList(),
+            totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-07",
+            status = FeriasDesportivasEnrollmentStatus.PENDING,
+            waitlisted = false,
+        ).also { it.id = UUID.randomUUID() }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService).promoteForFeriasEdition(edition.id!!)
+    }
+
+    @Test
     fun `cancelEnrollment promotes from waitlist when a confirmed spot is freed`() {
         val parent = createParent()
         val edition = createEdition()
@@ -450,19 +472,9 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
-    fun `deleteEnrollment removes enrollment`() {
-        val id = UUID.randomUUID()
-        whenever(enrollmentRepository.existsById(id)).thenReturn(true)
-
-        service.deleteEnrollment(id)
-
-        verify(enrollmentRepository).deleteById(id)
-    }
-
-    @Test
     fun `deleteEnrollment throws when not found`() {
         val id = UUID.randomUUID()
-        whenever(enrollmentRepository.existsById(id)).thenReturn(false)
+        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
             service.deleteEnrollment(id)

@@ -54,7 +54,9 @@ class WaitlistPromotionService(
      */
     @Transactional
     fun promoteForActivity(activityId: UUID): Int {
-        val activity = activityRepository.findById(activityId).orElse(null) ?: return 0
+        // Row-locked like the enrollment paths, so two concurrent cancellations can't both see
+        // the same free spots and over-promote.
+        val activity = activityRepository.findByIdForUpdate(activityId) ?: return 0
 
         val confirmed = enrollmentRepository.countByActivityIdAndStatus(activityId, EnrollmentStatus.ACTIVE)
         val free = capacityHelper.freeSpots(confirmed, activity.maxAthletes)
@@ -93,7 +95,9 @@ class WaitlistPromotionService(
      */
     @Transactional
     fun promoteForColoniaEdition(editionId: UUID): Int {
-        val edition = coloniaEditionRepository.findById(editionId).orElse(null) ?: return 0
+        // Row-locked like the enrollment paths, so two concurrent cancellations can't both see
+        // the same free spots and over-promote.
+        val edition = coloniaEditionRepository.findByIdForUpdate(editionId) ?: return 0
 
         val confirmed = coloniaEnrollmentRepository
             .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, ColoniaEnrollmentStatus.CANCELLED)
@@ -124,7 +128,9 @@ class WaitlistPromotionService(
      */
     @Transactional
     fun promoteForFeriasEdition(editionId: UUID): Int {
-        val edition = feriasEditionRepository.findById(editionId).orElse(null) ?: return 0
+        // Row-locked like the enrollment paths, so two concurrent cancellations can't both see
+        // the same free spots and over-promote.
+        val edition = feriasEditionRepository.findByIdForUpdate(editionId) ?: return 0
 
         val confirmed = feriasEnrollmentRepository
             .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)

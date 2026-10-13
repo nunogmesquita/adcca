@@ -233,7 +233,27 @@ class ColoniaEnrollmentServiceTest {
         verify(waitlistPromotionService).promoteForColoniaEdition(enrollment.edition.id!!)
     }
 
-    // --- findById ---
+    @Test
+    fun `deleting a confirmed enrollment promotes from the waitlist`() {
+        val enrollment = createTestEnrollment() // waitlisted = false by default
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService).promoteForColoniaEdition(enrollment.edition.id!!)
+    }
+
+    @Test
+    fun `deleting a waitlisted enrollment frees no spot`() {
+        val enrollment = createTestEnrollment().also { it.waitlisted = true }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService, org.mockito.kotlin.never()).promoteForColoniaEdition(any())
+    }
+
+        // --- findById ---
 
     @Test
     fun `findById returns enrollment`() {
