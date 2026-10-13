@@ -15,6 +15,8 @@ export class AuthStack extends cdk.Stack {
 		super(scope, id, props);
 
 		const loginUrl = `${props.frontendUrl.replace(/\/$/, "")}/login`;
+		// Sets the pool policy and is quoted in the invitation, which has no placeholder for it.
+		const tempPasswordValidityDays = 7;
 
 		// Cognito User Pool
 		this.userPool = new cognito.UserPool(this, "UserPool", {
@@ -48,6 +50,7 @@ export class AuthStack extends cdk.Stack {
 				requireUppercase: true,
 				requireDigits: true,
 				requireSymbols: false,
+				tempPasswordValidity: cdk.Duration.days(tempPasswordValidityDays),
 			},
 			accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
@@ -73,6 +76,7 @@ export class AuthStack extends cdk.Stack {
 					"<p>Utilizador: <strong>{username}</strong><br>",
 					"Palavra-passe temporária: <strong>{####}</strong></p>",
 					`<p>Aceda a <a href="${loginUrl}">${loginUrl}</a> para entrar e definir uma nova palavra-passe.</p>`,
+					`<p>A palavra-passe temporária é válida durante ${tempPasswordValidityDays} dias. Após esse prazo, terá de pedir um novo convite à ADCCA.</p>`,
 					"<p>Obrigado,<br>ADCCA</p>",
 				].join("\n"),
 			},
