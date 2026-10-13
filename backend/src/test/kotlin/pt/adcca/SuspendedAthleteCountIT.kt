@@ -2,6 +2,8 @@ package pt.adcca
 
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,6 +15,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.FeeSuspensionService
 
 /**
  * Exercises the native countSuspendedAthletes query against a real database: it must count an
@@ -24,6 +27,7 @@ class SuspendedAthleteCountIT : IntegrationTestBase() {
     @Autowired private lateinit var feeSuspensionRepository: FeeSuspensionRepository
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var feeSuspensionService: FeeSuspensionService
 
     private val today = LocalDate.of(2026, 10, 15)
 
@@ -82,5 +86,25 @@ class SuspendedAthleteCountIT : IntegrationTestBase() {
         )
 
         assertEquals(0L, feeSuspensionRepository.countSuspendedAthletes(today))
+    }
+
+    @Test
+    fun `activeOn reports who each suspension in force covers`() {
+        val suspendedParent = parent()
+        val childOfSuspendedParent = athlete(suspendedParent)
+        val otherParent = parent()
+        val suspendedAthlete = athlete(otherParent)
+        val unaffected = athlete(otherParent)
+        feeSuspensionRepository.save(FeeSuspension(parent = suspendedParent, startDate = today, reason = "p"))
+        feeSuspensionRepository.save(FeeSuspension(athlete = suspendedAthlete, startDate = today, reason = "a"))
+        feeSuspensionRepository.save(
+            FeeSuspension(athlete = unaffected, startDate = today.minusDays(9), endDate = today.minusDays(1), reason = "x"),
+        )
+
+        val active = feeSuspensionService.activeOn(today)
+
+        assertTrue(active.coversAthlete(childOfSuspendedParent.id!!, suspendedParent.id!!))
+        assertTrue(active.coversAthlete(suspendedAthlete.id!!, otherParent.id!!))
+        assertFalse(active.coversAthlete(unaffected.id!!, otherParent.id!!))
     }
 }

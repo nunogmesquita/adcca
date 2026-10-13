@@ -26,6 +26,7 @@ import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Enrollment
 import pt.adcca.model.LocationEntity
 import pt.adcca.model.ProgramEntity
 import pt.adcca.model.ScheduleSlot
@@ -36,6 +37,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.LocationRepository
 import pt.adcca.repository.ProgramRepository
 import pt.adcca.repository.SportRepository
+import pt.adcca.service.ActiveSuspensions
 import pt.adcca.service.ActivityService
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.DeleteActivityResult
@@ -67,15 +69,12 @@ class AdminActivityController(
         val scope = coachScopeService.currentScope()
         val activities = activityService.getActivitiesBySeason(targetSeason)
             .filter { scope == null || it.id!! in scope.activityIds }
+        val suspensions = feeSuspensionService.activeOn()
         val enrollmentCounts = activities.associate { activity ->
             val activeEnrollments = enrollmentRepository.findByActivityId(activity.id!!)
                 .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
             val total = activeEnrollments.size
-            val suspended = activeEnrollments.count { enrollment ->
-                feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
-                    feeSuspensionService.isAthleteSuspended(enrollment.athlete.id!!) ||
-                    feeSuspensionService.isParentSuspended(enrollment.athlete.parent.id!!)
-            }
+            val suspended = activeEnrollments.count { it.isCoveredBy(suspensions) }
             activity.id!! to Pair(total, suspended)
         }
         return activities.map {
@@ -92,11 +91,8 @@ class AdminActivityController(
         val activeEnrollments = enrollmentRepository.findByActivityId(id)
             .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
         val count = activeEnrollments.size
-        val suspended = activeEnrollments.count { enrollment ->
-            feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
-                feeSuspensionService.isAthleteSuspended(enrollment.athlete.id!!) ||
-                feeSuspensionService.isParentSuspended(enrollment.athlete.parent.id!!)
-        }
+        val suspensions = feeSuspensionService.activeOn()
+        val suspended = activeEnrollments.count { it.isCoveredBy(suspensions) }
         return activity.toAdminResponse(enrolledAthleteCount = count, suspendedAthleteCount = suspended)
     }
 
@@ -254,11 +250,10 @@ class AdminActivityController(
                 ),
             )
 
+        val suspensions = feeSuspensionService.activeOn()
         return enrollments.map { enrollment ->
             val athlete = enrollment.athlete
-            val suspended = feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
-                feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
-                feeSuspensionService.isParentSuspended(athlete.parent.id!!)
+            val suspended = enrollment.isCoveredBy(suspensions)
             ActivityEnrolledAthleteResponse(
                 athleteId = athlete.id.toString(),
                 athleteName = athlete.name,
@@ -354,6 +349,9 @@ class AdminActivityController(
         programRepository.deleteById(name)
     }
 }
+
+private fun Enrollment.isCoveredBy(suspensions: ActiveSuspensions) =
+    suspensions.coversEnrollment(id!!, athlete.id!!, athlete.parent.id!!)
 
 private fun Map<String, String>.requireName() =
     this["name"]?.trim() ?: throw BadRequestException(Messages.NAME_REQUIRED)

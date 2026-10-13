@@ -41,6 +41,19 @@ interface FeeSuspensionRepository : JpaRepository<FeeSuspension, UUID> {
     )
     fun findActiveByEnrollmentId(enrollmentId: UUID, date: LocalDate): List<FeeSuspension>
 
+    /** (parentId, athleteId, enrollmentId) of every suspension in force on [date]; two are null per row. */
+    @Query(
+        """
+        SELECT p.id, a.id, e.id FROM FeeSuspension s
+        LEFT JOIN s.parent p
+        LEFT JOIN s.athlete a
+        LEFT JOIN s.enrollment e
+        WHERE s.startDate <= :date
+          AND (s.endDate IS NULL OR s.endDate >= :date)
+        """,
+    )
+    fun findActiveTargets(date: LocalDate): List<Array<UUID?>>
+
     /**
      * Count distinct athletes suspended on [date], either directly or because their parent is
      * suspended (cascade). Computed in SQL rather than loading whole tables into memory.
