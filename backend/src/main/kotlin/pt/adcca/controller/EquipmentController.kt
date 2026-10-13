@@ -59,7 +59,7 @@ class EquipmentController(
         if (allItemIds.isEmpty()) return emptyMap()
         val uuids = allItemIds.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }
         val items = equipmentService.findByIds(uuids)
-        return items.associate { it.id.toString() to it.imageUrl }
+        return items.associate { it.id.toString() to equipmentService.imageUrlOf(it) }
     }
 
     private fun EquipmentOrder.toResponseWithImages(): EquipmentOrderResponse {
@@ -111,7 +111,6 @@ class EquipmentController(
             price = request.price,
             availableSizes = request.availableSizes,
             sortOrder = request.sortOrder,
-            imageUrl = request.imageUrl,
         ).toResponse()
     }
 
@@ -130,7 +129,8 @@ class EquipmentController(
             price = request.price,
             availableSizes = request.availableSizes,
             sortOrder = request.sortOrder,
-            imageUrl = request.imageUrl,
+            imageDocumentId = request.imageDocumentId,
+            removeImage = request.removeImage == true,
         ).toResponse()
     }
 
@@ -329,22 +329,23 @@ class EquipmentController(
         )
         return order.toResponseWithImages()
     }
-}
 
-private fun EquipmentItem.toResponse() = EquipmentItemResponse(
-    id = id.toString(),
-    name = name,
-    category = category,
-    sport = sport,
-    level = level,
-    price = price,
-    isKitItem = isKitItem,
-    kitGroup = kitGroup,
-    sortOrder = sortOrder,
-    imageUrl = imageUrl,
-    availableSizes = availableSizes,
-    active = active,
-)
+    private fun EquipmentItem.toResponse() = EquipmentItemResponse(
+        id = id.toString(),
+        name = name,
+        category = category,
+        sport = sport,
+        level = level,
+        price = price,
+        isKitItem = isKitItem,
+        kitGroup = kitGroup,
+        sortOrder = sortOrder,
+        imageUrl = equipmentService.imageUrlOf(this),
+        imageDocumentId = imageDocumentId?.toString(),
+        availableSizes = availableSizes,
+        active = active,
+    )
+}
 
 private fun EquipmentOrder.toResponse(
     imageUrlMap: Map<String, String?> = emptyMap(),

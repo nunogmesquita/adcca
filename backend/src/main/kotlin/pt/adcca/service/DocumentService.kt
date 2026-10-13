@@ -127,16 +127,29 @@ class DocumentService(
 
     @Transactional(readOnly = true)
     fun validateNewsImage(documentId: UUID, newsArticleId: UUID) {
-        val document = documentRepository.findById(documentId).orElse(null)
-        val isValidNewsImage = document?.let {
-            it.entityType == EntityType.NEWS &&
-                it.entityId == newsArticleId &&
-                it.docType == DocumentType.NEWS_IMAGE &&
-                it.status == DocumentStatus.ACTIVE
-        } ?: false
-        if (!isValidNewsImage) {
+        if (!isActiveImage(documentId, EntityType.NEWS, newsArticleId, DocumentType.NEWS_IMAGE)) {
             throw BadRequestException(Messages.NEWS_IMAGE_INVALID)
         }
+    }
+
+    @Transactional(readOnly = true)
+    fun validateEquipmentImage(documentId: UUID, equipmentItemId: UUID) {
+        if (!isActiveImage(documentId, EntityType.EQUIPMENT_ITEM, equipmentItemId, DocumentType.EQUIPMENT_IMAGE)) {
+            throw BadRequestException(Messages.EQUIPMENT_IMAGE_INVALID)
+        }
+    }
+
+    private fun isActiveImage(
+        documentId: UUID,
+        entityType: EntityType,
+        entityId: UUID,
+        docType: DocumentType,
+    ): Boolean {
+        val document = documentRepository.findById(documentId).orElse(null) ?: return false
+        return document.entityType == entityType &&
+            document.entityId == entityId &&
+            document.docType == docType &&
+            document.status == DocumentStatus.ACTIVE
     }
 
     /**

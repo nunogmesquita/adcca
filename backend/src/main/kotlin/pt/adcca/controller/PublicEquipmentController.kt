@@ -72,22 +72,23 @@ class PublicEquipmentController(
         )
         return order.toOrderResponse()
     }
-}
 
-private fun EquipmentItem.toResponse() = EquipmentItemResponse(
-    id = id.toString(),
-    name = name,
-    category = category,
-    sport = sport,
-    level = level,
-    price = price,
-    isKitItem = isKitItem,
-    kitGroup = kitGroup,
-    sortOrder = sortOrder,
-    imageUrl = imageUrl,
-    availableSizes = availableSizes,
-    active = active,
-)
+    private fun EquipmentItem.toResponse() = EquipmentItemResponse(
+        id = id.toString(),
+        name = name,
+        category = category,
+        sport = sport,
+        level = level,
+        price = price,
+        isKitItem = isKitItem,
+        kitGroup = kitGroup,
+        sortOrder = sortOrder,
+        imageUrl = equipmentService.imageUrlOf(this),
+        imageDocumentId = imageDocumentId?.toString(),
+        availableSizes = availableSizes,
+        active = active,
+    )
+}
 
 private fun EquipmentOrder.toOrderResponse() = EquipmentOrderResponse(
     id = id.toString(),

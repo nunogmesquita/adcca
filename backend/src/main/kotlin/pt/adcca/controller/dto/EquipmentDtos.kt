@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
+import java.util.UUID
 import pt.adcca.error.Messages
 
 data class EquipmentItemResponse(
@@ -19,6 +20,7 @@ data class EquipmentItemResponse(
     val kitGroup: String?,
     val sortOrder: Int,
     val imageUrl: String?,
+    val imageDocumentId: String?,
     val availableSizes: List<String>?,
     val active: Boolean,
 )
@@ -149,7 +151,6 @@ data class CreateEquipmentItemRequest(
 
     val availableSizes: List<String>? = null,
     val sortOrder: Int? = null,
-    val imageUrl: String? = null,
 )
 
 data class UpdateEquipmentItemRequest(
@@ -160,7 +161,9 @@ data class UpdateEquipmentItemRequest(
     val price: BigDecimal? = null,
     val availableSizes: List<String>? = null,
     val sortOrder: Int? = null,
-    val imageUrl: String? = null,
+    /** An uploaded EQUIPMENT_IMAGE document of this item; null leaves the image unchanged. */
+    val imageDocumentId: UUID? = null,
+    val removeImage: Boolean? = null,
 )
 
 // --- Kit Group CRUD ---
