@@ -22,7 +22,7 @@ import pt.adcca.controller.dto.UpdateFinancialEntryRequest
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.service.FinancialEntryService
-import pt.adcca.service.RecurringEntryScheduler
+import pt.adcca.service.RecurringEntryService
 
 @RestController
 @RequestMapping("/api/v1/admin/financial/entries")
@@ -30,7 +30,7 @@ import pt.adcca.service.RecurringEntryScheduler
 @PreAuthorize("hasRole('ADMIN')")
 class FinancialEntryController(
     private val entryService: FinancialEntryService,
-    private val recurringEntryScheduler: RecurringEntryScheduler,
+    private val recurringEntryService: RecurringEntryService,
 ) {
 
     @GetMapping
@@ -85,7 +85,7 @@ class FinancialEntryController(
     @PostMapping("/generate-recurring")
     @Transactional
     fun generateRecurring(): Map<String, Int> {
-        val count = recurringEntryScheduler.generateForMonth(LocalDate.now())
+        val count = recurringEntryService.generateForMonth(LocalDate.now())
         return mapOf("generated" to count)
     }
 }
