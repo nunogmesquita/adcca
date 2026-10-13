@@ -3,7 +3,7 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
-import { getISOWeekNumber, getWeekdaysInRange, parseLocalDate } from "@/utils/dateUtils";
+import { formatDayLabel, getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
 
 interface StepDaySelectProps {
 	editions: FeriasDesportivasEdition[];
@@ -19,14 +19,6 @@ interface StepDaySelectProps {
 interface WeekGroup {
 	weekLabel: string;
 	days: { date: string; programName: string | null; dayLabel: string }[];
-}
-
-function formatDayLabel(dateStr: string): string {
-	const date = parseLocalDate(dateStr);
-	const weekday = date.toLocaleDateString("pt-PT", { weekday: "short" });
-	const day = date.getDate();
-	const month = date.toLocaleDateString("pt-PT", { month: "short" });
-	return `${weekday}, ${day} ${month}`;
 }
 
 function formatWeekLabel(days: string[]): string {

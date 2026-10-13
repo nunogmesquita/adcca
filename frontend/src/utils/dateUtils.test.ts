@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
+	ageAt,
 	formatDate,
 	getISOWeekNumber,
 	getWeekdaysInRange,
@@ -21,7 +22,9 @@ afterAll(() => {
 describe("dateUtils behind UTC", () => {
 	it("parses a calendar date as that local day", () => {
 		const date = parseLocalDate("2026-07-06");
-		expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getDay()]).toEqual([2026, 6, 6, 1]);
+		expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getDay()]).toEqual([
+			2026, 6, 6, 1,
+		]);
 	});
 
 	it("round-trips calendar dates", () => {
@@ -52,5 +55,10 @@ describe("dateUtils behind UTC", () => {
 		vi.setSystemTime(new Date("2026-07-06T01:30:00Z"));
 		expect(todayIso()).toBe("2026-07-05");
 		vi.useRealTimers();
+	});
+
+	it("counts age in whole years, turning a year older on the birthday", () => {
+		expect(ageAt("2016-07-06", parseLocalDate("2026-07-05"))).toBe(9);
+		expect(ageAt("2016-07-06", parseLocalDate("2026-07-06"))).toBe(10);
 	});
 });

@@ -23,6 +23,25 @@ export function todayIso(): string {
 	return toIsoDate(new Date());
 }
 
+/** Age in whole years on [referenceDate] (default today) of someone born on [birthDate]. */
+export function ageAt(birthDate: string, referenceDate: Date = new Date()): number {
+	const birth = parseLocalDate(birthDate);
+	let age = referenceDate.getFullYear() - birth.getFullYear();
+	const birthdayPassed =
+		referenceDate.getMonth() > birth.getMonth() ||
+		(referenceDate.getMonth() === birth.getMonth() && referenceDate.getDate() >= birth.getDate());
+	if (!birthdayPassed) age--;
+	return age;
+}
+
+/** A day for a day picker, e.g. "seg., 6 jul.". */
+export function formatDayLabel(dateStr: string): string {
+	const date = parseLocalDate(dateStr);
+	const weekday = date.toLocaleDateString("pt-PT", { weekday: "short" });
+	const month = date.toLocaleDateString("pt-PT", { month: "short" });
+	return `${weekday}, ${date.getDate()} ${month}`;
+}
+
 /** A "YYYY-MM-DD" date for display, e.g. "25/07/2019". */
 export function formatDate(iso: string): string {
 	return parseLocalDate(iso).toLocaleDateString("pt-PT");

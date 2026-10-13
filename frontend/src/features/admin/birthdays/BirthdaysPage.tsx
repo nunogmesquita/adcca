@@ -4,7 +4,7 @@ import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
-import { parseLocalDate } from "@/utils/dateUtils";
+import { ageAt, parseLocalDate } from "@/utils/dateUtils";
 
 type PersonType = "A" | "T";
 
@@ -59,17 +59,6 @@ const WEEKDAY_ABBR_KEYS = [
 function getWeekdayLabel(index: number): string {
 	const key = WEEKDAY_ABBR_KEYS[index];
 	return key ? t(`data.weekdaysAbbr.${key}` as never) : "";
-}
-
-function getAge(birthDate: string): number {
-	const today = new Date();
-	const birth = parseLocalDate(birthDate);
-	let age = today.getFullYear() - birth.getFullYear();
-	const monthDiff = today.getMonth() - birth.getMonth();
-	if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-		age--;
-	}
-	return age;
 }
 
 function isBirthdayToday(birthDate: string): boolean {
@@ -267,7 +256,7 @@ export function BirthdaysPage() {
 								>
 									{e.type}
 								</span>
-								{e.name} ({t("admin.birthdays.ageYears", { age: String(getAge(e.birthDate)) })})
+								{e.name} ({t("admin.birthdays.ageYears", { age: String(ageAt(e.birthDate)) })})
 							</Link>
 						))}
 					</div>
@@ -415,7 +404,7 @@ export function BirthdaysPage() {
 													</span>
 													<span className="font-medium text-on-surface">{e.name}</span>
 													<span className="text-text-light">
-														{t("admin.birthdays.yearsOld", { age: String(getAge(e.birthDate)) })}
+														{t("admin.birthdays.yearsOld", { age: String(ageAt(e.birthDate)) })}
 													</span>
 													{e.detail && (
 														<span className="ml-auto text-xs text-text-light">{e.detail}</span>
