@@ -6,6 +6,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -14,6 +15,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
@@ -27,6 +29,7 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -279,6 +282,32 @@ class EnrollmentServiceTest {
 
         // Then
         assertNotNull(response.submissionId)
+    }
+
+    @Test
+    fun `a public enrollment cannot claim the sibling or coach-child discount`() {
+        mockActiveSeason()
+        mockParent()
+        mockNoSiblings()
+        mockActivityLookup()
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
+        }
+        val saved = argumentCaptor<EnrollmentSubmission>()
+        whenever(enrollmentSubmissionRepository.save(saved.capture())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+
+        enrollmentService.createEnrollment(createValidRequest().copy(hasSibling = true, isCoachChild = true))
+
+        assertEquals(false, saved.firstValue.hasSibling)
+        assertEquals(false, saved.firstValue.isCoachChild)
+        // The declarations are kept for an admin to verify.
+        assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_SIBLING_DISCOUNT))
+        assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_COACH_CHILD_DISCOUNT))
     }
 
     @Test

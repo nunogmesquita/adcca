@@ -83,7 +83,7 @@ class EnrollmentService(
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name, isCoachChild = false)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
@@ -132,7 +132,9 @@ class EnrollmentService(
         updateAthleteFromRequest(athlete, request.athlete, parent)
 
         // Build submission and enrollments
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
+        // Coach-child status is an admin decision: a renewal keeps whatever an admin last set.
+        val wasCoachChild = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!).any { it.isCoachChild }
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name, isCoachChild = wasCoachChild)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
@@ -151,22 +153,28 @@ class EnrollmentService(
         athleteRepository.save(athlete)
     }
 
+    /**
+     * Builds a parent-submitted enrollment. The form's discount claims are ignored: the sibling
+     * flag is set by [autoLinkSiblings] when the parent really has another athlete, and coach-child
+     * status ([isCoachChild]) is decided by admins.
+     */
     private fun buildSubmission(
         request: EnrollmentSubmissionFieldsRequest,
         athlete: Athlete,
         parent: Parent,
         season: String,
+        isCoachChild: Boolean,
     ): EnrollmentSubmission {
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
             season = season,
-            hasSibling = request.hasSibling,
-            isCoachChild = request.isCoachChild,
+            hasSibling = false,
+            isCoachChild = isCoachChild,
             consentCancel = request.consentCancel,
             consentData = request.consentData,
             consentImage = request.consentImage,
-            observations = request.observations?.trim()?.ifBlank { null },
+            observations = withDiscountClaims(request),
         )
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
@@ -301,6 +309,16 @@ class EnrollmentService(
                 throw BadRequestException(Messages.ENROLLMENT_ACTIVITY_ALREADY_ENROLLED.format(sport, level))
             }
         }
+    }
+
+    /** Keeps the parent's discount declarations visible to admins, who decide whether they apply. */
+    private fun withDiscountClaims(request: EnrollmentSubmissionFieldsRequest): String? {
+        val claims = listOfNotNull(
+            Messages.CLAIMED_SIBLING_DISCOUNT.takeIf { request.hasSibling },
+            Messages.CLAIMED_COACH_CHILD_DISCOUNT.takeIf { request.isCoachChild },
+        )
+        val notes = listOfNotNull(request.observations?.trim()?.ifBlank { null }) + claims
+        return notes.joinToString("\n").ifBlank { null }
     }
 
     private fun buildAddActivitySubmission(
