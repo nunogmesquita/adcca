@@ -117,9 +117,9 @@ class NewsArticleServiceTest {
         try {
             newsArticleService.update(article.id!!, updateRequest(imageDocumentId = replacementImageDocumentId))
 
-            verify(documentService, never()).deleteDocumentAfterArticleCommit(previousImageDocumentId)
+            verify(documentService, never()).deleteDocumentAfterOwnerCommit(previousImageDocumentId)
             TransactionSynchronizationManager.getSynchronizations().single().afterCommit()
-            verify(documentService).deleteDocumentAfterArticleCommit(previousImageDocumentId)
+            verify(documentService).deleteDocumentAfterOwnerCommit(previousImageDocumentId)
         } finally {
             TransactionSynchronizationManager.clearSynchronization()
         }
@@ -135,7 +135,7 @@ class NewsArticleServiceTest {
         newsArticleService.update(article.id!!, updateRequest())
 
         assertEquals(null, article.imageDocumentId)
-        verify(documentService).deleteDocumentAfterArticleCommit(imageDocumentId)
+        verify(documentService).deleteDocumentAfterOwnerCommit(imageDocumentId)
     }
 
     @Test
@@ -157,7 +157,7 @@ class NewsArticleServiceTest {
 
         newsArticleService.delete(article.id!!)
 
-        verify(documentService).deleteDocumentAfterArticleCommit(imageDocumentId)
+        verify(documentService).deleteDocumentAfterOwnerCommit(imageDocumentId)
         verify(newsArticleRepository).delete(article)
     }
 

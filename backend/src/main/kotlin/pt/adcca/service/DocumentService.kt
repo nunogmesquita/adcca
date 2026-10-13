@@ -121,7 +121,7 @@ class DocumentService(
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    fun deleteDocumentAfterArticleCommit(documentId: UUID) {
+    fun deleteDocumentAfterOwnerCommit(documentId: UUID) {
         deleteDocumentInternal(documentId)
     }
 

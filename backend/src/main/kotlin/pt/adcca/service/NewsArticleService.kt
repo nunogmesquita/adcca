@@ -88,14 +88,14 @@ class NewsArticleService(
 
     private fun deleteDocumentAfterCommit(documentId: UUID) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            documentService.deleteDocumentAfterArticleCommit(documentId)
+            documentService.deleteDocumentAfterOwnerCommit(documentId)
             return
         }
 
         TransactionSynchronizationManager.registerSynchronization(
             object : TransactionSynchronization {
                 override fun afterCommit() {
-                    documentService.deleteDocumentAfterArticleCommit(documentId)
+                    documentService.deleteDocumentAfterOwnerCommit(documentId)
                 }
             },
         )
