@@ -14,14 +14,6 @@ spring:
     hikari:
       maximum-pool-size: 5
       connection-timeout: 5000
-  mail:
-    host: localhost
-    port: 1025
-
-management:
-  health:
-    mail:
-      enabled: false
 
 cognito:
   enabled: false

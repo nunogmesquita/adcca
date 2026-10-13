@@ -19,9 +19,6 @@ spring:
   thymeleaf:
     # Pick up email template edits without restarting.
     cache: false
-  mail:
-    host: localhost
-    port: 1025
 
 springdoc:
   api-docs:
@@ -32,11 +29,6 @@ logging:
     pt.adcca: DEBUG
     org.springframework.security: DEBUG
     org.flywaydb: DEBUG
-
-management:
-  health:
-    mail:
-      enabled: false
 
 cognito:
   enabled: false
