@@ -1,5 +1,5 @@
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { BulkDeleteDialog } from "./BulkDeleteDialog";
@@ -25,7 +25,7 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	exportColumns: ExportColumn[];
 	exportData: Record<string, string>[];
 	entityLabel: string;
-	onBulkDelete?: (ids: Set<string>) => void;
+	onBulkDelete?: (ids: Set<string>) => void | Promise<void>;
 	renderBulkActions?: (selectedIds: Set<string>, clearSelection: () => void) => React.ReactNode;
 	readOnly?: boolean;
 }
@@ -66,6 +66,18 @@ export function DataTable<K extends string, R extends { id: string }>({
 	const [showExport, setShowExport] = useState(false);
 
 	const { visibleCount, pageSize, onPageSizeChange, loadMore } = useTablePagination(rows.length);
+
+	// A selection only covers rows that are listed. When the rows change (a filter, a search, a
+	// reload), drop ids that are gone, so bulk actions and export never act on rows the admin can
+	// no longer see.
+	useEffect(() => {
+		setSelectedIds((prev) => {
+			if (prev.size === 0) return prev;
+			const listed = new Set(rows.map((r) => r.id));
+			const kept = new Set([...prev].filter((id) => listed.has(id)));
+			return kept.size === prev.size ? prev : kept;
+		});
+	}, [rows]);
 
 	const visibleColumns = [
 		...pinnedColumns,
@@ -133,10 +145,11 @@ export function DataTable<K extends string, R extends { id: string }>({
 		setSelectedIds(allSelected ? new Set() : new Set(pageIds));
 	}
 
-	function handleBulkDelete() {
-		onBulkDelete?.(selectedIds);
-		setSelectedIds(new Set());
+	async function handleBulkDelete() {
 		setShowBulkDelete(false);
+		// Clear the selection only once the deletion went through, so a failure leaves it in place.
+		await onBulkDelete?.(selectedIds);
+		setSelectedIds(new Set());
 	}
 
 	// exportData[i] corresponds to rows[i]. Key each export row by its row id so a
