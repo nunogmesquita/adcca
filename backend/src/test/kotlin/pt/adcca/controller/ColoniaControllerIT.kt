@@ -125,6 +125,8 @@ class ColoniaControllerIT : IntegrationTestBase() {
             jsonPath("$.billingMonth") { value("2026-07") }
             jsonPath("$.childName") { value("Ana") }
             jsonPath("$.status") { value("PENDING") }
+            jsonPath("$.parentEmail") { doesNotExist() }
+            jsonPath("$.parentName") { doesNotExist() }
         }
         assertEquals("Col Parent", parentRepository.findByEmail(email).orElseThrow().name)
     }

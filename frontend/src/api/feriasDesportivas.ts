@@ -1,6 +1,7 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 import { t } from "@/i18n";
+import type { PublicEditionEnrollmentResponse } from "./colonias";
 
 // --- Types ---
 
@@ -133,7 +134,7 @@ export async function fetchAllFeriasDesportivasEditions(): Promise<FeriasDesport
 export async function submitFeriasDesportivasEnrollment(
 	request: PublicFeriasDesportivasEnrollmentRequest,
 	verificationToken?: string,
-): Promise<FeriasDesportivasEnrollmentResponse> {
+): Promise<PublicEditionEnrollmentResponse> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
 	if (verificationToken) headers["X-Parent-Verification"] = verificationToken;
 	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`, {

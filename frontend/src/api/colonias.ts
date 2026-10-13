@@ -45,6 +45,18 @@ export interface PublicColoniaEnrollmentRequest {
 	parentPhone?: string;
 }
 
+/** Public sign-up confirmation (colónias and férias); carries no parent data. */
+export interface PublicEditionEnrollmentResponse {
+	id: string;
+	editionName: string;
+	childName: string;
+	amount: number;
+	billingMonth: string;
+	status: string;
+	waitlisted: boolean;
+	selectedDays: string[];
+}
+
 export interface ColoniaEnrollmentResponse {
 	id: string;
 	editionId: string;
@@ -77,7 +89,7 @@ export async function fetchOpenColoniaEditions(): Promise<ColoniaEdition[]> {
 export async function submitColoniaEnrollment(
 	request: PublicColoniaEnrollmentRequest,
 	verificationToken?: string,
-): Promise<ColoniaEnrollmentResponse> {
+): Promise<PublicEditionEnrollmentResponse> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
 	if (verificationToken) headers["X-Parent-Verification"] = verificationToken;
 	const response = await fetch(`${API_BASE_URL}/api/v1/colonias/enrollments`, {

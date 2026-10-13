@@ -20,6 +20,7 @@ import pt.adcca.controller.dto.ColoniaEnrollmentResponse
 import pt.adcca.controller.dto.CreateColoniaEditionRequest
 import pt.adcca.controller.dto.CreateColoniaEnrollmentRequest
 import pt.adcca.controller.dto.PublicColoniaEnrollmentRequest
+import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
 import pt.adcca.controller.dto.UpdateColoniaEditionRequest
 import pt.adcca.controller.dto.UpdateColoniaEnrollmentRequest
 import pt.adcca.model.ColoniaEdition
@@ -160,7 +161,7 @@ class ColoniaController(
     fun createEnrollment(
         @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: PublicColoniaEnrollmentRequest,
-    ): ColoniaEnrollmentResponse {
+    ): PublicEditionEnrollmentResponse {
         val submitter = publicSubmitterResolver.resolve(
             verificationToken = token,
             athleteId = request.athleteId,
@@ -176,7 +177,7 @@ class ColoniaController(
             childBirthDate = request.childBirthDate,
             schoolYear = request.schoolYear,
             observations = request.observations,
-        ).toResponse()
+        ).toPublicResponse()
     }
 
     // --- Helpers ---
@@ -213,6 +214,16 @@ class ColoniaController(
             createdAt = createdAt?.toString(),
         )
     }
+
+    private fun ColoniaEnrollment.toPublicResponse() = PublicEditionEnrollmentResponse(
+        id = id.toString(),
+        editionName = edition.name,
+        childName = childName,
+        amount = amount,
+        billingMonth = billingMonth,
+        status = status.name,
+        waitlisted = waitlisted,
+    )
 
     private fun ColoniaEnrollment.toResponse(): ColoniaEnrollmentResponse {
         return ColoniaEnrollmentResponse(

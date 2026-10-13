@@ -179,7 +179,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             // A new child pays the non-athlete rate: 3 days x 30.00
-            jsonPath("$.totalAmount") { value(90.00) }
+            jsonPath("$.amount") { value(90.00) }
             jsonPath("$.billingMonth") { value("2026-07") }
             jsonPath("$.childName") { value("João") }
             jsonPath("$.status") { value("PENDING") }
@@ -220,7 +220,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             // A verified existing ADCCA athlete gets the athlete rate (1 day x 25.00)
-            jsonPath("$.totalAmount") { value(25.00) }
+            jsonPath("$.amount") { value(25.00) }
         }
     }
 
@@ -247,7 +247,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             // 1 day at the non-athlete rate (30.00), not the athlete rate (25.00)
-            jsonPath("$.totalAmount") { value(30.00) }
+            jsonPath("$.amount") { value(30.00) }
         }
     }
 
@@ -300,7 +300,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.selectedDays.length()") { value(1) }
-            jsonPath("$.totalAmount") { value(30.00) }
+            jsonPath("$.amount") { value(30.00) }
         }
     }
 

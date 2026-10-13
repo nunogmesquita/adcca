@@ -22,6 +22,7 @@ import pt.adcca.controller.dto.DailyProgramResponse
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.PriceTierResponse
+import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
 import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.TierSelectionDto
@@ -241,7 +242,7 @@ class FeriasDesportivasController(
     fun createEnrollment(
         @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: PublicFeriasDesportivasEnrollmentRequest,
-    ): FeriasDesportivasEnrollmentResponse {
+    ): PublicEditionEnrollmentResponse {
         val submitter = publicSubmitterResolver.resolve(
             verificationToken = token,
             athleteId = request.athleteId,
@@ -262,7 +263,7 @@ class FeriasDesportivasController(
             selectedDays = request.selectedDays,
             selectedTiers = request.selectedTiers,
             observations = request.observations,
-        ).toResponse()
+        ).toPublicResponse()
     }
 
     // --- Public: Open editions ---
@@ -382,6 +383,17 @@ class FeriasDesportivasController(
             createdAt = createdAt?.toString(),
         )
     }
+
+    private fun FeriasDesportivasEnrollment.toPublicResponse() = PublicEditionEnrollmentResponse(
+        id = id.toString(),
+        editionName = edition.name,
+        childName = childName,
+        amount = totalAmount,
+        billingMonth = billingMonth,
+        status = status.name,
+        waitlisted = waitlisted,
+        selectedDays = selectedDays,
+    )
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
         return FeriasDesportivasEnrollmentResponse(
