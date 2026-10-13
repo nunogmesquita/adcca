@@ -12,6 +12,7 @@ import {
 import { Button, RichTextEditor } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 
 interface NewsFormProps {
 	article?: NewsArticle;
@@ -19,16 +20,12 @@ interface NewsFormProps {
 	onCancel: () => void;
 }
 
-function today() {
-	return new Date().toISOString().slice(0, 10);
-}
-
 export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>) {
 	const editing = article !== undefined;
 	const [title, setTitle] = useState(article?.title ?? "");
 	const [summary, setSummary] = useState(article?.summary ?? "");
 	const [body, setBody] = useState(article?.body ?? "");
-	const [publishedAt, setPublishedAt] = useState(article?.publishedAt ?? today());
+	const [publishedAt, setPublishedAt] = useState(article?.publishedAt ?? todayIso());
 	const [externalLink, setExternalLink] = useState(article?.externalLink ?? "");
 	const [visible, setVisible] = useState(article?.visible ?? true);
 	const [imageDocumentId, setImageDocumentId] = useState<string | null>(

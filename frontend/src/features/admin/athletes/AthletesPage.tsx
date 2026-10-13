@@ -257,7 +257,6 @@ export function AthletesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.athletes.countLabel")}
-					onBulkDelete={readOnly ? undefined : list.handleBulkDelete}
 					readOnly={readOnly}
 				/>
 			</>

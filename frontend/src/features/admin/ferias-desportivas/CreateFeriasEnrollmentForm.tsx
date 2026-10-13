@@ -1,12 +1,13 @@
 import type React from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
 import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
-import type { FeriasDesportivasEdition, TierSelection } from "@/api/feriasDesportivas";
+import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FormSection } from "@/components/form";
 import { Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -29,7 +30,7 @@ export function CreateFeriasEnrollmentForm() {
 	const [parentEmail, setParentEmail] = useState("");
 	const [parentPhone, setParentPhone] = useState("");
 
-	const [tierSelections, setTierSelections] = useState<TierSelection[]>([]);
+	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
 
 	const [loading, setLoading] = useState(false);
@@ -38,10 +39,7 @@ export function CreateFeriasEnrollmentForm() {
 	// Load edition and athletes
 	useEffect(() => {
 		if (editionId) {
-			fetchAdminFeriasEdition(editionId).then((ed) => {
-				setEdition(ed);
-				setTierSelections(ed.tiers.map((tier) => ({ tierId: tier.id, quantity: 0 })));
-			});
+			fetchAdminFeriasEdition(editionId).then(setEdition);
 		}
 		fetchAthletes().then(setAthletes);
 	}, [editionId]);
@@ -83,25 +81,13 @@ export function CreateFeriasEnrollmentForm() {
 		setChildBirthDate("");
 	}
 
-	function handleTierChange(tierId: string, quantity: number) {
-		setTierSelections((prev) =>
-			prev.map((ts) => (ts.tierId === tierId ? { ...ts, quantity: Math.max(0, quantity) } : ts)),
-		);
-	}
-
-	const totalPrice = useMemo(() => {
-		if (!edition) return 0;
-		return tierSelections.reduce((sum, ts) => {
-			const tier = edition.tiers.find((t) => t.id === ts.tierId);
-			if (!tier) return sum;
-			const price = isAdccaAthlete ? tier.priceAthlete : tier.priceNonAthlete;
-			return sum + price * ts.quantity;
-		}, 0);
-	}, [edition, tierSelections, isAdccaAthlete]);
-
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		if (!editionId) return;
+		if (selectedDays.length === 0) {
+			setError(t("admin.feriasDesportivas.form.noDaysSelected"));
+			return;
+		}
 		setLoading(true);
 		setError(null);
 
@@ -113,7 +99,7 @@ export function CreateFeriasEnrollmentForm() {
 				childName,
 				childBirthDate,
 				isAdccaAthlete,
-				selectedTiers: tierSelections.filter((ts) => ts.quantity > 0),
+				selectedDays,
 				observations: observations || undefined,
 				// Parent info: for athletes it's resolved from the athlete; for non-athletes we send it
 				parentName: isAdccaAthlete ? selectedAthlete?.parentName : parentName,
@@ -220,40 +206,14 @@ export function CreateFeriasEnrollmentForm() {
 				</FormSection>
 			)}
 
-			{/* Tiers section */}
-			<FormSection title={t("admin.feriasDesportivas.form.sectionTiers")}>
-				<div className="space-y-3">
-					{edition.tiers.map((tier) => {
-						const price = isAdccaAthlete ? tier.priceAthlete : tier.priceNonAthlete;
-						const selection = tierSelections.find((ts) => ts.tierId === tier.id);
-						return (
-							<div
-								key={tier.id}
-								className="flex items-center justify-between rounded-lg border border-border px-4 py-3"
-							>
-								<div>
-									<span className="text-sm font-medium text-on-surface">{tier.label}</span>
-									<span className="ml-2 text-xs text-text-light">
-										{t("common.currency.eur", { amount: price.toFixed(2) })}
-									</span>
-								</div>
-								<input
-									type="number"
-									min={0}
-									max={10}
-									value={selection?.quantity ?? 0}
-									onChange={(e) => handleTierChange(tier.id, Number(e.target.value))}
-									className="w-16 rounded border border-border px-2 py-1 text-center text-sm"
-								/>
-							</div>
-						);
-					})}
-					{totalPrice > 0 && (
-						<div className="border-t border-border pt-3 text-right text-sm font-semibold text-on-surface">
-							{t("common.total")}: {t("common.currency.eur", { amount: totalPrice.toFixed(2) })}
-						</div>
-					)}
-				</div>
+			{/* Days section: the same picker and pricing parents use */}
+			<FormSection title={t("admin.feriasDesportivas.form.sectionDays")}>
+				<FeriasDayPicker
+					edition={edition}
+					isAdccaAthlete={isAdccaAthlete}
+					selectedDays={selectedDays}
+					setSelectedDays={setSelectedDays}
+				/>
 			</FormSection>
 
 			{/* Observations */}

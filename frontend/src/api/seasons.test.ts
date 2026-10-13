@@ -25,6 +25,6 @@ describe("fetchActiveSeasonName", () => {
 	it("throws on any other failure", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
 
-		await expect(fetchActiveSeasonName()).rejects.toThrow("500");
+		await expect(fetchActiveSeasonName()).rejects.toMatchObject({ status: 500 });
 	});
 });

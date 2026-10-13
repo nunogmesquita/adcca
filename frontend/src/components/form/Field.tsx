@@ -1,3 +1,5 @@
+import { formatDate } from "@/utils/dateUtils";
+
 interface FieldProps {
 	label: string;
 	value: string;
@@ -44,9 +46,7 @@ export function Field({
 			<div className={spanClass}>
 				<p className="text-label-caps mb-1 text-on-surface-variant">{label}</p>
 				<p className="text-body-md text-on-surface">
-					{type === "date" && value
-						? new Date(value).toLocaleDateString("pt-PT")
-						: value || "\u2014"}
+					{type === "date" && value ? formatDate(value) : value || "\u2014"}
 				</p>
 			</div>
 		);

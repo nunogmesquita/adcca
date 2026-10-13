@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
+import { API_BASE_URL, publicFetch, throwIfNotOk } from "./http";
 
 export type EntityType = "ATHLETE" | "PARENT" | "COACH" | "NEWS" | "EQUIPMENT_ITEM";
 export type DocumentType =
@@ -70,27 +71,26 @@ export async function requestPublicUploadUrl(
 	params: RequestUploadParams,
 	grant: string,
 ): Promise<UploadUrlResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/documents/public-upload-url`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
-		body: JSON.stringify(params),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || t("components.documentUpload.errorUploadUrl"));
-	}
+	const response = await publicFetch(
+		`${API_BASE_URL}/api/v1/documents/public-upload-url`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
+			body: JSON.stringify(params),
+		},
+		t("components.documentUpload.errorUploadUrl"),
+	);
 	return response.json();
 }
 
 export async function uploadFileToS3(uploadUrl: string, file: File): Promise<void> {
+	// Straight to S3 with the presigned URL: its signature covers this exact Content-Type.
 	const response = await fetch(uploadUrl, {
 		method: "PUT",
 		headers: { "Content-Type": file.type },
 		body: file,
 	});
-	if (!response.ok) {
-		throw new Error(t("components.documentUpload.errorUploadFile"));
-	}
+	await throwIfNotOk(response, t("components.documentUpload.errorUploadFile"));
 }
 
 export async function confirmUpload(documentId: string): Promise<DocumentInfo> {
@@ -104,14 +104,14 @@ export async function confirmPublicUpload(
 	documentId: string,
 	grant: string,
 ): Promise<DocumentInfo> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/documents/${documentId}/confirm`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || t("components.documentUpload.errorConfirmUpload"));
-	}
+	const response = await publicFetch(
+		`${API_BASE_URL}/api/v1/documents/${documentId}/confirm`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
+		},
+		t("components.documentUpload.errorConfirmUpload"),
+	);
 	return response.json();
 }
 

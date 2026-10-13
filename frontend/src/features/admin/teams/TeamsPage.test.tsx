@@ -196,7 +196,6 @@ vi.mock("@/api/teams", () => ({
 	}),
 	removeAthleteFromTeam: vi.fn().mockResolvedValue(undefined),
 	updateJerseyNumber: vi.fn(),
-	setTeamsTokenProvider: vi.fn(),
 }));
 
 vi.mock("@/api/seasons", () => ({

@@ -16,6 +16,7 @@ import { Badge, Button } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
+import { toQuantity } from "@/utils/quantity";
 import {
 	formatDateTime,
 	PAYMENT_STATUS_LABELS,
@@ -434,9 +435,10 @@ function EditableItemsSection({
 												type="number"
 												min={0}
 												max={99}
+												step={1}
 												value={item.quantity}
 												onChange={(e) =>
-													handleQtyChange(item.itemId, Math.max(0, Number(e.target.value)))
+													handleQtyChange(item.itemId, toQuantity(e.target.value, 99))
 												}
 												className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
 											/>

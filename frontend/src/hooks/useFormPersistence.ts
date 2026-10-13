@@ -2,11 +2,22 @@ import { useCallback, useEffect, useRef } from "react";
 
 const DEBOUNCE_MS = 500;
 
+// Drafts hold the family's NIF, citizen card and social security numbers, so they live in
+// sessionStorage: they survive a reload or a step back, but not the tab. localStorage kept them on
+// the device indefinitely (a shared family computer); any copy left there is deleted on mount.
+export function purgeLegacyDraft(key: string) {
+	try {
+		localStorage.removeItem(key);
+	} catch {
+		// Storage blocked: nothing to purge.
+	}
+}
+
 /**
- * Persists form state to localStorage with debounced writes.
+ * Persists form state to sessionStorage with debounced writes.
  * Hydrates state on mount and clears on completion.
  *
- * @param key - localStorage key for this form
+ * @param key - storage key for this form
  * @param state - current form state to persist
  * @param setState - setter to hydrate restored state
  * @param options.enabled - only start persisting once enabled is true (default: true)
@@ -23,25 +34,26 @@ export function useFormPersistence<T>(
 	const initialEnabledRef = useRef(enabled);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	// Hydrate from localStorage on mount (once)
+	// Hydrate from sessionStorage on mount (once)
 	// Only restore if enabled was true initially (meaning the form already had progress)
 	// or if enabled is not specified (backwards-compatible default)
 	useEffect(() => {
 		if (hydratedRef.current) return;
 		hydratedRef.current = true;
+		purgeLegacyDraft(key);
 
 		// If enabled starts as false, it means we're on the first step — don't restore
 		if (!initialEnabledRef.current && options?.enabled !== undefined) return;
 
 		try {
-			const stored = localStorage.getItem(key);
+			const stored = sessionStorage.getItem(key);
 			if (stored) {
 				const parsed = JSON.parse(stored) as T;
 				setState(parsed);
 			}
 		} catch {
 			// Corrupted data — clear it
-			localStorage.removeItem(key);
+			sessionStorage.removeItem(key);
 		}
 	}, [key, setState, options?.enabled]);
 
@@ -55,7 +67,7 @@ export function useFormPersistence<T>(
 
 		timerRef.current = setTimeout(() => {
 			try {
-				localStorage.setItem(key, JSON.stringify(state));
+				sessionStorage.setItem(key, JSON.stringify(state));
 			} catch {
 				// Storage full or unavailable — silently ignore
 			}
@@ -73,7 +85,7 @@ export function useFormPersistence<T>(
 			clearTimeout(timerRef.current);
 			timerRef.current = null;
 		}
-		localStorage.removeItem(key);
+		sessionStorage.removeItem(key);
 	}, [key]);
 
 	return { clearPersistedState };

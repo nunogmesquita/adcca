@@ -135,7 +135,6 @@ export function EnrollmentsPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.enrollments.entityLabel")}
-					onBulkDelete={list.handleBulkDelete}
 				/>
 			</div>
 		);

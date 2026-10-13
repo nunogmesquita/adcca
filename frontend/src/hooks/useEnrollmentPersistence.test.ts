@@ -52,7 +52,7 @@ function makeSnapshot(overrides?: Partial<EnrollmentPersistedState>): Enrollment
 
 describe("useEnrollmentPersistence", () => {
 	beforeEach(() => {
-		localStorage.clear();
+		sessionStorage.clear();
 		vi.useFakeTimers();
 	});
 
@@ -60,7 +60,7 @@ describe("useEnrollmentPersistence", () => {
 		vi.useRealTimers();
 	});
 
-	it("hydrates from localStorage and calls restoreSnapshot", () => {
+	it("hydrates from sessionStorage and calls restoreSnapshot", () => {
 		const stored = makeSnapshot({
 			step: "parent",
 			athlete: {
@@ -82,7 +82,7 @@ describe("useEnrollmentPersistence", () => {
 				isCaldinhasStudent: null,
 			},
 		});
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+		sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
 
 		const restoreSnapshot = vi.fn();
 		const getSnapshot = vi.fn(() => makeSnapshot());
@@ -98,7 +98,7 @@ describe("useEnrollmentPersistence", () => {
 		expect(restoreSnapshot).toHaveBeenCalledWith(stored);
 	});
 
-	it("does not call restoreSnapshot when localStorage is empty", () => {
+	it("does not call restoreSnapshot when sessionStorage is empty", () => {
 		const restoreSnapshot = vi.fn();
 		const getSnapshot = vi.fn(() => makeSnapshot());
 
@@ -113,7 +113,7 @@ describe("useEnrollmentPersistence", () => {
 		expect(restoreSnapshot).not.toHaveBeenCalled();
 	});
 
-	it("persists snapshot to localStorage after debounce", () => {
+	it("persists snapshot to sessionStorage after debounce", () => {
 		const snapshot = makeSnapshot({ step: "activities", observations: "test note" });
 		const restoreSnapshot = vi.fn();
 		const getSnapshot = vi.fn(() => snapshot);
@@ -130,12 +130,12 @@ describe("useEnrollmentPersistence", () => {
 			vi.advanceTimersByTime(600);
 		});
 
-		const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+		const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY)!);
 		expect(stored.step).toBe("activities");
 		expect(stored.observations).toBe("test note");
 	});
 
-	it("clearPersistedState removes from localStorage and cancels pending writes", () => {
+	it("clearPersistedState removes from sessionStorage and cancels pending writes", () => {
 		const restoreSnapshot = vi.fn();
 		const getSnapshot = vi.fn(() => makeSnapshot({ step: "extra" }));
 
@@ -155,11 +155,11 @@ describe("useEnrollmentPersistence", () => {
 			vi.advanceTimersByTime(600);
 		});
 
-		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+		expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
 	});
 
 	it("handles corrupted JSON gracefully", () => {
-		localStorage.setItem(STORAGE_KEY, "invalid json{{{");
+		sessionStorage.setItem(STORAGE_KEY, "invalid json{{{");
 
 		const restoreSnapshot = vi.fn();
 		const getSnapshot = vi.fn(() => makeSnapshot());
@@ -173,7 +173,7 @@ describe("useEnrollmentPersistence", () => {
 		);
 
 		expect(restoreSnapshot).not.toHaveBeenCalled();
-		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+		expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
 	});
 
 	it("returns hydrated=true after initial render", () => {
@@ -211,7 +211,7 @@ describe("useEnrollmentPersistence", () => {
 			vi.advanceTimersByTime(600);
 		});
 
-		const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+		const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY)!);
 		expect(stored.step).toBe("summary");
 	});
 });

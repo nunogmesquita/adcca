@@ -17,6 +17,7 @@ import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
+import { spotsLeft } from "@/utils/capacity";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepDaySelect } from "./steps/StepDaySelect";
@@ -347,10 +348,10 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 											<Badge variant="green" className="mt-2 rounded-full px-2">
 												{t("ferias.editionCards.open")}
 											</Badge>
-											{edition.maxCapacity && (
+											{edition.maxCapacity != null && (
 												<p className="mt-1 text-xs text-text-light">
 													{t("ferias.editionCards.spots", {
-														count: String(edition.maxCapacity - edition.enrollmentCount),
+														count: String(spotsLeft(edition.maxCapacity, edition.enrollmentCount)),
 													})}
 												</p>
 											)}

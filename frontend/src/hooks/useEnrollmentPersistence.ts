@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AthleteFormState } from "@/hooks/useAthleteForm";
+import { purgeLegacyDraft } from "@/hooks/useFormPersistence";
 
 const DEBOUNCE_MS = 500;
+
+// Drafts carry NIF/CC/NISS, so they live in sessionStorage (see useFormPersistence).
 
 export interface EnrollmentPersistedState {
 	step: string;
@@ -37,7 +40,7 @@ interface UseEnrollmentPersistenceOptions {
 }
 
 /**
- * Handles localStorage persistence for enrollment forms.
+ * Handles draft persistence (sessionStorage) for enrollment forms.
  * - Hydrates once on mount
  * - Debounced write on every snapshot change
  * - clearPersistedState on submit success
@@ -56,19 +59,20 @@ export function useEnrollmentPersistence({
 
 	// Hydrate on mount (once) — skip if enabled starts as false
 	useEffect(() => {
+		purgeLegacyDraft(storageKey);
 		if (!initialEnabledRef.current) {
 			setHydrated(true);
 			return;
 		}
 
 		try {
-			const stored = localStorage.getItem(storageKey);
+			const stored = sessionStorage.getItem(storageKey);
 			if (stored) {
 				const parsed = JSON.parse(stored) as EnrollmentPersistedState;
 				restoreSnapshot(parsed);
 			}
 		} catch {
-			localStorage.removeItem(storageKey);
+			sessionStorage.removeItem(storageKey);
 		}
 		setHydrated(true);
 	}, [storageKey, restoreSnapshot]);
@@ -84,7 +88,7 @@ export function useEnrollmentPersistence({
 		timerRef.current = setTimeout(() => {
 			try {
 				const snapshot = snapshotRef.current();
-				localStorage.setItem(storageKey, JSON.stringify(snapshot));
+				sessionStorage.setItem(storageKey, JSON.stringify(snapshot));
 			} catch {
 				// Storage full — silently ignore
 			}
@@ -102,7 +106,7 @@ export function useEnrollmentPersistence({
 			clearTimeout(timerRef.current);
 			timerRef.current = null;
 		}
-		localStorage.removeItem(storageKey);
+		sessionStorage.removeItem(storageKey);
 	}, [storageKey]);
 
 	return { clearPersistedState, hydrated };

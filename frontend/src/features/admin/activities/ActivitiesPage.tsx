@@ -101,7 +101,6 @@ export function ActivitiesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.activities.entityLabel")}
-					onBulkDelete={readOnly ? undefined : () => {}}
 					readOnly={readOnly}
 				/>
 			</div>

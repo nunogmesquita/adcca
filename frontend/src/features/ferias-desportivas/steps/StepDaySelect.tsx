@@ -1,9 +1,9 @@
-import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
-import { getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
+import { spotsLeft } from "@/utils/capacity";
+import { FeriasDayPicker } from "../components/FeriasDayPicker";
 
 interface StepDaySelectProps {
 	editions: FeriasDesportivasEdition[];
@@ -14,29 +14,6 @@ interface StepDaySelectProps {
 	setSelectedDays: (v: string[]) => void;
 	onBack: () => void;
 	onNext: () => void;
-}
-
-interface WeekGroup {
-	weekLabel: string;
-	days: { date: string; programName: string | null; dayLabel: string }[];
-}
-
-function formatDayLabel(dateStr: string): string {
-	const date = new Date(dateStr);
-	const weekday = date.toLocaleDateString("pt-PT", { weekday: "short" });
-	const day = date.getDate();
-	const month = date.toLocaleDateString("pt-PT", { month: "short" });
-	return `${weekday}, ${day} ${month}`;
-}
-
-function formatWeekLabel(days: string[]): string {
-	if (days.length === 0) return "";
-	const first = new Date(days[0] as string);
-	const last = new Date(days.at(-1) as string);
-	const fDay = first.getDate();
-	const lDay = last.getDate();
-	const month = first.toLocaleDateString("pt-PT", { month: "short" });
-	return `${t("ferias.stepDaySelect.weekPrefix")} ${fDay}–${lDay} ${month}`;
 }
 
 export function StepDaySelect({
@@ -51,86 +28,9 @@ export function StepDaySelect({
 }: Readonly<StepDaySelectProps>) {
 	const selectedEdition = editions.find((e) => e.id === selectedEditionId);
 
-	// Build week groups from the edition's date range
-	const weekGroups: WeekGroup[] = useMemo(() => {
-		if (!selectedEdition) return [];
-		const allWeekdays = getWeekdaysInRange(selectedEdition.startDate, selectedEdition.endDate);
-		const programMap = new Map(
-			(selectedEdition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]),
-		);
-
-		const groups: Map<number, WeekGroup> = new Map();
-		for (const date of allWeekdays) {
-			const weekNum = getISOWeekNumber(date);
-			if (!groups.has(weekNum)) {
-				groups.set(weekNum, { weekLabel: "", days: [] });
-			}
-			groups.get(weekNum)?.days.push({
-				date,
-				programName: programMap.get(date) ?? null,
-				dayLabel: formatDayLabel(date),
-			});
-		}
-
-		// Set week labels
-		for (const group of groups.values()) {
-			group.weekLabel = formatWeekLabel(group.days.map((d) => d.date));
-		}
-
-		return [...groups.values()];
-	}, [selectedEdition]);
-
-	// Pricing calculation
-	const pricing = useMemo(() => {
-		if (!selectedEdition || selectedDays.length === 0) return null;
-
-		const dayPrice = isAdccaAthlete
-			? (selectedEdition.pricePerDayAthlete ?? 0)
-			: (selectedEdition.pricePerDayNonAthlete ?? 0);
-		const weekPrice = isAdccaAthlete
-			? (selectedEdition.pricePerWeekAthlete ?? 0)
-			: (selectedEdition.pricePerWeekNonAthlete ?? 0);
-
-		let total = 0;
-		let fullWeeks = 0;
-		let individualDays = 0;
-
-		for (const group of weekGroups) {
-			const weekDates = group.days.map((d) => d.date);
-			const selectedInWeek = weekDates.filter((d) => selectedDays.includes(d));
-			if (selectedInWeek.length === weekDates.length && weekDates.length === 5) {
-				total += weekPrice;
-				fullWeeks++;
-			} else {
-				total += selectedInWeek.length * dayPrice;
-				individualDays += selectedInWeek.length;
-			}
-		}
-
-		return { total, fullWeeks, individualDays, dayPrice, weekPrice };
-	}, [selectedEdition, selectedDays, isAdccaAthlete, weekGroups]);
-
 	function handleEditionSelect(editionId: string) {
 		setSelectedEditionId(editionId);
 		setSelectedDays([]);
-	}
-
-	function toggleDay(date: string) {
-		setSelectedDays(
-			selectedDays.includes(date)
-				? selectedDays.filter((d) => d !== date)
-				: [...selectedDays, date].sort((a, b) => a.localeCompare(b)),
-		);
-	}
-
-	function toggleWeek(weekDays: string[]) {
-		const allSelected = weekDays.every((d) => selectedDays.includes(d));
-		if (allSelected) {
-			setSelectedDays(selectedDays.filter((d) => !weekDays.includes(d)));
-		} else {
-			const merged = new Set([...selectedDays, ...weekDays]);
-			setSelectedDays([...merged].sort((a, b) => a.localeCompare(b)));
-		}
 	}
 
 	const canProceed = selectedEditionId !== null && selectedDays.length > 0;
@@ -163,10 +63,10 @@ export function StepDaySelect({
 						<div className="mt-1 text-xs text-text-light">
 							{edition.startDate} — {edition.endDate}
 						</div>
-						{edition.maxCapacity && (
+						{edition.maxCapacity != null && (
 							<div className="mt-1 text-xs text-secondary">
 								{t("ferias.stepEdition.spotsRemaining", {
-									count: edition.maxCapacity - edition.enrollmentCount,
+									count: spotsLeft(edition.maxCapacity, edition.enrollmentCount) ?? 0,
 								})}
 							</div>
 						)}
@@ -174,91 +74,13 @@ export function StepDaySelect({
 				))}
 			</div>
 
-			{/* Day selection calendar grid */}
-			{selectedEdition && weekGroups.length > 0 && (
-				<div className="mt-4 space-y-4 rounded-lg border border-border bg-white p-4">
-					<h3 className="text-sm font-semibold text-gray-700">
-						{t("ferias.stepDaySelect.selectDays")}
-					</h3>
-					<p className="text-xs text-text-light">{t("ferias.stepDaySelect.selectDaysHint")}</p>
-
-					{weekGroups.map((group) => {
-						const weekDates = group.days.map((d) => d.date);
-						const allWeekSelected = weekDates.every((d) => selectedDays.includes(d));
-						const isFullWeekPossible = weekDates.length === 5;
-
-						return (
-							<div key={group.weekLabel} className="space-y-1">
-								{/* Week header with select-all */}
-								<div className="flex items-center gap-2 rounded bg-gray-50 px-3 py-2">
-									{isFullWeekPossible && (
-										<input
-											type="checkbox"
-											checked={allWeekSelected}
-											onChange={() => toggleWeek(weekDates)}
-											className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-										/>
-									)}
-									<span className="text-sm font-medium text-gray-700">{group.weekLabel}</span>
-									{isFullWeekPossible && allWeekSelected && pricing && (
-										<span className="ml-auto text-xs font-medium text-green-700">
-											{t("ferias.stepDaySelect.weekPriceLabel", {
-												price: pricing.weekPrice.toFixed(2),
-											})}
-										</span>
-									)}
-								</div>
-
-								{/* Individual days */}
-								{group.days.map((day) => (
-									<label
-										key={day.date}
-										className="flex cursor-pointer items-center gap-3 rounded px-3 py-1.5 hover:bg-gray-50"
-									>
-										<input
-											type="checkbox"
-											checked={selectedDays.includes(day.date)}
-											onChange={() => toggleDay(day.date)}
-											className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-										/>
-										<span className="w-36 text-sm text-gray-800">{day.dayLabel}</span>
-										<span className="text-xs text-text-light">
-											{day.programName ?? t("ferias.stepDaySelect.tbd")}
-										</span>
-									</label>
-								))}
-							</div>
-						);
-					})}
-
-					{/* Pricing summary */}
-					{pricing && pricing.total > 0 && (
-						<div className="border-t border-border pt-3 space-y-1">
-							{pricing.fullWeeks > 0 && (
-								<div className="flex justify-between text-sm text-gray-700">
-									<span>
-										{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
-									</span>
-									<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
-								</div>
-							)}
-							{pricing.individualDays > 0 && (
-								<div className="flex justify-between text-sm text-gray-700">
-									<span>
-										{t("ferias.stepDaySelect.individualDays", {
-											count: String(pricing.individualDays),
-										})}
-									</span>
-									<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
-								</div>
-							)}
-							<div className="flex justify-between text-base font-semibold text-gray-800 pt-1">
-								<span>{t("common.total")}</span>
-								<span>{pricing.total.toFixed(2)} EUR</span>
-							</div>
-						</div>
-					)}
-				</div>
+			{selectedEdition && (
+				<FeriasDayPicker
+					edition={selectedEdition}
+					isAdccaAthlete={isAdccaAthlete}
+					selectedDays={selectedDays}
+					setSelectedDays={setSelectedDays}
+				/>
 			)}
 
 			<NavButtons

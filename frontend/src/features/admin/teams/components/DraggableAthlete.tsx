@@ -1,6 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { Link } from "react-router";
 import { t } from "@/i18n";
+import { ageAt } from "@/utils/dateUtils";
 
 interface AvailableAthlete {
 	id: string;
@@ -60,18 +61,7 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 			>
 				{athlete.name}
 			</Link>
-			<span className="text-[10px] text-text-light">{formatAge(athlete.birthDate)}</span>
+			<span className="text-[10px] text-text-light">{`${ageAt(athlete.birthDate)} anos`}</span>
 		</div>
 	);
-}
-
-function formatAge(birthDate: string): string {
-	const birth = new Date(birthDate);
-	const now = new Date();
-	let age = now.getFullYear() - birth.getFullYear();
-	const monthDiff = now.getMonth() - birth.getMonth();
-	if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) {
-		age--;
-	}
-	return `${age} anos`;
 }

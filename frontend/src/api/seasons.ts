@@ -1,4 +1,5 @@
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
+import { API_BASE_URL, throwIfNotOk } from "./http";
 
 export interface Season {
 	id: string;
@@ -21,9 +22,7 @@ export async function fetchSeasons(): Promise<Season[]> {
 export async function fetchActiveSeasonName(): Promise<string | null> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/seasons/active`);
 	if (response.status === 404) return null;
-	if (!response.ok) {
-		throw new Error(`Failed to fetch active season: ${response.status}`);
-	}
+	await throwIfNotOk(response);
 	const body: { name: string } = await response.json();
 	return body.name;
 }

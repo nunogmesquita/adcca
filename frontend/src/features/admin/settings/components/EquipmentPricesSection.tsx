@@ -4,11 +4,13 @@ import {
 	fetchEquipmentItems,
 	fetchKitGroups,
 	type KitGroupResponse,
+	updateEquipmentItemPrice,
 	updateKitGroupPrice,
 } from "@/api/equipment";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
+import { Feedback } from "./Feedback";
 
 export function EquipmentPricesSection() {
 	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
@@ -17,6 +19,7 @@ export function EquipmentPricesSection() {
 	const [editingKit, setEditingKit] = useState<string | null>(null);
 	const [editPrice, setEditPrice] = useState("");
 	const [saving, setSaving] = useState(false);
+	const [saveFailed, setSaveFailed] = useState(false);
 
 	useEffect(() => {
 		Promise.all([fetchKitGroups(), fetchEquipmentItems()])
@@ -30,13 +33,14 @@ export function EquipmentPricesSection() {
 	async function handleSaveKitPrice(name: string) {
 		if (!editPrice.trim()) return;
 		setSaving(true);
+		setSaveFailed(false);
 		try {
 			const updated = await updateKitGroupPrice(name, Number(editPrice));
 			setKitGroups((prev) => prev.map((g) => (g.name === name ? updated : g)));
 			setEditingKit(null);
 			setEditPrice("");
 		} catch {
-			// silent
+			setSaveFailed(true);
 		} finally {
 			setSaving(false);
 		}
@@ -54,6 +58,12 @@ export function EquipmentPricesSection() {
 			<div className="mb-4 rounded-lg border border-border bg-bg-light px-4 py-3">
 				<p className="text-xs text-text-light">{t("admin.settings.equipment.fullConfigHint")}</p>
 			</div>
+
+			{saveFailed && (
+				<div className="mb-4">
+					<Feedback ok={false} text={t("admin.settings.equipment.saveError")} />
+				</div>
+			)}
 
 			{/* Kit group prices */}
 			<div className="space-y-3 mb-6">
@@ -122,7 +132,12 @@ export function EquipmentPricesSection() {
 				</h3>
 				<div className="space-y-1">
 					{extraItems.map((item) => (
-						<ExtraItemPriceRow key={item.id} item={item} onUpdate={setItems} />
+						<ExtraItemPriceRow
+							key={item.id}
+							item={item}
+							onUpdate={setItems}
+							onSaveResult={(ok) => setSaveFailed(!ok)}
+						/>
 					))}
 					{extraItems.length === 0 && (
 						<p className="text-xs text-text-light">{t("common.noResults")}</p>
@@ -136,9 +151,11 @@ export function EquipmentPricesSection() {
 function ExtraItemPriceRow({
 	item,
 	onUpdate,
+	onSaveResult,
 }: Readonly<{
 	item: EquipmentItem;
 	onUpdate: React.Dispatch<React.SetStateAction<EquipmentItem[]>>;
+	onSaveResult: (ok: boolean) => void;
 }>) {
 	const [editing, setEditing] = useState(false);
 	const [price, setPrice] = useState(String(item.price));
@@ -148,23 +165,14 @@ function ExtraItemPriceRow({
 		if (!price.trim()) return;
 		setSaving(true);
 		try {
-			const response = await fetch(
-				`${import.meta.env.VITE_API_URL || "http://localhost:8080"}/api/v1/admin/equipment/items/${item.id}/price`,
-				{
-					method: "PUT",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ price: Number(price) }),
-				},
-			);
-			if (response.ok) {
-				const updated = await response.json();
-				onUpdate((prev) =>
-					prev.map((i) => (i.id === item.id ? { ...i, price: updated.price } : i)),
-				);
-				setEditing(false);
-			}
+			// Admin endpoint: must go through authFetch (this used a bare fetch, so every save
+			// was rejected with a 401 and silently dropped).
+			const updated = await updateEquipmentItemPrice(item.id, Number(price));
+			onUpdate((prev) => prev.map((i) => (i.id === item.id ? { ...i, price: updated.price } : i)));
+			setEditing(false);
+			onSaveResult(true);
 		} catch {
-			// silent
+			onSaveResult(false);
 		} finally {
 			setSaving(false);
 		}

@@ -4,11 +4,11 @@ import { NavButtons } from "@/components/form";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
-import { yesterdayIso } from "@/utils/validation";
+import { parseLocalDate } from "@/utils/dateUtils";
+import { validateCc, validateNif, yesterdayIso } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 import { Field } from "../components/Field";
 import { ToggleBtn } from "../components/ToggleBtn";
-import { validateCc, validateNif } from "../enrollment.utils";
 
 interface StepAthleteProps {
 	name: string;
@@ -104,7 +104,7 @@ export function StepAthlete({
 	}, [detectedMatch]);
 	const activeMatch = detectedMatch && !matchDismissed ? detectedMatch : null;
 
-	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
+	const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
 	const hasMatchingActivities = birthYear
 		? activities.some((a) => a.birthYears.includes(birthYear))
 		: true;

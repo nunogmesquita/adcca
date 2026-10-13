@@ -1,5 +1,6 @@
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
 import type { AthleteSearchResult } from "./client";
+import { API_BASE_URL } from "./http";
 import type { AthletePaymentOverview } from "./payments";
 
 // --- List ---

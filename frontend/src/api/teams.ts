@@ -1,4 +1,5 @@
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
+import { API_BASE_URL } from "./http";
 
 // --- Types ---
 
@@ -154,4 +155,3 @@ export async function updateJerseyNumber(
 	);
 	return response.json();
 }
-export { setTokenProvider as setTeamsTokenProvider } from "./authFetch";

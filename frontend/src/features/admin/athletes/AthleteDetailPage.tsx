@@ -18,6 +18,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import {
 	downloadExameMedico,
 	isEligibleForExameMedico,
@@ -378,7 +379,7 @@ export function AthleteDetailPage() {
 			backLabel={t("admin.athletes.backToList")}
 			onBack={() => navigate(`${panelBase}/atletas`)}
 			title={athlete.name}
-			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
+			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarInitial={athlete.name.charAt(0)}
 			avatarContent={
 				readOnly ? undefined : (

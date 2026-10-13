@@ -2,6 +2,7 @@ import type { ColoniaEdition } from "@/api/colonias";
 import { NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { spotsLeft } from "@/utils/capacity";
 
 interface StepEditionSelectProps {
 	editions: ColoniaEdition[];
@@ -31,9 +32,7 @@ export function StepEditionSelect({
 
 			<div className="space-y-3">
 				{editions.map((edition) => {
-					const spotsLeft = edition.maxCapacity
-						? edition.maxCapacity - edition.enrollmentCount
-						: null;
+					const remaining = spotsLeft(edition.maxCapacity, edition.enrollmentCount);
 					return (
 						<button
 							key={edition.id}
@@ -55,10 +54,10 @@ export function StepEditionSelect({
 								<span className="text-sm font-semibold text-gray-800">
 									{t("common.currency.eur", { amount: edition.price.toFixed(2) })}
 								</span>
-								{spotsLeft !== null && (
-									<span className={`text-xs ${spotsLeft > 0 ? "text-secondary" : "text-primary"}`}>
-										{spotsLeft > 0
-											? t("colonias.stepEdition.spotsRemaining", { count: String(spotsLeft) })
+								{remaining !== null && (
+									<span className={`text-xs ${remaining > 0 ? "text-secondary" : "text-primary"}`}>
+										{remaining > 0
+											? t("colonias.stepEdition.spotsRemaining", { count: String(remaining) })
 											: t("colonias.stepEdition.full")}
 									</span>
 								)}

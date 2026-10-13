@@ -1,5 +1,6 @@
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
 import type { DocumentInfo } from "./documents";
+import { API_BASE_URL } from "./http";
 
 export interface Coach {
 	id: string;

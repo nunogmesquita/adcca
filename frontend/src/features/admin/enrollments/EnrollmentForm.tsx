@@ -12,6 +12,7 @@ import { Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
 	validationMessages as msg,
@@ -257,7 +258,7 @@ export function EnrollmentForm({
 				<h1 className="text-2xl font-semibold text-on-surface">{enrollment.athlete.name}</h1>
 				<p className="text-sm text-text-light mt-1">
 					{enrollment.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} ·{" "}
-					{new Date(enrollment.athlete.birthDate).toLocaleDateString("pt-PT")} ·{" "}
+					{formatDate(enrollment.athlete.birthDate)} ·{" "}
 					{formatSchoolYear(enrollment.athlete.schoolYear) || t("admin.enrollments.noSchoolYear")}
 				</p>
 				<p className="text-xs text-text-light mt-1">

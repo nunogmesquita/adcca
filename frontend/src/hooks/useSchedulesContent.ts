@@ -12,7 +12,8 @@ let fetchPromise: Promise<SchedulesContentResponse> | null = null;
  * Returns the admin-managed schedules page content (discount percentages and
  * free-text info items). Falls back to static defaults if the request fails
  * (fetchSchedulesContent already handles that), and caches the result
- * globally so only one request is made per session.
+ * globally so only one request is made per session. The fallback is shown but never cached, so
+ * a failed request does not pin the default discounts for the rest of the session.
  */
 export function useSchedulesContent(): { content: SchedulesContentResponse; loading: boolean } {
 	const [content, setContent] = useState<SchedulesContentResponse>(
@@ -29,7 +30,8 @@ export function useSchedulesContent(): { content: SchedulesContentResponse; load
 
 		let cancelled = false;
 		fetchPromise ??= fetchSchedulesContent().then((data) => {
-			cachedContent = data;
+			if (data === SCHEDULES_CONTENT_FALLBACK) fetchPromise = null;
+			else cachedContent = data;
 			return data;
 		});
 

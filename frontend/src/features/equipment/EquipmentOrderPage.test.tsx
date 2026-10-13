@@ -10,7 +10,7 @@ vi.mock("@/api/equipment", () => ({
 
 describe("EquipmentOrderPage - OTP gating", () => {
 	beforeEach(() => {
-		localStorage.clear();
+		sessionStorage.clear();
 		sessionStorage.clear();
 		vi.useFakeTimers();
 	});
@@ -42,7 +42,7 @@ describe("EquipmentOrderPage - OTP gating", () => {
 			athleteName: "João Silva",
 			selections: [],
 		};
-		localStorage.setItem("enrollment:equipment", JSON.stringify(stored));
+		sessionStorage.setItem("enrollment:equipment", JSON.stringify(stored));
 
 		render(
 			<MemoryRouter initialEntries={["/inscricoes/equipamentos"]}>
