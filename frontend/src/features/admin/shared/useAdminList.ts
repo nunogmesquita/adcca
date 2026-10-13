@@ -74,7 +74,6 @@ export interface AdminListResult<T, SortField extends string> {
 	handleSort: (field: SortField) => void;
 
 	// Bulk
-	handleBulkDelete: (ids: Set<string>) => void;
 
 	// Seasons (optional)
 	selectedSeason: string;
@@ -206,10 +205,6 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	}
 
 	// Bulk delete (optimistic local removal)
-	function handleBulkDelete(ids: Set<string>) {
-		setItems((prev) => prev.filter((item) => !ids.has(item.id)));
-	}
-
 	return {
 		items,
 		loading,
@@ -229,7 +224,6 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 		sortField,
 		sortDir,
 		handleSort,
-		handleBulkDelete,
 		selectedSeason,
 		setSelectedSeason,
 		setItems,

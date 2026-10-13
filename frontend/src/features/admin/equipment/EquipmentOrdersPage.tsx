@@ -146,7 +146,6 @@ export function EquipmentOrdersPage() {
 					exportColumns={detailedExportColumns}
 					exportData={detailedExportData}
 					entityLabel={t("admin.equipment.entityLabel")}
-					onBulkDelete={list.handleBulkDelete}
 					renderBulkActions={renderBulkActions}
 				/>
 			</div>
