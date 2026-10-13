@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -10,12 +11,30 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisabl
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminRemoveUserFromGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.DeliveryMediumType
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersInGroupRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.MessageActionType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserStatusType
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserType
+
+const val ADMIN_GROUP = "ADMIN"
+const val COACH_GROUP = "COACH"
+
+enum class AccountStatus { ACTIVE, PENDING, DISABLED }
+
+data class CognitoUser(
+    val email: String,
+    val name: String?,
+    val sub: String?,
+    val groups: Set<String>,
+    val status: AccountStatus,
+    val createdAt: Instant?,
+)
 
 @Service
 class CognitoService(
@@ -146,6 +165,101 @@ class CognitoService(
     }
 
     /**
+     * Lists every user in the pool with their groups. Three paged calls (all users, ADMIN, COACH)
+     * rather than one group lookup per user.
+     */
+    fun listUsers(): List<CognitoUser> {
+        if (!enabled) return emptyList()
+
+        val users = mutableListOf<UserType>()
+        var token: String? = null
+        do {
+            val page = cognitoClient.listUsers(
+                ListUsersRequest.builder().userPoolId(userPoolId).paginationToken(token).build(),
+            )
+            users += page.users()
+            token = page.paginationToken()
+        } while (token != null)
+
+        val usernamesByGroup = listOf(ADMIN_GROUP, COACH_GROUP).associateWith { usernamesInGroup(it) }
+        return users.map { user ->
+            toCognitoUser(
+                attributes = user.attributes(),
+                groups = usernamesByGroup.filterValues { user.username() in it }.keys,
+                enabled = user.enabled(),
+                status = user.userStatus(),
+                createdAt = user.userCreateDate(),
+            )
+        }
+    }
+
+    /** Returns one user with their groups, or null when they don't exist (or Cognito is disabled). */
+    fun getUser(email: String): CognitoUser? {
+        if (!enabled) return null
+
+        val normalizedEmail = email.trim().lowercase()
+        val user = findUser(normalizedEmail) ?: return null
+
+        val groups = mutableSetOf<String>()
+        var token: String? = null
+        do {
+            val page = cognitoClient.adminListGroupsForUser(
+                AdminListGroupsForUserRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(normalizedEmail)
+                    .nextToken(token)
+                    .build(),
+            )
+            page.groups().mapTo(groups) { it.groupName() }
+            token = page.nextToken()
+        } while (token != null)
+
+        return toCognitoUser(
+            attributes = user.userAttributes(),
+            groups = groups,
+            enabled = user.enabled(),
+            status = user.userStatus(),
+            createdAt = user.userCreateDate(),
+        )
+    }
+
+    /** Adds a user to a Cognito group. Adding a user who is already in the group is a no-op. */
+    fun addToGroup(email: String, groupName: String) {
+        if (!enabled) return
+
+        val normalizedEmail = email.trim().lowercase()
+        cognitoClient.adminAddUserToGroup(
+            AdminAddUserToGroupRequest.builder()
+                .userPoolId(userPoolId)
+                .username(normalizedEmail)
+                .groupName(groupName)
+                .build(),
+        )
+        log.info("Added {} to {} group in Cognito", maskEmail(normalizedEmail), groupName)
+    }
+
+    /** Enables a user account in Cognito. Enabling an already-enabled user is a no-op. */
+    fun enableUser(email: String) {
+        if (!enabled) return
+
+        val normalizedEmail = email.trim().lowercase()
+        cognitoClient.adminEnableUser(
+            AdminEnableUserRequest.builder()
+                .userPoolId(userPoolId)
+                .username(normalizedEmail)
+                .build(),
+        )
+        log.info("Enabled Cognito account for: {}", maskEmail(normalizedEmail))
+    }
+
+    /** Resends the invitation with a new temporary password, restarting its validity. */
+    fun resendInvitation(email: String) {
+        if (!enabled) return
+
+        resendInvitationIfPending(email.trim().lowercase(), UserStatusType.FORCE_CHANGE_PASSWORD)
+    }
+
+    /**
      * Removes a user from a Cognito group. Removing a user who isn't in the group is a no-op.
      */
     fun removeFromGroup(email: String, groupName: String) {
@@ -227,5 +341,46 @@ class CognitoService(
                 .build(),
         )
         log.info("Resent Cognito invitation to: {}", maskEmail(email))
+    }
+
+    private fun usernamesInGroup(groupName: String): Set<String> {
+        val usernames = mutableSetOf<String>()
+        var token: String? = null
+        do {
+            val page = cognitoClient.listUsersInGroup(
+                ListUsersInGroupRequest.builder()
+                    .userPoolId(userPoolId)
+                    .groupName(groupName)
+                    .nextToken(token)
+                    .build(),
+            )
+            page.users().mapTo(usernames) { it.username() }
+            token = page.nextToken()
+        } while (token != null)
+        return usernames
+    }
+
+    private fun toCognitoUser(
+        attributes: List<AttributeType>,
+        groups: Set<String>,
+        enabled: Boolean?,
+        status: UserStatusType?,
+        createdAt: Instant?,
+    ): CognitoUser {
+        val attr = attributes.associate { it.name() to it.value() }
+        val name = attr["name"]
+            ?: listOfNotNull(attr["given_name"], attr["family_name"]).joinToString(" ").ifBlank { null }
+        return CognitoUser(
+            email = attr["email"].orEmpty(),
+            name = name,
+            sub = attr["sub"],
+            groups = groups,
+            status = when {
+                enabled == false -> AccountStatus.DISABLED
+                status == UserStatusType.FORCE_CHANGE_PASSWORD -> AccountStatus.PENDING
+                else -> AccountStatus.ACTIVE
+            },
+            createdAt = createdAt,
+        )
     }
 }

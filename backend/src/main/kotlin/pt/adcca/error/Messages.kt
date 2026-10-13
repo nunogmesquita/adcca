@@ -255,4 +255,12 @@ object Messages {
     const val DATA_CONFLICT = "O pedido entra em conflito com dados existentes"
     const val CONCURRENT_MODIFICATION = "O registo foi alterado entretanto; recarregue e tente novamente"
     const val ENROLLMENT_ALREADY_INVOICED = "Esta inscrição já foi faturada; cancele-a em vez de a apagar"
+
+    // User management (Cognito accounts)
+    const val USER_NOT_FOUND = "Utilizador não encontrado"
+    const val USER_CANNOT_CHANGE_SELF = "Não pode retirar o seu próprio acesso"
+    const val USER_LAST_ADMIN = "Tem de existir pelo menos um administrador ativo"
+    const val USER_NOT_ADMIN = "O utilizador não é administrador"
+    const val USER_IS_COACH = "A conta de um treinador gere-se na página do treinador"
+    const val USER_INVITE_NOT_PENDING = "O utilizador já definiu a palavra-passe"
 }
