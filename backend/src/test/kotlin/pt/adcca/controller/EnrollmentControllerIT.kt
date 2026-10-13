@@ -410,4 +410,35 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         assertEquals("123456789", parent.nif)
         assertEquals(ParentRelation.MAE, parent.relation)
     }
+
+    @Test
+    fun `each activity selection is validated`() {
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Child",
+                birthDate = LocalDate.of(2016, 5, 20),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "Parent",
+                email = "selection-${System.nanoTime()}@example.com",
+                phone = "913456789",
+                relation = "MAE",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = " ", level = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+            consentImage = true,
+        )
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect { status { isBadRequest() } }
+    }
 }

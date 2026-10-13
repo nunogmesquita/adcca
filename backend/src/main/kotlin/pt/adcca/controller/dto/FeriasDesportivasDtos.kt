@@ -36,7 +36,8 @@ data class CreateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
-    val tiers: List<@Valid PriceTierDto> = emptyList(),
+    @field:Valid
+    val tiers: List<PriceTierDto> = emptyList(),
 
     val pricePerDayAthlete: BigDecimal? = null,
 
@@ -69,7 +70,8 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
-    val tiers: List<@Valid PriceTierDto> = emptyList(),
+    @field:Valid
+    val tiers: List<PriceTierDto> = emptyList(),
 
     val pricePerDayAthlete: BigDecimal? = null,
 
