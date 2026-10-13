@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import pt.adcca.IntegrationTestBase
-import pt.adcca.model.ColoniaEdition
-import pt.adcca.model.ColoniaEnrollment
-import pt.adcca.model.ColoniaEnrollmentStatus
+import pt.adcca.model.ColoniasEdition
+import pt.adcca.model.ColoniasEnrollment
+import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.FeeSuspension
 import pt.adcca.model.FeriasDesportivasEdition
@@ -43,10 +43,10 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
     private lateinit var feriasDesportivasEditionRepository: FeriasDesportivasEditionRepository
 
     @Autowired
-    private lateinit var coloniaEditionRepository: ColoniaEditionRepository
+    private lateinit var coloniasEditionRepository: ColoniasEditionRepository
 
     @Autowired
-    private lateinit var coloniaEnrollmentRepository: ColoniaEnrollmentRepository
+    private lateinit var coloniasEnrollmentRepository: ColoniasEnrollmentRepository
 
     @Autowired
     private lateinit var equipmentItemRepository: EquipmentItemRepository
@@ -232,9 +232,9 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `colonia edition and enrollment with capacity count`() {
+    fun `colonias edition and enrollment with capacity count`() {
         val parent = createAndSaveParent()
-        val edition = ColoniaEdition(
+        val edition = ColoniasEdition(
             name = "Colónias 2026",
             startDate = LocalDate.of(2026, 7, 20),
             endDate = LocalDate.of(2026, 7, 24),
@@ -243,9 +243,9 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
             maxCapacity = 45,
             isOpen = true,
         )
-        coloniaEditionRepository.saveAndFlush(edition)
+        coloniasEditionRepository.saveAndFlush(edition)
 
-        val enrollment = ColoniaEnrollment(
+        val enrollment = ColoniasEnrollment(
             edition = edition,
             parent = parent,
             childName = "João",
@@ -253,11 +253,11 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
             schoolYear = "ANO_4",
             amount = BigDecimal("130.00"),
             billingMonth = "2026-07",
-            status = ColoniaEnrollmentStatus.PENDING,
+            status = ColoniasEnrollmentStatus.PENDING,
         )
-        coloniaEnrollmentRepository.saveAndFlush(enrollment)
+        coloniasEnrollmentRepository.saveAndFlush(enrollment)
 
-        val count = coloniaEnrollmentRepository.countByEditionId(edition.id!!)
+        val count = coloniasEnrollmentRepository.countByEditionId(edition.id!!)
         assertEquals(1L, count)
     }
 

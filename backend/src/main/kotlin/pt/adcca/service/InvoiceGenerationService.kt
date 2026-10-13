@@ -36,7 +36,7 @@ class InvoiceGenerationService(
     private val parentCreditService: ParentCreditService,
     private val equipmentOrderService: EquipmentOrderService,
     private val feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService,
-    private val coloniaEnrollmentService: ColoniaEnrollmentService,
+    private val coloniasEnrollmentService: ColoniasEnrollmentService,
 ) {
 
     /**
@@ -133,12 +133,12 @@ class InvoiceGenerationService(
     @Transactional
     fun generateCatchUpForCamp(event: CampEnrollmentConfirmedEvent): Invoice? {
         val (parent, lineItem) = when (event.program) {
-            CampProgram.COLONIA -> {
-                val enrollment = coloniaEnrollmentService.findById(event.enrollmentId)
-                if (enrollment.waitlisted || enrollment.status == pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED) {
+            CampProgram.COLONIAS -> {
+                val enrollment = coloniasEnrollmentService.findById(event.enrollmentId)
+                if (enrollment.waitlisted || enrollment.status == pt.adcca.model.ColoniasEnrollmentStatus.CANCELLED) {
                     return null
                 }
-                enrollment.parent to { invoice: Invoice -> coloniaLineItem(invoice, enrollment) }
+                enrollment.parent to { invoice: Invoice -> coloniasLineItem(invoice, enrollment) }
             }
             CampProgram.FERIAS -> {
                 val enrollment = feriasDesportivasEnrollmentService.findById(event.enrollmentId)
@@ -160,12 +160,12 @@ class InvoiceGenerationService(
         return finalizeInvoice(invoice, listOf(lineItem(invoice)), parent.id!!)
     }
 
-    private fun coloniaLineItem(invoice: Invoice, enrollment: pt.adcca.model.ColoniaEnrollment) = InvoiceLineItem(
+    private fun coloniasLineItem(invoice: Invoice, enrollment: pt.adcca.model.ColoniasEnrollment) = InvoiceLineItem(
         invoice = invoice,
-        coloniaEnrollment = enrollment,
+        coloniasEnrollment = enrollment,
         description = "Colónia - ${enrollment.childName}",
         amount = enrollment.amount,
-        type = LineItemType.COLONIA,
+        type = LineItemType.COLONIAS,
     )
 
     private fun feriasLineItem(invoice: Invoice, enrollment: pt.adcca.model.FeriasDesportivasEnrollment) =
@@ -202,7 +202,7 @@ class InvoiceGenerationService(
         if (includeActivityFees) addEnrollmentFees(parentId, invoice, lineItems)
         addEquipmentOrders(parentId, referenceMonth, invoice, lineItems)
         addFeriasDesportivasCharges(parentId, referenceMonth, invoice, lineItems)
-        addColoniaCharges(parentId, referenceMonth, invoice, lineItems)
+        addColoniasCharges(parentId, referenceMonth, invoice, lineItems)
         return lineItems
     }
 
@@ -433,16 +433,16 @@ class InvoiceGenerationService(
             .forEach { enrollment -> lineItems.add(feriasLineItem(invoice, enrollment)) }
     }
 
-    private fun addColoniaCharges(
+    private fun addColoniasCharges(
         parentId: UUID,
         referenceMonth: String,
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        coloniaEnrollmentService.listByParent(parentId)
+        coloniasEnrollmentService.listByParent(parentId)
             .filter { it.billingMonth == referenceMonth }
             // Never bill waitlisted (not a secured spot) or cancelled enrollments.
-            .filter { !it.waitlisted && it.status != pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED }
-            .forEach { enrollment -> lineItems.add(coloniaLineItem(invoice, enrollment)) }
+            .filter { !it.waitlisted && it.status != pt.adcca.model.ColoniasEnrollmentStatus.CANCELLED }
+            .forEach { enrollment -> lineItems.add(coloniasLineItem(invoice, enrollment)) }
     }
 }

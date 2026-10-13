@@ -72,7 +72,7 @@ class InvoiceGenerationServiceTest {
     @Mock
     private lateinit var feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService
     @Mock
-    private lateinit var coloniaEnrollmentService: ColoniaEnrollmentService
+    private lateinit var coloniasEnrollmentService: ColoniasEnrollmentService
 
     private fun createParent(): Parent {
         val p = Parent(name = "Maria", email = "m@test.com", relation = ParentRelation.MAE)
@@ -122,7 +122,7 @@ class InvoiceGenerationServiceTest {
         whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, month)).thenReturn(emptyList())
         whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, month))
             .thenReturn(emptyList())
-        whenever(coloniaEnrollmentService.listByParent(parent.id!!)).thenReturn(emptyList())
+        whenever(coloniasEnrollmentService.listByParent(parent.id!!)).thenReturn(emptyList())
         whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
     }

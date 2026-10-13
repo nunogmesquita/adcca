@@ -11,7 +11,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
 
-data class CreateColoniaEditionRequest(
+data class CreateColoniasEditionRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
@@ -36,7 +36,7 @@ data class CreateColoniaEditionRequest(
     val observations: String? = null,
 )
 
-data class UpdateColoniaEditionRequest(
+data class UpdateColoniasEditionRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
 
@@ -61,7 +61,7 @@ data class UpdateColoniaEditionRequest(
     val observations: String? = null,
 )
 
-data class ColoniaEditionResponse(
+data class ColoniasEditionResponse(
     val id: String,
     val name: String,
     val startDate: String,
@@ -78,7 +78,7 @@ data class ColoniaEditionResponse(
     val createdAt: String?,
 )
 
-data class CreateColoniaEnrollmentRequest(
+data class CreateColoniasEnrollmentRequest(
     @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
     val editionId: String,
 
@@ -103,7 +103,7 @@ data class CreateColoniaEnrollmentRequest(
  * Public colónias sign-up. Either [athleteId] (an existing athlete, which requires the parent's
  * email verification token) or the parent's details (a new child) identify who is enrolling.
  */
-data class PublicColoniaEnrollmentRequest(
+data class PublicColoniasEnrollmentRequest(
     @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
     val editionId: String,
 
@@ -131,7 +131,7 @@ data class PublicColoniaEnrollmentRequest(
     val parentPhone: String? = null,
 )
 
-data class UpdateColoniaEnrollmentRequest(
+data class UpdateColoniasEnrollmentRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
     val childName: String,
@@ -144,7 +144,7 @@ data class UpdateColoniaEnrollmentRequest(
     val observations: String? = null,
 )
 
-data class ColoniaEnrollmentResponse(
+data class ColoniasEnrollmentResponse(
     val id: String,
     val editionId: String,
     val editionName: String,

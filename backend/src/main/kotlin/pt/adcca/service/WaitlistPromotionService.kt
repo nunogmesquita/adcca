@@ -5,17 +5,17 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Activity
-import pt.adcca.model.ColoniaEdition
-import pt.adcca.model.ColoniaEnrollment
-import pt.adcca.model.ColoniaEnrollmentStatus
+import pt.adcca.model.ColoniasEdition
+import pt.adcca.model.ColoniasEnrollment
+import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.ColoniaEditionRepository
-import pt.adcca.repository.ColoniaEnrollmentRepository
+import pt.adcca.repository.ColoniasEditionRepository
+import pt.adcca.repository.ColoniasEnrollmentRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
@@ -36,8 +36,8 @@ class WaitlistPromotionService(
     private val teamService: TeamService,
     private val emailService: EmailService,
     private val capacityHelper: CapacityHelper,
-    private val coloniaEnrollmentRepository: ColoniaEnrollmentRepository,
-    private val coloniaEditionRepository: ColoniaEditionRepository,
+    private val coloniasEnrollmentRepository: ColoniasEnrollmentRepository,
+    private val coloniasEditionRepository: ColoniasEditionRepository,
     private val feriasEnrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val feriasEditionRepository: FeriasDesportivasEditionRepository,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
@@ -94,28 +94,28 @@ class WaitlistPromotionService(
      * Confirmed = not waitlisted and not cancelled. Never demotes.
      */
     @Transactional
-    fun promoteForColoniaEdition(editionId: UUID): Int {
+    fun promoteForColoniasEdition(editionId: UUID): Int {
         // Row-locked like the enrollment paths, so two concurrent cancellations can't both see
         // the same free spots and over-promote.
-        val edition = coloniaEditionRepository.findByIdForUpdate(editionId) ?: return 0
+        val edition = coloniasEditionRepository.findByIdForUpdate(editionId) ?: return 0
 
-        val confirmed = coloniaEnrollmentRepository
-            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, ColoniaEnrollmentStatus.CANCELLED)
+        val confirmed = coloniasEnrollmentRepository
+            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, ColoniasEnrollmentStatus.CANCELLED)
         val free = capacityHelper.freeSpots(confirmed, edition.maxCapacity)
         if (free <= 0) return 0
 
-        val toPromote = coloniaEnrollmentRepository
+        val toPromote = coloniasEnrollmentRepository
             .findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
             .take(free)
-        toPromote.forEach { promoteColonia(it, edition) }
+        toPromote.forEach { promoteColonias(it, edition) }
         return toPromote.size
     }
 
-    private fun promoteColonia(enrollment: ColoniaEnrollment, edition: ColoniaEdition) {
+    private fun promoteColonias(enrollment: ColoniasEnrollment, edition: ColoniasEdition) {
         enrollment.waitlisted = false
-        coloniaEnrollmentRepository.save(enrollment)
+        coloniasEnrollmentRepository.save(enrollment)
         eventPublisher.publishEvent(
-            CampEnrollmentConfirmedEvent(CampProgram.COLONIA, enrollment.id!!, enrollment.billingMonth),
+            CampEnrollmentConfirmedEvent(CampProgram.COLONIAS, enrollment.id!!, enrollment.billingMonth),
         )
         emailService.sendEditionWaitlistOpening(
             email = enrollment.parent.email,

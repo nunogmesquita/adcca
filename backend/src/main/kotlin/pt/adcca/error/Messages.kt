@@ -132,7 +132,7 @@ object Messages {
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"
 
     // Colónia
-    const val COLONIA_EDITION_NOT_FOUND = "Edição de colónia não encontrada: %s"
+    const val COLONIAS_EDITION_NOT_FOUND = "Edição de colónia não encontrada: %s"
 
     // Invoice
     const val INVOICE_NOT_FOUND = "Fatura não encontrada: %s"

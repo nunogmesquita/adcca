@@ -9,7 +9,7 @@ import java.time.LocalDate
 
 @Entity
 @Table(name = "colonias_editions")
-class ColoniaEdition(
+class ColoniasEdition(
 
     @Column(nullable = false)
     var name: String,

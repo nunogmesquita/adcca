@@ -9,19 +9,19 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.ColoniaEdition
-import pt.adcca.repository.ColoniaEditionRepository
-import pt.adcca.repository.ColoniaEnrollmentRepository
+import pt.adcca.model.ColoniasEdition
+import pt.adcca.repository.ColoniasEditionRepository
+import pt.adcca.repository.ColoniasEnrollmentRepository
 
 @Service
-class ColoniaEditionService(
-    private val editionRepository: ColoniaEditionRepository,
-    private val enrollmentRepository: ColoniaEnrollmentRepository,
+class ColoniasEditionService(
+    private val editionRepository: ColoniasEditionRepository,
+    private val enrollmentRepository: ColoniasEnrollmentRepository,
     private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
     @Transactional
-    fun createEdition(edition: ColoniaEdition): ColoniaEdition {
+    fun createEdition(edition: ColoniasEdition): ColoniasEdition {
         requireValidDates(edition.startDate, edition.endDate)
         return editionRepository.save(edition)
     }
@@ -37,7 +37,7 @@ class ColoniaEditionService(
         maxCapacity: Int?,
         observations: String?,
         waitlistEnabled: Boolean? = null,
-    ): ColoniaEdition {
+    ): ColoniasEdition {
         requireValidDates(startDate, endDate)
         val edition = findById(editionId)
         val capacityIncreased = isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
@@ -53,7 +53,7 @@ class ColoniaEditionService(
         val saved = editionRepository.save(edition)
 
         if (capacityIncreased) {
-            waitlistPromotionService.promoteForColoniaEdition(saved.id!!)
+            waitlistPromotionService.promoteForColoniasEdition(saved.id!!)
         }
         return saved
     }
@@ -70,28 +70,28 @@ class ColoniaEditionService(
     }
 
     @Transactional(readOnly = true)
-    fun findById(editionId: UUID): ColoniaEdition =
+    fun findById(editionId: UUID): ColoniasEdition =
         editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException(Messages.COLONIA_EDITION_NOT_FOUND.format(editionId)) }
+            .orElseThrow { NotFoundException(Messages.COLONIAS_EDITION_NOT_FOUND.format(editionId)) }
 
     @Transactional(readOnly = true)
-    fun listAll(): List<ColoniaEdition> = editionRepository.findAll()
+    fun listAll(): List<ColoniasEdition> = editionRepository.findAll()
 
     @Transactional(readOnly = true)
-    fun listOpen(): List<ColoniaEdition> = editionRepository.findByIsOpenTrue()
+    fun listOpen(): List<ColoniasEdition> = editionRepository.findByIsOpenTrue()
 
     @Transactional(readOnly = true)
-    fun listBySeason(season: String): List<ColoniaEdition> = editionRepository.findBySeason(season)
+    fun listBySeason(season: String): List<ColoniasEdition> = editionRepository.findBySeason(season)
 
     @Transactional
-    fun openEdition(editionId: UUID): ColoniaEdition {
+    fun openEdition(editionId: UUID): ColoniasEdition {
         val edition = findById(editionId)
         edition.isOpen = true
         return editionRepository.save(edition)
     }
 
     @Transactional
-    fun closeEdition(editionId: UUID): ColoniaEdition {
+    fun closeEdition(editionId: UUID): ColoniasEdition {
         val edition = findById(editionId)
         edition.isOpen = false
         return editionRepository.save(edition)
@@ -100,7 +100,7 @@ class ColoniaEditionService(
     @Transactional
     fun deleteEdition(editionId: UUID) {
         if (!editionRepository.existsById(editionId)) {
-            throw NotFoundException(Messages.COLONIA_EDITION_NOT_FOUND.format(editionId))
+            throw NotFoundException(Messages.COLONIAS_EDITION_NOT_FOUND.format(editionId))
         }
         if (enrollmentRepository.countByEditionId(editionId) > 0) {
             throw ConflictException(Messages.EDITION_HAS_ENROLLMENTS)

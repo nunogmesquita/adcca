@@ -22,7 +22,7 @@ import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.ParentVerificationTokenService
 
-class ColoniaControllerIT : IntegrationTestBase() {
+class ColoniasControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var mockMvc: MockMvc

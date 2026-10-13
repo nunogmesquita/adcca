@@ -2,7 +2,7 @@ package pt.adcca.service
 
 import java.util.UUID
 
-enum class CampProgram { COLONIA, FERIAS }
+enum class CampProgram { COLONIAS, FERIAS }
 
 /**
  * Published when a colónias or férias place is confirmed: a non-waitlisted sign-up or a waitlist

@@ -37,7 +37,7 @@ class CampCatchUpBillingListenerTest {
     private val paymentDay = 8
 
     private fun event(billingMonth: String) =
-        CampEnrollmentConfirmedEvent(CampProgram.COLONIA, UUID.randomUUID(), billingMonth)
+        CampEnrollmentConfirmedEvent(CampProgram.COLONIAS, UUID.randomUUID(), billingMonth)
 
     private fun invoice() = Invoice(
         parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE),

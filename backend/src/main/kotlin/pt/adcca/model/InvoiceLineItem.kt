@@ -38,7 +38,7 @@ class InvoiceLineItem(
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "colonias_enrollment_id")
-    var coloniaEnrollment: ColoniaEnrollment? = null,
+    var coloniasEnrollment: ColoniasEnrollment? = null,
 
     @Column(nullable = false, length = 500)
     var description: String,
@@ -73,7 +73,7 @@ class InvoiceLineItem(
 }
 
 enum class LineItemType {
-    MONTHLY_FEE, INSURANCE, ENROLLMENT_FEE, EQUIPMENT, FERIAS_DESPORTIVAS, COLONIA, CREDIT,
+    MONTHLY_FEE, INSURANCE, ENROLLMENT_FEE, EQUIPMENT, FERIAS_DESPORTIVAS, COLONIAS, CREDIT,
     ;
 
     /**
@@ -87,7 +87,7 @@ enum class LineItemType {
             ENROLLMENT_FEE -> "Taxa Insc"
             EQUIPMENT -> "Equipamento"
             FERIAS_DESPORTIVAS -> "Férias Desp"
-            COLONIA -> "Colónia"
+            COLONIAS -> "Colónia"
             CREDIT -> "Crédito"
         }
 }
