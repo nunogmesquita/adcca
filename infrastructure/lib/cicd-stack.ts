@@ -99,6 +99,8 @@ export class CicdStack extends cdk.Stack {
 					"ecr:UploadLayerPart",
 					"ecr:CompleteLayerUpload",
 					"ecr:PutImage",
+					// Lets a re-run reuse the commit's image instead of failing on the immutable tag.
+					"ecr:DescribeImages",
 				],
 				resources: [`arn:aws:ecr:${this.region}:${this.account}:repository/*`],
 			}),

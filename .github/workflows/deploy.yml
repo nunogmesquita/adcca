@@ -169,7 +169,25 @@ jobs:
           aws ecr get-login-password --region "$AWS_REGION" \
             | docker login --username AWS --password-stdin "${{ steps.outputs.outputs.ecr_uri }}"
 
+      # Tags are immutable and keyed on the commit, so a re-run (e.g. after a timeout in a later
+      # step) would fail to push the same tag again. Reuse the image if this commit's tag exists.
+      - name: Check for an existing image
+        id: image
+        env:
+          ECR_URI: ${{ steps.outputs.outputs.ecr_uri }}
+        run: |
+          set -euo pipefail
+          echo "IMAGE_TAG=${GITHUB_SHA}" >> "$GITHUB_ENV"
+          if aws ecr describe-images --repository-name "${ECR_URI#*/}" \
+               --image-ids imageTag="${GITHUB_SHA}" >/dev/null 2>&1; then
+            echo "Image ${GITHUB_SHA} already in ECR; skipping the build."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build backend JAR
+        if: steps.image.outputs.exists != 'true'
         run: mvn package -DskipTests --no-transfer-progress
         working-directory: backend
 
@@ -177,19 +195,22 @@ jobs:
       # Emulation is cheap here because the Dockerfile only does an apk upgrade and a
       # COPY of the already-built JAR — no compilation happens inside the image build.
       - name: Set up QEMU
+        if: steps.image.outputs.exists != 'true'
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Buildx
+        if: steps.image.outputs.exists != 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Build & push Docker image (arm64)
+        if: steps.image.outputs.exists != 'true'
+        env:
+          ECR_URI: ${{ steps.outputs.outputs.ecr_uri }}
         run: |
-          IMAGE_TAG="${GITHUB_SHA}"
           docker buildx build \
             --platform linux/arm64 \
-            -t "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}" \
+            -t "${ECR_URI}:${IMAGE_TAG}" \
             --push ./backend
-          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
 
       - name: Update image-tag SSM parameter
         run: |
