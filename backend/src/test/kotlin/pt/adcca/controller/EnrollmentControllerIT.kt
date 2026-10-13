@@ -3,6 +3,7 @@ package pt.adcca.controller
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.whenever
@@ -18,8 +19,11 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.SettingsService
 
@@ -36,6 +40,9 @@ class EnrollmentControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var activityRepository: ActivityRepository
+
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
 
 
     // Pin payment day to 31 so the AFTER_COMMIT catch-up billing listener short-circuits and this IT
@@ -360,5 +367,47 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             jsonPath("$.whatsappLinks") { isArray() }
             jsonPath("$.whatsappLinks.length()") { value(0) }
         }
+    }
+
+    @Test
+    fun `an anonymous enrollment never rewrites an existing parent`() {
+        val email = "existing-parent-${System.nanoTime()}@example.com"
+        parentRepository.save(
+            Parent(name = "Real Parent", email = email, phone = "910000000", nif = "123456789", relation = ParentRelation.MAE),
+        )
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Unrelated Child",
+                birthDate = LocalDate.of(2016, 5, 20),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "Impostor",
+                email = email,
+                phone = "999999999",
+                nif = "999999990",
+                relation = "PAI",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+            consentImage = true,
+        )
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect { status { isCreated() } }
+
+        val parent = parentRepository.findByEmail(email).orElseThrow()
+        assertEquals("Real Parent", parent.name)
+        assertEquals("910000000", parent.phone)
+        assertEquals("123456789", parent.nif)
+        assertEquals(ParentRelation.MAE, parent.relation)
     }
 }

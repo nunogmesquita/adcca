@@ -62,7 +62,8 @@ class EnrollmentService(
             throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
         }
 
-        val parent = parentService.findOrCreate(
+        // Anonymous form: an existing parent with this email is reused but never modified.
+        val parent = parentService.findOrCreateForPublicSubmission(
             email = request.parent.email,
             name = request.parent.name,
             phone = request.parent.phone,

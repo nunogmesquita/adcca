@@ -148,7 +148,7 @@ class EnrollmentServiceTest {
             .thenReturn(listOf(activity))
     }
 
-    private fun mockParent(): Parent {
+    private fun mockParent(publicSubmission: Boolean = true): Parent {
         val parent = Parent(
             name = "Maria Silva",
             email = "maria@example.com",
@@ -157,7 +157,11 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        if (publicSubmission) {
+            whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        } else {
+            whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        }
         return parent
     }
 
@@ -216,7 +220,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request)
 
         // Then
-        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -346,7 +350,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request)
 
         // Then
-        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -376,7 +380,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request)
 
         // Then
-        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     // --- Team auto-assignment tests ---
@@ -486,7 +490,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Pedro Silva",
@@ -541,7 +545,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Ana Silva",
@@ -642,7 +646,7 @@ class EnrollmentServiceTest {
     @Test
     fun `renewEnrollment should update athlete and create enrollments`() {
         // Given
-        val parent = mockParent()
+        val parent = mockParent(publicSubmission = false)
         val athlete = createExistingAthlete(parent)
         mockActiveSeason()
         mockActivityLookup()

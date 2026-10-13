@@ -340,7 +340,8 @@ class FeriasDesportivasController(
             !request.parentName.isNullOrBlank() &&
             !request.parentEmail.isNullOrBlank()
         ) {
-            parentService.findOrCreate(
+            // Anonymous form: an existing parent with this email is reused but never modified.
+            parentService.findOrCreateForPublicSubmission(
                 email = request.parentEmail,
                 name = request.parentName,
                 phone = request.parentPhone,
