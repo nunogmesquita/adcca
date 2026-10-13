@@ -1,0 +1,13 @@
+-- The programme is "Colónias de Férias"; name its tables like ferias_desportivas_*.
+ALTER TABLE colonia_editions RENAME TO colonias_editions;
+ALTER TABLE colonias_editions RENAME CONSTRAINT colonia_editions_pkey TO colonias_editions_pkey;
+
+ALTER TABLE colonia_enrollments RENAME TO colonias_enrollments;
+ALTER TABLE colonias_enrollments RENAME CONSTRAINT colonia_enrollments_pkey TO colonias_enrollments_pkey;
+ALTER TABLE colonias_enrollments RENAME CONSTRAINT colonia_enrollments_edition_id_fkey TO colonias_enrollments_edition_id_fkey;
+ALTER TABLE colonias_enrollments RENAME CONSTRAINT colonia_enrollments_athlete_id_fkey TO colonias_enrollments_athlete_id_fkey;
+ALTER TABLE colonias_enrollments RENAME CONSTRAINT colonia_enrollments_parent_id_fkey TO colonias_enrollments_parent_id_fkey;
+ALTER INDEX idx_colonia_enrollments_edition_id RENAME TO idx_colonias_enrollments_edition_id;
+
+ALTER TABLE invoice_line_items RENAME COLUMN colonia_enrollment_id TO colonias_enrollment_id;
+ALTER TABLE invoice_line_items RENAME CONSTRAINT fk_invoice_line_items_colonia_enrollment TO fk_invoice_line_items_colonias_enrollment;

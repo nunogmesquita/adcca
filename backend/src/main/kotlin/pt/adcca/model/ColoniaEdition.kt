@@ -8,7 +8,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 @Entity
-@Table(name = "colonia_editions")
+@Table(name = "colonias_editions")
 class ColoniaEdition(
 
     @Column(nullable = false)

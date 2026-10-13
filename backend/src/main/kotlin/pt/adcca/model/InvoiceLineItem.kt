@@ -37,7 +37,7 @@ class InvoiceLineItem(
     var feriasDesportivasEnrollment: FeriasDesportivasEnrollment? = null,
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "colonia_enrollment_id")
+    @JoinColumn(name = "colonias_enrollment_id")
     var coloniaEnrollment: ColoniaEnrollment? = null,
 
     @Column(nullable = false, length = 500)

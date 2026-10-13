@@ -12,7 +12,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 @Entity
-@Table(name = "colonia_enrollments")
+@Table(name = "colonias_enrollments")
 class ColoniaEnrollment(
 
     @ManyToOne(fetch = FetchType.LAZY)
