@@ -57,7 +57,12 @@ new BackendStack(app, "AdccaBackend", {
 	emailContactRecipient,
 });
 
-new FrontendStack(app, "AdccaFrontend", { env });
+// The API origin the SPA calls; the frontend's CSP allows it.
+const apiUrl = app.node.tryGetContext("apiUrl") as string | undefined;
+if (!apiUrl) {
+	throw new Error("apiUrl context is required (see cdk.json)");
+}
+new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
 
 new BudgetStack(app, "AdccaBudget", { env });
 

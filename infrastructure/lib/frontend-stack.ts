@@ -4,8 +4,13 @@ import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 
+export interface FrontendStackProps extends cdk.StackProps {
+	/** API origin the SPA calls (cdk.json `apiUrl`); allowed by the Content-Security-Policy. */
+	apiUrl: string;
+}
+
 export class FrontendStack extends cdk.Stack {
-	constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+	constructor(scope: Construct, id: string, props: FrontendStackProps) {
 		super(scope, id, props);
 
 		// S3 bucket for static frontend files
@@ -16,12 +21,53 @@ export class FrontendStack extends cdk.Stack {
 			autoDeleteObjects: true,
 		});
 
+		// Browser security headers for the SPA (it holds Cognito tokens).
+		// The CSP ships in Report-Only mode: violations show in the browser console without
+		// blocking anything. Once a click-through of the public site, admin and coach panels
+		// shows no violations, switch it to `contentSecurityPolicy` under securityHeadersBehavior.
+		const contentSecurityPolicy = [
+			"default-src 'self'",
+			"script-src 'self'",
+			// React style props and Google Fonts' CSS
+			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+			"font-src 'self' https://fonts.gstatic.com",
+			// Presigned S3 URLs (photos, news images) and generated blobs (PDFs)
+			`img-src 'self' data: blob: https://*.s3.${this.region}.amazonaws.com`,
+			`connect-src 'self' ${props.apiUrl} https://cognito-idp.${this.region}.amazonaws.com https://*.s3.${this.region}.amazonaws.com`,
+			"object-src 'none'",
+			"base-uri 'self'",
+			"form-action 'self'",
+			"frame-ancestors 'none'",
+		].join("; ");
+		const securityHeaders = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
+			comment: "ADCCA SPA security headers",
+			securityHeadersBehavior: {
+				strictTransportSecurity: {
+					accessControlMaxAge: cdk.Duration.days(365),
+					includeSubdomains: false,
+					override: true,
+				},
+				contentTypeOptions: { override: true },
+				frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+				referrerPolicy: {
+					referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+					override: true,
+				},
+			},
+			customHeadersBehavior: {
+				customHeaders: [
+					{ header: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy, override: true },
+				],
+			},
+		});
+
 		// CloudFront distribution
 		const distribution = new cloudfront.Distribution(this, "Distribution", {
 			defaultBehavior: {
 				origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
 				viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
 				cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+				responseHeadersPolicy: securityHeaders,
 			},
 			defaultRootObject: "index.html",
 			errorResponses: [

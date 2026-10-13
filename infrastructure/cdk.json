@@ -3,6 +3,7 @@
   "context": {
     "@aws-cdk/aws-apprunner:enableServiceConnectForVpcConnector": true,
     "@aws-cdk/core:defaultCrossStackReferences": "strong",
-    "frontendUrl": "https://d202ndkvgr2ql2.cloudfront.net"
+    "frontendUrl": "https://d202ndkvgr2ql2.cloudfront.net",
+    "apiUrl": "https://api.adcca.pt"
   }
 }
