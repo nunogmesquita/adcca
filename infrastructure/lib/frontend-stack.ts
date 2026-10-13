@@ -17,6 +17,8 @@ export class FrontendStack extends cdk.Stack {
 		const bucket = new s3.Bucket(this, "FrontendBucket", {
 			bucketName: `adcca-frontend-${this.account}`,
 			blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+			// Deny plain-HTTP access, as on the documents bucket.
+			enforceSSL: true,
 			removalPolicy: cdk.RemovalPolicy.DESTROY,
 			autoDeleteObjects: true,
 		});
