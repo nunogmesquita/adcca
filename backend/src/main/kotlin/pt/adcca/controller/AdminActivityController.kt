@@ -26,6 +26,7 @@ import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
 import pt.adcca.model.Enrollment
 import pt.adcca.model.LocationEntity
 import pt.adcca.model.ProgramEntity
@@ -38,6 +39,7 @@ import pt.adcca.repository.LocationRepository
 import pt.adcca.repository.ProgramRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.service.ActiveSuspensions
+import pt.adcca.service.ActivityEnrollmentCounts
 import pt.adcca.service.ActivityService
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.DeleteActivityResult
@@ -69,18 +71,8 @@ class AdminActivityController(
         val scope = coachScopeService.currentScope()
         val activities = activityService.getActivitiesBySeason(targetSeason)
             .filter { scope == null || it.id!! in scope.activityIds }
-        val suspensions = feeSuspensionService.activeOn()
-        val enrollmentCounts = activities.associate { activity ->
-            val activeEnrollments = enrollmentRepository.findByActivityId(activity.id!!)
-                .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
-            val total = activeEnrollments.size
-            val suspended = activeEnrollments.count { it.isCoveredBy(suspensions) }
-            activity.id!! to Pair(total, suspended)
-        }
-        return activities.map {
-            val (total, suspended) = enrollmentCounts[it.id] ?: Pair(0, 0)
-            it.toAdminResponse(enrolledAthleteCount = total, suspendedAthleteCount = suspended)
-        }
+        val counts = activityService.enrollmentCounts(activities.map { it.id!! })
+        return activities.map { it.toAdminResponse(counts[it.id]) }
     }
 
     @GetMapping("/activities/{id}")
@@ -88,12 +80,7 @@ class AdminActivityController(
     fun getActivity(@PathVariable id: UUID): ActivityResponse {
         coachScopeService.currentScope()?.requireActivity(id)
         val activity = activityService.getActivityById(id)
-        val activeEnrollments = enrollmentRepository.findByActivityId(id)
-            .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
-        val count = activeEnrollments.size
-        val suspensions = feeSuspensionService.activeOn()
-        val suspended = activeEnrollments.count { it.isCoveredBy(suspensions) }
-        return activity.toAdminResponse(enrolledAthleteCount = count, suspendedAthleteCount = suspended)
+        return activity.toAdminResponse(activityService.enrollmentCounts(listOf(id))[id])
     }
 
     @PostMapping("/activities")
@@ -349,6 +336,9 @@ class AdminActivityController(
         programRepository.deleteById(name)
     }
 }
+
+private fun Activity.toAdminResponse(counts: ActivityEnrollmentCounts?) =
+    toAdminResponse(enrolledAthleteCount = counts?.enrolled ?: 0, suspendedAthleteCount = counts?.suspended ?: 0)
 
 private fun Enrollment.isCoveredBy(suspensions: ActiveSuspensions) =
     suspensions.coversEnrollment(id!!, athlete.id!!, athlete.parent.id!!)

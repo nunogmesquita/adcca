@@ -9,6 +9,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
@@ -27,7 +28,32 @@ class ActivityService(
     private val coachRepository: CoachRepository,
     private val teamService: TeamService,
     private val waitlistPromotionService: WaitlistPromotionService,
+    private val feeSuspensionService: FeeSuspensionService,
 ) {
+
+    /**
+     * Active and fee-suspended enrollments per activity, in two queries however many activities
+     * there are. Activities without active enrollments are absent from the map.
+     */
+    @Transactional(readOnly = true)
+    fun enrollmentCounts(activityIds: Collection<UUID>): Map<UUID, ActivityEnrollmentCounts> {
+        if (activityIds.isEmpty()) return emptyMap()
+        val suspensions = feeSuspensionService.activeOn()
+        return enrollmentRepository.findRosterKeys(activityIds, EnrollmentStatus.ACTIVE)
+            .groupBy { it.activityId }
+            .mapValues { (_, roster) ->
+                ActivityEnrollmentCounts(
+                    enrolled = roster.size,
+                    suspended = roster.count {
+                        suspensions.coversEnrollment(
+                            it.enrollmentId,
+                            it.athleteId,
+                            it.parentId,
+                        )
+                    },
+                )
+            }
+    }
 
     fun getActivitiesBySeason(season: String): List<Activity> {
         return activityRepository.findBySeason(season)
@@ -254,3 +280,5 @@ data class ActivityExtras(
     val maxAthletes: Int? = null,
     val waitlistEnabled: Boolean = false,
 )
+
+data class ActivityEnrollmentCounts(val enrolled: Int, val suspended: Int)
