@@ -252,4 +252,6 @@ object Messages {
     const val EDITION_HAS_ENROLLMENTS = "Não é possível apagar uma edição com inscrições; cancele-as ou feche a edição"
     const val INVOICE_ADJUSTMENT_INVALID_FOR_CANCELLED = "Uma fatura anulada não pode ser ajustada"
     const val INVOICE_CREDIT_OUT_OF_RANGE = "O crédito deve ser positivo e não pode exceder %s €"
+    const val DATA_CONFLICT = "O pedido entra em conflito com dados existentes"
+    const val CONCURRENT_MODIFICATION = "O registo foi alterado entretanto; recarregue e tente novamente"
 }
