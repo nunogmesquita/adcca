@@ -1,7 +1,9 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.time.LocalDate
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -11,9 +13,13 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.ParentVerificationTokenService
 
 class ColoniaControllerIT : IntegrationTestBase() {
 
@@ -25,6 +31,12 @@ class ColoniaControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var tokenService: ParentVerificationTokenService
 
     private fun editionBody(): Map<String, Any?> = mapOf(
         "name" to "Colónias IT ${System.nanoTime()}",
@@ -91,22 +103,17 @@ class ColoniaControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `POST enrollment creates with correct price`() {
+    fun `public enrollment of a new child takes the parent's details`() {
         val editionId = createEdition()
-        val parent = parentRepository.save(
-            Parent(
-                name = "Col Parent",
-                email = "col-${System.nanoTime()}@test.com",
-                relation = ParentRelation.MAE,
-            ),
-        )
-
+        val email = "col-${System.nanoTime()}@test.com"
         val body = mapOf(
             "editionId" to editionId,
-            "parentId" to parent.id.toString(),
             "childName" to "Ana",
             "childBirthDate" to "2016-03-15",
             "schoolYear" to "ANO_4",
+            "parentName" to "Col Parent",
+            "parentEmail" to email,
+            "parentPhone" to "912345678",
         )
 
         mockMvc.post("/api/v1/colonias/enrollments") {
@@ -118,9 +125,58 @@ class ColoniaControllerIT : IntegrationTestBase() {
             jsonPath("$.billingMonth") { value("2026-07") }
             jsonPath("$.childName") { value("Ana") }
             jsonPath("$.status") { value("PENDING") }
-            jsonPath("$.parentName") { value("Col Parent") }
-            jsonPath("$.parentEmail") { value(parent.email) }
         }
+        assertEquals("Col Parent", parentRepository.findByEmail(email).orElseThrow().name)
+    }
+
+    @Test
+    fun `public enrollment without parent details or an athlete is rejected`() {
+        val body = mapOf(
+            "editionId" to createEdition(),
+            "childName" to "Ana",
+            "childBirthDate" to "2016-03-15",
+        )
+
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `public enrollment of an existing athlete requires its parent's verification`() {
+        val editionId = createEdition()
+        val parent = parentRepository.save(
+            Parent(name = "Owner", email = "owner-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(name = "Owned", birthDate = LocalDate.of(2016, 3, 15), gender = Gender.F, parent = parent),
+        )
+        val body = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to editionId,
+                "athleteId" to athlete.id.toString(),
+                "childName" to "Owned",
+                "childBirthDate" to "2016-03-15",
+            ),
+        )
+
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }.andExpect { status { isForbidden() } }
+
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue("stranger@test.com"))
+            content = body
+        }.andExpect { status { isForbidden() } }
+
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(parent.email))
+            content = body
+        }.andExpect { status { isCreated() } }
     }
 
     // --- Admin enrollment CRUD ---
