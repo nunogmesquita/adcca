@@ -18,4 +18,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
     CMD wget -qO- http://127.0.0.1:8080/actuator/health 2>/dev/null | grep -q '"status":"UP"' || exit 1
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# The business runs on Lisbon time: LocalDate.now() decides billing months, birthdays and
+# receipt dates. Java ships its own zone database, so no tzdata package is needed.
+ENTRYPOINT ["java", "-Duser.timezone=Europe/Lisbon", "-jar", "app.jar"]

@@ -1,0 +1,41 @@
+package pt.adcca.error
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.orm.ObjectOptimisticLockingFailureException
+
+class GlobalExceptionHandlerTest {
+
+    private val handler = GlobalExceptionHandler()
+
+    @Test
+    fun `an illegal argument is a 400 without internal details`() {
+        val problem = handler.handleIllegalArgument(
+            IllegalArgumentException("No enum constant pt.adcca.model.InvoiceStatus.BOGUS"),
+        )
+
+        assertEquals(400, problem.status)
+        assertEquals(Messages.VALIDATION_INVALID_INPUT, problem.detail)
+        assertFalse(problem.detail!!.contains("pt.adcca"))
+    }
+
+    @Test
+    fun `a database constraint violation is a 409, not a 500`() {
+        val problem = handler.handleDataIntegrityViolation(
+            DataIntegrityViolationException("duplicate key value violates unique constraint \"x\""),
+        )
+
+        assertEquals(409, problem.status)
+        assertEquals(Messages.DATA_CONFLICT, problem.detail)
+    }
+
+    @Test
+    fun `a concurrent modification is a 409`() {
+        val problem = handler.handleOptimisticLock(ObjectOptimisticLockingFailureException(Any::class.java, "id"))
+
+        assertEquals(409, problem.status)
+        assertEquals(Messages.CONCURRENT_MODIFICATION, problem.detail)
+    }
+}

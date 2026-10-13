@@ -100,6 +100,7 @@ object Messages {
 
     // Equipment / Order
     const val EQUIPMENT_ITEM_NOT_FOUND = "Artigo não encontrado: %s"
+    const val EQUIPMENT_ITEM_INACTIVE = "O artigo \"%s\" já não está disponível"
     const val EQUIPMENT_KIT_NOT_FOUND = "Kit não encontrado: %s"
     const val EQUIPMENT_ORDER_NOT_FOUND = "Encomenda não encontrada: %s"
     const val EQUIPMENT_SIZE_REQUIRED = "Tamanho obrigatório para: %s"
@@ -247,4 +248,11 @@ object Messages {
         "[Declarado pelo encarregado] É filho(a) de treinador — verificar desconto."
     const val UPLOAD_NOT_ALLOWED = "Não tem permissão para enviar documentos para este registo"
     const val RATE_LIMITED = "Demasiados pedidos. Tente novamente dentro de alguns minutos."
+    const val EDITION_DATES_INVALID = "A data de fim não pode ser anterior à data de início"
+    const val EDITION_HAS_ENROLLMENTS = "Não é possível apagar uma edição com inscrições; cancele-as ou feche a edição"
+    const val INVOICE_ADJUSTMENT_INVALID_FOR_CANCELLED = "Uma fatura anulada não pode ser ajustada"
+    const val INVOICE_CREDIT_OUT_OF_RANGE = "O crédito deve ser positivo e não pode exceder %s €"
+    const val DATA_CONFLICT = "O pedido entra em conflito com dados existentes"
+    const val CONCURRENT_MODIFICATION = "O registo foi alterado entretanto; recarregue e tente novamente"
+    const val ENROLLMENT_ALREADY_INVOICED = "Esta inscrição já foi faturada; cancele-a em vez de a apagar"
 }

@@ -91,6 +91,7 @@ class FeeSuspensionController(
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional // the class default is read-only, which silently dropped the delete
     fun deleteSuspension(@PathVariable id: UUID) {
         feeSuspensionService.deleteSuspension(id)
     }

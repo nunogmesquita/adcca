@@ -15,8 +15,10 @@ import org.mockito.Mock
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.context.ApplicationEventPublisher
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
@@ -30,10 +32,17 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
 class FeriasDesportivasEnrollmentServiceTest {
+
+    @Mock
+    private lateinit var eventPublisher: ApplicationEventPublisher
+
+    @Mock
+    private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
 
     @InjectMocks
     private lateinit var service: FeriasDesportivasEnrollmentService
@@ -109,7 +118,9 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -135,7 +146,9 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -181,8 +194,6 @@ class FeriasDesportivasEnrollmentServiceTest {
                 FeriasDesportivasEnrollmentStatus.CANCELLED,
             ),
         ).thenReturn(5L)
-        whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
-
         assertThrows(BadRequestException::class.java) {
             service.enroll(
                 editionId = edition.id!!,
@@ -196,7 +207,8 @@ class FeriasDesportivasEnrollmentServiceTest {
             )
         }
 
-        assertFalse(edition.isOpen)
+        // The refusal rolls the transaction back, so no close is attempted here.
+        verify(editionRepository, never()).save(any<FeriasDesportivasEdition>())
     }
 
     @Test
@@ -254,7 +266,9 @@ class FeriasDesportivasEnrollmentServiceTest {
                 FeriasDesportivasEnrollmentStatus.CANCELLED,
             ),
         ).thenReturn(1L, 2L)
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
 
         service.enroll(
@@ -287,7 +301,9 @@ class FeriasDesportivasEnrollmentServiceTest {
             ),
         ).thenReturn(5L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -304,6 +320,28 @@ class FeriasDesportivasEnrollmentServiceTest {
         org.junit.jupiter.api.Assertions.assertTrue(edition.isOpen)
         verify(emailService, org.mockito.kotlin.never())
             .sendFeriasConfirmation(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `deleting a confirmed enrollment promotes from the waitlist`() {
+        val edition = createEdition()
+        val enrollment = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = createParent(),
+            childName = "João",
+            childBirthDate = LocalDate.of(2015, 3, 10),
+            isAdccaAthlete = true,
+            selectedTiers = emptyList(),
+            totalAmount = BigDecimal("75.00"),
+            billingMonth = "2026-07",
+            status = FeriasDesportivasEnrollmentStatus.PENDING,
+            waitlisted = false,
+        ).also { it.id = UUID.randomUUID() }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService).promoteForFeriasEdition(edition.id!!)
     }
 
     @Test
@@ -324,7 +362,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         ).also { it.id = UUID.randomUUID() }
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         service.cancelEnrollment(enrollment.id!!)
 
@@ -384,7 +424,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         enrollment.id = UUID.randomUUID()
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.updateEnrollment(
             enrollmentId = enrollment.id!!,
@@ -418,7 +460,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         enrollment.id = UUID.randomUUID()
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.cancelEnrollment(enrollment.id!!)
 
@@ -450,19 +494,9 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
-    fun `deleteEnrollment removes enrollment`() {
-        val id = UUID.randomUUID()
-        whenever(enrollmentRepository.existsById(id)).thenReturn(true)
-
-        service.deleteEnrollment(id)
-
-        verify(enrollmentRepository).deleteById(id)
-    }
-
-    @Test
     fun `deleteEnrollment throws when not found`() {
         val id = UUID.randomUUID()
-        whenever(enrollmentRepository.existsById(id)).thenReturn(false)
+        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
             service.deleteEnrollment(id)

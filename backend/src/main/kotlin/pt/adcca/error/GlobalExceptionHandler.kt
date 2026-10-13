@@ -1,9 +1,12 @@
 package pt.adcca.error
 
+import org.slf4j.LoggerFactory
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
+import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -55,9 +58,32 @@ class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.message ?: "Too many requests")
     }
 
+    /**
+     * Usually a malformed value reaching an enum or UUID parser. The raw message names internal
+     * classes ("No enum constant pt.adcca..."), so it is logged, not returned.
+     */
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleIllegalArgument(ex: IllegalArgumentException): ProblemDetail {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.message ?: "Invalid argument")
+        log.warn("Rejected invalid argument: {}", ex.message)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    /** A database constraint (unique, foreign key) refused the change: a conflict, not a crash. */
+    @ExceptionHandler(DataIntegrityViolationException::class)
+    fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ProblemDetail {
+        log.warn("Data integrity violation: {}", ex.mostSpecificCause.message)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, Messages.DATA_CONFLICT)
+    }
+
+    /** Someone else changed the record first (optimistic @Version check). */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException::class)
+    fun handleOptimisticLock(ex: ObjectOptimisticLockingFailureException): ProblemDetail {
+        log.info("Optimistic lock conflict: {}", ex.message)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, Messages.CONCURRENT_MODIFICATION)
+    }
+
+    private companion object {
+        private val log = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
     }
 }
 

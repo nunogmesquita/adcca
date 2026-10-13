@@ -89,7 +89,7 @@ class ColoniaController(
             price = request.price,
             maxCapacity = request.maxCapacity,
             observations = request.observations,
-            waitlistEnabled = request.waitlistEnabled ?: false,
+            waitlistEnabled = request.waitlistEnabled,
         )
         return edition.toResponse()
     }

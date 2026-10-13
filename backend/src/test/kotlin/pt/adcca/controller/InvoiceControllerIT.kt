@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
@@ -95,5 +96,15 @@ class InvoiceControllerIT : IntegrationTestBase() {
                 jsonPath("$.revenuePerSport") { isArray() }
                 jsonPath("$.topDebtors") { isArray() }
             }
+    }
+
+    @Test
+    fun `POST cancel persists the cancellation`() {
+        val invoice = createInvoice()
+
+        mockMvc.post("/api/v1/admin/invoices/${invoice.id}/cancel")
+            .andExpect { status { isOk() } }
+
+        assertEquals(InvoiceStatus.CANCELLED, invoiceRepository.findById(invoice.id!!).orElseThrow().status)
     }
 }

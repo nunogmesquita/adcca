@@ -16,6 +16,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminAddUse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisableUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
@@ -147,7 +148,7 @@ class CognitoServiceTest {
     }
 
     @Test
-    fun `createCoachAccount should skip creation when user exists and add to COACH group`() {
+    fun `createCoachAccount re-enables an existing user and adds it to the COACH group`() {
         // Given
         whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
             .thenReturn(
@@ -165,6 +166,8 @@ class CognitoServiceTest {
 
         // Then
         verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
+        // A coach whose account was disabled must be able to sign in again.
+        verify(cognitoClient).adminEnableUser(any<AdminEnableUserRequest>())
         verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
         assertEquals("existing-sub", sub)
     }

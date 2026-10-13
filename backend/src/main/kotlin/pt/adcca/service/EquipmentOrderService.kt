@@ -259,6 +259,9 @@ class EquipmentOrderService(
     private fun buildOrderItem(req: OrderItemRequest): OrderItem {
         val item = equipmentItemRepository.findById(UUID.fromString(req.itemId))
             .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(req.itemId)) }
+        if (!item.active) {
+            throw BadRequestException(Messages.EQUIPMENT_ITEM_INACTIVE.format(item.name))
+        }
         if (req.quantity < 1) {
             throw BadRequestException(Messages.EQUIPMENT_QUANTITY_MIN)
         }

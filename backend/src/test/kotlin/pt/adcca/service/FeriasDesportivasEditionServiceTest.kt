@@ -22,9 +22,13 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
 import pt.adcca.repository.FeriasDesportivasEditionRepository
+import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 
 @ExtendWith(MockitoExtension::class)
 class FeriasDesportivasEditionServiceTest {
+
+    @Mock
+    private lateinit var enrollmentRepository: FeriasDesportivasEnrollmentRepository
 
     @InjectMocks
     private lateinit var service: FeriasDesportivasEditionService

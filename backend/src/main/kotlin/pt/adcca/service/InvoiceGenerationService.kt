@@ -11,6 +11,7 @@ import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
@@ -44,13 +45,15 @@ class InvoiceGenerationService(
      */
     @Transactional
     fun generateForParent(parentId: UUID, referenceMonth: String): Invoice? {
-        val existing = invoiceRepository.findByParentIdAndReferenceMonth(parentId, referenceMonth)
+        val existing = invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parentId, referenceMonth)
         if (existing != null) return existing
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
-        if (feeSuspensionService.isParentSuspended(parentId)) return null
+        // A parent suspension pauses activity fees only; equipment and summer programmes the
+        // family ordered that month are still billed.
+        val feesSuspended = feeSuspensionService.isParentSuspended(parentId)
 
         val invoice = Invoice(
             parent = parent,
@@ -59,7 +62,7 @@ class InvoiceGenerationService(
             netAmount = BigDecimal.ZERO,
         )
 
-        val lineItems = collectLineItems(parentId, referenceMonth, invoice)
+        val lineItems = collectLineItems(parentId, referenceMonth, invoice, includeActivityFees = !feesSuspended)
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
     }
 
@@ -123,6 +126,57 @@ class InvoiceGenerationService(
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
     }
 
+    /**
+     * Off-cycle invoice for a single colónias/férias place confirmed after its billing month's run
+     * (see [CampCatchUpBillingListener]). Returns null if the place is no longer confirmed.
+     */
+    @Transactional
+    fun generateCatchUpForCamp(event: CampEnrollmentConfirmedEvent): Invoice? {
+        val (parent, lineItem) = when (event.program) {
+            CampProgram.COLONIA -> {
+                val enrollment = coloniaEnrollmentService.findById(event.enrollmentId)
+                if (enrollment.waitlisted || enrollment.status == pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED) {
+                    return null
+                }
+                enrollment.parent to { invoice: Invoice -> coloniaLineItem(invoice, enrollment) }
+            }
+            CampProgram.FERIAS -> {
+                val enrollment = feriasDesportivasEnrollmentService.findById(event.enrollmentId)
+                if (enrollment.waitlisted ||
+                    enrollment.status == pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED
+                ) {
+                    return null
+                }
+                enrollment.parent to { invoice: Invoice -> feriasLineItem(invoice, enrollment) }
+            }
+        }
+        val invoice = Invoice(
+            parent = parent,
+            referenceMonth = event.billingMonth,
+            grossAmount = BigDecimal.ZERO,
+            netAmount = BigDecimal.ZERO,
+            offCycle = true,
+        )
+        return finalizeInvoice(invoice, listOf(lineItem(invoice)), parent.id!!)
+    }
+
+    private fun coloniaLineItem(invoice: Invoice, enrollment: pt.adcca.model.ColoniaEnrollment) = InvoiceLineItem(
+        invoice = invoice,
+        coloniaEnrollment = enrollment,
+        description = "Colónia - ${enrollment.childName}",
+        amount = enrollment.amount,
+        type = LineItemType.COLONIA,
+    )
+
+    private fun feriasLineItem(invoice: Invoice, enrollment: pt.adcca.model.FeriasDesportivasEnrollment) =
+        InvoiceLineItem(
+            invoice = invoice,
+            feriasDesportivasEnrollment = enrollment,
+            description = "Férias Desportivas - ${enrollment.childName}",
+            amount = enrollment.totalAmount,
+            type = LineItemType.FERIAS_DESPORTIVAS,
+        )
+
     private fun finalizeInvoice(
         invoice: Invoice,
         lineItems: List<InvoiceLineItem>,
@@ -142,9 +196,10 @@ class InvoiceGenerationService(
         parentId: UUID,
         referenceMonth: String,
         invoice: Invoice,
+        includeActivityFees: Boolean,
     ): List<InvoiceLineItem> {
         val lineItems = mutableListOf<InvoiceLineItem>()
-        addEnrollmentFees(parentId, invoice, lineItems)
+        if (includeActivityFees) addEnrollmentFees(parentId, invoice, lineItems)
         addEquipmentOrders(parentId, referenceMonth, invoice, lineItems)
         addFeriasDesportivasCharges(parentId, referenceMonth, invoice, lineItems)
         addColoniaCharges(parentId, referenceMonth, invoice, lineItems)
@@ -350,17 +405,20 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        equipmentOrderService.listByParentAndMonth(parentId, referenceMonth).forEach { order ->
-            lineItems.add(
-                InvoiceLineItem(
-                    invoice = invoice,
-                    equipmentOrder = order,
-                    description = "Equipamento (${order.athlete?.name ?: order.recipientName ?: "—"})",
-                    amount = order.totalAmount,
-                    type = LineItemType.EQUIPMENT,
-                ),
-            )
-        }
+        equipmentOrderService.listByParentAndMonth(parentId, referenceMonth)
+            .filter { it.status != EquipmentOrderStatus.CANCELLED }
+            .forEach { order ->
+                lineItems.add(
+                    InvoiceLineItem(
+                        invoice = invoice,
+                        equipmentOrder = order,
+                        description = "Equipamento (${order.athlete?.name ?: order.recipientName ?: "—"})",
+                        // An admin override (e.g. a discount) replaces the computed total.
+                        amount = order.overrideAmount ?: order.totalAmount,
+                        type = LineItemType.EQUIPMENT,
+                    ),
+                )
+            }
     }
 
     private fun addFeriasDesportivasCharges(
@@ -372,17 +430,7 @@ class InvoiceGenerationService(
         feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth)
             // Never bill waitlisted (not a secured spot) or cancelled enrollments.
             .filter { !it.waitlisted && it.status != pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .forEach { enrollment ->
-                lineItems.add(
-                    InvoiceLineItem(
-                        invoice = invoice,
-                        feriasDesportivasEnrollment = enrollment,
-                        description = "Férias Desportivas - ${enrollment.childName}",
-                        amount = enrollment.totalAmount,
-                        type = LineItemType.FERIAS_DESPORTIVAS,
-                    ),
-                )
-            }
+            .forEach { enrollment -> lineItems.add(feriasLineItem(invoice, enrollment)) }
     }
 
     private fun addColoniaCharges(
@@ -395,16 +443,6 @@ class InvoiceGenerationService(
             .filter { it.billingMonth == referenceMonth }
             // Never bill waitlisted (not a secured spot) or cancelled enrollments.
             .filter { !it.waitlisted && it.status != pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED }
-            .forEach { enrollment ->
-                lineItems.add(
-                    InvoiceLineItem(
-                        invoice = invoice,
-                        coloniaEnrollment = enrollment,
-                        description = "Colónia - ${enrollment.childName}",
-                        amount = enrollment.amount,
-                        type = LineItemType.COLONIA,
-                    ),
-                )
-            }
+            .forEach { enrollment -> lineItems.add(coloniaLineItem(invoice, enrollment)) }
     }
 }

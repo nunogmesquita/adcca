@@ -19,9 +19,13 @@ import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.repository.ColoniaEditionRepository
+import pt.adcca.repository.ColoniaEnrollmentRepository
 
 @ExtendWith(MockitoExtension::class)
 class ColoniaEditionServiceTest {
+
+    @Mock
+    private lateinit var enrollmentRepository: ColoniaEnrollmentRepository
 
     @InjectMocks
     private lateinit var service: ColoniaEditionService

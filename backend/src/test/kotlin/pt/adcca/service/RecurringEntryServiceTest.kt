@@ -22,10 +22,10 @@ import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialEntryRepository
 
 @ExtendWith(MockitoExtension::class)
-class RecurringEntrySchedulerTest {
+class RecurringEntryServiceTest {
 
     @InjectMocks
-    private lateinit var scheduler: RecurringEntryScheduler
+    private lateinit var service: RecurringEntryService
 
     @Mock
     private lateinit var entryRepository: FinancialEntryRepository
@@ -71,7 +71,7 @@ class RecurringEntrySchedulerTest {
         ).thenReturn(false)
         whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
 
-        val count = scheduler.generateForMonth(referenceDate)
+        val count = service.generateForMonth(referenceDate)
 
         assertEquals(1, count)
         verify(entryRepository).save(argThat<FinancialEntry> {
@@ -98,7 +98,7 @@ class RecurringEntrySchedulerTest {
             ),
         ).thenReturn(true)
 
-        val count = scheduler.generateForMonth(referenceDate)
+        val count = service.generateForMonth(referenceDate)
 
         assertEquals(0, count)
         verify(entryRepository, never()).save(any<FinancialEntry>())
@@ -111,7 +111,7 @@ class RecurringEntrySchedulerTest {
 
         whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
 
-        val count = scheduler.generateForMonth(referenceDate)
+        val count = service.generateForMonth(referenceDate)
 
         assertEquals(0, count)
         verify(entryRepository, never()).save(any<FinancialEntry>())
@@ -132,7 +132,7 @@ class RecurringEntrySchedulerTest {
         ).thenReturn(false)
         whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
 
-        val count = scheduler.generateForMonth(referenceDate)
+        val count = service.generateForMonth(referenceDate)
 
         assertEquals(1, count)
     }
@@ -149,7 +149,7 @@ class RecurringEntrySchedulerTest {
             .thenReturn(false)
         whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
 
-        val count = scheduler.generateForMonth(referenceDate)
+        val count = service.generateForMonth(referenceDate)
 
         assertEquals(2, count)
     }
@@ -173,7 +173,7 @@ class RecurringEntrySchedulerTest {
         ).thenReturn(false)
         whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
 
-        scheduler.generateForMonth(referenceDate)
+        service.generateForMonth(referenceDate)
 
         verify(entryRepository).save(argThat<FinancialEntry> { this.coach == coach })
     }
@@ -182,7 +182,7 @@ class RecurringEntrySchedulerTest {
     fun `returns zero when no templates exist`() {
         whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(emptyList())
 
-        val count = scheduler.generateForMonth(LocalDate.of(2024, 6, 1))
+        val count = service.generateForMonth(LocalDate.of(2024, 6, 1))
 
         assertEquals(0, count)
     }
@@ -204,7 +204,7 @@ class RecurringEntrySchedulerTest {
         ).thenReturn(false)
         whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
 
-        val count = scheduler.generateForMonth(referenceDate)
+        val count = service.generateForMonth(referenceDate)
 
         assertEquals(1, count)
     }

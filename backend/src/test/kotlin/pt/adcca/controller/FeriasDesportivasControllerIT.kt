@@ -64,10 +64,10 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         ),
     )
 
-    private fun createEdition(): String {
+    private fun createEdition(overrides: Map<String, Any?> = emptyMap()): String {
         val result = mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(createEditionBody())
+            content = objectMapper.writeValueAsString(createEditionBody() + overrides)
         }.andReturn()
         return objectMapper.readTree(result.response.contentAsString)["id"].asText()
     }
@@ -535,7 +535,10 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `DELETE removes enrollment`() {
-        val (_, enrollmentId) = createEnrollment()
+        // A future edition, so the place hasn't been invoiced yet.
+        val (_, enrollmentId) = createEnrollment(
+            createEdition(mapOf("startDate" to "2099-07-01", "endDate" to "2099-07-15")),
+        )
 
         mockMvc.delete("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
             .andExpect { status { isNoContent() } }
@@ -570,5 +573,34 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)) }
             }
+    }
+
+    @Test
+    fun `a férias edition cannot end before it starts`() {
+        mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(createEditionBody() + mapOf("endDate" to "2026-06-30"))
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a férias edition with enrollments cannot be deleted`() {
+        val editionId = createEdition()
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "FD Parent",
+                    "parentEmail" to "fd-del-${System.nanoTime()}@test.com",
+                    "childName" to "Child",
+                    "childBirthDate" to "2015-03-10",
+                    "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to 1)),
+                ),
+            )
+        }.andExpect { status { isCreated() } }
+
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/$editionId")
+            .andExpect { status { isConflict() } }
     }
 }

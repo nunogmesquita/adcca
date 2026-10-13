@@ -21,14 +21,17 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentCredit
+import pt.adcca.model.TransactionStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -46,6 +49,9 @@ class InvoiceAdjustmentServiceTest {
 
     @Mock
     private lateinit var parentCreditService: ParentCreditService
+
+    @Mock
+    private lateinit var transactionRepository: IfthenpayTransactionRepository
 
     private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
         .apply { id = UUID.randomUUID() }
@@ -202,5 +208,73 @@ class InvoiceAdjustmentServiceTest {
         assertEquals(0, BigDecimal("30.00").compareTo(invoice.netAmount))
         assertEquals(1, invoice.lineItems.size)
         verify(invoiceRepository, never()).save(any<Invoice>())
+    }
+
+    @Test
+    fun `a cancelled invoice cannot be adjusted`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.CANCELLED)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+
+        assertThrows(BadRequestException::class.java) {
+            service.applyForCancelledEnrollment(
+                enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("5.00"))),
+            )
+        }
+    }
+
+    @Test
+    fun `a credit cannot exceed what the enrollment was billed on that invoice`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.PAID, amount = BigDecimal("30.00"))
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+
+        assertThrows(BadRequestException::class.java) {
+            service.applyForCancelledEnrollment(
+                enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CREDIT, BigDecimal("500.00"))),
+            )
+        }
+        verify(parentCreditService, never()).addCredit(any(), any(), any())
+    }
+
+    @Test
+    fun `credit applied beyond the reduced total is returned to the parent`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT, amount = BigDecimal("30.00"))
+        invoice.creditApplied = BigDecimal("20.00")
+        invoice.netAmount = BigDecimal("10.00")
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+        whenever(parentCreditService.addCredit(eq(parent.id!!), eq(BigDecimal("15.00")), any()))
+            .thenReturn(ParentCredit(parent = parent, amount = BigDecimal("15.00"), remaining = BigDecimal("15.00"), reason = "x"))
+
+        service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("5.00"))),
+        )
+
+        // Gross 5.00 can absorb only 5.00 of the 20.00 credit; the other 15.00 goes back to the parent.
+        assertEquals(0, BigDecimal("5.00").compareTo(invoice.creditApplied))
+        assertEquals(0, BigDecimal.ZERO.compareTo(invoice.netAmount))
+        verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("15.00")), any())
+    }
+
+    @Test
+    fun `changing a sent invoice's amount expires its payment link`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT).apply { payLinkUrl = "https://pay/old" }
+        val transaction = IfthenpayTransaction(
+            invoice = invoice, orderId = "order", payLinkUrl = "https://pay/old", status = TransactionStatus.PENDING,
+        )
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+        whenever(transactionRepository.findByInvoiceId(invoice.id!!)).thenReturn(transaction)
+
+        service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("12.50"))),
+        )
+
+        // The old link charges the old amount, which the webhook would reject as a mismatch.
+        assertEquals(null, invoice.payLinkUrl)
+        assertEquals(TransactionStatus.EXPIRED, transaction.status)
     }
 }

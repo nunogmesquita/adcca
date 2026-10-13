@@ -122,6 +122,24 @@ class EquipmentOrderServiceTest {
     }
 
     @Test
+    fun `createOrder refuses an item that is no longer active`() {
+        val coach = createCoach()
+        val item = createItem("Old Polo", BigDecimal("30.00")).also { it.active = false }
+
+        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+
+        assertThrows(BadRequestException::class.java) {
+            service.createOrder(
+                athleteId = null,
+                coachId = coach.id!!,
+                recipientName = null,
+                items = listOf(OrderItemRequest(item.id.toString(), 1)),
+            )
+        }
+    }
+
+    @Test
     fun `createOrder works for coach`() {
         val coach = createCoach()
         val item = createItem("Polo", BigDecimal("30.00"))

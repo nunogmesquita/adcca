@@ -2,9 +2,11 @@ package pt.adcca.service
 
 import java.time.LocalDate
 import java.util.UUID
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEnrollment
@@ -12,10 +14,13 @@ import pt.adcca.model.ColoniaEnrollmentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniaEditionRepository
 import pt.adcca.repository.ColoniaEnrollmentRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
 
 @Service
 class ColoniaEnrollmentService(
+    private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val eventPublisher: ApplicationEventPublisher,
     private val editionService: ColoniaEditionService,
     private val editionRepository: ColoniaEditionRepository,
     private val enrollmentRepository: ColoniaEnrollmentRepository,
@@ -46,10 +51,7 @@ class ColoniaEnrollmentService(
             currentCount = confirmedCount,
             maxCapacity = edition.maxCapacity,
             waitlistEnabled = edition.waitlistEnabled,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
+        )
         val waitlisted = decision == CapacityDecision.WAITLIST
 
         val parent = parentRepository.findById(parentId)
@@ -88,6 +90,9 @@ class ColoniaEnrollmentService(
         if (!waitlisted) {
             val dates = "${edition.startDate} - ${edition.endDate}"
             emailService.sendColoniaConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
+            eventPublisher.publishEvent(
+                CampEnrollmentConfirmedEvent(CampProgram.COLONIA, saved.id!!, saved.billingMonth),
+            )
         }
 
         return saved
@@ -136,7 +141,17 @@ class ColoniaEnrollmentService(
     @Transactional
     fun deleteEnrollment(id: UUID) {
         val enrollment = findById(id)
+        // A billed place is part of an invoice: it can be cancelled (adjusting the invoice), not erased.
+        if (invoiceLineItemRepository.existsByColoniaEnrollmentId(id)) {
+            throw ConflictException(Messages.ENROLLMENT_ALREADY_INVOICED)
+        }
+        // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
+        val freedConfirmedSpot = !enrollment.waitlisted && enrollment.status != ColoniaEnrollmentStatus.CANCELLED
+        val editionId = enrollment.edition.id!!
         enrollmentRepository.delete(enrollment)
+        if (freedConfirmedSpot) {
+            waitlistPromotionService.promoteForColoniaEdition(editionId)
+        }
     }
 
     @Transactional(readOnly = true)
@@ -147,6 +162,11 @@ class ColoniaEnrollmentService(
     fun listByParent(parentId: UUID): List<ColoniaEnrollment> =
         enrollmentRepository.findByParentId(parentId)
 
+    /** Confirmed places taken: excludes cancelled and waitlisted enrollments. */
     @Transactional(readOnly = true)
-    fun countByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
+    fun countByEdition(editionId: UUID): Long =
+        enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+            editionId,
+            ColoniaEnrollmentStatus.CANCELLED,
+        )
 }

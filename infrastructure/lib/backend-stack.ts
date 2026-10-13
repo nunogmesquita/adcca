@@ -106,17 +106,18 @@ export class BackendStack extends cdk.Stack {
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
 		props.dbInstance.secret!.grantRead(instanceRole);
 
-		// Cognito permissions (create parent accounts)
+		// Cognito permissions (admin invitations and coach accounts)
 		instanceRole.addToPolicy(
 			new iam.PolicyStatement({
 				// Must stay in sync with the admin SDK calls in CognitoService.kt.
-				// AdminDisableUser backs account deactivation; CognitoService rethrows
-				// on failure, so a missing grant surfaces as a 500 on a user-facing flow.
+				// AdminDisableUser/AdminEnableUser back coach deactivation and re-activation;
+				// CognitoService rethrows on failure, so a missing grant surfaces as a 500.
 				actions: [
 					"cognito-idp:AdminCreateUser",
 					"cognito-idp:AdminAddUserToGroup",
 					"cognito-idp:AdminGetUser",
 					"cognito-idp:AdminDisableUser",
+					"cognito-idp:AdminEnableUser",
 				],
 				resources: [props.userPool.userPoolArn],
 			}),

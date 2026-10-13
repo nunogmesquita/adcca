@@ -17,6 +17,8 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import pt.adcca.controller.dto.ContactRequest
@@ -192,6 +194,58 @@ class EmailServiceTest {
 
         assertEquals("ADCCA - Confirmação de pagamento Outubro 2026", sent.firstValue.subject)
         assertTrue(sent.firstValue.html.contains("Valor pago: <span>45.00</span> EUR"))
+    }
+
+    // --- Transactions ---
+
+    @Test
+    fun `inside a read-write transaction the email waits for the commit`() {
+        val sent = captureSent()
+        val parent = createParent()
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            createService().sendReceiptEmail(createInvoice(parent), parent)
+            verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+
+            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+
+            assertEquals(1, sent.allValues.size)
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
+    }
+
+    @Test
+    fun `an email from a rolled-back transaction is never sent`() {
+        captureSent()
+        val parent = createParent()
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            createService().sendReceiptEmail(createInvoice(parent), parent)
+
+            TransactionSynchronizationManager.getSynchronizations()
+                .forEach { it.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK) }
+
+            verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
+    }
+
+    @Test
+    fun `inside a read-only transaction the email is sent at once`() {
+        val sent = captureSent()
+        val parent = createParent()
+        TransactionSynchronizationManager.initSynchronization()
+        TransactionSynchronizationManager.setCurrentTransactionReadOnly(true)
+        try {
+            createService().sendReceiptEmail(createInvoice(parent), parent)
+
+            assertEquals(1, sent.allValues.size)
+        } finally {
+            TransactionSynchronizationManager.setCurrentTransactionReadOnly(false)
+            TransactionSynchronizationManager.clearSynchronization()
+        }
     }
 
     // --- Escaping ---

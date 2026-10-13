@@ -15,8 +15,10 @@ import org.mockito.Mock
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.context.ApplicationEventPublisher
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
@@ -27,10 +29,17 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniaEditionRepository
 import pt.adcca.repository.ColoniaEnrollmentRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
 class ColoniaEnrollmentServiceTest {
+
+    @Mock
+    private lateinit var eventPublisher: ApplicationEventPublisher
+
+    @Mock
+    private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
 
     @InjectMocks
     private lateinit var service: ColoniaEnrollmentService
@@ -96,7 +105,9 @@ class ColoniaEnrollmentServiceTest {
             ),
         ).thenReturn(10L, 11L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniaEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -133,7 +144,7 @@ class ColoniaEnrollmentServiceTest {
     }
 
     @Test
-    fun `enroll throws and closes edition when capacity reached`() {
+    fun `enroll throws when capacity reached`() {
         val edition = createEdition(maxCapacity = 5)
         whenever(editionService.findById(edition.id!!)).thenReturn(edition)
         whenever(
@@ -142,8 +153,6 @@ class ColoniaEnrollmentServiceTest {
                 ColoniaEnrollmentStatus.CANCELLED,
             ),
         ).thenReturn(5L)
-        whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
-
         assertThrows(BadRequestException::class.java) {
             service.enroll(
                 editionId = edition.id!!,
@@ -156,7 +165,8 @@ class ColoniaEnrollmentServiceTest {
             )
         }
 
-        assertFalse(edition.isOpen)
+        // The refusal rolls the transaction back, so no close is attempted here.
+        verify(editionRepository, never()).save(any<ColoniaEdition>())
     }
 
     @Test
@@ -172,7 +182,9 @@ class ColoniaEnrollmentServiceTest {
             ),
         ).thenReturn(1L, 2L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniaEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
         whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
 
         service.enroll(
@@ -203,7 +215,9 @@ class ColoniaEnrollmentServiceTest {
             ),
         ).thenReturn(5L)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniaEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.enroll(
             editionId = edition.id!!,
@@ -226,14 +240,36 @@ class ColoniaEnrollmentServiceTest {
     fun `cancelEnrollment promotes from waitlist when a confirmed spot is freed`() {
         val enrollment = createTestEnrollment() // waitlisted = false by default
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniaEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         service.cancelEnrollment(enrollment.id!!)
 
         verify(waitlistPromotionService).promoteForColoniaEdition(enrollment.edition.id!!)
     }
 
-    // --- findById ---
+    @Test
+    fun `deleting a confirmed enrollment promotes from the waitlist`() {
+        val enrollment = createTestEnrollment() // waitlisted = false by default
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService).promoteForColoniaEdition(enrollment.edition.id!!)
+    }
+
+    @Test
+    fun `deleting a waitlisted enrollment frees no spot`() {
+        val enrollment = createTestEnrollment().also { it.waitlisted = true }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        service.deleteEnrollment(enrollment.id!!)
+
+        verify(waitlistPromotionService, org.mockito.kotlin.never()).promoteForColoniaEdition(any())
+    }
+
+        // --- findById ---
 
     @Test
     fun `findById returns enrollment`() {
@@ -260,7 +296,9 @@ class ColoniaEnrollmentServiceTest {
     fun `updateEnrollment updates all fields`() {
         val enrollment = createTestEnrollment()
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniaEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.updateEnrollment(
             enrollmentId = enrollment.id!!,
@@ -280,7 +318,9 @@ class ColoniaEnrollmentServiceTest {
     fun `updateEnrollment trims and nullifies blank schoolYear`() {
         val enrollment = createTestEnrollment()
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniaEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.updateEnrollment(
             enrollmentId = enrollment.id!!,
@@ -301,7 +341,9 @@ class ColoniaEnrollmentServiceTest {
     fun `cancelEnrollment sets status to CANCELLED`() {
         val enrollment = createTestEnrollment()
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(enrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniaEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
 
         val result = service.cancelEnrollment(enrollment.id!!)
 

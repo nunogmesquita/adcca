@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -12,9 +14,13 @@ import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.ParentRepository
 
 class FeeSuspensionControllerIT : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var feeSuspensionRepository: FeeSuspensionRepository
 
     @Autowired
     private lateinit var mockMvc: MockMvc
@@ -133,5 +139,8 @@ class FeeSuspensionControllerIT : IntegrationTestBase() {
 
         mockMvc.delete("/api/v1/admin/suspensions/$id")
             .andExpect { status { isNoContent() } }
+
+        // The delete must actually be persisted, not just answered with 204.
+        assertFalse(feeSuspensionRepository.existsById(UUID.fromString(id)))
     }
 }

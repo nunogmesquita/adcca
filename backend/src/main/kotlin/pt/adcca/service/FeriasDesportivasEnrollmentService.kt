@@ -7,9 +7,11 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
 import java.util.UUID
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
@@ -21,10 +23,13 @@ import pt.adcca.model.SelectedTier
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
 
 @Service
 class FeriasDesportivasEnrollmentService(
+    private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val eventPublisher: ApplicationEventPublisher,
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val parentRepository: ParentRepository,
@@ -54,10 +59,7 @@ class FeriasDesportivasEnrollmentService(
             currentCount = confirmedCount,
             maxCapacity = edition.maxCapacity,
             waitlistEnabled = edition.waitlistEnabled,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
+        )
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
@@ -200,6 +202,9 @@ class FeriasDesportivasEnrollmentService(
                 enrollment.childName,
                 enrollment.edition.name,
                 emailLabels(),
+            )
+            eventPublisher.publishEvent(
+                CampEnrollmentConfirmedEvent(CampProgram.FERIAS, saved.id!!, saved.billingMonth),
             )
         }
 
@@ -403,10 +408,20 @@ class FeriasDesportivasEnrollmentService(
 
     @Transactional
     fun deleteEnrollment(enrollmentId: UUID) {
-        if (!enrollmentRepository.existsById(enrollmentId)) {
-            throw NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId))
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        // A billed place is part of an invoice: it can be cancelled (adjusting the invoice), not erased.
+        if (invoiceLineItemRepository.existsByFeriasDesportivasEnrollmentId(enrollmentId)) {
+            throw ConflictException(Messages.ENROLLMENT_ALREADY_INVOICED)
         }
-        enrollmentRepository.deleteById(enrollmentId)
+        // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
+        val freedConfirmedSpot = !enrollment.waitlisted &&
+            enrollment.status != FeriasDesportivasEnrollmentStatus.CANCELLED
+        val editionId = enrollment.edition.id!!
+        enrollmentRepository.delete(enrollment)
+        if (freedConfirmedSpot) {
+            waitlistPromotionService.promoteForFeriasEdition(editionId)
+        }
     }
 
     @Transactional(readOnly = true)
@@ -417,8 +432,13 @@ class FeriasDesportivasEnrollmentService(
     fun listByParentAndMonth(parentId: UUID, billingMonth: String): List<FeriasDesportivasEnrollment> =
         enrollmentRepository.findByParentIdAndBillingMonth(parentId, billingMonth)
 
+    /** Confirmed places taken: excludes cancelled and waitlisted enrollments. */
     @Transactional(readOnly = true)
-    fun countByEdition(editionId: UUID): Long = enrollmentRepository.countByEditionId(editionId)
+    fun countByEdition(editionId: UUID): Long =
+        enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+            editionId,
+            FeriasDesportivasEnrollmentStatus.CANCELLED,
+        )
 }
 
 data class TierSelection(

@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
@@ -110,7 +111,7 @@ class InvoiceGenerationServiceTest {
     }
 
     private fun stubCommon(parent: Parent, athletes: List<Athlete>, month: String = "2026-10") {
-        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, month)).thenReturn(null)
+        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, month)).thenReturn(null)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(athletes)
@@ -132,7 +133,7 @@ class InvoiceGenerationServiceTest {
         val existing = Invoice(parent = parent, referenceMonth = "2026-10",
             grossAmount = BigDecimal("30.00"), netAmount = BigDecimal("30.00"))
         existing.id = UUID.randomUUID()
-        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(existing)
+        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, "2026-10")).thenReturn(existing)
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
@@ -140,15 +141,34 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
-    fun `returns null when parent is suspended`() {
+    fun `a suspended parent is not billed activity fees but still pays for equipment`() {
         val parent = createParent()
-        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(null)
-        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        val athlete = createAthlete(parent)
+        stubCommon(parent, listOf(athlete))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(true)
+        val order = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("45.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.PENDING,
+        ).also { it.id = UUID.randomUUID() }
+        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(listOf(order))
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
-        assertNull(result)
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("45.00").compareTo(result!!.grossAmount))
+        assertEquals(0, result.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        // The suspension skips the athletes' fees entirely: their enrollments are never looked at.
+        verify(enrollmentRepository, never()).findByAthleteId(athlete.id!!)
+    }
+
+    @Test
+    fun `a suspended parent with only activity fees gets no invoice`() {
+        val parent = createParent()
+        stubCommon(parent, listOf(createAthlete(parent)))
+        whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(true)
+
+        assertNull(service.generateForParent(parent.id!!, "2026-10"))
     }
 
     @Test
@@ -346,6 +366,35 @@ class InvoiceGenerationServiceTest {
 
         assertNotNull(result)
         assertEquals(0, BigDecimal("45.00").compareTo(result!!.grossAmount))
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.EQUIPMENT })
+    }
+
+    @Test
+    fun `bills an equipment order's override amount and skips cancelled orders`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
+
+        val discounted = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("45.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.PENDING,
+        ).also { it.id = UUID.randomUUID(); it.overrideAmount = BigDecimal("30.00") }
+        val cancelled = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("20.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.CANCELLED,
+        ).also { it.id = UUID.randomUUID() }
+        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10"))
+            .thenReturn(listOf(discounted, cancelled))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("30.00").compareTo(result!!.grossAmount))
         assertEquals(1, result.lineItems.count { it.type == LineItemType.EQUIPMENT })
     }
 

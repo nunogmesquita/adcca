@@ -18,6 +18,7 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.ParentVerificationTokenService
 
@@ -38,6 +39,9 @@ class ColoniaControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var tokenService: ParentVerificationTokenService
 
+    @Autowired
+    private lateinit var invoiceRepository: InvoiceRepository
+
     private fun editionBody(): Map<String, Any?> = mapOf(
         "name" to "Colónias IT ${System.nanoTime()}",
         "startDate" to "2026-07-20",
@@ -48,10 +52,10 @@ class ColoniaControllerIT : IntegrationTestBase() {
         "observations" to "Test observations",
     )
 
-    private fun createEdition(): String {
+    private fun createEdition(overrides: Map<String, Any?> = emptyMap()): String {
         val result = mockMvc.post("/api/v1/admin/colonias/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(editionBody())
+            content = objectMapper.writeValueAsString(editionBody() + overrides)
         }.andReturn()
         return objectMapper.readTree(result.response.contentAsString)["id"].asText()
     }
@@ -300,8 +304,18 @@ class ColoniaControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `DELETE refuses an enrollment that has been invoiced`() {
+        // The test edition's July billing run is in the past, so the place is invoiced off-cycle.
+        val (enrollmentId, _) = createEnrollment(createEdition())
+
+        mockMvc.delete("/api/v1/admin/colonias/enrollments/$enrollmentId")
+            .andExpect { status { isConflict() } }
+    }
+
+    @Test
     fun `DELETE admin enrollment removes enrollment`() {
-        val editionId = createEdition()
+        // A future edition, so the place hasn't been invoiced yet.
+        val editionId = createEdition(FUTURE_DATES)
         val (enrollmentId, _) = createEnrollment(editionId)
 
         mockMvc.delete("/api/v1/admin/colonias/enrollments/$enrollmentId")
@@ -335,5 +349,97 @@ class ColoniaControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.length()") { value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)) }
             }
+    }
+
+    // --- Edition rules ---
+
+    private fun publicEnroll(editionId: String) = mockMvc.post("/api/v1/colonias/enrollments") {
+        contentType = MediaType.APPLICATION_JSON
+        content = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to editionId,
+                "childName" to "Child",
+                "childBirthDate" to "2016-03-15",
+                "parentName" to "Parent",
+                "parentEmail" to "rules-${System.nanoTime()}@test.com",
+            ),
+        )
+    }
+
+    @Test
+    fun `an edition cannot end before it starts`() {
+        mockMvc.post("/api/v1/admin/colonias/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(editionBody() + mapOf("endDate" to "2026-07-10"))
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `an edition with enrollments cannot be deleted`() {
+        val editionId = createEdition()
+        publicEnroll(editionId).andExpect { status { isCreated() } }
+
+        mockMvc.delete("/api/v1/admin/colonias/editions/$editionId")
+            .andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `an update that omits the waitlist flag keeps it`() {
+        val editionId = createEdition()
+        mockMvc.put("/api/v1/admin/colonias/editions/$editionId") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(editionBody() + mapOf("waitlistEnabled" to true))
+        }.andExpect { status { isOk() } }
+
+        mockMvc.put("/api/v1/admin/colonias/editions/$editionId") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(editionBody() - "waitlistEnabled")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.waitlistEnabled") { value(true) }
+        }
+    }
+
+    @Test
+    fun `the enrollment count only includes confirmed places`() {
+        val editionId = createEdition()
+        val kept = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asText()
+        val cancelled = objectMapper.readTree(publicEnroll(editionId).andReturn().response.contentAsString)["id"].asText()
+        mockMvc.put("/api/v1/admin/colonias/enrollments/$cancelled/cancel").andExpect { status { isOk() } }
+
+        mockMvc.get("/api/v1/admin/colonias/editions/$editionId").andExpect {
+            status { isOk() }
+            jsonPath("$.enrollmentCount") { value(1) }
+        }
+        check(kept.isNotEmpty())
+    }
+
+    @Test
+    fun `a place confirmed after its billing month's run is invoiced off-cycle`() {
+        // The test edition starts in July 2026, so its billing month's run is already in the past.
+        val editionId = createEdition()
+        val email = "late-camp-${System.nanoTime()}@test.com"
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "childName" to "Late Child",
+                    "childBirthDate" to "2016-03-15",
+                    "parentName" to "Late Parent",
+                    "parentEmail" to email,
+                ),
+            )
+        }.andExpect { status { isCreated() } }
+
+        val parent = parentRepository.findByEmail(email).orElseThrow()
+        val invoices = invoiceRepository.findByParentId(parent.id!!)
+        assertEquals(1, invoices.size)
+        assertEquals(true, invoices.single().offCycle)
+        assertEquals(0, java.math.BigDecimal("130.00").compareTo(invoices.single().grossAmount))
+    }
+
+    private companion object {
+        val FUTURE_DATES = mapOf("startDate" to "2099-07-20", "endDate" to "2099-07-24")
     }
 }

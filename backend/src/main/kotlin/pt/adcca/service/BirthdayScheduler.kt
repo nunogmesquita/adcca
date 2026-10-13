@@ -5,6 +5,7 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import pt.adcca.config.BusinessTime
 import pt.adcca.error.NotFoundException
 import pt.adcca.repository.AthleteRepository
 
@@ -18,7 +19,7 @@ class BirthdayScheduler(
 
     private val log = LoggerFactory.getLogger(BirthdayScheduler::class.java)
 
-    @Scheduled(cron = "0 0 8 * * *")
+    @Scheduled(cron = "0 0 8 * * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "birthdayEmail", lockAtLeastFor = "5m", lockAtMostFor = "15m")
     fun run() {
         runForDate(LocalDate.now())
