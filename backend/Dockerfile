@@ -22,4 +22,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
 
 # The business runs on Lisbon time: LocalDate.now() decides billing months, birthdays and
 # receipt dates. Java ships its own zone database, so no tzdata package is needed.
-ENTRYPOINT ["java", "-Duser.timezone=Europe/Lisbon", "-jar", "app.jar"]
+# Heap sized from the container's memory (the JVM default is only 25%), and exit on
+# OutOfMemoryError so `--restart always` brings back a clean JVM instead of a half-dead one.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=Europe/Lisbon", "-jar", "app.jar"]
