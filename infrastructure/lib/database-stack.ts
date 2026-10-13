@@ -1,7 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as rds from "aws-cdk-lib/aws-rds";
-import type {Construct} from "constructs";
+import type { Construct } from "constructs";
 
 export interface DatabaseStackProps extends cdk.StackProps {
 	vpc: ec2.Vpc;

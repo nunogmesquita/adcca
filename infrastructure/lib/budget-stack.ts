@@ -1,7 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import * as budgets from "aws-cdk-lib/aws-budgets";
 import * as ssm from "aws-cdk-lib/aws-ssm";
-import type {Construct} from "constructs";
+import type { Construct } from "constructs";
 
 /**
  * Cost guardrails.
@@ -73,6 +73,5 @@ export class BudgetStack extends cdk.Stack {
 				forecastedCostAlert(100),
 			],
 		});
-
 	}
 }

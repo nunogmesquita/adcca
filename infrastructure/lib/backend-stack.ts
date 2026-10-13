@@ -11,7 +11,7 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import type * as rds from "aws-cdk-lib/aws-rds";
 import type * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
-import type {Construct} from "constructs";
+import type { Construct } from "constructs";
 
 export interface BackendStackProps extends cdk.StackProps {
 	vpc: ec2.Vpc;
@@ -370,7 +370,7 @@ export class BackendStack extends cdk.Stack {
 			metric: new cloudwatch.Metric({
 				namespace: "AWS/EC2",
 				metricName: "StatusCheckFailed_System",
-				dimensionsMap: {InstanceId: instance.instanceId},
+				dimensionsMap: { InstanceId: instance.instanceId },
 				statistic: "Maximum",
 				period: cdk.Duration.minutes(1),
 			}),

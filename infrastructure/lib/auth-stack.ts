@@ -1,6 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import * as cognito from "aws-cdk-lib/aws-cognito";
-import type {Construct} from "constructs";
+import type { Construct } from "constructs";
 
 export interface AuthStackProps extends cdk.StackProps {
 	/** Base URL of the SPA (cdk.json `frontendUrl`), used in the Cognito invitation login link. */
