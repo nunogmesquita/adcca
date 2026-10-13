@@ -100,6 +100,7 @@ object Messages {
 
     // Equipment / Order
     const val EQUIPMENT_ITEM_NOT_FOUND = "Artigo não encontrado: %s"
+    const val EQUIPMENT_ITEM_INACTIVE = "O artigo \"%s\" já não está disponível"
     const val EQUIPMENT_KIT_NOT_FOUND = "Kit não encontrado: %s"
     const val EQUIPMENT_ORDER_NOT_FOUND = "Encomenda não encontrada: %s"
     const val EQUIPMENT_SIZE_REQUIRED = "Tamanho obrigatório para: %s"

@@ -350,6 +350,35 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
+    fun `bills an equipment order's override amount and skips cancelled orders`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
+
+        val discounted = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("45.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.PENDING,
+        ).also { it.id = UUID.randomUUID(); it.overrideAmount = BigDecimal("30.00") }
+        val cancelled = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("20.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.CANCELLED,
+        ).also { it.id = UUID.randomUUID() }
+        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10"))
+            .thenReturn(listOf(discounted, cancelled))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("30.00").compareTo(result!!.grossAmount))
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.EQUIPMENT })
+    }
+
+    @Test
     fun `includes ferias desportivas in invoice`() {
         val parent = createParent()
 

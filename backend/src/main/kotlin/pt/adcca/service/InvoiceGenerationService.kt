@@ -11,6 +11,7 @@ import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
@@ -350,17 +351,20 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        equipmentOrderService.listByParentAndMonth(parentId, referenceMonth).forEach { order ->
-            lineItems.add(
-                InvoiceLineItem(
-                    invoice = invoice,
-                    equipmentOrder = order,
-                    description = "Equipamento (${order.athlete?.name ?: order.recipientName ?: "—"})",
-                    amount = order.totalAmount,
-                    type = LineItemType.EQUIPMENT,
-                ),
-            )
-        }
+        equipmentOrderService.listByParentAndMonth(parentId, referenceMonth)
+            .filter { it.status != EquipmentOrderStatus.CANCELLED }
+            .forEach { order ->
+                lineItems.add(
+                    InvoiceLineItem(
+                        invoice = invoice,
+                        equipmentOrder = order,
+                        description = "Equipamento (${order.athlete?.name ?: order.recipientName ?: "—"})",
+                        // An admin override (e.g. a discount) replaces the computed total.
+                        amount = order.overrideAmount ?: order.totalAmount,
+                        type = LineItemType.EQUIPMENT,
+                    ),
+                )
+            }
     }
 
     private fun addFeriasDesportivasCharges(
