@@ -367,10 +367,10 @@ class EmailServiceTest {
     fun `sendEditionWaitlistOpening leaves out the season clause`() {
         val sent = captureSent()
 
-        createService().sendEditionWaitlistOpening("maria@test.com", "Maria", "João", "Colónia Semana 1")
+        createService().sendEditionWaitlistOpening("maria@test.com", "Maria", "João", "Colónias Semana 1")
 
         assertEquals("ADCCA - Vaga disponível para João", sent.firstValue.subject)
-        assertTrue(sent.firstValue.html.contains("Colónia Semana 1"))
+        assertTrue(sent.firstValue.html.contains("Colónias Semana 1"))
         assertFalse(sent.firstValue.html.contains("para a época"))
     }
 

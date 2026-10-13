@@ -90,7 +90,7 @@ class WaitlistPromotionService(
     }
 
     /**
-     * Promotes as many oldest-waitlisted Colónia enrollments as fit the edition's free spots.
+     * Promotes as many oldest-waitlisted Colónias enrollments as fit the edition's free spots.
      * Confirmed = not waitlisted and not cancelled. Never demotes.
      */
     @Transactional

@@ -2509,7 +2509,7 @@ export const pt = {
 			title: "Dados do/a Encarregado/a de Educação",
 		},
 		stepEdition: {
-			title: "Escolha a colónia",
+			title: "Escolha a edição",
 			subtitle: "Selecione a edição pretendida",
 			closed: "Inscrições encerradas",
 			spotsRemaining: "{{count}} vagas disponíveis",
@@ -2521,7 +2521,7 @@ export const pt = {
 			birthDate: "Data de nascimento",
 			schoolYear: "Ano escolar",
 			guardian: "Encarregado",
-			edition: "Colónia",
+			edition: "Edição",
 			dates: "Datas",
 			total: "Total",
 			observationsLabel: "Observações (opcional)",

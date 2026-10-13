@@ -87,7 +87,7 @@ enum class LineItemType {
             ENROLLMENT_FEE -> "Taxa Insc"
             EQUIPMENT -> "Equipamento"
             FERIAS_DESPORTIVAS -> "Férias Desp"
-            COLONIAS -> "Colónia"
+            COLONIAS -> "Colónias"
             CREDIT -> "Crédito"
         }
 }

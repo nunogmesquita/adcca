@@ -10,7 +10,7 @@ const STATUS_VARIANTS: Record<string, BadgeVariant> = {
 };
 
 /**
- * Status pill shared by the Colónia and Férias Desportivas enrollment tables.
+ * Status pill shared by the Colónias and Férias Desportivas enrollment tables.
  * Maps the enrollment status to a Badge variant and a localized label.
  */
 export function EnrollmentStatusBadge({ status }: Readonly<{ status: string }>) {

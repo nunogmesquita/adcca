@@ -163,7 +163,7 @@ class InvoiceGenerationService(
     private fun coloniasLineItem(invoice: Invoice, enrollment: pt.adcca.model.ColoniasEnrollment) = InvoiceLineItem(
         invoice = invoice,
         coloniasEnrollment = enrollment,
-        description = "Colónia - ${enrollment.childName}",
+        description = "Colónias - ${enrollment.childName}",
         amount = enrollment.amount,
         type = LineItemType.COLONIAS,
     )

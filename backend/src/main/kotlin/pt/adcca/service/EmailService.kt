@@ -255,7 +255,7 @@ class EmailService(
     }
 
     /**
-     * Edition (Colónia / Férias) variant of the waitlist-opening notification. Reuses the same
+     * Edition (Colónias / Férias) variant of the waitlist-opening notification. Reuses the same
      * template with the edition name as the activity and no season.
      */
     fun sendEditionWaitlistOpening(email: String, parentName: String, childName: String, editionName: String) {
