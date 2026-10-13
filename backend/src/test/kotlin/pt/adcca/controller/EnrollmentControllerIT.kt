@@ -3,6 +3,7 @@ package pt.adcca.controller
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -17,6 +18,7 @@ import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
+import pt.adcca.error.Messages
 import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Parent
@@ -439,6 +441,12 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
-        }.andExpect { status { isBadRequest() } }
+        }.andExpect {
+            status { isBadRequest() }
+            // The app's own handler answers, with the per-field messages the form shows.
+            jsonPath("$.detail") { value(Messages.VALIDATION_INVALID_INPUT) }
+            content { string(containsString("selections[0].sport")) }
+            content { string(containsString(Messages.SPORT_REQUIRED)) }
+        }
     }
 }
