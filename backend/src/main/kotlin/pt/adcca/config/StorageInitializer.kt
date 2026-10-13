@@ -4,6 +4,8 @@ import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.annotation.Profile
 import org.springframework.context.event.EventListener
+import org.springframework.core.Ordered
+import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.BucketAlreadyExistsException
@@ -23,6 +25,8 @@ class StorageInitializer(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
+    // Before other ready listeners that write to the bucket (EquipmentImageBackfill).
+    @Order(Ordered.HIGHEST_PRECEDENCE)
     @EventListener(ApplicationReadyEvent::class)
     fun initBucket() {
         try {

@@ -50,6 +50,10 @@ abstract class IntegrationTestBase {
             "equipment_items",
             "financial_categories",
         )
+
+        // Seeded equipment_items reference documents, so a CASCADE TRUNCATE of documents would wipe
+        // the catalog. A DELETE afterwards honours the ON DELETE SET NULL link instead.
+        private const val DOCUMENTS_TABLE = "documents"
     }
 
     /**
@@ -67,11 +71,12 @@ abstract class IntegrationTestBase {
             WHERE schemaname = 'public'
             """.trimIndent(),
             String::class.java,
-        ).filter { it !in PRESERVED_TABLES }
+        ).filter { it !in PRESERVED_TABLES && it != DOCUMENTS_TABLE }
 
-        if (tables.isEmpty()) return
-
-        val quoted = tables.joinToString(", ") { "\"$it\"" }
-        jdbcTemplate.execute("TRUNCATE TABLE $quoted RESTART IDENTITY CASCADE")
+        if (tables.isNotEmpty()) {
+            val quoted = tables.joinToString(", ") { "\"$it\"" }
+            jdbcTemplate.execute("TRUNCATE TABLE $quoted RESTART IDENTITY CASCADE")
+        }
+        jdbcTemplate.execute("DELETE FROM $DOCUMENTS_TABLE")
     }
 }

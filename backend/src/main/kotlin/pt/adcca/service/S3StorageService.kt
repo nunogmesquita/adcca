@@ -4,10 +4,12 @@ import java.net.URL
 import java.time.Duration
 import org.springframework.stereotype.Service
 import pt.adcca.config.StorageProperties
+import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
+import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
@@ -51,6 +53,17 @@ class S3StorageService(
             .build()
 
         return s3Presigner.presignGetObject(presignRequest).url()
+    }
+
+    override fun putObject(key: String, contentType: String, content: ByteArray) {
+        s3Client.putObject(
+            PutObjectRequest.builder()
+                .bucket(storageProperties.bucketName)
+                .key(key)
+                .contentType(contentType)
+                .build(),
+            RequestBody.fromBytes(content),
+        )
     }
 
     override fun objectExists(key: String): Boolean {

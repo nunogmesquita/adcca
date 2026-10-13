@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -19,10 +21,15 @@ class EquipmentService(
     private val enrollmentRepository: EnrollmentRepository,
     private val athleteRepository: AthleteRepository,
     private val kitGroupRepository: pt.adcca.repository.EquipmentKitGroupRepository,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
     fun listAll(): List<EquipmentItem> = equipmentItemRepository.findAllByOrderBySortOrderAsc()
+
+    /** Fresh presigned URL for the item's image, or the legacy static path until the backfill has run. */
+    fun imageUrlOf(item: EquipmentItem): String? =
+        item.imageDocumentId?.let(documentService::getDownloadUrl) ?: item.imageUrl
 
     @Transactional(readOnly = true)
     fun findByIds(ids: List<UUID>): List<EquipmentItem> = equipmentItemRepository.findAllById(ids)
@@ -104,7 +111,6 @@ class EquipmentService(
         price: BigDecimal,
         availableSizes: List<String>?,
         sortOrder: Int?,
-        imageUrl: String?,
     ): EquipmentItem {
         val maxOrder = sortOrder
             ?: (
@@ -119,7 +125,6 @@ class EquipmentService(
             price = price,
             availableSizes = availableSizes,
             sortOrder = maxOrder,
-            imageUrl = imageUrl,
         )
         return equipmentItemRepository.save(item)
     }
@@ -134,7 +139,8 @@ class EquipmentService(
         price: BigDecimal?,
         availableSizes: List<String>?,
         sortOrder: Int?,
-        imageUrl: String?,
+        imageDocumentId: UUID? = null,
+        removeImage: Boolean = false,
     ): EquipmentItem {
         val item = equipmentItemRepository.findById(itemId)
             .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(itemId)) }
@@ -146,9 +152,41 @@ class EquipmentService(
         price?.let { item.price = it }
         availableSizes?.let { item.availableSizes = it }
         sortOrder?.let { item.sortOrder = it }
-        imageUrl?.let { item.imageUrl = it }
+        updateImage(item, imageDocumentId, removeImage)
 
         return equipmentItemRepository.save(item)
+    }
+
+    /**
+     * Uploading a replacement already deletes the previous document for the slot, so only an explicit
+     * removal has a document left to delete here.
+     */
+    private fun updateImage(item: EquipmentItem, imageDocumentId: UUID?, removeImage: Boolean) {
+        if (removeImage) {
+            item.imageDocumentId?.let(::deleteDocumentAfterCommit)
+            item.imageDocumentId = null
+            item.imageUrl = null
+            return
+        }
+        imageDocumentId ?: return
+        documentService.validateEquipmentImage(imageDocumentId, item.id!!)
+        item.imageDocumentId = imageDocumentId
+        item.imageUrl = null
+    }
+
+    private fun deleteDocumentAfterCommit(documentId: UUID) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            documentService.deleteDocumentAfterOwnerCommit(documentId)
+            return
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() {
+                    documentService.deleteDocumentAfterOwnerCommit(documentId)
+                }
+            },
+        )
     }
 
     @Transactional

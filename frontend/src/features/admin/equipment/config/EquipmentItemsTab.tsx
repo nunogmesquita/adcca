@@ -6,6 +6,7 @@ import {
 	fetchAvailableSizes,
 	fetchEquipmentItems,
 	updateEquipmentItem,
+	uploadEquipmentImage,
 } from "@/api/equipment";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
@@ -29,6 +30,26 @@ export function EquipmentItemsTab() {
 			.finally(() => setLoading(false));
 	}, []);
 
+	function replaceItem(updated: EquipmentItem) {
+		setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
+	}
+
+	/** The image is uploaded against the saved item's id, then linked to it. */
+	async function saveItem(itemId: string, data: ItemFormData): Promise<EquipmentItem> {
+		const imageDocumentId = data.imageFile
+			? (await uploadEquipmentImage(itemId, data.imageFile)).id
+			: undefined;
+		return updateEquipmentItem(itemId, {
+			name: data.name,
+			category: data.category,
+			sport: data.sport || null,
+			price: data.price,
+			availableSizes: data.availableSizes.length > 0 ? data.availableSizes : null,
+			imageDocumentId,
+			removeImage: data.removeImage || undefined,
+		});
+	}
+
 	async function handleCreate(data: ItemFormData) {
 		setSaving(true);
 		try {
@@ -38,10 +59,17 @@ export function EquipmentItemsTab() {
 				sport: data.sport || null,
 				price: data.price,
 				availableSizes: data.availableSizes.length > 0 ? data.availableSizes : null,
-				imageUrl: data.imageUrl || null,
 			});
 			setItems((prev) => [...prev, newItem]);
+			if (!data.imageFile) {
+				setShowForm(false);
+				return;
+			}
+			// From here on the item exists: a retry must update it, not create a duplicate.
 			setShowForm(false);
+			setEditingItem(newItem);
+			replaceItem(await saveItem(newItem.id, data));
+			setEditingItem(null);
 		} finally {
 			setSaving(false);
 		}
@@ -51,15 +79,7 @@ export function EquipmentItemsTab() {
 		if (!editingItem) return;
 		setSaving(true);
 		try {
-			const updated = await updateEquipmentItem(editingItem.id, {
-				name: data.name,
-				category: data.category,
-				sport: data.sport || null,
-				price: data.price,
-				availableSizes: data.availableSizes.length > 0 ? data.availableSizes : null,
-				imageUrl: data.imageUrl || null,
-			});
-			setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
+			replaceItem(await saveItem(editingItem.id, data));
 			setEditingItem(null);
 		} finally {
 			setSaving(false);

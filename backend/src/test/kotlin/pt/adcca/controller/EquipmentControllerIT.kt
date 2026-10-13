@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.LocalDate
+import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -11,13 +12,19 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
+import pt.adcca.error.Messages
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.Document
 import pt.adcca.model.Parent
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentOrderRepository
 import pt.adcca.repository.ParentRepository
@@ -44,6 +51,9 @@ class EquipmentControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var coachRepository: CoachRepository
+
+    @Autowired
+    private lateinit var documentRepository: DocumentRepository
 
     private lateinit var testAthleteId: String
     private lateinit var testCoachId: String
@@ -94,6 +104,62 @@ class EquipmentControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.price") { value(99.99) }
+        }
+    }
+
+    @Test
+    fun `PUT links an uploaded image document and returns a presigned url`() {
+        val item = equipmentItemRepository.findAllByOrderBySortOrderAsc().first()
+        val legacyImageUrl = item.imageUrl
+        val document = documentRepository.save(
+            Document(
+                entityType = EntityType.EQUIPMENT_ITEM,
+                entityId = item.id!!,
+                docType = DocumentType.EQUIPMENT_IMAGE,
+                fileName = "shirt.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/EQUIPMENT_ITEM/${item.id}/EQUIPMENT_IMAGE/shirt.jpg",
+                status = DocumentStatus.ACTIVE,
+            ),
+        )
+
+        try {
+            mockMvc.put("/api/v1/admin/equipment/items/${item.id}") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(mapOf("imageDocumentId" to document.id.toString()))
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.imageDocumentId") { value(document.id.toString()) }
+                jsonPath("$.imageUrl") { value(containsString("EQUIPMENT_IMAGE/shirt.jpg")) }
+            }
+        } finally {
+            // equipment_items is seed data shared by every test class.
+            documentRepository.deleteAll()
+            equipmentItemRepository.save(item.also { it.imageDocumentId = null; it.imageUrl = legacyImageUrl })
+        }
+    }
+
+    @Test
+    fun `PUT rejects an image document that belongs to another item`() {
+        val (item, other) = equipmentItemRepository.findAllByOrderBySortOrderAsc().take(2)
+        val document = documentRepository.save(
+            Document(
+                entityType = EntityType.EQUIPMENT_ITEM,
+                entityId = other.id!!,
+                docType = DocumentType.EQUIPMENT_IMAGE,
+                fileName = "other.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/EQUIPMENT_ITEM/${other.id}/EQUIPMENT_IMAGE/other.jpg",
+                status = DocumentStatus.ACTIVE,
+            ),
+        )
+
+        mockMvc.put("/api/v1/admin/equipment/items/${item.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("imageDocumentId" to document.id.toString()))
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(Messages.EQUIPMENT_IMAGE_INVALID) }
         }
     }
 

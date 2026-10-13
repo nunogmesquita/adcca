@@ -7,6 +7,7 @@ import {
 	fetchAvailableSizes,
 	fetchEquipmentItems,
 	updateEquipmentItem,
+	uploadEquipmentImage,
 } from "@/api/equipment";
 import { EquipmentItemsTab } from "./EquipmentItemsTab";
 
@@ -16,18 +17,14 @@ vi.mock("@/api/equipment", () => ({
 	createEquipmentItem: vi.fn(),
 	updateEquipmentItem: vi.fn(),
 	deleteEquipmentItem: vi.fn(),
-}));
-
-vi.mock("@/api/documents", () => ({
-	requestUploadUrl: vi.fn(),
-	uploadFileToS3: vi.fn(),
-	confirmUpload: vi.fn(),
+	uploadEquipmentImage: vi.fn(),
 }));
 
 const mockFetchItems = fetchEquipmentItems as ReturnType<typeof vi.fn>;
 const mockFetchSizes = fetchAvailableSizes as ReturnType<typeof vi.fn>;
 const mockCreateItem = createEquipmentItem as ReturnType<typeof vi.fn>;
-const _mockUpdateItem = updateEquipmentItem as ReturnType<typeof vi.fn>;
+const mockUpdateItem = updateEquipmentItem as ReturnType<typeof vi.fn>;
+const mockUploadImage = uploadEquipmentImage as ReturnType<typeof vi.fn>;
 const mockDeleteItem = deleteEquipmentItem as ReturnType<typeof vi.fn>;
 
 afterEach(() => {
@@ -46,7 +43,8 @@ const mockItems = [
 		kitItem: true,
 		kitGroup: "Futsal",
 		sortOrder: 1,
-		imageUrl: "/images/equipments/t-shirt_azul_futsal.jpg",
+		imageUrl: "https://s3/t-shirt.jpg",
+		imageDocumentId: "doc-1",
 		availableSizes: ["S", "M", "L"],
 		active: true,
 	},
@@ -60,7 +58,8 @@ const mockItems = [
 		kitItem: false,
 		kitGroup: null,
 		sortOrder: 2,
-		imageUrl: "/images/equipments/mochila_grande.png",
+		imageUrl: "https://s3/mochila.png",
+		imageDocumentId: "doc-2",
 		availableSizes: null,
 		active: true,
 	},
@@ -75,6 +74,7 @@ const mockItems = [
 		kitGroup: null,
 		sortOrder: 3,
 		imageUrl: null,
+		imageDocumentId: null,
 		availableSizes: null,
 		active: false,
 	},
@@ -182,6 +182,7 @@ describe("EquipmentItemsTab", () => {
 			kitGroup: null,
 			sortOrder: 1,
 			imageUrl: null,
+			imageDocumentId: null,
 			availableSizes: ["M"],
 			active: true,
 		});
@@ -209,8 +210,112 @@ describe("EquipmentItemsTab", () => {
 				sport: null,
 				price: 15,
 				availableSizes: ["M"],
-				imageUrl: null,
 			});
+		});
+		expect(mockUploadImage).not.toHaveBeenCalled();
+		expect(mockUpdateItem).not.toHaveBeenCalled();
+	});
+
+	it("creates the item, then uploads and links the picked image", async () => {
+		mockFetchItems.mockResolvedValue([]);
+		mockFetchSizes.mockResolvedValue(mockSizes);
+		const created = { ...mockItems[1], id: "new-item", imageUrl: null, imageDocumentId: null };
+		mockCreateItem.mockResolvedValue(created);
+		mockUploadImage.mockResolvedValue({ id: "doc-new" });
+		mockUpdateItem.mockResolvedValue({ ...created, imageDocumentId: "doc-new" });
+		const user = userEvent.setup();
+
+		render(<EquipmentItemsTab />);
+		await user.click(await screen.findByText("+ Novo artigo"));
+		await user.type(screen.getByLabelText("Nome"), "Mochila");
+		await user.type(screen.getByLabelText("Preço"), "25");
+		const file = new File(["img"], "mochila.png", { type: "image/png" });
+		await user.upload(screen.getByLabelText("Imagem"), file);
+		await user.click(screen.getByText("Guardar"));
+
+		await waitFor(() => {
+			expect(mockUpdateItem).toHaveBeenCalledWith(
+				"new-item",
+				expect.objectContaining({ imageDocumentId: "doc-new" }),
+			);
+		});
+		expect(mockCreateItem).toHaveBeenCalledWith(
+			expect.not.objectContaining({ imageUrl: expect.anything() }),
+		);
+		expect(mockUploadImage).toHaveBeenCalledWith("new-item", file);
+		expect(await screen.findByText("+ Novo artigo")).toBeInTheDocument();
+	});
+
+	it("retries a failed image upload against the created item instead of creating it again", async () => {
+		mockFetchItems.mockResolvedValue([]);
+		mockFetchSizes.mockResolvedValue(mockSizes);
+		const created = { ...mockItems[1], id: "new-item", imageUrl: null, imageDocumentId: null };
+		mockCreateItem.mockResolvedValue(created);
+		mockUploadImage
+			.mockRejectedValueOnce(new Error("Falhou o envio"))
+			.mockResolvedValue({ id: "doc-new" });
+		mockUpdateItem.mockResolvedValue({ ...created, imageDocumentId: "doc-new" });
+		const user = userEvent.setup();
+
+		render(<EquipmentItemsTab />);
+		await user.click(await screen.findByText("+ Novo artigo"));
+		await user.type(screen.getByLabelText("Nome"), "Mochila");
+		await user.type(screen.getByLabelText("Preço"), "25");
+		await user.upload(
+			screen.getByLabelText("Imagem"),
+			new File(["img"], "mochila.png", { type: "image/png" }),
+		);
+		await user.click(screen.getByText("Guardar"));
+
+		expect(await screen.findByText("Falhou o envio")).toBeInTheDocument();
+		expect(screen.getByText("Editar artigo")).toBeInTheDocument();
+
+		await user.click(screen.getByText("Guardar"));
+
+		await waitFor(() => {
+			expect(mockUpdateItem).toHaveBeenCalledWith(
+				"new-item",
+				expect.objectContaining({ imageDocumentId: "doc-new" }),
+			);
+		});
+		expect(mockCreateItem).toHaveBeenCalledTimes(1);
+	});
+
+	it("sends removeImage when the image is removed while editing", async () => {
+		mockFetchItems.mockResolvedValue(mockItems);
+		mockFetchSizes.mockResolvedValue(mockSizes);
+		mockUpdateItem.mockResolvedValue({ ...mockItems[0], imageUrl: null, imageDocumentId: null });
+		const user = userEvent.setup();
+
+		render(<EquipmentItemsTab />);
+		await user.click((await screen.findAllByText("Editar"))[0]);
+		await user.click(screen.getByText("Remover"));
+		await user.click(screen.getByText("Guardar"));
+
+		await waitFor(() => {
+			expect(mockUpdateItem).toHaveBeenCalledWith(
+				"item-1",
+				expect.objectContaining({ removeImage: true, imageDocumentId: undefined }),
+			);
+		});
+		expect(mockUploadImage).not.toHaveBeenCalled();
+	});
+
+	it("leaves the image unchanged when editing other fields", async () => {
+		mockFetchItems.mockResolvedValue(mockItems);
+		mockFetchSizes.mockResolvedValue(mockSizes);
+		mockUpdateItem.mockResolvedValue(mockItems[0]);
+		const user = userEvent.setup();
+
+		render(<EquipmentItemsTab />);
+		await user.click((await screen.findAllByText("Editar"))[0]);
+		await user.click(screen.getByText("Guardar"));
+
+		await waitFor(() => {
+			expect(mockUpdateItem).toHaveBeenCalledWith(
+				"item-1",
+				expect.objectContaining({ imageDocumentId: undefined, removeImage: undefined }),
+			);
 		});
 	});
 

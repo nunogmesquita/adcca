@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -13,6 +14,8 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
@@ -48,6 +51,9 @@ class EquipmentServiceTest {
 
     @Mock
     private lateinit var kitGroupRepository: EquipmentKitGroupRepository
+
+    @Mock
+    private lateinit var documentService: DocumentService
 
     private fun createItem(name: String, price: BigDecimal, sport: String? = "Futsal", isKit: Boolean = true): EquipmentItem {
         val item = EquipmentItem(
@@ -200,7 +206,6 @@ class EquipmentServiceTest {
             price = BigDecimal("15.00"),
             availableSizes = listOf("S", "M", "L"),
             sortOrder = null,
-            imageUrl = "/images/equipments/new.jpg",
         )
 
         assertEquals("New Item", result.name)
@@ -208,7 +213,6 @@ class EquipmentServiceTest {
         assertEquals(BigDecimal("15.00"), result.price)
         assertEquals(listOf("S", "M", "L"), result.availableSizes)
         assertEquals(6, result.sortOrder) // auto-calculated: max(5) + 1
-        assertEquals("/images/equipments/new.jpg", result.imageUrl)
         assertEquals(true, result.active)
     }
 
@@ -224,7 +228,6 @@ class EquipmentServiceTest {
             price = BigDecimal("20.00"),
             availableSizes = null,
             sortOrder = 99,
-            imageUrl = null,
         )
 
         assertEquals(99, result.sortOrder)
@@ -245,13 +248,94 @@ class EquipmentServiceTest {
             price = BigDecimal("30.00"),
             availableSizes = null,
             sortOrder = null,
-            imageUrl = null,
         )
 
         assertEquals("Updated Name", result.name)
         assertEquals(BigDecimal("30.00"), result.price)
         assertEquals("Kit", result.category) // unchanged
         assertEquals("Futsal", result.sport) // unchanged
+    }
+
+    @Test
+    fun `updateItem links a validated image document and drops the legacy path`() {
+        val item = createItem("Shirt", BigDecimal("10.00")).also { it.imageUrl = "/images/equipments/shirt.jpg" }
+        val documentId = UUID.randomUUID()
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateItem(
+            itemId = item.id!!,
+            name = null,
+            category = null,
+            sport = null,
+            level = null,
+            price = null,
+            availableSizes = null,
+            sortOrder = null,
+            imageDocumentId = documentId,
+        )
+
+        verify(documentService).validateEquipmentImage(documentId, item.id!!)
+        assertEquals(documentId, result.imageDocumentId)
+        assertNull(result.imageUrl)
+    }
+
+    @Test
+    fun `updateItem rejects an image document that is not this item's`() {
+        val item = createItem("Shirt", BigDecimal("10.00"))
+        val documentId = UUID.randomUUID()
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+        whenever(documentService.validateEquipmentImage(documentId, item.id!!))
+            .thenThrow(BadRequestException("invalid"))
+
+        assertThrows(BadRequestException::class.java) {
+            service.updateItem(
+                itemId = item.id!!,
+                name = null,
+                category = null,
+                sport = null,
+                level = null,
+                price = null,
+                availableSizes = null,
+                sortOrder = null,
+                imageDocumentId = documentId,
+            )
+        }
+        verify(equipmentItemRepository, never()).save(any<EquipmentItem>())
+    }
+
+    @Test
+    fun `updateItem removeImage unlinks and deletes the image document`() {
+        val documentId = UUID.randomUUID()
+        val item = createItem("Shirt", BigDecimal("10.00")).also { it.imageDocumentId = documentId }
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateItem(
+            itemId = item.id!!,
+            name = null,
+            category = null,
+            sport = null,
+            level = null,
+            price = null,
+            availableSizes = null,
+            sortOrder = null,
+            removeImage = true,
+        )
+
+        assertNull(result.imageDocumentId)
+        verify(documentService).deleteDocumentAfterOwnerCommit(documentId)
+    }
+
+    @Test
+    fun `imageUrlOf presigns the image document and falls back to the legacy path`() {
+        val documentId = UUID.randomUUID()
+        val withDocument = createItem("Shirt", BigDecimal("10.00")).also { it.imageDocumentId = documentId }
+        val legacy = createItem("Socks", BigDecimal("5.00")).also { it.imageUrl = "/images/equipments/socks.jpg" }
+        whenever(documentService.getDownloadUrl(documentId)).thenReturn("https://s3/presigned")
+
+        assertEquals("https://s3/presigned", service.imageUrlOf(withDocument))
+        assertEquals("/images/equipments/socks.jpg", service.imageUrlOf(legacy))
     }
 
     @Test

@@ -430,6 +430,47 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `validateEquipmentImage accepts active image owned by item`() {
+        // Given
+        val itemId = UUID.randomUUID()
+        val documentId = UUID.randomUUID()
+        val document = Document(
+            entityType = EntityType.EQUIPMENT_ITEM,
+            entityId = itemId,
+            docType = DocumentType.EQUIPMENT_IMAGE,
+            fileName = "shirt.jpg",
+            contentType = "image/jpeg",
+            s3Key = "documents/EQUIPMENT_ITEM/$itemId/EQUIPMENT_IMAGE/shirt.jpg",
+            status = DocumentStatus.ACTIVE,
+        )
+        whenever(documentRepository.findById(documentId)).thenReturn(Optional.of(document))
+
+        // When / Then
+        documentService.validateEquipmentImage(documentId, itemId)
+    }
+
+    @Test
+    fun `validateEquipmentImage rejects a pending upload`() {
+        // Given
+        val itemId = UUID.randomUUID()
+        val document = Document(
+            entityType = EntityType.EQUIPMENT_ITEM,
+            entityId = itemId,
+            docType = DocumentType.EQUIPMENT_IMAGE,
+            fileName = "shirt.jpg",
+            contentType = "image/jpeg",
+            s3Key = "documents/EQUIPMENT_ITEM/$itemId/EQUIPMENT_IMAGE/shirt.jpg",
+            status = DocumentStatus.PENDING,
+        )
+        whenever(documentRepository.findById(any())).thenReturn(Optional.of(document))
+
+        // When / Then
+        assertThrows<BadRequestException> {
+            documentService.validateEquipmentImage(UUID.randomUUID(), itemId)
+        }
+    }
+
+    @Test
     fun `getDocuments returns only ACTIVE documents`() {
         // Given
         val entityId = UUID.randomUUID()
