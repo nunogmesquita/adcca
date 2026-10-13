@@ -114,6 +114,9 @@ class WaitlistPromotionService(
     private fun promoteColonia(enrollment: ColoniaEnrollment, edition: ColoniaEdition) {
         enrollment.waitlisted = false
         coloniaEnrollmentRepository.save(enrollment)
+        eventPublisher.publishEvent(
+            CampEnrollmentConfirmedEvent(CampProgram.COLONIA, enrollment.id!!, enrollment.billingMonth),
+        )
         emailService.sendEditionWaitlistOpening(
             email = enrollment.parent.email,
             parentName = enrollment.parent.name,
@@ -147,6 +150,9 @@ class WaitlistPromotionService(
     private fun promoteFerias(enrollment: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) {
         enrollment.waitlisted = false
         feriasEnrollmentRepository.save(enrollment)
+        eventPublisher.publishEvent(
+            CampEnrollmentConfirmedEvent(CampProgram.FERIAS, enrollment.id!!, enrollment.billingMonth),
+        )
         emailService.sendEditionWaitlistOpening(
             email = enrollment.parent.email,
             parentName = enrollment.parent.name,

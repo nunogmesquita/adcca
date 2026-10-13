@@ -126,6 +126,57 @@ class InvoiceGenerationService(
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
     }
 
+    /**
+     * Off-cycle invoice for a single colónias/férias place confirmed after its billing month's run
+     * (see [CampCatchUpBillingListener]). Returns null if the place is no longer confirmed.
+     */
+    @Transactional
+    fun generateCatchUpForCamp(event: CampEnrollmentConfirmedEvent): Invoice? {
+        val (parent, lineItem) = when (event.program) {
+            CampProgram.COLONIA -> {
+                val enrollment = coloniaEnrollmentService.findById(event.enrollmentId)
+                if (enrollment.waitlisted || enrollment.status == pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED) {
+                    return null
+                }
+                enrollment.parent to { invoice: Invoice -> coloniaLineItem(invoice, enrollment) }
+            }
+            CampProgram.FERIAS -> {
+                val enrollment = feriasDesportivasEnrollmentService.findById(event.enrollmentId)
+                if (enrollment.waitlisted ||
+                    enrollment.status == pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED
+                ) {
+                    return null
+                }
+                enrollment.parent to { invoice: Invoice -> feriasLineItem(invoice, enrollment) }
+            }
+        }
+        val invoice = Invoice(
+            parent = parent,
+            referenceMonth = event.billingMonth,
+            grossAmount = BigDecimal.ZERO,
+            netAmount = BigDecimal.ZERO,
+            offCycle = true,
+        )
+        return finalizeInvoice(invoice, listOf(lineItem(invoice)), parent.id!!)
+    }
+
+    private fun coloniaLineItem(invoice: Invoice, enrollment: pt.adcca.model.ColoniaEnrollment) = InvoiceLineItem(
+        invoice = invoice,
+        coloniaEnrollment = enrollment,
+        description = "Colónia - ${enrollment.childName}",
+        amount = enrollment.amount,
+        type = LineItemType.COLONIA,
+    )
+
+    private fun feriasLineItem(invoice: Invoice, enrollment: pt.adcca.model.FeriasDesportivasEnrollment) =
+        InvoiceLineItem(
+            invoice = invoice,
+            feriasDesportivasEnrollment = enrollment,
+            description = "Férias Desportivas - ${enrollment.childName}",
+            amount = enrollment.totalAmount,
+            type = LineItemType.FERIAS_DESPORTIVAS,
+        )
+
     private fun finalizeInvoice(
         invoice: Invoice,
         lineItems: List<InvoiceLineItem>,
@@ -379,17 +430,7 @@ class InvoiceGenerationService(
         feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth)
             // Never bill waitlisted (not a secured spot) or cancelled enrollments.
             .filter { !it.waitlisted && it.status != pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .forEach { enrollment ->
-                lineItems.add(
-                    InvoiceLineItem(
-                        invoice = invoice,
-                        feriasDesportivasEnrollment = enrollment,
-                        description = "Férias Desportivas - ${enrollment.childName}",
-                        amount = enrollment.totalAmount,
-                        type = LineItemType.FERIAS_DESPORTIVAS,
-                    ),
-                )
-            }
+            .forEach { enrollment -> lineItems.add(feriasLineItem(invoice, enrollment)) }
     }
 
     private fun addColoniaCharges(
@@ -402,16 +443,6 @@ class InvoiceGenerationService(
             .filter { it.billingMonth == referenceMonth }
             // Never bill waitlisted (not a secured spot) or cancelled enrollments.
             .filter { !it.waitlisted && it.status != pt.adcca.model.ColoniaEnrollmentStatus.CANCELLED }
-            .forEach { enrollment ->
-                lineItems.add(
-                    InvoiceLineItem(
-                        invoice = invoice,
-                        coloniaEnrollment = enrollment,
-                        description = "Colónia - ${enrollment.childName}",
-                        amount = enrollment.amount,
-                        type = LineItemType.COLONIA,
-                    ),
-                )
-            }
+            .forEach { enrollment -> lineItems.add(coloniaLineItem(invoice, enrollment)) }
     }
 }

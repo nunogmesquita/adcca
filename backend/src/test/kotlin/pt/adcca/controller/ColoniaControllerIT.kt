@@ -18,6 +18,7 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.ParentVerificationTokenService
 
@@ -37,6 +38,9 @@ class ColoniaControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var tokenService: ParentVerificationTokenService
+
+    @Autowired
+    private lateinit var invoiceRepository: InvoiceRepository
 
     private fun editionBody(): Map<String, Any?> = mapOf(
         "name" to "Colónias IT ${System.nanoTime()}",
@@ -300,6 +304,15 @@ class ColoniaControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `DELETE refuses an enrollment that has been invoiced`() {
+        // The test edition's July billing run is in the past, so the place is invoiced off-cycle.
+        val (enrollmentId, _) = createEnrollment(createEdition())
+
+        mockMvc.delete("/api/v1/admin/colonias/enrollments/$enrollmentId")
+            .andExpect { status { isConflict() } }
+    }
+
+    @Test
     fun `DELETE admin enrollment removes enrollment`() {
         // A future edition, so the place hasn't been invoiced yet.
         val editionId = createEdition(FUTURE_DATES)
@@ -399,6 +412,31 @@ class ColoniaControllerIT : IntegrationTestBase() {
             jsonPath("$.enrollmentCount") { value(1) }
         }
         check(kept.isNotEmpty())
+    }
+
+    @Test
+    fun `a place confirmed after its billing month's run is invoiced off-cycle`() {
+        // The test edition starts in July 2026, so its billing month's run is already in the past.
+        val editionId = createEdition()
+        val email = "late-camp-${System.nanoTime()}@test.com"
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "childName" to "Late Child",
+                    "childBirthDate" to "2016-03-15",
+                    "parentName" to "Late Parent",
+                    "parentEmail" to email,
+                ),
+            )
+        }.andExpect { status { isCreated() } }
+
+        val parent = parentRepository.findByEmail(email).orElseThrow()
+        val invoices = invoiceRepository.findByParentId(parent.id!!)
+        assertEquals(1, invoices.size)
+        assertEquals(true, invoices.single().offCycle)
+        assertEquals(0, java.math.BigDecimal("130.00").compareTo(invoices.single().grossAmount))
     }
 
     private companion object {

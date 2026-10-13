@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import java.time.LocalDate
 import java.util.UUID
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -19,6 +20,7 @@ import pt.adcca.repository.ParentRepository
 @Service
 class ColoniaEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val eventPublisher: ApplicationEventPublisher,
     private val editionService: ColoniaEditionService,
     private val editionRepository: ColoniaEditionRepository,
     private val enrollmentRepository: ColoniaEnrollmentRepository,
@@ -88,6 +90,9 @@ class ColoniaEnrollmentService(
         if (!waitlisted) {
             val dates = "${edition.startDate} - ${edition.endDate}"
             emailService.sendColoniaConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
+            eventPublisher.publishEvent(
+                CampEnrollmentConfirmedEvent(CampProgram.COLONIA, saved.id!!, saved.billingMonth),
+            )
         }
 
         return saved

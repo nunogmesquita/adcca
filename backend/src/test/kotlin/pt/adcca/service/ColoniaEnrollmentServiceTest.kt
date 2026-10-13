@@ -18,6 +18,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.context.ApplicationEventPublisher
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniaEdition
@@ -33,6 +34,9 @@ import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
 class ColoniaEnrollmentServiceTest {
+
+    @Mock
+    private lateinit var eventPublisher: ApplicationEventPublisher
 
     @Mock
     private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository

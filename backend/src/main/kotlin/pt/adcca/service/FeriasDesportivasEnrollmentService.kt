@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
 import java.util.UUID
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
@@ -28,6 +29,7 @@ import pt.adcca.repository.ParentRepository
 @Service
 class FeriasDesportivasEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val eventPublisher: ApplicationEventPublisher,
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val parentRepository: ParentRepository,
@@ -200,6 +202,9 @@ class FeriasDesportivasEnrollmentService(
                 enrollment.childName,
                 enrollment.edition.name,
                 emailLabels(),
+            )
+            eventPublisher.publishEvent(
+                CampEnrollmentConfirmedEvent(CampProgram.FERIAS, saved.id!!, saved.billingMonth),
             )
         }
 
