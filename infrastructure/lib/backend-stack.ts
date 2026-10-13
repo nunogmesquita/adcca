@@ -187,8 +187,9 @@ export class BackendStack extends cdk.Stack {
 			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
 		});
 
-		// CloudWatch Logs permissions (for Docker awslogs driver)
-		instanceRole.addManagedPolicy(iam.ManagedPolicy.fromAwsManagedPolicyName("CloudWatchAgentServerPolicy"));
+		// The Docker awslogs driver writes the container's stream to this group, nothing more.
+		// (CloudWatchAgentServerPolicy used to grant this, plus metrics and log groups account-wide.)
+		logGroup.grantWrite(instanceRole);
 
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
 		const secretArn = props.dbInstance.secret!.secretArn;
