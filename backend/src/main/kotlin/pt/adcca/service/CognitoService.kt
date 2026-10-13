@@ -37,7 +37,7 @@ class CognitoService(
 
         try {
             if (userExists(normalizedEmail)) {
-                log.info("Cognito user already exists for email: {}, adding to ADMIN group", normalizedEmail)
+                log.info("Cognito user already exists for email: {}, adding to ADMIN group", maskEmail(normalizedEmail))
             } else {
                 cognitoClient.adminCreateUser(
                     AdminCreateUserRequest.builder()
@@ -50,7 +50,7 @@ class CognitoService(
                         .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
                         .build(),
                 )
-                log.info("Created Cognito account for admin invite: {}", normalizedEmail)
+                log.info("Created Cognito account for admin invite: {}", maskEmail(normalizedEmail))
             }
 
             cognitoClient.adminAddUserToGroup(
@@ -61,9 +61,9 @@ class CognitoService(
                     .build(),
             )
 
-            log.info("Added {} to ADMIN group in Cognito", normalizedEmail)
+            log.info("Added {} to ADMIN group in Cognito", maskEmail(normalizedEmail))
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
-            log.error("Failed to invite admin {}: {}", normalizedEmail, e.message, e)
+            log.error("Failed to invite admin {}: {}", maskEmail(normalizedEmail), e.message, e)
             throw e
         }
     }
@@ -95,7 +95,7 @@ class CognitoService(
                         .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
                         .build(),
                 )
-                log.info("Created Cognito account for coach: {}", normalizedEmail)
+                log.info("Created Cognito account for coach: {}", maskEmail(normalizedEmail))
             } else {
                 // The account may have been disabled when the coach was deactivated; creating it
                 // "again" must let them sign in. Enabling an already-enabled user is a no-op.
@@ -107,7 +107,7 @@ class CognitoService(
                 )
                 log.info(
                     "Cognito user already exists for email: {}, re-enabled and adding to COACH group",
-                    normalizedEmail,
+                    maskEmail(normalizedEmail),
                 )
             }
 
@@ -130,7 +130,7 @@ class CognitoService(
                 .firstOrNull { it.name() == "sub" }
                 ?.value()
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
-            log.error("Failed to create coach account for {}: {}", normalizedEmail, e.message, e)
+            log.error("Failed to create coach account for {}: {}", maskEmail(normalizedEmail), e.message, e)
             throw e
         }
     }
@@ -153,9 +153,9 @@ class CognitoService(
                     .username(normalizedEmail)
                     .build(),
             )
-            log.info("Disabled Cognito account for: {}", normalizedEmail)
+            log.info("Disabled Cognito account for: {}", maskEmail(normalizedEmail))
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
-            log.error("Failed to disable Cognito account for {}: {}", normalizedEmail, e.message, e)
+            log.error("Failed to disable Cognito account for {}: {}", maskEmail(normalizedEmail), e.message, e)
             throw e
         }
     }
