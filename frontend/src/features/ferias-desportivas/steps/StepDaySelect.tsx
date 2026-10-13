@@ -4,7 +4,12 @@ import { NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
-import { formatDayLabel, getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
+import {
+	formatDayLabel,
+	getISOWeekNumber,
+	getWeekdaysInRange,
+	parseLocalDate,
+} from "@/utils/dateUtils";
 
 interface StepDaySelectProps {
 	editions: FeriasDesportivasEdition[];
@@ -24,8 +29,8 @@ interface WeekGroup {
 
 function formatWeekLabel(days: string[]): string {
 	if (days.length === 0) return "";
-	const first = new Date(days[0] as string);
-	const last = new Date(days.at(-1) as string);
+	const first = parseLocalDate(days[0] as string);
+	const last = parseLocalDate(days.at(-1) as string);
 	const fDay = first.getDate();
 	const lDay = last.getDate();
 	const month = first.toLocaleDateString("pt-PT", { month: "short" });
