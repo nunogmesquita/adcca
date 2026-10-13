@@ -12,6 +12,9 @@ on:
       - "backend/vulnerability-suppressions.xml"
       - ".github/workflows/security.yml"
 
+permissions:
+  contents: read
+
 jobs:
   owasp-dependency-check:
     name: "OWASP Dependency-Check"

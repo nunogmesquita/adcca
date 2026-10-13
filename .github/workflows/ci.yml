@@ -7,7 +7,12 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR pushes are cancelled; runs on main always finish, so every merged commit
+  # gets a result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   # ──────────────────────────────────────────────
@@ -50,6 +55,40 @@ jobs:
       - name: Run Biome lint
         run: npm run lint
         working-directory: frontend
+
+  lint-infra:
+    name: "Lint: Infrastructure (tsc, Biome, cdk synth, shellcheck)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infrastructure/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: infrastructure
+
+      - name: Type-check
+        run: npx tsc --noEmit
+        working-directory: infrastructure
+
+      - name: Biome
+        run: npm run lint
+        working-directory: infrastructure
+
+      # Lookups are cached in cdk.context.json, so synth needs no AWS credentials.
+      - name: cdk synth
+        run: npx cdk synth --quiet
+        working-directory: infrastructure
+
+      # The refresh and watchdog scripts run as root on the instance.
+      - name: shellcheck
+        run: shellcheck infrastructure/scripts/*.sh
 
   # ──────────────────────────────────────────────
   # Stage 2: Tests (runs after lint passes)
