@@ -183,8 +183,7 @@ data class PublicFeriasDesportivasEnrollmentRequest(
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
-    val isAdccaAthlete: Boolean = false,
-
+    @field:Valid
     val selectedTiers: List<TierSelectionDto>? = null,
 
     val selectedDays: List<LocalDate>? = null,

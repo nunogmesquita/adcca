@@ -105,6 +105,8 @@ class FeriasDesportivasEnrollmentService(
         val parent = ctx.parent
         val athlete = ctx.athlete
         val waitlisted = ctx.waitlisted
+        // A day listed twice is still one day.
+        val selectedDays = selectedDays.distinct()
 
         if (selectedDays.isEmpty()) {
             throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)

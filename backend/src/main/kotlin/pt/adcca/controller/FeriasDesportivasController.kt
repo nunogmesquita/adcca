@@ -256,7 +256,9 @@ class FeriasDesportivasController(
             athleteId = submitter.athleteId?.toString(),
             childName = request.childName,
             childBirthDate = request.childBirthDate,
-            isAdccaAthlete = request.isAdccaAthlete,
+            // The athlete rate is only for an existing ADCCA athlete whose parent has verified;
+            // the form can't claim it.
+            isAdccaAthlete = submitter.athleteId != null,
             selectedDays = request.selectedDays,
             selectedTiers = request.selectedTiers,
             observations = request.observations,

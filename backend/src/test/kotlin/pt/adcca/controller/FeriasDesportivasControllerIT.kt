@@ -155,7 +155,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `POST enrollment calculates correct price for athlete`() {
+    fun `POST enrollment of a new child uses the non-athlete price`() {
         val editionId = createEdition()
 
         // Get tiers
@@ -170,7 +170,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-${System.nanoTime()}@test.com",
             "childName" to "João",
             "childBirthDate" to "2015-03-10",
-            "isAdccaAthlete" to true,
             "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 3)),
         )
 
@@ -179,7 +178,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(body)
         }.andExpect {
             status { isCreated() }
-            jsonPath("$.totalAmount") { value(75.00) }
+            // A new child pays the non-athlete rate: 3 days x 30.00
+            jsonPath("$.totalAmount") { value(90.00) }
             jsonPath("$.billingMonth") { value("2026-07") }
             jsonPath("$.childName") { value("João") }
             jsonPath("$.status") { value("PENDING") }
@@ -204,7 +204,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 "athleteId" to athlete.id.toString(),
                 "childName" to "Owned",
                 "childBirthDate" to "2015-03-10",
-                "isAdccaAthlete" to true,
                 "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 1)),
             ),
         )
@@ -218,7 +217,91 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             header(ParentVerificationTokenService.HEADER, tokenService.issue(parent.email))
             content = body
-        }.andExpect { status { isCreated() } }
+        }.andExpect {
+            status { isCreated() }
+            // A verified existing ADCCA athlete gets the athlete rate (1 day x 25.00)
+            jsonPath("$.totalAmount") { value(25.00) }
+        }
+    }
+
+    private fun dayTierOf(editionId: String): String = objectMapper.readTree(
+        mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId").andReturn().response.contentAsString,
+    )["tiers"][0]["id"].asText()
+
+    @Test
+    fun `a new child cannot claim the ADCCA athlete price`() {
+        val editionId = createEdition()
+        val body = mapOf(
+            "editionId" to editionId,
+            "parentName" to "FD Parent",
+            "parentEmail" to "fd-claim-${System.nanoTime()}@test.com",
+            "childName" to "New Child",
+            "childBirthDate" to "2015-03-10",
+            "isAdccaAthlete" to true,
+            "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to 1)),
+        )
+
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            // 1 day at the non-athlete rate (30.00), not the athlete rate (25.00)
+            jsonPath("$.totalAmount") { value(30.00) }
+        }
+    }
+
+    @Test
+    fun `a non-positive tier quantity is rejected`() {
+        val editionId = createEdition()
+        val body = mapOf(
+            "editionId" to editionId,
+            "parentName" to "FD Parent",
+            "parentEmail" to "fd-neg-${System.nanoTime()}@test.com",
+            "childName" to "New Child",
+            "childBirthDate" to "2015-03-10",
+            "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to -3)),
+        )
+
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a day selected twice is charged once`() {
+        val editionId = objectMapper.readTree(
+            mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(
+                    createEditionBody() + mapOf(
+                        "pricePerDayAthlete" to 25.00,
+                        "pricePerDayNonAthlete" to 30.00,
+                        "pricePerWeekAthlete" to 90.00,
+                        "pricePerWeekNonAthlete" to 110.00,
+                    ),
+                )
+            }.andReturn().response.contentAsString,
+        )["id"].asText()
+        mockMvc.put("/api/v1/admin/ferias-desportivas/editions/$editionId/open")
+        val body = mapOf(
+            "editionId" to editionId,
+            "parentName" to "FD Parent",
+            "parentEmail" to "fd-dup-${System.nanoTime()}@test.com",
+            "childName" to "New Child",
+            "childBirthDate" to "2015-03-10",
+            "selectedDays" to listOf("2026-07-01", "2026-07-01"),
+        )
+
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.selectedDays.length()") { value(1) }
+            jsonPath("$.totalAmount") { value(30.00) }
+        }
     }
 
     @Test

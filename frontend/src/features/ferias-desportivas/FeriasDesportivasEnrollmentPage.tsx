@@ -167,7 +167,6 @@ export function FeriasDesportivasEnrollmentPage() {
 					editionId: selectedEditionId,
 					childName,
 					childBirthDate,
-					isAdccaAthlete,
 					selectedDays,
 					observations: observations || undefined,
 					athleteId: athleteId || undefined,

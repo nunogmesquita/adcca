@@ -83,7 +83,6 @@ export interface PublicFeriasDesportivasEnrollmentRequest {
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
-	isAdccaAthlete: boolean;
 	selectedTiers?: TierSelection[];
 	selectedDays?: string[];
 	observations?: string;
