@@ -20,6 +20,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisabl
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminRemoveUserFromGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.MessageActionType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
@@ -276,6 +277,37 @@ class CognitoServiceTest {
         assertThrows<CognitoIdentityProviderException> {
             cognitoService.createCoachAccount("coach@example.com", "Ricardo")
         }
+    }
+
+    // --- removeFromGroup ---
+
+    @Test
+    fun `removeFromGroup removes the normalized user from the group`() {
+        // When
+        cognitoService.removeFromGroup("  Coach@Example.com ", "COACH")
+
+        // Then
+        verify(cognitoClient).adminRemoveUserFromGroup(
+            argThat<AdminRemoveUserFromGroupRequest> {
+                username() == "coach@example.com" && groupName() == "COACH"
+            },
+        )
+    }
+
+    @Test
+    fun `removeFromGroup should skip when disabled`() {
+        // Given
+        val disabledService = CognitoService(
+            cognitoClient = cognitoClient,
+            userPoolId = "eu-west-1_testPool",
+            enabled = false,
+        )
+
+        // When
+        disabledService.removeFromGroup("coach@example.com", "COACH")
+
+        // Then
+        verify(cognitoClient, never()).adminRemoveUserFromGroup(any<AdminRemoveUserFromGroupRequest>())
     }
 
     // --- disableUser ---

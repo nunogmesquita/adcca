@@ -10,6 +10,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisabl
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminRemoveUserFromGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.DeliveryMediumType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.MessageActionType
@@ -140,6 +141,32 @@ class CognitoService(
                 ?.value()
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
             log.error("Failed to create coach account for {}: {}", maskEmail(normalizedEmail), e.message, e)
+            throw e
+        }
+    }
+
+    /**
+     * Removes a user from a Cognito group. Removing a user who isn't in the group is a no-op.
+     */
+    fun removeFromGroup(email: String, groupName: String) {
+        if (!enabled) {
+            log.debug("Cognito disabled, skipping removal of {} from {}", email, groupName)
+            return
+        }
+
+        val normalizedEmail = email.trim().lowercase()
+
+        try {
+            cognitoClient.adminRemoveUserFromGroup(
+                AdminRemoveUserFromGroupRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(normalizedEmail)
+                    .groupName(groupName)
+                    .build(),
+            )
+            log.info("Removed {} from {} group in Cognito", maskEmail(normalizedEmail), groupName)
+        } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
+            log.error("Failed to remove {} from {}: {}", maskEmail(normalizedEmail), groupName, e.message, e)
             throw e
         }
     }
