@@ -9,14 +9,22 @@ import pt.adcca.error.Messages
 
 data class RequestUploadUrlRequest(
     @field:NotBlank(message = Messages.DOCUMENT_ENTITY_TYPE_REQUIRED)
-    @field:Pattern(regexp = "^(ATHLETE|PARENT|COACH|NEWS)$", message = Messages.DOCUMENT_ENTITY_TYPE_INVALID)
+    // Every EntityType; the public endpoint narrows this further.
+    @field:Pattern(
+        regexp = "^(ATHLETE|PARENT|COACH|NEWS|EQUIPMENT_ITEM)$",
+        message = Messages.DOCUMENT_ENTITY_TYPE_INVALID,
+    )
     val entityType: String,
 
     @field:NotBlank(message = Messages.DOCUMENT_ENTITY_ID_REQUIRED)
     val entityId: String,
 
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
-    @field:Pattern(regexp = "^(PHOTO|CITIZEN_CARD|NEWS_IMAGE)$", message = Messages.DOCUMENT_TYPE_INVALID)
+    // Every DocumentType; the public endpoint narrows this further.
+    @field:Pattern(
+        regexp = "^(PHOTO|CITIZEN_CARD|COACH_CERTIFICATE|CRIMINAL_RECORD|NEWS_IMAGE|EQUIPMENT_IMAGE)$",
+        message = Messages.DOCUMENT_TYPE_INVALID,
+    )
     val docType: String,
 
     @field:NotBlank(message = Messages.NAME_REQUIRED)
