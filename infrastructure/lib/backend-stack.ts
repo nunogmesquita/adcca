@@ -112,14 +112,20 @@ export class BackendStack extends cdk.Stack {
 		instanceRole.addToPolicy(
 			new iam.PolicyStatement({
 				// Must stay in sync with the admin SDK calls in CognitoService.kt.
-				// AdminDisableUser/AdminEnableUser back coach deactivation and re-activation;
+				// AdminDisableUser/AdminEnableUser back account deactivation and re-activation;
+				// ListUsers/ListUsersInGroup/AdminListGroupsForUser/AdminRemoveUserFromGroup back
+				// the users page.
 				// CognitoService rethrows on failure, so a missing grant surfaces as a 500.
 				actions: [
 					"cognito-idp:AdminCreateUser",
 					"cognito-idp:AdminAddUserToGroup",
+					"cognito-idp:AdminRemoveUserFromGroup",
+					"cognito-idp:AdminListGroupsForUser",
 					"cognito-idp:AdminGetUser",
 					"cognito-idp:AdminDisableUser",
 					"cognito-idp:AdminEnableUser",
+					"cognito-idp:ListUsers",
+					"cognito-idp:ListUsersInGroup",
 				],
 				resources: [props.userPool.userPoolArn],
 			}),
