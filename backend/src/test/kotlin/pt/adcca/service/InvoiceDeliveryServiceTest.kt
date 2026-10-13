@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -12,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
@@ -34,6 +36,10 @@ class InvoiceDeliveryServiceTest {
     private lateinit var emailService: EmailService
     @Mock
     private lateinit var invoiceRepository: InvoiceRepository
+    @Mock
+    private lateinit var receiptNumberService: ReceiptNumberService
+    @Mock
+    private lateinit var receiptPdfService: ReceiptPdfService
 
     private fun invoice(): Invoice {
         val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
@@ -73,5 +79,25 @@ class InvoiceDeliveryServiceTest {
 
         verify(emailService).sendPaymentEmail(eq(inv), eq(inv.parent), eq(""))
         assertEquals(InvoiceStatus.SENT, result.status)
+    }
+
+    @Test
+    fun `a fully credited invoice is settled with a receipt instead of a payment request`() {
+        val inv = invoice().apply {
+            creditApplied = BigDecimal("50.00")
+            netAmount = BigDecimal.ZERO
+        }
+        whenever(receiptNumberService.assign(inv)).thenAnswer { inv.receiptNumber = "R-2026-1"; "R-2026-1" }
+        whenever(receiptPdfService.generate(inv)).thenReturn(byteArrayOf(1))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        val result = service.deliver(inv)
+
+        assertEquals(InvoiceStatus.PAID, result.status)
+        assertNotNull(result.paidAt)
+        assertEquals("R-2026-1", result.receiptNumber)
+        verify(ifthenpayService, never()).createPayByLink(any())
+        verify(emailService, never()).sendPaymentEmail(any(), any(), any())
+        verify(emailService).sendReceiptEmailWithPdf(eq(inv), eq(inv.parent), any(), eq("R-2026-1"))
     }
 }
