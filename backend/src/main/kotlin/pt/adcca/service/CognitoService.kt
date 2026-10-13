@@ -9,9 +9,12 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreate
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.DeliveryMediumType
+import software.amazon.awssdk.services.cognitoidentityprovider.model.MessageActionType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserStatusType
 
 @Service
 class CognitoService(
@@ -26,6 +29,7 @@ class CognitoService(
      * Creates an admin account in Cognito (or promotes existing user) and assigns them to the ADMIN group.
      * The user will receive an email with a temporary password if they are new.
      * If the user already exists (e.g. a parent), they are simply added to the ADMIN group.
+     * If they never set a password, the invitation is resent, since the first one may have expired.
      */
     fun inviteAdminAccount(email: String) {
         if (!enabled) {
@@ -36,9 +40,8 @@ class CognitoService(
         val normalizedEmail = email.trim().lowercase()
 
         try {
-            if (userExists(normalizedEmail)) {
-                log.info("Cognito user already exists for email: {}, adding to ADMIN group", maskEmail(normalizedEmail))
-            } else {
+            val existingUser = findUser(normalizedEmail)
+            if (existingUser == null) {
                 cognitoClient.adminCreateUser(
                     AdminCreateUserRequest.builder()
                         .userPoolId(userPoolId)
@@ -51,6 +54,9 @@ class CognitoService(
                         .build(),
                 )
                 log.info("Created Cognito account for admin invite: {}", maskEmail(normalizedEmail))
+            } else {
+                log.info("Cognito user already exists for email: {}, adding to ADMIN group", maskEmail(normalizedEmail))
+                resendInvitationIfPending(normalizedEmail, existingUser.userStatus())
             }
 
             cognitoClient.adminAddUserToGroup(
@@ -70,7 +76,8 @@ class CognitoService(
 
     /**
      * Creates a coach account in Cognito and assigns them to the COACH group.
-     * If the user already exists, adds them to the COACH group.
+     * If the user already exists, adds them to the COACH group, and resends the invitation if they
+     * never set a password.
      * Returns the Cognito user "sub" attribute (unique ID).
      */
     fun createCoachAccount(email: String, name: String): String? {
@@ -82,7 +89,8 @@ class CognitoService(
         val normalizedEmail = email.trim().lowercase()
 
         try {
-            if (!userExists(normalizedEmail)) {
+            val existingUser = findUser(normalizedEmail)
+            if (existingUser == null) {
                 cognitoClient.adminCreateUser(
                     AdminCreateUserRequest.builder()
                         .userPoolId(userPoolId)
@@ -109,6 +117,7 @@ class CognitoService(
                     "Cognito user already exists for email: {}, re-enabled and adding to COACH group",
                     maskEmail(normalizedEmail),
                 )
+                resendInvitationIfPending(normalizedEmail, existingUser.userStatus())
             }
 
             cognitoClient.adminAddUserToGroup(
@@ -160,7 +169,7 @@ class CognitoService(
         }
     }
 
-    private fun userExists(email: String): Boolean {
+    private fun findUser(email: String): AdminGetUserResponse? {
         return try {
             cognitoClient.adminGetUser(
                 AdminGetUserRequest.builder()
@@ -168,10 +177,28 @@ class CognitoService(
                     .username(email)
                     .build(),
             )
-            true
         } catch (e: UserNotFoundException) {
             log.debug("User not found in Cognito: {}", email, e)
-            false
+            null
         }
+    }
+
+    /**
+     * Resends the invitation with a new temporary password when the user never replaced the first
+     * one. Cognito doesn't delete users whose temporary password expired; they stay in
+     * FORCE_CHANGE_PASSWORD and can only get in with a fresh invitation.
+     */
+    private fun resendInvitationIfPending(email: String, status: UserStatusType?) {
+        if (status != UserStatusType.FORCE_CHANGE_PASSWORD) return
+
+        cognitoClient.adminCreateUser(
+            AdminCreateUserRequest.builder()
+                .userPoolId(userPoolId)
+                .username(email)
+                .messageAction(MessageActionType.RESEND)
+                .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
+                .build(),
+        )
+        log.info("Resent Cognito invitation to: {}", maskEmail(email))
     }
 }
