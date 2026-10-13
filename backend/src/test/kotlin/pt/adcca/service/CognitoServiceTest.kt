@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -20,7 +21,9 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnable
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
+import software.amazon.awssdk.services.cognitoidentityprovider.model.MessageActionType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserStatusType
 
 @ExtendWith(MockitoExtension::class)
 class CognitoServiceTest {
@@ -62,6 +65,50 @@ class CognitoServiceTest {
         // Given
         whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
             .thenReturn(AdminGetUserResponse.builder().username("admin@example.com").build())
+
+        // When
+        cognitoService.inviteAdminAccount("admin@example.com")
+
+        // Then
+        verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+    }
+
+    @Test
+    fun `inviteAdminAccount resends the invitation when the user never set a password`() {
+        // Given: the first invitation's temporary password may have expired
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .username("admin@example.com")
+                    .userStatus(UserStatusType.FORCE_CHANGE_PASSWORD)
+                    .build(),
+            )
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenReturn(AdminCreateUserResponse.builder().build())
+
+        // When
+        cognitoService.inviteAdminAccount("admin@example.com")
+
+        // Then
+        verify(cognitoClient).adminCreateUser(
+            argThat<AdminCreateUserRequest> {
+                messageAction() == MessageActionType.RESEND && username() == "admin@example.com"
+            },
+        )
+        verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+    }
+
+    @Test
+    fun `inviteAdminAccount does not resend the invitation to a confirmed user`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .username("admin@example.com")
+                    .userStatus(UserStatusType.CONFIRMED)
+                    .build(),
+            )
 
         // When
         cognitoService.inviteAdminAccount("admin@example.com")
@@ -169,6 +216,34 @@ class CognitoServiceTest {
         // A coach whose account was disabled must be able to sign in again.
         verify(cognitoClient).adminEnableUser(any<AdminEnableUserRequest>())
         verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
+        assertEquals("existing-sub", sub)
+    }
+
+    @Test
+    fun `createCoachAccount resends the invitation when the user never set a password`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .username("coach@example.com")
+                    .userStatus(UserStatusType.FORCE_CHANGE_PASSWORD)
+                    .userAttributes(
+                        software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType.builder()
+                            .name("sub").value("existing-sub").build(),
+                    )
+                    .build(),
+            )
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenReturn(AdminCreateUserResponse.builder().build())
+
+        // When
+        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+
+        // Then
+        verify(cognitoClient).adminEnableUser(any<AdminEnableUserRequest>())
+        verify(cognitoClient).adminCreateUser(
+            argThat<AdminCreateUserRequest> { messageAction() == MessageActionType.RESEND },
+        )
         assertEquals("existing-sub", sub)
     }
 
