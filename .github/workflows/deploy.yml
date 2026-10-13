@@ -27,11 +27,8 @@ env:
   AWS_REGION: eu-west-1
   AWS_ROLE_ARN: arn:aws:iam::600696219223:role/adcca-github-deploy
   IMAGE_TAG_PARAM: /adcca/backend/image-tag
-  # The SPA origin. bin/app.ts derives the backend CORS origins and the Cognito
-  # invitation login link from it; when unset both fall back to adcca.pt, which is
-  # not where the SPA is served yet. Set the FRONTEND_URL repository variable
-  # (currently the CloudFront URL) so a domain move is a config change, not code.
-  FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+  # The SPA origin (CORS + Cognito invite link) lives in infrastructure/cdk.json, so
+  # local and CI deploys synthesize the same user-data.
 
 jobs:
   # ──────────────────────────────────────────────
@@ -66,7 +63,7 @@ jobs:
         working-directory: infrastructure
         run: |
           set -o pipefail
-          npx cdk diff --all ${FRONTEND_URL:+-c frontendUrl=$FRONTEND_URL} 2>&1 | tee cdk-diff.txt || true
+          npx cdk diff --all 2>&1 | tee cdk-diff.txt || true
 
       - name: Post diff as PR comment
         uses: actions/github-script@v7
@@ -132,7 +129,7 @@ jobs:
 
       - name: cdk deploy --all
         working-directory: infrastructure
-        run: npx cdk deploy --all --require-approval never --concurrency 2 ${FRONTEND_URL:+-c frontendUrl=$FRONTEND_URL}
+        run: npx cdk deploy --all --require-approval never --concurrency 2
 
       # ── 2. Read stack outputs ───────────────────
       - name: Read stack outputs

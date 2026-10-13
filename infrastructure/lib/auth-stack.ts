@@ -3,25 +3,18 @@ import * as cognito from "aws-cdk-lib/aws-cognito";
 import type {Construct} from "constructs";
 
 export interface AuthStackProps extends cdk.StackProps {
-	/**
-	 * Base URL of the frontend where users log in (e.g. the CloudFront
-	 * distribution URL for the MVP, or https://adcca.pt once the domain is cut over).
-	 * Used in the Cognito invitation email login link.
-	 */
-	frontendUrl?: string;
+	/** Base URL of the SPA (cdk.json `frontendUrl`), used in the Cognito invitation login link. */
+	frontendUrl: string;
 }
 
 export class AuthStack extends cdk.Stack {
 	public readonly userPool: cognito.UserPool;
 	public readonly userPoolClient: cognito.UserPoolClient;
 
-	constructor(scope: Construct, id: string, props?: AuthStackProps) {
+	constructor(scope: Construct, id: string, props: AuthStackProps) {
 		super(scope, id, props);
 
-		// Frontend login URL for the invitation email. Defaults to the production
-		// domain; overridden with the CloudFront URL during the MVP (no custom domain yet).
-		const frontendUrl = props?.frontendUrl ?? "https://adcca.pt";
-		const loginUrl = `${frontendUrl.replace(/\/$/, "")}/login`;
+		const loginUrl = `${props.frontendUrl.replace(/\/$/, "")}/login`;
 
 		// Cognito User Pool
 		this.userPool = new cognito.UserPool(this, "UserPool", {

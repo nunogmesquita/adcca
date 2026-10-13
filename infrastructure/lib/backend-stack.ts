@@ -19,16 +19,9 @@ export interface BackendStackProps extends cdk.StackProps {
 	dbSecurityGroup: ec2.SecurityGroup;
 	userPool: cognito.UserPool;
 	documentsBucket: s3.Bucket;
-	/**
-	 * Comma-separated list of origins allowed by the backend CORS config.
-	 * During the MVP this is the frontend CloudFront URL; defaults to the
-	 * production domain.
-	 */
-	corsAllowedOrigins?: string;
-	/**
-	 * SES sender address. During the MVP this should be an individual email
-	 * verified in SES (sandbox), since the adcca.pt domain isn't verified yet.
-	 */
+	/** Comma-separated origins allowed by the backend CORS config (the SPA origin). */
+	corsAllowedOrigins: string;
+	/** SES sender address; must be a verified SES identity. */
 	emailSender?: string;
 	/**
 	 * Recipient for contact-form emails.
@@ -40,9 +33,8 @@ export class BackendStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props: BackendStackProps) {
 		super(scope, id, props);
 
-		const corsAllowedOrigins = props.corsAllowedOrigins ?? "https://adcca.pt,https://www.adcca.pt";
-		// Default to info@adcca.pt: a real, verifiable mailbox. noreply@adcca.pt
-		// does not exist, so it cannot be an SES sender (sandbox requires verified senders).
+		const corsAllowedOrigins = props.corsAllowedOrigins;
+		// info@adcca.pt is a real, SES-verified mailbox; noreply@adcca.pt does not exist.
 		const emailSender = props.emailSender ?? "info@adcca.pt";
 		const emailContactRecipient = props.emailContactRecipient ?? "info@adcca.pt";
 

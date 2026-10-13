@@ -21,15 +21,16 @@ if (currentAccount && currentAccount !== AWS_ACCOUNT) {
 
 const network = new NetworkStack(app, "AdccaNetwork", { env });
 
-// Frontend base URL for the Cognito invitation email login link.
-// During the MVP this is the CloudFront distribution URL (no custom domain yet);
-// override via: cdk deploy -c frontendUrl=https://dxxxx.cloudfront.net
+// The SPA's public origin: the Cognito invitation link and the backend's CORS origin.
+// Set once in cdk.json so CI and local deploys synthesize identically. It ends up in the
+// EC2 user-data, so a deploy with a different value replaces the instance; change it in
+// cdk.json when the site moves to adcca.pt.
 const frontendUrl = app.node.tryGetContext("frontendUrl") as string | undefined;
+if (!frontendUrl) {
+	throw new Error("frontendUrl context is required (see cdk.json)");
+}
 
-// Backend CORS + SES configuration (MVP-friendly, no adcca.pt dependency).
-// - corsAllowedOrigins defaults to the frontend URL (the SPA origin the API must allow).
-// - emailSender/emailContactRecipient should be SES-verified addresses while in sandbox.
-// Override via: cdk deploy -c corsAllowedOrigins=... -c emailSender=... -c emailContactRecipient=...
+// Optional overrides (cdk.json or -c): extra CORS origins and the SES sender/recipient.
 const corsAllowedOrigins = (app.node.tryGetContext("corsAllowedOrigins") as string | undefined) ?? frontendUrl;
 const emailSender = app.node.tryGetContext("emailSender") as string | undefined;
 const emailContactRecipient = app.node.tryGetContext("emailContactRecipient") as string | undefined;
