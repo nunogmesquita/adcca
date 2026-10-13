@@ -10,7 +10,7 @@ vi.mock("@/api/colonias", () => ({
 
 describe("ColoniasEnrollmentPage - persistence", () => {
 	beforeEach(() => {
-		localStorage.clear();
+		sessionStorage.clear();
 		vi.useFakeTimers();
 	});
 
@@ -29,7 +29,7 @@ describe("ColoniasEnrollmentPage - persistence", () => {
 		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
 	});
 
-	it("does not restore step from localStorage on fresh mount", () => {
+	it("does not restore step from sessionStorage on fresh mount", () => {
 		const stored = {
 			step: "parent",
 			isAdccaAthlete: false,
@@ -42,7 +42,7 @@ describe("ColoniasEnrollmentPage - persistence", () => {
 			selectedEditionId: null,
 			observations: "",
 		};
-		localStorage.setItem("enrollment:colonias", JSON.stringify(stored));
+		sessionStorage.setItem("enrollment:colonias", JSON.stringify(stored));
 
 		render(
 			<MemoryRouter>
@@ -54,7 +54,7 @@ describe("ColoniasEnrollmentPage - persistence", () => {
 		expect(screen.getByText("Tipo de inscrição")).toBeInTheDocument();
 	});
 
-	it("does not restore success step from localStorage", () => {
+	it("does not restore success step from sessionStorage", () => {
 		const stored = {
 			step: "success",
 			isAdccaAthlete: false,
@@ -67,7 +67,7 @@ describe("ColoniasEnrollmentPage - persistence", () => {
 			selectedEditionId: null,
 			observations: "",
 		};
-		localStorage.setItem("enrollment:colonias", JSON.stringify(stored));
+		sessionStorage.setItem("enrollment:colonias", JSON.stringify(stored));
 
 		render(
 			<MemoryRouter>

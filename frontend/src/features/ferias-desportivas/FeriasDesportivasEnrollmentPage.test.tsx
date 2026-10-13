@@ -18,7 +18,7 @@ vi.mock("@/api/feriasDesportivas", () => ({
 
 describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 	beforeEach(() => {
-		localStorage.clear();
+		sessionStorage.clear();
 		vi.useFakeTimers();
 	});
 
@@ -37,7 +37,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
 	});
 
-	it("does not restore step from localStorage on fresh mount", () => {
+	it("does not restore step from sessionStorage on fresh mount", () => {
 		const stored = {
 			step: "parent",
 			isAdccaAthlete: false,
@@ -50,7 +50,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 			tierSelections: [],
 			observations: "",
 		};
-		localStorage.setItem("enrollment:ferias", JSON.stringify(stored));
+		sessionStorage.setItem("enrollment:ferias", JSON.stringify(stored));
 
 		render(
 			<MemoryRouter>
@@ -62,7 +62,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
 	});
 
-	it("does not restore success step from localStorage", () => {
+	it("does not restore success step from sessionStorage", () => {
 		const stored = {
 			step: "success",
 			isAdccaAthlete: false,
@@ -75,7 +75,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 			tierSelections: [],
 			observations: "",
 		};
-		localStorage.setItem("enrollment:ferias", JSON.stringify(stored));
+		sessionStorage.setItem("enrollment:ferias", JSON.stringify(stored));
 
 		render(
 			<MemoryRouter>
