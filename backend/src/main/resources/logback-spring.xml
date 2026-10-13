@@ -5,7 +5,7 @@
     <springProfile name="local | test">
         <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder>
-                <pattern>%d{HH:mm:ss.SSS} %highlight(%-5level) [%thread] %cyan(%logger{36}) - %msg%n</pattern>
+                <pattern>%d{HH:mm:ss.SSS} %highlight(%-5level) [%thread] %cyan(%logger{36}) [%X{flowId}] - %msg%n</pattern>
             </encoder>
         </appender>
 
@@ -25,9 +25,8 @@
                     <timestamp>ts</timestamp>
                     <version>[ignore]</version>
                 </fieldNames>
-                <!-- Include MDC fields (request-id, user-id, etc. if set via filters) -->
-                <includeMdcKeyName>requestId</includeMdcKeyName>
-                <includeMdcKeyName>userId</includeMdcKeyName>
+                <!-- Request correlation id, set by FlowIdFilter (also returned as X-Flow-ID) -->
+                <includeMdcKeyName>flowId</includeMdcKeyName>
                 <!-- Stack trace as a single string for readability in CloudWatch -->
                 <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
                     <maxDepthPerThrowable>30</maxDepthPerThrowable>

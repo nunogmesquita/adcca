@@ -37,11 +37,9 @@ class TeamController(
     private val feeSuspensionService: FeeSuspensionService,
 ) {
 
-    private fun suspensionChecker(): (TeamAthlete) -> Boolean = { teamAthlete ->
-        val athleteId = teamAthlete.athlete.id!!
-        val parentId = teamAthlete.athlete.parent.id!!
-        feeSuspensionService.isAthleteSuspended(athleteId) ||
-            feeSuspensionService.isParentSuspended(parentId)
+    private fun suspensionChecker(): (TeamAthlete) -> Boolean {
+        val suspensions = feeSuspensionService.activeOn()
+        return { suspensions.coversAthlete(it.athlete.id!!, it.athlete.parent.id!!) }
     }
 
     @GetMapping

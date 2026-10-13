@@ -68,9 +68,11 @@ Within an activity, athletes can be organized into competition teams with jersey
 ```
 adcca/
 ├── frontend/    React SPA (public site + admin panel)
-├── backend/     REST API (Kotlin, Spring Boot)
-└── api/         OpenAPI 3.1 spec (contract-first)
+└── backend/     REST API (Kotlin, Spring Boot)
 ```
+
+The OpenAPI spec is generated from the backend's controllers (springdoc). Run the backend with the
+`local` profile and open `/v3/api-docs`, or run `OpenApiSpecIT`, which writes `backend/target/openapi.json`.
 
 ## Getting started
 

@@ -56,12 +56,15 @@ class DocumentController(
     ): UploadUrlResponse {
         val entityType = EntityType.valueOf(request.entityType)
         val entityId = UUID.fromString(request.entityId)
-        if (entityType !in PUBLIC_ENTITY_TYPES) throw ForbiddenException(Messages.UPLOAD_NOT_ALLOWED)
+        val docType = DocumentType.valueOf(request.docType)
+        if (entityType !in PUBLIC_ENTITY_TYPES || docType !in PUBLIC_DOCUMENT_TYPES) {
+            throw ForbiddenException(Messages.UPLOAD_NOT_ALLOWED)
+        }
         requireGranted(grant, entityId)
         return documentService.requestUpload(
             entityType = entityType,
             entityId = entityId,
-            docType = DocumentType.valueOf(request.docType),
+            docType = docType,
             fileName = request.fileName,
             contentType = request.contentType,
             fileSize = request.fileSize,
@@ -91,6 +94,9 @@ class DocumentController(
 
     private companion object {
         val PUBLIC_ENTITY_TYPES = setOf(EntityType.ATHLETE, EntityType.PARENT)
+
+        /** What the enrollment form collects: a photo and the citizen card. */
+        val PUBLIC_DOCUMENT_TYPES = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
     }
 
     @GetMapping("/admin/documents")

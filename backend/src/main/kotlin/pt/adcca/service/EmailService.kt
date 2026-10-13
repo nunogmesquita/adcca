@@ -67,7 +67,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(contactRecipient, email.subject, email.html)
-        log.info("Contact form email sent from {} ({})", request.name, request.phone)
+        log.info("Contact form email sent")
     }
 
     fun sendPaymentEmail(invoice: Invoice, parent: Parent, payLinkUrl: String) {
@@ -79,7 +79,7 @@ class EmailService(
         val email = renderInvoiceEmail(TEMPLATE_PAYMENT_NOTIFICATION, invoice, parent, payLinkUrl) ?: return
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Payment email sent to {} for invoice {}", parent.email, invoice.id)
+        log.info("Payment email sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
     }
 
     /**
@@ -98,7 +98,7 @@ class EmailService(
             ?: return false
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Payment reminder sent to {} for invoice {}", parent.email, invoice.id)
+        log.info("Payment reminder sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
         return true
     }
 
@@ -116,7 +116,7 @@ class EmailService(
         val email = renderInvoiceEmail(TEMPLATE_INVOICE_CANCELLED, invoice, parent, null) ?: return
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Invoice cancellation email sent to {} for invoice {}", parent.email, invoice.id)
+        log.info("Invoice cancellation email sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
     }
 
     fun sendReceiptEmail(invoice: Invoice, parent: Parent) {
@@ -128,7 +128,7 @@ class EmailService(
         val email = renderInvoiceEmail(TEMPLATE_PAYMENT_RECEIPT, invoice, parent, null) ?: return
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Receipt email sent to {} for invoice {}", parent.email, invoice.id)
+        log.info("Receipt email sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
     }
 
     /**
@@ -147,7 +147,7 @@ class EmailService(
         val fileName = "Recibo_${receiptNumber.replace('/', '_')}.pdf"
 
         sendEmailWithAttachment(parent.email, email.subject, email.html, pdf, fileName)
-        log.info("Receipt email with PDF sent to {} for invoice {}", parent.email, invoice.id)
+        log.info("Receipt email with PDF sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
     }
 
     /** Renders one of the invoice templates; [creditApplied] is null when no credit was applied. */
@@ -180,7 +180,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(athlete.parent.email, email.subject, email.html)
-        log.info("Birthday email sent to {} for athlete {}", athlete.parent.email, athlete.name)
+        log.info("Birthday email sent to {} for athlete {}", maskEmail(athlete.parent.email), athlete.id)
     }
 
     fun sendEnrollmentConfirmation(parent: Parent, athleteName: String, activities: List<String>, season: String) {
@@ -200,7 +200,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Enrollment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+        log.info("Enrollment confirmation email sent to {}", maskEmail(parent.email))
     }
 
     /**
@@ -235,7 +235,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Enrollment changes email sent to {} for athlete {}", parent.email, athleteName)
+        log.info("Enrollment changes email sent to {}", maskEmail(parent.email))
     }
 
     /**
@@ -251,7 +251,7 @@ class EmailService(
         val email = renderWaitlistOpening(parent.name, athleteName, activity, season) ?: return
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Waitlist opening email sent to {} for athlete {}", parent.email, athleteName)
+        log.info("Waitlist opening email sent to {}", maskEmail(parent.email))
     }
 
     /**
@@ -267,7 +267,7 @@ class EmailService(
         val rendered = renderWaitlistOpening(parentName, childName, editionName, season = null) ?: return
 
         sendEmail(email, rendered.subject, rendered.html)
-        log.info("Edition waitlist opening email sent to {} for child {}", email, childName)
+        log.info("Edition waitlist opening email sent to {}", maskEmail(email))
     }
 
     private fun renderWaitlistOpening(parentName: String, athleteName: String, activity: String, season: String?) =
@@ -304,7 +304,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(email, rendered.subject, rendered.html)
-        log.info("Colonia confirmation email sent to {} for child {}", email, childName)
+        log.info("Colonia confirmation email sent to {}", maskEmail(email))
     }
 
     fun sendFeriasConfirmation(
@@ -332,7 +332,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(email, rendered.subject, rendered.html)
-        log.info("Ferias confirmation email sent to {} for child {}", email, childName)
+        log.info("Ferias confirmation email sent to {}", maskEmail(email))
     }
 
     fun sendEquipmentConfirmation(parent: Parent, athleteName: String, items: List<String>) {
@@ -351,7 +351,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(parent.email, email.subject, email.html)
-        log.info("Equipment confirmation email sent to {} for athlete {}", parent.email, athleteName)
+        log.info("Equipment confirmation email sent to {}", maskEmail(parent.email))
     }
 
     /**
@@ -370,7 +370,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(email, rendered.subject, rendered.html)
-        log.info("OTP verification email sent to {}", email)
+        log.info("OTP verification email sent to {}", maskEmail(email))
     }
 
     /**
@@ -394,7 +394,7 @@ class EmailService(
         ) ?: return false
 
         sendEmail(recipientEmail, email.subject, email.html)
-        log.info("Equipment pickup email sent to {}", recipientEmail)
+        log.info("Equipment pickup email sent to {}", maskEmail(recipientEmail))
         return true
     }
 
@@ -414,7 +414,7 @@ class EmailService(
             try {
                 sesClient.sendEmail(request)
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                log.error("{} Failed to send email to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
+                log.error("{} Failed to send email to {}: {}", SEND_FAILED_MARKER, maskEmail(to), e.message, e)
             }
         }
     }
@@ -474,7 +474,13 @@ class EmailService(
                     .build()
                 sesClient.sendEmail(request)
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                log.error("{} Failed to send email with attachment to {}: {}", SEND_FAILED_MARKER, to, e.message, e)
+                log.error(
+                    "{} Failed to send email with attachment to {}: {}",
+                    SEND_FAILED_MARKER,
+                    maskEmail(to),
+                    e.message,
+                    e,
+                )
             }
         }
     }

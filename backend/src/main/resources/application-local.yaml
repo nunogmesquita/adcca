@@ -7,6 +7,9 @@ spring:
     baseline-on-migrate: true
     schemas: public
     locations: classpath:db/migration, classpath:db/migration-local
+    # Databases created before the seed became a callback still record it as V1000; this lets the
+    # real migrations that come after it apply anyway. Harmless on a fresh database.
+    out-of-order: true
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://127.0.0.1:5432/adcca
@@ -19,20 +22,16 @@ spring:
   thymeleaf:
     # Pick up email template edits without restarting.
     cache: false
-  mail:
-    host: localhost
-    port: 1025
+
+springdoc:
+  api-docs:
+    enabled: true
 
 logging:
   level:
     pt.adcca: DEBUG
     org.springframework.security: DEBUG
     org.flywaydb: DEBUG
-
-management:
-  health:
-    mail:
-      enabled: false
 
 cognito:
   enabled: false
@@ -57,7 +56,6 @@ app:
     enabled: false
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
-    backoffice-key: test-bo-key
     success-url: http://localhost:5173/pagamento/sucesso
     error-url: http://localhost:5173/pagamento/erro
     cancel-url: http://localhost:5173/pagamento/cancelado

@@ -26,9 +26,6 @@ data class IfthenpayProperties(
     /** Anti-phishing key for webhook validation. */
     val antiPhishingKey: String = PLACEHOLDER_KEY,
 
-    /** Backoffice key for payment queries. */
-    val backofficeKey: String = PLACEHOLDER_KEY,
-
     /** URL where user is redirected after successful payment */
     val successUrl: String = "http://localhost:5173/pagamento/sucesso",
 

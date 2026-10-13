@@ -8,6 +8,7 @@ import pt.adcca.model.EnrollmentStatus
 
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     fun findByAthleteId(athleteId: UUID): List<Enrollment>
+    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<Enrollment>
     fun findByActivityId(activityId: UUID): List<Enrollment>
 
     /** Count confirmed (ACTIVE) enrollments for an activity — used for capacity checks. */
@@ -77,4 +78,16 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
         activityIds: Collection<UUID>,
         statuses: Collection<EnrollmentStatus>,
     ): List<UUID>
+
+    /** Who is enrolled, with [status], in each of [activityIds]: ids only, no entities loaded. */
+    @Query(
+        """
+        SELECT new pt.adcca.repository.RosterKey(e.activity.id, e.id, a.id, a.parent.id) FROM Enrollment e
+        JOIN e.athlete a
+        WHERE e.activity.id IN :activityIds AND e.status = :status
+        """,
+    )
+    fun findRosterKeys(activityIds: Collection<UUID>, status: EnrollmentStatus): List<RosterKey>
 }
+
+data class RosterKey(val activityId: UUID, val enrollmentId: UUID, val athleteId: UUID, val parentId: UUID)

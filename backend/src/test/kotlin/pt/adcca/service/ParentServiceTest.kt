@@ -104,7 +104,7 @@ class ParentServiceTest {
         val athlete3 = createAthlete("Pedro Ferreira", parent2)
 
         whenever(parentRepository.findAllActive()).thenReturn(listOf(parent1, parent2))
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete1, athlete2, athlete3))
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(listOf(athlete1, athlete2, athlete3))
 
         // When
         val result = parentService.getParents()
@@ -128,7 +128,7 @@ class ParentServiceTest {
     fun `Should return empty list when no parents exist`() {
         // Given
         whenever(parentRepository.findAllActive()).thenReturn(emptyList())
-        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         // When
         val result = parentService.getParents()
@@ -144,7 +144,7 @@ class ParentServiceTest {
         val athlete = createAthlete("Season Athlete", parent)
 
         whenever(parentRepository.findActiveBySeason("2024/2025")).thenReturn(listOf(parent))
-        whenever(athleteRepository.findAll()).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(listOf(athlete))
 
         // When
         val result = parentService.getParents(season = "2024/2025")
@@ -161,7 +161,7 @@ class ParentServiceTest {
         val parent = createParent("Archived Parent", "archived@example.com")
 
         whenever(parentRepository.findAllBySeason("2024/2025")).thenReturn(listOf(parent))
-        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         // When
         val result = parentService.getParents(includeDeleted = true, season = "2024/2025")
@@ -573,7 +573,7 @@ class ParentServiceTest {
     fun `Should search parents by query`() {
         val parent = createParent("Maria Silva", "maria@example.com")
         whenever(parentRepository.searchByNameOrEmail("maria")).thenReturn(listOf(parent))
-        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         val result = parentService.searchParents("maria", false)
 
@@ -586,7 +586,7 @@ class ParentServiceTest {
         val parent = createParent("Maria", "maria@example.com")
         parent.deletedAt = Instant.now()
         whenever(parentRepository.searchByNameOrEmailIncludingDeleted("maria")).thenReturn(listOf(parent))
-        whenever(athleteRepository.findAll()).thenReturn(emptyList())
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         val result = parentService.searchParents("maria", true)
 

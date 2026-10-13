@@ -16,26 +16,30 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
+import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateWhatsAppLinkRequest
 import pt.adcca.controller.dto.WhatsAppLinkResponse
+import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
+import pt.adcca.model.Enrollment
 import pt.adcca.model.LocationEntity
 import pt.adcca.model.ProgramEntity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.SportEntity
-import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.LocationRepository
 import pt.adcca.repository.ProgramRepository
 import pt.adcca.repository.SportRepository
+import pt.adcca.service.ActiveSuspensions
+import pt.adcca.service.ActivityEnrollmentCounts
 import pt.adcca.service.ActivityService
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.DeleteActivityResult
@@ -67,21 +71,8 @@ class AdminActivityController(
         val scope = coachScopeService.currentScope()
         val activities = activityService.getActivitiesBySeason(targetSeason)
             .filter { scope == null || it.id!! in scope.activityIds }
-        val enrollmentCounts = activities.associate { activity ->
-            val activeEnrollments = enrollmentRepository.findByActivityId(activity.id!!)
-                .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
-            val total = activeEnrollments.size
-            val suspended = activeEnrollments.count { enrollment ->
-                feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
-                    feeSuspensionService.isAthleteSuspended(enrollment.athlete.id!!) ||
-                    feeSuspensionService.isParentSuspended(enrollment.athlete.parent.id!!)
-            }
-            activity.id!! to Pair(total, suspended)
-        }
-        return activities.map {
-            val (total, suspended) = enrollmentCounts[it.id] ?: Pair(0, 0)
-            it.toAdminResponse(enrolledAthleteCount = total, suspendedAthleteCount = suspended)
-        }
+        val counts = activityService.enrollmentCounts(activities.map { it.id!! })
+        return activities.map { it.toAdminResponse(counts[it.id]) }
     }
 
     @GetMapping("/activities/{id}")
@@ -89,15 +80,7 @@ class AdminActivityController(
     fun getActivity(@PathVariable id: UUID): ActivityResponse {
         coachScopeService.currentScope()?.requireActivity(id)
         val activity = activityService.getActivityById(id)
-        val activeEnrollments = enrollmentRepository.findByActivityId(id)
-            .filter { it.status == pt.adcca.model.EnrollmentStatus.ACTIVE }
-        val count = activeEnrollments.size
-        val suspended = activeEnrollments.count { enrollment ->
-            feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
-                feeSuspensionService.isAthleteSuspended(enrollment.athlete.id!!) ||
-                feeSuspensionService.isParentSuspended(enrollment.athlete.parent.id!!)
-        }
-        return activity.toAdminResponse(enrolledAthleteCount = count, suspendedAthleteCount = suspended)
+        return activity.toAdminResponse(activityService.enrollmentCounts(listOf(id))[id])
     }
 
     @PostMapping("/activities")
@@ -254,11 +237,10 @@ class AdminActivityController(
                 ),
             )
 
+        val suspensions = feeSuspensionService.activeOn()
         return enrollments.map { enrollment ->
             val athlete = enrollment.athlete
-            val suspended = feeSuspensionService.isEnrollmentSuspended(enrollment.id!!) ||
-                feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
-                feeSuspensionService.isParentSuspended(athlete.parent.id!!)
+            val suspended = enrollment.isCoveredBy(suspensions)
             ActivityEnrolledAthleteResponse(
                 athleteId = athlete.id.toString(),
                 athleteName = athlete.name,
@@ -355,41 +337,11 @@ class AdminActivityController(
     }
 }
 
-private fun Activity.toAdminResponse(
-    enrolledAthleteCount: Int = 0,
-    suspendedAthleteCount: Int = 0,
-    waitlistedAthleteCount: Int = 0,
-) = ActivityResponse(
-    id = id.toString(),
-    sport = sport,
-    level = level,
-    season = season,
-    schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map {
-        ScheduleSlotResponse(
-            weekday = it.weekday.name,
-            startTime = it.startTime,
-            endTime = it.endTime,
-        )
-    },
-    coach = coach?.name,
-    price = price.toDouble(),
-    location = location,
-    program = program,
-    birthYears = birthYears,
-    schoolYears = schoolYears.mapNotNull { yearStr ->
-        runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
-    }.map { it.name },
-    startDate = startDate?.toString(),
-    note = note,
-    insuranceFee = insuranceFee?.toDouble(),
-    annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
-    whatsappGroupLink = whatsappGroupLink,
-    enrolledAthleteCount = enrolledAthleteCount,
-    suspendedAthleteCount = suspendedAthleteCount,
-    maxAthletes = maxAthletes,
-    waitlistEnabled = waitlistEnabled,
-    waitlistedAthleteCount = waitlistedAthleteCount,
-)
+private fun Activity.toAdminResponse(counts: ActivityEnrollmentCounts?) =
+    toAdminResponse(enrolledAthleteCount = counts?.enrolled ?: 0, suspendedAthleteCount = counts?.suspended ?: 0)
+
+private fun Enrollment.isCoveredBy(suspensions: ActiveSuspensions) =
+    suspensions.coversEnrollment(id!!, athlete.id!!, athlete.parent.id!!)
 
 private fun Map<String, String>.requireName() =
     this["name"]?.trim() ?: throw BadRequestException(Messages.NAME_REQUIRED)

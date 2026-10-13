@@ -32,9 +32,6 @@ class DuplicateReviewService(
         return reviews.map { it.toResponse(names) }
     }
 
-    @Transactional(readOnly = true)
-    fun pendingCount(): Long = duplicateReviewRepository.countByStatus(DuplicateReviewStatus.PENDING)
-
     @Transactional
     fun resolve(id: UUID) = transition(id, DuplicateReviewStatus.RESOLVED)
 

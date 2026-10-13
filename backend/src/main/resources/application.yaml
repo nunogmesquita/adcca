@@ -6,6 +6,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: none
+    properties:
+      hibernate:
+        # Lazy associations and collections reached in a loop (an athlete's parent, an activity's
+        # schedule, an invoice's lines) load for up to 100 rows per query instead of one query per row.
+        default_batch_fetch_size: 100
   mvc:
     problemdetails:
       enabled: true
@@ -21,6 +26,13 @@ spring:
       # job across instances, so concurrency here is safe.
       pool:
         size: 3
+
+springdoc:
+  api-docs:
+    # The spec is generated from the controllers. Off by default: it maps the whole API surface,
+    # so production does not serve it. Enabled in the local profile and in OpenApiSpecIT, which
+    # writes it to target/openapi.json.
+    enabled: false
 
 management:
   endpoint:

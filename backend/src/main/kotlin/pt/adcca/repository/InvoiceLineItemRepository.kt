@@ -9,7 +9,6 @@ import pt.adcca.model.LineItemType
 interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun findByInvoiceId(invoiceId: UUID): List<InvoiceLineItem>
     fun findByEnrollmentId(enrollmentId: UUID): List<InvoiceLineItem>
-    fun findByEquipmentOrderId(equipmentOrderId: UUID): List<InvoiceLineItem>
 
     fun existsByColoniaEnrollmentId(coloniaEnrollmentId: UUID): Boolean
 

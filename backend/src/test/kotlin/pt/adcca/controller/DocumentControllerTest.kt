@@ -137,6 +137,21 @@ class DocumentControllerTest {
     }
 
     @Test
+    fun `requestPublicUploadUrl refuses document types the enrollment form does not collect`() {
+        val request = RequestUploadUrlRequest(
+            entityType = "ATHLETE",
+            entityId = athleteId.toString(),
+            docType = "CRIMINAL_RECORD",
+            fileName = "r.pdf",
+            contentType = "application/pdf",
+            fileSize = 2048,
+        )
+
+        assertThrows(ForbiddenException::class.java) { controller.requestPublicUploadUrl(GRANT, request) }
+        verifyNoInteractions(documentService)
+    }
+
+    @Test
     fun `confirmUpload delegates to service`() {
         // Given
         val expected = DocumentResponse(

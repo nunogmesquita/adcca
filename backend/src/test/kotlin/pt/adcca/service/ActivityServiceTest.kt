@@ -40,6 +40,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.RosterKey
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
 import pt.adcca.repository.TeamAthleteRepository
@@ -70,6 +71,9 @@ class ActivityServiceTest {
 
     @Mock
     private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var feeSuspensionService: FeeSuspensionService
 
     @Mock
     private lateinit var coachRepository: CoachRepository
@@ -946,5 +950,27 @@ class ActivityServiceTest {
         assertThrows(NotFoundException::class.java) {
             activityService.getActivitiesForActiveSeason()
         }
+    }
+
+    @Test
+    fun `enrollmentCounts counts active and suspended enrollments per activity`() {
+        val activityA = UUID.randomUUID()
+        val activityB = UUID.randomUUID()
+        val suspendedParent = UUID.randomUUID()
+        val suspendedEnrollment = UUID.randomUUID()
+        val roster = listOf(
+            RosterKey(activityA, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()),
+            RosterKey(activityA, UUID.randomUUID(), UUID.randomUUID(), suspendedParent),
+            RosterKey(activityB, suspendedEnrollment, UUID.randomUUID(), UUID.randomUUID()),
+        )
+        whenever(enrollmentRepository.findRosterKeys(listOf(activityA, activityB), EnrollmentStatus.ACTIVE))
+            .thenReturn(roster)
+        whenever(feeSuspensionService.activeOn(any()))
+            .thenReturn(ActiveSuspensions(setOf(suspendedParent), emptySet(), setOf(suspendedEnrollment)))
+
+        val counts = activityService.enrollmentCounts(listOf(activityA, activityB))
+
+        assertEquals(ActivityEnrollmentCounts(enrolled = 2, suspended = 1), counts[activityA])
+        assertEquals(ActivityEnrollmentCounts(enrolled = 1, suspended = 1), counts[activityB])
     }
 }

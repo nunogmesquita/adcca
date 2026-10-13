@@ -111,6 +111,17 @@ class FeeSuspensionService(
     fun isEnrollmentSuspended(enrollmentId: UUID, date: LocalDate = LocalDate.now()): Boolean =
         feeSuspensionRepository.findActiveByEnrollmentId(enrollmentId, date).isNotEmpty()
 
+    /** Every suspension in force on [date], for checking many enrollments at once. */
+    @Transactional(readOnly = true)
+    fun activeOn(date: LocalDate = LocalDate.now()): ActiveSuspensions {
+        val targets = feeSuspensionRepository.findActiveTargets(date)
+        return ActiveSuspensions(
+            parentIds = targets.mapNotNullTo(HashSet()) { it[0] },
+            athleteIds = targets.mapNotNullTo(HashSet()) { it[1] },
+            enrollmentIds = targets.mapNotNullTo(HashSet()) { it[2] },
+        )
+    }
+
     private fun validateDates(startDate: LocalDate, endDate: LocalDate?) {
         if (endDate != null && endDate.isBefore(startDate)) {
             throw BadRequestException(Messages.FEE_SUSPENSION_END_BEFORE_START)
