@@ -65,6 +65,25 @@ export class FrontendStack extends cdk.Stack {
 			},
 		});
 
+		// Client-side routes (/admin/atletas/<id>, /inscricoes, ...) have no object in the
+		// bucket, so they are served index.html. Only paths whose last segment has no file
+		// extension are rewritten (route parameters are UUIDs, never dotted). A missing asset
+		// such as an old /assets/*.js chunk then fails as an error, instead of the former
+		// blanket 403/404 -> 200 index.html, which handed the browser HTML for a script.
+		const spaRewrite = new cloudfront.Function(this, "SpaRewrite", {
+			runtime: cloudfront.FunctionRuntime.JS_2_0,
+			comment: "Serve index.html for extension-less SPA routes",
+			code: cloudfront.FunctionCode.fromInline(`
+function handler(event) {
+	var request = event.request;
+	var lastSegment = request.uri.substring(request.uri.lastIndexOf("/") + 1);
+	if (lastSegment.indexOf(".") === -1) {
+		request.uri = "/index.html";
+	}
+	return request;
+}`),
+		});
+
 		// CloudFront distribution
 		const distribution = new cloudfront.Distribution(this, "Distribution", {
 			defaultBehavior: {
@@ -72,22 +91,9 @@ export class FrontendStack extends cdk.Stack {
 				viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
 				cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
 				responseHeadersPolicy: securityHeaders,
+				functionAssociations: [{ function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
 			},
 			defaultRootObject: "index.html",
-			errorResponses: [
-				{
-					httpStatus: 403,
-					responseHttpStatus: 200,
-					responsePagePath: "/index.html",
-					ttl: cdk.Duration.minutes(5),
-				},
-				{
-					httpStatus: 404,
-					responseHttpStatus: 200,
-					responsePagePath: "/index.html",
-					ttl: cdk.Duration.minutes(5),
-				},
-			],
 		});
 
 		// No BucketDeployment here, deliberately.
