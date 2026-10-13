@@ -44,6 +44,9 @@ import pt.adcca.repository.SeasonRepository
 @ExtendWith(MockitoExtension::class)
 class EnrollmentServiceTest {
 
+    @Mock
+    private lateinit var uploadGrantService: UploadGrantService
+
     @InjectMocks
     private lateinit var enrollmentService: EnrollmentService
 

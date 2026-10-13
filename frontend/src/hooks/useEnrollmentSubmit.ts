@@ -58,6 +58,7 @@ export function useEnrollmentSubmit(
 		athleteId: string,
 		parentId: string,
 		whatsappLinks: { sport: string; level: string; link: string }[],
+		uploadToken: string | null,
 	) => void,
 	options?: { athleteId?: string },
 ) {
@@ -115,7 +116,12 @@ export function useEnrollmentSubmit(
 						getParentVerificationToken(),
 					)
 				: await submitEnrollment(request);
-			onSuccess(result.athleteId, result.parentId, result.whatsappLinks ?? []);
+			onSuccess(
+				result.athleteId,
+				result.parentId,
+				result.whatsappLinks ?? [],
+				result.uploadToken ?? null,
+			);
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
 		} finally {

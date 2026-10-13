@@ -48,12 +48,31 @@ export async function requestUploadUrl(params: RequestUploadParams): Promise<Upl
 	return response.json();
 }
 
+const UPLOAD_GRANT_HEADER = "X-Upload-Grant";
+
+/**
+ * Entity ids an upload grant covers, read from its (signed) payload. Used only to decide which
+ * upload slots to show; the server verifies the grant on every call.
+ */
+export function grantedEntityIds(grant: string | null | undefined): string[] {
+	if (!grant) return [];
+	try {
+		const payload = (grant.split(".")[1] ?? "").replace(/-/g, "+").replace(/_/g, "/");
+		const claims = JSON.parse(atob(payload)) as { entities?: unknown };
+		return Array.isArray(claims.entities) ? claims.entities.map(String) : [];
+	} catch {
+		return [];
+	}
+}
+
+/** Upload URL for parent-submitted documents; requires the grant returned with the enrollment. */
 export async function requestPublicUploadUrl(
 	params: RequestUploadParams,
+	grant: string,
 ): Promise<UploadUrlResponse> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/documents/public-upload-url`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
 		body: JSON.stringify(params),
 	});
 	if (!response.ok) {
@@ -81,10 +100,13 @@ export async function confirmUpload(documentId: string): Promise<DocumentInfo> {
 	return response.json();
 }
 
-export async function confirmPublicUpload(documentId: string): Promise<DocumentInfo> {
+export async function confirmPublicUpload(
+	documentId: string,
+	grant: string,
+): Promise<DocumentInfo> {
 	const response = await fetch(`${API_BASE_URL}/api/v1/documents/${documentId}/confirm`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", [UPLOAD_GRANT_HEADER]: grant },
 	});
 	if (!response.ok) {
 		const error = await response.json().catch(() => null);

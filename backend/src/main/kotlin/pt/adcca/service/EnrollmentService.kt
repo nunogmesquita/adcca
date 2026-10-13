@@ -52,6 +52,7 @@ class EnrollmentService(
     private val athleteArchivingService: AthleteArchivingService,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
     private val duplicateReviewRecorder: pt.adcca.service.identity.DuplicateReviewRecorder,
+    private val uploadGrantService: UploadGrantService,
 ) {
 
     private val log = org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
@@ -63,6 +64,7 @@ class EnrollmentService(
         }
 
         // Anonymous form: an existing parent with this email is reused but never modified.
+        val parentIsNew = !parentService.isKnownEmail(request.parent.email)
         val parent = parentService.findOrCreateForPublicSubmission(
             email = request.parent.email,
             name = request.parent.name,
@@ -90,7 +92,10 @@ class EnrollmentService(
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent, submission)
 
-        return buildResponse(savedSubmission, athlete, parent)
+        // Uploads after an anonymous submission may only target what it created: the new athlete,
+        // and the parent only when this submission created it.
+        val uploadable = setOfNotNull(athlete.id, parent.id.takeIf { parentIsNew })
+        return buildResponse(savedSubmission, athlete, parent, uploadable)
     }
 
     /**
@@ -144,7 +149,8 @@ class EnrollmentService(
         // Renewing an archived athlete brings them back.
         athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
 
-        return buildResponse(savedSubmission, athlete, parent)
+        // The verified parent may upload for their athlete and for themselves.
+        return buildResponse(savedSubmission, athlete, parent, setOfNotNull(athlete.id, parent.id))
     }
 
     private fun updateAthleteFromRequest(athlete: Athlete, request: AthleteRequest, parent: Parent) {
@@ -374,6 +380,7 @@ class EnrollmentService(
         submission: EnrollmentSubmission,
         athlete: Athlete,
         parent: Parent,
+        uploadableEntities: Set<UUID> = emptySet(),
     ): EnrollmentSubmissionResponse {
         val whatsappLinks = submission.enrollments
             .filter { it.status == EnrollmentStatus.ACTIVE }
@@ -394,6 +401,7 @@ class EnrollmentService(
             enrollmentCount = submission.enrollments.size,
             athleteName = athlete.name,
             whatsappLinks = whatsappLinks,
+            uploadToken = uploadableEntities.takeIf { it.isNotEmpty() }?.let(uploadGrantService::issue),
         )
     }
 

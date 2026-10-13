@@ -90,6 +90,12 @@ class DocumentService(
         return toResponse(document)
     }
 
+    @Transactional(readOnly = true)
+    fun entityIdOf(documentId: UUID): UUID =
+        documentRepository.findById(documentId)
+            .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
+            .entityId
+
     fun getDocuments(entityType: EntityType, entityId: UUID): List<DocumentResponse> {
         return documentRepository.findByEntityTypeAndEntityId(entityType, entityId)
             .filter { it.status == DocumentStatus.ACTIVE }

@@ -245,4 +245,5 @@ object Messages {
         "[Declarado pelo encarregado] Tem irmão(s) inscrito(s) — verificar desconto de irmão."
     const val CLAIMED_COACH_CHILD_DISCOUNT =
         "[Declarado pelo encarregado] É filho(a) de treinador — verificar desconto."
+    const val UPLOAD_NOT_ALLOWED = "Não tem permissão para enviar documentos para este registo"
 }

@@ -78,6 +78,11 @@ class ParentService(
         }
     }
 
+    /** Whether any parent record, active or archived, already uses [email]. */
+    @Transactional(readOnly = true)
+    fun isKnownEmail(email: String): Boolean =
+        parentRepository.findByEmailIncludingDeleted(email.trim().lowercase()).isPresent
+
     /**
      * Parent lookup for anonymous public forms. Unlike [findOrCreate], the submitter has proven
      * nothing about the email they typed, so an existing record is never changed: only fields it

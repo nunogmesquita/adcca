@@ -152,6 +152,8 @@ export interface EnrollmentSubmissionResponse {
 	enrollmentCount: number;
 	athleteName: string;
 	whatsappLinks: WhatsAppGroupLink[];
+	/** Grant for the follow-up document uploads; null when none apply. */
+	uploadToken: string | null;
 }
 
 export async function submitEnrollment(

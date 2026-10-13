@@ -153,6 +153,8 @@ data class EnrollmentSubmissionResponse(
     val enrollmentCount: Int,
     val athleteName: String,
     val whatsappLinks: List<WhatsAppGroupLinkDto> = emptyList(),
+    /** Grant for the follow-up document uploads (sent as X-Upload-Grant); null when none apply. */
+    val uploadToken: String? = null,
 )
 
 data class WhatsAppGroupLinkDto(

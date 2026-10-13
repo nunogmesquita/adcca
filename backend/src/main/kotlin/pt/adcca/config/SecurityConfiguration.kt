@@ -20,6 +20,7 @@ import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 import pt.adcca.service.ParentVerificationTokenService
+import pt.adcca.service.UploadGrantService
 
 private typealias AuthorizationRegistry =
     AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
@@ -170,6 +171,7 @@ class SecurityConfiguration(
             "Origin",
             "X-Requested-With",
             ParentVerificationTokenService.HEADER,
+            UploadGrantService.HEADER,
         )
         configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER)
         configuration.allowCredentials = true

@@ -5,6 +5,7 @@ import {
 	confirmPublicUpload,
 	type DocumentType,
 	type EntityType,
+	grantedEntityIds,
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
@@ -17,6 +18,7 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 interface StepUploadsProps {
 	athleteId: string;
 	parentId: string;
+	uploadToken: string | null;
 	athleteName: string;
 	athleteGender: string;
 	whatsappLinks: { sport: string; level: string; link: string }[];
@@ -25,6 +27,7 @@ interface StepUploadsProps {
 }
 
 interface UploadSlot {
+	uploadToken: string;
 	entityType: EntityType;
 	entityId: string;
 	docType: DocumentType;
@@ -36,6 +39,7 @@ interface UploadSlot {
 export function StepUploads({
 	athleteId,
 	parentId,
+	uploadToken,
 	athleteName,
 	athleteGender,
 	whatsappLinks,
@@ -48,7 +52,7 @@ export function StepUploads({
 		return existingDocuments.find((d) => d.entityType === entityType && d.docType === docType);
 	}
 
-	const slots: UploadSlot[] = [
+	const allSlots: Omit<UploadSlot, "uploadToken">[] = [
 		{
 			entityType: "ATHLETE",
 			entityId: athleteId,
@@ -74,6 +78,14 @@ export function StepUploads({
 			existingDocumentId: findExisting("PARENT", "CITIZEN_CARD")?.id,
 		},
 	];
+	// Only offer uploads the server will accept: an existing parent matched by email on an
+	// anonymous enrollment is not covered by the grant.
+	const granted = grantedEntityIds(uploadToken);
+	const slots: UploadSlot[] = uploadToken
+		? allSlots
+				.filter((slot) => granted.includes(slot.entityId))
+				.map((slot) => ({ ...slot, uploadToken }))
+		: [];
 
 	return (
 		<EnrollmentSuccess title={t("enrollment.stepUploads.successTitle")} onConclude={onConclude}>
@@ -135,6 +147,7 @@ export function StepUploads({
 }
 
 function PublicUploadSlot({
+	uploadToken,
 	entityType,
 	entityId,
 	docType,
@@ -164,17 +177,20 @@ function PublicUploadSlot({
 		setError(null);
 
 		try {
-			const { documentId: newDocumentId, uploadUrl } = await requestPublicUploadUrl({
-				entityType,
-				entityId,
-				docType,
-				fileName: file.name,
-				contentType: file.type,
-				fileSize: file.size,
-				replaceDocumentId: documentId ?? undefined,
-			});
+			const { documentId: newDocumentId, uploadUrl } = await requestPublicUploadUrl(
+				{
+					entityType,
+					entityId,
+					docType,
+					fileName: file.name,
+					contentType: file.type,
+					fileSize: file.size,
+					replaceDocumentId: documentId ?? undefined,
+				},
+				uploadToken,
+			);
 			await uploadFileToS3(uploadUrl, file);
-			await confirmPublicUpload(newDocumentId);
+			await confirmPublicUpload(newDocumentId, uploadToken);
 			setDocumentId(newDocumentId);
 			setState("done");
 			setFileName(file.name);
