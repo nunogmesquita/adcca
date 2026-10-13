@@ -265,9 +265,9 @@ export class BackendStack extends cdk.Stack {
 			//
 			// The previous install pulled an RPM from a copr repo pinned to
 			// `epel-9-x86_64`, which cannot work on Graviton. The official Caddy image
-			// is multi-arch, so this is architecture-agnostic. The named volumes also
-			// mean certificate storage is already in place for when Caddy takes over
-			// TLS from CloudFront (Let's Encrypt) on api.adcca.pt.
+			// is multi-arch, so this is architecture-agnostic. The named volumes keep
+			// certificate storage in place should Caddy ever terminate TLS itself
+			// (today Cloudflare does; see the API note below).
 			//
 			// --network host so `localhost:8080` reaches the backend container's
 			// published port without a user-defined network.
@@ -408,25 +408,14 @@ export class BackendStack extends cdk.Stack {
 			notifyAlarmTopic,
 		);
 
-		// No CloudFront distribution in front of the API, deliberately.
+		// How the API is reached: api.adcca.pt is a proxied Cloudflare record pointing at the
+		// Elastic IP. Cloudflare terminates TLS and forwards plain HTTP to Caddy on :80, and
+		// the security group admits only Cloudflare's ranges. There is no CloudFront in front
+		// of the API: CloudFront rejects a bare IP as a custom origin.
 		//
-		// There used to be one whose only job was terminating TLS, because the HTTPS SPA
-		// cannot call a plain-HTTP origin (mixed content) and Caddy has no certificate
-		// without a domain name. That design is no longer possible: CloudFront rejects a
-		// bare IP as a custom origin ("The parameter origin name cannot be an IP address"),
-		// so the distribution could never actually be created.
-		//
-		// The replacement is the thing that should have been done anyway: api.adcca.pt
-		// resolves to the Elastic IP below, and Caddy obtains a Let's Encrypt certificate
-		// for it directly. That removes a pure-proxy distribution with CACHING_DISABLED
-		// (zero caching value) and decouples the frontend from a generated CloudFront
-		// hostname.
-		//
-		// Until that DNS record exists, Caddy stays HTTP-only on :80 — pointing it at a
-		// hostname that does not resolve would fail the ACME HTTP-01 challenge in a loop
-		// and risk Let's Encrypt rate limits. The API is reachable over HTTP at the
-		// Elastic IP in the meantime, which is enough to verify the backend and its
-		// migrations, but not enough for the HTTPS SPA to call it.
+		// For Caddy to terminate TLS itself (Let's Encrypt), the record would have to become
+		// DNS-only, the Caddyfile would name api.adcca.pt, and the security group would open
+		// 80/443 to the world.
 
 		// Outputs
 		new cdk.CfnOutput(this, "EcrRepositoryUri", {
