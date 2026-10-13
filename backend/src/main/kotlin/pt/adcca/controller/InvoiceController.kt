@@ -85,6 +85,7 @@ class InvoiceController(
 
     /** Cancels/voids a non-paid invoice (DRAFT/SENT/OVERDUE), restoring applied credit. */
     @PostMapping("/{id}/cancel")
+    @Transactional // the class default is read-only, which silently dropped the cancellation
     fun cancelInvoice(@PathVariable id: UUID): InvoiceDetailResponse =
         invoiceCancellationService.cancel(id).toDetailResponse()
 
