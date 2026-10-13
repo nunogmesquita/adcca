@@ -1,5 +1,5 @@
 import type React from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
@@ -107,19 +107,28 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	const [sortField, setSortField] = useState<SortField>(config.defaultSortField);
 	const [sortDir, setSortDir] = useState<"asc" | "desc">(config.defaultSortDir ?? "asc");
 
-	// Fetch
+	// Fetch. Only the latest request may update the list: when the admin switches season twice
+	// quickly, a slower answer for the first season must not land under the second one's label.
+	const latestRequest = useRef(0);
 	const doFetch = useCallback(
 		(season?: string) => {
+			const request = ++latestRequest.current;
+			const isLatest = () => request === latestRequest.current;
 			setLoading(true);
 			setError(null);
 			config
 				.fetchFn(season)
-				.then(setItems)
+				.then((result) => {
+					if (isLatest()) setItems(result);
+				})
 				.catch((err: unknown) => {
+					if (!isLatest()) return;
 					setItems([]);
 					setError(err instanceof Error ? err.message : t("common.loadError"));
 				})
-				.finally(() => setLoading(false));
+				.finally(() => {
+					if (isLatest()) setLoading(false);
+				});
 		},
 		[config],
 	);
