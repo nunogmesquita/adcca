@@ -5,6 +5,7 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import pt.adcca.config.BusinessTime
 
 /**
  * Daily scheduled job that, on the configured reminder day of the month, emails every parent with
@@ -21,7 +22,7 @@ class PaymentReminderScheduler(
 
     private val log = LoggerFactory.getLogger(PaymentReminderScheduler::class.java)
 
-    @Scheduled(cron = "0 0 9 * * *")
+    @Scheduled(cron = "0 0 9 * * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "paymentReminders", lockAtLeastFor = "5m", lockAtMostFor = "30m")
     fun run() {
         runForDate(LocalDate.now())

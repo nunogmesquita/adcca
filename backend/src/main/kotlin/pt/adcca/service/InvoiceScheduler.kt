@@ -7,6 +7,7 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
@@ -29,7 +30,7 @@ class InvoiceScheduler(
 
     private val log = LoggerFactory.getLogger(InvoiceScheduler::class.java)
 
-    @Scheduled(cron = "0 0 8 * * *")
+    @Scheduled(cron = "0 0 8 * * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "invoiceGeneration", lockAtLeastFor = "5m", lockAtMostFor = "30m")
     fun run() {
         runForDate(LocalDate.now())

@@ -4,6 +4,7 @@ import java.time.LocalDate
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import pt.adcca.config.BusinessTime
 
 /**
  * Monthly job that expands recurring financial templates. Runs on the 1st of each month at 07:00.
@@ -16,7 +17,7 @@ class RecurringEntryScheduler(
     private val recurringEntryService: RecurringEntryService,
 ) {
 
-    @Scheduled(cron = "0 0 7 1 * *")
+    @Scheduled(cron = "0 0 7 1 * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "recurringEntryGeneration", lockAtLeastFor = "5m", lockAtMostFor = "15m")
     fun run() {
         recurringEntryService.generateForMonth(LocalDate.now())

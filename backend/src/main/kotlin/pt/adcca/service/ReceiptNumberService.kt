@@ -1,9 +1,9 @@
 package pt.adcca.service
 
 import java.time.Clock
-import java.time.ZoneId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.Invoice
 import pt.adcca.repository.ReceiptNumberCounterRepository
 
@@ -21,7 +21,7 @@ import pt.adcca.repository.ReceiptNumberCounterRepository
 class ReceiptNumberService(
     private val counterRepository: ReceiptNumberCounterRepository,
     private val settingsService: SettingsService,
-    private val clock: Clock = Clock.system(ZoneId.of("Europe/Lisbon")),
+    private val clock: Clock = Clock.system(BusinessTime.ZONE_ID),
 ) {
 
     /**

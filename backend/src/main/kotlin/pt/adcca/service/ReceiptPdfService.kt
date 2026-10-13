@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Service
 import org.xhtmlrenderer.pdf.ITextRenderer
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.Parent
@@ -141,6 +142,6 @@ class ReceiptPdfService(
         private const val TEMPLATE_PATH = "receipt/receipt-template.html"
         private const val LOGO_PATH = "receipt/logo-adcca.png"
         private val ONE_HUNDRED = BigDecimal(100)
-        private val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
+        private val LISBON: ZoneId = BusinessTime.ZONE_ID
     }
 }
