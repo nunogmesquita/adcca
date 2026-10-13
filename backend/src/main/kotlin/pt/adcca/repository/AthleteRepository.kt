@@ -10,6 +10,8 @@ import pt.adcca.model.Athlete
 interface AthleteRepository : JpaRepository<Athlete, UUID> {
     fun findByParentId(parentId: UUID): List<Athlete>
 
+    fun findByParentIdIn(parentIds: Collection<UUID>): List<Athlete>
+
     /** Active athletes belonging to the parent with the given (normalized) email. */
     @Query(
         "SELECT a FROM Athlete a WHERE a.deletedAt IS NULL AND LOWER(a.parent.email) = LOWER(:email)",

@@ -134,8 +134,7 @@ class ParentService(
         } else {
             parentRepository.searchByNameOrEmail(query.trim())
         }
-        val allAthletes = athleteRepository.findAll()
-        val athletesByParent = allAthletes.groupBy { it.parent.id }
+        val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
 
         return parents.map { parent ->
             val parentAthletes = athletesByParent[parent.id] ?: emptyList()
@@ -165,8 +164,7 @@ class ParentService(
             includeDeleted -> parentRepository.findAllIncludingDeleted()
             else -> parentRepository.findAllActive()
         }
-        val allAthletes = athleteRepository.findAll()
-        val athletesByParent = allAthletes.groupBy { it.parent.id }
+        val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
 
         val settings = settingsService.getSettings()
 
