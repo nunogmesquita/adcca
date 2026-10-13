@@ -240,12 +240,6 @@
             <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>io.swagger.parser.v3</groupId>
-            <artifactId>swagger-parser</artifactId>
-            <version>2.1.42</version>
-            <scope>test</scope>
-        </dependency>
         <!-- PDFBOX: extract text from generated receipts to assert their content in tests -->
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
