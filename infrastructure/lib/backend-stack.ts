@@ -11,6 +11,9 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import type * as rds from "aws-cdk-lib/aws-rds";
 import type * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
+import * as sns from "aws-cdk-lib/aws-sns";
+import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
 
 export interface BackendStackProps extends cdk.StackProps {
@@ -63,7 +66,7 @@ export class BackendStack extends cdk.Stack {
 		// (the refresh script reads it at runtime). The deploy runbook seeds it —
 		// e.g. `aws ssm put-parameter --name /adcca/backend/image-tag --type String
 		// --value latest`. It is NOT needed at synth/deploy time.
-		const imageTagParameter = cdk.aws_ssm.StringParameter.fromStringParameterName(
+		const imageTagParameter = ssm.StringParameter.fromStringParameterName(
 			this,
 			"BackendImageTag",
 			"/adcca/backend/image-tag",
@@ -167,6 +170,16 @@ export class BackendStack extends cdk.Stack {
 			removalPolicy: cdk.RemovalPolicy.DESTROY,
 		});
 
+		// Where the alarms below notify: the same address as the budget alerts (an SSM parameter
+		// created by hand). The subscription has to be confirmed once from that inbox.
+		const alarmTopic = new sns.Topic(this, "AlarmTopic", { displayName: "ADCCA backend alarms" });
+		alarmTopic.addSubscription(
+			new snsSubscriptions.EmailSubscription(
+				ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email"),
+			),
+		);
+		const notifyAlarmTopic = new cloudwatchActions.SnsAction(alarmTopic);
+
 		// Email delivery failures are swallowed by the backend (a mail outage must not break
 		// an enrollment), so they only surface through this metric. The marker is
 		// EmailService.SEND_FAILED_MARKER.
@@ -177,7 +190,7 @@ export class BackendStack extends cdk.Stack {
 			metricValue: "1",
 			defaultValue: 0,
 		});
-		new cloudwatch.Alarm(this, "EmailSendFailuresAlarm", {
+		const emailFailureAlarm = new cloudwatch.Alarm(this, "EmailSendFailuresAlarm", {
 			alarmName: "adcca-backend-email-send-failures",
 			alarmDescription: "The backend failed to send at least one email (check /adcca/backend for EMAIL_SEND_FAILED)",
 			metric: emailFailureMetricFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
@@ -186,6 +199,7 @@ export class BackendStack extends cdk.Stack {
 			evaluationPeriods: 1,
 			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
 		});
+		emailFailureAlarm.addAlarmAction(notifyAlarmTopic);
 
 		// The Docker awslogs driver writes the container's stream to this group, nothing more.
 		// (CloudWatchAgentServerPolicy used to grant this, plus metrics and log groups account-wide.)
@@ -389,7 +403,10 @@ export class BackendStack extends cdk.Stack {
 			evaluationPeriods: 2,
 			treatMissingData: cloudwatch.TreatMissingData.MISSING,
 		});
-		systemStatusAlarm.addAlarmAction(new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER));
+		systemStatusAlarm.addAlarmAction(
+			new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER),
+			notifyAlarmTopic,
+		);
 
 		// No CloudFront distribution in front of the API, deliberately.
 		//
