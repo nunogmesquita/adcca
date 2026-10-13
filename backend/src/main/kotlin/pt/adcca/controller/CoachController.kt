@@ -170,6 +170,9 @@ class CoachController(
         val email = coach.email
             ?: throw BadRequestException("O treinador não tem email associado")
 
+        // Leave the group too, so the users page doesn't list a disabled account as a coach.
+        // Creating the account again re-adds it.
+        cognitoService.removeFromGroup(email, "COACH")
         cognitoService.disableUser(email)
         coach.cognitoSub = null
         coachRepository.save(coach)

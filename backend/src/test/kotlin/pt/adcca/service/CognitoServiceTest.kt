@@ -20,10 +20,19 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisabl
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminRemoveUserFromGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GroupType
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersInGroupRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersInGroupResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.MessageActionType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserStatusType
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserType
 
 @ExtendWith(MockitoExtension::class)
 class CognitoServiceTest {
@@ -276,6 +285,127 @@ class CognitoServiceTest {
         assertThrows<CognitoIdentityProviderException> {
             cognitoService.createCoachAccount("coach@example.com", "Ricardo")
         }
+    }
+
+    // --- listUsers / getUser ---
+
+    private fun attr(name: String, value: String) =
+        software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType.builder()
+            .name(name).value(value).build()
+
+    private fun userType(username: String, email: String, enabled: Boolean, status: UserStatusType) =
+        UserType.builder()
+            .username(username)
+            .attributes(attr("email", email), attr("sub", username))
+            .enabled(enabled)
+            .userStatus(status)
+            .build()
+
+    @Test
+    fun `listUsers pages through the pool and maps groups and status`() {
+        // Given: two pages of users; one admin, one pending coach, one disabled
+        whenever(cognitoClient.listUsers(any<ListUsersRequest>()))
+            .thenReturn(
+                ListUsersResponse.builder()
+                    .users(userType("u1", "admin@example.com", true, UserStatusType.CONFIRMED))
+                    .paginationToken("next")
+                    .build(),
+            )
+            .thenReturn(
+                ListUsersResponse.builder()
+                    .users(
+                        userType("u2", "coach@example.com", true, UserStatusType.FORCE_CHANGE_PASSWORD),
+                        userType("u3", "old@example.com", false, UserStatusType.CONFIRMED),
+                    )
+                    .build(),
+            )
+        whenever(cognitoClient.listUsersInGroup(any<ListUsersInGroupRequest>())).thenAnswer {
+            val group = it.getArgument<ListUsersInGroupRequest>(0).groupName()
+            val usernames = if (group == ADMIN_GROUP) listOf("u1") else listOf("u2")
+            ListUsersInGroupResponse.builder()
+                .users(usernames.map { u -> UserType.builder().username(u).build() })
+                .build()
+        }
+
+        // When
+        val users = cognitoService.listUsers().associateBy { it.email }
+
+        // Then
+        assertEquals(setOf(ADMIN_GROUP), users.getValue("admin@example.com").groups)
+        assertEquals(AccountStatus.ACTIVE, users.getValue("admin@example.com").status)
+        assertEquals(setOf(COACH_GROUP), users.getValue("coach@example.com").groups)
+        assertEquals(AccountStatus.PENDING, users.getValue("coach@example.com").status)
+        assertEquals(emptySet<String>(), users.getValue("old@example.com").groups)
+        assertEquals(AccountStatus.DISABLED, users.getValue("old@example.com").status)
+    }
+
+    @Test
+    fun `getUser returns the user with their groups`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .username("u1")
+                    .userAttributes(attr("email", "admin@example.com"), attr("given_name", "Ana"))
+                    .enabled(true)
+                    .userStatus(UserStatusType.CONFIRMED)
+                    .build(),
+            )
+        whenever(cognitoClient.adminListGroupsForUser(any<AdminListGroupsForUserRequest>()))
+            .thenReturn(
+                AdminListGroupsForUserResponse.builder()
+                    .groups(GroupType.builder().groupName(ADMIN_GROUP).build())
+                    .build(),
+            )
+
+        // When
+        val user = cognitoService.getUser("Admin@Example.com")
+
+        // Then
+        assertEquals("admin@example.com", user?.email)
+        assertEquals("Ana", user?.name)
+        assertEquals(setOf(ADMIN_GROUP), user?.groups)
+    }
+
+    @Test
+    fun `getUser returns null for an unknown user`() {
+        // Given
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User not found").build())
+
+        // When / Then
+        assertEquals(null, cognitoService.getUser("ghost@example.com"))
+    }
+
+    // --- removeFromGroup ---
+
+    @Test
+    fun `removeFromGroup removes the normalized user from the group`() {
+        // When
+        cognitoService.removeFromGroup("  Coach@Example.com ", "COACH")
+
+        // Then
+        verify(cognitoClient).adminRemoveUserFromGroup(
+            argThat<AdminRemoveUserFromGroupRequest> {
+                username() == "coach@example.com" && groupName() == "COACH"
+            },
+        )
+    }
+
+    @Test
+    fun `removeFromGroup should skip when disabled`() {
+        // Given
+        val disabledService = CognitoService(
+            cognitoClient = cognitoClient,
+            userPoolId = "eu-west-1_testPool",
+            enabled = false,
+        )
+
+        // When
+        disabledService.removeFromGroup("coach@example.com", "COACH")
+
+        // Then
+        verify(cognitoClient, never()).adminRemoveUserFromGroup(any<AdminRemoveUserFromGroupRequest>())
     }
 
     // --- disableUser ---

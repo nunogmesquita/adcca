@@ -32,6 +32,7 @@ import { AdminSchedulesPage } from "@/features/admin/schedules/SchedulesPage";
 import { ProfilePage } from "@/features/admin/settings/ProfilePage";
 import { SettingsPage } from "@/features/admin/settings/SettingsPage";
 import { TeamsPage } from "@/features/admin/teams/TeamsPage";
+import { UsersPage } from "@/features/admin/users/UsersPage";
 
 /** The admin panel under /admin, loaded on demand (see App). */
 export function AdminApp() {
@@ -70,6 +71,7 @@ export function AdminApp() {
 				<Route path="colonias/editions/new" element={<ColoniasEditionForm />} />
 				<Route path="colonias/editions/:id/edit" element={<ColoniasEditionForm />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
+				<Route path="utilizadores" element={<UsersPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
 		</Routes>

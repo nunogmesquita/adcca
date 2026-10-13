@@ -1,11 +1,12 @@
 import type React from "react";
 import { useState } from "react";
-import { inviteAdmin } from "@/api/admin";
+import { type AppUser, inviteAdmin } from "@/api/users";
 import { Button } from "@/components/ui";
+import { Feedback } from "@/features/admin/settings/components/Feedback";
 import { t } from "@/i18n";
-import { Feedback } from "./Feedback";
 
-export function AdminInviteSection() {
+/** Email field that invites an admin; [onInvited] receives the created or promoted account. */
+export function AdminInviteForm({ onInvited }: Readonly<{ onInvited?: (user: AppUser) => void }>) {
 	const [email, setEmail] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -15,12 +16,13 @@ export function AdminInviteSection() {
 		setLoading(true);
 		setMsg(null);
 		try {
-			await inviteAdmin(email.trim());
+			const user = await inviteAdmin(email.trim());
 			setMsg({
 				ok: true,
-				text: t("admin.settings.adminInvite.successMsg", { email: email.trim() }),
+				text: t("admin.users.invite.successMsg", { email: email.trim() }),
 			});
 			setEmail("");
+			onInvited?.(user);
 		} catch (err) {
 			setMsg({
 				ok: false,
@@ -34,11 +36,7 @@ export function AdminInviteSection() {
 	}
 
 	return (
-		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-			<h2 className="mb-1 text-sm font-semibold text-on-surface-variant">
-				{t("admin.settings.adminInvite.title")}
-			</h2>
-			<p className="mb-4 text-xs text-text-light">{t("admin.settings.adminInvite.subtitle")}</p>
+		<>
 			<form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
 				<input
 					id="invite-email"
@@ -46,16 +44,17 @@ export function AdminInviteSection() {
 					required
 					value={email}
 					onChange={(e) => setEmail(e.target.value)}
-					placeholder={t("admin.settings.adminInvite.placeholder")}
+					placeholder={t("admin.users.invite.placeholder")}
+					aria-label={t("admin.users.columns.email")}
 					className="form-input flex-1"
 				/>
 				<Button
 					type="submit"
 					loading={loading}
-					loadingText={t("admin.settings.adminInvite.sending")}
+					loadingText={t("admin.users.invite.sending")}
 					disabled={!email.trim()}
 				>
-					{t("admin.settings.adminInvite.inviteBtn")}
+					{t("admin.users.invite.inviteBtn")}
 				</Button>
 			</form>
 			{msg && (
@@ -63,6 +62,6 @@ export function AdminInviteSection() {
 					<Feedback ok={msg.ok} text={msg.text} />
 				</div>
 			)}
-		</section>
+		</>
 	);
 }

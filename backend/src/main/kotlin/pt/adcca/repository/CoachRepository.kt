@@ -6,4 +6,5 @@ import pt.adcca.model.Coach
 
 interface CoachRepository : JpaRepository<Coach, UUID> {
     fun findByCognitoSub(cognitoSub: String): Coach?
+    fun findByCognitoSubIn(cognitoSubs: Collection<String>): List<Coach>
 }
