@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ColoniasEnrollmentPage } from "./ColoniasEnrollmentPage";
 
 vi.mock("@/api/colonias", () => ({
-	fetchOpenColoniaEditions: vi.fn().mockResolvedValue([]),
-	submitColoniaEnrollment: vi.fn().mockResolvedValue({}),
+	fetchOpenColoniasEditions: vi.fn().mockResolvedValue([]),
+	submitColoniasEnrollment: vi.fn().mockResolvedValue({}),
 }));
 
 describe("ColoniasEnrollmentPage - persistence", () => {

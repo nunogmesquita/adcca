@@ -1,14 +1,14 @@
 import { authFetch } from "./authFetch";
 import type {
-	ColoniaEdition,
-	ColoniaEnrollmentResponse,
-	CreateColoniaEnrollmentRequest,
+	ColoniasEdition,
+	ColoniasEnrollmentResponse,
+	CreateColoniasEnrollmentRequest,
 } from "./colonias";
 import { API_BASE_URL } from "./http";
 
 // --- Edition request types ---
 
-export interface CreateColoniaEditionRequest {
+export interface CreateColoniasEditionRequest {
 	name: string;
 	startDate: string;
 	endDate: string;
@@ -19,7 +19,7 @@ export interface CreateColoniaEditionRequest {
 	observations?: string;
 }
 
-export interface UpdateColoniaEditionRequest {
+export interface UpdateColoniasEditionRequest {
 	name: string;
 	startDate: string;
 	endDate: string;
@@ -32,7 +32,7 @@ export interface UpdateColoniaEditionRequest {
 
 // --- Enrollment request types ---
 
-export interface UpdateColoniaEnrollmentRequest {
+export interface UpdateColoniasEnrollmentRequest {
 	childName: string;
 	childBirthDate: string;
 	schoolYear?: string;
@@ -41,7 +41,7 @@ export interface UpdateColoniaEnrollmentRequest {
 
 // --- Edition API ---
 
-export async function fetchAdminColoniaEditions(season?: string): Promise<ColoniaEdition[]> {
+export async function fetchAdminColoniasEditions(season?: string): Promise<ColoniasEdition[]> {
 	const params = new URLSearchParams();
 	if (season) params.set("season", season);
 	const query = params.toString() ? `?${params.toString()}` : "";
@@ -49,14 +49,14 @@ export async function fetchAdminColoniaEditions(season?: string): Promise<Coloni
 	return response.json();
 }
 
-export async function fetchAdminColoniaEdition(id: string): Promise<ColoniaEdition> {
+export async function fetchAdminColoniasEdition(id: string): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions/${id}`);
 	return response.json();
 }
 
-export async function createColoniaEdition(
-	request: CreateColoniaEditionRequest,
-): Promise<ColoniaEdition> {
+export async function createColoniasEdition(
+	request: CreateColoniasEditionRequest,
+): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions`, {
 		method: "POST",
 		body: JSON.stringify(request),
@@ -64,10 +64,10 @@ export async function createColoniaEdition(
 	return response.json();
 }
 
-export async function updateColoniaEdition(
+export async function updateColoniasEdition(
 	id: string,
-	request: UpdateColoniaEditionRequest,
-): Promise<ColoniaEdition> {
+	request: UpdateColoniasEditionRequest,
+): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions/${id}`, {
 		method: "PUT",
 		body: JSON.stringify(request),
@@ -75,21 +75,21 @@ export async function updateColoniaEdition(
 	return response.json();
 }
 
-export async function openColoniaEdition(id: string): Promise<ColoniaEdition> {
+export async function openColoniasEdition(id: string): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions/${id}/open`, {
 		method: "PUT",
 	});
 	return response.json();
 }
 
-export async function closeColoniaEdition(id: string): Promise<ColoniaEdition> {
+export async function closeColoniasEdition(id: string): Promise<ColoniasEdition> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions/${id}/close`, {
 		method: "PUT",
 	});
 	return response.json();
 }
 
-export async function deleteColoniaEdition(id: string): Promise<void> {
+export async function deleteColoniasEdition(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/editions/${id}`, {
 		method: "DELETE",
 	});
@@ -97,23 +97,23 @@ export async function deleteColoniaEdition(id: string): Promise<void> {
 
 // --- Enrollment API ---
 
-export async function fetchColoniaEnrollmentsByEdition(
+export async function fetchColoniasEnrollmentsByEdition(
 	editionId: string,
-): Promise<ColoniaEnrollmentResponse[]> {
+): Promise<ColoniasEnrollmentResponse[]> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/colonias/editions/${editionId}/enrollments`,
 	);
 	return response.json();
 }
 
-export async function fetchColoniaEnrollment(id: string): Promise<ColoniaEnrollmentResponse> {
+export async function fetchColoniasEnrollment(id: string): Promise<ColoniasEnrollmentResponse> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/enrollments/${id}`);
 	return response.json();
 }
 
-export async function createAdminColoniaEnrollment(
-	request: CreateColoniaEnrollmentRequest,
-): Promise<ColoniaEnrollmentResponse> {
+export async function createAdminColoniasEnrollment(
+	request: CreateColoniasEnrollmentRequest,
+): Promise<ColoniasEnrollmentResponse> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/enrollments`, {
 		method: "POST",
 		body: JSON.stringify(request),
@@ -121,10 +121,10 @@ export async function createAdminColoniaEnrollment(
 	return response.json();
 }
 
-export async function updateColoniaEnrollment(
+export async function updateColoniasEnrollment(
 	id: string,
-	request: UpdateColoniaEnrollmentRequest,
-): Promise<ColoniaEnrollmentResponse> {
+	request: UpdateColoniasEnrollmentRequest,
+): Promise<ColoniasEnrollmentResponse> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/enrollments/${id}`, {
 		method: "PUT",
 		body: JSON.stringify(request),
@@ -132,7 +132,7 @@ export async function updateColoniaEnrollment(
 	return response.json();
 }
 
-export async function cancelColoniaEnrollment(id: string): Promise<ColoniaEnrollmentResponse> {
+export async function cancelColoniasEnrollment(id: string): Promise<ColoniasEnrollmentResponse> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/colonias/enrollments/${id}/cancel`,
 		{ method: "PUT" },
@@ -140,7 +140,7 @@ export async function cancelColoniaEnrollment(id: string): Promise<ColoniaEnroll
 	return response.json();
 }
 
-export async function deleteColoniaEnrollment(id: string): Promise<void> {
+export async function deleteColoniasEnrollment(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/enrollments/${id}`, {
 		method: "DELETE",
 	});

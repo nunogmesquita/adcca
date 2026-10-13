@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import {
-	type ColoniaEdition,
-	fetchOpenColoniaEditions,
-	submitColoniaEnrollment,
+	type ColoniasEdition,
+	fetchOpenColoniasEditions,
+	submitColoniasEnrollment,
 } from "@/api/colonias";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess } from "@/components/form";
@@ -15,7 +15,7 @@ import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
-import { StepColoniaSummary } from "./steps/StepColoniaSummary";
+import { StepColoniasSummary } from "./steps/StepColoniasSummary";
 import { StepEditionSelect } from "./steps/StepEditionSelect";
 import { StepParentInfo } from "./steps/StepParentInfo";
 
@@ -61,7 +61,7 @@ export function ColoniasEnrollmentPage() {
 	const [parentPhone, setParentPhone] = useState("");
 
 	// Edition
-	const [editions, setEditions] = useState<ColoniaEdition[]>([]);
+	const [editions, setEditions] = useState<ColoniasEdition[]>([]);
 	const [editionsLoaded, setEditionsLoaded] = useState(false);
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [observations, setObservations] = useState("");
@@ -122,7 +122,7 @@ export function ColoniasEnrollmentPage() {
 	);
 
 	useEffect(() => {
-		fetchOpenColoniaEditions()
+		fetchOpenColoniasEditions()
 			.then(setEditions)
 			.catch(() => setEditions([]))
 			.finally(() => setEditionsLoaded(true));
@@ -135,7 +135,7 @@ export function ColoniasEnrollmentPage() {
 		try {
 			// An existing athlete is enrolled by its verified parent; a new child carries the
 			// parent's details instead.
-			await submitColoniaEnrollment(
+			await submitColoniasEnrollment(
 				{
 					editionId: selectedEditionId,
 					childName,
@@ -235,7 +235,7 @@ export function ColoniasEnrollmentPage() {
 						)}
 
 						{step === "summary" && (
-							<StepColoniaSummary
+							<StepColoniasSummary
 								childName={childName}
 								childBirthDate={childBirthDate}
 								schoolYear={schoolYear}

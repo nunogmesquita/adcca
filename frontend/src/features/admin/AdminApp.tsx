@@ -6,10 +6,10 @@ import { AthletesPage } from "@/features/admin/athletes/AthletesPage";
 import { BirthdaysPage as AdminBirthdaysPage } from "@/features/admin/birthdays/BirthdaysPage";
 import { CoachDetailPage } from "@/features/admin/coaches/CoachDetailPage";
 import { CoachesPage } from "@/features/admin/coaches/CoachesPage";
-import { ColoniaEditionForm } from "@/features/admin/colonias/ColoniaEditionForm";
-import { ColoniaEnrollmentDetailPage } from "@/features/admin/colonias/ColoniaEnrollmentDetailPage";
 import { ColoniasAdminPage } from "@/features/admin/colonias/ColoniasAdminPage";
-import { CreateColoniaEnrollmentForm } from "@/features/admin/colonias/CreateColoniaEnrollmentForm";
+import { ColoniasEditionForm } from "@/features/admin/colonias/ColoniasEditionForm";
+import { ColoniasEnrollmentDetailPage } from "@/features/admin/colonias/ColoniasEnrollmentDetailPage";
+import { CreateColoniasEnrollmentForm } from "@/features/admin/colonias/CreateColoniasEnrollmentForm";
 import { EnrollmentsPage } from "@/features/admin/enrollments/EnrollmentsPage";
 import { EquipmentOrderDetailPage } from "@/features/admin/equipment/EquipmentOrderDetailPage";
 import { EquipmentOrdersPage } from "@/features/admin/equipment/EquipmentOrdersPage";
@@ -65,10 +65,10 @@ export function AdminApp() {
 				<Route path="ferias-desportivas/editions/new" element={<FeriasEditionForm />} />
 				<Route path="ferias-desportivas/editions/:id/edit" element={<FeriasEditionForm />} />
 				<Route path="colonias" element={<ColoniasAdminPage />} />
-				<Route path="colonias/new" element={<CreateColoniaEnrollmentForm />} />
-				<Route path="colonias/:id" element={<ColoniaEnrollmentDetailPage />} />
-				<Route path="colonias/editions/new" element={<ColoniaEditionForm />} />
-				<Route path="colonias/editions/:id/edit" element={<ColoniaEditionForm />} />
+				<Route path="colonias/new" element={<CreateColoniasEnrollmentForm />} />
+				<Route path="colonias/:id" element={<ColoniasEnrollmentDetailPage />} />
+				<Route path="colonias/editions/new" element={<ColoniasEditionForm />} />
+				<Route path="colonias/editions/:id/edit" element={<ColoniasEditionForm />} />
 				<Route path="configuracoes" element={<SettingsPage />} />
 				<Route path="perfil" element={<ProfilePage />} />
 			</Route>

@@ -1,11 +1,11 @@
-import type { ColoniaEdition } from "@/api/colonias";
+import type { ColoniasEdition } from "@/api/colonias";
 import { NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
 
 interface StepEditionSelectProps {
-	editions: ColoniaEdition[];
+	editions: ColoniasEdition[];
 	selectedEditionId: string | null;
 	setSelectedEditionId: (v: string) => void;
 	onBack: () => void;

@@ -3,7 +3,7 @@ import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Types ---
 
-export interface ColoniaEdition {
+export interface ColoniasEdition {
 	id: string;
 	name: string;
 	startDate: string;
@@ -18,7 +18,7 @@ export interface ColoniaEdition {
 	createdAt: string | null;
 }
 
-export interface CreateColoniaEnrollmentRequest {
+export interface CreateColoniasEnrollmentRequest {
 	editionId: string;
 	parentId: string;
 	athleteId?: string;
@@ -32,7 +32,7 @@ export interface CreateColoniaEnrollmentRequest {
  * Public sign-up: an existing ADCCA athlete ([athleteId], sent with the parent's verification
  * token) or a new child with the parent's contact details.
  */
-export interface PublicColoniaEnrollmentRequest {
+export interface PublicColoniasEnrollmentRequest {
 	editionId: string;
 	athleteId?: string;
 	childName: string;
@@ -56,7 +56,7 @@ export interface PublicEditionEnrollmentResponse {
 	selectedDays: string[];
 }
 
-export interface ColoniaEnrollmentResponse {
+export interface ColoniasEnrollmentResponse {
 	id: string;
 	editionId: string;
 	editionName: string;
@@ -77,13 +77,13 @@ export interface ColoniaEnrollmentResponse {
 
 // --- API functions ---
 
-export async function fetchOpenColoniaEditions(): Promise<ColoniaEdition[]> {
+export async function fetchOpenColoniasEditions(): Promise<ColoniasEdition[]> {
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/colonias/editions`);
 	return response.json();
 }
 
-export async function submitColoniaEnrollment(
-	request: PublicColoniaEnrollmentRequest,
+export async function submitColoniasEnrollment(
+	request: PublicColoniasEnrollmentRequest,
 	verificationToken?: string,
 ): Promise<PublicEditionEnrollmentResponse> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
