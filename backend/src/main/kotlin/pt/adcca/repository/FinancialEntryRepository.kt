@@ -14,8 +14,6 @@ interface FinancialEntryRepository : JpaRepository<FinancialEntry, UUID>, JpaSpe
 
     fun existsByCategoryId(categoryId: UUID): Boolean
 
-    fun findByParentEntryId(parentEntryId: UUID): List<FinancialEntry>
-
     fun findByIsRecurringTrueAndParentEntryIsNull(): List<FinancialEntry>
 
     fun findByCoachIdOrderByDateDesc(coachId: UUID): List<FinancialEntry>

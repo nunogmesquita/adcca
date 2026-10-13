@@ -9,6 +9,4 @@ interface AthleteClinicalStatusRepository : JpaRepository<AthleteClinicalStatus,
     fun findByTeamId(teamId: UUID): List<AthleteClinicalStatus>
 
     fun findByTeamIdAndAthleteId(teamId: UUID, athleteId: UUID): AthleteClinicalStatus?
-
-    fun deleteByTeamIdAndAthleteId(teamId: UUID, athleteId: UUID)
 }
