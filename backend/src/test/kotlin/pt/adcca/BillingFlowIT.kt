@@ -199,4 +199,26 @@ class BillingFlowIT : IntegrationTestBase() {
         assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.INSURANCE })
         assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
     }
+
+    @Test
+    fun `a late joiner whose parent already has the month's invoice still gets a catch-up invoice`() {
+        val (parent, firstChild) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 10, 1))
+        enroll(parent, firstChild, act, effectiveStart = LocalDate.of(2026, 10, 1))
+        val regular = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
+        assertNotNull(regular)
+
+        val sibling = athleteRepository.save(
+            Athlete(name = "Late Sibling", birthDate = LocalDate.of(2017, 4, 1), gender = Gender.F, parent = parent),
+        )
+        val lateEnrollment = enroll(parent, sibling, act, effectiveStart = LocalDate.of(2026, 10, 5))
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollment(lateEnrollment.id!!, "2026-10")
+        invoiceRepository.flush()
+
+        assertNotNull(catchUp)
+        assertTrue(catchUp!!.offCycle)
+        // The regular monthly run still finds the regular invoice, not the off-cycle one.
+        assertEquals(regular!!.id, invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!.id)
+    }
 }

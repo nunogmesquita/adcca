@@ -110,7 +110,7 @@ class InvoiceGenerationServiceTest {
     }
 
     private fun stubCommon(parent: Parent, athletes: List<Athlete>, month: String = "2026-10") {
-        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, month)).thenReturn(null)
+        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, month)).thenReturn(null)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
         whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(athletes)
@@ -132,7 +132,7 @@ class InvoiceGenerationServiceTest {
         val existing = Invoice(parent = parent, referenceMonth = "2026-10",
             grossAmount = BigDecimal("30.00"), netAmount = BigDecimal("30.00"))
         existing.id = UUID.randomUUID()
-        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(existing)
+        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, "2026-10")).thenReturn(existing)
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
@@ -142,7 +142,7 @@ class InvoiceGenerationServiceTest {
     @Test
     fun `returns null when parent is suspended`() {
         val parent = createParent()
-        whenever(invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")).thenReturn(null)
+        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, "2026-10")).thenReturn(null)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(true)
 

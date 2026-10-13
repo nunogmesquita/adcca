@@ -78,7 +78,7 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
         )
         invoiceRepository.saveAndFlush(invoice)
 
-        val found = invoiceRepository.findByParentIdAndReferenceMonth(parent.id!!, "2026-10")
+        val found = invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, "2026-10")
 
         assertNotNull(found)
         assertEquals(BigDecimal("45.00"), found!!.netAmount)
@@ -281,7 +281,7 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
 
     @Test
     fun `find invoice returns null for non-existent parent month`() {
-        val result = invoiceRepository.findByParentIdAndReferenceMonth(
+        val result = invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(
             java.util.UUID.randomUUID(),
             "2099-01",
         )
