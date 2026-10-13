@@ -69,14 +69,21 @@ export class BackendStack extends cdk.Stack {
 			"/adcca/backend/image-tag",
 		);
 
-		// Security group for EC2 instance
+		// Security group for EC2 instance.
+		// The API is served through Cloudflare (api.adcca.pt is proxied), so only Cloudflare's
+		// edge reaches Caddy on :80. Without this, anyone could bypass Cloudflare via the
+		// Elastic IP and also spoof the CF-Connecting-IP header the backend rate limiter keys on.
+		// Ranges: https://www.cloudflare.com/ips-v4 (fetched 2026-10-13). If api.adcca.pt is
+		// switched to DNS-only for Caddy's own TLS, open 80/443 to the world instead.
 		const ec2SecurityGroup = new ec2.SecurityGroup(this, "Ec2SecurityGroup", {
 			vpc: props.vpc,
+			// Unchanged on purpose: a new description would replace the security group.
 			description: "Allow HTTP/HTTPS traffic to backend EC2",
 			allowAllOutbound: true,
 		});
-		ec2SecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), "Allow HTTP");
-		ec2SecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), "Allow HTTPS");
+		for (const cidr of CLOUDFLARE_IPV4_RANGES) {
+			ec2SecurityGroup.addIngressRule(ec2.Peer.ipv4(cidr), ec2.Port.tcp(80), "HTTP from Cloudflare");
+		}
 
 		// Allow EC2 to connect to RDS (using VPC CIDR to avoid cross-stack cycle)
 		props.dbSecurityGroup.addIngressRule(
@@ -424,3 +431,22 @@ export class BackendStack extends cdk.Stack {
 		});
 	}
 }
+
+/** Cloudflare's published IPv4 edge ranges (https://www.cloudflare.com/ips-v4). */
+const CLOUDFLARE_IPV4_RANGES = [
+	"173.245.48.0/20",
+	"103.21.244.0/22",
+	"103.22.200.0/22",
+	"103.31.4.0/22",
+	"141.101.64.0/18",
+	"108.162.192.0/18",
+	"190.93.240.0/20",
+	"188.114.96.0/20",
+	"197.234.240.0/22",
+	"198.41.128.0/17",
+	"162.158.0.0/15",
+	"104.16.0.0/13",
+	"104.24.0.0/14",
+	"172.64.0.0/13",
+	"131.0.72.0/22",
+];
