@@ -61,12 +61,13 @@ class AthleteService(
         val siblingCounts = computeSiblingCounts(allAthletes)
 
         val settings = settingsService.getSettings()
+        val enrollmentsByAthlete = enrollmentRepository.findByAthleteIdIn(allAthletes.map { it.id!! })
+            .groupBy { it.athlete.id!! }
 
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
-            val submissions = enrollmentSubmissionRepository.findByAthleteId(athleteId)
-            val allEnrollments = submissions.flatMap { it.enrollments }
-            val activeEnrollments = allEnrollments.filter { it.status.name == "ACTIVE" }
+            val allEnrollments = enrollmentsByAthlete[athleteId].orEmpty()
+            val activeEnrollments = allEnrollments.filter { it.status == EnrollmentStatus.ACTIVE }
             val activeSports = activeEnrollments.map { it.activity.sport }.distinct()
             val futsalLevel = activeEnrollments
                 .firstOrNull { it.activity.sport == "Futsal" }
@@ -75,8 +76,7 @@ class AthleteService(
             val siblingCount = siblingCounts[athleteId] ?: 0
 
             // Compute total monthly fee across active enrollments
-            val enrollmentsFromRepo = enrollmentRepository.findByAthleteId(athleteId)
-                .filter { it.status == EnrollmentStatus.ACTIVE }
+            val enrollmentsFromRepo = activeEnrollments
             val activeEnrollmentCount = enrollmentsFromRepo.size
             val hasSibling = enrollmentsFromRepo.any { it.submission.hasSibling } ||
                 athlete.siblings.isNotEmpty() ||

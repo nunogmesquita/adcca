@@ -16,7 +16,9 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.Mockito.lenient
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.UpdateAthleteParentRequest
@@ -24,6 +26,7 @@ import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
+import pt.adcca.controller.dto.FeeBreakdownResponse
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -213,8 +216,7 @@ class AthleteServiceTest {
         submission1.enrollments.addAll(listOf(enrollment1, enrollment2))
 
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete1, athlete2))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete1.id!!)).thenReturn(listOf(submission1))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete2.id!!)).thenReturn(emptyList())
+        stubEnrollments(enrollment1, enrollment2)
 
         // When
         val result = athleteService.getAthletes()
@@ -260,9 +262,7 @@ class AthleteServiceTest {
         submission.enrollments.add(waitEnrollment)
 
         whenever(athleteRepository.findAll()).thenReturn(listOf(waitlistedAthlete, archivedAthlete))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(waitlistedAthlete.id!!))
-            .thenReturn(listOf(submission))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(archivedAthlete.id!!)).thenReturn(emptyList())
+        stubEnrollments(waitEnrollment)
 
         val result = athleteService.getAthletes(includeArchived = true)
 
@@ -306,7 +306,7 @@ class AthleteServiceTest {
         submission.enrollments.addAll(listOf(activeEnrollment, cancelledEnrollment))
 
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+        stubEnrollments(activeEnrollment, cancelledEnrollment)
 
         // When
         val result = athleteService.getAthletes()
@@ -341,7 +341,7 @@ class AthleteServiceTest {
         submission2.enrollments.add(enrollment2)
 
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission1, submission2))
+        stubEnrollments(enrollment1, enrollment2)
 
         // When
         val result = athleteService.getAthletes()
@@ -368,7 +368,7 @@ class AthleteServiceTest {
         submission.enrollments.add(cancelled)
 
         whenever(athleteRepository.findActiveBySeason("2024/2025")).thenReturn(listOf(athlete))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
+        stubEnrollments(cancelled)
 
         // When
         val result = athleteService.getAthletes(season = "2024/2025")
@@ -386,10 +386,8 @@ class AthleteServiceTest {
         val parent = createParent()
         val athlete = createAthlete(name = "Archived Season Athlete", parent = parent)
             .apply { deletedAt = Instant.now() }
-        val submission = createSubmission(athlete = athlete, season = "2024/2025")
 
         whenever(athleteRepository.findAllBySeason("2024/2025")).thenReturn(listOf(athlete))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
 
         // When
         val result = athleteService.getAthletes(includeArchived = true, season = "2024/2025")
@@ -1022,5 +1020,12 @@ class AthleteServiceTest {
 
         assertNotNull(result)
         assertEquals("João Silva", result.name)
+    }
+
+    /** getAthletes loads every listed athlete's enrollments in one query; fees are not under test here. */
+    private fun stubEnrollments(vararg enrollments: Enrollment) {
+        whenever(enrollmentRepository.findByAthleteIdIn(any())).thenReturn(enrollments.toList())
+        lenient().`when`(feeCalculationService.computeFeeBreakdown(anyOrNull(), anyOrNull(), any(), any(), any(), anyOrNull()))
+            .thenReturn(FeeBreakdownResponse(BigDecimal.TEN, emptyList(), BigDecimal.TEN))
     }
 }
