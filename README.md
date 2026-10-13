@@ -53,8 +53,8 @@ Within an activity, athletes can be organized into competition teams with jersey
 
 ### Summer programs
 
-- **Colonias** — summer camp editions with capacity management, enrollment, and pricing tiers
-- **Ferias Desportivas** — sports holiday editions with day-based pricing tiers
+- **Colonias** — summer camp editions with capacity management, waitlists and enrollment
+- **Ferias Desportivas** — sports holiday editions, booked by day (a full week at the weekly rate)
 
 ### Other features
 
@@ -67,8 +67,9 @@ Within an activity, athletes can be organized into competition teams with jersey
 
 ```
 adcca/
-├── frontend/    React SPA (public site + admin panel)
-└── backend/     REST API (Kotlin, Spring Boot)
+├── frontend/        React SPA (public site, admin panel, coach panel)
+├── backend/         REST API (Kotlin, Spring Boot)
+└── infrastructure/  AWS CDK app (TypeScript) and the instance scripts
 ```
 
 The OpenAPI spec is generated from the backend's controllers (springdoc). Run the backend with the
@@ -78,7 +79,7 @@ The OpenAPI spec is generated from the backend's controllers (springdoc). Run th
 
 ### Prerequisites
 
-- Node.js 20+, Java 21, Docker
+- Node.js 22, Java 21, Docker
 
 ### Run locally
 
@@ -97,7 +98,7 @@ email one-time code. Email delivery is disabled under the `local` profile, so th
 written to the backend console instead of being sent:
 
 1. Open a gated page (e.g. the equipment order page) in the browser and request a code using a
-   seeded parent email such as `ana.santos@email.pt` (see `db/migration-local/V1000__seed_data.sql`).
+   seeded parent email such as `ana.santos@email.pt` (see `db/migration-local/afterMigrate__seed_data.sql`).
 2. Read the code from the backend log line: `[LOCAL DEV] OTP for <email> = <code> (valid 10 min)`.
 3. Enter it in the verification step to obtain the token and continue the flow.
 
@@ -111,6 +112,201 @@ cd frontend && npm run test
 cd backend && mvn clean verify      # unit + integration (Testcontainers)
 ```
 
+## Production
+
+How production is built, deployed and looked after; verified against the live account on
+13 October 2026. Keep this section current in the same PR as any change it describes.
+
+### Architecture
+
+```
+parents / staff
+   │
+   ├── https://d202ndkvgr2ql2.cloudfront.net ──► CloudFront ──► S3 (adcca-frontend-*)   the SPA
+   │        security headers, SPA rewrite function, TLS
+   │
+   └── https://api.adcca.pt ──► Cloudflare (proxied, TLS) ──► Elastic IP :80
+                                                                 │  security group: Cloudflare ranges only
+                                                                 ▼
+                                                     EC2 t4g.small (arm64, Amazon Linux 2023)
+                                                       Caddy :80 ──► backend container 127.0.0.1:8080
+                                                                 │
+                                    RDS PostgreSQL 16 ◄──────────┤ (private subnet)
+                                    S3 documents (presigned) ◄───┤
+                                    SES · Cognito · Secrets Manager
+```
+
+- **Region:** `eu-west-1`. **Account:** `600696219223`. **CLI:** `export AWS_PROFILE=adcca`.
+- **CDK stacks (`infrastructure/`):** `AdccaNetwork`, `AdccaAuth`, `AdccaDatabase`,
+  `AdccaStorage`, `AdccaBackend`, `AdccaFrontend`, `AdccaBudget`, `AdccaCicd`.
+- **No CloudFront in front of the API.** CloudFront rejects an IP as an origin; Cloudflare is
+  the edge. The security group admits port 80 only from Cloudflare's published ranges
+  (`CLOUDFLARE_IPV4_RANGES` in `backend-stack.ts`), so the Elastic IP is not reachable directly
+  and the `CF-Connecting-IP` header the rate limiter trusts cannot be spoofed.
+- **Backend:** Kotlin / Spring Boot 4.1 in Docker, image in ECR (immutable git-SHA tags, last 5
+  kept). Flyway migrates the live schema on every container start (currently at **V15**).
+- **The instance is cattle.** Everything on it comes from user-data (`userDataCausesReplacement:
+  true`): Docker, Caddy, `adcca-refresh.sh` (runs the container) and `adcca-watchdog.sh` (restarts
+  an unhealthy or missing backend). The AMI is pinned in `cdk.context.json`.
+
+### Where things are
+
+Prefer stack outputs and names over IDs: the instance ID changes whenever the instance is replaced.
+
+| What | Where |
+|---|---|
+| Instance | EC2 tagged `Name=adcca-backend` (stack output `AdccaBackend.InstanceId`) |
+| Elastic IP | `34.248.165.117` (retained on stack deletion) |
+| Database | `adccadatabase-postgresinstance19cdd68a-*` (output `AdccaDatabase.DbInstanceId`) |
+| DB credentials | Secrets Manager `adcca/db-credentials` (RDS-generated) |
+| App secrets | Secrets Manager `adcca/app-secrets` (generated OTP signing secret) |
+| Image tag in use | SSM `/adcca/backend/image-tag` |
+| Alarm / budget email | SSM `/adcca/notification-email` (created by hand; stacks fail without it) |
+| Logs | CloudWatch `/adcca/backend`, stream `backend`, 14 days, JSON with `flowId` |
+| Buckets | `adcca-frontend-600696219223`, `adcca-documents-600696219223` (versioned) |
+| Cognito | pool `adcca-users` (ADMIN and COACH groups only; invite-only) |
+| Deploy role | `adcca-github-deploy` (GitHub OIDC) |
+| Site config | `infrastructure/cdk.json` context: `frontendUrl`, `apiUrl` |
+
+### Deploying
+
+Every push to `main` runs `.github/workflows/deploy.yml` (also `workflow_dispatch`):
+
+1. `cdk deploy --all`
+2. build and push the arm64 image, unless the commit's tag already exists (re-runs reuse it)
+3. write the tag to `/adcca/backend/image-tag`
+4. snapshot the database (`adcca-predeploy-*`, newest 3 kept)
+5. run `adcca-refresh.sh` on the instance via SSM. It starts the new container and, if that fails
+   to come up, restores the previous one
+6. check `https://api.adcca.pt/actuator/health`; the frontend is published only if it passes
+7. build the SPA with `VITE_*` values from the stack outputs and `cdk.json`, upload
+   `assets/*` (immutable) then `index.html` last, and invalidate CloudFront
+
+Pull requests run `cdk diff` and post it as a comment; a synth error fails the job.
+
+- **Expect ~30–60 s of 502s per backend deploy** (one JVM, container swap). Deploy outside
+  enrollment peaks.
+- **Read the PR's `cdk diff` comment before merging infra changes.** Look for
+  `AWS::EC2::Instance` or `AWS::RDS::DBInstance` replacements.
+- **`VITE_*` values are compiled in.** Changing the API URL means a rebuild, which the workflow does.
+
+### Monitoring
+
+| Signal | Where it goes |
+|---|---|
+| EC2 system status check fails | alarm `adcca-backend-system-status-failed`: auto-recover + email |
+| Any `EMAIL_SEND_FAILED` log line | alarm `adcca-backend-email-send-failures`: email |
+| Container unhealthy or missing | `adcca-watchdog.timer` restarts it or re-runs the refresh |
+| Spend | budget `adcca-account-monthly` ($50) + AWS's zero-spend budget |
+
+Email delivery failures never break a request, so the alarm is the only place they surface.
+
+### Runbooks
+
+**Is it up?**
+
+```bash
+curl -s https://api.adcca.pt/actuator/health          # {"status":"UP",...}
+aws logs filter-log-events --log-group-name /adcca/backend --log-stream-names backend \
+  --filter-pattern ERROR --max-items 20 --query 'events[].message' --output text
+```
+
+A user-reported error carries an `X-Flow-ID`; search the logs for that `flowId`.
+
+**Look at the box (no SSH):**
+
+```bash
+ID=$(aws ec2 describe-instances --filters Name=tag:Name,Values=adcca-backend \
+  Name=instance-state-name,Values=running --query 'Reservations[0].Instances[0].InstanceId' --output text)
+aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
+  --parameters 'commands=["docker ps --format \"{{.Names}} | {{.Status}}\"","systemctl is-active adcca-watchdog.timer"]'
+```
+
+**Roll back the backend** to an earlier image (one of the last 5 in ECR):
+`aws ssm put-parameter --name /adcca/backend/image-tag --value <sha> --overwrite`, then
+send `/usr/local/bin/adcca-refresh.sh` to the instance as above. If the bad release ran a
+migration, restore the database first (next item); Flyway does not roll back.
+
+**Restore the database** from the pre-deploy snapshot: restore `adcca-predeploy-<run>` to a new
+instance, check it, then point the stack at it. `AdccaDatabase` refuses in-place replacement
+(stack policy), on purpose. Point-in-time restore covers the last 7 days.
+
+**Take a newer AMI** (replaces the instance, a few minutes of downtime):
+
+```bash
+cd infrastructure
+npx cdk context --reset "ssm:account=600696219223:parameterName=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-arm64:region=eu-west-1"
+npx cdk diff AdccaBackend   # then merge; the deploy replaces the instance
+```
+
+**Cloudflare publishes new ranges:** update `CLOUDFLARE_IPV4_RANGES` from
+https://www.cloudflare.com/ips-v4 and deploy. **Switching `api.adcca.pt` to DNS-only** (so
+Caddy terminates TLS) needs the Caddyfile to name the host and ports 80/443 opened to the world.
+
+**Changing the SPA's address** (e.g. to `app.adcca.pt`): set `frontendUrl` in `cdk.json`. It
+drives the backend CORS origin, the documents bucket CORS and the Cognito invitation link, and
+being in user-data, it replaces the instance. A custom domain on CloudFront needs an ACM
+certificate in `us-east-1`. The apex must point at CloudFront, never at the Elastic IP.
+
+**Local development:** see Getting started above. The local profile seeds data through the Flyway
+callback `db/migration-local/afterMigrate__seed_data.sql`, logs OTP codes instead of
+emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
+
+### Decisions — do not relitigate
+
+- **EC2, not ECS/Fargate.** Fargate is 60–80 % dearer and needs an ALB; the HEALTHCHECK and
+  watchdog already cover what ECS would.
+- **Managed RDS stays.** Point-in-time recovery for invoices and payments is worth ~$15/month.
+- **Deploy downtime is accepted.** Zero-downtime needs two JVMs, i.e. a bigger instance.
+- **Scheduled jobs stay in-process** (ShedLock keeps them single-run).
+- **`api.adcca.pt` stays proxied** through Cloudflare for now.
+- **No deploy blocking** around enrollment periods, and **no Savings Plan** yet.
+- **Coaches are read-only**, scoped to their own teams and activities. Every write is admin-only.
+- **Parents have no accounts.** Self-service is gated by an emailed one-time code.
+- **Sibling discount is derived by the server; the coach-child discount is set by an admin.**
+
+### Landmines
+
+1. **SSM parameter references resolve at deploy time.** A missing parameter (e.g.
+   `/adcca/notification-email`) fails the whole stack deploy.
+2. **Never put CloudFront in front of the Elastic IP.** It cannot take an IP as an origin.
+3. **`awslogs-stream-prefix` is ECS-only.** Docker takes `awslogs-stream`. The wrong option kept
+   the app from starting for three months.
+4. **User-data runs once per instance.** Keep `userDataCausesReplacement: true`, or the template
+   and the machine drift apart.
+5. **Never point Caddy at a hostname that does not resolve to it.** ACME retries can exhaust
+   Let's Encrypt rate limits.
+6. **No `BucketDeployment` in `frontend-stack.ts`.** Its prune deleted the live site on every deploy.
+7. **Only two free AWS budgets.** Keep the zero-spend one; a third costs money.
+8. **`AdccaDatabase` denies `Update:Replace`** through a stack policy. A change that would replace
+   the database fails and rolls back. Lifting it is a runbook step, never a quick fix.
+9. **Flyway migrates on every start.** Deploys outside the workflow skip the snapshot.
+10. **Billing console access is a root-account switch**, independent of IAM.
+11. **The prod profile refuses to start with default secrets** (`ProdSecretsGuard`): the
+    committed or a short OTP signing secret, or ifthenpay enabled with `CHANGE_ME` keys. The
+    secret comes from `adcca/app-secrets` through a 0600 env file written by the refresh script.
+
+### Open items
+
+- **Encrypt RDS at rest:** PR #64 and its runbook. The live instance is unencrypted. Do it
+  before real families' data goes in.
+- **SES domain (DKIM) for `adcca.pt`:** only `info@adcca.pt` is verified. Better deliverability;
+  needs DNS records in Cloudflare.
+- **ifthenpay go-live:** keys, the success/error/cancel URLs (default to `localhost:5173`), and
+  `enabled: true`.
+- **The deploy role is assumable from pull requests.** Fine solo; give the `cdk diff` job a
+  read-only role before adding collaborators.
+- **Enforce the Content-Security-Policy:** it is report-only. Check the browser console for
+  violations, then switch the header.
+- **Code follow-ups from the October 2026 audit:**
+  - move repository logic out of the backend controllers;
+  - drop the legacy Férias tier path, now unused by the SPA;
+  - pt-PT currency formatting in the SPA;
+  - generic Colónias/Férias components;
+  - retire the `api/admin` barrel;
+  - decide on the API helpers that have no UI yet (duplicate resolve/reassign, remind all,
+    parent self-cancel).
+
 ## Tech stack
 
 | Layer    | Stack                                                 |
@@ -119,7 +315,7 @@ cd backend && mvn clean verify      # unit + integration (Testcontainers)
 | Backend  | Kotlin, Spring Boot 4.1, Spring Security, JPA, Flyway |
 | Database | PostgreSQL 16                                         |
 | Auth     | AWS Cognito (OAuth2 JWT)                              |
-| Cloud    | AWS via CDK (EC2 Graviton, RDS, S3, SES, Cognito, CloudFront) |
+| Cloud    | AWS via CDK (EC2 Graviton, RDS, S3, SES, Cognito, CloudFront); Cloudflare in front of the API |
 | Payments | ifthenpay (Multibanco)                                |
 
 ## Conventions
