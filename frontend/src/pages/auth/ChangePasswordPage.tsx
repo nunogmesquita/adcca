@@ -30,7 +30,8 @@ export function ChangePasswordPage() {
 		setLoading(true);
 		try {
 			await completeNewPassword(password);
-			navigate("/admin");
+			// The login page redirects a signed-in user to their own panel (admin or coach).
+			navigate("/login", { replace: true });
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("auth.changePassword.errorChange"));
 		}

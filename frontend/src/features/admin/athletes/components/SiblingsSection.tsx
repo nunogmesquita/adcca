@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
 import { Avatar, ConfirmDialog } from "@/components/ui";
+import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
 
@@ -20,6 +21,7 @@ export function SiblingsSection({
 	onError,
 }: Readonly<SiblingsSectionProps>) {
 	const navigate = useNavigate();
+	const panelBase = usePanelBase();
 	const [showLinkSibling, setShowLinkSibling] = useState(false);
 	const [siblingSearch, setSiblingSearch] = useState("");
 	const [allAthletes, setAllAthletes] = useState<AthleteListItem[]>([]);
@@ -66,7 +68,7 @@ export function SiblingsSection({
 							key={sibling.id}
 							sibling={sibling}
 							linkingId={linkingId}
-							onNavigate={() => navigate(`/admin/atletas/${sibling.id}`)}
+							onNavigate={() => navigate(`${panelBase}/atletas/${sibling.id}`)}
 							onUnlink={() =>
 								setSiblingConfirm({
 									action: "unlink",

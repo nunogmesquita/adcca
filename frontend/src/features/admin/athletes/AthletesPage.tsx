@@ -4,7 +4,7 @@ import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
-import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
@@ -62,6 +62,7 @@ const fetchAthleteDocumentUrl = (docType: "PHOTO" | "CITIZEN_CARD", id: string) 
 
 export function AthletesPage() {
 	const navigate = useNavigate();
+	const panelBase = usePanelBase();
 	const readOnly = useReadOnly();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showModelo2Dialog, setShowModelo2Dialog] = useState(false);
@@ -170,7 +171,7 @@ export function AthletesPage() {
 			<CreateAthleteForm
 				onSave={(id) => {
 					setShowCreateForm(false);
-					navigate(`/admin/atletas/${id}`);
+					navigate(`${panelBase}/atletas/${id}`);
 				}}
 				onCancel={() => setShowCreateForm(false)}
 			/>
@@ -251,7 +252,7 @@ export function AthletesPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(a) => navigate(`/admin/atletas/${a.id}`)}
+					onRowClick={(a) => navigate(`${panelBase}/atletas/${a.id}`)}
 					exportTitle={t("admin.athletes.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

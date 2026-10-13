@@ -12,6 +12,7 @@ import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
+import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -106,6 +107,8 @@ function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteReques
 export function AthleteDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const panelBase = usePanelBase();
+	const readOnly = useReadOnly();
 	const { status: seasonStatus } = useActiveSeasonStatus();
 	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -243,7 +246,7 @@ export function AthleteDetailPage() {
 		setDeleting(true);
 		try {
 			await deleteAthlete(id);
-			navigate("/admin/atletas");
+			navigate(`${panelBase}/atletas`);
 		} catch (err) {
 			setError(
 				err instanceof Error
@@ -324,7 +327,7 @@ export function AthleteDetailPage() {
 			<div>
 				<button
 					type="button"
-					onClick={() => navigate("/admin/atletas")}
+					onClick={() => navigate(`${panelBase}/atletas`)}
 					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
 				>
 					← {t("admin.athletes.backToList")}
@@ -373,19 +376,22 @@ export function AthleteDetailPage() {
 	return (
 		<AdminDetailPage
 			backLabel={t("admin.athletes.backToList")}
-			onBack={() => navigate("/admin/atletas")}
+			onBack={() => navigate(`${panelBase}/atletas`)}
 			title={athlete.name}
 			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${new Date(athlete.birthDate).toLocaleDateString("pt-PT")} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
+			avatarInitial={athlete.name.charAt(0)}
 			avatarContent={
-				<PhotoAvatar
-					photoUrl={athlete.photoUrl}
-					photoDocumentId={athlete.documents.find((d) => d.docType === "PHOTO")?.id}
-					initial={athlete.name.charAt(0)}
-					name={athlete.name}
-					entityType="ATHLETE"
-					entityId={athleteId}
-					onPhotoChange={() => refreshAthlete()}
-				/>
+				readOnly ? undefined : (
+					<PhotoAvatar
+						photoUrl={athlete.photoUrl}
+						photoDocumentId={athlete.documents.find((d) => d.docType === "PHOTO")?.id}
+						initial={athlete.name.charAt(0)}
+						name={athlete.name}
+						entityType="ATHLETE"
+						entityId={athleteId}
+						onPhotoChange={() => refreshAthlete()}
+					/>
+				)
 			}
 			editing={editing}
 			onEdit={() => setEditing(true)}
@@ -398,68 +404,76 @@ export function AthleteDetailPage() {
 		>
 			<AthleteForm form={form} editing={editing} onChange={setForm} />
 
-			<DetailSection title={t("admin.athletes.sections.siblings")}>
-				<SiblingsSection
-					athlete={athlete}
-					athleteId={athleteId}
-					onUpdate={setAthlete}
-					onError={(msg) => setError(msg)}
-				/>
-			</DetailSection>
+			{!readOnly && (
+				<>
+					<DetailSection title={t("admin.athletes.sections.siblings")}>
+						<SiblingsSection
+							athlete={athlete}
+							athleteId={athleteId}
+							onUpdate={setAthlete}
+							onError={(msg) => setError(msg)}
+						/>
+					</DetailSection>
 
-			<DetailSection title={t("admin.athletes.sections.teams")}>
-				<TeamsSection
-					athlete={athlete}
-					athleteId={athleteId}
-					athleteTeams={athleteTeams}
-					availableTeamsByActivity={availableTeamsByActivity}
-					assigningTeam={assigningTeam}
-					setAssigningTeam={setAssigningTeam}
-					setAthleteTeams={setAthleteTeams}
-					setError={setError}
-				/>
-			</DetailSection>
+					<DetailSection title={t("admin.athletes.sections.teams")}>
+						<TeamsSection
+							athlete={athlete}
+							athleteId={athleteId}
+							athleteTeams={athleteTeams}
+							availableTeamsByActivity={availableTeamsByActivity}
+							assigningTeam={assigningTeam}
+							setAssigningTeam={setAssigningTeam}
+							setAthleteTeams={setAthleteTeams}
+							setError={setError}
+						/>
+					</DetailSection>
+				</>
+			)}
 
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
 			</DetailSection>
 
-			<DetailSection title={t("admin.athletes.sections.suspensions")}>
-				<SuspensionSection
-					targetType="athlete"
-					targetId={athleteId}
-					enrollmentOptions={athlete.enrollmentHistory
-						.flatMap((e) => e.selections)
-						.filter((s) => s.status === "ACTIVE")
-						.map((s) => ({ enrollmentId: s.enrollmentId, label: `${s.sport} - ${s.level}` }))}
-				/>
-			</DetailSection>
+			{!readOnly && (
+				<>
+					<DetailSection title={t("admin.athletes.sections.suspensions")}>
+						<SuspensionSection
+							targetType="athlete"
+							targetId={athleteId}
+							enrollmentOptions={athlete.enrollmentHistory
+								.flatMap((e) => e.selections)
+								.filter((s) => s.status === "ACTIVE")
+								.map((s) => ({ enrollmentId: s.enrollmentId, label: `${s.sport} - ${s.level}` }))}
+						/>
+					</DetailSection>
 
-			<DetailSection title={t("admin.athletes.sections.documents")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<DocumentUpload
-						entityType="ATHLETE"
-						entityId={athleteId}
-						docType="CITIZEN_CARD"
-						label={t("admin.athletes.sections.citizenCard")}
-						currentDocument={
-							athlete.documents.find((d) => d.docType === "CITIZEN_CARD") as
-								| DocumentInfo
-								| undefined
-						}
-						onUploadComplete={() => refreshAthlete()}
-						onDelete={() => refreshAthlete()}
-					/>
-				</div>
-			</DetailSection>
+					<DetailSection title={t("admin.athletes.sections.documents")}>
+						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+							<DocumentUpload
+								entityType="ATHLETE"
+								entityId={athleteId}
+								docType="CITIZEN_CARD"
+								label={t("admin.athletes.sections.citizenCard")}
+								currentDocument={
+									athlete.documents.find((d) => d.docType === "CITIZEN_CARD") as
+										| DocumentInfo
+										| undefined
+								}
+								onUploadComplete={() => refreshAthlete()}
+								onDelete={() => refreshAthlete()}
+							/>
+						</div>
+					</DetailSection>
 
-			<DetailSection title={t("admin.athletes.sections.payments")}>
-				<AthletePaymentsSection athleteId={athleteId} />
-			</DetailSection>
+					<DetailSection title={t("admin.athletes.sections.payments")}>
+						<AthletePaymentsSection athleteId={athleteId} />
+					</DetailSection>
 
-			<DetailSection title={t("admin.athletes.sections.equipment")}>
-				<EquipmentOrdersSection athleteId={athleteId} />
-			</DetailSection>
+					<DetailSection title={t("admin.athletes.sections.equipment")}>
+						<EquipmentOrdersSection athleteId={athleteId} />
+					</DetailSection>
+				</>
+			)}
 
 			<ConfirmDialog
 				open={showDeleteDialog}

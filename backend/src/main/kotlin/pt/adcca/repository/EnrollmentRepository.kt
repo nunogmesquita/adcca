@@ -69,4 +69,12 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
         """,
     )
     fun findActiveBySeasonAndSportAndLevel(season: String, sport: String, level: String): List<Enrollment>
+
+    @Query(
+        "SELECT DISTINCT e.athlete.id FROM Enrollment e WHERE e.activity.id IN :activityIds AND e.status IN :statuses",
+    )
+    fun findAthleteIdsByActivityIdInAndStatusIn(
+        activityIds: Collection<UUID>,
+        statuses: Collection<EnrollmentStatus>,
+    ): List<UUID>
 }

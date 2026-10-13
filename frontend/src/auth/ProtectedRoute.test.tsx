@@ -45,7 +45,7 @@ describe("ProtectedRoute", () => {
 
 	it("should redirect to home when user lacks required role", () => {
 		mockUseAuth.mockReturnValue({
-			user: { email: "parent@example.com", groups: ["PARENT"], isAdmin: false },
+			user: { email: "someone@example.com", groups: [], isAdmin: false },
 			loading: false,
 		});
 		renderProtectedRoute();

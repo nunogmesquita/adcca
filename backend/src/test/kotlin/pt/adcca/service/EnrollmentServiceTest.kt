@@ -56,8 +56,6 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
 
-    @Mock
-    private lateinit var cognitoService: CognitoService
 
     @Mock
     private lateinit var seasonRepository: SeasonRepository
@@ -280,36 +278,6 @@ class EnrollmentServiceTest {
     }
 
     @Test
-    fun `Should create Cognito account after enrollment`() {
-        // Given
-        mockActiveSeason()
-        mockParent()
-        mockNoSiblings()
-        mockActivityLookup()
-        val request = createValidRequest()
-
-        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
-            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
-        }
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s ->
-                s.id = UUID.randomUUID()
-                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
-            }
-        }
-
-        // When
-        enrollmentService.createEnrollment(request)
-
-        // Then
-        verify(cognitoService).createParentAccount(
-            email = "maria@example.com",
-            givenName = "Maria",
-            familyName = "Silva",
-        )
-    }
-
-    @Test
     fun `Should handle multiple selections in single enrollment`() {
         // Given
         mockActiveSeason()
@@ -341,7 +309,7 @@ class EnrollmentServiceTest {
     }
 
     @Test
-    fun `Should not call Cognito when consent data is not accepted`() {
+    fun `Should reject an enrollment when consent data is not accepted`() {
         // Given
         val request = createValidRequest().copy(consentData = false)
 
@@ -349,7 +317,6 @@ class EnrollmentServiceTest {
         assertThrows(BadRequestException::class.java) {
             enrollmentService.createEnrollment(request)
         }
-        verify(cognitoService, never()).createParentAccount(any(), any(), any())
     }
 
     @Test

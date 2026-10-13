@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Avatar, Button } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 
 interface AdminDetailPageProps {
@@ -41,6 +42,8 @@ export function AdminDetailPage({
 	error,
 	children,
 }: Readonly<AdminDetailPageProps>) {
+	// In the coach panel these pages are read-only: never offer actions the API would refuse.
+	const readOnly = useReadOnly();
 	return (
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
@@ -54,7 +57,7 @@ export function AdminDetailPage({
 						← {t("common.cancelEdit")}
 					</Button>
 				)}
-				{!editing ? (
+				{!readOnly && !editing && (
 					<div className="flex gap-2">
 						{extraActions}
 						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}
@@ -64,7 +67,8 @@ export function AdminDetailPage({
 							</Button>
 						)}
 					</div>
-				) : (
+				)}
+				{!readOnly && editing && (
 					<div className="flex gap-2">
 						{onSave && (
 							<Button onClick={onSave} loading={saving} loadingText={t("common.saving")}>

@@ -4,7 +4,7 @@ import type { ParentListItem } from "@/api/parents";
 import { fetchParentById, fetchParents } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
-import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import {
@@ -34,6 +34,7 @@ function buildCcFilename(entity: { name: string }, doc: DocumentUrlResult): stri
 
 export function ParentsPage() {
 	const navigate = useNavigate();
+	const panelBase = usePanelBase();
 	const readOnly = useReadOnly();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCcDialog, setShowCcDialog] = useState(false);
@@ -68,7 +69,7 @@ export function ParentsPage() {
 			<CreateParentForm
 				onSave={(created) => {
 					setShowCreateForm(false);
-					navigate(`/admin/encarregados-educacao/${created.id}`);
+					navigate(`${panelBase}/encarregados-educacao/${created.id}`);
 				}}
 				onCancel={() => setShowCreateForm(false)}
 			/>
@@ -106,7 +107,7 @@ export function ParentsPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(row) => navigate(`/admin/encarregados-educacao/${row.id}`)}
+					onRowClick={(row) => navigate(`${panelBase}/encarregados-educacao/${row.id}`)}
 					exportTitle={t("admin.parents.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

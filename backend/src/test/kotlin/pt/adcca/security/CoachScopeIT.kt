@@ -1,0 +1,182 @@
+package pt.adcca.security
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+
+/**
+ * The read routes the coach panel shares with admins return only the coach's own activities,
+ * their athletes and those athletes' parents, without government ids or documents.
+ */
+class CoachScopeIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var context: WebApplicationContext
+
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+
+    @Autowired private lateinit var coachRepository: CoachRepository
+
+    @Autowired private lateinit var activityRepository: ActivityRepository
+
+    @Autowired private lateinit var parentRepository: ParentRepository
+
+    @Autowired private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
+
+    private lateinit var mvc: MockMvc
+    private lateinit var ownActivity: Activity
+    private lateinit var otherActivity: Activity
+    private lateinit var ownAthlete: Athlete
+    private lateinit var otherAthlete: Athlete
+
+    // With Cognito disabled in tests, the coach is resolved as the first coach with a cognito sub.
+    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+
+    @BeforeEach
+    fun seed() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        val coach = coachRepository.save(Coach(name = "Scoped Coach").apply { cognitoSub = "scoped-coach-sub" })
+        ownActivity = activityRepository.save(activity("Futsal", coach))
+        otherActivity = activityRepository.save(activity("Xadrez", null))
+        ownAthlete = enrol("Own Athlete", ownActivity)
+        otherAthlete = enrol("Other Athlete", otherActivity)
+    }
+
+    @Test
+    fun `athlete list only contains the coach's athletes`() {
+        mvc.get("/api/v1/admin/athletes") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Own Athlete") }
+            jsonPath("$[0].totalMonthlyFee") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `athlete detail is redacted for the coach and refused outside scope`() {
+        mvc.get("/api/v1/admin/athletes/${ownAthlete.id}") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.nif") { doesNotExist() }
+            jsonPath("$.parent.nif") { doesNotExist() }
+            jsonPath("$.parent.email") { exists() }
+            jsonPath("$.documents.length()") { value(0) }
+        }
+        mvc.get("/api/v1/admin/athletes/${otherAthlete.id}") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `parent detail is limited to contact data and refused outside scope`() {
+        mvc.get("/api/v1/admin/parents/${ownAthlete.parent.id}") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.email") { exists() }
+            jsonPath("$.nif") { doesNotExist() }
+            jsonPath("$.address") { doesNotExist() }
+        }
+        mvc.get("/api/v1/admin/parents/${otherAthlete.parent.id}") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/parents") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+        }
+    }
+
+    @Test
+    fun `activities are limited to the ones the coach runs`() {
+        mvc.get("/api/v1/admin/activities") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].sport") { value("Futsal") }
+        }
+        mvc.get("/api/v1/admin/activities/${otherActivity.id}/athletes") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/activities/${ownActivity.id}/athletes") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+        }
+    }
+
+    @Test
+    fun `admins still see everything`() {
+        val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
+        mvc.get("/api/v1/admin/athletes") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+        }
+        mvc.get("/api/v1/admin/athletes/${otherAthlete.id}") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.nif") { value("111111111") }
+        }
+    }
+
+    private fun activity(sport: String, coach: Coach?) = Activity(
+        sport = sport,
+        level = "PETIZES",
+        season = SEASON,
+        price = BigDecimal("30.00"),
+        location = "Pavilhão",
+        program = "Regular",
+    ).apply { this.coach = coach }
+
+    private fun enrol(name: String, activity: Activity): Athlete {
+        val parent = parentRepository.save(
+            Parent(
+                name = "$name Parent",
+                email = "scope-${System.nanoTime()}@test.com",
+                relation = ParentRelation.MAE,
+                nif = "999999990",
+                address = "Rua A",
+            ),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(
+                name = name,
+                birthDate = LocalDate.of(2016, 3, 1),
+                gender = Gender.M,
+                parent = parent,
+            ).apply { nif = "111111111" },
+        )
+        val submission = EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = SEASON,
+            consentCancel = true,
+            consentData = true,
+        )
+        submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity))
+        submissionRepository.save(submission)
+        return athlete
+    }
+
+    private companion object {
+        const val SEASON = "2026/2027"
+    }
+}

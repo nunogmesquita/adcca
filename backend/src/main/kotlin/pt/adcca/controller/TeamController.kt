@@ -24,6 +24,7 @@ import pt.adcca.controller.dto.UpdateJerseyNumberRequest
 import pt.adcca.controller.dto.UpdateTeamRequest
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.model.TeamAthlete
+import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.TeamService
 
@@ -31,6 +32,7 @@ import pt.adcca.service.TeamService
 @RequestMapping("/api/v1/admin/teams")
 @Transactional(readOnly = true)
 class TeamController(
+    private val coachScopeService: CoachScopeService,
     private val teamService: TeamService,
     private val feeSuspensionService: FeeSuspensionService,
 ) {
@@ -49,11 +51,13 @@ class TeamController(
         @RequestParam(required = false) level: String?,
     ): List<TeamResponse> {
         val checker = suspensionChecker()
+        val scope = coachScopeService.currentScope()
         return teamService.getTeamsBySeasonAndSport(
             season = season,
             sport = sport,
             level = level,
-        ).map { it.toResponse(checker) }
+        ).filter { scope == null || it.id!! in scope.teamIds }
+            .map { it.toResponse(checker) }
     }
 
     @GetMapping("/by-activity/{activityId}")
@@ -73,6 +77,7 @@ class TeamController(
 
     @GetMapping("/{id}")
     fun getTeamById(@PathVariable id: UUID): TeamResponse {
+        coachScopeService.currentScope()?.requireTeam(id)
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 

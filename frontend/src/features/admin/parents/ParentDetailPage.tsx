@@ -12,6 +12,7 @@ import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 
+import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -43,6 +44,8 @@ function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
 export function ParentDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const panelBase = usePanelBase();
+	const readOnly = useReadOnly();
 	const [detail, setDetail] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
@@ -121,7 +124,7 @@ export function ParentDetailPage() {
 		setDeleting(true);
 		try {
 			await deleteParent(id);
-			navigate("/admin/encarregados-educacao");
+			navigate(`${panelBase}/encarregados-educacao`);
 		} catch (err) {
 			setError(
 				err instanceof Error
@@ -159,7 +162,7 @@ export function ParentDetailPage() {
 				<Button
 					variant="ghost"
 					size="sm"
-					onClick={() => navigate("/admin/encarregados-educacao")}
+					onClick={() => navigate(`${panelBase}/encarregados-educacao`)}
 					className="mb-4"
 				>
 					← {t("admin.parents.backToList")}
@@ -174,7 +177,7 @@ export function ParentDetailPage() {
 	return (
 		<AdminDetailPage
 			backLabel={t("admin.parents.backToList")}
-			onBack={() => navigate("/admin/encarregados-educacao")}
+			onBack={() => navigate(`${panelBase}/encarregados-educacao`)}
 			title={detail.name}
 			subtitle={detail.email}
 			avatarInitial={detail.name.charAt(0)}
@@ -216,7 +219,7 @@ export function ParentDetailPage() {
 								<div className="flex items-center justify-between px-4 py-3 hover:bg-bg-light">
 									<button
 										type="button"
-										onClick={() => navigate(`/admin/atletas/${a.id}`)}
+										onClick={() => navigate(`${panelBase}/atletas/${a.id}`)}
 										className="text-sm font-medium text-primary hover:underline cursor-pointer text-left"
 									>
 										{a.name}
@@ -327,44 +330,48 @@ export function ParentDetailPage() {
 				)}
 			</DetailSection>
 
-			{/* Invoicing */}
-			<DetailSection title={t("admin.parents.sections.invoicing")}>
-				<ParentInvoiceSection parentId={id as string} />
-			</DetailSection>
+			{!readOnly && (
+				<>
+					{/* Invoicing */}
+					<DetailSection title={t("admin.parents.sections.invoicing")}>
+						<ParentInvoiceSection parentId={id as string} />
+					</DetailSection>
 
-			{/* Equipment */}
-			<DetailSection title={t("admin.parents.sections.equipment")}>
-				<EquipmentOrdersSection parentId={id as string} />
-			</DetailSection>
+					{/* Equipment */}
+					<DetailSection title={t("admin.parents.sections.equipment")}>
+						<EquipmentOrdersSection parentId={id as string} />
+					</DetailSection>
 
-			{/* Credits */}
-			<DetailSection title={t("admin.parents.sections.credits")}>
-				<ParentCreditSection parentId={id as string} />
-			</DetailSection>
+					{/* Credits */}
+					<DetailSection title={t("admin.parents.sections.credits")}>
+						<ParentCreditSection parentId={id as string} />
+					</DetailSection>
 
-			{/* Suspensions */}
-			<DetailSection title={t("admin.parents.sections.suspensions")}>
-				<ParentSuspensionSection parentId={id as string} />
-			</DetailSection>
+					{/* Suspensions */}
+					<DetailSection title={t("admin.parents.sections.suspensions")}>
+						<ParentSuspensionSection parentId={id as string} />
+					</DetailSection>
 
-			{/* Documents */}
-			<DetailSection title={t("admin.parents.sections.documents")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<DocumentUpload
-						entityType="PARENT"
-						entityId={id as string}
-						docType="CITIZEN_CARD"
-						label={t("admin.parents.sections.citizenCard")}
-						currentDocument={
-							detail.documents?.find((d) => d.docType === "CITIZEN_CARD") as
-								| DocumentInfo
-								| undefined
-						}
-						onUploadComplete={() => refreshParent()}
-						onDelete={() => refreshParent()}
-					/>
-				</div>
-			</DetailSection>
+					{/* Documents */}
+					<DetailSection title={t("admin.parents.sections.documents")}>
+						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+							<DocumentUpload
+								entityType="PARENT"
+								entityId={id as string}
+								docType="CITIZEN_CARD"
+								label={t("admin.parents.sections.citizenCard")}
+								currentDocument={
+									detail.documents?.find((d) => d.docType === "CITIZEN_CARD") as
+										| DocumentInfo
+										| undefined
+								}
+								onUploadComplete={() => refreshParent()}
+								onDelete={() => refreshParent()}
+							/>
+						</div>
+					</DetailSection>
+				</>
+			)}
 
 			<ConfirmDialog
 				open={showDeleteDialog}
