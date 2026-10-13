@@ -343,3 +343,34 @@ data class ActivityEnrolledAthleteResponse(
     val enrollmentStatus: String,
     val suspended: Boolean = false,
 )
+
+/** Full activity: the public schedules page and, with counts and the WhatsApp link, the admin. */
+data class ActivityResponse(
+    val id: String,
+    val sport: String,
+    val level: String,
+    val season: String,
+    val schedule: List<ScheduleSlotResponse>,
+    val coach: String?,
+    val price: Double,
+    val location: String,
+    val program: String,
+    val birthYears: List<Int>,
+    val schoolYears: List<String>,
+    val startDate: String?,
+    val note: String?,
+    val insuranceFee: Double?,
+    val annualEnrollmentFee: Double?,
+    val whatsappGroupLink: String? = null,
+    val enrolledAthleteCount: Int = 0,
+    val suspendedAthleteCount: Int = 0,
+    val maxAthletes: Int? = null,
+    val waitlistEnabled: Boolean = false,
+    val waitlistedAthleteCount: Int = 0,
+)
+
+data class ScheduleSlotResponse(
+    val weekday: String,
+    val startTime: String,
+    val endTime: String,
+)

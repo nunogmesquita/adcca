@@ -5,8 +5,10 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ActivityGroupResponse
+import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.ScheduleOptionResponse
 import pt.adcca.controller.dto.ScheduleSlotPublicResponse
+import pt.adcca.controller.dto.ScheduleSlotResponse
 import pt.adcca.model.Activity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.SchoolYear
@@ -83,38 +85,6 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
             )
         }
 }
-
-// --- Full activity response (for admin/schedules) ---
-
-data class ActivityResponse(
-    val id: String,
-    val sport: String,
-    val level: String,
-    val season: String,
-    val schedule: List<ScheduleSlotResponse>,
-    val coach: String?,
-    val price: Double,
-    val location: String,
-    val program: String,
-    val birthYears: List<Int>,
-    val schoolYears: List<String>,
-    val startDate: String?,
-    val note: String?,
-    val insuranceFee: Double?,
-    val annualEnrollmentFee: Double?,
-    val whatsappGroupLink: String? = null,
-    val enrolledAthleteCount: Int = 0,
-    val suspendedAthleteCount: Int = 0,
-    val maxAthletes: Int? = null,
-    val waitlistEnabled: Boolean = false,
-    val waitlistedAthleteCount: Int = 0,
-)
-
-data class ScheduleSlotResponse(
-    val weekday: String,
-    val startTime: String,
-    val endTime: String,
-)
 
 private fun Activity.toResponse() = ActivityResponse(
     id = id.toString(),

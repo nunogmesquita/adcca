@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
+import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
+import pt.adcca.controller.dto.ScheduleSlotResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateWhatsAppLinkRequest
 import pt.adcca.controller.dto.WhatsAppLinkResponse
