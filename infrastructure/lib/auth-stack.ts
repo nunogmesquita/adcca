@@ -60,7 +60,7 @@ export class AuthStack extends cdk.Stack {
 			email: cognito.UserPoolEmail.withSES({
 				fromEmail: "info@adcca.pt",
 				fromName: "ADCCA",
-				sesRegion: "eu-west-1",
+				sesRegion: this.region,
 			}),
 			userInvitation: {
 				emailSubject: "ADCCA - A sua conta foi criada",
