@@ -3,6 +3,7 @@ import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { NavButtons } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
+import { toQuantity } from "@/utils/quantity";
 
 interface StepItemSelectProps {
 	kits: Record<string, EquipmentItem[]>;
@@ -332,8 +333,9 @@ function ExtraItemGrid({
 									type="number"
 									min={0}
 									max={10}
+									step={1}
 									value={qty}
-									onChange={(e) => onQuantityChange(item.id, Math.max(0, Number(e.target.value)))}
+									onChange={(e) => onQuantityChange(item.id, toQuantity(e.target.value, 10))}
 									className={`w-14 rounded border bg-white px-2 py-1 text-center text-sm ${
 										needsQty ? "border-amber-400 bg-amber-50" : "border-border"
 									}`}

@@ -8,6 +8,7 @@ import { CheckboxField, Field, FormSection } from "@/components/form";
 import { Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { toQuantity } from "@/utils/quantity";
 import { yesterdayIso } from "@/utils/validation";
 
 export function CreateFeriasEnrollmentForm() {
@@ -241,8 +242,9 @@ export function CreateFeriasEnrollmentForm() {
 									type="number"
 									min={0}
 									max={10}
+									step={1}
 									value={selection?.quantity ?? 0}
-									onChange={(e) => handleTierChange(tier.id, Number(e.target.value))}
+									onChange={(e) => handleTierChange(tier.id, toQuantity(e.target.value, 10))}
 									className="w-16 rounded border border-border px-2 py-1 text-center text-sm"
 								/>
 							</div>
