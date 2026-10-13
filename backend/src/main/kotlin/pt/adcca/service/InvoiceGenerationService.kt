@@ -51,7 +51,9 @@ class InvoiceGenerationService(
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
-        if (feeSuspensionService.isParentSuspended(parentId)) return null
+        // A parent suspension pauses activity fees only; equipment and summer programmes the
+        // family ordered that month are still billed.
+        val feesSuspended = feeSuspensionService.isParentSuspended(parentId)
 
         val invoice = Invoice(
             parent = parent,
@@ -60,7 +62,7 @@ class InvoiceGenerationService(
             netAmount = BigDecimal.ZERO,
         )
 
-        val lineItems = collectLineItems(parentId, referenceMonth, invoice)
+        val lineItems = collectLineItems(parentId, referenceMonth, invoice, includeActivityFees = !feesSuspended)
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
     }
 
@@ -143,9 +145,10 @@ class InvoiceGenerationService(
         parentId: UUID,
         referenceMonth: String,
         invoice: Invoice,
+        includeActivityFees: Boolean,
     ): List<InvoiceLineItem> {
         val lineItems = mutableListOf<InvoiceLineItem>()
-        addEnrollmentFees(parentId, invoice, lineItems)
+        if (includeActivityFees) addEnrollmentFees(parentId, invoice, lineItems)
         addEquipmentOrders(parentId, referenceMonth, invoice, lineItems)
         addFeriasDesportivasCharges(parentId, referenceMonth, invoice, lineItems)
         addColoniaCharges(parentId, referenceMonth, invoice, lineItems)

@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
@@ -140,15 +141,34 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
-    fun `returns null when parent is suspended`() {
+    fun `a suspended parent is not billed activity fees but still pays for equipment`() {
         val parent = createParent()
-        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, "2026-10")).thenReturn(null)
-        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
+        val athlete = createAthlete(parent)
+        stubCommon(parent, listOf(athlete))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(true)
+        val order = EquipmentOrder(
+            athlete = athlete, parent = parent, items = emptyList(),
+            totalAmount = BigDecimal("45.00"), billingMonth = "2026-10",
+            status = EquipmentOrderStatus.PENDING,
+        ).also { it.id = UUID.randomUUID() }
+        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(listOf(order))
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
-        assertNull(result)
+        assertNotNull(result)
+        assertEquals(0, BigDecimal("45.00").compareTo(result!!.grossAmount))
+        assertEquals(0, result.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        // The suspension skips the athletes' fees entirely: their enrollments are never looked at.
+        verify(enrollmentRepository, never()).findByAthleteId(athlete.id!!)
+    }
+
+    @Test
+    fun `a suspended parent with only activity fees gets no invoice`() {
+        val parent = createParent()
+        stubCommon(parent, listOf(createAthlete(parent)))
+        whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(true)
+
+        assertNull(service.generateForParent(parent.id!!, "2026-10"))
     }
 
     @Test
