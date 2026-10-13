@@ -307,9 +307,18 @@ export class BackendStack extends cdk.Stack {
 			// better price/performance. The backend image is built for linux/arm64 in
 			// the CI and deploy workflows to match.
 			instanceType: ec2.InstanceType.of(ec2.InstanceClass.T4G, ec2.InstanceSize.SMALL),
+			// Pinned through cdk.context.json. Resolving "latest" at every deploy meant any
+			// unrelated deploy replaced the instance whenever AWS published a new AMI (every few
+			// weeks). To take a newer AMI deliberately:
+			//   npx cdk context --reset "ssm:account=<acct>:parameterName=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-arm64:region=eu-west-1"
+			// then deploy (this replaces the instance).
 			machineImage: ec2.MachineImage.latestAmazonLinux2023({
 				cpuType: ec2.AmazonLinuxCpuType.ARM_64,
+				cachedInContext: true,
 			}),
+			// IMDSv2 only (session tokens): blocks SSRF-style reads of the instance credentials.
+			// The live instance already had it via the AL2023 AMI default; now it is declared.
+			requireImdsv2: true,
 			vpc: props.vpc,
 			vpcSubnets: { subnetType: ec2.SubnetType.PUBLIC },
 			securityGroup: ec2SecurityGroup,
