@@ -31,6 +31,9 @@ export class DatabaseStack extends cdk.Stack {
 			allocatedStorage: 20,
 			maxAllocatedStorage: 50,
 			storageType: rds.StorageType.GP3,
+			// Encrypted at rest with the AWS-managed aws/rds key (no extra cost). Turning this on
+			// replaces the instance; see docs/runbook-rds-encryption.md before deploying it.
+			storageEncrypted: true,
 			multiAz: false,
 			// 7-day automated backups: point-in-time restore window. The deploy
 			// workflow also takes an `adcca-predeploy-*` snapshot before each backend
