@@ -43,7 +43,7 @@ const database = new DatabaseStack(app, "AdccaDatabase", {
 	securityGroup: network.dbSecurityGroup,
 });
 
-const storage = new StorageStack(app, "AdccaStorage", { env });
+const storage = new StorageStack(app, "AdccaStorage", { env, frontendUrl });
 
 new BackendStack(app, "AdccaBackend", {
 	env,
