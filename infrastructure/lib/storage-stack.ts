@@ -50,10 +50,5 @@ export class StorageStack extends cdk.Stack {
 			value: this.documentsBucket.bucketName,
 			description: "S3 bucket for athlete/parent/coach documents",
 		});
-
-		new cdk.CfnOutput(this, "DocumentsBucketArn", {
-			value: this.documentsBucket.bucketArn,
-			description: "ARN of documents bucket",
-		});
 	}
 }

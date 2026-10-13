@@ -47,12 +47,5 @@ export class DatabaseStack extends cdk.Stack {
 			value: this.dbInstance.instanceIdentifier,
 			description: "RDS instance identifier (for pre-deploy snapshots)",
 		});
-
-		// Output the secret ARN for reference
-		new cdk.CfnOutput(this, "DbSecretArn", {
-			// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
-			value: this.dbInstance.secret!.secretArn,
-			description: "ARN of the database credentials secret",
-		});
 	}
 }

@@ -115,10 +115,5 @@ export class AuthStack extends cdk.Stack {
 			value: this.userPoolClient.userPoolClientId,
 			description: "Cognito App Client ID (for React frontend)",
 		});
-
-		new cdk.CfnOutput(this, "CognitoIssuerUrl", {
-			value: `https://cognito-idp.${this.region}.amazonaws.com/${this.userPool.userPoolId}`,
-			description: "Cognito Issuer URL (for backend JWT validation)",
-		});
 	}
 }
