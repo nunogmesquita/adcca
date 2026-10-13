@@ -1,6 +1,6 @@
 /**
  * Shared enrollment status label mapper.
- * Used by Colónia and Férias Desportivas enrollment detail pages.
+ * Used by Colónias and Férias Desportivas enrollment detail pages.
  */
 import { t } from "@/i18n";
 

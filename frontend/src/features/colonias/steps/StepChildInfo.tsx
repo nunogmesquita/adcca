@@ -2,7 +2,7 @@ import { Field, NavButtons, SelectField } from "@/components/form";
 import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
 
-const COLONIA_SCHOOL_YEARS = [
+const COLONIAS_SCHOOL_YEARS = [
 	{ value: "ANO_3", label: t("data.schoolYears.ANO_3") },
 	{ value: "ANO_4", label: t("data.schoolYears.ANO_4") },
 ];
@@ -55,7 +55,7 @@ export function StepChildInfo({
 					label={t("colonias.stepChildInfo.schoolYear")}
 					value={schoolYear}
 					onChange={setSchoolYear}
-					options={COLONIA_SCHOOL_YEARS}
+					options={COLONIAS_SCHOOL_YEARS}
 					placeholder={t("common.select")}
 				/>
 			</div>

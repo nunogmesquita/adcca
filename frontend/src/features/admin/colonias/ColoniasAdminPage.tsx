@@ -1,12 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
-	closeColoniaEdition,
-	deleteColoniaEnrollment,
-	fetchAdminColoniaEditions,
-	openColoniaEdition,
+	closeColoniasEdition,
+	deleteColoniasEnrollment,
+	fetchAdminColoniasEditions,
+	openColoniasEdition,
 } from "@/api/adminColonias";
-import type { ColoniaEdition, ColoniaEnrollmentResponse } from "@/api/colonias";
+import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
@@ -17,16 +17,16 @@ import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import {
-	type ColoniaEnrollmentSortField,
+	type ColoniasEnrollmentSortField,
 	createColoniasEnrollmentsConfig,
-	renderColoniaEnrollmentCell,
+	renderColoniasEnrollmentCell,
 } from "./coloniasEnrollments.config";
 
 export function ColoniasAdminPage() {
 	const navigate = useNavigate();
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [selectedSeason, setSelectedSeason] = useState("");
-	const [editions, setEditions] = useState<ColoniaEdition[]>([]);
+	const [editions, setEditions] = useState<ColoniasEdition[]>([]);
 	const [loadingEditions, setLoadingEditions] = useState(false);
 
 	// Load seasons
@@ -42,7 +42,7 @@ export function ColoniasAdminPage() {
 	useEffect(() => {
 		if (!selectedSeason) return;
 		setLoadingEditions(true);
-		fetchAdminColoniaEditions(selectedSeason)
+		fetchAdminColoniasEditions(selectedSeason)
 			.then(setEditions)
 			.catch(() => setEditions([]))
 			.finally(() => setLoadingEditions(false));
@@ -57,7 +57,7 @@ export function ColoniasAdminPage() {
 		[currentEdition?.id],
 	);
 
-	const list = useAdminList<ColoniaEnrollmentResponse, ColoniaEnrollmentSortField>(config);
+	const list = useAdminList<ColoniasEnrollmentResponse, ColoniasEnrollmentSortField>(config);
 
 	// Refresh enrollments when edition changes
 	// biome-ignore lint/correctness/useExhaustiveDependencies: intentional refresh on edition change
@@ -69,8 +69,8 @@ export function ColoniasAdminPage() {
 		if (!currentEdition) return;
 		try {
 			const updated = currentEdition.isOpen
-				? await closeColoniaEdition(currentEdition.id)
-				: await openColoniaEdition(currentEdition.id);
+				? await closeColoniasEdition(currentEdition.id)
+				: await openColoniasEdition(currentEdition.id);
 			setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
 		} catch {
 			// Error handled by authFetch
@@ -79,7 +79,7 @@ export function ColoniasAdminPage() {
 
 	const handleBulkDelete = useCallback(
 		async (ids: Set<string>) => {
-			await Promise.all([...ids].map((id) => deleteColoniaEnrollment(id)));
+			await Promise.all([...ids].map((id) => deleteColoniasEnrollment(id)));
 			list.setItems((prev) => prev.filter((item) => !ids.has(item.id)));
 		},
 		[list],
@@ -133,7 +133,7 @@ export function ColoniasAdminPage() {
 				<DataTable
 					columns={config.columns}
 					rows={list.sorted}
-					renderCell={renderColoniaEnrollmentCell}
+					renderCell={renderColoniasEnrollmentCell}
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}

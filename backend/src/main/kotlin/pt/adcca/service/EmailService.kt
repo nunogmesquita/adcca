@@ -255,7 +255,7 @@ class EmailService(
     }
 
     /**
-     * Edition (Colónia / Férias) variant of the waitlist-opening notification. Reuses the same
+     * Edition (Colónias / Férias) variant of the waitlist-opening notification. Reuses the same
      * template with the edition name as the activity and no season.
      */
     fun sendEditionWaitlistOpening(email: String, parentName: String, childName: String, editionName: String) {
@@ -281,7 +281,7 @@ class EmailService(
             ),
         )
 
-    fun sendColoniaConfirmation(
+    fun sendColoniasConfirmation(
         email: String,
         parentName: String,
         childName: String,
@@ -289,12 +289,12 @@ class EmailService(
         dates: String,
     ) {
         if (!enabled) {
-            log.debug("Email disabled, skipping colonia confirmation for {}", email)
+            log.debug("Email disabled, skipping colonias confirmation for {}", email)
             return
         }
 
         val rendered = emailRenderer.render(
-            TEMPLATE_COLONIA_CONFIRMATION,
+            TEMPLATE_COLONIAS_CONFIRMATION,
             mapOf(
                 "parentName" to parentName,
                 "childName" to childName,
@@ -304,7 +304,7 @@ class EmailService(
         ) ?: return
 
         sendEmail(email, rendered.subject, rendered.html)
-        log.info("Colonia confirmation email sent to {}", maskEmail(email))
+        log.info("Colonias confirmation email sent to {}", maskEmail(email))
     }
 
     fun sendFeriasConfirmation(
@@ -549,7 +549,7 @@ class EmailService(
         const val TEMPLATE_INVOICE_CANCELLED = "invoice-cancelled"
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "enrollment-confirmation"
         const val TEMPLATE_ENROLLMENT_CHANGES = "enrollment-changes"
-        const val TEMPLATE_COLONIA_CONFIRMATION = "colonia-confirmation"
+        const val TEMPLATE_COLONIAS_CONFIRMATION = "colonias-confirmation"
         const val TEMPLATE_FERIAS_CONFIRMATION = "ferias-confirmation"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "equipment-confirmation"
         const val TEMPLATE_EQUIPMENT_PICKUP_READY = "equipment-pickup-ready"

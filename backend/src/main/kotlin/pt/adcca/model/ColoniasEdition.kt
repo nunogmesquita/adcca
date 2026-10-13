@@ -8,8 +8,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 @Entity
-@Table(name = "colonia_editions")
-class ColoniaEdition(
+@Table(name = "colonias_editions")
+class ColoniasEdition(
 
     @Column(nullable = false)
     var name: String,

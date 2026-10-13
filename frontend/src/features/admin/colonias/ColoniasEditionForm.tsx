@@ -2,10 +2,10 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import {
-	createColoniaEdition,
-	deleteColoniaEdition,
-	fetchAdminColoniaEdition,
-	updateColoniaEdition,
+	createColoniasEdition,
+	deleteColoniasEdition,
+	fetchAdminColoniasEdition,
+	updateColoniasEdition,
 } from "@/api/adminColonias";
 import { fetchSeasons } from "@/api/seasons";
 import { CheckboxField, Field, FormSection } from "@/components/form";
@@ -13,7 +13,7 @@ import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 
-export function ColoniaEditionForm() {
+export function ColoniasEditionForm() {
 	const navigate = useNavigate();
 	const { id } = useParams<{ id: string }>();
 	const [searchParams] = useSearchParams();
@@ -47,7 +47,7 @@ export function ColoniaEditionForm() {
 	useEffect(() => {
 		if (!id) return;
 		setLoadingData(true);
-		fetchAdminColoniaEdition(id)
+		fetchAdminColoniasEdition(id)
 			.then((edition) => {
 				setName(edition.name);
 				setSeason(edition.season);
@@ -69,7 +69,7 @@ export function ColoniaEditionForm() {
 
 		try {
 			if (isEdit && id) {
-				await updateColoniaEdition(id, {
+				await updateColoniasEdition(id, {
 					name: name.trim(),
 					startDate,
 					endDate,
@@ -80,7 +80,7 @@ export function ColoniaEditionForm() {
 					observations: observations || undefined,
 				});
 			} else {
-				await createColoniaEdition({
+				await createColoniasEdition({
 					name: name.trim(),
 					startDate,
 					endDate,
@@ -108,7 +108,7 @@ export function ColoniaEditionForm() {
 	async function handleDelete() {
 		if (!id) return;
 		try {
-			await deleteColoniaEdition(id);
+			await deleteColoniasEdition(id);
 			navigate("/admin/colonias");
 		} catch (err) {
 			setError(

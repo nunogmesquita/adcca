@@ -41,9 +41,9 @@ class EmailTemplatesPreviewTest {
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",
             "added" to listOf("Xadrez"), "removed" to listOf("Futsal - Petizes"),
         ),
-        EmailService.TEMPLATE_COLONIA_CONFIRMATION to mapOf(
+        EmailService.TEMPLATE_COLONIAS_CONFIRMATION to mapOf(
             "parentName" to "Maria Silva", "childName" to "João Silva",
-            "editionName" to "Colónia Semana 1", "dates" to "14-18 Jul 2026",
+            "editionName" to "Colónias Semana 1", "dates" to "14-18 Jul 2026",
         ),
         EmailService.TEMPLATE_FERIAS_CONFIRMATION to mapOf(
             "parentName" to "Maria Silva", "childName" to "Pedro Silva", "editionName" to "Julho 2026",

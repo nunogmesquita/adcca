@@ -20,8 +20,8 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
-import pt.adcca.model.ColoniaEnrollment
-import pt.adcca.model.ColoniaEnrollmentStatus
+import pt.adcca.model.ColoniasEnrollment
+import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -56,10 +56,10 @@ class WaitlistPromotionServiceTest {
     private var capacityHelper: CapacityHelper = CapacityHelper()
 
     @Mock
-    private lateinit var coloniaEnrollmentRepository: pt.adcca.repository.ColoniaEnrollmentRepository
+    private lateinit var coloniasEnrollmentRepository: pt.adcca.repository.ColoniasEnrollmentRepository
 
     @Mock
-    private lateinit var coloniaEditionRepository: pt.adcca.repository.ColoniaEditionRepository
+    private lateinit var coloniasEditionRepository: pt.adcca.repository.ColoniasEditionRepository
 
     @Mock
     private lateinit var feriasEnrollmentRepository: pt.adcca.repository.FeriasDesportivasEnrollmentRepository
@@ -162,9 +162,9 @@ class WaitlistPromotionServiceTest {
     // --- Edition promotion ---
 
     @Test
-    fun `promotes oldest waitlisted colonia enrollments that fit`() {
+    fun `promotes oldest waitlisted colonias enrollments that fit`() {
         val editionId = UUID.randomUUID()
-        val edition = pt.adcca.model.ColoniaEdition(
+        val edition = pt.adcca.model.ColoniasEdition(
             name = "Colónias",
             startDate = LocalDate.of(2026, 7, 1),
             endDate = LocalDate.of(2026, 7, 5),
@@ -173,30 +173,30 @@ class WaitlistPromotionServiceTest {
             maxCapacity = 10,
             waitlistEnabled = true,
         ).also { it.id = editionId }
-        whenever(coloniaEditionRepository.findByIdForUpdate(editionId)).thenReturn(edition)
+        whenever(coloniasEditionRepository.findByIdForUpdate(editionId)).thenReturn(edition)
         whenever(
-            coloniaEnrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+            coloniasEnrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
                 editionId,
-                ColoniaEnrollmentStatus.CANCELLED,
+                ColoniasEnrollmentStatus.CANCELLED,
             ),
         ).thenReturn(9L)
         val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.MAE)
             .also { it.id = UUID.randomUUID() }
-        val w1 = ColoniaEnrollment(
+        val w1 = ColoniasEnrollment(
             edition = edition, parent = parent, childName = "Ana", childBirthDate = LocalDate.of(2016, 1, 1),
             amount = BigDecimal("100.00"), billingMonth = "2026-07",
-            status = ColoniaEnrollmentStatus.PENDING, waitlisted = true,
+            status = ColoniasEnrollmentStatus.PENDING, waitlisted = true,
         ).also { it.id = UUID.randomUUID() }
-        val w2 = ColoniaEnrollment(
+        val w2 = ColoniasEnrollment(
             edition = edition, parent = parent, childName = "Bruno", childBirthDate = LocalDate.of(2016, 1, 1),
             amount = BigDecimal("100.00"), billingMonth = "2026-07",
-            status = ColoniaEnrollmentStatus.PENDING, waitlisted = true,
+            status = ColoniasEnrollmentStatus.PENDING, waitlisted = true,
         ).also { it.id = UUID.randomUUID() }
-        whenever(coloniaEnrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId))
+        whenever(coloniasEnrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId))
             .thenReturn(listOf(w1, w2))
-        whenever(coloniaEnrollmentRepository.save(any<ColoniaEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(coloniasEnrollmentRepository.save(any<ColoniasEnrollment>())).thenAnswer { it.arguments[0] }
 
-        val promoted = service.promoteForColoniaEdition(editionId)
+        val promoted = service.promoteForColoniasEdition(editionId)
 
         assertEquals(1, promoted)
         assertFalse(w1.waitlisted)

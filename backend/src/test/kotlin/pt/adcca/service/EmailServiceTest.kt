@@ -367,18 +367,18 @@ class EmailServiceTest {
     fun `sendEditionWaitlistOpening leaves out the season clause`() {
         val sent = captureSent()
 
-        createService().sendEditionWaitlistOpening("maria@test.com", "Maria", "João", "Colónia Semana 1")
+        createService().sendEditionWaitlistOpening("maria@test.com", "Maria", "João", "Colónias Semana 1")
 
         assertEquals("ADCCA - Vaga disponível para João", sent.firstValue.subject)
-        assertTrue(sent.firstValue.html.contains("Colónia Semana 1"))
+        assertTrue(sent.firstValue.html.contains("Colónias Semana 1"))
         assertFalse(sent.firstValue.html.contains("para a época"))
     }
 
     @Test
-    fun `sendColoniaConfirmation renders edition and dates`() {
+    fun `sendColoniasConfirmation renders edition and dates`() {
         val sent = captureSent()
 
-        createService().sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+        createService().sendColoniasConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
 
         assertEquals("ADCCA - Confirmação de inscrição nas Colónias", sent.firstValue.subject)
         assertTrue(sent.firstValue.html.contains("Semana 1"))
@@ -386,11 +386,11 @@ class EmailServiceTest {
     }
 
     @Test
-    fun `sendColoniaConfirmation does not throw when SES fails`() {
+    fun `sendColoniasConfirmation does not throw when SES fails`() {
         whenever(sesClient.sendEmail(any<SendEmailRequest>())).thenThrow(RuntimeException("SES connection timeout"))
 
         // Should not throw
-        createService().sendColoniaConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+        createService().sendColoniasConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
     }
 
     @Test

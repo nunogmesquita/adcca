@@ -9,21 +9,21 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.ColoniaEnrollment
-import pt.adcca.model.ColoniaEnrollmentStatus
+import pt.adcca.model.ColoniasEnrollment
+import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.ColoniaEditionRepository
-import pt.adcca.repository.ColoniaEnrollmentRepository
+import pt.adcca.repository.ColoniasEditionRepository
+import pt.adcca.repository.ColoniasEnrollmentRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
 
 @Service
-class ColoniaEnrollmentService(
+class ColoniasEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val eventPublisher: ApplicationEventPublisher,
-    private val editionService: ColoniaEditionService,
-    private val editionRepository: ColoniaEditionRepository,
-    private val enrollmentRepository: ColoniaEnrollmentRepository,
+    private val editionService: ColoniasEditionService,
+    private val editionRepository: ColoniasEditionRepository,
+    private val enrollmentRepository: ColoniasEnrollmentRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val emailService: EmailService,
@@ -40,12 +40,12 @@ class ColoniaEnrollmentService(
         childBirthDate: LocalDate,
         schoolYear: String?,
         observations: String?,
-    ): ColoniaEnrollment {
+    ): ColoniasEnrollment {
         val edition = editionService.findById(editionId)
         // Lock the edition row so concurrent enrollments serialize on the capacity check.
         editionRepository.findByIdForUpdate(edition.id!!)
         val confirmedCount = enrollmentRepository
-            .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniaEnrollmentStatus.CANCELLED)
+            .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniasEnrollmentStatus.CANCELLED)
         val decision = capacityHelper.validateCapacity(
             isOpen = edition.isOpen,
             currentCount = confirmedCount,
@@ -61,7 +61,7 @@ class ColoniaEnrollmentService(
             athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
-        val enrollment = ColoniaEnrollment(
+        val enrollment = ColoniasEnrollment(
             edition = edition,
             athlete = athlete,
             parent = parent,
@@ -70,7 +70,7 @@ class ColoniaEnrollmentService(
             schoolYear = schoolYear?.trim()?.ifBlank { null },
             amount = edition.price,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
-            status = ColoniaEnrollmentStatus.PENDING,
+            status = ColoniasEnrollmentStatus.PENDING,
             waitlisted = waitlisted,
             observations = observations?.trim()?.ifBlank { null },
         )
@@ -78,7 +78,7 @@ class ColoniaEnrollmentService(
         val saved = enrollmentRepository.save(enrollment)
         capacityHelper.autoCloseIfFull(
             currentCount = enrollmentRepository
-                .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniaEnrollmentStatus.CANCELLED),
+                .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniasEnrollmentStatus.CANCELLED),
             maxCapacity = edition.maxCapacity,
             waitlistEnabled = edition.waitlistEnabled,
         ) {
@@ -89,9 +89,9 @@ class ColoniaEnrollmentService(
         // Confirmed enrollments get the confirmation email; waitlisted ones are notified on promotion.
         if (!waitlisted) {
             val dates = "${edition.startDate} - ${edition.endDate}"
-            emailService.sendColoniaConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
+            emailService.sendColoniasConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
             eventPublisher.publishEvent(
-                CampEnrollmentConfirmedEvent(CampProgram.COLONIA, saved.id!!, saved.billingMonth),
+                CampEnrollmentConfirmedEvent(CampProgram.COLONIAS, saved.id!!, saved.billingMonth),
             )
         }
 
@@ -99,7 +99,7 @@ class ColoniaEnrollmentService(
     }
 
     @Transactional(readOnly = true)
-    fun findById(id: UUID): ColoniaEnrollment =
+    fun findById(id: UUID): ColoniasEnrollment =
         enrollmentRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(id)) }
 
@@ -110,7 +110,7 @@ class ColoniaEnrollmentService(
         childBirthDate: LocalDate,
         schoolYear: String?,
         observations: String?,
-    ): ColoniaEnrollment {
+    ): ColoniasEnrollment {
         val enrollment = findById(enrollmentId)
         enrollment.childName = childName.trim()
         enrollment.childBirthDate = childBirthDate
@@ -120,20 +120,20 @@ class ColoniaEnrollmentService(
     }
 
     @Transactional
-    fun cancelEnrollment(id: UUID): ColoniaEnrollment {
+    fun cancelEnrollment(id: UUID): ColoniasEnrollment {
         val enrollment = findById(id)
-        if (enrollment.status == ColoniaEnrollmentStatus.CANCELLED) {
+        if (enrollment.status == ColoniasEnrollmentStatus.CANCELLED) {
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
         // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
         val freedConfirmedSpot = !enrollment.waitlisted
         val editionId = enrollment.edition.id!!
 
-        enrollment.status = ColoniaEnrollmentStatus.CANCELLED
+        enrollment.status = ColoniasEnrollmentStatus.CANCELLED
         val saved = enrollmentRepository.save(enrollment)
 
         if (freedConfirmedSpot) {
-            waitlistPromotionService.promoteForColoniaEdition(editionId)
+            waitlistPromotionService.promoteForColoniasEdition(editionId)
         }
         return saved
     }
@@ -142,24 +142,24 @@ class ColoniaEnrollmentService(
     fun deleteEnrollment(id: UUID) {
         val enrollment = findById(id)
         // A billed place is part of an invoice: it can be cancelled (adjusting the invoice), not erased.
-        if (invoiceLineItemRepository.existsByColoniaEnrollmentId(id)) {
+        if (invoiceLineItemRepository.existsByColoniasEnrollmentId(id)) {
             throw ConflictException(Messages.ENROLLMENT_ALREADY_INVOICED)
         }
         // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
-        val freedConfirmedSpot = !enrollment.waitlisted && enrollment.status != ColoniaEnrollmentStatus.CANCELLED
+        val freedConfirmedSpot = !enrollment.waitlisted && enrollment.status != ColoniasEnrollmentStatus.CANCELLED
         val editionId = enrollment.edition.id!!
         enrollmentRepository.delete(enrollment)
         if (freedConfirmedSpot) {
-            waitlistPromotionService.promoteForColoniaEdition(editionId)
+            waitlistPromotionService.promoteForColoniasEdition(editionId)
         }
     }
 
     @Transactional(readOnly = true)
-    fun listByEdition(editionId: UUID): List<ColoniaEnrollment> =
+    fun listByEdition(editionId: UUID): List<ColoniasEnrollment> =
         enrollmentRepository.findByEditionId(editionId)
 
     @Transactional(readOnly = true)
-    fun listByParent(parentId: UUID): List<ColoniaEnrollment> =
+    fun listByParent(parentId: UUID): List<ColoniasEnrollment> =
         enrollmentRepository.findByParentId(parentId)
 
     /** Confirmed places taken: excludes cancelled and waitlisted enrollments. */
@@ -167,6 +167,6 @@ class ColoniaEnrollmentService(
     fun countByEdition(editionId: UUID): Long =
         enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
             editionId,
-            ColoniaEnrollmentStatus.CANCELLED,
+            ColoniasEnrollmentStatus.CANCELLED,
         )
 }

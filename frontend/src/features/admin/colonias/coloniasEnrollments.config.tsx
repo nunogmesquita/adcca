@@ -1,12 +1,12 @@
-import { fetchColoniaEnrollmentsByEdition } from "@/api/adminColonias";
-import type { ColoniaEnrollmentResponse } from "@/api/colonias";
+import { fetchColoniasEnrollmentsByEdition } from "@/api/adminColonias";
+import type { ColoniasEnrollmentResponse } from "@/api/colonias";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
 import { statusLabel } from "../shared/statusLabel";
 import type { AdminListConfig } from "../shared/useAdminList";
 
-export type ColoniaEnrollmentSortField =
+export type ColoniasEnrollmentSortField =
 	| "childName"
 	| "childBirthDate"
 	| "parentName"
@@ -16,9 +16,9 @@ export type ColoniaEnrollmentSortField =
 	| "status"
 	| "createdAt";
 
-export const COLONIA_ENROLLMENT_COLUMNS: AdminListConfig<
-	ColoniaEnrollmentResponse,
-	ColoniaEnrollmentSortField
+export const COLONIAS_ENROLLMENT_COLUMNS: AdminListConfig<
+	ColoniasEnrollmentResponse,
+	ColoniasEnrollmentSortField
 >["columns"] = [
 	{ key: "childName", label: t("admin.colonias.columns.childName"), toggleable: false },
 	{ key: "childBirthDate", label: t("admin.colonias.columns.childBirthDate") },
@@ -32,13 +32,13 @@ export const COLONIA_ENROLLMENT_COLUMNS: AdminListConfig<
 
 export function createColoniasEnrollmentsConfig(
 	editionId: string | null,
-): AdminListConfig<ColoniaEnrollmentResponse, ColoniaEnrollmentSortField> {
+): AdminListConfig<ColoniasEnrollmentResponse, ColoniasEnrollmentSortField> {
 	return {
 		fetchFn: async () => {
 			if (!editionId) return [];
-			return fetchColoniaEnrollmentsByEdition(editionId);
+			return fetchColoniasEnrollmentsByEdition(editionId);
 		},
-		columns: COLONIA_ENROLLMENT_COLUMNS,
+		columns: COLONIAS_ENROLLMENT_COLUMNS,
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
 		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),
@@ -96,9 +96,9 @@ export function createColoniasEnrollmentsConfig(
 	};
 }
 
-export function renderColoniaEnrollmentCell(
-	e: ColoniaEnrollmentResponse,
-	field: ColoniaEnrollmentSortField,
+export function renderColoniasEnrollmentCell(
+	e: ColoniasEnrollmentResponse,
+	field: ColoniasEnrollmentSortField,
 ) {
 	switch (field) {
 		case "childName":

@@ -17,27 +17,27 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.ColoniaEdition
-import pt.adcca.repository.ColoniaEditionRepository
-import pt.adcca.repository.ColoniaEnrollmentRepository
+import pt.adcca.model.ColoniasEdition
+import pt.adcca.repository.ColoniasEditionRepository
+import pt.adcca.repository.ColoniasEnrollmentRepository
 
 @ExtendWith(MockitoExtension::class)
-class ColoniaEditionServiceTest {
+class ColoniasEditionServiceTest {
 
     @Mock
-    private lateinit var enrollmentRepository: ColoniaEnrollmentRepository
+    private lateinit var enrollmentRepository: ColoniasEnrollmentRepository
 
     @InjectMocks
-    private lateinit var service: ColoniaEditionService
+    private lateinit var service: ColoniasEditionService
 
     @Mock
-    private lateinit var editionRepository: ColoniaEditionRepository
+    private lateinit var editionRepository: ColoniasEditionRepository
 
     @Mock
     private lateinit var waitlistPromotionService: WaitlistPromotionService
 
-    private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniaEdition {
-        val edition = ColoniaEdition(
+    private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniasEdition {
+        val edition = ColoniasEdition(
             name = "Colónias 2026",
             startDate = LocalDate.of(2026, 7, 20),
             endDate = LocalDate.of(2026, 7, 24),
@@ -56,7 +56,7 @@ class ColoniaEditionServiceTest {
     fun `closeEdition sets isOpen false`() {
         val edition = createEdition(open = true)
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
-        whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
+        whenever(editionRepository.save(any<ColoniasEdition>())).thenAnswer { it.arguments[0] }
 
         val result = service.closeEdition(edition.id!!)
 
@@ -67,7 +67,7 @@ class ColoniaEditionServiceTest {
     fun `openEdition sets isOpen true`() {
         val edition = createEdition(open = false)
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
-        whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
+        whenever(editionRepository.save(any<ColoniasEdition>())).thenAnswer { it.arguments[0] }
 
         val result = service.openEdition(edition.id!!)
 

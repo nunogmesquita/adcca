@@ -1,14 +1,14 @@
-import type { ColoniaEdition } from "@/api/colonias";
+import type { ColoniasEdition } from "@/api/colonias";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 
-interface StepColoniaSummaryProps {
+interface StepColoniasSummaryProps {
 	childName: string;
 	childBirthDate: string;
 	schoolYear: string;
 	parentName: string;
 	parentEmail: string;
-	edition: ColoniaEdition | null;
+	edition: ColoniasEdition | null;
 	observations: string;
 	setObservations: (v: string) => void;
 	submitting: boolean;
@@ -17,7 +17,7 @@ interface StepColoniaSummaryProps {
 	onSubmit: () => void;
 }
 
-export function StepColoniaSummary({
+export function StepColoniasSummary({
 	childName,
 	childBirthDate,
 	schoolYear,
@@ -30,7 +30,7 @@ export function StepColoniaSummary({
 	submitError,
 	onBack,
 	onSubmit,
-}: Readonly<StepColoniaSummaryProps>) {
+}: Readonly<StepColoniasSummaryProps>) {
 	return (
 		<div className="space-y-5">
 			<h2 className="font-heading text-2xl font-semibold text-gray-800">

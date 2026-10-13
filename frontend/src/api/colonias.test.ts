@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { submitColoniaEnrollment } from "./colonias";
+import { submitColoniasEnrollment } from "./colonias";
 
 const URL = "http://localhost:8080/api/v1/colonias/enrollments";
 
@@ -13,7 +13,7 @@ function lastRequest(): { url: unknown; headers: Record<string, string>; body: u
 	};
 }
 
-describe("submitColoniaEnrollment", () => {
+describe("submitColoniasEnrollment", () => {
 	beforeEach(() => {
 		vi.stubGlobal(
 			"fetch",
@@ -26,7 +26,7 @@ describe("submitColoniaEnrollment", () => {
 	});
 
 	it("sends a new child's parent details without a verification header", async () => {
-		await submitColoniaEnrollment({
+		await submitColoniasEnrollment({
 			editionId: "e1",
 			childName: "Ana",
 			childBirthDate: "2016-03-15",
@@ -41,7 +41,7 @@ describe("submitColoniaEnrollment", () => {
 	});
 
 	it("sends the verification token when enrolling an existing athlete", async () => {
-		await submitColoniaEnrollment(
+		await submitColoniasEnrollment(
 			{ editionId: "e1", athleteId: "a1", childName: "Ana", childBirthDate: "2016-03-15" },
 			"tok",
 		);

@@ -12,12 +12,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 @Entity
-@Table(name = "colonia_enrollments")
-class ColoniaEnrollment(
+@Table(name = "colonias_enrollments")
+class ColoniasEnrollment(
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "edition_id", nullable = false)
-    var edition: ColoniaEdition,
+    var edition: ColoniasEdition,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "athlete_id")
@@ -44,7 +44,7 @@ class ColoniaEnrollment(
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    var status: ColoniaEnrollmentStatus = ColoniaEnrollmentStatus.PENDING,
+    var status: ColoniasEnrollmentStatus = ColoniasEnrollmentStatus.PENDING,
 
     /**
      * Whether this enrollment is on the waiting list (capacity was full at enrollment time).
@@ -59,6 +59,6 @@ class ColoniaEnrollment(
 
 ) : BaseEntity()
 
-enum class ColoniaEnrollmentStatus {
+enum class ColoniasEnrollmentStatus {
     PENDING, INVOICED, CANCELLED
 }

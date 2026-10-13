@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchOpenColoniaEditions } from "@/api/colonias";
+import { fetchOpenColoniasEditions } from "@/api/colonias";
 import { CTABlock, PageHero, PhotoGallery } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
@@ -25,7 +25,7 @@ export function ColoniasPage() {
 	const [enrollmentsOpen, setEnrollmentsOpen] = useState<boolean | null>(null);
 
 	useEffect(() => {
-		fetchOpenColoniaEditions()
+		fetchOpenColoniasEditions()
 			.then((editions) => setEnrollmentsOpen(editions.length > 0))
 			.catch(() => setEnrollmentsOpen(false));
 	}, []);

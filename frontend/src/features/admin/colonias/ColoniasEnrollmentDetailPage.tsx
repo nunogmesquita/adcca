@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
 import {
-	cancelColoniaEnrollment,
-	deleteColoniaEnrollment,
-	fetchColoniaEnrollment,
-	updateColoniaEnrollment,
+	cancelColoniasEnrollment,
+	deleteColoniasEnrollment,
+	fetchColoniasEnrollment,
+	updateColoniasEnrollment,
 } from "@/api/adminColonias";
-import type { ColoniaEnrollmentResponse } from "@/api/colonias";
+import type { ColoniasEnrollmentResponse } from "@/api/colonias";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
@@ -14,9 +14,9 @@ import { formatDate } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
 const config = {
-	fetchFn: fetchColoniaEnrollment,
-	cancelFn: cancelColoniaEnrollment,
-	deleteFn: deleteColoniaEnrollment,
+	fetchFn: fetchColoniasEnrollment,
+	cancelFn: cancelColoniasEnrollment,
+	deleteFn: deleteColoniasEnrollment,
 	backPath: "/admin/colonias",
 	backLabel: t("admin.colonias.enrollmentDetail.backLabel"),
 	cancelButtonLabel: t("admin.colonias.enrollmentDetail.cancelButtonLabel"),
@@ -29,12 +29,12 @@ const config = {
 	notFoundMessage: t("admin.colonias.enrollmentDetail.notFoundMessage"),
 };
 
-export function ColoniaEnrollmentDetailPage() {
+export function ColoniasEnrollmentDetailPage() {
 	const [editChildName, setEditChildName] = useState("");
 	const [editChildBirthDate, setEditChildBirthDate] = useState("");
 	const [editSchoolYear, setEditSchoolYear] = useState("");
 
-	const onPopulateForm = useCallback((e: ColoniaEnrollmentResponse) => {
+	const onPopulateForm = useCallback((e: ColoniasEnrollmentResponse) => {
 		setEditChildName(e.childName);
 		setEditChildBirthDate(e.childBirthDate);
 		setEditSchoolYear(e.schoolYear ?? "");
@@ -42,7 +42,7 @@ export function ColoniaEnrollmentDetailPage() {
 
 	const onSave = useCallback(
 		async (id: string) => {
-			return updateColoniaEnrollment(id, {
+			return updateColoniasEnrollment(id, {
 				childName: editChildName,
 				childBirthDate: editChildBirthDate,
 				schoolYear: editSchoolYear || undefined,
@@ -52,7 +52,7 @@ export function ColoniaEnrollmentDetailPage() {
 	);
 
 	return (
-		<EnrollmentDetailShell<ColoniaEnrollmentResponse>
+		<EnrollmentDetailShell<ColoniasEnrollmentResponse>
 			config={config}
 			onPopulateForm={onPopulateForm}
 			onSave={onSave}

@@ -1,14 +1,14 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { createAdminColoniaEnrollment, fetchAdminColoniaEdition } from "@/api/adminColonias";
+import { createAdminColoniasEnrollment, fetchAdminColoniasEdition } from "@/api/adminColonias";
 import {
 	type AthleteListItem,
 	fetchAthleteById,
 	fetchAthletes,
 	filterAthletesBySearch,
 } from "@/api/athletes";
-import type { ColoniaEdition } from "@/api/colonias";
+import type { ColoniasEdition } from "@/api/colonias";
 import { fetchParents, type ParentListItem } from "@/api/parents";
 import { Field, FormSection } from "@/components/form";
 import { Typeahead, type TypeaheadItem } from "@/components/ui";
@@ -16,12 +16,12 @@ import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
 
-export function CreateColoniaEnrollmentForm() {
+export function CreateColoniasEnrollmentForm() {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const editionId = searchParams.get("edition");
 
-	const [edition, setEdition] = useState<ColoniaEdition | null>(null);
+	const [edition, setEdition] = useState<ColoniasEdition | null>(null);
 	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
 	const [parents, setParents] = useState<ParentListItem[]>([]);
 
@@ -43,7 +43,7 @@ export function CreateColoniaEnrollmentForm() {
 	// Load edition, athletes, parents
 	useEffect(() => {
 		if (editionId) {
-			fetchAdminColoniaEdition(editionId).then(setEdition);
+			fetchAdminColoniasEdition(editionId).then(setEdition);
 		}
 		fetchAthletes().then(setAthletes);
 		fetchParents().then(setParents);
@@ -132,7 +132,7 @@ export function CreateColoniaEnrollmentForm() {
 		setError(null);
 
 		try {
-			await createAdminColoniaEnrollment({
+			await createAdminColoniasEnrollment({
 				editionId,
 				parentId,
 				athleteId: isAthlete ? (selectedAthleteId ?? undefined) : undefined,
