@@ -1,16 +1,12 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
-import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.InviteAdminRequest
 import pt.adcca.controller.dto.MAX_SCHEDULES_INFO_ITEM_LENGTH
 import pt.adcca.controller.dto.SettingsResponse
 import pt.adcca.controller.dto.UpdateSettingsRequest
@@ -18,14 +14,12 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.AssociationSettings
 import pt.adcca.repository.AssociationSettingsRepository
-import pt.adcca.service.CognitoService
 
 @RestController
 @RequestMapping("/api/v1/admin/settings")
 @PreAuthorize("hasRole('ADMIN')")
 class SettingsController(
     private val settingsRepository: AssociationSettingsRepository,
-    private val cognitoService: CognitoService,
 ) {
 
     @GetMapping
@@ -56,12 +50,6 @@ class SettingsController(
                 }
             }
         return settingsRepository.save(s).toResponse()
-    }
-
-    @PostMapping("/admins")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun inviteAdmin(@Valid @RequestBody request: InviteAdminRequest) {
-        cognitoService.inviteAdminAccount(request.email)
     }
 
     private fun getOrCreateSettings(): AssociationSettings =

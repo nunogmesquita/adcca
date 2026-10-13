@@ -1154,6 +1154,14 @@ export const pt = {
 			title: "Utilizadores",
 			subtitle: "Contas de acesso de administradores e treinadores.",
 			inviteLabel: "Convidar admin",
+			invite: {
+				title: "Convidar administrador",
+				subtitle: "Introduza o e-mail da pessoa a convidar.",
+				placeholder: "nome@exemplo.com",
+				inviteBtn: "Convidar administrador",
+				sending: "A enviar...",
+				successMsg: "Convite enviado para {{email}}.",
+			},
 			emptyState: "Nenhum utilizador encontrado.",
 			countLabel: "utilizadores",
 			searchPlaceholder: "Pesquisar por nome ou email...",
@@ -2365,14 +2373,6 @@ export const pt = {
 				fullConfigHint:
 					'Para gestão completa de artigos e kits (criar, editar, imagens), use o botão "Configurar" na página de Equipamentos.',
 				saveError: "Não foi possível guardar o preço. Tente novamente.",
-			},
-			adminInvite: {
-				title: "Administradores",
-				subtitle: "Introduza o e-mail da pessoa a convidar.",
-				placeholder: "nome@exemplo.com",
-				inviteBtn: "Convidar administrador",
-				sending: "A enviar...",
-				successMsg: "Convite enviado para {{email}}.",
 			},
 			profile: {
 				title: "O meu perfil",

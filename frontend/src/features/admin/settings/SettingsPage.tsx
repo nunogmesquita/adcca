@@ -8,7 +8,6 @@ import {
 	updateSettings,
 } from "@/api/admin";
 import { t } from "@/i18n";
-import { AdminInviteSection } from "./components/AdminInviteSection";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
@@ -99,7 +98,6 @@ export function SettingsPage() {
 			<SportsLocationsSection />
 			<WhatsAppLinksSection />
 			<EquipmentPricesSection />
-			<AdminInviteSection />
 		</div>
 	);
 }

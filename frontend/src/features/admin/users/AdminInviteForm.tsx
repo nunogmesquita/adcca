@@ -19,7 +19,7 @@ export function AdminInviteForm({ onInvited }: Readonly<{ onInvited?: (user: App
 			const user = await inviteAdmin(email.trim());
 			setMsg({
 				ok: true,
-				text: t("admin.settings.adminInvite.successMsg", { email: email.trim() }),
+				text: t("admin.users.invite.successMsg", { email: email.trim() }),
 			});
 			setEmail("");
 			onInvited?.(user);
@@ -44,17 +44,17 @@ export function AdminInviteForm({ onInvited }: Readonly<{ onInvited?: (user: App
 					required
 					value={email}
 					onChange={(e) => setEmail(e.target.value)}
-					placeholder={t("admin.settings.adminInvite.placeholder")}
+					placeholder={t("admin.users.invite.placeholder")}
 					aria-label={t("admin.users.columns.email")}
 					className="form-input flex-1"
 				/>
 				<Button
 					type="submit"
 					loading={loading}
-					loadingText={t("admin.settings.adminInvite.sending")}
+					loadingText={t("admin.users.invite.sending")}
 					disabled={!email.trim()}
 				>
-					{t("admin.settings.adminInvite.inviteBtn")}
+					{t("admin.users.invite.inviteBtn")}
 				</Button>
 			</form>
 			{msg && (

@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 
@@ -110,48 +109,6 @@ class SettingsControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.birthdayEmailEnabled") { value(true) }
-        }
-    }
-
-    // --- Admin Invite ---
-
-    @Test
-    fun `Should invite a new admin by email and return 204`() {
-        mockMvc.post("/api/v1/admin/settings/admins") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("email" to "new-admin@example.com"))
-        }.andExpect {
-            status { isNoContent() }
-        }
-    }
-
-    @Test
-    fun `Should invite existing user as admin and return 204`() {
-        mockMvc.post("/api/v1/admin/settings/admins") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("email" to "existing-admin@example.com"))
-        }.andExpect {
-            status { isNoContent() }
-        }
-    }
-
-    @Test
-    fun `Should return 400 when inviting admin with invalid email`() {
-        mockMvc.post("/api/v1/admin/settings/admins") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("email" to "not-an-email"))
-        }.andExpect {
-            status { isBadRequest() }
-        }
-    }
-
-    @Test
-    fun `Should return 400 when inviting admin with blank email`() {
-        mockMvc.post("/api/v1/admin/settings/admins") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("email" to ""))
-        }.andExpect {
-            status { isBadRequest() }
         }
     }
 }

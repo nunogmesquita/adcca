@@ -85,8 +85,8 @@ export function UsersPage() {
 				<Dialog
 					open
 					onClose={() => setShowInvite(false)}
-					title={t("admin.settings.adminInvite.title")}
-					description={t("admin.settings.adminInvite.subtitle")}
+					title={t("admin.users.invite.title")}
+					description={t("admin.users.invite.subtitle")}
 				>
 					<AdminInviteForm onInvited={replaceUser} />
 				</Dialog>

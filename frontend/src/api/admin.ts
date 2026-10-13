@@ -123,4 +123,4 @@ export {
 	unassignSeasonCoach,
 } from "./seasons";
 export type { AssociationSettings } from "./settings";
-export { fetchSettings, inviteAdmin, updateSettings } from "./settings";
+export { fetchSettings, updateSettings } from "./settings";

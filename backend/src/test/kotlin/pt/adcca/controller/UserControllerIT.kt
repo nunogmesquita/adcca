@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -30,5 +31,25 @@ class UserControllerIT : IntegrationTestBase() {
                 status { isNotFound() }
                 jsonPath("$.detail") { value(Messages.USER_NOT_FOUND) }
             }
+    }
+
+    @Test
+    fun `Should return 400 when inviting an admin with an invalid email`() {
+        mockMvc.post("/api/v1/admin/users/invite") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"not-an-email"}"""
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when inviting an admin with a blank email`() {
+        mockMvc.post("/api/v1/admin/users/invite") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":""}"""
+        }.andExpect {
+            status { isBadRequest() }
+        }
     }
 }
