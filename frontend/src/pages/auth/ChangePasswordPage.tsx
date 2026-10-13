@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
+import { PASSWORD_MIN_LENGTH } from "../../auth/config";
 
 export function ChangePasswordPage() {
 	const { completeNewPassword } = useAuth();
@@ -22,7 +23,7 @@ export function ChangePasswordPage() {
 			return;
 		}
 
-		if (password.length < 8) {
+		if (password.length < PASSWORD_MIN_LENGTH) {
 			setError(t("auth.changePassword.errorMinLength"));
 			return;
 		}
@@ -61,7 +62,7 @@ export function ChangePasswordPage() {
 							onChange={(e) => setPassword(e.target.value)}
 							placeholder="••••••••"
 							required
-							minLength={8}
+							minLength={PASSWORD_MIN_LENGTH}
 							className="form-input"
 						/>
 					</div>
@@ -79,7 +80,7 @@ export function ChangePasswordPage() {
 							onChange={(e) => setConfirmPassword(e.target.value)}
 							placeholder="••••••••"
 							required
-							minLength={8}
+							minLength={PASSWORD_MIN_LENGTH}
 							className="form-input"
 						/>
 					</div>

@@ -1,6 +1,7 @@
 import * as cdk from "aws-cdk-lib";
+import type * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as iam from "aws-cdk-lib/aws-iam";
-import type {Construct} from "constructs";
+import type { Construct } from "constructs";
 
 export interface CicdStackProps extends cdk.StackProps {
 	/**
@@ -13,6 +14,9 @@ export interface CicdStackProps extends cdk.StackProps {
 	 * @default "repo:nunogmesquita@120526748/adcca@1306470162"
 	 */
 	githubSubjectPrefix?: string;
+
+	/** The SPA distribution the deploy invalidates. */
+	distribution: cloudfront.IDistribution;
 }
 
 /**
@@ -29,10 +33,10 @@ export interface CicdStackProps extends cdk.StackProps {
 export class CicdStack extends cdk.Stack {
 	public readonly deployRole: iam.Role;
 
-	constructor(scope: Construct, id: string, props?: CicdStackProps) {
+	constructor(scope: Construct, id: string, props: CicdStackProps) {
 		super(scope, id, props);
 
-		const subjectPrefix = props?.githubSubjectPrefix ?? "repo:nunogmesquita@120526748/adcca@1306470162";
+		const subjectPrefix = props.githubSubjectPrefix ?? "repo:nunogmesquita@120526748/adcca@1306470162";
 
 		const provider = new iam.OpenIdConnectProvider(this, "GitHubOidcProvider", {
 			url: "https://token.actions.githubusercontent.com",
@@ -99,8 +103,11 @@ export class CicdStack extends cdk.Stack {
 					"ecr:UploadLayerPart",
 					"ecr:CompleteLayerUpload",
 					"ecr:PutImage",
+					// Lets a re-run reuse the commit's image instead of failing on the immutable tag.
+					"ecr:DescribeImages",
 				],
-				resources: [`arn:aws:ecr:${this.region}:${this.account}:repository/*`],
+				// The backend repository's generated name (BackendStack's BackendRepo).
+				resources: [`arn:aws:ecr:${this.region}:${this.account}:repository/adccabackend-backendrepo*`],
 			}),
 		);
 
@@ -116,11 +123,17 @@ export class CicdStack extends cdk.Stack {
 			new iam.PolicyStatement({
 				sid: "SendCommandRefresh",
 				actions: ["ssm:SendCommand"],
-				// SendCommand targets EC2 instances and the AWS-RunShellScript document.
-				resources: [
-					`arn:aws:ec2:${this.region}:${this.account}:instance/*`,
-					`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`,
-				],
+				// SendCommand authorizes the target instance and the document separately. The
+				// instance id changes when it is replaced, so match the backend instance's Name tag.
+				resources: [`arn:aws:ec2:${this.region}:${this.account}:instance/*`],
+				conditions: { StringEquals: { "ssm:resourceTag/Name": "adcca-backend" } },
+			}),
+		);
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "SendCommandDocument",
+				actions: ["ssm:SendCommand"],
+				resources: [`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`],
 			}),
 		);
 		// Reading the command's status and output. These actions do not support
@@ -142,7 +155,8 @@ export class CicdStack extends cdk.Stack {
 				sid: "PreDeploySnapshotCreate",
 				actions: ["rds:CreateDBSnapshot"],
 				resources: [
-					`arn:aws:rds:${this.region}:${this.account}:db:*`,
+					// The generated instance name keeps this prefix across replacements.
+					`arn:aws:rds:${this.region}:${this.account}:db:adccadatabase-postgresinstance*`,
 					`arn:aws:rds:${this.region}:${this.account}:snapshot:adcca-predeploy-*`,
 				],
 			}),
@@ -174,16 +188,7 @@ export class CicdStack extends cdk.Stack {
 			new iam.PolicyStatement({
 				sid: "CloudFrontInvalidate",
 				actions: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
-				resources: [`arn:aws:cloudfront::${this.account}:distribution/*`],
-			}),
-		);
-		// ListDistributions is needed to resolve the frontend distribution id from
-		// its domain name; it does not support resource-level permissions.
-		this.deployRole.addToPolicy(
-			new iam.PolicyStatement({
-				sid: "CloudFrontList",
-				actions: ["cloudfront:ListDistributions"],
-				resources: ["*"],
+				resources: [`arn:aws:cloudfront::${this.account}:distribution/${props.distribution.distributionId}`],
 			}),
 		);
 

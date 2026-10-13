@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
-import {AuthStack} from "../lib/auth-stack";
-import {BackendStack} from "../lib/backend-stack";
-import {BudgetStack} from "../lib/budget-stack";
-import {CicdStack} from "../lib/cicd-stack";
-import {AWS_ACCOUNT, env} from "../lib/config";
-import {DatabaseStack} from "../lib/database-stack";
-import {FrontendStack} from "../lib/frontend-stack";
-import {NetworkStack} from "../lib/network-stack";
-import {StorageStack} from "../lib/storage-stack";
+import { AuthStack } from "../lib/auth-stack";
+import { BackendStack } from "../lib/backend-stack";
+import { BudgetStack } from "../lib/budget-stack";
+import { CicdStack } from "../lib/cicd-stack";
+import { AWS_ACCOUNT, env } from "../lib/config";
+import { DatabaseStack } from "../lib/database-stack";
+import { FrontendStack } from "../lib/frontend-stack";
+import { NetworkStack } from "../lib/network-stack";
+import { StorageStack } from "../lib/storage-stack";
 
 const app = new cdk.App();
 
@@ -21,15 +21,16 @@ if (currentAccount && currentAccount !== AWS_ACCOUNT) {
 
 const network = new NetworkStack(app, "AdccaNetwork", { env });
 
-// Frontend base URL for the Cognito invitation email login link.
-// During the MVP this is the CloudFront distribution URL (no custom domain yet);
-// override via: cdk deploy -c frontendUrl=https://dxxxx.cloudfront.net
+// The SPA's public origin: the Cognito invitation link and the backend's CORS origin.
+// Set once in cdk.json so CI and local deploys synthesize identically. It ends up in the
+// EC2 user-data, so a deploy with a different value replaces the instance; change it in
+// cdk.json when the site moves to adcca.pt.
 const frontendUrl = app.node.tryGetContext("frontendUrl") as string | undefined;
+if (!frontendUrl) {
+	throw new Error("frontendUrl context is required (see cdk.json)");
+}
 
-// Backend CORS + SES configuration (MVP-friendly, no adcca.pt dependency).
-// - corsAllowedOrigins defaults to the frontend URL (the SPA origin the API must allow).
-// - emailSender/emailContactRecipient should be SES-verified addresses while in sandbox.
-// Override via: cdk deploy -c corsAllowedOrigins=... -c emailSender=... -c emailContactRecipient=...
+// Optional overrides (cdk.json or -c): extra CORS origins and the SES sender/recipient.
 const corsAllowedOrigins = (app.node.tryGetContext("corsAllowedOrigins") as string | undefined) ?? frontendUrl;
 const emailSender = app.node.tryGetContext("emailSender") as string | undefined;
 const emailContactRecipient = app.node.tryGetContext("emailContactRecipient") as string | undefined;
@@ -42,7 +43,7 @@ const database = new DatabaseStack(app, "AdccaDatabase", {
 	securityGroup: network.dbSecurityGroup,
 });
 
-const storage = new StorageStack(app, "AdccaStorage", { env });
+const storage = new StorageStack(app, "AdccaStorage", { env, frontendUrl });
 
 new BackendStack(app, "AdccaBackend", {
 	env,
@@ -56,11 +57,16 @@ new BackendStack(app, "AdccaBackend", {
 	emailContactRecipient,
 });
 
-new FrontendStack(app, "AdccaFrontend", { env });
+// The API origin the SPA calls; the frontend's CSP allows it.
+const apiUrl = app.node.tryGetContext("apiUrl") as string | undefined;
+if (!apiUrl) {
+	throw new Error("apiUrl context is required (see cdk.json)");
+}
+const frontend = new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
 
 new BudgetStack(app, "AdccaBudget", { env });
 
 // CI/CD: GitHub OIDC provider + deploy role. Override the OIDC subject prefix via:
 // cdk deploy AdccaCicd -c githubSubjectPrefix=repo:owner@<id>/name@<id>
 const githubSubjectPrefix = app.node.tryGetContext("githubSubjectPrefix") as string | undefined;
-new CicdStack(app, "AdccaCicd", { env, githubSubjectPrefix });
+new CicdStack(app, "AdccaCicd", { env, githubSubjectPrefix, distribution: frontend.distribution });

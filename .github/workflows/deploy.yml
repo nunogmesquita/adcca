@@ -5,8 +5,8 @@ name: Deploy
 # - Pull requests: run `cdk diff --all` and post the infra diff as a PR comment
 #   (the review gate for infrastructure changes). No deploy.
 # - Push to main / manual dispatch: deploy infra, then the backend image, then
-#   the frontend. CI (lint/test/vuln in ci.yml) is expected to pass before merge
-#   via branch protection.
+#   the frontend. This runs alongside ci.yml rather than after it (no required
+#   status checks on this plan), so check CI before merging.
 
 on:
   push:
@@ -18,20 +18,16 @@ concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
+# Least privilege per job; nothing is granted at workflow level beyond reading the repo.
 permissions:
-  id-token: write # required for OIDC role assumption
   contents: read
-  pull-requests: write # required to post the cdk diff comment
 
 env:
   AWS_REGION: eu-west-1
   AWS_ROLE_ARN: arn:aws:iam::600696219223:role/adcca-github-deploy
   IMAGE_TAG_PARAM: /adcca/backend/image-tag
-  # The SPA origin. bin/app.ts derives the backend CORS origins and the Cognito
-  # invitation login link from it; when unset both fall back to adcca.pt, which is
-  # not where the SPA is served yet. Set the FRONTEND_URL repository variable
-  # (currently the CloudFront URL) so a domain move is a config change, not code.
-  FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+  # The SPA origin (CORS + Cognito invite link) lives in infrastructure/cdk.json, so
+  # local and CI deploys synthesize the same user-data.
 
 jobs:
   # ──────────────────────────────────────────────
@@ -41,18 +37,22 @@ jobs:
     name: "cdk diff (PR gate)"
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC role assumption
+      pull-requests: write # post the diff comment
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: infrastructure/package-lock.json
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -64,12 +64,15 @@ jobs:
       - name: cdk diff
         id: diff
         working-directory: infrastructure
+        # cdk diff exits 0 when there are differences, so this only fails on a synth/lookup
+        # error, which should fail the PR rather than post an empty "diff".
         run: |
           set -o pipefail
-          npx cdk diff --all ${FRONTEND_URL:+-c frontendUrl=$FRONTEND_URL} 2>&1 | tee cdk-diff.txt || true
+          npx cdk diff --all 2>&1 | tee cdk-diff.txt
 
       - name: Post diff as PR comment
-        uses: actions/github-script@v7
+        if: always()
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const fs = require('node:fs');
@@ -98,11 +101,14 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write # OIDC role assumption
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -113,14 +119,14 @@ jobs:
             frontend/package-lock.json
 
       - name: Set up Java 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: 21
           cache: maven
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -132,7 +138,7 @@ jobs:
 
       - name: cdk deploy --all
         working-directory: infrastructure
-        run: npx cdk deploy --all --require-approval never --concurrency 2 ${FRONTEND_URL:+-c frontendUrl=$FRONTEND_URL}
+        run: npx cdk deploy --all --require-approval never --concurrency 2
 
       # ── 2. Read stack outputs ───────────────────
       - name: Read stack outputs
@@ -165,6 +171,10 @@ jobs:
           set_output client_id       AdccaAuth     UserPoolClientId
           set_output frontend_bucket AdccaFrontend BucketName
           set_output frontend_url    AdccaFrontend DistributionUrl
+          set_output distribution_id AdccaFrontend DistributionId
+          # The API origin is configuration, not a stack output: one value in cdk.json.
+          API_URL=$(jq -er .context.apiUrl infrastructure/cdk.json)
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
 
       # ── 3. Build & push backend image ───────────
       - name: Login to ECR
@@ -172,7 +182,25 @@ jobs:
           aws ecr get-login-password --region "$AWS_REGION" \
             | docker login --username AWS --password-stdin "${{ steps.outputs.outputs.ecr_uri }}"
 
+      # Tags are immutable and keyed on the commit, so a re-run (e.g. after a timeout in a later
+      # step) would fail to push the same tag again. Reuse the image if this commit's tag exists.
+      - name: Check for an existing image
+        id: image
+        env:
+          ECR_URI: ${{ steps.outputs.outputs.ecr_uri }}
+        run: |
+          set -euo pipefail
+          echo "IMAGE_TAG=${GITHUB_SHA}" >> "$GITHUB_ENV"
+          if aws ecr describe-images --repository-name "${ECR_URI#*/}" \
+               --image-ids imageTag="${GITHUB_SHA}" >/dev/null 2>&1; then
+            echo "Image ${GITHUB_SHA} already in ECR; skipping the build."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build backend JAR
+        if: steps.image.outputs.exists != 'true'
         run: mvn package -DskipTests --no-transfer-progress
         working-directory: backend
 
@@ -180,19 +208,22 @@ jobs:
       # Emulation is cheap here because the Dockerfile only does an apk upgrade and a
       # COPY of the already-built JAR — no compilation happens inside the image build.
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        if: steps.image.outputs.exists != 'true'
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
 
       - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
+        if: steps.image.outputs.exists != 'true'
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Build & push Docker image (arm64)
+        if: steps.image.outputs.exists != 'true'
+        env:
+          ECR_URI: ${{ steps.outputs.outputs.ecr_uri }}
         run: |
-          IMAGE_TAG="${GITHUB_SHA}"
           docker buildx build \
             --platform linux/arm64 \
-            -t "${{ steps.outputs.outputs.ecr_uri }}:${IMAGE_TAG}" \
+            -t "${ECR_URI}:${IMAGE_TAG}" \
             --push ./backend
-          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
 
       - name: Update image-tag SSM parameter
         run: |
@@ -272,20 +303,12 @@ jobs:
       # finished booting — or that it booted at all. Without this, a backend that
       # crashes on startup still produces a green deploy and a frontend pointed at a
       # dead API.
-      # Probed over HTTP against the Elastic IP rather than a public HTTPS URL. Caddy is
-      # HTTP-only until api.adcca.pt exists, and there is no CloudFront distribution in
-      # front of the API (CloudFront rejects an IP as an origin). Once Caddy serves TLS on
-      # api.adcca.pt, point this at https://api.adcca.pt instead.
+      # Probed through the public API URL, i.e. the same Cloudflare -> Caddy path parents use.
       - name: Verify backend health
         env:
-          HEALTH_URL: http://${{ steps.outputs.outputs.instance_ip }}/actuator/health
-          INSTANCE_IP: ${{ steps.outputs.outputs.instance_ip }}
+          HEALTH_URL: ${{ steps.outputs.outputs.api_url }}/actuator/health
         run: |
           set -uo pipefail
-          if [ -z "$INSTANCE_IP" ] || [ "$INSTANCE_IP" = "None" ]; then
-            echo "::error::Could not resolve InstancePublicIp from the AdccaBackend stack outputs."
-            exit 1
-          fi
           for i in $(seq 1 30); do
             CODE=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 10 "$HEALTH_URL" || echo "000")
             if [ "$CODE" = "200" ] && grep -q '"status":"UP"' /tmp/health.json; then
@@ -306,35 +329,39 @@ jobs:
       - name: Build frontend (prod)
         working-directory: frontend
         env:
-          # Baked into the bundle at build time, so it must be a stable hostname rather
-          # than a generated one. Override with the API_URL repository variable if needed;
-          # the default is where Caddy will serve the API once the DNS record exists.
-          VITE_API_URL: ${{ vars.API_URL || 'https://api.adcca.pt' }}
+          # Baked into the bundle at build time; same value the CSP allows (cdk.json apiUrl).
+          VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
           VITE_COGNITO_USER_POOL_ID: ${{ steps.outputs.outputs.user_pool_id }}
           VITE_COGNITO_CLIENT_ID: ${{ steps.outputs.outputs.client_id }}
           VITE_COGNITO_REGION: ${{ env.AWS_REGION }}
         run: npm run build:prod
 
-      - name: Sync frontend to S3
+      # Order matters: a tab still running the previous release lazy-loads its own hashed
+      # chunks, so those are never deleted here, and index.html goes up last so it only ever
+      # references files that already exist.
+      - name: Publish frontend to S3
+        env:
+          BUCKET: ${{ steps.outputs.outputs.frontend_bucket }}
         run: |
-          BUCKET="${{ steps.outputs.outputs.frontend_bucket }}"
-          # Hashed assets: long cache. Everything except index.html.
-          aws s3 sync frontend/dist "s3://${BUCKET}/" \
-            --delete --exclude index.html --cache-control "max-age=31536000,public"
-          # index.html: short cache so new deploys are picked up quickly.
+          set -euo pipefail
+          # Content-hashed bundles: cache forever.
+          aws s3 sync frontend/dist/assets "s3://${BUCKET}/assets/" \
+            --cache-control "public,max-age=31536000,immutable"
+          # Everything else keeps its name across releases (PDF forms, images, favicon):
+          # a short cache so updates reach browsers.
+          aws s3 sync frontend/dist "s3://${BUCKET}/" --exclude "assets/*" --exclude index.html \
+            --cache-control "public,max-age=300"
           aws s3 cp frontend/dist/index.html "s3://${BUCKET}/index.html" \
-            --cache-control "max-age=30,public"
+            --cache-control "public,max-age=30"
+          # Drop non-asset files that are no longer part of the build.
+          aws s3 sync frontend/dist "s3://${BUCKET}/" --delete --exclude "assets/*" --exclude index.html
 
       - name: Invalidate CloudFront
+        env:
+          DISTRIBUTION_ID: ${{ steps.outputs.outputs.distribution_id }}
         run: |
-          DIST_DOMAIN=$(echo "${{ steps.outputs.outputs.frontend_url }}" | sed 's#https://##')
-          DIST_ID=$(aws cloudfront list-distributions \
-            --query "DistributionList.Items[?DomainName=='${DIST_DOMAIN}'].Id | [0]" --output text)
-          if [ -n "$DIST_ID" ] && [ "$DIST_ID" != "None" ]; then
-            aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*"
-          else
-            echo "Could not resolve frontend distribution id for ${DIST_DOMAIN}; skipping invalidation."
-          fi
+          set -euo pipefail
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
 
       - name: Deploy summary
         run: |
@@ -343,4 +370,4 @@ jobs:
           echo "- Pre-deploy DB snapshot: \`${DB_SNAPSHOT_ID}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Frontend: ${{ steps.outputs.outputs.frontend_url }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Backend instance: ${{ steps.outputs.outputs.instance_ip }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- API (once DNS resolves): ${{ vars.API_URL || 'https://api.adcca.pt' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API: ${{ steps.outputs.outputs.api_url }}" >> "$GITHUB_STEP_SUMMARY"

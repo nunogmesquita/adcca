@@ -50,9 +50,21 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 echo "[adcca-refresh] Pulling image..."
 docker pull "$REPO:$IMAGE_TAG"
 
-echo "[adcca-refresh] Restarting container..."
-docker rm -f adcca-backend 2>/dev/null || true
-docker run -d --name adcca-backend --restart always -p 8080:8080 \
+echo "[adcca-refresh] Replacing container..."
+# Keep the running container (stopped) until the new one has started, so a failed
+# `docker run` (bad option, missing image) can put the previous version back instead of
+# leaving no backend at all.
+docker rm -f adcca-backend-previous 2>/dev/null || true
+if docker inspect adcca-backend >/dev/null 2>&1; then
+  docker stop adcca-backend >/dev/null
+  docker rename adcca-backend adcca-backend-previous
+fi
+
+# -p 127.0.0.1:...: only Caddy (on the host network) reaches the app; the port is not
+# exposed on the instance's public interface even if the security group ever opened it.
+# no-new-privileges: the JVM never needs to gain privileges (setuid binaries etc.).
+if ! docker run -d --name adcca-backend --restart always -p 127.0.0.1:8080:8080 \
+  --security-opt no-new-privileges \
   --log-driver=awslogs \
   --log-opt awslogs-region="$REGION" \
   --log-opt awslogs-group="$LOG_GROUP" \
@@ -69,6 +81,19 @@ docker run -d --name adcca-backend --restart always -p 8080:8080 \
   -e APP_CORS_ALLOWED_ORIGINS="$CORS_ALLOWED_ORIGINS" \
   -e APP_EMAIL_SENDER="$EMAIL_SENDER" \
   -e APP_EMAIL_CONTACT_RECIPIENT="$EMAIL_CONTACT_RECIPIENT" \
-  "$REPO:$IMAGE_TAG"
+  "$REPO:$IMAGE_TAG"; then
+  echo "[adcca-refresh] New container failed to start; restoring the previous one" >&2
+  docker rm -f adcca-backend 2>/dev/null || true
+  if docker inspect adcca-backend-previous >/dev/null 2>&1; then
+    docker rename adcca-backend-previous adcca-backend
+    docker start adcca-backend
+  fi
+  exit 1
+fi
+docker rm adcca-backend-previous 2>/dev/null || true
+
+# Old images otherwise accumulate on the 20 GB root volume with every deploy. Images in
+# use (backend, Caddy) are kept; anything else can be pulled again from ECR.
+docker image prune -af >/dev/null || true
 
 echo "[adcca-refresh] Done."

@@ -39,6 +39,35 @@ updates:
         update-types:
           - "major"
 
+  # Infrastructure — npm (aws-cdk-lib, CDK CLI, TypeScript, Biome)
+  - package-ecosystem: "npm"
+    directory: "/infrastructure"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "infrastructure"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+      major:
+        update-types:
+          - "major"
+
+  # Backend container base image (eclipse-temurin JRE)
+  - package-ecosystem: "docker"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "backend"
+
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -15,9 +15,13 @@ EXPOSE 8080
 # container that has exited, not a JVM that is wedged but still holding the port.
 # start-period covers Spring Boot's cold start; wget and grep are busybox builtins
 # on Alpine, so this adds no packages.
+# Liveness, not the aggregate /actuator/health: the aggregate includes the database, and
+# restarting the JVM during an RDS maintenance window or blip only adds a cold start.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
-    CMD wget -qO- http://127.0.0.1:8080/actuator/health 2>/dev/null | grep -q '"status":"UP"' || exit 1
+    CMD wget -qO- http://127.0.0.1:8080/actuator/health/liveness 2>/dev/null | grep -q '"status":"UP"' || exit 1
 
 # The business runs on Lisbon time: LocalDate.now() decides billing months, birthdays and
 # receipt dates. Java ships its own zone database, so no tzdata package is needed.
-ENTRYPOINT ["java", "-Duser.timezone=Europe/Lisbon", "-jar", "app.jar"]
+# Heap sized from the container's memory (the JVM default is only 25%), and exit on
+# OutOfMemoryError so `--restart always` brings back a clean JVM instead of a half-dead one.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=Europe/Lisbon", "-jar", "app.jar"]

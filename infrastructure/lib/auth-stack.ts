@@ -1,32 +1,25 @@
 import * as cdk from "aws-cdk-lib";
 import * as cognito from "aws-cdk-lib/aws-cognito";
-import type {Construct} from "constructs";
+import type { Construct } from "constructs";
 
 export interface AuthStackProps extends cdk.StackProps {
-	/**
-	 * Base URL of the frontend where users log in (e.g. the CloudFront
-	 * distribution URL for the MVP, or https://adcca.pt once the domain is cut over).
-	 * Used in the Cognito invitation email login link.
-	 */
-	frontendUrl?: string;
+	/** Base URL of the SPA (cdk.json `frontendUrl`), used in the Cognito invitation login link. */
+	frontendUrl: string;
 }
 
 export class AuthStack extends cdk.Stack {
 	public readonly userPool: cognito.UserPool;
 	public readonly userPoolClient: cognito.UserPoolClient;
 
-	constructor(scope: Construct, id: string, props?: AuthStackProps) {
+	constructor(scope: Construct, id: string, props: AuthStackProps) {
 		super(scope, id, props);
 
-		// Frontend login URL for the invitation email. Defaults to the production
-		// domain; overridden with the CloudFront URL during the MVP (no custom domain yet).
-		const frontendUrl = props?.frontendUrl ?? "https://adcca.pt";
-		const loginUrl = `${frontendUrl.replace(/\/$/, "")}/login`;
+		const loginUrl = `${props.frontendUrl.replace(/\/$/, "")}/login`;
 
 		// Cognito User Pool
 		this.userPool = new cognito.UserPool(this, "UserPool", {
 			userPoolName: "adcca-users",
-			selfSignUpEnabled: false, // Invite-only for admins; parents created programmatically
+			selfSignUpEnabled: false, // Invite-only: admins and coaches
 			signInAliases: {
 				email: true,
 			},
@@ -47,8 +40,10 @@ export class AuthStack extends cdk.Stack {
 					mutable: true,
 				},
 			},
+			// Length over composition (NIST SP 800-63B). Existing passwords keep working; the new
+			// minimum applies on the next change. Mirrored by the SPA's PASSWORD_MIN_LENGTH.
 			passwordPolicy: {
-				minLength: 8,
+				minLength: 12,
 				requireLowercase: true,
 				requireUppercase: true,
 				requireDigits: true,
@@ -56,13 +51,16 @@ export class AuthStack extends cdk.Stack {
 			},
 			accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
+			// RETAIN covers stack deletion; this also blocks deleting the pool by hand or by a
+			// replacement, which would lose every admin and coach account.
+			deletionProtection: true,
 			// Send through SES rather than COGNITO_DEFAULT, which is hard-capped at
 			// 50 emails/day — too few for bulk parent invitations at season start.
 			// info@adcca.pt is a verified SES identity in this region.
 			email: cognito.UserPoolEmail.withSES({
 				fromEmail: "info@adcca.pt",
 				fromName: "ADCCA",
-				sesRegion: "eu-west-1",
+				sesRegion: this.region,
 			}),
 			userInvitation: {
 				emailSubject: "ADCCA - A sua conta foi criada",
@@ -116,11 +114,6 @@ export class AuthStack extends cdk.Stack {
 		new cdk.CfnOutput(this, "UserPoolClientId", {
 			value: this.userPoolClient.userPoolClientId,
 			description: "Cognito App Client ID (for React frontend)",
-		});
-
-		new cdk.CfnOutput(this, "CognitoIssuerUrl", {
-			value: `https://cognito-idp.${this.region}.amazonaws.com/${this.userPool.userPoolId}`,
-			description: "Cognito Issuer URL (for backend JWT validation)",
 		});
 	}
 }

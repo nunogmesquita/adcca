@@ -1,7 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as rds from "aws-cdk-lib/aws-rds";
-import type {Construct} from "constructs";
+import type { Construct } from "constructs";
 
 export interface DatabaseStackProps extends cdk.StackProps {
 	vpc: ec2.Vpc;
@@ -46,13 +46,6 @@ export class DatabaseStack extends cdk.Stack {
 		new cdk.CfnOutput(this, "DbInstanceId", {
 			value: this.dbInstance.instanceIdentifier,
 			description: "RDS instance identifier (for pre-deploy snapshots)",
-		});
-
-		// Output the secret ARN for reference
-		new cdk.CfnOutput(this, "DbSecretArn", {
-			// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
-			value: this.dbInstance.secret!.secretArn,
-			description: "ARN of the database credentials secret",
 		});
 	}
 }

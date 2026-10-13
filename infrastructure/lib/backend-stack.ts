@@ -11,7 +11,10 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import type * as rds from "aws-cdk-lib/aws-rds";
 import type * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
-import type {Construct} from "constructs";
+import * as sns from "aws-cdk-lib/aws-sns";
+import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
+import * as ssm from "aws-cdk-lib/aws-ssm";
+import type { Construct } from "constructs";
 
 export interface BackendStackProps extends cdk.StackProps {
 	vpc: ec2.Vpc;
@@ -19,16 +22,9 @@ export interface BackendStackProps extends cdk.StackProps {
 	dbSecurityGroup: ec2.SecurityGroup;
 	userPool: cognito.UserPool;
 	documentsBucket: s3.Bucket;
-	/**
-	 * Comma-separated list of origins allowed by the backend CORS config.
-	 * During the MVP this is the frontend CloudFront URL; defaults to the
-	 * production domain.
-	 */
-	corsAllowedOrigins?: string;
-	/**
-	 * SES sender address. During the MVP this should be an individual email
-	 * verified in SES (sandbox), since the adcca.pt domain isn't verified yet.
-	 */
+	/** Comma-separated origins allowed by the backend CORS config (the SPA origin). */
+	corsAllowedOrigins: string;
+	/** SES sender address; must be a verified SES identity. */
 	emailSender?: string;
 	/**
 	 * Recipient for contact-form emails.
@@ -40,9 +36,8 @@ export class BackendStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props: BackendStackProps) {
 		super(scope, id, props);
 
-		const corsAllowedOrigins = props.corsAllowedOrigins ?? "https://adcca.pt,https://www.adcca.pt";
-		// Default to info@adcca.pt: a real, verifiable mailbox. noreply@adcca.pt
-		// does not exist, so it cannot be an SES sender (sandbox requires verified senders).
+		const corsAllowedOrigins = props.corsAllowedOrigins;
+		// info@adcca.pt is a real, SES-verified mailbox; noreply@adcca.pt does not exist.
 		const emailSender = props.emailSender ?? "info@adcca.pt";
 		const emailContactRecipient = props.emailContactRecipient ?? "info@adcca.pt";
 
@@ -71,20 +66,27 @@ export class BackendStack extends cdk.Stack {
 		// (the refresh script reads it at runtime). The deploy runbook seeds it —
 		// e.g. `aws ssm put-parameter --name /adcca/backend/image-tag --type String
 		// --value latest`. It is NOT needed at synth/deploy time.
-		const imageTagParameter = cdk.aws_ssm.StringParameter.fromStringParameterName(
+		const imageTagParameter = ssm.StringParameter.fromStringParameterName(
 			this,
 			"BackendImageTag",
 			"/adcca/backend/image-tag",
 		);
 
-		// Security group for EC2 instance
+		// Security group for EC2 instance.
+		// The API is served through Cloudflare (api.adcca.pt is proxied), so only Cloudflare's
+		// edge reaches Caddy on :80. Without this, anyone could bypass Cloudflare via the
+		// Elastic IP and also spoof the CF-Connecting-IP header the backend rate limiter keys on.
+		// Ranges: https://www.cloudflare.com/ips-v4 (fetched 2026-10-13). If api.adcca.pt is
+		// switched to DNS-only for Caddy's own TLS, open 80/443 to the world instead.
 		const ec2SecurityGroup = new ec2.SecurityGroup(this, "Ec2SecurityGroup", {
 			vpc: props.vpc,
+			// Unchanged on purpose: a new description would replace the security group.
 			description: "Allow HTTP/HTTPS traffic to backend EC2",
 			allowAllOutbound: true,
 		});
-		ec2SecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), "Allow HTTP");
-		ec2SecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), "Allow HTTPS");
+		for (const cidr of CLOUDFLARE_IPV4_RANGES) {
+			ec2SecurityGroup.addIngressRule(ec2.Peer.ipv4(cidr), ec2.Port.tcp(80), "HTTP from Cloudflare");
+		}
 
 		// Allow EC2 to connect to RDS (using VPC CIDR to avoid cross-stack cycle)
 		props.dbSecurityGroup.addIngressRule(
@@ -168,6 +170,16 @@ export class BackendStack extends cdk.Stack {
 			removalPolicy: cdk.RemovalPolicy.DESTROY,
 		});
 
+		// Where the alarms below notify: the same address as the budget alerts (an SSM parameter
+		// created by hand). The subscription has to be confirmed once from that inbox.
+		const alarmTopic = new sns.Topic(this, "AlarmTopic", { displayName: "ADCCA backend alarms" });
+		alarmTopic.addSubscription(
+			new snsSubscriptions.EmailSubscription(
+				ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email"),
+			),
+		);
+		const notifyAlarmTopic = new cloudwatchActions.SnsAction(alarmTopic);
+
 		// Email delivery failures are swallowed by the backend (a mail outage must not break
 		// an enrollment), so they only surface through this metric. The marker is
 		// EmailService.SEND_FAILED_MARKER.
@@ -178,7 +190,7 @@ export class BackendStack extends cdk.Stack {
 			metricValue: "1",
 			defaultValue: 0,
 		});
-		new cloudwatch.Alarm(this, "EmailSendFailuresAlarm", {
+		const emailFailureAlarm = new cloudwatch.Alarm(this, "EmailSendFailuresAlarm", {
 			alarmName: "adcca-backend-email-send-failures",
 			alarmDescription: "The backend failed to send at least one email (check /adcca/backend for EMAIL_SEND_FAILED)",
 			metric: emailFailureMetricFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
@@ -187,9 +199,11 @@ export class BackendStack extends cdk.Stack {
 			evaluationPeriods: 1,
 			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
 		});
+		emailFailureAlarm.addAlarmAction(notifyAlarmTopic);
 
-		// CloudWatch Logs permissions (for Docker awslogs driver)
-		instanceRole.addManagedPolicy(iam.ManagedPolicy.fromAwsManagedPolicyName("CloudWatchAgentServerPolicy"));
+		// The Docker awslogs driver writes the container's stream to this group, nothing more.
+		// (CloudWatchAgentServerPolicy used to grant this, plus metrics and log groups account-wide.)
+		logGroup.grantWrite(instanceRole);
 
 		// biome-ignore lint/style/noNonNullAssertion: secret is always defined when using fromGeneratedSecret
 		const secretArn = props.dbInstance.secret!.secretArn;
@@ -251,9 +265,9 @@ export class BackendStack extends cdk.Stack {
 			//
 			// The previous install pulled an RPM from a copr repo pinned to
 			// `epel-9-x86_64`, which cannot work on Graviton. The official Caddy image
-			// is multi-arch, so this is architecture-agnostic. The named volumes also
-			// mean certificate storage is already in place for when Caddy takes over
-			// TLS from CloudFront (Let's Encrypt) on api.adcca.pt.
+			// is multi-arch, so this is architecture-agnostic. The named volumes keep
+			// certificate storage in place should Caddy ever terminate TLS itself
+			// (today Cloudflare does; see the API note below).
 			//
 			// --network host so `localhost:8080` reaches the backend container's
 			// published port without a user-defined network.
@@ -264,7 +278,9 @@ export class BackendStack extends cdk.Stack {
 			"}",
 			"EOF",
 			"docker rm -f adcca-caddy 2>/dev/null || true",
+			// json-file logs are capped: Docker's default driver grows without limit.
 			"docker run -d --name adcca-caddy --restart always --network host " +
+				"--log-opt max-size=10m --log-opt max-file=3 " +
 				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
 				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
 				"caddy:2-alpine",
@@ -302,14 +318,24 @@ export class BackendStack extends cdk.Stack {
 
 		// EC2 Instance
 		const instance = new ec2.Instance(this, "BackendInstance", {
+			// Also the tag the deploy role's SendCommand permission is scoped to (CicdStack).
 			instanceName: "adcca-backend",
 			// Graviton (t4g) rather than t3: same 2 GB of memory, ~20% cheaper, and
 			// better price/performance. The backend image is built for linux/arm64 in
 			// the CI and deploy workflows to match.
 			instanceType: ec2.InstanceType.of(ec2.InstanceClass.T4G, ec2.InstanceSize.SMALL),
+			// Pinned through cdk.context.json. Resolving "latest" at every deploy meant any
+			// unrelated deploy replaced the instance whenever AWS published a new AMI (every few
+			// weeks). To take a newer AMI deliberately:
+			//   npx cdk context --reset "ssm:account=<acct>:parameterName=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-arm64:region=eu-west-1"
+			// then deploy (this replaces the instance).
 			machineImage: ec2.MachineImage.latestAmazonLinux2023({
 				cpuType: ec2.AmazonLinuxCpuType.ARM_64,
+				cachedInContext: true,
 			}),
+			// IMDSv2 only (session tokens): blocks SSRF-style reads of the instance credentials.
+			// The live instance already had it via the AL2023 AMI default; now it is declared.
+			requireImdsv2: true,
 			vpc: props.vpc,
 			vpcSubnets: { subnetType: ec2.SubnetType.PUBLIC },
 			securityGroup: ec2SecurityGroup,
@@ -367,7 +393,7 @@ export class BackendStack extends cdk.Stack {
 			metric: new cloudwatch.Metric({
 				namespace: "AWS/EC2",
 				metricName: "StatusCheckFailed_System",
-				dimensionsMap: {InstanceId: instance.instanceId},
+				dimensionsMap: { InstanceId: instance.instanceId },
 				statistic: "Maximum",
 				period: cdk.Duration.minutes(1),
 			}),
@@ -377,27 +403,19 @@ export class BackendStack extends cdk.Stack {
 			evaluationPeriods: 2,
 			treatMissingData: cloudwatch.TreatMissingData.MISSING,
 		});
-		systemStatusAlarm.addAlarmAction(new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER));
+		systemStatusAlarm.addAlarmAction(
+			new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER),
+			notifyAlarmTopic,
+		);
 
-		// No CloudFront distribution in front of the API, deliberately.
+		// How the API is reached: api.adcca.pt is a proxied Cloudflare record pointing at the
+		// Elastic IP. Cloudflare terminates TLS and forwards plain HTTP to Caddy on :80, and
+		// the security group admits only Cloudflare's ranges. There is no CloudFront in front
+		// of the API: CloudFront rejects a bare IP as a custom origin.
 		//
-		// There used to be one whose only job was terminating TLS, because the HTTPS SPA
-		// cannot call a plain-HTTP origin (mixed content) and Caddy has no certificate
-		// without a domain name. That design is no longer possible: CloudFront rejects a
-		// bare IP as a custom origin ("The parameter origin name cannot be an IP address"),
-		// so the distribution could never actually be created.
-		//
-		// The replacement is the thing that should have been done anyway: api.adcca.pt
-		// resolves to the Elastic IP below, and Caddy obtains a Let's Encrypt certificate
-		// for it directly. That removes a pure-proxy distribution with CACHING_DISABLED
-		// (zero caching value) and decouples the frontend from a generated CloudFront
-		// hostname.
-		//
-		// Until that DNS record exists, Caddy stays HTTP-only on :80 — pointing it at a
-		// hostname that does not resolve would fail the ACME HTTP-01 challenge in a loop
-		// and risk Let's Encrypt rate limits. The API is reachable over HTTP at the
-		// Elastic IP in the meantime, which is enough to verify the backend and its
-		// migrations, but not enough for the HTTPS SPA to call it.
+		// For Caddy to terminate TLS itself (Let's Encrypt), the record would have to become
+		// DNS-only, the Caddyfile would name api.adcca.pt, and the security group would open
+		// 80/443 to the world.
 
 		// Outputs
 		new cdk.CfnOutput(this, "EcrRepositoryUri", {
@@ -421,3 +439,22 @@ export class BackendStack extends cdk.Stack {
 		});
 	}
 }
+
+/** Cloudflare's published IPv4 edge ranges (https://www.cloudflare.com/ips-v4). */
+const CLOUDFLARE_IPV4_RANGES = [
+	"173.245.48.0/20",
+	"103.21.244.0/22",
+	"103.22.200.0/22",
+	"103.31.4.0/22",
+	"141.101.64.0/18",
+	"108.162.192.0/18",
+	"190.93.240.0/20",
+	"188.114.96.0/20",
+	"197.234.240.0/22",
+	"198.41.128.0/17",
+	"162.158.0.0/15",
+	"104.16.0.0/13",
+	"104.24.0.0/14",
+	"172.64.0.0/13",
+	"131.0.72.0/22",
+];

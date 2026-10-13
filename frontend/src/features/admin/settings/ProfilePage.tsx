@@ -1,6 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
+import { PASSWORD_MIN_LENGTH } from "@/auth/config";
 import { Field } from "@/components/form";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
@@ -45,7 +46,7 @@ export function ProfilePage() {
 			setPasswordMsg({ ok: false, text: t("admin.settings.profile.passwordMismatch") });
 			return;
 		}
-		if (newPassword.length < 8) {
+		if (newPassword.length < PASSWORD_MIN_LENGTH) {
 			setPasswordMsg({ ok: false, text: t("admin.settings.profile.passwordMinLength") });
 			return;
 		}
@@ -128,7 +129,7 @@ export function ProfilePage() {
 							value={newPassword}
 							onChange={(e) => setNewPassword(e.target.value)}
 							required
-							minLength={8}
+							minLength={PASSWORD_MIN_LENGTH}
 							className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
 						/>
 					</div>
@@ -145,7 +146,7 @@ export function ProfilePage() {
 							value={confirmPassword}
 							onChange={(e) => setConfirmPassword(e.target.value)}
 							required
-							minLength={8}
+							minLength={PASSWORD_MIN_LENGTH}
 							className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
 						/>
 					</div>
