@@ -644,6 +644,33 @@ class EnrollmentServiceTest {
     }
 
     @Test
+    fun `renewEnrollment keeps the athlete under the verified parent, whatever email the form carries`() {
+        val parent = mockParent(publicSubmission = false)
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        mockActivityLookup()
+        mockNoSiblings()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(emptyList())
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] as Athlete }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+        val request = createRenewRequest(athlete.id!!)
+        request.parent = request.parent.copy(email = "another.family@example.com")
+
+        enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
+
+        verify(parentService).findOrCreate(
+            eq(VERIFIED_EMAIL), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(),
+        )
+    }
+
+    @Test
     fun `renewEnrollment should update athlete and create enrollments`() {
         // Given
         val parent = mockParent(publicSubmission = false)
@@ -666,7 +693,7 @@ class EnrollmentServiceTest {
         val request = createRenewRequest(athlete.id!!)
 
         // When
-        val response = enrollmentService.renewEnrollment(request)
+        val response = enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
 
         // Then
         assertNotNull(response.submissionId)
@@ -722,7 +749,7 @@ class EnrollmentServiceTest {
 
         // When/Then
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.renewEnrollment(request)
+            enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -735,7 +762,7 @@ class EnrollmentServiceTest {
 
         // When/Then
         assertThrows(pt.adcca.error.NotFoundException::class.java) {
-            enrollmentService.renewEnrollment(request)
+            enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -746,7 +773,7 @@ class EnrollmentServiceTest {
         }
 
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.renewEnrollment(request)
+            enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -1019,5 +1046,9 @@ class EnrollmentServiceTest {
             activity = activity,
             status = status,
         ).apply { id = UUID.randomUUID() }
+    }
+
+    private companion object {
+        const val VERIFIED_EMAIL = "maria@example.com"
     }
 }

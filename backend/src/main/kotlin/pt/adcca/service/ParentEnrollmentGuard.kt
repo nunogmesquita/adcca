@@ -29,15 +29,19 @@ class ParentEnrollmentGuard(
         tokenService.verifiedEmailOrNull(token)
             ?: throw ForbiddenException(Messages.PARENT_VERIFICATION_REQUIRED)
 
-    /** Verifies the token and that the verified email owns [athleteId]. Throws 403 otherwise. */
+    /**
+     * Verifies the token and that the verified email owns [athleteId]. Throws 403 otherwise.
+     * @return the verified email
+     */
     @Transactional(readOnly = true)
-    fun requireAthleteOwnership(token: String?, athleteId: UUID) {
+    fun requireAthleteOwnership(token: String?, athleteId: UUID): String {
         val email = requireVerifiedEmail(token)
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         if (!ownsAthlete(email, athlete)) {
             throw ForbiddenException(Messages.PARENT_NOT_OWNER)
         }
+        return email
     }
 
     /** Verifies the token and that the verified email owns the athlete of [enrollmentId]. */

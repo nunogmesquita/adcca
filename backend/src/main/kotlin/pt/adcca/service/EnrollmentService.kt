@@ -93,8 +93,13 @@ class EnrollmentService(
         return buildResponse(savedSubmission, athlete, parent)
     }
 
+    /**
+     * Renews an athlete for the active season on behalf of [verifiedEmail], the parent who proved
+     * ownership via email OTP. The parent record is always the verified one: the email typed into
+     * the form is ignored, so a renewal can never move the athlete onto another family.
+     */
     @Transactional
-    fun renewEnrollment(request: RenewEnrollmentRequest): EnrollmentSubmissionResponse {
+    fun renewEnrollment(request: RenewEnrollmentRequest, verifiedEmail: String): EnrollmentSubmissionResponse {
         if (!request.consentCancel || !request.consentData) {
             throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
         }
@@ -111,9 +116,9 @@ class EnrollmentService(
             throw BadRequestException(Messages.ENROLLMENT_ATHLETE_ALREADY_ENROLLED_SEASON)
         }
 
-        // Update parent (find or create by email)
+        // Update the verified parent's details (never re-keyed to the email typed in the form)
         val parent = parentService.findOrCreate(
-            email = request.parent.email,
+            email = verifiedEmail,
             name = request.parent.name,
             phone = request.parent.phone,
             nif = request.parent.nif,
