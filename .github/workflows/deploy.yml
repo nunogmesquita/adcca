@@ -172,6 +172,9 @@ jobs:
           set_output frontend_bucket AdccaFrontend BucketName
           set_output frontend_url    AdccaFrontend DistributionUrl
           set_output distribution_id AdccaFrontend DistributionId
+          # The API origin is configuration, not a stack output: one value in cdk.json.
+          API_URL=$(jq -er .context.apiUrl infrastructure/cdk.json)
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
 
       # ── 3. Build & push backend image ───────────
       - name: Login to ECR
@@ -300,20 +303,12 @@ jobs:
       # finished booting — or that it booted at all. Without this, a backend that
       # crashes on startup still produces a green deploy and a frontend pointed at a
       # dead API.
-      # Probed over HTTP against the Elastic IP rather than a public HTTPS URL. Caddy is
-      # HTTP-only until api.adcca.pt exists, and there is no CloudFront distribution in
-      # front of the API (CloudFront rejects an IP as an origin). Once Caddy serves TLS on
-      # api.adcca.pt, point this at https://api.adcca.pt instead.
+      # Probed through the public API URL, i.e. the same Cloudflare -> Caddy path parents use.
       - name: Verify backend health
         env:
-          HEALTH_URL: http://${{ steps.outputs.outputs.instance_ip }}/actuator/health
-          INSTANCE_IP: ${{ steps.outputs.outputs.instance_ip }}
+          HEALTH_URL: ${{ steps.outputs.outputs.api_url }}/actuator/health
         run: |
           set -uo pipefail
-          if [ -z "$INSTANCE_IP" ] || [ "$INSTANCE_IP" = "None" ]; then
-            echo "::error::Could not resolve InstancePublicIp from the AdccaBackend stack outputs."
-            exit 1
-          fi
           for i in $(seq 1 30); do
             CODE=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 10 "$HEALTH_URL" || echo "000")
             if [ "$CODE" = "200" ] && grep -q '"status":"UP"' /tmp/health.json; then
@@ -334,10 +329,8 @@ jobs:
       - name: Build frontend (prod)
         working-directory: frontend
         env:
-          # Baked into the bundle at build time, so it must be a stable hostname rather
-          # than a generated one. Override with the API_URL repository variable if needed;
-          # the default is where Caddy will serve the API once the DNS record exists.
-          VITE_API_URL: ${{ vars.API_URL || 'https://api.adcca.pt' }}
+          # Baked into the bundle at build time; same value the CSP allows (cdk.json apiUrl).
+          VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
           VITE_COGNITO_USER_POOL_ID: ${{ steps.outputs.outputs.user_pool_id }}
           VITE_COGNITO_CLIENT_ID: ${{ steps.outputs.outputs.client_id }}
           VITE_COGNITO_REGION: ${{ env.AWS_REGION }}
@@ -377,4 +370,4 @@ jobs:
           echo "- Pre-deploy DB snapshot: \`${DB_SNAPSHOT_ID}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Frontend: ${{ steps.outputs.outputs.frontend_url }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Backend instance: ${{ steps.outputs.outputs.instance_ip }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- API (once DNS resolves): ${{ vars.API_URL || 'https://api.adcca.pt' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API: ${{ steps.outputs.outputs.api_url }}" >> "$GITHUB_STEP_SUMMARY"
