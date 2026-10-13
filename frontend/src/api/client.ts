@@ -1,13 +1,10 @@
-import { API_BASE_URL } from "@/api/authFetch";
 import { t } from "@/i18n";
+import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Public: Active season ---
 
 export async function fetchActiveSeason(): Promise<{ name: string }> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/seasons/active`);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch active season: ${response.status}`);
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/seasons/active`);
 	return response.json();
 }
 
@@ -29,10 +26,7 @@ export interface ActivityGroupResponse {
 }
 
 export async function fetchActivities(): Promise<ActivityGroupResponse[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/activities`);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch activities: ${response.status}`);
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/activities`);
 	return response.json();
 }
 
@@ -57,10 +51,7 @@ export interface ActivityResponse {
 }
 
 export async function fetchAllActivities(): Promise<ActivityResponse[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/activities/all`);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch activities: ${response.status}`);
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/activities/all`);
 	return response.json();
 }
 
@@ -84,10 +75,7 @@ export const SCHEDULES_CONTENT_FALLBACK: SchedulesContentResponse = {
 
 export async function fetchSchedulesContent(): Promise<SchedulesContentResponse> {
 	try {
-		const response = await fetch(`${API_BASE_URL}/api/v1/schedules-content`);
-		if (!response.ok) {
-			throw new Error(`Failed to fetch schedules content: ${response.status}`);
-		}
+		const response = await publicFetch(`${API_BASE_URL}/api/v1/schedules-content`);
 		return await response.json();
 	} catch (err) {
 		console.error("Failed to fetch schedules content, using fallback:", err);
@@ -160,15 +148,11 @@ export interface EnrollmentSubmissionResponse {
 export async function submitEnrollment(
 	request: CreateEnrollmentRequest,
 ): Promise<EnrollmentSubmissionResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(request),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Failed to submit enrollment: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -188,15 +172,15 @@ function verifiedHeaders(token?: string): Record<string, string> {
  * known; only a rate-limit refusal (429) or other failure rejects, with the server's message.
  */
 export async function requestVerificationCode(email: string): Promise<void> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/verify/request`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ email }),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || t("common.loadError"));
-	}
+	await publicFetch(
+		`${API_BASE_URL}/api/v1/enrollments/verify/request`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ email }),
+		},
+		t("common.loadError"),
+	);
 }
 
 export interface VerificationTokenResponse {
@@ -209,41 +193,29 @@ export async function confirmVerificationCode(
 	email: string,
 	code: string,
 ): Promise<VerificationTokenResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/verify/confirm`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/verify/confirm`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ email, code }),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Verification failed: ${response.status}`);
-	}
 	return response.json();
 }
 
 /** Lists the verified parent's own athletes. Requires a verification token. */
 export async function fetchMyAthletes(token: string): Promise<AthleteSearchResult[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/my-athletes`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/my-athletes`, {
 		headers: verifiedHeaders(token),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Failed to load athletes: ${response.status}`);
-	}
 	return response.json();
 }
 
 /** Parent-initiated cancellation of one of their enrollments. Requires a verification token. */
 export async function parentCancelEnrollment(enrollmentId: string, token: string): Promise<void> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/parent-cancel`, {
+	await publicFetch(`${API_BASE_URL}/api/v1/enrollments/parent-cancel`, {
 		method: "POST",
 		headers: verifiedHeaders(token),
 		body: JSON.stringify({ enrollmentId }),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Failed to cancel enrollment: ${response.status}`);
-	}
 }
 
 export type RenewEnrollmentRequest = CreateEnrollmentRequest & { athleteId: string };
@@ -252,15 +224,11 @@ export async function submitRenewal(
 	request: RenewEnrollmentRequest,
 	token?: string,
 ): Promise<EnrollmentSubmissionResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/renew`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/renew`, {
 		method: "POST",
 		headers: verifiedHeaders(token),
 		body: JSON.stringify(request),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Failed to submit renewal: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -320,12 +288,9 @@ export async function fetchAthleteRenewalData(
 	id: string,
 	token: string,
 ): Promise<AthleteRenewalData> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/athletes/${id}/renewal`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/athletes/${id}/renewal`, {
 		headers: verifiedHeaders(token),
 	});
-	if (!response.ok) {
-		throw new Error(`Failed to fetch athlete renewal data: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -354,15 +319,12 @@ export async function matchAthlete(
 	request: AthleteMatchRequest,
 	signal?: AbortSignal,
 ): Promise<AthleteMatchResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/athletes/match`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/athletes/match`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(request),
 		signal,
 	});
-	if (!response.ok) {
-		throw new Error(`Failed to check athlete match: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -382,13 +344,10 @@ export async function fetchAthleteActiveSports(
 	athleteId: string,
 	token: string,
 ): Promise<ActiveSport[]> {
-	const response = await fetch(
+	const response = await publicFetch(
 		`${API_BASE_URL}/api/v1/enrollments/athletes/${athleteId}/active-sports`,
 		{ headers: verifiedHeaders(token) },
 	);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch athlete active sports: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -402,14 +361,10 @@ export async function submitAddActivity(
 	request: AddActivityRequest,
 	token?: string,
 ): Promise<EnrollmentSubmissionResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/enrollments/add-activity`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments/add-activity`, {
 		method: "POST",
 		headers: verifiedHeaders(token),
 		body: JSON.stringify(request),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Failed to add activity: ${response.status}`);
-	}
 	return response.json();
 }

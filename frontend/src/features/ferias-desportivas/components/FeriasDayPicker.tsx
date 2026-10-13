@@ -1,0 +1,159 @@
+import { useMemo } from "react";
+import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
+import { t } from "@/i18n";
+import { formatDayLabel, parseLocalDate } from "@/utils/dateUtils";
+import { editionWeeks, feriasPricing } from "../feriasPricing";
+
+interface FeriasDayPickerProps {
+	edition: FeriasDesportivasEdition;
+	isAdccaAthlete: boolean;
+	selectedDays: string[];
+	setSelectedDays: (days: string[]) => void;
+}
+
+interface WeekGroup {
+	weekLabel: string;
+	days: { date: string; programName: string | null; dayLabel: string }[];
+}
+
+function formatWeekLabel(days: string[]): string {
+	if (days.length === 0) return "";
+	const first = parseLocalDate(days[0] as string);
+	const last = parseLocalDate(days.at(-1) as string);
+	const month = first.toLocaleDateString("pt-PT", { month: "short" });
+	return `${t("ferias.stepDaySelect.weekPrefix")} ${first.getDate()}–${last.getDate()} ${month}`;
+}
+
+/**
+ * Pick the days of a Férias edition, week by week, with the running price. Used by the parents'
+ * enrollment step and by the admin's create-enrollment form.
+ */
+export function FeriasDayPicker({
+	edition,
+	isAdccaAthlete,
+	selectedDays,
+	setSelectedDays,
+}: Readonly<FeriasDayPickerProps>) {
+	const weekGroups: WeekGroup[] = useMemo(() => {
+		const programs = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
+		return editionWeeks(edition).map((days) => ({
+			weekLabel: formatWeekLabel(days),
+			days: days.map((date) => ({
+				date,
+				programName: programs.get(date) ?? null,
+				dayLabel: formatDayLabel(date),
+			})),
+		}));
+	}, [edition]);
+
+	const pricing = useMemo(
+		() => (selectedDays.length > 0 ? feriasPricing(edition, selectedDays, isAdccaAthlete) : null),
+		[edition, selectedDays, isAdccaAthlete],
+	);
+
+	function toggleDay(date: string) {
+		setSelectedDays(
+			selectedDays.includes(date)
+				? selectedDays.filter((d) => d !== date)
+				: [...selectedDays, date].sort((a, b) => a.localeCompare(b)),
+		);
+	}
+
+	function toggleWeek(weekDays: string[]) {
+		const allSelected = weekDays.every((d) => selectedDays.includes(d));
+		if (allSelected) {
+			setSelectedDays(selectedDays.filter((d) => !weekDays.includes(d)));
+		} else {
+			const merged = new Set([...selectedDays, ...weekDays]);
+			setSelectedDays([...merged].sort((a, b) => a.localeCompare(b)));
+		}
+	}
+
+	if (weekGroups.length === 0) return null;
+
+	return (
+		<div className="mt-4 space-y-4 rounded-lg border border-border bg-white p-4">
+			<h3 className="text-sm font-semibold text-gray-700">
+				{t("ferias.stepDaySelect.selectDays")}
+			</h3>
+			<p className="text-xs text-text-light">{t("ferias.stepDaySelect.selectDaysHint")}</p>
+
+			{weekGroups.map((group) => {
+				const weekDates = group.days.map((d) => d.date);
+				const allWeekSelected = weekDates.every((d) => selectedDays.includes(d));
+				const isFullWeekPossible = weekDates.length === 5;
+
+				return (
+					<div key={group.weekLabel} className="space-y-1">
+						{/* Week header with select-all */}
+						<div className="flex items-center gap-2 rounded bg-gray-50 px-3 py-2">
+							{isFullWeekPossible && (
+								<input
+									type="checkbox"
+									checked={allWeekSelected}
+									onChange={() => toggleWeek(weekDates)}
+									className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+								/>
+							)}
+							<span className="text-sm font-medium text-gray-700">{group.weekLabel}</span>
+							{isFullWeekPossible && allWeekSelected && pricing && (
+								<span className="ml-auto text-xs font-medium text-green-700">
+									{t("ferias.stepDaySelect.weekPriceLabel", {
+										price: pricing.weekPrice.toFixed(2),
+									})}
+								</span>
+							)}
+						</div>
+
+						{/* Individual days */}
+						{group.days.map((day) => (
+							<label
+								key={day.date}
+								className="flex cursor-pointer items-center gap-3 rounded px-3 py-1.5 hover:bg-gray-50"
+							>
+								<input
+									type="checkbox"
+									checked={selectedDays.includes(day.date)}
+									onChange={() => toggleDay(day.date)}
+									className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+								/>
+								<span className="w-36 text-sm text-gray-800">{day.dayLabel}</span>
+								<span className="text-xs text-text-light">
+									{day.programName ?? t("ferias.stepDaySelect.tbd")}
+								</span>
+							</label>
+						))}
+					</div>
+				);
+			})}
+
+			{/* Pricing summary */}
+			{pricing && pricing.total > 0 && (
+				<div className="border-t border-border pt-3 space-y-1">
+					{pricing.fullWeeks > 0 && (
+						<div className="flex justify-between text-sm text-gray-700">
+							<span>
+								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
+							</span>
+							<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
+						</div>
+					)}
+					{pricing.individualDays > 0 && (
+						<div className="flex justify-between text-sm text-gray-700">
+							<span>
+								{t("ferias.stepDaySelect.individualDays", {
+									count: String(pricing.individualDays),
+								})}
+							</span>
+							<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
+						</div>
+					)}
+					<div className="flex justify-between text-base font-semibold text-gray-800 pt-1">
+						<span>{t("common.total")}</span>
+						<span>{pricing.total.toFixed(2)} EUR</span>
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}

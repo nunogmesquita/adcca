@@ -1,8 +1,8 @@
 import { NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import { validateCc, validateNif } from "@/utils/validation";
 import { Field } from "../components/Field";
 import { ToggleBtn } from "../components/ToggleBtn";
-import { validateCc, validateNif } from "../enrollment.utils";
 
 interface StepParentProps {
 	name: string;

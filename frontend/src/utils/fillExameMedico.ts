@@ -1,5 +1,6 @@
 import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
+import { ageAt } from "./dateUtils";
 import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
 
 export interface ExameMedicoData {
@@ -13,19 +14,8 @@ export interface ExameMedicoData {
 	parentPhone?: string | null;
 }
 
-export function athleteAgeAtDate(birthDate: string, referenceDate = new Date()): number {
-	const parts = birthDate.split("-").map(Number);
-	const birth = new Date(parts[0] ?? 0, (parts[1] ?? 1) - 1, parts[2] ?? 1);
-	let age = referenceDate.getFullYear() - birth.getFullYear();
-	const hasBirthdayPassed =
-		referenceDate.getMonth() > birth.getMonth() ||
-		(referenceDate.getMonth() === birth.getMonth() && referenceDate.getDate() >= birth.getDate());
-	if (!hasBirthdayPassed) age--;
-	return age;
-}
-
 export function isEligibleForExameMedico(birthDate: string): boolean {
-	return athleteAgeAtDate(birthDate) >= 6;
+	return ageAt(birthDate) >= 6;
 }
 
 export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array> {

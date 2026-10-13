@@ -1,10 +1,11 @@
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
 import type {
 	CreateFeriasDesportivasEnrollmentRequest,
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
 	PriceTier,
 } from "./feriasDesportivas";
+import { API_BASE_URL } from "./http";
 
 // --- Edition types ---
 

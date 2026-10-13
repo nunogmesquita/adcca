@@ -112,7 +112,6 @@ export function ParentsPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.parents.countLabel")}
-					onBulkDelete={readOnly ? undefined : list.handleBulkDelete}
 					readOnly={readOnly}
 				/>
 			</>

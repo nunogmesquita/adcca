@@ -1,6 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
-
 import { t } from "@/i18n";
+import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Types ---
 
@@ -79,10 +78,7 @@ export interface ColoniaEnrollmentResponse {
 // --- API functions ---
 
 export async function fetchOpenColoniaEditions(): Promise<ColoniaEdition[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/colonias/editions`);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch editions: ${response.status}`);
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/colonias/editions`);
 	return response.json();
 }
 
@@ -92,14 +88,14 @@ export async function submitColoniaEnrollment(
 ): Promise<PublicEditionEnrollmentResponse> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
 	if (verificationToken) headers["X-Parent-Verification"] = verificationToken;
-	const response = await fetch(`${API_BASE_URL}/api/v1/colonias/enrollments`, {
-		method: "POST",
-		headers,
-		body: JSON.stringify(request),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || t("enrollment.submitError"));
-	}
+	const response = await publicFetch(
+		`${API_BASE_URL}/api/v1/colonias/enrollments`,
+		{
+			method: "POST",
+			headers,
+			body: JSON.stringify(request),
+		},
+		t("enrollment.submitError"),
+	);
 	return response.json();
 }

@@ -9,6 +9,7 @@ import {
 } from "@/api/suspensions";
 import { Badge, Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 
 export interface EnrollmentOption {
 	enrollmentId: string;
@@ -200,7 +201,7 @@ function CreateSuspensionDialog({
 	onConfirm: (start: string, end: string, reason: string, enrollmentId?: string) => void;
 	onCancel: () => void;
 }>) {
-	const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+	const [startDate, setStartDate] = useState(todayIso());
 	const [endDate, setEndDate] = useState("");
 	const [reason, setReason] = useState("");
 	const [selectedEnrollment, setSelectedEnrollment] = useState("");

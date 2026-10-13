@@ -1,4 +1,5 @@
-import { API_BASE_URL, authFetch } from "@/api/authFetch";
+import { authFetch } from "@/api/authFetch";
+import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Types ---
 
@@ -85,11 +86,9 @@ export async function fetchEquipmentItems(): Promise<EquipmentItem[]> {
 export async function fetchEquipmentItemsForAthlete(
 	athleteId: string,
 ): Promise<EquipmentItemsBySportResponse> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/equipment/items?athleteId=${athleteId}`);
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao carregar equipamentos: ${response.status}`);
-	}
+	const response = await publicFetch(
+		`${API_BASE_URL}/api/v1/equipment/items?athleteId=${athleteId}`,
+	);
 	return response.json();
 }
 
@@ -106,15 +105,11 @@ export async function submitEquipmentOrder(
 ): Promise<EquipmentOrderResponse> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
 	if (token) headers["X-Parent-Verification"] = token;
-	const response = await fetch(`${API_BASE_URL}/api/v1/equipment/orders`, {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/equipment/orders`, {
 		method: "POST",
 		headers,
 		body: JSON.stringify(request),
 	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Erro ao submeter encomenda: ${response.status}`);
-	}
 	return response.json();
 }
 
@@ -237,6 +232,15 @@ export async function updateKitGroupPrice(name: string, price: number): Promise<
 			body: JSON.stringify({ price }),
 		},
 	);
+	return response.json();
+}
+
+/** Update an individual item's price (admin) */
+export async function updateEquipmentItemPrice(id: string, price: number): Promise<EquipmentItem> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/${id}/price`, {
+		method: "PUT",
+		body: JSON.stringify({ price }),
+	});
 	return response.json();
 }
 

@@ -1,7 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
-
 import { t } from "@/i18n";
 import type { PublicEditionEnrollmentResponse } from "./colonias";
+import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Types ---
 
@@ -115,18 +114,12 @@ export interface FeriasDesportivasEnrollmentResponse {
 // --- API functions ---
 
 export async function fetchOpenFeriasDesportivasEditions(): Promise<FeriasDesportivasEdition[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/editions`);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch editions: ${response.status}`);
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/ferias-desportivas/editions`);
 	return response.json();
 }
 
 export async function fetchAllFeriasDesportivasEditions(): Promise<FeriasDesportivasEdition[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/editions/all`);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch all editions: ${response.status}`);
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/ferias-desportivas/editions/all`);
 	return response.json();
 }
 
@@ -137,14 +130,14 @@ export async function submitFeriasDesportivasEnrollment(
 ): Promise<PublicEditionEnrollmentResponse> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
 	if (verificationToken) headers["X-Parent-Verification"] = verificationToken;
-	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`, {
-		method: "POST",
-		headers,
-		body: JSON.stringify(request),
-	});
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || t("enrollment.submitError"));
-	}
+	const response = await publicFetch(
+		`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`,
+		{
+			method: "POST",
+			headers,
+			body: JSON.stringify(request),
+		},
+		t("enrollment.submitError"),
+	);
 	return response.json();
 }

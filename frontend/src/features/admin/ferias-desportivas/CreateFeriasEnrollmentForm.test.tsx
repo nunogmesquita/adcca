@@ -1,0 +1,66 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CreateFeriasEnrollmentForm } from "./CreateFeriasEnrollmentForm";
+
+const mockCreate = vi.fn();
+
+// A day-priced edition (no legacy tiers): Mon 6 – Fri 10 July 2026.
+vi.mock("@/api/adminFeriasDesportivas", () => ({
+	fetchAdminFeriasEdition: () =>
+		Promise.resolve({
+			id: "ed1",
+			name: "Verão 2026",
+			startDate: "2026-07-06",
+			endDate: "2026-07-10",
+			tiers: [],
+			dailyPrograms: [],
+			pricePerDayAthlete: 10,
+			pricePerDayNonAthlete: 15,
+			pricePerWeekAthlete: 40,
+			pricePerWeekNonAthlete: 60,
+		}),
+	createAdminFeriasEnrollment: (...a: unknown[]) => mockCreate(...a),
+}));
+
+vi.mock("@/api/athletes", () => ({
+	fetchAthletes: () => Promise.resolve([]),
+	filterAthletesBySearch: () => [],
+}));
+
+describe("CreateFeriasEnrollmentForm", () => {
+	afterEach(() => cleanup());
+
+	it("enrolls a child for the days picked, priced like the parents' form", async () => {
+		mockCreate.mockResolvedValue({});
+		const user = userEvent.setup();
+		render(
+			<MemoryRouter initialEntries={["/admin/ferias-desportivas/new?edition=ed1"]}>
+				<CreateFeriasEnrollmentForm />
+			</MemoryRouter>,
+		);
+
+		await user.type(await screen.findByLabelText(/Nome da criança/), "Rita");
+		fireEvent.change(screen.getByLabelText(/Data de nascimento/), {
+			target: { value: "2018-03-01" },
+		});
+		await user.type(screen.getByLabelText(/Nome do EE/), "Joana");
+		await user.type(screen.getByLabelText(/Email do EE/), "joana@example.pt");
+		// Tick the whole week: the week price applies.
+		const [weekCheckbox] = screen.getAllByRole("checkbox", { name: "" });
+		await user.click(weekCheckbox as HTMLElement);
+		expect(screen.getAllByText("60.00 EUR").length).toBeGreaterThan(0);
+
+		await user.click(screen.getByRole("button", { name: "Criar inscrição" }));
+
+		await waitFor(() =>
+			expect(mockCreate).toHaveBeenCalledWith(
+				expect.objectContaining({
+					editionId: "ed1",
+					selectedDays: ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10"],
+				}),
+			),
+		);
+	});
+});

@@ -23,11 +23,26 @@ function getSystemTheme(): ResolvedTheme {
 	return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+// Storage access throws when the browser blocks it (privacy settings, some embedded contexts).
+// The theme is a nicety: fall back to the system theme rather than fail to render the site.
 function readStoredPreference(): ThemePreference {
 	if (typeof window === "undefined") return "system";
-	const stored = localStorage.getItem(STORAGE_KEY);
-	if (stored === "light" || stored === "dark") return stored;
+	try {
+		const stored = localStorage.getItem(STORAGE_KEY);
+		if (stored === "light" || stored === "dark") return stored;
+	} catch {
+		// Storage unavailable.
+	}
 	return "system";
+}
+
+function storePreference(pref: ThemePreference) {
+	try {
+		if (pref === "system") localStorage.removeItem(STORAGE_KEY);
+		else localStorage.setItem(STORAGE_KEY, pref);
+	} catch {
+		// Storage unavailable: the choice lasts for this page only.
+	}
 }
 
 function resolve(pref: ThemePreference): ResolvedTheme {
@@ -41,11 +56,7 @@ export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 	const setTheme = useCallback((next: ThemePreference) => {
 		setThemeState(next);
-		if (next === "system") {
-			localStorage.removeItem(STORAGE_KEY);
-		} else {
-			localStorage.setItem(STORAGE_KEY, next);
-		}
+		storePreference(next);
 	}, []);
 
 	// Resolve theme when preference changes

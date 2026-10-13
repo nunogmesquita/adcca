@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDayShort, getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
+import { formatDayShort } from "@/utils/dateUtils";
+import { feriasPricing } from "../feriasPricing";
 
 interface StepFeriasSummaryProps {
 	childName: string;
@@ -35,43 +36,13 @@ export function StepFeriasSummary({
 	onBack,
 	onSubmit,
 }: Readonly<StepFeriasSummaryProps>) {
-	const pricing = useMemo(() => {
-		if (!edition || selectedDays.length === 0)
-			return { total: 0, fullWeeks: 0, individualDays: 0, dayPrice: 0, weekPrice: 0 };
-
-		const dayPrice = isAdccaAthlete
-			? (edition.pricePerDayAthlete ?? 0)
-			: (edition.pricePerDayNonAthlete ?? 0);
-		const weekPrice = isAdccaAthlete
-			? (edition.pricePerWeekAthlete ?? 0)
-			: (edition.pricePerWeekNonAthlete ?? 0);
-
-		const allWeekdays = getWeekdaysInRange(edition.startDate, edition.endDate);
-		const daysByWeek = new Map<number, string[]>();
-		for (const day of allWeekdays) {
-			const wn = getISOWeekNumber(day);
-			if (!daysByWeek.has(wn)) daysByWeek.set(wn, []);
-			daysByWeek.get(wn)?.push(day);
-		}
-
-		let total = 0;
-		let fullWeeks = 0;
-		let individualDays = 0;
-
-		for (const [, weekDays] of daysByWeek) {
-			const selectedInWeek = weekDays.filter((d) => selectedDays.includes(d));
-			if (selectedInWeek.length === 0) continue;
-			if (selectedInWeek.length === weekDays.length && weekDays.length === 5) {
-				total += weekPrice;
-				fullWeeks++;
-			} else {
-				total += selectedInWeek.length * dayPrice;
-				individualDays += selectedInWeek.length;
-			}
-		}
-
-		return { total, fullWeeks, individualDays, dayPrice, weekPrice };
-	}, [edition, selectedDays, isAdccaAthlete]);
+	const pricing = useMemo(
+		() =>
+			edition
+				? feriasPricing(edition, selectedDays, isAdccaAthlete)
+				: { total: 0, fullWeeks: 0, individualDays: 0, dayPrice: 0, weekPrice: 0 },
+		[edition, selectedDays, isAdccaAthlete],
+	);
 
 	return (
 		<div className="space-y-5">

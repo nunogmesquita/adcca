@@ -85,7 +85,6 @@ export function CoachesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.coaches.countLabel")}
-					onBulkDelete={list.handleBulkDelete}
 				/>
 			</>
 		);

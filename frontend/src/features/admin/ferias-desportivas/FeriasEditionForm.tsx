@@ -17,15 +17,7 @@ import { CheckboxField, Field, FormSection, SelectField } from "@/components/for
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-import { getWeekdaysInRange } from "@/utils/dateUtils";
-
-function formatDateLabel(dateStr: string): string {
-	const date = new Date(dateStr);
-	const weekday = date.toLocaleDateString("pt-PT", { weekday: "short" });
-	const day = date.getDate();
-	const month = date.toLocaleDateString("pt-PT", { month: "short" });
-	return `${weekday}, ${day} ${month}`;
-}
+import { formatDayLabel, getWeekdaysInRange } from "@/utils/dateUtils";
 
 export function FeriasEditionForm() {
 	const navigate = useNavigate();
@@ -332,7 +324,7 @@ export function FeriasEditionForm() {
 							{weekdays.map((date) => (
 								<div key={date} className="flex items-center gap-3">
 									<span className="w-32 shrink-0 text-sm font-medium text-on-surface-variant">
-										{formatDateLabel(date)}
+										{formatDayLabel(date)}
 									</span>
 									<input
 										type="text"

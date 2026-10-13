@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 import { PAYMENT_STATUS_LABELS, STATUS_LABELS } from "./equipmentOrders.utils";
 
 type ExportMode = "per-order" | "per-item";
@@ -119,7 +120,7 @@ export function EquipmentExportDialog({
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement("a");
 		a.href = url;
-		a.download = `equipamentos_${mode}_${new Date().toISOString().slice(0, 10)}.csv`;
+		a.download = `equipamentos_${mode}_${todayIso()}.csv`;
 		a.click();
 		URL.revokeObjectURL(url);
 		onClose();

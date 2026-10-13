@@ -10,6 +10,7 @@ import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import {
 	validationMessages as msg,
 	validateCc,
@@ -215,7 +216,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				.map((a) => ({
 					id: a.id,
 					label: a.name,
-					sublabel: new Date(a.birthDate).toLocaleDateString("pt-PT"),
+					sublabel: formatDate(a.birthDate),
 					data: a,
 				}));
 		},
@@ -513,7 +514,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 									<div>
 										<span className="text-sm font-medium">{sibling.name}</span>
 										<span className="ml-2 text-xs text-text-light">
-											{new Date(sibling.birthDate).toLocaleDateString("pt-PT")}
+											{formatDate(sibling.birthDate)}
 										</span>
 									</div>
 									<button

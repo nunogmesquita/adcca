@@ -13,6 +13,7 @@ import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
+import { toQuantity } from "@/utils/quantity";
 
 type RecipientType = "athlete" | "coach" | "other";
 
@@ -292,9 +293,10 @@ export function CreateEquipmentOrderForm({
 											type="number"
 											min={0}
 											max={99}
+											step={1}
 											value={qty}
 											onChange={(e) =>
-												handleQuantityChange(item.id, Math.max(0, Number(e.target.value)))
+												handleQuantityChange(item.id, toQuantity(e.target.value, 99))
 											}
 											className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
 											aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}

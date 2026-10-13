@@ -55,12 +55,13 @@ export function timesOverlap(startA: string, endA: string, startB: string, endB:
 export function yesterdayIso(): string {
 	const d = new Date();
 	d.setDate(d.getDate() - 1);
-	return d.toISOString().slice(0, 10);
+	return toIsoDate(d);
 }
 
 // --- Validation error messages (consistent across all forms) ---
 
 import { t } from "@/i18n";
+import { toIsoDate } from "@/utils/dateUtils";
 
 export const validationMessages = {
 	get invalidNif() {

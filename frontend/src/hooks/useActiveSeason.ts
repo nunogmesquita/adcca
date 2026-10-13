@@ -6,7 +6,8 @@ let fetchPromise: Promise<string> | null = null;
 
 /**
  * Returns the active season name fetched from the backend.
- * Caches the result globally so only one request is made per session.
+ * Caches the result globally so only one request is made per session. A failed request is not
+ * cached: the next component that mounts asks again.
  */
 export function useActiveSeason(): { season: string | null; loading: boolean } {
 	const [season, setSeason] = useState<string | null>(cachedSeason);
@@ -20,10 +21,16 @@ export function useActiveSeason(): { season: string | null; loading: boolean } {
 		}
 
 		let cancelled = false;
-		fetchPromise ??= fetchActiveSeason().then((data) => {
-			cachedSeason = data.name;
-			return data.name;
-		});
+		fetchPromise ??= fetchActiveSeason().then(
+			(data) => {
+				cachedSeason = data.name;
+				return data.name;
+			},
+			(err: unknown) => {
+				fetchPromise = null;
+				throw err;
+			},
+		);
 
 		fetchPromise
 			.then((name) => {

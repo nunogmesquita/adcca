@@ -3,6 +3,7 @@ import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 
 interface EntryFormDialogProps {
 	open: boolean;
@@ -50,7 +51,7 @@ export function EntryFormDialog({
 			setCategoryId(categories[0]?.id ?? "");
 			setDescription("");
 			setAmount("");
-			setDate(new Date().toISOString().slice(0, 10));
+			setDate(todayIso());
 			setIsRecurring(false);
 			setRecurrenceEnd("");
 		}

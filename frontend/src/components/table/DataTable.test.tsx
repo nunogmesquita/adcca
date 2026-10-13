@@ -82,3 +82,33 @@ describe("DataTable export mapping", () => {
 		expect(exportedRows).toEqual(exportData);
 	});
 });
+
+describe("DataTable selection", () => {
+	it("drops selected rows that are no longer listed", async () => {
+		const user = userEvent.setup();
+		const props = {
+			columns,
+			renderCell: (row: Row, key: "name") => row[key],
+			sortField: "name" as const,
+			sortDir: "asc" as const,
+			onSort: vi.fn(),
+			onRowClick: vi.fn(),
+			exportTitle: "Test",
+			exportColumns: [{ key: "name", label: "Nome" }],
+			entityLabel: "linhas",
+		};
+		const { rerender } = render(<DataTable {...props} rows={rows} exportData={exportData} />);
+
+		const [, ana, bruno] = screen.getAllByRole("checkbox");
+		await user.click(ana as HTMLElement);
+		await user.click(bruno as HTMLElement);
+		expect(screen.getByText("2 selecionado(s)")).toBeInTheDocument();
+
+		// A filter now hides Bruno: only Ana may stay selected.
+		rerender(
+			<DataTable {...props} rows={rows.filter((r) => r.id !== "b")} exportData={exportData} />,
+		);
+
+		expect(screen.getByText("1 selecionado(s)")).toBeInTheDocument();
+	});
+});

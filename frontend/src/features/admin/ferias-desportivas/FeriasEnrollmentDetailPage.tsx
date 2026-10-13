@@ -11,6 +11,7 @@ import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
 import { statusLabel } from "@/features/admin/shared/statusLabel";
 import { t } from "@/i18n";
+import { formatDayShort } from "@/utils/dateUtils";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -216,11 +217,7 @@ export function FeriasEnrollmentDetailPage() {
 										key={day}
 										className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
 									>
-										{new Date(day).toLocaleDateString("pt-PT", {
-											weekday: "short",
-											day: "numeric",
-											month: "short",
-										})}
+										{formatDayShort(day)}
 									</span>
 								))}
 							</div>

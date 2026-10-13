@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ActiveSeasonProvider } from "@/contexts/ActiveSeasonContext";
@@ -55,5 +55,24 @@ describe("useAdminList", () => {
 
 		await waitFor(() => expect(result.current.loading).toBe(false));
 		expect(result.current.noActiveSeason).toBe(false);
+	});
+
+	it("keeps the latest season's rows when an earlier request answers last", async () => {
+		let answerFirst: (items: Item[]) => void = () => {};
+		const fetchFn = vi
+			.fn()
+			.mockImplementationOnce(() => new Promise<Item[]>((resolve) => (answerFirst = resolve)))
+			.mockResolvedValueOnce([{ id: "b", name: "2026/2027 row" }]);
+		const cfg = config({ fetchFn, useSeasons: true });
+
+		const { result } = renderHook(() => useAdminList(cfg), { wrapper: withActiveSeason });
+		act(() => result.current.setSelectedSeason("2025/2026"));
+		await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+		act(() => result.current.setSelectedSeason("2026/2027"));
+		await waitFor(() => expect(result.current.items).toEqual([{ id: "b", name: "2026/2027 row" }]));
+
+		await act(async () => answerFirst([{ id: "a", name: "2025/2026 row" }]));
+
+		expect(result.current.items).toEqual([{ id: "b", name: "2026/2027 row" }]);
 	});
 });
