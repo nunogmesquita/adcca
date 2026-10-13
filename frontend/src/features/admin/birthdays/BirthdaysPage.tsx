@@ -4,6 +4,7 @@ import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { parseLocalDate } from "@/utils/dateUtils";
 
 type PersonType = "A" | "T";
 
@@ -62,7 +63,7 @@ function getWeekdayLabel(index: number): string {
 
 function getAge(birthDate: string): number {
 	const today = new Date();
-	const birth = new Date(birthDate);
+	const birth = parseLocalDate(birthDate);
 	let age = today.getFullYear() - birth.getFullYear();
 	const monthDiff = today.getMonth() - birth.getMonth();
 	if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
@@ -73,7 +74,7 @@ function getAge(birthDate: string): number {
 
 function isBirthdayToday(birthDate: string): boolean {
 	const today = new Date();
-	const birth = new Date(birthDate);
+	const birth = parseLocalDate(birthDate);
 	return today.getMonth() === birth.getMonth() && today.getDate() === birth.getDate();
 }
 

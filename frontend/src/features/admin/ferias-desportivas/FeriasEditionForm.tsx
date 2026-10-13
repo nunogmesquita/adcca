@@ -17,10 +17,10 @@ import { CheckboxField, Field, FormSection, SelectField } from "@/components/for
 import { Button, ConfirmDialog } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-import { getWeekdaysInRange } from "@/utils/dateUtils";
+import { getWeekdaysInRange, parseLocalDate } from "@/utils/dateUtils";
 
 function formatDateLabel(dateStr: string): string {
-	const date = new Date(dateStr);
+	const date = parseLocalDate(dateStr);
 	const weekday = date.toLocaleDateString("pt-PT", { weekday: "short" });
 	const day = date.getDate();
 	const month = date.toLocaleDateString("pt-PT", { month: "short" });

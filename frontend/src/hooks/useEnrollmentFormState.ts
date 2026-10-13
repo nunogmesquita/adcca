@@ -2,6 +2,7 @@ import { useState } from "react";
 import { HOOPI_SCHOOL_KEYS } from "@/features/enrollment/enrollment.constants";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
+import { parseLocalDate } from "@/utils/dateUtils";
 
 interface UseEnrollmentFormStateOptions {
 	schoolYear: string;
@@ -51,7 +52,7 @@ export function useEnrollmentFormState({
 	} | null>(null);
 
 	const { activities, loading: activitiesLoading } = useActivityGroups();
-	const birthYear = birthDate ? new Date(birthDate).getFullYear() : null;
+	const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
 
 	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit(

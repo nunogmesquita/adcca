@@ -15,6 +15,7 @@ import { Button, PageHero } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
+import { parseLocalDate } from "@/utils/dateUtils";
 import { StepActivities } from "./steps/StepActivities";
 
 type PageStep = "activities" | "confirm" | "success";
@@ -64,7 +65,9 @@ export function AddActivityPage() {
 			.then(([athleteData, sports]) => {
 				setAthleteName(athleteData.name);
 				setAthleteGender(athleteData.gender);
-				setBirthYear(athleteData.birthDate ? new Date(athleteData.birthDate).getFullYear() : null);
+				setBirthYear(
+					athleteData.birthDate ? parseLocalDate(athleteData.birthDate).getFullYear() : null,
+				);
 				setSchoolYear(athleteData.schoolYear ?? "");
 				setActiveSports(sports);
 				setLoadError(null);

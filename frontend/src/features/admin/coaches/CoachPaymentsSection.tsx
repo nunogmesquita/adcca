@@ -9,6 +9,7 @@ import {
 import { Badge, Button, ConfirmDialog, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { formatDate } from "@/features/admin/equipment/equipmentOrders.utils";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 
 interface CoachPaymentsSectionProps {
 	coachId: string;
@@ -19,10 +20,6 @@ interface PaymentForm {
 	amount: string;
 	date: string;
 	isRecurring: boolean;
-}
-
-function todayIso(): string {
-	return new Date().toISOString().slice(0, 10);
 }
 
 function emptyForm(): PaymentForm {

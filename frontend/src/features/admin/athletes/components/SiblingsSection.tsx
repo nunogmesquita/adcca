@@ -5,6 +5,7 @@ import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
 import { Avatar, ConfirmDialog } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { formatSchoolYear } from "@/utils/schoolYear";
 
 interface SiblingsSectionProps {
@@ -131,7 +132,7 @@ export function SiblingsSection({
 								>
 									<span className="font-medium">{a.name}</span>
 									<span className="ml-2 text-xs text-text-light">
-										{new Date(a.birthDate).toLocaleDateString("pt-PT")} · {a.parentName}
+										{formatDate(a.birthDate)} · {a.parentName}
 									</span>
 								</button>
 							))}
@@ -198,8 +199,7 @@ function SiblingCard({
 				<div className="text-left">
 					<p className="text-sm font-medium text-on-surface">{sibling.name}</p>
 					<p className="text-xs text-text-light">
-						{sibling.gender === "M" ? "M" : "F"} ·{" "}
-						{new Date(sibling.birthDate).toLocaleDateString("pt-PT")}
+						{sibling.gender === "M" ? "M" : "F"} · {formatDate(sibling.birthDate)}
 						{sibling.schoolYear && ` · ${formatSchoolYear(sibling.schoolYear)}`}
 					</p>
 				</div>

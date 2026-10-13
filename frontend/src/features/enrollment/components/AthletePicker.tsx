@@ -1,5 +1,6 @@
 import type { AthleteSearchResult } from "@/api/client";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 
 export function AthletePicker({
 	athletes,
@@ -18,9 +19,7 @@ export function AthletePicker({
 						className="flex w-full items-center justify-between rounded-lg border border-border px-4 py-3 text-left hover:bg-bg-light"
 					>
 						<span className="font-medium text-on-surface">{a.name}</span>
-						<span className="text-sm text-text-light">
-							{new Date(a.birthDate).toLocaleDateString("pt-PT")}
-						</span>
+						<span className="text-sm text-text-light">{formatDate(a.birthDate)}</span>
 					</button>
 				</li>
 			))}
