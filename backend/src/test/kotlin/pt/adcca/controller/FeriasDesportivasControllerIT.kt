@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -11,11 +12,15 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.ParentVerificationTokenService
 
 class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
@@ -27,6 +32,12 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var athleteRepository: AthleteRepository
+
+    @Autowired
+    private lateinit var tokenService: ParentVerificationTokenService
 
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
@@ -173,6 +184,41 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             jsonPath("$.childName") { value("João") }
             jsonPath("$.status") { value("PENDING") }
         }
+    }
+
+    @Test
+    fun `public enrollment of an existing athlete requires its parent's verification`() {
+        val editionId = createEdition()
+        val dayTierId = objectMapper.readTree(
+            mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId").andReturn().response.contentAsString,
+        )["tiers"][0]["id"].asText()
+        val parent = parentRepository.save(
+            Parent(name = "Owner", email = "fd-owner-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(name = "Owned", birthDate = LocalDate.of(2015, 3, 10), gender = Gender.M, parent = parent),
+        )
+        val body = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to editionId,
+                "athleteId" to athlete.id.toString(),
+                "childName" to "Owned",
+                "childBirthDate" to "2015-03-10",
+                "isAdccaAthlete" to true,
+                "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 1)),
+            ),
+        )
+
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }.andExpect { status { isForbidden() } }
+
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(parent.email))
+            content = body
+        }.andExpect { status { isCreated() } }
     }
 
     @Test

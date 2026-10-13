@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -27,18 +28,18 @@ import pt.adcca.controller.dto.TierSelectionDto
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.error.BadRequestException
-import pt.adcca.error.Messages
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.service.DailyProgramInput
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
+import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PriceTierInput
+import pt.adcca.service.PublicSubmitterResolver
 import pt.adcca.service.SeasonService
 import pt.adcca.service.TierSelection
 
@@ -47,11 +48,11 @@ import pt.adcca.service.TierSelection
 @Transactional(readOnly = true)
 @Suppress("TooManyFunctions")
 class FeriasDesportivasController(
+    private val publicSubmitterResolver: PublicSubmitterResolver,
     private val editionService: FeriasDesportivasEditionService,
     private val enrollmentService: FeriasDesportivasEnrollmentService,
     private val seasonService: SeasonService,
     private val parentService: ParentService,
-    private val athleteRepository: AthleteRepository,
 ) {
 
     // --- Admin: Editions ---
@@ -238,14 +239,21 @@ class FeriasDesportivasController(
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     fun createEnrollment(
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: PublicFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
-        val parentId = resolveParentFromPublicRequest(request)
+        val submitter = publicSubmitterResolver.resolve(
+            verificationToken = token,
+            athleteId = request.athleteId,
+            parentName = request.parentName,
+            parentEmail = request.parentEmail,
+            parentPhone = request.parentPhone,
+        )
 
         return performEnrollment(
             editionId = request.editionId,
-            parentId = parentId,
-            athleteId = request.athleteId,
+            parentId = submitter.parentId,
+            athleteId = submitter.athleteId?.toString(),
             childName = request.childName,
             childBirthDate = request.childBirthDate,
             isAdccaAthlete = request.isAdccaAthlete,
@@ -331,37 +339,6 @@ class FeriasDesportivasController(
             relation = ParentRelation.MAE,
             whatsAppConsent = false,
         ).id!!
-    }
-
-    private fun resolveParentFromPublicRequest(
-        request: PublicFeriasDesportivasEnrollmentRequest,
-    ): UUID {
-        return if (
-            !request.parentName.isNullOrBlank() &&
-            !request.parentEmail.isNullOrBlank()
-        ) {
-            // Anonymous form: an existing parent with this email is reused but never modified.
-            parentService.findOrCreateForPublicSubmission(
-                email = request.parentEmail,
-                name = request.parentName,
-                phone = request.parentPhone,
-                nif = null,
-                cc = null,
-                ccValidity = null,
-                relation = ParentRelation.MAE,
-                whatsAppConsent = false,
-            ).id!!
-        } else {
-            val athleteId = request.athleteId?.let { UUID.fromString(it) }
-                ?: throw BadRequestException(
-                    "Athlete ID is required when parent data is not provided",
-                )
-            val athlete = athleteRepository.findById(athleteId)
-                .orElseThrow {
-                    BadRequestException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
-                }
-            athlete.parent.id!!
-        }
     }
 
     // --- Mappers ---

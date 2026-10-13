@@ -130,12 +130,16 @@ export async function fetchAllFeriasDesportivasEditions(): Promise<FeriasDesport
 	return response.json();
 }
 
+/** An existing athlete ([request.athleteId]) is only accepted with its parent's verification token. */
 export async function submitFeriasDesportivasEnrollment(
 	request: PublicFeriasDesportivasEnrollmentRequest,
+	verificationToken?: string,
 ): Promise<FeriasDesportivasEnrollmentResponse> {
+	const headers: Record<string, string> = { "Content-Type": "application/json" };
+	if (verificationToken) headers["X-Parent-Verification"] = verificationToken;
 	const response = await fetch(`${API_BASE_URL}/api/v1/ferias-desportivas/enrollments`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers,
 		body: JSON.stringify(request),
 	});
 	if (!response.ok) {
