@@ -61,6 +61,12 @@ export class FrontendStack extends cdk.Stack {
 			description: "CloudFront distribution URL",
 		});
 
+		// Read by the deploy workflow to invalidate the cache after publishing.
+		new cdk.CfnOutput(this, "DistributionId", {
+			value: distribution.distributionId,
+			description: "CloudFront distribution id",
+		});
+
 		new cdk.CfnOutput(this, "BucketName", {
 			value: bucket.bucketName,
 			description: "S3 bucket for frontend assets",

@@ -179,15 +179,6 @@ export class CicdStack extends cdk.Stack {
 				resources: [`arn:aws:cloudfront::${this.account}:distribution/*`],
 			}),
 		);
-		// ListDistributions is needed to resolve the frontend distribution id from
-		// its domain name; it does not support resource-level permissions.
-		this.deployRole.addToPolicy(
-			new iam.PolicyStatement({
-				sid: "CloudFrontList",
-				actions: ["cloudfront:ListDistributions"],
-				resources: ["*"],
-			}),
-		);
 
 		new cdk.CfnOutput(this, "DeployRoleArn", {
 			value: this.deployRole.roleArn,
