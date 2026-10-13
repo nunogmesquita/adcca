@@ -269,7 +269,6 @@ export interface CreateEquipmentItemRequest {
 	price: number;
 	availableSizes?: string[] | null;
 	sortOrder?: number | null;
-	imageUrl?: string | null;
 }
 
 export interface UpdateEquipmentItemRequest {
@@ -280,7 +279,6 @@ export interface UpdateEquipmentItemRequest {
 	price?: number;
 	availableSizes?: string[] | null;
 	sortOrder?: number;
-	imageUrl?: string | null;
 	/** An uploaded EQUIPMENT_IMAGE of this item; omit to leave the image unchanged. */
 	imageDocumentId?: string | null;
 	removeImage?: boolean;

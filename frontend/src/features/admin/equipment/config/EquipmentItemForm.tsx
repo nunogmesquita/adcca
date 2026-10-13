@@ -1,7 +1,7 @@
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { EquipmentItem } from "@/api/equipment";
-import { Button, ImageUploadField, MultiSelectChips } from "@/components/ui";
+import { Button, ImagePickerField, MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
 
 export interface ItemFormData {
@@ -10,14 +10,17 @@ export interface ItemFormData {
 	sport: string;
 	price: number;
 	availableSizes: string[];
-	imageUrl: string | null;
+	/** Picked file, uploaded once the item is saved. */
+	imageFile: File | null;
+	removeImage: boolean;
 }
 
 interface EquipmentItemFormProps {
 	sizes: string[];
 	item: EquipmentItem | null;
 	saving: boolean;
-	onSave: (data: ItemFormData) => void;
+	/** Rejects when saving fails; the form stays open and shows the error. */
+	onSave: (data: ItemFormData) => Promise<void>;
 	onCancel: () => void;
 }
 
@@ -33,21 +36,49 @@ export function EquipmentItemForm({
 	const [sport, setSport] = useState(item?.sport ?? "");
 	const [price, setPrice] = useState(item?.price != null ? String(item.price) : "");
 	const [selectedSizes, setSelectedSizes] = useState<string[]>(item?.availableSizes ?? []);
-	const [imageUrl, setImageUrl] = useState<string | null>(item?.imageUrl ?? null);
+	const [imageFile, setImageFile] = useState<File | null>(null);
+	const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
+	const [removeImage, setRemoveImage] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 
+	useEffect(() => {
+		return () => {
+			if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+		};
+	}, [previewObjectUrl]);
+
+	const imageUrl = previewObjectUrl ?? (removeImage ? null : (item?.imageUrl ?? null));
 	const canSave = name.trim() && price.trim() && Number(price) >= 0;
 
-	function handleSubmit(e: React.SyntheticEvent) {
+	function handleFileSelect(file: File) {
+		setImageFile(file);
+		setPreviewObjectUrl(URL.createObjectURL(file));
+		setRemoveImage(false);
+	}
+
+	function handleRemoveImage() {
+		setImageFile(null);
+		setPreviewObjectUrl(null);
+		setRemoveImage(true);
+	}
+
+	async function handleSubmit(e: React.SyntheticEvent) {
 		e.preventDefault();
 		if (!canSave) return;
-		onSave({
-			name: name.trim(),
-			category,
-			sport: sport.trim(),
-			price: Number(price),
-			availableSizes: selectedSizes,
-			imageUrl,
-		});
+		setError(null);
+		try {
+			await onSave({
+				name: name.trim(),
+				category,
+				sport: sport.trim(),
+				price: Number(price),
+				availableSizes: selectedSizes,
+				imageFile,
+				removeImage: removeImage && imageFile === null,
+			});
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("admin.equipment.config.saveError"));
+		}
 	}
 
 	return (
@@ -57,11 +88,11 @@ export function EquipmentItemForm({
 			</h3>
 
 			{/* Image upload */}
-			<ImageUploadField
+			<ImagePickerField
 				imageUrl={imageUrl}
-				entityType="EQUIPMENT_ITEM"
-				entityId={item?.id ?? "new"}
-				onImageChange={setImageUrl}
+				onFileSelect={handleFileSelect}
+				onRemove={handleRemoveImage}
+				disabled={saving}
 				label={t("admin.equipment.config.imageLabel")}
 			/>
 
@@ -138,6 +169,8 @@ export function EquipmentItemForm({
 				onChange={setSelectedSizes}
 				label={t("admin.equipment.config.sizesLabel")}
 			/>
+
+			{error && <p className="text-xs text-primary">{error}</p>}
 
 			{/* Actions */}
 			<div className="flex justify-end gap-2 pt-2 border-t border-border">

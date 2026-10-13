@@ -1,11 +1,4 @@
 import { useRef, useState } from "react";
-import {
-	confirmUpload,
-	type DocumentType,
-	type EntityType,
-	requestUploadUrl,
-	uploadFileToS3,
-} from "@/api/documents";
 import { t } from "@/i18n";
 import { Button } from "./Button";
 
@@ -13,32 +6,27 @@ const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_SIZE_MB = 5;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 
-type UploadState = "idle" | "uploading" | "success" | "error";
-
-interface ImageUploadFieldProps {
+interface ImagePickerFieldProps {
+	/** Current image or a local preview of the picked file. */
 	imageUrl: string | null;
-	entityType: EntityType;
-	entityId: string;
-	docType?: DocumentType;
-	onImageChange: (url: string | null) => void;
+	/** Receives a validated file; the owner uploads it when the form is saved. */
+	onFileSelect: (file: File) => void;
+	onRemove: () => void;
 	disabled?: boolean;
 	label?: string;
 }
 
-export function ImageUploadField({
+export function ImagePickerField({
 	imageUrl,
-	entityType,
-	entityId,
-	docType = "EQUIPMENT_IMAGE",
-	onImageChange,
+	onFileSelect,
+	onRemove,
 	disabled = false,
 	label,
-}: Readonly<ImageUploadFieldProps>) {
-	const [state, setState] = useState<UploadState>("idle");
+}: Readonly<ImagePickerFieldProps>) {
 	const [error, setError] = useState<string | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 
-	async function handleFile(file: File) {
+	function handleFile(file: File) {
 		if (!IMAGE_TYPES.has(file.type)) {
 			setError(t("components.imageUpload.unsupportedType"));
 			return;
@@ -47,29 +35,8 @@ export function ImageUploadField({
 			setError(t("components.imageUpload.fileTooLarge", { maxSize: MAX_SIZE_MB }));
 			return;
 		}
-
-		setState("uploading");
 		setError(null);
-
-		try {
-			const { documentId, uploadUrl } = await requestUploadUrl({
-				entityType,
-				entityId,
-				docType,
-				fileName: file.name,
-				contentType: file.type,
-				fileSize: file.size,
-			});
-
-			await uploadFileToS3(uploadUrl, file);
-			const confirmed = await confirmUpload(documentId);
-
-			setState("success");
-			onImageChange(confirmed.downloadUrl);
-		} catch (err) {
-			setState("error");
-			setError(err instanceof Error ? err.message : t("components.imageUpload.uploadError"));
-		}
+		onFileSelect(file);
 	}
 
 	function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -79,9 +46,8 @@ export function ImageUploadField({
 	}
 
 	function handleRemove() {
-		onImageChange(null);
-		setState("idle");
 		setError(null);
+		onRemove();
 	}
 
 	return (
@@ -100,7 +66,7 @@ export function ImageUploadField({
 							size="sm"
 							variant="ghost"
 							onClick={() => inputRef.current?.click()}
-							disabled={disabled || state === "uploading"}
+							disabled={disabled}
 						>
 							{t("components.imageUpload.replace")}
 						</Button>
@@ -113,19 +79,13 @@ export function ImageUploadField({
 				<button
 					type="button"
 					onClick={() => inputRef.current?.click()}
-					disabled={disabled || state === "uploading"}
+					disabled={disabled}
 					className="w-full rounded-lg border-2 border-dashed border-border bg-bg-light p-4 text-center hover:border-primary/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
 				>
-					{state === "uploading" ? (
-						<p className="text-sm text-text-light">{t("common.uploading")}</p>
-					) : (
-						<>
-							<p className="text-sm text-text-light">{t("components.imageUpload.clickToSelect")}</p>
-							<p className="text-xs text-text-light mt-1">
-								{t("components.imageUpload.allowedFormats", { maxSize: MAX_SIZE_MB })}
-							</p>
-						</>
-					)}
+					<p className="text-sm text-text-light">{t("components.imageUpload.clickToSelect")}</p>
+					<p className="text-xs text-text-light mt-1">
+						{t("components.imageUpload.allowedFormats", { maxSize: MAX_SIZE_MB })}
+					</p>
 				</button>
 			)}
 
