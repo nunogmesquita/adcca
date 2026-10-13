@@ -70,29 +70,22 @@ class CapacityHelperTest {
     }
 
     @Test
-    fun `validateCapacity throws and calls onClose when full and waitlist disabled`() {
-        var closed = false
-
+    fun `validateCapacity throws when full and waitlist disabled`() {
         assertThrows(BadRequestException::class.java) {
-            helper.validateCapacity(isOpen = true, currentCount = 10, maxCapacity = 10, waitlistEnabled = false) { closed = true }
+            helper.validateCapacity(isOpen = true, currentCount = 10, maxCapacity = 10, waitlistEnabled = false)
         }
-
-        assertTrue(closed)
     }
 
     @Test
     fun `validateCapacity returns WAITLIST when full and waitlist enabled`() {
-        var closed = false
-
         val decision = helper.validateCapacity(
             isOpen = true,
             currentCount = 10,
             maxCapacity = 10,
             waitlistEnabled = true,
-        ) { closed = true }
+        )
 
         assertEquals(CapacityDecision.WAITLIST, decision)
-        assertFalse(closed)
     }
 
     @Test

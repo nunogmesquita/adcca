@@ -46,10 +46,7 @@ class ColoniaEnrollmentService(
             currentCount = confirmedCount,
             maxCapacity = edition.maxCapacity,
             waitlistEnabled = edition.waitlistEnabled,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
+        )
         val waitlisted = decision == CapacityDecision.WAITLIST
 
         val parent = parentRepository.findById(parentId)

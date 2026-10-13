@@ -15,6 +15,7 @@ import org.mockito.Mock
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
@@ -181,8 +182,6 @@ class FeriasDesportivasEnrollmentServiceTest {
                 FeriasDesportivasEnrollmentStatus.CANCELLED,
             ),
         ).thenReturn(5L)
-        whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
-
         assertThrows(BadRequestException::class.java) {
             service.enroll(
                 editionId = edition.id!!,
@@ -196,7 +195,8 @@ class FeriasDesportivasEnrollmentServiceTest {
             )
         }
 
-        assertFalse(edition.isOpen)
+        // The refusal rolls the transaction back, so no close is attempted here.
+        verify(editionRepository, never()).save(any<FeriasDesportivasEdition>())
     }
 
     @Test

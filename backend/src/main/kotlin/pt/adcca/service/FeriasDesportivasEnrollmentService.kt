@@ -54,10 +54,7 @@ class FeriasDesportivasEnrollmentService(
             currentCount = confirmedCount,
             maxCapacity = edition.maxCapacity,
             waitlistEnabled = edition.waitlistEnabled,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
+        )
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }

@@ -15,6 +15,7 @@ import org.mockito.Mock
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
@@ -133,7 +134,7 @@ class ColoniaEnrollmentServiceTest {
     }
 
     @Test
-    fun `enroll throws and closes edition when capacity reached`() {
+    fun `enroll throws when capacity reached`() {
         val edition = createEdition(maxCapacity = 5)
         whenever(editionService.findById(edition.id!!)).thenReturn(edition)
         whenever(
@@ -142,8 +143,6 @@ class ColoniaEnrollmentServiceTest {
                 ColoniaEnrollmentStatus.CANCELLED,
             ),
         ).thenReturn(5L)
-        whenever(editionRepository.save(any<ColoniaEdition>())).thenAnswer { it.arguments[0] }
-
         assertThrows(BadRequestException::class.java) {
             service.enroll(
                 editionId = edition.id!!,
@@ -156,7 +155,8 @@ class ColoniaEnrollmentServiceTest {
             )
         }
 
-        assertFalse(edition.isOpen)
+        // The refusal rolls the transaction back, so no close is attempted here.
+        verify(editionRepository, never()).save(any<ColoniaEdition>())
     }
 
     @Test

@@ -50,16 +50,17 @@ class CapacityHelper {
      * - throws [BadRequestException] when the edition is closed;
      * - returns ALLOW when under capacity;
      * - returns WAITLIST when full and [waitlistEnabled];
-     * - calls [onClose] and throws [BadRequestException] when full and waitlist is disabled.
+     * - throws [BadRequestException] when full and waitlist is disabled.
      *
-     * @param onClose callback to persist the edition close (only invoked when blocking)
+     * A full edition is not closed here: the throw rolls back the enrollment transaction, so a
+     * close written at this point would never persist. Editions close in [autoCloseIfFull] after
+     * the enrollment that fills them commits.
      */
     fun validateCapacity(
         isOpen: Boolean,
         currentCount: Long,
         maxCapacity: Int?,
         waitlistEnabled: Boolean = false,
-        onClose: () -> Unit = {},
     ): CapacityDecision {
         if (!isOpen) {
             throw BadRequestException(Messages.ENROLLMENTS_CLOSED)
@@ -67,10 +68,7 @@ class CapacityHelper {
         return when (decide(currentCount, maxCapacity, waitlistEnabled)) {
             CapacityDecision.ALLOW -> CapacityDecision.ALLOW
             CapacityDecision.WAITLIST -> CapacityDecision.WAITLIST
-            CapacityDecision.BLOCK -> {
-                onClose()
-                throw BadRequestException(Messages.FULL_CAPACITY)
-            }
+            CapacityDecision.BLOCK -> throw BadRequestException(Messages.FULL_CAPACITY)
         }
     }
 
