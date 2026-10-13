@@ -99,7 +99,7 @@ describe("ProfilePage", () => {
 		await user.click(within(passwordSection).getByRole("button"));
 
 		expect(
-			screen.getByText("A palavra-passe deve ter pelo menos 8 caracteres."),
+			screen.getByText("A palavra-passe deve ter pelo menos 12 caracteres."),
 		).toBeInTheDocument();
 		expect(mockChangePassword).not.toHaveBeenCalled();
 	});
@@ -110,14 +110,14 @@ describe("ProfilePage", () => {
 		const passwordSection = getPasswordSection();
 
 		await user.type(screen.getByLabelText("Palavra-passe atual"), "antiga123");
-		await user.type(screen.getByLabelText("Nova palavra-passe"), "novaNova1");
-		await user.type(screen.getByLabelText("Confirmar nova palavra-passe"), "novaNova1");
+		await user.type(screen.getByLabelText("Nova palavra-passe"), "novaNovaSegura1");
+		await user.type(screen.getByLabelText("Confirmar nova palavra-passe"), "novaNovaSegura1");
 		await user.click(within(passwordSection).getByRole("button"));
 
 		await waitFor(() => {
 			expect(screen.getByText("Palavra-passe alterada com sucesso.")).toBeInTheDocument();
 		});
-		expect(mockChangePassword).toHaveBeenCalledWith("antiga123", "novaNova1");
+		expect(mockChangePassword).toHaveBeenCalledWith("antiga123", "novaNovaSegura1");
 		expect(screen.getByLabelText("Palavra-passe atual")).toHaveValue("");
 		expect(screen.getByLabelText("Nova palavra-passe")).toHaveValue("");
 		expect(screen.getByLabelText("Confirmar nova palavra-passe")).toHaveValue("");
@@ -130,8 +130,8 @@ describe("ProfilePage", () => {
 		const passwordSection = getPasswordSection();
 
 		await user.type(screen.getByLabelText("Palavra-passe atual"), "errada123");
-		await user.type(screen.getByLabelText("Nova palavra-passe"), "novaNova1");
-		await user.type(screen.getByLabelText("Confirmar nova palavra-passe"), "novaNova1");
+		await user.type(screen.getByLabelText("Nova palavra-passe"), "novaNovaSegura1");
+		await user.type(screen.getByLabelText("Confirmar nova palavra-passe"), "novaNovaSegura1");
 		await user.click(within(passwordSection).getByRole("button"));
 
 		await waitFor(() => {

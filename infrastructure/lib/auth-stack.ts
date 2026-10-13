@@ -19,7 +19,7 @@ export class AuthStack extends cdk.Stack {
 		// Cognito User Pool
 		this.userPool = new cognito.UserPool(this, "UserPool", {
 			userPoolName: "adcca-users",
-			selfSignUpEnabled: false, // Invite-only for admins; parents created programmatically
+			selfSignUpEnabled: false, // Invite-only: admins and coaches
 			signInAliases: {
 				email: true,
 			},
@@ -40,8 +40,10 @@ export class AuthStack extends cdk.Stack {
 					mutable: true,
 				},
 			},
+			// Length over composition (NIST SP 800-63B). Existing passwords keep working; the new
+			// minimum applies on the next change. Mirrored by the SPA's PASSWORD_MIN_LENGTH.
 			passwordPolicy: {
-				minLength: 8,
+				minLength: 12,
 				requireLowercase: true,
 				requireUppercase: true,
 				requireDigits: true,
