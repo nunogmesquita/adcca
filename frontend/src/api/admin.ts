@@ -48,7 +48,6 @@ export {
 	unlinkSibling,
 	updateAthlete,
 } from "./athletes";
-export { setTokenProvider } from "./authFetch";
 export type { Coach, CoachDetail, UpdateCoachRequest } from "./coaches";
 export {
 	createCoach,

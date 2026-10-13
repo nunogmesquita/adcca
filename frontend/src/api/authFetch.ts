@@ -8,6 +8,17 @@ export function setTokenProvider(provider: GetToken) {
 	tokenProvider = provider;
 }
 
+let unauthorizedHandler: (() => void) | null = null;
+
+/**
+ * Called on a 401 before redirecting to /login. It must clear the local session: the login page
+ * sends a signed-in user straight back to their panel, so a stale session would bounce between
+ * /login and the panel forever (e.g. an account disabled or removed from its group).
+ */
+export function setUnauthorizedHandler(handler: () => void) {
+	unauthorizedHandler = handler;
+}
+
 export async function authFetch(url: string, options?: RequestInit): Promise<Response> {
 	const token = tokenProvider ? await tokenProvider() : null;
 	const headers: Record<string, string> = {
@@ -19,6 +30,7 @@ export async function authFetch(url: string, options?: RequestInit): Promise<Res
 	}
 	const response = await fetch(url, { ...options, headers });
 	if (response.status === 401) {
+		unauthorizedHandler?.();
 		window.location.href = "/login";
 		throw new Error("Session expired");
 	}

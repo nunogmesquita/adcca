@@ -154,4 +154,3 @@ export async function updateJerseyNumber(
 	);
 	return response.json();
 }
-export { setTokenProvider as setTeamsTokenProvider } from "./authFetch";
