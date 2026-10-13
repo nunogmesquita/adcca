@@ -7,6 +7,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminAddUserToGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisableUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.DeliveryMediumType
@@ -96,7 +97,18 @@ class CognitoService(
                 )
                 log.info("Created Cognito account for coach: {}", normalizedEmail)
             } else {
-                log.info("Cognito user already exists for email: {}, adding to COACH group", normalizedEmail)
+                // The account may have been disabled when the coach was deactivated; creating it
+                // "again" must let them sign in. Enabling an already-enabled user is a no-op.
+                cognitoClient.adminEnableUser(
+                    AdminEnableUserRequest.builder()
+                        .userPoolId(userPoolId)
+                        .username(normalizedEmail)
+                        .build(),
+                )
+                log.info(
+                    "Cognito user already exists for email: {}, re-enabled and adding to COACH group",
+                    normalizedEmail,
+                )
             }
 
             cognitoClient.adminAddUserToGroup(
