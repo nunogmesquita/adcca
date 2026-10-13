@@ -51,6 +51,9 @@ export class AuthStack extends cdk.Stack {
 			},
 			accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
 			removalPolicy: cdk.RemovalPolicy.RETAIN,
+			// RETAIN covers stack deletion; this also blocks deleting the pool by hand or by a
+			// replacement, which would lose every admin and coach account.
+			deletionProtection: true,
 			// Send through SES rather than COGNITO_DEFAULT, which is hard-capped at
 			// 50 emails/day — too few for bulk parent invitations at season start.
 			// info@adcca.pt is a verified SES identity in this region.
