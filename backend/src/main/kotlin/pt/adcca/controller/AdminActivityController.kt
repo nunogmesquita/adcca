@@ -19,19 +19,17 @@ import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
 import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
-import pt.adcca.controller.dto.ScheduleSlotResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.UpdateWhatsAppLinkRequest
 import pt.adcca.controller.dto.WhatsAppLinkResponse
+import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.Activity
 import pt.adcca.model.LocationEntity
 import pt.adcca.model.ProgramEntity
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.SportEntity
-import pt.adcca.model.enums.SchoolYear
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -356,42 +354,6 @@ class AdminActivityController(
         programRepository.deleteById(name)
     }
 }
-
-private fun Activity.toAdminResponse(
-    enrolledAthleteCount: Int = 0,
-    suspendedAthleteCount: Int = 0,
-    waitlistedAthleteCount: Int = 0,
-) = ActivityResponse(
-    id = id.toString(),
-    sport = sport,
-    level = level,
-    season = season,
-    schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map {
-        ScheduleSlotResponse(
-            weekday = it.weekday.name,
-            startTime = it.startTime,
-            endTime = it.endTime,
-        )
-    },
-    coach = coach?.name,
-    price = price.toDouble(),
-    location = location,
-    program = program,
-    birthYears = birthYears,
-    schoolYears = schoolYears.mapNotNull { yearStr ->
-        runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
-    }.map { it.name },
-    startDate = startDate?.toString(),
-    note = note,
-    insuranceFee = insuranceFee?.toDouble(),
-    annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
-    whatsappGroupLink = whatsappGroupLink,
-    enrolledAthleteCount = enrolledAthleteCount,
-    suspendedAthleteCount = suspendedAthleteCount,
-    maxAthletes = maxAthletes,
-    waitlistEnabled = waitlistEnabled,
-    waitlistedAthleteCount = waitlistedAthleteCount,
-)
 
 private fun Map<String, String>.requireName() =
     this["name"]?.trim() ?: throw BadRequestException(Messages.NAME_REQUIRED)

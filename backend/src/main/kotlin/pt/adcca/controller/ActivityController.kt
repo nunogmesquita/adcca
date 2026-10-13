@@ -8,10 +8,9 @@ import pt.adcca.controller.dto.ActivityGroupResponse
 import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.ScheduleOptionResponse
 import pt.adcca.controller.dto.ScheduleSlotPublicResponse
-import pt.adcca.controller.dto.ScheduleSlotResponse
+import pt.adcca.controller.dto.toPublicResponse
+import pt.adcca.controller.dto.validSchoolYears
 import pt.adcca.model.Activity
-import pt.adcca.model.ScheduleSlot
-import pt.adcca.model.enums.SchoolYear
 import pt.adcca.service.ActivityService
 
 @RestController
@@ -49,7 +48,7 @@ class ActivityController(
         } else {
             activityService.getActivitiesForActiveSeason()
         }
-        return activities.map { it.toResponse() }
+        return activities.map { it.toPublicResponse() }
     }
 }
 
@@ -65,9 +64,7 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
                 price = first.price.toDouble(),
                 location = first.location,
                 birthYears = group.flatMap { it.birthYears }.distinct().sorted(),
-                schoolYears = group.flatMap { it.schoolYears }.distinct().mapNotNull { yearStr ->
-                    runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
-                }.map { it.name },
+                schoolYears = group.flatMap { it.validSchoolYears() }.distinct(),
                 scheduleOptions = group.map { activity ->
                     ScheduleOptionResponse(
                         slots = activity.schedule.map { slot ->
@@ -85,32 +82,3 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
             )
         }
 }
-
-private fun Activity.toResponse() = ActivityResponse(
-    id = id.toString(),
-    sport = sport,
-    level = level,
-    season = season,
-    schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map { it.toResponse() },
-    coach = coach?.name,
-    price = price.toDouble(),
-    location = location,
-    program = program,
-    birthYears = birthYears,
-    schoolYears = schoolYears.mapNotNull { yearStr ->
-        runCatching { SchoolYear.valueOf(yearStr) }.getOrNull()
-    }.map { it.name },
-    startDate = startDate?.toString(),
-    note = note,
-    insuranceFee = insuranceFee?.toDouble(),
-    annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
-    // Public endpoint: the WhatsApp group invite is members-only and is never exposed here.
-    maxAthletes = maxAthletes,
-    waitlistEnabled = waitlistEnabled,
-)
-
-private fun ScheduleSlot.toResponse() = ScheduleSlotResponse(
-    weekday = weekday.name,
-    startTime = startTime,
-    endTime = endTime,
-)

@@ -13,6 +13,8 @@ import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
+import pt.adcca.model.Activity
+import pt.adcca.model.enums.SchoolYear
 
 data class CreateActivityRequest(
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
@@ -374,3 +376,45 @@ data class ScheduleSlotResponse(
     val startTime: String,
     val endTime: String,
 )
+
+/** Admin view: includes the WhatsApp group invite and the enrollment counts. */
+fun Activity.toAdminResponse(
+    enrolledAthleteCount: Int = 0,
+    suspendedAthleteCount: Int = 0,
+    waitlistedAthleteCount: Int = 0,
+) = ActivityResponse(
+    id = id.toString(),
+    sport = sport,
+    level = level,
+    season = season,
+    schedule = schedule.sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime })).map {
+        ScheduleSlotResponse(
+            weekday = it.weekday.name,
+            startTime = it.startTime,
+            endTime = it.endTime,
+        )
+    },
+    coach = coach?.name,
+    price = price.toDouble(),
+    location = location,
+    program = program,
+    birthYears = birthYears,
+    schoolYears = validSchoolYears(),
+    startDate = startDate?.toString(),
+    note = note,
+    insuranceFee = insuranceFee?.toDouble(),
+    annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
+    whatsappGroupLink = whatsappGroupLink,
+    enrolledAthleteCount = enrolledAthleteCount,
+    suspendedAthleteCount = suspendedAthleteCount,
+    maxAthletes = maxAthletes,
+    waitlistEnabled = waitlistEnabled,
+    waitlistedAthleteCount = waitlistedAthleteCount,
+)
+
+/** Public view: the WhatsApp group invite is members-only, and no counts. */
+fun Activity.toPublicResponse(): ActivityResponse = toAdminResponse().copy(whatsappGroupLink = null)
+
+/** The activity's school years that are still valid [SchoolYear] names (stale values are dropped). */
+fun Activity.validSchoolYears(): List<String> =
+    schoolYears.mapNotNull { runCatching { SchoolYear.valueOf(it) }.getOrNull()?.name }
