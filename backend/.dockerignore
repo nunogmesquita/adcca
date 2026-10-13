@@ -1,6 +1,4 @@
-target/dependency/
-build/
-.idea/
-*.iml
-.DS_Store
-src/
+# The image only needs the packaged jar: send nothing else as build context
+# (classes, test reports and sources were all uploaded before).
+*
+!target/adcca-service-*.jar

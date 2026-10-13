@@ -5,8 +5,8 @@ RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/* \
     && addgroup -S app && adduser -S app -G app
 USER app
 
-ARG VERSION=0.0.1-SNAPSHOT
-COPY target/adcca-service-${VERSION}.jar app.jar
+# The Spring Boot jar, whatever the pom version (repackage leaves only *.jar.original beside it).
+COPY target/adcca-service-*.jar app.jar
 
 EXPOSE 8080
 
