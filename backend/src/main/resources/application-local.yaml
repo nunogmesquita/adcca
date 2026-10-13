@@ -61,7 +61,6 @@ app:
     enabled: false
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
-    backoffice-key: test-bo-key
     success-url: http://localhost:5173/pagamento/sucesso
     error-url: http://localhost:5173/pagamento/erro
     cancel-url: http://localhost:5173/pagamento/cancelado

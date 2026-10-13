@@ -55,7 +55,6 @@ app:
     enabled: false
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
-    backoffice-key: test-bo-key
     success-url: http://localhost/success
     error-url: http://localhost/error
     cancel-url: http://localhost/cancel

@@ -19,7 +19,6 @@
         <kotlin.version>2.4.10</kotlin.version>
         <kotlin.jvm-target.version>21</kotlin.jvm-target.version>
         <mockito-kotlin.version>6.3.0</mockito-kotlin.version>
-        <flyway-spring-test.version>10.0.0</flyway-spring-test.version>
         <jacoco-maven-plugin.version>0.8.15</jacoco-maven-plugin.version>
         <detekt-maven-plugin.version>1.23.8</detekt-maven-plugin.version>
         <zonky-embedded-postgres.version>2.2.2</zonky-embedded-postgres.version>
