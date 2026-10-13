@@ -8,6 +8,8 @@ export const pt = {
 		error: "Erro",
 		errorGeneric: "Erro ao {{action}}.",
 		loadError: "Erro ao carregar. Tente novamente mais tarde.",
+		requestError: "Não foi possível concluir o pedido. Tente novamente.",
+		sessionExpired: "A sessão expirou. Inicie sessão novamente.",
 		edit: "Editar",
 		save: "Guardar",
 		cancel: "Cancelar",
@@ -590,12 +592,12 @@ export const pt = {
 			title: "Colónias de Férias",
 			subtitle: "Atividades de férias para crianças em ambiente seguro e divertido",
 			heroLabel: "Atividades",
-            description: [
+			description: [
 				"As Colónias de Férias do Colégio das Caldinhas são uma oportunidade para as crianças viverem dias diferentes, cheios de diversão, amizade e novas experiências. Destinadas aos alunos do 3.º e 4.º ano, estas colónias decorrem habitualmente durante o verão e têm a duração aproximada de uma semana, de segunda a sexta-feira.",
 				"Num ambiente de convívio e partilha, as crianças participam em jogos e atividades divertidas, desfrutam de momentos em grupo e são convidadas a crescer a nível pessoal, espiritual e comunitário, aprendendo a valorizar a amizade, a atenção aos outros e o mundo que as rodeia.",
 				"As atividades decorrem num espaço preparado para esta experiência, a Casa de Esposende — Chalet Viana, proporcionando uma semana longe da rotina, repleta de memórias para guardar!",
 			],
-            ctaTitle: "Inscrições Abertas",
+			ctaTitle: "Inscrições Abertas",
 			ctaDescription: "Garanta já o lugar do seu filho nas próximas Colónias de Férias.",
 			ctaBtn: "Inscrever agora",
 			ctaClosedTitle: "Inscrições Encerradas",

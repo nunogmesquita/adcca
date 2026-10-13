@@ -1,4 +1,5 @@
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
+import { API_BASE_URL } from "./http";
 
 export interface DuplicateReview {
 	id: string;

@@ -23,7 +23,7 @@ describe("authFetch", () => {
 		const signOut = vi.fn(() => expect(location.href).toBe("/admin"));
 		setUnauthorizedHandler(signOut);
 
-		await expect(authFetch("/api/v1/admin/x")).rejects.toThrow("Session expired");
+		await expect(authFetch("/api/v1/admin/x")).rejects.toThrow("A sessão expirou");
 
 		expect(signOut).toHaveBeenCalledOnce();
 		expect(location.href).toBe("/login");

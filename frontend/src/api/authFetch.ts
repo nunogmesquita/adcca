@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+import { t } from "@/i18n";
+import { ApiError, throwIfNotOk } from "./http";
 
 type GetToken = () => Promise<string | null>;
 
@@ -32,13 +33,8 @@ export async function authFetch(url: string, options?: RequestInit): Promise<Res
 	if (response.status === 401) {
 		unauthorizedHandler?.();
 		window.location.href = "/login";
-		throw new Error("Session expired");
+		throw new ApiError(t("common.sessionExpired"), 401);
 	}
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Request failed: ${response.status}`);
-	}
+	await throwIfNotOk(response);
 	return response;
 }
-
-export { API_BASE_URL };

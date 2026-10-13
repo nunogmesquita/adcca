@@ -1,5 +1,5 @@
 import { type SubmitEvent, useState } from "react";
-import { API_BASE_URL } from "@/api/authFetch";
+import { sendContactMessage } from "@/api/contact";
 import { Button } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
@@ -51,20 +51,13 @@ export function ContactForm({
 
 		setStatus("submitting");
 		try {
-			const response = await fetch(`${API_BASE_URL}/api/v1/contact`, {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					name: form.name.trim(),
-					email: form.email.trim() || null,
-					phone: form.phone.trim(),
-					message: form.message.trim(),
-					subject,
-				}),
+			await sendContactMessage({
+				name: form.name.trim(),
+				email: form.email.trim() || null,
+				phone: form.phone.trim(),
+				message: form.message.trim(),
+				subject,
 			});
-			if (!response.ok) {
-				throw new Error(`Failed: ${response.status}`);
-			}
 			setStatus("success");
 		} catch {
 			setStatus("error");

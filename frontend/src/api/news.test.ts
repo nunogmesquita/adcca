@@ -20,8 +20,12 @@ const mocks = vi.hoisted(() => ({
 const { mockAuthFetch, mockRequestUploadUrl, mockUploadFileToS3, mockConfirmUpload } = mocks;
 
 vi.mock("./authFetch", () => ({
-	API_BASE_URL: "https://api.example.test",
 	authFetch: mocks.mockAuthFetch,
+}));
+
+vi.mock("./http", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./http")>()),
+	API_BASE_URL: "https://api.example.test",
 }));
 
 vi.mock("./documents", () => ({
@@ -64,7 +68,8 @@ describe("news API", () => {
 		const result = await fetchPublicNews();
 
 		expect(result).toEqual([article]);
-		expect(fetch).toHaveBeenCalledWith("https://api.example.test/api/v1/news");
+		expect(fetch).toHaveBeenCalledWith("https://api.example.test/api/v1/news", expect.anything());
+		expect(mockAuthFetch).not.toHaveBeenCalled();
 	});
 
 	it("fetches admin news and individual article with authentication", async () => {

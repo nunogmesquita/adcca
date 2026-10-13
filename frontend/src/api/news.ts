@@ -1,5 +1,6 @@
-import { API_BASE_URL, authFetch } from "./authFetch";
+import { authFetch } from "./authFetch";
 import { confirmUpload, type DocumentInfo, requestUploadUrl, uploadFileToS3 } from "./documents";
+import { API_BASE_URL, publicFetch } from "./http";
 
 export interface NewsArticle {
 	id: string;
@@ -26,11 +27,7 @@ export interface NewsArticleRequest {
 }
 
 export async function fetchPublicNews(): Promise<NewsArticle[]> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/news`);
-	if (!response.ok) {
-		const error = await response.json().catch(() => null);
-		throw new Error(error?.detail || `Failed to fetch news: ${response.status}`);
-	}
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/news`);
 	return response.json();
 }
 
