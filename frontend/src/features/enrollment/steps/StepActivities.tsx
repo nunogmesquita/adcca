@@ -4,7 +4,7 @@ import { NavButtons } from "@/components/form";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
-import { timesOverlap } from "@/utils/validation.ts";
+import { timesOverlap } from "@/utils/validation";
 
 // --- Types ---
 
