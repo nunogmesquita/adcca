@@ -23,6 +23,8 @@ complexity:
   TooManyFunctions:
     active: true
     thresholdInClasses: 20
+    # Spring Data repositories are a list of queries; hold them to the class limit, not 11.
+    thresholdInInterfaces: 20
 
 formatting:
   active: true
