@@ -3,6 +3,7 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { spotsLeft } from "@/utils/capacity";
 import { formatDayLabel, getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
 
 interface StepDaySelectProps {
@@ -155,10 +156,10 @@ export function StepDaySelect({
 						<div className="mt-1 text-xs text-text-light">
 							{edition.startDate} — {edition.endDate}
 						</div>
-						{edition.maxCapacity && (
+						{edition.maxCapacity != null && (
 							<div className="mt-1 text-xs text-secondary">
 								{t("ferias.stepEdition.spotsRemaining", {
-									count: edition.maxCapacity - edition.enrollmentCount,
+									count: spotsLeft(edition.maxCapacity, edition.enrollmentCount) ?? 0,
 								})}
 							</div>
 						)}
