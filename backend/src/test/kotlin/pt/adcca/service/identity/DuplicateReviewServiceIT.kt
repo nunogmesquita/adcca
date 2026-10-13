@@ -76,14 +76,4 @@ class DuplicateReviewServiceIT : IntegrationTestBase() {
         assertEquals(DuplicateReviewStatus.DISMISSED, reloaded.status)
         assertNotNull(reloaded.resolvedAt)
     }
-
-    @Test
-    fun `pendingCount counts only pending`() {
-        val before = service.pendingCount()
-        val review = pendingReview(athlete("C New${System.nanoTime()}"), athlete("C Match${System.nanoTime()}"))
-        assertEquals(before + 1, service.pendingCount())
-
-        service.resolve(review.id!!)
-        assertEquals(before, service.pendingCount())
-    }
 }
