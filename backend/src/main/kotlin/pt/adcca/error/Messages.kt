@@ -250,4 +250,6 @@ object Messages {
     const val RATE_LIMITED = "Demasiados pedidos. Tente novamente dentro de alguns minutos."
     const val EDITION_DATES_INVALID = "A data de fim não pode ser anterior à data de início"
     const val EDITION_HAS_ENROLLMENTS = "Não é possível apagar uma edição com inscrições; cancele-as ou feche a edição"
+    const val INVOICE_ADJUSTMENT_INVALID_FOR_CANCELLED = "Uma fatura anulada não pode ser ajustada"
+    const val INVOICE_CREDIT_OUT_OF_RANGE = "O crédito deve ser positivo e não pode exceder %s €"
 }
