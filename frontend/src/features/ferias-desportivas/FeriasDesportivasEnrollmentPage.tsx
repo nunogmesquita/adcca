@@ -10,6 +10,7 @@ import {
 	fetchOpenFeriasDesportivasEditions,
 	submitFeriasDesportivasEnrollment,
 } from "@/api/feriasDesportivas";
+import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess } from "@/components/form";
 import { Badge, EmptyState, PageHero } from "@/components/ui";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
@@ -35,6 +36,7 @@ type Step =
 interface FeriasFormState {
 	step: Step;
 	isAdccaAthlete: boolean;
+	athleteId: string | null;
 	childName: string;
 	childBirthDate: string;
 	parentName: string;
@@ -78,6 +80,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		() => ({
 			step,
 			isAdccaAthlete,
+			athleteId,
 			childName,
 			childBirthDate,
 			parentName,
@@ -90,6 +93,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		[
 			step,
 			isAdccaAthlete,
+			athleteId,
 			childName,
 			childBirthDate,
 			parentName,
@@ -104,6 +108,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	const restoreState = useCallback((data: FeriasFormState) => {
 		if (data.step && data.step !== "success") setStep(data.step);
 		setIsAdccaAthlete(data.isAdccaAthlete ?? false);
+		setAthleteId(data.athleteId ?? null);
 		setChildName(data.childName ?? "");
 		setChildBirthDate(data.childBirthDate ?? "");
 		setParentName(data.parentName ?? "");
@@ -141,6 +146,7 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	function handleChildTypeSelect(isExisting: boolean) {
 		setIsAdccaAthlete(isExisting);
+		if (!isExisting) setAthleteId(null);
 		setStep(isExisting ? "athleteSearch" : "childInfo");
 	}
 
@@ -156,18 +162,20 @@ export function FeriasDesportivasEnrollmentPage() {
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
-			await submitFeriasDesportivasEnrollment({
-				editionId: selectedEditionId,
-				childName,
-				childBirthDate,
-				isAdccaAthlete,
-				selectedDays,
-				observations: observations || undefined,
-				athleteId: athleteId || undefined,
-				parentName: parentName || undefined,
-				parentEmail: parentEmail || undefined,
-				parentPhone: parentPhone || undefined,
-			});
+			await submitFeriasDesportivasEnrollment(
+				{
+					editionId: selectedEditionId,
+					childName,
+					childBirthDate,
+					selectedDays,
+					observations: observations || undefined,
+					athleteId: athleteId || undefined,
+					parentName: parentName || undefined,
+					parentEmail: parentEmail || undefined,
+					parentPhone: parentPhone || undefined,
+				},
+				athleteId ? getParentVerificationToken() : undefined,
+			);
 			clearPersistedState();
 			setStep("success");
 		} catch (err) {

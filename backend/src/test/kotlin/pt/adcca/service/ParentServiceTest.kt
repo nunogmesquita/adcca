@@ -606,4 +606,61 @@ class ParentServiceTest {
 
         assertEquals(0, result.size)
     }
+
+    // --- findOrCreateForPublicSubmission (anonymous forms) ---
+
+    @Test
+    fun `public submission never overwrites an existing parent's data`() {
+        val existing = Parent(
+            name = "Ana Original",
+            email = "ana@example.com",
+            phone = null,
+            nif = "123456789",
+            relation = ParentRelation.MAE,
+            whatsAppConsent = true,
+        )
+        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(existing))
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+
+        val result = parentService.findOrCreateForPublicSubmission(
+            email = " Ana@Example.com ",
+            name = "Someone Else",
+            phone = "912345678",
+            nif = "987654321",
+            cc = null,
+            ccValidity = null,
+            relation = ParentRelation.PAI,
+            whatsAppConsent = false,
+        )
+
+        assertEquals("Ana Original", result.name)
+        assertEquals("123456789", result.nif)
+        assertEquals(ParentRelation.MAE, result.relation)
+        assertEquals(true, result.whatsAppConsent)
+        // Blank fields may be filled in: they hold nothing an anonymous caller could corrupt.
+        assertEquals("912345678", result.phone)
+    }
+
+    @Test
+    fun `public submission restores an archived parent without overwriting it`() {
+        val archived = Parent(name = "Ana Original", email = "ana@example.com", relation = ParentRelation.MAE)
+        archived.deletedAt = Instant.now()
+        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.findByEmailIncludingDeleted("ana@example.com")).thenReturn(Optional.of(archived))
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+
+        val result = parentService.findOrCreateForPublicSubmission(
+            email = "ana@example.com",
+            name = "Someone Else",
+            phone = null,
+            nif = null,
+            cc = null,
+            ccValidity = null,
+            relation = ParentRelation.PAI,
+            whatsAppConsent = false,
+        )
+
+        assertEquals(null, result.deletedAt)
+        assertEquals("Ana Original", result.name)
+    }
 }

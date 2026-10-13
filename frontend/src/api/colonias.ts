@@ -29,6 +29,34 @@ export interface CreateColoniaEnrollmentRequest {
 	observations?: string;
 }
 
+/**
+ * Public sign-up: an existing ADCCA athlete ([athleteId], sent with the parent's verification
+ * token) or a new child with the parent's contact details.
+ */
+export interface PublicColoniaEnrollmentRequest {
+	editionId: string;
+	athleteId?: string;
+	childName: string;
+	childBirthDate: string;
+	schoolYear?: string;
+	observations?: string;
+	parentName?: string;
+	parentEmail?: string;
+	parentPhone?: string;
+}
+
+/** Public sign-up confirmation (colónias and férias); carries no parent data. */
+export interface PublicEditionEnrollmentResponse {
+	id: string;
+	editionName: string;
+	childName: string;
+	amount: number;
+	billingMonth: string;
+	status: string;
+	waitlisted: boolean;
+	selectedDays: string[];
+}
+
 export interface ColoniaEnrollmentResponse {
 	id: string;
 	editionId: string;
@@ -59,11 +87,14 @@ export async function fetchOpenColoniaEditions(): Promise<ColoniaEdition[]> {
 }
 
 export async function submitColoniaEnrollment(
-	request: CreateColoniaEnrollmentRequest,
-): Promise<ColoniaEnrollmentResponse> {
+	request: PublicColoniaEnrollmentRequest,
+	verificationToken?: string,
+): Promise<PublicEditionEnrollmentResponse> {
+	const headers: Record<string, string> = { "Content-Type": "application/json" };
+	if (verificationToken) headers["X-Parent-Verification"] = verificationToken;
 	const response = await fetch(`${API_BASE_URL}/api/v1/colonias/enrollments`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers,
 		body: JSON.stringify(request),
 	});
 	if (!response.ok) {

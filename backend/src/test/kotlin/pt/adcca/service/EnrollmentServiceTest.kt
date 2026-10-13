@@ -6,6 +6,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -14,6 +15,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
@@ -27,6 +29,7 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -40,6 +43,9 @@ import pt.adcca.repository.SeasonRepository
 
 @ExtendWith(MockitoExtension::class)
 class EnrollmentServiceTest {
+
+    @Mock
+    private lateinit var uploadGrantService: UploadGrantService
 
     @InjectMocks
     private lateinit var enrollmentService: EnrollmentService
@@ -148,7 +154,7 @@ class EnrollmentServiceTest {
             .thenReturn(listOf(activity))
     }
 
-    private fun mockParent(): Parent {
+    private fun mockParent(publicSubmission: Boolean = true): Parent {
         val parent = Parent(
             name = "Maria Silva",
             email = "maria@example.com",
@@ -157,7 +163,11 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        if (publicSubmission) {
+            whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        } else {
+            whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        }
         return parent
     }
 
@@ -216,7 +226,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request)
 
         // Then
-        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -275,6 +285,32 @@ class EnrollmentServiceTest {
 
         // Then
         assertNotNull(response.submissionId)
+    }
+
+    @Test
+    fun `a public enrollment cannot claim the sibling or coach-child discount`() {
+        mockActiveSeason()
+        mockParent()
+        mockNoSiblings()
+        mockActivityLookup()
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
+        }
+        val saved = argumentCaptor<EnrollmentSubmission>()
+        whenever(enrollmentSubmissionRepository.save(saved.capture())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+
+        enrollmentService.createEnrollment(createValidRequest().copy(hasSibling = true, isCoachChild = true))
+
+        assertEquals(false, saved.firstValue.hasSibling)
+        assertEquals(false, saved.firstValue.isCoachChild)
+        // The declarations are kept for an admin to verify.
+        assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_SIBLING_DISCOUNT))
+        assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_COACH_CHILD_DISCOUNT))
     }
 
     @Test
@@ -346,7 +382,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request)
 
         // Then
-        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -376,7 +412,7 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(request)
 
         // Then
-        verify(parentService).findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     // --- Team auto-assignment tests ---
@@ -486,7 +522,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Pedro Silva",
@@ -541,7 +577,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Ana Silva",
@@ -640,9 +676,36 @@ class EnrollmentServiceTest {
     }
 
     @Test
+    fun `renewEnrollment keeps the athlete under the verified parent, whatever email the form carries`() {
+        val parent = mockParent(publicSubmission = false)
+        val athlete = createExistingAthlete(parent)
+        mockActiveSeason()
+        mockActivityLookup()
+        mockNoSiblings()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(eq(athlete.id!!), any()))
+            .thenReturn(emptyList())
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] as Athlete }
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).also { s ->
+                s.id = UUID.randomUUID()
+                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+        val request = createRenewRequest(athlete.id!!)
+        request.parent = request.parent.copy(email = "another.family@example.com")
+
+        enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
+
+        verify(parentService).findOrCreate(
+            eq(VERIFIED_EMAIL), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(),
+        )
+    }
+
+    @Test
     fun `renewEnrollment should update athlete and create enrollments`() {
         // Given
-        val parent = mockParent()
+        val parent = mockParent(publicSubmission = false)
         val athlete = createExistingAthlete(parent)
         mockActiveSeason()
         mockActivityLookup()
@@ -662,7 +725,7 @@ class EnrollmentServiceTest {
         val request = createRenewRequest(athlete.id!!)
 
         // When
-        val response = enrollmentService.renewEnrollment(request)
+        val response = enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
 
         // Then
         assertNotNull(response.submissionId)
@@ -718,7 +781,7 @@ class EnrollmentServiceTest {
 
         // When/Then
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.renewEnrollment(request)
+            enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -731,7 +794,7 @@ class EnrollmentServiceTest {
 
         // When/Then
         assertThrows(pt.adcca.error.NotFoundException::class.java) {
-            enrollmentService.renewEnrollment(request)
+            enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -742,7 +805,7 @@ class EnrollmentServiceTest {
         }
 
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.renewEnrollment(request)
+            enrollmentService.renewEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -1015,5 +1078,9 @@ class EnrollmentServiceTest {
             activity = activity,
             status = status,
         ).apply { id = UUID.randomUUID() }
+    }
+
+    private companion object {
+        const val VERIFIED_EMAIL = "maria@example.com"
     }
 }

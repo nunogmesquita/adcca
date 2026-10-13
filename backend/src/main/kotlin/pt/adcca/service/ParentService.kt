@@ -78,6 +78,54 @@ class ParentService(
         }
     }
 
+    /** Whether any parent record, active or archived, already uses [email]. */
+    @Transactional(readOnly = true)
+    fun isKnownEmail(email: String): Boolean =
+        parentRepository.findByEmailIncludingDeleted(email.trim().lowercase()).isPresent
+
+    /**
+     * Parent lookup for anonymous public forms. Unlike [findOrCreate], the submitter has proven
+     * nothing about the email they typed, so an existing record is never changed: only fields it
+     * leaves blank are filled in. An archived parent is restored (a returning family) under the
+     * same rule. Differences are left for admins, who can edit the record.
+     */
+    @Transactional
+    fun findOrCreateForPublicSubmission(
+        email: String,
+        name: String,
+        phone: String?,
+        nif: String?,
+        cc: String?,
+        ccValidity: java.time.LocalDate?,
+        relation: ParentRelation,
+        whatsAppConsent: Boolean,
+    ): Parent {
+        val normalizedEmail = email.trim().lowercase()
+        val existing = parentRepository.findByEmail(normalizedEmail).orElse(null)
+            ?: parentRepository.findByEmailIncludingDeleted(normalizedEmail).orElse(null)
+                ?.also { it.deletedAt = null }
+            ?: return parentRepository.save(
+                Parent(
+                    name = name.trim(),
+                    email = normalizedEmail,
+                    phone = phone,
+                    nif = nif?.ifBlank { null },
+                    cc = cc?.ifBlank { null },
+                    ccValidity = ccValidity,
+                    relation = relation,
+                    whatsAppConsent = whatsAppConsent,
+                ),
+            )
+
+        if (existing.phone.isNullOrBlank()) existing.phone = phone?.ifBlank { null }
+        if (existing.nif.isNullOrBlank()) existing.nif = nif?.ifBlank { null }
+        if (existing.cc.isNullOrBlank()) {
+            existing.cc = cc?.ifBlank { null }
+            existing.ccValidity = ccValidity
+        }
+        return parentRepository.save(existing)
+    }
+
     @Transactional(readOnly = true)
     fun searchParents(query: String, includeDeleted: Boolean = false): List<ParentSearchResponse> {
         if (query.isBlank() || query.length < 2) return emptyList()

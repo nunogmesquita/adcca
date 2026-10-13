@@ -1,0 +1,99 @@
+package pt.adcca.config
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import jakarta.servlet.FilterChain
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ProblemDetail
+import org.springframework.stereotype.Component
+import org.springframework.web.filter.OncePerRequestFilter
+import pt.adcca.error.Messages
+
+/**
+ * Fixed-window, per-client limits on the public endpoints that send email or create records
+ * (OTP codes, contact form, sign-ups, upload URLs). In-process is enough for the single backend
+ * instance; counters reset on restart.
+ *
+ * The client is identified by Cloudflare's CF-Connecting-IP when present (the API sits behind
+ * Cloudflare and Caddy, so the socket address is a proxy), else the remote address.
+ */
+@Component
+@EnableConfigurationProperties(RateLimitProperties::class)
+class PublicRateLimitFilter(
+    private val properties: RateLimitProperties,
+    private val objectMapper: ObjectMapper,
+    private val clock: Clock,
+) : OncePerRequestFilter() {
+
+    @Autowired
+    constructor(properties: RateLimitProperties, objectMapper: ObjectMapper) :
+        this(properties, objectMapper, Clock.systemUTC())
+
+    private data class Rule(val maxRequests: Int, val window: Duration)
+    private data class Window(val start: Instant, var count: Int)
+
+    private val windows = ConcurrentHashMap<String, Window>()
+
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean =
+        !properties.enabled || request.method != "POST" || ruleFor(request.requestURI) == null
+
+    override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
+        val path = request.requestURI
+        val rule = ruleFor(path) ?: return chain.doFilter(request, response)
+        val key = "${clientOf(request)}|$path"
+        val now = clock.instant()
+        evictExpired(now)
+        val window = windows.compute(key) { _, current ->
+            if (current == null || current.start.plus(rule.window) <= now) {
+                Window(now, 1)
+            } else {
+                current.apply { count++ }
+            }
+        }!!
+        if (window.count > rule.maxRequests) {
+            reject(response)
+            return
+        }
+        chain.doFilter(request, response)
+    }
+
+    private fun ruleFor(path: String): Rule? = RULES[path]
+
+    private fun clientOf(request: HttpServletRequest): String =
+        request.getHeader(CLIENT_IP_HEADER)?.trim()?.takeIf { it.isNotEmpty() } ?: request.remoteAddr
+
+    private fun evictExpired(now: Instant) {
+        if (windows.size < EVICTION_THRESHOLD) return
+        windows.entries.removeIf { it.value.start.plus(LONGEST_WINDOW) <= now }
+    }
+
+    private fun reject(response: HttpServletResponse) {
+        val problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, Messages.RATE_LIMITED)
+        response.status = HttpStatus.TOO_MANY_REQUESTS.value()
+        response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
+        objectMapper.writeValue(response.outputStream, problem)
+    }
+
+    private companion object {
+        const val CLIENT_IP_HEADER = "CF-Connecting-IP"
+        const val EVICTION_THRESHOLD = 10_000
+        val LONGEST_WINDOW: Duration = Duration.ofHours(1)
+        val RULES = mapOf(
+            "/api/v1/enrollments/verify/request" to Rule(5, Duration.ofMinutes(10)),
+            "/api/v1/enrollments/verify/confirm" to Rule(20, Duration.ofMinutes(10)),
+            "/api/v1/contact" to Rule(5, LONGEST_WINDOW),
+            "/api/v1/enrollments" to Rule(30, LONGEST_WINDOW),
+            "/api/v1/colonias/enrollments" to Rule(30, LONGEST_WINDOW),
+            "/api/v1/ferias-desportivas/enrollments" to Rule(30, LONGEST_WINDOW),
+            "/api/v1/documents/public-upload-url" to Rule(60, LONGEST_WINDOW),
+        )
+    }
+}

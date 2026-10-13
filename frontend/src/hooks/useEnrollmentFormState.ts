@@ -47,6 +47,7 @@ export function useEnrollmentFormState({
 		athleteId: string;
 		parentId: string;
 		whatsappLinks: { sport: string; level: string; link: string }[];
+		uploadToken: string | null;
 	} | null>(null);
 
 	const { activities, loading: activitiesLoading } = useActivityGroups();
@@ -54,8 +55,8 @@ export function useEnrollmentFormState({
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
 
 	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit(
-		(athleteId, parentId, whatsappLinks) => {
-			setSubmissionResult({ athleteId, parentId, whatsappLinks });
+		(athleteId, parentId, whatsappLinks, uploadToken) => {
+			setSubmissionResult({ athleteId, parentId, whatsappLinks, uploadToken });
 			onSubmitSuccess(athleteId, parentId);
 		},
 		{ athleteId: renewalAthleteId },

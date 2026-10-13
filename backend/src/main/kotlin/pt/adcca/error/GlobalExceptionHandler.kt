@@ -1,12 +1,20 @@
 package pt.adcca.error
 
+import org.springframework.core.Ordered
+import org.springframework.core.annotation.Order
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
+/**
+ * Runs before Spring Boot's built-in ProblemDetails handler (spring.mvc.problemdetails.enabled),
+ * which otherwise claims MethodArgumentNotValidException and answers with a generic English
+ * "Invalid request content." instead of the per-field messages below.
+ */
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class GlobalExceptionHandler {
 
     @ExceptionHandler(NotFoundException::class)

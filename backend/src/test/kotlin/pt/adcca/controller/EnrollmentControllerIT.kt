@@ -3,6 +3,8 @@ package pt.adcca.controller
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.hamcrest.Matchers.containsString
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.whenever
@@ -16,10 +18,14 @@ import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
+import pt.adcca.error.Messages
 import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.SettingsService
 
@@ -36,6 +42,9 @@ class EnrollmentControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var activityRepository: ActivityRepository
+
+    @Autowired
+    private lateinit var parentRepository: ParentRepository
 
 
     // Pin payment day to 31 so the AFTER_COMMIT catch-up billing listener short-circuits and this IT
@@ -360,5 +369,142 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             jsonPath("$.whatsappLinks") { isArray() }
             jsonPath("$.whatsappLinks.length()") { value(0) }
         }
+    }
+
+    @Test
+    fun `an anonymous enrollment never rewrites an existing parent`() {
+        val email = "existing-parent-${System.nanoTime()}@example.com"
+        parentRepository.save(
+            Parent(name = "Real Parent", email = email, phone = "910000000", nif = "123456789", relation = ParentRelation.MAE),
+        )
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Unrelated Child",
+                birthDate = LocalDate.of(2016, 5, 20),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "Impostor",
+                email = email,
+                phone = "999999999",
+                nif = "999999990",
+                relation = "PAI",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+            consentImage = true,
+        )
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect { status { isCreated() } }
+
+        val parent = parentRepository.findByEmail(email).orElseThrow()
+        assertEquals("Real Parent", parent.name)
+        assertEquals("910000000", parent.phone)
+        assertEquals("123456789", parent.nif)
+        assertEquals(ParentRelation.MAE, parent.relation)
+    }
+
+    @Test
+    fun `each activity selection is validated`() {
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Child",
+                birthDate = LocalDate.of(2016, 5, 20),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "Parent",
+                email = "selection-${System.nanoTime()}@example.com",
+                phone = "913456789",
+                relation = "MAE",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = " ", level = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+            consentImage = true,
+        )
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isBadRequest() }
+            // The app's own handler answers, with the per-field messages the form shows.
+            jsonPath("$.detail") { value(Messages.VALIDATION_INVALID_INPUT) }
+            content { string(containsString("selections[0].sport")) }
+            content { string(containsString(Messages.SPORT_REQUIRED)) }
+        }
+    }
+
+    @Test
+    fun `the upload grant covers what the anonymous enrollment created, not an existing parent`() {
+        val existingEmail = "grant-existing-${System.nanoTime()}@example.com"
+        val existingParent = parentRepository.save(
+            Parent(name = "Existing", email = existingEmail, relation = ParentRelation.MAE),
+        )
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "Grant Child",
+                birthDate = LocalDate.of(2016, 5, 20),
+                gender = "M",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "Someone",
+                email = existingEmail,
+                phone = "913456789",
+                relation = "MAE",
+                whatsAppConsent = false,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+            hasSibling = false,
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+            consentImage = true,
+        )
+        val response = objectMapper.readTree(
+            mockMvc.post("/api/v1/enrollments") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(request)
+            }.andExpect { status { isCreated() } }.andReturn().response.contentAsString,
+        )
+        val grant = response["uploadToken"].asText()
+        val athleteId = response["athleteId"].asText()
+
+        fun uploadUrl(entityType: String, entityId: String, grantHeader: String?) =
+            mockMvc.post("/api/v1/documents/public-upload-url") {
+                contentType = MediaType.APPLICATION_JSON
+                if (grantHeader != null) header("X-Upload-Grant", grantHeader)
+                content = objectMapper.writeValueAsString(
+                    mapOf(
+                        "entityType" to entityType,
+                        "entityId" to entityId,
+                        "docType" to "CITIZEN_CARD",
+                        "fileName" to "cc.pdf",
+                        "contentType" to "application/pdf",
+                        "fileSize" to 2048,
+                    ),
+                )
+            }
+
+        uploadUrl("ATHLETE", athleteId, grant).andExpect { status { isOk() } }
+        uploadUrl("PARENT", existingParent.id.toString(), grant).andExpect { status { isForbidden() } }
+        uploadUrl("ATHLETE", athleteId, null).andExpect { status { isForbidden() } }
     }
 }

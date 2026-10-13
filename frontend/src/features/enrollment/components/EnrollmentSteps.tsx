@@ -98,6 +98,7 @@ interface Props {
 		athleteId: string;
 		parentId: string;
 		whatsappLinks: { sport: string; level: string; link: string }[];
+		uploadToken: string | null;
 	} | null;
 	onConclude?: () => void;
 	existingDocuments?: DocumentSummary[];
@@ -267,6 +268,7 @@ export function EnrollmentSteps({
 				<StepUploads
 					athleteId={submissionResult.athleteId}
 					parentId={submissionResult.parentId}
+					uploadToken={submissionResult.uploadToken}
 					athleteName={athlete.shortName}
 					athleteGender={athlete.gender}
 					whatsappLinks={submissionResult.whatsappLinks}

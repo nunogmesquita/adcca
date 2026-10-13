@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.DecimalMin
+import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -96,6 +97,38 @@ data class CreateColoniaEnrollmentRequest(
     val schoolYear: String? = null,
 
     val observations: String? = null,
+)
+
+/**
+ * Public colónias sign-up. Either [athleteId] (an existing athlete, which requires the parent's
+ * email verification token) or the parent's details (a new child) identify who is enrolling.
+ */
+data class PublicColoniaEnrollmentRequest(
+    @field:NotBlank(message = Messages.EDITION_ID_REQUIRED)
+    val editionId: String,
+
+    val athleteId: String? = null,
+
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    @field:Size(max = 255)
+    val childName: String,
+
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    val childBirthDate: LocalDate,
+
+    val schoolYear: String? = null,
+
+    val observations: String? = null,
+
+    @field:Size(max = 255)
+    val parentName: String? = null,
+
+    @field:Email
+    @field:Size(max = 255)
+    val parentEmail: String? = null,
+
+    @field:Size(max = 20)
+    val parentPhone: String? = null,
 )
 
 data class UpdateColoniaEnrollmentRequest(

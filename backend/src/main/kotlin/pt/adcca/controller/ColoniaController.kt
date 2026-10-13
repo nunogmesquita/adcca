@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -18,17 +19,22 @@ import pt.adcca.controller.dto.ColoniaEditionResponse
 import pt.adcca.controller.dto.ColoniaEnrollmentResponse
 import pt.adcca.controller.dto.CreateColoniaEditionRequest
 import pt.adcca.controller.dto.CreateColoniaEnrollmentRequest
+import pt.adcca.controller.dto.PublicColoniaEnrollmentRequest
+import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
 import pt.adcca.controller.dto.UpdateColoniaEditionRequest
 import pt.adcca.controller.dto.UpdateColoniaEnrollmentRequest
 import pt.adcca.model.ColoniaEdition
 import pt.adcca.model.ColoniaEnrollment
 import pt.adcca.service.ColoniaEditionService
 import pt.adcca.service.ColoniaEnrollmentService
+import pt.adcca.service.ParentVerificationTokenService
+import pt.adcca.service.PublicSubmitterResolver
 
 @RestController
 @RequestMapping("/api/v1")
 @Transactional(readOnly = true)
 class ColoniaController(
+    private val publicSubmitterResolver: PublicSubmitterResolver,
     private val editionService: ColoniaEditionService,
     private val enrollmentService: ColoniaEnrollmentService,
 ) {
@@ -152,8 +158,27 @@ class ColoniaController(
     @PostMapping("/colonias/enrollments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    fun createEnrollment(@Valid @RequestBody request: CreateColoniaEnrollmentRequest): ColoniaEnrollmentResponse =
-        enrollFromRequest(request)
+    fun createEnrollment(
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
+        @Valid @RequestBody request: PublicColoniaEnrollmentRequest,
+    ): PublicEditionEnrollmentResponse {
+        val submitter = publicSubmitterResolver.resolve(
+            verificationToken = token,
+            athleteId = request.athleteId,
+            parentName = request.parentName,
+            parentEmail = request.parentEmail,
+            parentPhone = request.parentPhone,
+        )
+        return enrollmentService.enroll(
+            editionId = UUID.fromString(request.editionId),
+            parentId = submitter.parentId,
+            athleteId = submitter.athleteId,
+            childName = request.childName,
+            childBirthDate = request.childBirthDate,
+            schoolYear = request.schoolYear,
+            observations = request.observations,
+        ).toPublicResponse()
+    }
 
     // --- Helpers ---
 
@@ -189,6 +214,16 @@ class ColoniaController(
             createdAt = createdAt?.toString(),
         )
     }
+
+    private fun ColoniaEnrollment.toPublicResponse() = PublicEditionEnrollmentResponse(
+        id = id.toString(),
+        editionName = edition.name,
+        childName = childName,
+        amount = amount,
+        billingMonth = billingMonth,
+        status = status.name,
+        waitlisted = waitlisted,
+    )
 
     private fun ColoniaEnrollment.toResponse(): ColoniaEnrollmentResponse {
         return ColoniaEnrollmentResponse(

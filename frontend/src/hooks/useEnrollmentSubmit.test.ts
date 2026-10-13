@@ -161,20 +161,21 @@ describe("useEnrollmentSubmit", () => {
 		expect(athlete.ccValidity).toBeUndefined();
 	});
 
-	it("should call onSuccess with athleteId and parentId on success", async () => {
+	it("should call onSuccess with athleteId, parentId and the upload grant on success", async () => {
 		const { result, onSuccess } = setup({
 			submissionId: "1",
 			athleteId: "a-123",
 			parentId: "p-456",
 			enrollmentCount: 1,
 			athleteName: "João",
+			uploadToken: "grant",
 		});
 
 		await act(async () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", []);
+		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", [], "grant");
 	});
 
 	it("should set submitError on failure", async () => {

@@ -26,6 +26,16 @@ describe("parent OTP + gated client api", () => {
 		vi.clearAllMocks();
 	});
 
+	it("requestVerificationCode surfaces a rate-limit refusal", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: false,
+			status: 429,
+			json: async () => ({ detail: "Demasiados pedidos." }),
+		} as Response);
+
+		await expect(requestVerificationCode("maria@test.com")).rejects.toThrow("Demasiados pedidos.");
+	});
+
 	it("requestVerificationCode POSTs the email to verify/request", async () => {
 		await requestVerificationCode("maria@test.com");
 		expect(fetch).toHaveBeenCalledWith(

@@ -45,7 +45,8 @@ class DocumentService(
             removeExistingDocument(entityType, entityId, docType)
         }
 
-        val extension = fileName.substringAfterLast('.', "bin")
+        // The stored extension follows the validated content type, never the caller's file name.
+        val extension = EXTENSION_BY_CONTENT_TYPE[contentType.lowercase().substringBefore(';').trim()] ?: "bin"
         val s3Key = "documents/${entityType.name}/$entityId/${docType.name}/${UUID.randomUUID()}.$extension"
 
         val document = Document(
@@ -61,7 +62,7 @@ class DocumentService(
         documentRepository.save(document)
 
         val expiry = Duration.ofMinutes(storageProperties.presignedUploadExpiryMinutes)
-        val uploadUrl = storageService.generatePresignedUploadUrl(s3Key, contentType, expiry)
+        val uploadUrl = storageService.generatePresignedUploadUrl(s3Key, contentType, fileSize, expiry)
 
         return UploadUrlResponse(
             documentId = document.id.toString(),
@@ -89,6 +90,12 @@ class DocumentService(
 
         return toResponse(document)
     }
+
+    @Transactional(readOnly = true)
+    fun entityIdOf(documentId: UUID): UUID =
+        documentRepository.findById(documentId)
+            .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
+            .entityId
 
     fun getDocuments(entityType: EntityType, entityId: UUID): List<DocumentResponse> {
         return documentRepository.findByEntityTypeAndEntityId(entityType, entityId)
@@ -231,6 +238,15 @@ class DocumentService(
 
     companion object {
         private const val BYTES_PER_MB = 1024L * 1024L
+        private val EXTENSION_BY_CONTENT_TYPE = mapOf(
+            "application/pdf" to "pdf",
+            "image/jpeg" to "jpg",
+            "image/jpg" to "jpg",
+            "image/png" to "png",
+            "image/webp" to "webp",
+            "image/gif" to "gif",
+            "image/heic" to "heic",
+        )
         private val ALLOWED_DOCUMENT_CONTENT_TYPES = setOf(
             "application/pdf",
             "image/jpeg",

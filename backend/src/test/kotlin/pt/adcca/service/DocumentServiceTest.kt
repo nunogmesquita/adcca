@@ -15,6 +15,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -55,7 +56,7 @@ class DocumentServiceTest {
             doc.id = UUID.randomUUID()
             doc
         }
-        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any<Duration>()))
             .thenReturn(URI("https://s3.example.com/upload").toURL())
 
         // When
@@ -77,6 +78,35 @@ class DocumentServiceTest {
                 this.docType == DocumentType.PHOTO &&
                 this.status == DocumentStatus.PENDING
         })
+    }
+
+    @Test
+    fun `the stored file extension follows the content type, not the file name`() {
+        val entityId = UUID.randomUUID()
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(documentRepository.findByEntityTypeAndEntityIdAndDocType(any(), any(), any())).thenReturn(null)
+        whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
+            invocation.getArgument<Document>(0).also { it.id = UUID.randomUUID() }
+        }
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/upload").toURL())
+
+        documentService.requestUpload(
+            entityType = EntityType.ATHLETE,
+            entityId = entityId,
+            docType = DocumentType.CITIZEN_CARD,
+            fileName = "cc.pdf/../../evil.html",
+            contentType = "application/pdf",
+            fileSize = 1024,
+        )
+
+        verify(storageService).generatePresignedUploadUrl(
+            argThat { endsWith(".pdf") && !contains("..") },
+            eq("application/pdf"),
+            eq(1024L),
+            any(),
+        )
     }
 
     @Test
@@ -129,7 +159,7 @@ class DocumentServiceTest {
             doc.id = UUID.randomUUID()
             doc
         }
-        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any<Duration>()))
             .thenReturn(URI("https://s3.example.com/upload").toURL())
 
         // When
@@ -161,7 +191,7 @@ class DocumentServiceTest {
             doc.id = UUID.randomUUID()
             doc
         }
-        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any<Duration>()))
             .thenReturn(URI("https://s3.example.com/upload").toURL())
 
         // When
@@ -188,7 +218,7 @@ class DocumentServiceTest {
         whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
             invocation.getArgument<Document>(0).apply { id = UUID.randomUUID() }
         }
-        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any<Duration>()))
             .thenReturn(URI("https://s3.example.com/upload").toURL())
 
         // When
@@ -244,7 +274,7 @@ class DocumentServiceTest {
         whenever(documentRepository.save(any<Document>())).thenAnswer { invocation ->
             invocation.getArgument<Document>(0).apply { id = UUID.randomUUID() }
         }
-        whenever(storageService.generatePresignedUploadUrl(any(), any(), any<Duration>()))
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any<Duration>()))
             .thenReturn(URI("https://s3.example.com/upload").toURL())
 
         // When

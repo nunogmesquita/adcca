@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import java.net.URI
 import java.time.Duration
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,6 +12,7 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.config.StorageProperties
@@ -53,12 +55,17 @@ class S3StorageServiceTest {
         val result = service.generatePresignedUploadUrl(
             key = "documents/ATHLETE/123/PHOTO/file.jpg",
             contentType = "image/jpeg",
+            contentLength = 2048,
             expiry = Duration.ofMinutes(15),
         )
 
         // Then
         assertNotNull(result)
         assertTrue(result.toString().contains("s3.example.com"))
+        // The declared size is signed into the URL, so S3 rejects a larger upload.
+        val captor = argumentCaptor<PutObjectPresignRequest>()
+        verify(s3Presigner).presignPutObject(captor.capture())
+        assertEquals(2048L, captor.firstValue.putObjectRequest().contentLength())
     }
 
     @Test

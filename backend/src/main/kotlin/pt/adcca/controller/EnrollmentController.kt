@@ -105,8 +105,8 @@ class EnrollmentController(
         @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: RenewEnrollmentRequest,
     ): EnrollmentSubmissionResponse {
-        parentEnrollmentGuard.requireAthleteOwnership(token, request.athleteId)
-        return enrollmentService.renewEnrollment(request)
+        val verifiedEmail = parentEnrollmentGuard.requireAthleteOwnership(token, request.athleteId)
+        return enrollmentService.renewEnrollment(request, verifiedEmail)
     }
 
     @PostMapping("/add-activity")

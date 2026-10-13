@@ -6,6 +6,7 @@ import {
 	fetchOpenColoniaEditions,
 	submitColoniaEnrollment,
 } from "@/api/colonias";
+import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess } from "@/components/form";
 import { EmptyState, PageHero } from "@/components/ui";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
@@ -30,6 +31,7 @@ type Step =
 interface ColoniasFormState {
 	step: Step;
 	isAdccaAthlete: boolean;
+	athleteId: string | null;
 	childName: string;
 	childBirthDate: string;
 	schoolYear: string;
@@ -44,6 +46,7 @@ export function ColoniasEnrollmentPage() {
 	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("childType");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
+	const [athleteId, setAthleteId] = useState<string | null>(null);
 
 	useStepHistory({ step, setStep, initialStep: "childType", exitSteps: ["success"] });
 
@@ -72,6 +75,7 @@ export function ColoniasEnrollmentPage() {
 		() => ({
 			step,
 			isAdccaAthlete,
+			athleteId,
 			childName,
 			childBirthDate,
 			schoolYear,
@@ -84,6 +88,7 @@ export function ColoniasEnrollmentPage() {
 		[
 			step,
 			isAdccaAthlete,
+			athleteId,
 			childName,
 			childBirthDate,
 			schoolYear,
@@ -98,6 +103,7 @@ export function ColoniasEnrollmentPage() {
 	const restoreState = useCallback((data: ColoniasFormState) => {
 		if (data.step && data.step !== "success") setStep(data.step);
 		setIsAdccaAthlete(data.isAdccaAthlete ?? false);
+		setAthleteId(data.athleteId ?? null);
 		setChildName(data.childName ?? "");
 		setChildBirthDate(data.childBirthDate ?? "");
 		setSchoolYear(data.schoolYear ?? "");
@@ -127,14 +133,21 @@ export function ColoniasEnrollmentPage() {
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
-			await submitColoniaEnrollment({
-				editionId: selectedEditionId,
-				parentId: "",
-				childName,
-				childBirthDate,
-				schoolYear: schoolYear || undefined,
-				observations: observations || undefined,
-			});
+			// An existing athlete is enrolled by its verified parent; a new child carries the
+			// parent's details instead.
+			await submitColoniaEnrollment(
+				{
+					editionId: selectedEditionId,
+					childName,
+					childBirthDate,
+					schoolYear: schoolYear || undefined,
+					observations: observations || undefined,
+					...(athleteId
+						? { athleteId }
+						: { parentName, parentEmail, parentPhone: parentPhone || undefined }),
+				},
+				athleteId ? getParentVerificationToken() : undefined,
+			);
 			clearPersistedState();
 			setStep("success");
 		} catch (err) {
@@ -145,6 +158,7 @@ export function ColoniasEnrollmentPage() {
 	}
 
 	function handleAthleteFound(athlete: AthleteSearchResult) {
+		setAthleteId(athlete.id);
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
 		setStep("edition");
@@ -171,6 +185,7 @@ export function ColoniasEnrollmentPage() {
 								}}
 								onSelectNew={() => {
 									setIsAdccaAthlete(false);
+									setAthleteId(null);
 									setStep("childInfo");
 								}}
 							/>

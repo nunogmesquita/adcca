@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -21,24 +22,25 @@ import pt.adcca.controller.dto.DailyProgramResponse
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.PriceTierResponse
+import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
 import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.TierSelectionDto
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.error.BadRequestException
-import pt.adcca.error.Messages
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.PriceTierUnit
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.service.DailyProgramInput
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
+import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PriceTierInput
+import pt.adcca.service.PublicSubmitterResolver
 import pt.adcca.service.SeasonService
 import pt.adcca.service.TierSelection
 
@@ -47,11 +49,11 @@ import pt.adcca.service.TierSelection
 @Transactional(readOnly = true)
 @Suppress("TooManyFunctions")
 class FeriasDesportivasController(
+    private val publicSubmitterResolver: PublicSubmitterResolver,
     private val editionService: FeriasDesportivasEditionService,
     private val enrollmentService: FeriasDesportivasEnrollmentService,
     private val seasonService: SeasonService,
     private val parentService: ParentService,
-    private val athleteRepository: AthleteRepository,
 ) {
 
     // --- Admin: Editions ---
@@ -238,21 +240,30 @@ class FeriasDesportivasController(
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     fun createEnrollment(
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: PublicFeriasDesportivasEnrollmentRequest,
-    ): FeriasDesportivasEnrollmentResponse {
-        val parentId = resolveParentFromPublicRequest(request)
+    ): PublicEditionEnrollmentResponse {
+        val submitter = publicSubmitterResolver.resolve(
+            verificationToken = token,
+            athleteId = request.athleteId,
+            parentName = request.parentName,
+            parentEmail = request.parentEmail,
+            parentPhone = request.parentPhone,
+        )
 
         return performEnrollment(
             editionId = request.editionId,
-            parentId = parentId,
-            athleteId = request.athleteId,
+            parentId = submitter.parentId,
+            athleteId = submitter.athleteId?.toString(),
             childName = request.childName,
             childBirthDate = request.childBirthDate,
-            isAdccaAthlete = request.isAdccaAthlete,
+            // The athlete rate is only for an existing ADCCA athlete whose parent has verified;
+            // the form can't claim it.
+            isAdccaAthlete = submitter.athleteId != null,
             selectedDays = request.selectedDays,
             selectedTiers = request.selectedTiers,
             observations = request.observations,
-        ).toResponse()
+        ).toPublicResponse()
     }
 
     // --- Public: Open editions ---
@@ -333,36 +344,6 @@ class FeriasDesportivasController(
         ).id!!
     }
 
-    private fun resolveParentFromPublicRequest(
-        request: PublicFeriasDesportivasEnrollmentRequest,
-    ): UUID {
-        return if (
-            !request.parentName.isNullOrBlank() &&
-            !request.parentEmail.isNullOrBlank()
-        ) {
-            parentService.findOrCreate(
-                email = request.parentEmail,
-                name = request.parentName,
-                phone = request.parentPhone,
-                nif = null,
-                cc = null,
-                ccValidity = null,
-                relation = ParentRelation.MAE,
-                whatsAppConsent = false,
-            ).id!!
-        } else {
-            val athleteId = request.athleteId?.let { UUID.fromString(it) }
-                ?: throw BadRequestException(
-                    "Athlete ID is required when parent data is not provided",
-                )
-            val athlete = athleteRepository.findById(athleteId)
-                .orElseThrow {
-                    BadRequestException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
-                }
-            athlete.parent.id!!
-        }
-    }
-
     // --- Mappers ---
 
     private fun FeriasDesportivasEdition.toResponse(): FeriasDesportivasEditionResponse {
@@ -402,6 +383,17 @@ class FeriasDesportivasController(
             createdAt = createdAt?.toString(),
         )
     }
+
+    private fun FeriasDesportivasEnrollment.toPublicResponse() = PublicEditionEnrollmentResponse(
+        id = id.toString(),
+        editionName = edition.name,
+        childName = childName,
+        amount = totalAmount,
+        billingMonth = billingMonth,
+        status = status.name,
+        waitlisted = waitlisted,
+        selectedDays = selectedDays,
+    )
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
         return FeriasDesportivasEnrollmentResponse(

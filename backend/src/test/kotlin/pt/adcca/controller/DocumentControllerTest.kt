@@ -2,25 +2,32 @@ package pt.adcca.controller
 
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.RequestUploadUrlRequest
 import pt.adcca.controller.dto.UploadUrlResponse
+import pt.adcca.error.ForbiddenException
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
+import pt.adcca.service.UploadGrantService
 
 @ExtendWith(MockitoExtension::class)
 class DocumentControllerTest {
 
     @Mock
     private lateinit var documentService: DocumentService
+
+    @Mock
+    private lateinit var uploadGrantService: UploadGrantService
 
     @InjectMocks
     private lateinit var controller: DocumentController
@@ -89,12 +96,44 @@ class DocumentControllerTest {
                 publicUpload = true,
             ),
         ).thenReturn(expected)
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(athleteId))
 
         // When
-        val result = controller.requestPublicUploadUrl(request)
+        val result = controller.requestPublicUploadUrl(GRANT, request)
 
         // Then
         assertEquals(expected, result)
+    }
+
+    @Test
+    fun `requestPublicUploadUrl refuses entities the grant does not cover`() {
+        val request = RequestUploadUrlRequest(
+            entityType = "PARENT",
+            entityId = athleteId.toString(),
+            docType = "CITIZEN_CARD",
+            fileName = "cc.pdf",
+            contentType = "application/pdf",
+            fileSize = 2048,
+        )
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(UUID.randomUUID()))
+
+        assertThrows(ForbiddenException::class.java) { controller.requestPublicUploadUrl(GRANT, request) }
+        assertThrows(ForbiddenException::class.java) { controller.requestPublicUploadUrl(null, request) }
+        verifyNoInteractions(documentService)
+    }
+
+    @Test
+    fun `requestPublicUploadUrl refuses entity types other than athletes and parents`() {
+        val request = RequestUploadUrlRequest(
+            entityType = "COACH",
+            entityId = athleteId.toString(),
+            docType = "PHOTO",
+            fileName = "p.jpg",
+            contentType = "image/jpeg",
+            fileSize = 2048,
+        )
+
+        assertThrows(ForbiddenException::class.java) { controller.requestPublicUploadUrl(GRANT, request) }
     }
 
     @Test
@@ -111,10 +150,12 @@ class DocumentControllerTest {
             downloadUrl = "https://s3.example.com/dl",
             uploadedAt = "2024-01-01T10:00:00Z",
         )
+        whenever(documentService.entityIdOf(docId)).thenReturn(athleteId)
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(athleteId))
         whenever(documentService.confirmUpload(docId)).thenReturn(expected)
 
         // When
-        val result = controller.confirmUpload(docId)
+        val result = controller.confirmUpload(GRANT, docId)
 
         // Then
         assertEquals(expected, result)
@@ -165,5 +206,9 @@ class DocumentControllerTest {
 
         // Then
         verify(documentService).deleteDocument(docId)
+    }
+
+    private companion object {
+        const val GRANT = "grant"
     }
 }
