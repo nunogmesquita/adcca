@@ -84,6 +84,12 @@ export function AdminLayout() {
 							{t("admin.layout.settings")}
 						</Link>
 						<Link
+							to="/admin/utilizadores"
+							className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
+						>
+							{t("admin.layout.users")}
+						</Link>
+						<Link
 							to="/admin/perfil"
 							className="mt-2 block text-xs font-medium text-text-light hover:text-primary transition"
 						>

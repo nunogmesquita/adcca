@@ -75,4 +75,28 @@ describe("useAdminList", () => {
 
 		expect(result.current.items).toEqual([{ id: "b", name: "2026/2027 row" }]);
 	});
+
+	it("starts a filter at its default value and clears back to it", async () => {
+		const cfg = config({
+			fetchFn: vi.fn().mockResolvedValue([
+				{ id: "a", name: "on" },
+				{ id: "b", name: "off" },
+			]),
+			filters: [{ key: "state", label: "Estado", placeholder: "Todos", defaultValue: "on" }],
+			matchesFilter: (item, _key, value) => item.name === value,
+		});
+
+		const { result } = renderHook(() => useAdminList(cfg));
+		await waitFor(() => expect(result.current.loading).toBe(false));
+
+		expect(result.current.filtered.map((i) => i.id)).toEqual(["a"]);
+		expect(result.current.hasActiveFilters).toBe(false);
+
+		act(() => result.current.setFilterValue("state", ""));
+		expect(result.current.filtered).toHaveLength(2);
+		expect(result.current.hasActiveFilters).toBe(true);
+
+		act(() => result.current.clearFilters());
+		expect(result.current.filterValues.state).toBe("on");
+	});
 });

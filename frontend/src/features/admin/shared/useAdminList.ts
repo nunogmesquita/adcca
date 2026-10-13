@@ -16,6 +16,8 @@ export interface FilterDef {
 	options?: { value: string; label: string }[];
 	/** Optional HTML id for the select */
 	id?: string;
+	/** Value the filter starts with and "clear filters" returns to (default: no filter) */
+	defaultValue?: string;
 }
 
 export interface AdminListConfig<T, SortField extends string> {
@@ -100,7 +102,7 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	// Dynamic filter state: one value per filter key
 	const [filterValues, setFilterValues] = useState<Record<string, string>>(() => {
 		const initial: Record<string, string> = {};
-		for (const f of config.filters ?? []) initial[f.key] = "";
+		for (const f of config.filters ?? []) initial[f.key] = f.defaultValue ?? "";
 		return initial;
 	});
 
@@ -200,12 +202,16 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	);
 
 	// Filter helpers
-	const hasActiveFilters = !!(search || Object.values(filterValues).some((v) => v !== ""));
+	const defaultFilterValue = (key: string) =>
+		config.filters?.find((f) => f.key === key)?.defaultValue ?? "";
+	const hasActiveFilters = !!(
+		search || Object.entries(filterValues).some(([key, v]) => v !== defaultFilterValue(key))
+	);
 
 	function clearFilters() {
 		setSearch("");
 		const cleared: Record<string, string> = {};
-		for (const key of Object.keys(filterValues)) cleared[key] = "";
+		for (const key of Object.keys(filterValues)) cleared[key] = defaultFilterValue(key);
 		setFilterValues(cleared);
 	}
 
