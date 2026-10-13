@@ -13,10 +13,16 @@ set -uo pipefail
 
 CONTAINER="adcca-backend"
 
-# Missing container: the refresh script is probably mid-deploy (it does
-# `docker rm -f` then `docker run`). Not our problem — exit quietly.
+# Missing container: normally the refresh script is mid-deploy (it swaps containers).
+# If no refresh is running, the backend is simply gone (e.g. the first-boot refresh
+# failed), so run the refresh to bring it back rather than waiting for a human.
 if ! docker inspect "$CONTAINER" >/dev/null 2>&1; then
-  exit 0
+  if pgrep -f adcca-refresh.sh >/dev/null; then
+    exit 0
+  fi
+  echo "[adcca-watchdog] $CONTAINER is missing and no refresh is running, starting it"
+  /usr/local/bin/adcca-refresh.sh
+  exit $?
 fi
 
 STATUS=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$CONTAINER" 2>/dev/null || echo "none")
