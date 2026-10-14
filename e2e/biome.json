@@ -1,0 +1,16 @@
+{
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended"
+		}
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"lineWidth": 100
+	},
+	"files": {
+		"includes": ["**/*.ts", "!node_modules", "!playwright-report", "!test-results"]
+	}
+}
