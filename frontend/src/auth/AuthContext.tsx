@@ -16,6 +16,7 @@ import {
 } from "react";
 import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
+import { idleRemainingMs, recordActivity } from "./idleSession";
 import type { LogoutReason } from "./logoutReason";
 import { revokeRefreshToken } from "./revokeToken";
 import { SessionExpiredError } from "./sessionExpired";
@@ -137,6 +138,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		};
 	}, []);
 
+	// Local state goes first and synchronously, so a slow or offline network never leaves the user
+	// half signed in; the refresh token is then revoked in the background.
+	const logout = useCallback(() => {
+		const refreshToken = sessionRef.current?.getRefreshToken().getToken();
+		sessionRef.current = null;
+		userPool.getCurrentUser()?.signOut();
+		setUser(null);
+		setCognitoUser(null);
+		if (refreshToken) void revokeRefreshToken(refreshToken);
+	}, []);
+
 	// Check for existing session on mount
 	useEffect(() => {
 		const currentUser = userPool.getCurrentUser();
@@ -144,15 +156,21 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
 				if (!err && session?.isValid()) {
 					sessionRef.current = session;
-					setUser(extractUser(session));
-					setCognitoUser(currentUser);
+					// Idle past the timeout since the last visit (browser closed, laptop asleep): end the
+					// session before any signed-in UI renders.
+					if (idleRemainingMs(Date.now()) <= 0) {
+						logout();
+					} else {
+						setUser(extractUser(session));
+						setCognitoUser(currentUser);
+					}
 				}
 				setLoading(false);
 			});
 		} else {
 			setLoading(false);
 		}
-	}, [extractUser]);
+	}, [extractUser, logout]);
 
 	const login = useCallback(
 		(email: string, password: string): Promise<LoginResult> => {
@@ -170,6 +188,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 				authUser.authenticateUser(authDetails, {
 					onSuccess: (session) => {
 						sessionRef.current = session;
+						// Fresh clock: a timestamp left from an earlier session would sign out at once.
+						recordActivity(Date.now());
 						setUser(extractUser(session));
 						setCognitoUser(authUser);
 						resolve({ status: "SUCCESS" });
@@ -200,6 +220,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					{
 						onSuccess: (session) => {
 							sessionRef.current = session;
+							recordActivity(Date.now());
 							setUser(extractUser(session));
 							resolve();
 						},
@@ -230,17 +251,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		},
 		[],
 	);
-
-	// Local state goes first and synchronously, so a slow or offline network never leaves the user
-	// half signed in; the refresh token is then revoked in the background.
-	const logout = useCallback(() => {
-		const refreshToken = sessionRef.current?.getRefreshToken().getToken();
-		sessionRef.current = null;
-		userPool.getCurrentUser()?.signOut();
-		setUser(null);
-		setCognitoUser(null);
-		if (refreshToken) void revokeRefreshToken(refreshToken);
-	}, []);
 
 	const getToken = useCallback(async (): Promise<string | null> => {
 		const currentUser = userPool.getCurrentUser();

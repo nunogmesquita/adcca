@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthContext";
+import { IDLE_TIMEOUT_MS, LAST_ACTIVITY_KEY, recordActivity } from "./idleSession";
 import { SessionExpiredError } from "./sessionExpired";
 
 const cognito = vi.hoisted(() => {
@@ -31,7 +32,14 @@ vi.mock("amazon-cognito-identity-js", () => ({
 			return cognito.signedIn.value ? cognito.currentUser : null;
 		}
 	},
-	CognitoUser: class {},
+	CognitoUser: class {
+		authenticateUser(
+			_details: unknown,
+			callbacks: { onSuccess: (s: typeof cognito.session) => void },
+		) {
+			callbacks.onSuccess(cognito.session);
+		}
+	},
 	AuthenticationDetails: class {},
 }));
 
@@ -150,5 +158,58 @@ describe("AuthProvider getToken", () => {
 		const offline = Object.assign(new Error("Network error"), { code: "NetworkError" });
 		failRefresh(offline);
 		await expect(getToken()).rejects.toBe(offline);
+	});
+});
+
+describe("AuthProvider idle clock", () => {
+	beforeEach(() => {
+		cognito.currentUser.signOut.mockClear();
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
+	});
+
+	afterEach(() => {
+		cleanup();
+		localStorage.clear();
+		vi.unstubAllGlobals();
+	});
+
+	it("ends a stored session that went idle past the timeout (browser closed, laptop asleep)", async () => {
+		cognito.signedIn.value = true;
+		recordActivity(Date.now() - IDLE_TIMEOUT_MS - 1);
+
+		renderProvider();
+
+		expect(await screen.findByText("signed out")).toBeInTheDocument();
+		expect(cognito.currentUser.signOut).toHaveBeenCalledOnce();
+		expect(fetch).toHaveBeenCalledOnce();
+	});
+
+	it("restores a stored session that is still within the timeout", async () => {
+		cognito.signedIn.value = true;
+		recordActivity(Date.now() - IDLE_TIMEOUT_MS / 2);
+
+		renderProvider();
+
+		expect(await screen.findByText("signed in as admin@adcca.pt")).toBeInTheDocument();
+	});
+
+	it("restarts the idle clock on sign-in, so an old timestamp cannot sign out a fresh login", async () => {
+		cognito.signedIn.value = false;
+		recordActivity(Date.now() - 24 * 3_600_000);
+		let login: (email: string, password: string) => Promise<unknown> = async () => undefined;
+		function LoginProbe() {
+			login = useAuth().login;
+			return null;
+		}
+		render(
+			<AuthProvider>
+				<LoginProbe />
+			</AuthProvider>,
+		);
+
+		const before = Date.now();
+		await act(() => login("admin@adcca.pt", "password"));
+
+		expect(Number(localStorage.getItem(LAST_ACTIVITY_KEY))).toBeGreaterThanOrEqual(before);
 	});
 });
