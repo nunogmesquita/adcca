@@ -12,11 +12,17 @@ updates:
       - "dependencies"
       - "backend"
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       minor-and-patch:
+        applies-to: version-updates
         update-types:
           - "minor"
           - "patch"
       major:
+        applies-to: version-updates
         update-types:
           - "major"
 
@@ -26,16 +32,25 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
       - "frontend"
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       minor-and-patch:
+        applies-to: version-updates
         update-types:
           - "minor"
           - "patch"
       major:
+        applies-to: version-updates
         update-types:
           - "major"
 
@@ -45,16 +60,25 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
       - "infrastructure"
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       minor-and-patch:
+        applies-to: version-updates
         update-types:
           - "minor"
           - "patch"
       major:
+        applies-to: version-updates
         update-types:
           - "major"
 
@@ -62,18 +86,20 @@ updates:
   - package-ecosystem: "docker"
     directory: "/backend"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
     labels:
       - "dependencies"
       - "backend"
+    groups:
+      docker-all:
+        patterns:
+          - "*"
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
     labels:
       - "dependencies"
       - "ci"
