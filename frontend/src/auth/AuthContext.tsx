@@ -5,9 +5,18 @@ import {
 	type CognitoUserSession,
 } from "amazon-cognito-identity-js";
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
+import { revokeRefreshToken } from "./revokeToken";
 
 const userPool = new CognitoUserPool({
 	UserPoolId: cognitoConfig.userPoolId,
@@ -84,6 +93,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [cognitoUser, setCognitoUser] = useState<CognitoUser | null>(null);
+	// Latest session seen, kept so sign-out can revoke its refresh token after local storage is cleared.
+	const sessionRef = useRef<CognitoUserSession | null>(null);
 
 	const extractUser = useCallback((session: CognitoUserSession): AuthUser => {
 		const idToken = session.getIdToken();
@@ -104,6 +115,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		if (currentUser) {
 			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
 				if (!err && session?.isValid()) {
+					sessionRef.current = session;
 					setUser(extractUser(session));
 					setCognitoUser(currentUser);
 				}
@@ -129,6 +141,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 				authUser.authenticateUser(authDetails, {
 					onSuccess: (session) => {
+						sessionRef.current = session;
 						setUser(extractUser(session));
 						setCognitoUser(authUser);
 						resolve({ status: "SUCCESS" });
@@ -158,6 +171,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					{},
 					{
 						onSuccess: (session) => {
+							sessionRef.current = session;
 							setUser(extractUser(session));
 							resolve();
 						},
@@ -189,13 +203,15 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		[],
 	);
 
+	// Local state goes first and synchronously, so a slow or offline network never leaves the user
+	// half signed in; the refresh token is then revoked in the background.
 	const logout = useCallback(() => {
-		const currentUser = userPool.getCurrentUser();
-		if (currentUser) {
-			currentUser.signOut();
-		}
+		const refreshToken = sessionRef.current?.getRefreshToken().getToken();
+		sessionRef.current = null;
+		userPool.getCurrentUser()?.signOut();
 		setUser(null);
 		setCognitoUser(null);
+		if (refreshToken) void revokeRefreshToken(refreshToken);
 	}, []);
 
 	const getToken = useCallback(async (): Promise<string | null> => {
@@ -203,6 +219,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		if (!currentUser) return null;
 		try {
 			const session = await getValidSession(currentUser);
+			sessionRef.current = session;
 			return session.getIdToken().getJwtToken();
 		} catch {
 			return null;
