@@ -30,6 +30,8 @@ data class AthleteListResponse(
     val totalMonthlyFee: Double?,
     val status: String,
     val deletedAt: String? = null,
+    /** EXPIRED or EXPIRING when the athlete is in the CC-expiry alert, else null. */
+    val ccStatus: String? = null,
 )
 
 // --- Athlete Detail Response (full info + parent + enrollment history) ---

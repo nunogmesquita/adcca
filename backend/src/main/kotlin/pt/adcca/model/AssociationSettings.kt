@@ -47,6 +47,13 @@ class AssociationSettings(
     @Column(name = "birthday_email_enabled", nullable = false)
     var birthdayEmailEnabled: Boolean = false,
 
+    /** Month (1-12) on which every season ends; with [seasonEndDay], drives the CC-expiry alert. */
+    @Column(name = "season_end_month", nullable = false)
+    var seasonEndMonth: Int = 7,
+
+    @Column(name = "season_end_day", nullable = false)
+    var seasonEndDay: Int = 31,
+
     /** Ordered list of admin-managed free-text info bullets for the public schedules page */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "schedules_info_items", columnDefinition = "jsonb", nullable = false)

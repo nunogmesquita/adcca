@@ -35,7 +35,7 @@ class Athlete(
     @Column(length = 9)
     var nif: String? = null,
 
-    @Column(length = 12)
+    @Column(length = 14)
     var cc: String? = null,
 
     @Column(name = "cc_validity")
@@ -91,5 +91,9 @@ class Athlete(
 
     @Column(name = "deleted_at")
     var deletedAt: java.time.Instant? = null,
+
+    /** When an admin last asked the parent for a new CC; cleared when [ccValidity] changes. */
+    @Column(name = "cc_renewal_requested_at")
+    var ccRenewalRequestedAt: java.time.Instant? = null,
 
 ) : BaseEntity()

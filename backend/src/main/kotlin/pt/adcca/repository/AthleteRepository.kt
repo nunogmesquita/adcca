@@ -70,6 +70,25 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
         birthDate: java.time.LocalDate?,
     ): List<Athlete>
 
+    /**
+     * Live athletes with an ACTIVE or WAITLISTED enrollment in [season] whose CC validity is set and
+     * earlier than [cutoff]. Feeds the CC-expiry alert.
+     */
+    @Query(
+        """
+        SELECT DISTINCT a FROM Athlete a
+        JOIN FETCH a.parent
+        JOIN a.enrollments e
+        JOIN e.activity act
+        WHERE a.deletedAt IS NULL
+        AND a.ccValidity IS NOT NULL
+        AND a.ccValidity < :cutoff
+        AND act.season = :season
+        AND e.status IN (pt.adcca.model.EnrollmentStatus.ACTIVE, pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        """,
+    )
+    fun findEnrolledWithCcValidityBefore(cutoff: java.time.LocalDate, season: String): List<Athlete>
+
     // --- Soft-delete aware queries (mirrors ParentRepository) ---
 
     @Query("SELECT a FROM Athlete a WHERE a.deletedAt IS NULL")

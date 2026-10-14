@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { type CcExpiryNotification, requestCcRenewal } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
+import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 
 /**
  * Admin notification bell. Shows a badge with the number of items needing action and a panel with
- * one section per alert type (currently: suspected duplicate athletes).
+ * one section per alert type: suspected duplicate athletes and expiring CCs.
  */
 export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
-	const { badgeCount, duplicates } = notifications;
-	const isEmpty = duplicates.total === 0;
+	const { badgeCount, duplicates, ccExpiry } = notifications;
+	const isEmpty = duplicates.total === 0 && ccExpiry.total === 0;
+	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
 		await dismissDuplicateReview(id);
@@ -50,24 +54,53 @@ export function NotificationBell() {
 								{t("admin.notifications.empty")}
 							</p>
 						) : (
-							duplicates.total > 0 && (
-								<section>
-									<SectionHeader
-										title={t("admin.notifications.duplicatesTitle")}
-										total={duplicates.total}
-									/>
-									<ul className="divide-y divide-border">
-										{duplicates.items.map((r) => (
-											<DuplicateItem
-												key={r.id}
-												review={r}
-												onNavigate={() => setOpen(false)}
-												onDismiss={() => handleDismiss(r.id)}
-											/>
-										))}
-									</ul>
-								</section>
-							)
+							<>
+								{duplicates.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.duplicatesTitle")}
+											total={duplicates.total}
+										/>
+										<ul className="divide-y divide-border">
+											{duplicates.items.map((r) => (
+												<DuplicateItem
+													key={r.id}
+													review={r}
+													onNavigate={close}
+													onDismiss={() => handleDismiss(r.id)}
+												/>
+											))}
+										</ul>
+									</section>
+								)}
+								{ccExpiry.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.ccExpiryTitle")}
+											total={ccExpiry.total}
+										/>
+										<ul className="divide-y divide-border">
+											{ccExpiry.items.map((item) => (
+												<CcExpiryItem
+													key={item.athleteId}
+													item={item}
+													onNavigate={close}
+													onRequested={refresh}
+												/>
+											))}
+										</ul>
+										{ccExpiry.total > ccExpiry.items.length && (
+											<Link
+												to={`/admin/atletas?cc=${CC_ALERT_FILTER}`}
+												onClick={close}
+												className="block border-t border-border px-4 py-3 text-center text-xs font-medium text-primary hover:underline"
+											>
+												{t("admin.notifications.viewAll", { count: ccExpiry.total })}
+											</Link>
+										)}
+									</section>
+								)}
+							</>
 						)}
 					</div>
 				</>
@@ -128,6 +161,78 @@ function DuplicateItem({
 			>
 				{t("admin.notifications.dismiss")}
 			</button>
+		</li>
+	);
+}
+
+function CcExpiryItem({
+	item,
+	onNavigate,
+	onRequested,
+}: {
+	item: CcExpiryNotification;
+	onNavigate: () => void;
+	onRequested: () => Promise<void>;
+}) {
+	const [sending, setSending] = useState(false);
+	const [notice, setNotice] = useState<string | null>(null);
+	const expired = item.status === "EXPIRED";
+	const date = formatDate(item.ccValidity);
+
+	async function handleRequest() {
+		setSending(true);
+		setNotice(null);
+		try {
+			const result = await requestCcRenewal(item.athleteId);
+			if (!result.emailSent) setNotice(t("admin.notifications.ccRequestEmailDisabled"));
+			await onRequested();
+		} catch {
+			setNotice(t("admin.notifications.ccRequestFailed"));
+		}
+		setSending(false);
+	}
+
+	return (
+		<li className="px-4 py-3 space-y-1">
+			<div className="flex items-center justify-between gap-2">
+				<Link
+					to={`/admin/atletas/${item.athleteId}`}
+					className="text-sm font-medium text-primary hover:underline"
+					onClick={onNavigate}
+				>
+					{item.athleteName}
+				</Link>
+				{expired && (
+					<span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-700">
+						{t("admin.notifications.ccExpiredTag")}
+					</span>
+				)}
+			</div>
+			<p className={`text-xs ${expired ? "text-red-700" : "text-text-light"}`}>
+				{expired
+					? t("admin.notifications.ccExpired", { date })
+					: t("admin.notifications.ccExpiring", { date })}
+			</p>
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+				{item.renewalRequestedAt && (
+					<span className="text-xs text-text-light">
+						{t("admin.notifications.ccRequestedOn", {
+							date: new Date(item.renewalRequestedAt).toLocaleDateString("pt-PT"),
+						})}
+					</span>
+				)}
+				<button
+					type="button"
+					onClick={handleRequest}
+					disabled={sending}
+					className="text-xs font-medium text-primary hover:underline transition cursor-pointer disabled:opacity-50"
+				>
+					{item.renewalRequestedAt
+						? t("admin.notifications.ccResend")
+						: t("admin.notifications.ccRequest")}
+				</button>
+			</div>
+			{notice && <p className="text-xs text-text-light">{notice}</p>}
 		</li>
 	);
 }

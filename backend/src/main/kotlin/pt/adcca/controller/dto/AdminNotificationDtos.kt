@@ -7,6 +7,23 @@ package pt.adcca.controller.dto
 data class AdminNotificationsResponse(
     val badgeCount: Int,
     val duplicates: NotificationSection<DuplicateReviewResponse>,
+    val ccExpiry: NotificationSection<CcExpiryNotification>,
+)
+
+/** An athlete whose CC has expired (EXPIRED) or expires soon (EXPIRING). */
+data class CcExpiryNotification(
+    val athleteId: String,
+    val athleteName: String,
+    val ccValidity: String,
+    val status: String,
+    /** When the parent was last asked for a new CC, or null. */
+    val renewalRequestedAt: String?,
+)
+
+/** Result of asking a parent for a new CC. [emailSent] is false when email is disabled. */
+data class CcRenewalRequestResponse(
+    val requestedAt: String,
+    val emailSent: Boolean,
 )
 
 /** One bell section. [items] may be capped; [total] is the full count. */

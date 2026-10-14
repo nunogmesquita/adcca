@@ -8,6 +8,8 @@ import java.math.BigDecimal
 
 private const val MAX_DISCOUNT = 100L
 private const val MAX_PAYMENT_DAY = 28L
+private const val MAX_MONTH = 12L
+private const val MAX_DAY = 31L
 const val MAX_SCHEDULES_INFO_ITEMS = 20
 const val MAX_SCHEDULES_INFO_ITEM_LENGTH = 300
 
@@ -22,6 +24,8 @@ data class SettingsResponse(
     val paymentReminderDayOfMonth: Int,
     val birthdayEmailEnabled: Boolean,
     val schedulesInfoItems: List<String>,
+    val seasonEndMonth: Int,
+    val seasonEndDay: Int,
 )
 
 data class UpdateSettingsRequest(
@@ -65,4 +69,14 @@ data class UpdateSettingsRequest(
     @field:NotNull
     @field:Size(max = MAX_SCHEDULES_INFO_ITEMS)
     var schedulesInfoItems: List<String>,
+
+    // Optional so a client that does not know these fields can still save the payment and discount
+    // settings above: null keeps the stored value.
+    @field:Min(1)
+    @field:Max(MAX_MONTH)
+    var seasonEndMonth: Int? = null,
+
+    @field:Min(1)
+    @field:Max(MAX_DAY)
+    var seasonEndDay: Int? = null,
 )

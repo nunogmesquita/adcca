@@ -15,7 +15,10 @@ import {
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
+vi.mock("react-router", () => ({
+	useNavigate: () => mockNavigate,
+	useSearchParams: () => [new URLSearchParams()],
+}));
 
 const mockPrintExameMedicoBulk = vi.fn().mockResolvedValue(undefined);
 const mockDownloadExameMedicoZip = vi.fn().mockResolvedValue(undefined);

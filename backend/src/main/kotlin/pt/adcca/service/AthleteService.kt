@@ -28,6 +28,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateCheck
 import pt.adcca.service.identity.DuplicateReviewService
 import pt.adcca.service.identity.toIdentity
@@ -43,6 +44,7 @@ class AthleteService(
     private val documentService: DocumentService,
     private val duplicateCheck: DuplicateCheck,
     private val duplicateReviewService: DuplicateReviewService,
+    private val ccExpiryService: CcExpiryService,
 ) {
 
     /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
@@ -68,6 +70,7 @@ class AthleteService(
         val settings = settingsService.getSettings()
         val enrollmentsByAthlete = enrollmentRepository.findByAthleteIdIn(allAthletes.map { it.id!! })
             .groupBy { it.athlete.id!! }
+        val ccStatuses = ccExpiryService.findExpiring().associate { it.athlete.id!! to it.status.name }
 
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
@@ -121,6 +124,7 @@ class AthleteService(
                 totalMonthlyFee = totalMonthlyFee,
                 status = deriveStatus(athlete, allEnrollments),
                 deletedAt = athlete.deletedAt?.toString(),
+                ccStatus = ccStatuses[athleteId],
             )
         }
     }

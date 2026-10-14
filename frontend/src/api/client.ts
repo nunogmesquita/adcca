@@ -3,7 +3,13 @@ import { API_BASE_URL, publicFetch } from "./http";
 
 // --- Public: Active season ---
 
-export async function fetchActiveSeason(): Promise<{ name: string }> {
+export interface ActiveSeason {
+	name: string;
+	/** The season's last day ("YYYY-MM-DD"). */
+	endDate: string;
+}
+
+export async function fetchActiveSeason(): Promise<ActiveSeason> {
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/seasons/active`);
 	return response.json();
 }

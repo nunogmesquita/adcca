@@ -1,30 +1,34 @@
 import { useEffect, useState } from "react";
-import { fetchActiveSeason } from "@/api/client";
+import { type ActiveSeason, fetchActiveSeason } from "@/api/client";
 
-let cachedSeason: string | null = null;
-let fetchPromise: Promise<string> | null = null;
+let cachedSeason: ActiveSeason | null = null;
+let fetchPromise: Promise<ActiveSeason> | null = null;
 
 /**
- * Returns the active season name fetched from the backend.
+ * Returns the active season name (and its end date) fetched from the backend.
  * Caches the result globally so only one request is made per session. A failed request is not
  * cached: the next component that mounts asks again.
  */
-export function useActiveSeason(): { season: string | null; loading: boolean } {
-	const [season, setSeason] = useState<string | null>(cachedSeason);
+export function useActiveSeason(): {
+	season: string | null;
+	endDate: string | null;
+	loading: boolean;
+} {
+	const [data, setData] = useState<ActiveSeason | null>(cachedSeason);
 	const [loading, setLoading] = useState(cachedSeason === null);
 
 	useEffect(() => {
 		if (cachedSeason) {
-			setSeason(cachedSeason);
+			setData(cachedSeason);
 			setLoading(false);
 			return;
 		}
 
 		let cancelled = false;
 		fetchPromise ??= fetchActiveSeason().then(
-			(data) => {
-				cachedSeason = data.name;
-				return data.name;
+			(result) => {
+				cachedSeason = result;
+				return result;
 			},
 			(err: unknown) => {
 				fetchPromise = null;
@@ -33,9 +37,9 @@ export function useActiveSeason(): { season: string | null; loading: boolean } {
 		);
 
 		fetchPromise
-			.then((name) => {
+			.then((result) => {
 				if (cancelled) return;
-				setSeason(name);
+				setData(result);
 				setLoading(false);
 			})
 			.catch(() => {
@@ -47,5 +51,5 @@ export function useActiveSeason(): { season: string | null; loading: boolean } {
 		};
 	}, []);
 
-	return { season, loading };
+	return { season: data?.name ?? null, endDate: data?.endDate ?? null, loading };
 }

@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
 
 const mockNavigate = vi.fn();
+let mockSearchParams = new URLSearchParams();
 
 vi.mock("react-router", () => ({
 	useNavigate: () => mockNavigate,
+	useSearchParams: () => [mockSearchParams],
 }));
 
 vi.mock("@/utils/fillModelo2", () => ({
@@ -53,6 +55,7 @@ vi.mock("@/api/admin", () => ({
 			siblingCount: 0,
 			futsalLevel: null,
 			totalMonthlyFee: null,
+			ccStatus: "EXPIRING",
 		},
 		{
 			id: "ath-3",
@@ -83,7 +86,10 @@ vi.mock("@/api/seasons", () => ({
 }));
 
 describe("AdminAthletes", () => {
-	afterEach(() => cleanup());
+	afterEach(() => {
+		cleanup();
+		mockSearchParams = new URLSearchParams();
+	});
 
 	it("should render athlete names and parent names", async () => {
 		render(<AthletesPage />);
@@ -146,6 +152,17 @@ describe("AdminAthletes", () => {
 		await waitFor(() => {
 			const tables = container.querySelectorAll("table");
 			const firstTable = tables[0] as HTMLTableElement;
+			expect(firstTable.textContent).toContain("Inês Costa");
+			expect(firstTable.textContent).not.toContain("Tomás Ferreira");
+		});
+	});
+
+	it("pre-selects the CC filter from ?cc=alert", async () => {
+		mockSearchParams = new URLSearchParams("cc=alert");
+		const { container } = render(<AthletesPage />);
+
+		await waitFor(() => {
+			const firstTable = container.querySelectorAll("table")[0] as HTMLTableElement;
 			expect(firstTable.textContent).toContain("Inês Costa");
 			expect(firstTable.textContent).not.toContain("Tomás Ferreira");
 		});

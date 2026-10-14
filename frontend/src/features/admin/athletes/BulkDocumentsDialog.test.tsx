@@ -13,7 +13,10 @@ import {
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
+vi.mock("react-router", () => ({
+	useNavigate: () => mockNavigate,
+	useSearchParams: () => [new URLSearchParams()],
+}));
 
 const mockDownloadDocumentsZip = vi.fn().mockResolvedValue({ downloaded: 2, skipped: 0 });
 vi.mock("@/utils/documentDownload", () => ({

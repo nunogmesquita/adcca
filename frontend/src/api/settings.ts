@@ -12,6 +12,9 @@ export interface AssociationSettings {
 	paymentReminderDayOfMonth: number;
 	birthdayEmailEnabled: boolean;
 	schedulesInfoItems: string[];
+	/** Day and month on which every season ends; drives the CC-expiry alert. */
+	seasonEndMonth: number;
+	seasonEndDay: number;
 }
 
 export async function fetchSettings(): Promise<AssociationSettings> {

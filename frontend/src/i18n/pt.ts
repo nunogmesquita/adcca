@@ -1,5 +1,8 @@
 export const pt = {
 	common: {
+		ccValidityExpired: "Este Cartão de Cidadão já expirou. Será necessário enviar o novo.",
+		ccValidityBeforeSeasonEnd:
+			"Este Cartão de Cidadão expira antes do fim da época ({{date}}). Será necessário enviar o novo quando for renovado.",
 		loading: "A carregar...",
 		saving: "A guardar...",
 		deleting: "A eliminar...",
@@ -987,6 +990,17 @@ export const pt = {
 			title: "Notificações",
 			duplicatesTitle: "Possíveis atletas duplicados",
 			duplicateLine: "Estes dois atletas podem ser a mesma pessoa:",
+			ccExpiryTitle: "CC a expirar",
+			ccExpired: "CC expirado a {{date}}",
+			ccExpiring: "CC expira a {{date}}",
+			ccExpiredTag: "Expirado",
+			ccRequest: "Pedir novo CC ao encarregado",
+			ccResend: "Reenviar",
+			ccRequestedOn: "Pedido enviado em {{date}}",
+			ccRequestEmailDisabled:
+				"Pedido registado, mas o envio de emails está desativado neste ambiente.",
+			ccRequestFailed: "Não foi possível enviar o pedido.",
+			viewAll: "Ver todos ({{count}})",
 			sameIdTag: "Mesmo CC/NIF",
 			sameIdLine:
 				"Estes dois atletas partilham um número de identificação (CC, NISS, NIF ou utente):",
@@ -1047,6 +1061,9 @@ export const pt = {
 			filterSchoolYearAll: "Todos",
 			filterCaldinhas: "Aluno CC",
 			filterCaldinhasAll: "Todos",
+			filterCc: "Validade do CC",
+			filterCcAll: "Todos",
+			filterCcAlert: "Expirado ou a expirar",
 			columns: {
 				name: "Atleta",
 				birthDate: "Nascimento",
@@ -2297,6 +2314,12 @@ export const pt = {
 				pairMultiCoach: "Múltiplas atividades + Filho de treinador",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
 				paymentReminderDayLabel: "Dia do mês para lembretes de pagamento",
+			},
+			seasonEnd: {
+				title: "Fim de época",
+				description: "Usado para avisar quando o CC de um atleta expira antes do fim da época.",
+				day: "Dia",
+				month: "Mês",
 			},
 			birthdayEmail: {
 				title: "Email de aniversário",
