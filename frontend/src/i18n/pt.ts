@@ -987,6 +987,9 @@ export const pt = {
 			title: "Notificações",
 			duplicatesTitle: "Possíveis atletas duplicados",
 			duplicateLine: "Estes dois atletas podem ser a mesma pessoa:",
+			sameIdTag: "Mesmo CC/NIF",
+			sameIdLine:
+				"Estes dois atletas partilham um número de identificação (CC, NISS, NIF ou utente):",
 			empty: "Sem notificações pendentes.",
 			dismiss: "Dispensar (são atletas diferentes)",
 		},

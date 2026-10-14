@@ -7,15 +7,12 @@ export interface DuplicateReview {
 	newAthleteName: string;
 	matchedAthleteId: string;
 	matchedAthleteName: string;
+	/** CONFIDENT: shared CC/NISS/NIF/health number. NEAR_MISS: first+last name and birth date. */
+	matchType: "CONFIDENT" | "NEAR_MISS";
 	createdAt: string | null;
 }
 
 const BASE = `${API_BASE_URL}/api/v1/admin`;
-
-export async function fetchPendingDuplicateReviews(): Promise<DuplicateReview[]> {
-	const response = await authFetch(`${BASE}/duplicate-reviews`);
-	return response.json();
-}
 
 export async function resolveDuplicateReview(id: string): Promise<void> {
 	await authFetch(`${BASE}/duplicate-reviews/${id}/resolve`, { method: "POST" });
