@@ -110,7 +110,6 @@ class EquipmentControllerIT : IntegrationTestBase() {
     @Test
     fun `PUT links an uploaded image document and returns a presigned url`() {
         val item = equipmentItemRepository.findAllByOrderBySortOrderAsc().first()
-        val legacyImageUrl = item.imageUrl
         val document = documentRepository.save(
             Document(
                 entityType = EntityType.EQUIPMENT_ITEM,
@@ -135,7 +134,7 @@ class EquipmentControllerIT : IntegrationTestBase() {
         } finally {
             // equipment_items is seed data shared by every test class.
             documentRepository.deleteAll()
-            equipmentItemRepository.save(item.also { it.imageDocumentId = null; it.imageUrl = legacyImageUrl })
+            equipmentItemRepository.save(item.also { it.imageDocumentId = null })
         }
     }
 
