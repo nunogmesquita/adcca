@@ -42,7 +42,7 @@ class AthleteMatchService(
             niss = incoming.niss,
             nif = incoming.nif,
             healthNumber = incoming.healthNumber,
-            normalizedName = IdentityNormalizer.normalizeName(name),
+            nameKey = IdentityNormalizer.nameKey(name),
             birthDate = birthDate,
         )
 

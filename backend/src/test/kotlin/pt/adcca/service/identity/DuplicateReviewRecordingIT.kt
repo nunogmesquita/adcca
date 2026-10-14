@@ -116,6 +116,20 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `records a pending review when only a middle name differs`() {
+        val suffix = System.nanoTime()
+        val existing = seedExistingAthlete("Joao Silva$suffix")
+
+        val response = enroll("João Pedro Silva$suffix", "dup-middle-${System.nanoTime()}@test.com")
+
+        val pairKey = DuplicateReview.pairKeyOf(existing.id!!, java.util.UUID.fromString(response.athleteId))
+        assertEquals(
+            existing.id,
+            duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)?.matchedAthleteId,
+        )
+    }
+
+    @Test
     fun `does not record a review for an unrelated athlete`() {
         val response = enroll("Sozinho Unico${System.nanoTime()}", "dup-solo-${System.nanoTime()}@test.com")
 
