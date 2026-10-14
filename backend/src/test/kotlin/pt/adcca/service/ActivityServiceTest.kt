@@ -48,6 +48,9 @@ import pt.adcca.repository.TeamAthleteRepository
 @ExtendWith(MockitoExtension::class)
 class ActivityServiceTest {
 
+    @Mock
+    private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
+
     @InjectMocks
     private lateinit var activityService: ActivityService
 

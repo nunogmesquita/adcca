@@ -40,6 +40,9 @@ import pt.adcca.repository.ParentRepository
 @ExtendWith(MockitoExtension::class)
 class AthleteServiceTest {
 
+    @Mock
+    private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
+
     @InjectMocks
     private lateinit var athleteService: AthleteService
 

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.service.identity.DuplicateCheck
 
 /**
  * Soft-delete lifecycle for athletes, mirroring the parent soft-delete pattern. An athlete is
@@ -20,6 +21,7 @@ import pt.adcca.repository.EnrollmentRepository
 class AthleteArchivingService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
+    private val duplicateCheck: DuplicateCheck,
 ) {
 
     /** True when the athlete has at least one ACTIVE or WAITLISTED enrollment in [season]. */
@@ -37,13 +39,17 @@ class AthleteArchivingService(
         }
     }
 
-    /** Restores the athlete (clears deletedAt) if currently archived. */
+    /**
+     * Restores the athlete (clears deletedAt) if currently archived. Re-runs the duplicate check:
+     * reviews are closed when an athlete is archived, so a returning duplicate must surface again.
+     */
     @Transactional
     fun restore(athleteId: UUID) {
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
         if (athlete.deletedAt != null) {
             athlete.deletedAt = null
             athleteRepository.save(athlete)
+            duplicateCheck.afterCommit(athleteId)
         }
     }
 

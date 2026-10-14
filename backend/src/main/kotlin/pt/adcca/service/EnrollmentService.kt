@@ -51,11 +51,9 @@ class EnrollmentService(
     private val enrollmentCancellationService: EnrollmentCancellationService,
     private val athleteArchivingService: AthleteArchivingService,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
-    private val duplicateReviewRecorder: pt.adcca.service.identity.DuplicateReviewRecorder,
+    private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val uploadGrantService: UploadGrantService,
 ) {
-
-    private val log = org.slf4j.LoggerFactory.getLogger(EnrollmentService::class.java)
 
     @Transactional
     fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
@@ -78,9 +76,9 @@ class EnrollmentService(
 
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
 
-        // Server-side duplicate re-check (the frontend match is UX only). Records a near-miss
-        // review for admin follow-up; never blocks the enrollment.
-        recordDuplicateReview(athlete)
+        // Server-side duplicate re-check (the frontend match is UX only). Records a review for
+        // admin follow-up after commit; never blocks the enrollment.
+        duplicateCheck.afterCommit(athlete.id!!)
 
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
@@ -403,16 +401,6 @@ class EnrollmentService(
             whatsappLinks = whatsappLinks,
             uploadToken = uploadableEntities.takeIf { it.isNotEmpty() }?.let(uploadGrantService::issue),
         )
-    }
-
-    @Suppress("TooGenericExceptionCaught")
-    private fun recordDuplicateReview(athlete: Athlete) {
-        try {
-            duplicateReviewRecorder.record(athlete)
-        } catch (e: Exception) {
-            // Best-effort: a failed review must never fail the enrollment.
-            log.warn("Failed to record duplicate review for athlete {}", athlete.id, e)
-        }
     }
 
     /**

@@ -91,7 +91,7 @@ class EnrollmentServiceTest {
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
     @Mock
-    private lateinit var duplicateReviewRecorder: pt.adcca.service.identity.DuplicateReviewRecorder
+    private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
 
     @BeforeEach
     fun defaultStatusResolution() {
