@@ -2561,6 +2561,13 @@ export const pt = {
 			errorMinLength: "A palavra-passe deve ter pelo menos 12 caracteres",
 		},
 		errorInvalidSession: "Sessão inválida",
+		idle: {
+			title: "A sessão vai terminar",
+			message:
+				"Por inatividade, a sessão termina dentro de {{seconds}} s. Alterações por guardar serão perdidas.",
+			stay: "Continuar sessão",
+			signOut: "Terminar sessão",
+		},
 	},
 
 	table: {
