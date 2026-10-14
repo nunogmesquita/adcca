@@ -15,6 +15,7 @@ type FormStatus = "idle" | "submitting" | "success" | "error";
 const TRANSLATIONS = {
 	"pages.contacts": pt.pages.contacts,
 	"pages.birthdays": pt.pages.birthdays,
+	"pages.rental": pt.pages.rental,
 } as const;
 
 interface ContactFormProps {

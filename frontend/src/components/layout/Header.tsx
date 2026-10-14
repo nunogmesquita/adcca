@@ -68,6 +68,7 @@ export function Header() {
 							<DesktopNavItem to="/hoopi" label={t("navigation.hoopi")} />
 							<DesktopNavItem to="/prolongamento" label={t("navigation.prolongamento")} />
 							<DesktopNavItem to="/festas-de-aniversario" label={t("navigation.birthdayParties")} />
+							<DesktopNavItem to="/aluguer-do-pavilhao" label={t("navigation.pavilionRental")} />
 						</DesktopDropdown>
 						<DesktopNavItem to="/horarios" label={t("navigation.schedules")} />
 						<DesktopDropdown label={t("navigation.enrollments")}>
@@ -163,6 +164,11 @@ export function Header() {
 							to="/festas-de-aniversario"
 							label={t("navigation.birthdayParties")}
 							icon="celebration"
+						/>
+						<MobileNavItem
+							to="/aluguer-do-pavilhao"
+							label={t("navigation.pavilionRental")}
+							icon="stadium"
 						/>
 					</MobileGroup>
 
