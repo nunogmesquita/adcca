@@ -1,0 +1,8 @@
+# Layered over backend/docker-compose.yml for the e2e suite:
+#   docker compose -f backend/docker-compose.yml -f e2e/docker-compose.e2e.yml --profile full up -d --wait
+services:
+  backend:
+    environment:
+      # Every request comes from one client IP, and a few local reruns would exhaust the per-IP
+      # limits on OTP requests (5 per 10 min) and enrollments (30 per hour).
+      APP_RATE_LIMIT_ENABLED: "false"
