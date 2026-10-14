@@ -2298,6 +2298,12 @@ export const pt = {
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
 				paymentReminderDayLabel: "Dia do mês para lembretes de pagamento",
 			},
+			seasonEnd: {
+				title: "Fim de época",
+				description: "Usado para avisar quando o CC de um atleta expira antes do fim da época.",
+				day: "Dia",
+				month: "Mês",
+			},
 			birthdayEmail: {
 				title: "Email de aniversário",
 				toggle: "Enviar email de felicitações de aniversário",

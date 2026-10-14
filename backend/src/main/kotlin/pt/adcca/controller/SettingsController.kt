@@ -1,6 +1,8 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.time.DateTimeException
+import java.time.MonthDay
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -30,6 +32,8 @@ class SettingsController(
     @PutMapping
     fun updateSettings(@Valid @RequestBody request: UpdateSettingsRequest): SettingsResponse {
         val s = getOrCreateSettings()
+        // First, so an invalid season end rejects the request before any field is changed.
+        applySeasonEnd(s, request)
         s.siblingDiscount = request.siblingDiscount
         s.multiActivityDiscount = request.multiActivityDiscount
         s.coachChildDiscount = request.coachChildDiscount
@@ -52,6 +56,18 @@ class SettingsController(
         return settingsRepository.save(s).toResponse()
     }
 
+    private fun applySeasonEnd(s: AssociationSettings, request: UpdateSettingsRequest) {
+        val month = request.seasonEndMonth ?: s.seasonEndMonth
+        val day = request.seasonEndDay ?: s.seasonEndDay
+        try {
+            MonthDay.of(month, day)
+        } catch (_: DateTimeException) {
+            throw BadRequestException(Messages.SEASON_END_INVALID)
+        }
+        s.seasonEndMonth = month
+        s.seasonEndDay = day
+    }
+
     private fun getOrCreateSettings(): AssociationSettings =
         settingsRepository.findById(1L)
             .orElseGet { settingsRepository.save(AssociationSettings()) }
@@ -68,4 +84,6 @@ private fun AssociationSettings.toResponse() = SettingsResponse(
     paymentReminderDayOfMonth = paymentReminderDayOfMonth,
     birthdayEmailEnabled = birthdayEmailEnabled,
     schedulesInfoItems = schedulesInfoItems,
+    seasonEndMonth = seasonEndMonth,
+    seasonEndDay = seasonEndDay,
 )

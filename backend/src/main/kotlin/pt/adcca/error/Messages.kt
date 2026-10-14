@@ -201,6 +201,7 @@ object Messages {
 
     // DTO validation — schedules content
     const val SCHEDULES_INFO_ITEM_TOO_LONG = "Cada nota deve ter no máximo %d caracteres"
+    const val SEASON_END_INVALID = "Data de fim de época inválida"
 
     // DTO validation — document
     const val DOCUMENT_ENTITY_TYPE_REQUIRED = "Tipo de entidade é obrigatório"

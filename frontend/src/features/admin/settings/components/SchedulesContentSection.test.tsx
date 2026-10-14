@@ -17,6 +17,8 @@ function baseForm(overrides: Partial<AssociationSettings> = {}): AssociationSett
 		paymentReminderDayOfMonth: 20,
 		birthdayEmailEnabled: false,
 		schedulesInfoItems: [],
+		seasonEndMonth: 7,
+		seasonEndDay: 31,
 		...overrides,
 	};
 }
