@@ -27,7 +27,7 @@ class Parent(
     @Column(length = 9)
     var nif: String? = null,
 
-    @Column(length = 12)
+    @Column(length = 14)
     var cc: String? = null,
 
     @Column(name = "cc_validity")
