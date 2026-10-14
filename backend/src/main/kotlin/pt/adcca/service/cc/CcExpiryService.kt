@@ -15,7 +15,7 @@ import pt.adcca.service.SettingsService
  * the parent for a new one. Only live athletes with an ACTIVE or WAITLISTED enrollment in the
  * active season count; athletes with no CC validity on file are ignored.
  *
- * "Soon" means before [cutoff]: the earlier of the season end (from settings) and
+ * "Soon" means before the earlier of the active season's end ([seasonEndDate]) and
  * [WARNING_DAYS] from today.
  */
 @Service
@@ -29,7 +29,7 @@ class CcExpiryService(
     @Transactional(readOnly = true)
     fun findExpiring(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<CcExpiry> {
         val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        val cutoff = cutoff(today, seasonEnd())
+        val cutoff = minOf(seasonEndDate(season.name, seasonEnd(), today), today.plusDays(WARNING_DAYS))
         return athleteRepository.findEnrolledWithCcValidityBefore(cutoff, season.name)
             .map { CcExpiry(it, statusOf(it.ccValidity!!, today)) }
             .sortedWith(compareBy<CcExpiry> { it.status.ordinal }.thenBy { it.athlete.ccValidity })
@@ -47,9 +47,15 @@ class CcExpiryService(
             return if (thisYear.isBefore(today)) seasonEnd.atYear(today.year + 1) else thisYear
         }
 
-        /** CCs valid until before this date are flagged. */
-        fun cutoff(today: LocalDate, seasonEnd: MonthDay): LocalDate =
-            minOf(nextSeasonEnd(today, seasonEnd), today.plusDays(WARNING_DAYS))
+        private val LAST_YEAR = Regex("(\\d{4})(?!.*\\d{4})")
+
+        /**
+         * End date of the season called [seasonName]: [seasonEnd] in the last four-digit year of the
+         * name ("2026/2027" ends in 2027), so a season activated early still ends in its own year.
+         * Names without a year fall back to the first season end on or after [today].
+         */
+        fun seasonEndDate(seasonName: String, seasonEnd: MonthDay, today: LocalDate): LocalDate =
+            LAST_YEAR.find(seasonName)?.value?.toInt()?.let(seasonEnd::atYear) ?: nextSeasonEnd(today, seasonEnd)
 
         fun statusOf(ccValidity: LocalDate, today: LocalDate): CcExpiryStatus =
             if (ccValidity.isBefore(today)) CcExpiryStatus.EXPIRED else CcExpiryStatus.EXPIRING

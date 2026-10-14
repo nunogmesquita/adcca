@@ -10,13 +10,19 @@ class CcExpiryCutoffTest {
     private val endOfJuly = MonthDay.of(7, 31)
 
     @Test
-    fun `mid-season the cutoff is 60 days out`() {
-        assertEquals(LocalDate.of(2026, 12, 13), CcExpiryService.cutoff(LocalDate.of(2026, 10, 14), endOfJuly))
+    fun `season end year comes from the season name`() {
+        assertEquals(
+            LocalDate.of(2027, 7, 31),
+            CcExpiryService.seasonEndDate("2026/2027", endOfJuly, LocalDate.of(2026, 6, 10)),
+        )
     }
 
     @Test
-    fun `near the season end the cutoff is the season end`() {
-        assertEquals(LocalDate.of(2027, 7, 31), CcExpiryService.cutoff(LocalDate.of(2027, 6, 20), endOfJuly))
+    fun `a season name without a year falls back to the next season end`() {
+        assertEquals(
+            LocalDate.of(2027, 7, 31),
+            CcExpiryService.seasonEndDate("Época atual", endOfJuly, LocalDate.of(2026, 10, 14)),
+        )
     }
 
     @Test
