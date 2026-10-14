@@ -36,6 +36,9 @@ class AthleteArchivingServiceTest {
     @Mock
     private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
 
+    @Mock
+    private lateinit var duplicateReviewService: pt.adcca.service.identity.DuplicateReviewService
+
     @InjectMocks
     private lateinit var service: AthleteArchivingService
 

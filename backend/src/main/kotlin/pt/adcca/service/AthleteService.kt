@@ -29,6 +29,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.identity.DuplicateCheck
+import pt.adcca.service.identity.DuplicateReviewService
 import pt.adcca.service.identity.toIdentity
 
 @Service
@@ -41,6 +42,7 @@ class AthleteService(
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
     private val duplicateCheck: DuplicateCheck,
+    private val duplicateReviewService: DuplicateReviewService,
 ) {
 
     /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
@@ -216,6 +218,7 @@ class AthleteService(
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         athlete.deletedAt = java.time.Instant.now()
         athleteRepository.save(athlete)
+        duplicateReviewService.closeForAthlete(id)
     }
 
     @Transactional

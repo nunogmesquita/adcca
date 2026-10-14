@@ -15,7 +15,8 @@ import pt.adcca.repository.DuplicateReviewRepository
  * Read + resolution operations for the duplicate-review queue. Recording lives in
  * [DuplicateReviewRecorder]; this handles listing and the admin's resolve/dismiss transitions.
  *
- * - RESOLVED: the admin fixed the duplicate (e.g. reassigned + soft-deleted).
+ * - RESOLVED: the admin fixed the duplicate (e.g. reassigned + soft-deleted). Archiving or
+ *   deleting either athlete resolves the pair automatically ([closeForAthlete]).
  * - DISMISSED: the admin confirmed the two athletes are genuinely distinct; the pair is
  *   permanently suppressed from future flagging (enforced by the recorder's DISMISSED check).
  */
@@ -25,11 +26,25 @@ class DuplicateReviewService(
     private val athleteRepository: AthleteRepository,
 ) {
 
+    /** Pending reviews whose two athletes are both still live (not archived or deleted). */
     @Transactional(readOnly = true)
     fun listPending(): List<DuplicateReviewResponse> {
         val reviews = duplicateReviewRepository.findByStatusOrderByCreatedAtDesc(DuplicateReviewStatus.PENDING)
-        val names = athleteNames(reviews)
-        return reviews.map { it.toResponse(names) }
+        val ids = reviews.flatMap { listOf(it.newAthleteId, it.matchedAthleteId) }.distinct()
+        val live = athleteRepository.findAllById(ids).filter { it.deletedAt == null }.associate { it.id!! to it.name }
+        return reviews
+            .filter { it.newAthleteId in live && it.matchedAthleteId in live }
+            .map { it.toResponse(live) }
+    }
+
+    /**
+     * Resolves every pending review involving [athleteId]. Called when the athlete is archived or
+     * deleted, the usual end state of fixing a duplicate. Restoring does not reopen them; the
+     * restore re-runs the duplicate check instead.
+     */
+    @Transactional
+    fun closeForAthlete(athleteId: UUID) {
+        duplicateReviewRepository.resolvePendingForAthlete(athleteId, Instant.now())
     }
 
     @Transactional
@@ -46,22 +61,13 @@ class DuplicateReviewService(
         duplicateReviewRepository.save(review)
     }
 
-    private fun athleteNames(reviews: List<pt.adcca.model.DuplicateReview>): Map<UUID, String> {
-        val ids = reviews.flatMap { listOf(it.newAthleteId, it.matchedAthleteId) }.distinct()
-        return athleteRepository.findAllById(ids).associate { it.id!! to it.name }
-    }
-
     private fun pt.adcca.model.DuplicateReview.toResponse(names: Map<UUID, String>) = DuplicateReviewResponse(
         id = id.toString(),
         newAthleteId = newAthleteId.toString(),
-        newAthleteName = names[newAthleteId] ?: UNKNOWN_ATHLETE,
+        newAthleteName = names.getValue(newAthleteId),
         matchedAthleteId = matchedAthleteId.toString(),
-        matchedAthleteName = names[matchedAthleteId] ?: UNKNOWN_ATHLETE,
+        matchedAthleteName = names.getValue(matchedAthleteId),
         matchType = matchType.name,
         createdAt = createdAt?.toString(),
     )
-
-    private companion object {
-        const val UNKNOWN_ATHLETE = "—"
-    }
 }
