@@ -22,6 +22,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SportRepository
+import pt.adcca.service.identity.toIdentity
 
 @Service
 class AdminEnrollmentService(
@@ -40,6 +41,7 @@ class AdminEnrollmentService(
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
     private val teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository,
+    private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
 ) {
 
     /**
@@ -129,6 +131,7 @@ class AdminEnrollmentService(
         val athlete = athleteRepository.save(
             AthleteFactory.create(request = request.athlete, parent = parent),
         )
+        duplicateCheck.afterCommit(athlete.id!!)
 
         val submission = EnrollmentSubmission(
             athlete = athlete,
@@ -186,8 +189,10 @@ class AdminEnrollmentService(
         // Update athlete via the shared field mapper so every field (incl. ccValidity) stays in sync
         // with the public enrollment path.
         val athlete = submission.athlete
+        val identityBefore = athlete.toIdentity()
         athlete.applyFieldsFrom(request.athlete)
         athleteRepository.save(athlete)
+        if (athlete.toIdentity() != identityBefore) duplicateCheck.afterCommit(athlete.id!!)
 
         // Update parent
         val parent = submission.parent

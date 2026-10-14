@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.service.identity.DuplicateCheck
+import pt.adcca.service.identity.DuplicateReviewService
 
 /**
  * Soft-delete lifecycle for athletes, mirroring the parent soft-delete pattern. An athlete is
@@ -20,6 +22,8 @@ import pt.adcca.repository.EnrollmentRepository
 class AthleteArchivingService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
+    private val duplicateCheck: DuplicateCheck,
+    private val duplicateReviewService: DuplicateReviewService,
 ) {
 
     /** True when the athlete has at least one ACTIVE or WAITLISTED enrollment in [season]. */
@@ -27,23 +31,28 @@ class AthleteArchivingService(
     fun hasLiveEnrollment(athleteId: UUID, season: String): Boolean =
         enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season).isNotEmpty()
 
-    /** Archives the athlete (sets deletedAt) if not already archived. */
+    /** Archives the athlete (sets deletedAt) if not already archived, closing its duplicate reviews. */
     @Transactional
     fun archive(athleteId: UUID) {
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
         if (athlete.deletedAt == null) {
             athlete.deletedAt = Instant.now()
             athleteRepository.save(athlete)
+            duplicateReviewService.closeForAthlete(athleteId)
         }
     }
 
-    /** Restores the athlete (clears deletedAt) if currently archived. */
+    /**
+     * Restores the athlete (clears deletedAt) if currently archived. Re-runs the duplicate check:
+     * reviews are closed when an athlete is archived, so a returning duplicate must surface again.
+     */
     @Transactional
     fun restore(athleteId: UUID) {
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
         if (athlete.deletedAt != null) {
             athlete.deletedAt = null
             athleteRepository.save(athlete)
+            duplicateCheck.afterCommit(athleteId)
         }
     }
 

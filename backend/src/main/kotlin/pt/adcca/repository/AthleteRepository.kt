@@ -37,11 +37,12 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
 
     /**
      * Fetches potential identity-match candidates for duplicate detection. Matches when any strong
-     * ID equals its normalized argument, OR when normalized name and birth date both match.
+     * ID equals its normalized argument, OR when the first+last name key and birth date both match.
      *
      * IDs are compared through athlete_normalize_id (the same immutable normalization the lookup
-     * indexes use), so callers pass already-normalized values. normalized_name is the
-     * trigger-maintained column. Archived (soft-deleted) athletes ARE included: a returning family
+     * indexes use), so callers pass already-normalized values. name_key is the trigger-maintained
+     * "first::last" column (see [pt.adcca.service.identity.IdentityNormalizer.nameKey]), so middle-name
+     * differences still surface as candidates. Archived (soft-deleted) athletes ARE included: a returning family
      * may have an archived record from a prior season.
      *
      * Any of the id params may be null (no match on that field); pass null when the incoming
@@ -55,7 +56,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
                OR (CAST(:nif AS text) IS NOT NULL AND athlete_normalize_id(a.nif) = CAST(:nif AS text))
                OR (CAST(:healthNumber AS text) IS NOT NULL
                    AND athlete_normalize_id(a.health_number) = CAST(:healthNumber AS text))
-               OR (CAST(:normalizedName AS text) IS NOT NULL AND a.normalized_name = CAST(:normalizedName AS text)
+               OR (CAST(:nameKey AS text) IS NOT NULL AND a.name_key = CAST(:nameKey AS text)
                    AND CAST(:birthDate AS date) IS NOT NULL AND a.birth_date = CAST(:birthDate AS date))
         """,
         nativeQuery = true,
@@ -65,7 +66,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
         niss: String?,
         nif: String?,
         healthNumber: String?,
-        normalizedName: String?,
+        nameKey: String?,
         birthDate: java.time.LocalDate?,
     ): List<Athlete>
 

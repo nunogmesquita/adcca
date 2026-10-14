@@ -4,12 +4,13 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Athlete
+import pt.adcca.model.DuplicateMatchType
 import pt.adcca.model.DuplicateReview
 import pt.adcca.model.DuplicateReviewStatus
 import pt.adcca.repository.DuplicateReviewRepository
 
 /**
- * Records near-miss duplicate flags when a new athlete is created during enrollment. Isolated from
+ * Records duplicate flags when a new athlete is created during enrollment. Isolated from
  * [pt.adcca.service.EnrollmentService] so the enrollment path just calls [record] once, and the
  * matching/suppression rules live here.
  *
@@ -23,10 +24,11 @@ class DuplicateReviewRecorder(
 ) {
 
     /**
-     * Finds NEAR_MISS matches for the just-created [newAthlete] and records a PENDING review for
-     * each, skipping pairs that were already dismissed (confirmed distinct) or already have a
-     * pending review. CONFIDENT matches are ignored here — those are handled by the redirect at
-     * form time and should not have created a new athlete in the first place.
+     * Finds CONFIDENT and NEAR_MISS matches for the just-created [newAthlete] and records a PENDING
+     * review for each, skipping pairs that were already dismissed (confirmed distinct). A pending
+     * NEAR_MISS review is upgraded when the pair now matches on a strong ID. CONFIDENT matches are
+     * recorded too: the form-time redirect can be ignored by the parent, and admin-created athletes
+     * never see it.
      */
     @Transactional
     fun record(newAthlete: Athlete) {
@@ -40,22 +42,27 @@ class DuplicateReviewRecorder(
             excludeAthleteId = newAthlete.id,
         )
 
+        // findMatches is sorted strongest first, so distinctBy keeps each athlete's strongest tier.
         matches.asSequence()
-            .filter { it.tier == MatchTier.NEAR_MISS }
-            .mapNotNull { it.athlete.id }
-            .distinct()
-            .forEach { matchedId -> recordPair(newAthlete.id!!, matchedId) }
+            .filter { it.athlete.id != null }
+            .distinctBy { it.athlete.id }
+            .forEach { recordPair(newAthlete.id!!, it.athlete.id!!, it.tier.toMatchType()) }
     }
 
-    private fun recordPair(newAthleteId: UUID, matchedAthleteId: UUID) {
+    private fun recordPair(newAthleteId: UUID, matchedAthleteId: UUID, matchType: DuplicateMatchType) {
         val pairKey = DuplicateReview.pairKeyOf(newAthleteId, matchedAthleteId)
 
         // Confirmed-distinct pair: never flag again.
         if (duplicateReviewRepository.existsByPairKeyAndStatus(pairKey, DuplicateReviewStatus.DISMISSED)) {
             return
         }
-        // Already flagged and awaiting review: don't pile on.
-        if (duplicateReviewRepository.existsByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)) {
+        // Already flagged and awaiting review: don't pile on, but surface a stronger match.
+        val pending = duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)
+        if (pending != null) {
+            if (matchType == DuplicateMatchType.CONFIDENT && pending.matchType != DuplicateMatchType.CONFIDENT) {
+                pending.matchType = DuplicateMatchType.CONFIDENT
+                duplicateReviewRepository.save(pending)
+            }
             return
         }
 
@@ -64,7 +71,13 @@ class DuplicateReviewRecorder(
                 newAthleteId = newAthleteId,
                 matchedAthleteId = matchedAthleteId,
                 pairKey = pairKey,
+                matchType = matchType,
             ),
         )
+    }
+
+    private fun MatchTier.toMatchType(): DuplicateMatchType = when (this) {
+        MatchTier.CONFIDENT -> DuplicateMatchType.CONFIDENT
+        MatchTier.NEAR_MISS, MatchTier.NONE -> DuplicateMatchType.NEAR_MISS
     }
 }

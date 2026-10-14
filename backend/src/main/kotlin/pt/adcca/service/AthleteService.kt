@@ -28,6 +28,9 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.identity.DuplicateCheck
+import pt.adcca.service.identity.DuplicateReviewService
+import pt.adcca.service.identity.toIdentity
 
 @Service
 class AthleteService(
@@ -38,6 +41,8 @@ class AthleteService(
     private val feeCalculationService: FeeCalculationService,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
+    private val duplicateCheck: DuplicateCheck,
+    private val duplicateReviewService: DuplicateReviewService,
 ) {
 
     /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
@@ -213,6 +218,7 @@ class AthleteService(
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
         athlete.deletedAt = java.time.Instant.now()
         athleteRepository.save(athlete)
+        duplicateReviewService.closeForAthlete(id)
     }
 
     @Transactional
@@ -314,8 +320,10 @@ class AthleteService(
         val athlete = athleteRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
+        val identityBefore = athlete.toIdentity()
         applyAthleteFields(athlete, request)
         athleteRepository.save(athlete)
+        if (athlete.toIdentity() != identityBefore) duplicateCheck.afterCommit(id)
 
         if (request.parent != null) {
             ParentFieldUpdater.apply(athlete.parent, request.parent!!)
@@ -350,6 +358,7 @@ class AthleteService(
         )
         applyAthleteFields(athlete, request)
         val savedAthlete = athleteRepository.save(athlete)
+        duplicateCheck.afterCommit(savedAthlete.id!!)
 
         // Link siblings bidirectionally
         if (!request.siblingIds.isNullOrEmpty()) {
