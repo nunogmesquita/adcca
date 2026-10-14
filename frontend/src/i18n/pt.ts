@@ -991,6 +991,12 @@ export const pt = {
 			ccExpired: "CC expirado a {{date}}",
 			ccExpiring: "CC expira a {{date}}",
 			ccExpiredTag: "Expirado",
+			ccRequest: "Pedir novo CC ao encarregado",
+			ccResend: "Reenviar",
+			ccRequestedOn: "Pedido enviado em {{date}}",
+			ccRequestEmailDisabled:
+				"Pedido registado, mas o envio de emails está desativado neste ambiente.",
+			ccRequestFailed: "Não foi possível enviar o pedido.",
 			viewAll: "Ver todos ({{count}})",
 			sameIdTag: "Mesmo CC/NIF",
 			sameIdLine:

@@ -6,12 +6,14 @@ import {
 	type AdminNotifications,
 	type CcExpiryNotification,
 	fetchAdminNotifications,
+	requestCcRenewal,
 } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
 import { NotificationBell } from "./NotificationBell";
 
 vi.mock("@/api/adminNotifications", () => ({
 	fetchAdminNotifications: vi.fn(),
+	requestCcRenewal: vi.fn(),
 }));
 
 vi.mock("@/api/duplicateReviews", () => ({
@@ -47,6 +49,7 @@ function ccItem(overrides: Partial<CcExpiryNotification> = {}): CcExpiryNotifica
 		athleteName: "Maria Costa",
 		ccValidity: "2026-11-20",
 		status: "EXPIRING",
+		renewalRequestedAt: null,
 		...overrides,
 	};
 }
@@ -152,5 +155,50 @@ describe("NotificationBell", () => {
 		await userEvent.click(screen.getByLabelText("Notificações"));
 
 		expect(screen.getByText("Ver todos (14)").getAttribute("href")).toBe("/admin/atletas?cc=alert");
+	});
+
+	it("asks the parent for a new CC and refreshes", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue(withCc([ccItem()]));
+		vi.mocked(requestCcRenewal).mockResolvedValue({
+			requestedAt: "2026-10-14T10:00:00Z",
+			emailSent: true,
+		});
+		renderBell();
+		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
+
+		await userEvent.click(screen.getByLabelText("Notificações"));
+		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado"));
+
+		await waitFor(() => expect(requestCcRenewal).toHaveBeenCalledWith("ath-1"));
+		expect(fetchAdminNotifications).toHaveBeenCalledTimes(2);
+		expect(screen.queryByText(/envio de emails está desativado/)).not.toBeInTheDocument();
+	});
+
+	it("shows when the request was sent and offers to resend", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue(
+			withCc([ccItem({ renewalRequestedAt: "2026-10-10T09:00:00Z" })]),
+		);
+		renderBell();
+		await waitFor(() => expect(fetchAdminNotifications).toHaveBeenCalled());
+
+		await userEvent.click(screen.getByLabelText("Notificações"));
+
+		expect(screen.getByText("Pedido enviado em 10/10/2026")).toBeInTheDocument();
+		expect(screen.getByText("Reenviar")).toBeInTheDocument();
+	});
+
+	it("tells the admin when email is disabled", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue(withCc([ccItem()]));
+		vi.mocked(requestCcRenewal).mockResolvedValue({
+			requestedAt: "2026-10-14T10:00:00Z",
+			emailSent: false,
+		});
+		renderBell();
+		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
+
+		await userEvent.click(screen.getByLabelText("Notificações"));
+		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado"));
+
+		expect(await screen.findByText(/envio de emails está desativado/)).toBeInTheDocument();
 	});
 });

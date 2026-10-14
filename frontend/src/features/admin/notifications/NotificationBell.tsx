@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { CcExpiryNotification } from "@/api/adminNotifications";
+import { type CcExpiryNotification, requestCcRenewal } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
@@ -81,7 +81,12 @@ export function NotificationBell() {
 										/>
 										<ul className="divide-y divide-border">
 											{ccExpiry.items.map((item) => (
-												<CcExpiryItem key={item.athleteId} item={item} onNavigate={close} />
+												<CcExpiryItem
+													key={item.athleteId}
+													item={item}
+													onNavigate={close}
+													onRequested={refresh}
+												/>
 											))}
 										</ul>
 										{ccExpiry.total > ccExpiry.items.length && (
@@ -163,12 +168,30 @@ function DuplicateItem({
 function CcExpiryItem({
 	item,
 	onNavigate,
+	onRequested,
 }: {
 	item: CcExpiryNotification;
 	onNavigate: () => void;
+	onRequested: () => Promise<void>;
 }) {
+	const [sending, setSending] = useState(false);
+	const [notice, setNotice] = useState<string | null>(null);
 	const expired = item.status === "EXPIRED";
 	const date = formatDate(item.ccValidity);
+
+	async function handleRequest() {
+		setSending(true);
+		setNotice(null);
+		try {
+			const result = await requestCcRenewal(item.athleteId);
+			if (!result.emailSent) setNotice(t("admin.notifications.ccRequestEmailDisabled"));
+			await onRequested();
+		} catch {
+			setNotice(t("admin.notifications.ccRequestFailed"));
+		}
+		setSending(false);
+	}
+
 	return (
 		<li className="px-4 py-3 space-y-1">
 			<div className="flex items-center justify-between gap-2">
@@ -190,6 +213,26 @@ function CcExpiryItem({
 					? t("admin.notifications.ccExpired", { date })
 					: t("admin.notifications.ccExpiring", { date })}
 			</p>
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+				{item.renewalRequestedAt && (
+					<span className="text-xs text-text-light">
+						{t("admin.notifications.ccRequestedOn", {
+							date: new Date(item.renewalRequestedAt).toLocaleDateString("pt-PT"),
+						})}
+					</span>
+				)}
+				<button
+					type="button"
+					onClick={handleRequest}
+					disabled={sending}
+					className="text-xs font-medium text-primary hover:underline transition cursor-pointer disabled:opacity-50"
+				>
+					{item.renewalRequestedAt
+						? t("admin.notifications.ccResend")
+						: t("admin.notifications.ccRequest")}
+				</button>
+			</div>
+			{notice && <p className="text-xs text-text-light">{notice}</p>}
 		</li>
 	);
 }
