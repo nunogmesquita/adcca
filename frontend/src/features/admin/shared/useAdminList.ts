@@ -215,9 +215,10 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 		setFilterValues(cleared);
 	}
 
-	function setFilterValue(key: string, value: string) {
+	// Stable so callers can use it in effects (e.g. a filter pre-selected from the URL).
+	const setFilterValue = useCallback((key: string, value: string) => {
 		setFilterValues((prev) => ({ ...prev, [key]: value }));
-	}
+	}, []);
 
 	// Bulk delete (optimistic local removal)
 	return {
