@@ -987,6 +987,11 @@ export const pt = {
 			title: "Notificações",
 			duplicatesTitle: "Possíveis atletas duplicados",
 			duplicateLine: "Estes dois atletas podem ser a mesma pessoa:",
+			ccExpiryTitle: "CC a expirar",
+			ccExpired: "CC expirado a {{date}}",
+			ccExpiring: "CC expira a {{date}}",
+			ccExpiredTag: "Expirado",
+			viewAll: "Ver todos ({{count}})",
 			sameIdTag: "Mesmo CC/NIF",
 			sameIdLine:
 				"Estes dois atletas partilham um número de identificação (CC, NISS, NIF ou utente):",
@@ -1047,6 +1052,9 @@ export const pt = {
 			filterSchoolYearAll: "Todos",
 			filterCaldinhas: "Aluno CC",
 			filterCaldinhasAll: "Todos",
+			filterCc: "Validade do CC",
+			filterCcAll: "Todos",
+			filterCcAlert: "Expirado ou a expirar",
 			columns: {
 				name: "Atleta",
 				birthDate: "Nascimento",

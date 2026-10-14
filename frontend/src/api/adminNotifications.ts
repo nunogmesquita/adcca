@@ -1,3 +1,4 @@
+import type { CcExpiryStatus } from "./athletes";
 import { authFetch } from "./authFetch";
 import type { DuplicateReview } from "./duplicateReviews";
 import { API_BASE_URL } from "./http";
@@ -7,10 +8,18 @@ export interface NotificationSection<T> {
 	items: T[];
 }
 
+export interface CcExpiryNotification {
+	athleteId: string;
+	athleteName: string;
+	ccValidity: string;
+	status: CcExpiryStatus;
+}
+
 /** Everything the admin notification bell shows; badgeCount counts only items needing action now. */
 export interface AdminNotifications {
 	badgeCount: number;
 	duplicates: NotificationSection<DuplicateReview>;
+	ccExpiry: NotificationSection<CcExpiryNotification>;
 }
 
 export async function fetchAdminNotifications(): Promise<AdminNotifications> {

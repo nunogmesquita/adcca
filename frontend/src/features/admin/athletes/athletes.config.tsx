@@ -6,6 +6,9 @@ import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
+/** "cc" filter value for athletes in the CC-expiry alert; also the ?cc= value the bell links to. */
+export const CC_ALERT_FILTER = "alert";
+
 export type AthleteSortField =
 	| "name"
 	| "birthDate"
@@ -83,6 +86,13 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 				{ value: "no", label: t("common.no") },
 			],
 		},
+		{
+			key: "cc",
+			label: t("admin.athletes.filterCc"),
+			placeholder: t("admin.athletes.filterCcAll"),
+			id: "filter-cc",
+			options: [{ value: CC_ALERT_FILTER, label: t("admin.athletes.filterCcAlert") }],
+		},
 	],
 	matchesSearch: (a, q) =>
 		a.name.toLowerCase().includes(q) ||
@@ -98,6 +108,8 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 				return a.schoolYear === value;
 			case "caldinhas":
 				return value === "yes" ? a.isCaldinhasStudent : !a.isCaldinhasStudent;
+			case "cc":
+				return value === CC_ALERT_FILTER ? !!a.ccStatus : true;
 			default:
 				return true;
 		}

@@ -2,7 +2,11 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type AdminNotifications, fetchAdminNotifications } from "@/api/adminNotifications";
+import {
+	type AdminNotifications,
+	type CcExpiryNotification,
+	fetchAdminNotifications,
+} from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
 import { NotificationBell } from "./NotificationBell";
 
@@ -30,7 +34,29 @@ const review: DuplicateReview = {
 };
 
 function withDuplicates(items: DuplicateReview[]): AdminNotifications {
-	return { badgeCount: items.length, duplicates: { total: items.length, items } };
+	return {
+		badgeCount: items.length,
+		duplicates: { total: items.length, items },
+		ccExpiry: { total: 0, items: [] },
+	};
+}
+
+function ccItem(overrides: Partial<CcExpiryNotification> = {}): CcExpiryNotification {
+	return {
+		athleteId: "ath-1",
+		athleteName: "Maria Costa",
+		ccValidity: "2026-11-20",
+		status: "EXPIRING",
+		...overrides,
+	};
+}
+
+function withCc(items: CcExpiryNotification[], total = items.length): AdminNotifications {
+	return {
+		badgeCount: total,
+		duplicates: { total: 0, items: [] },
+		ccExpiry: { total, items },
+	};
 }
 
 function renderBell() {
@@ -92,5 +118,39 @@ describe("NotificationBell", () => {
 		await userEvent.click(screen.getByLabelText("Notificações"));
 
 		expect(screen.getByText("Mesmo CC/NIF")).toBeInTheDocument();
+	});
+
+	it("lists expiring and expired CCs with the athlete link", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue(
+			withCc([
+				ccItem({
+					athleteId: "ath-old",
+					athleteName: "Rui Expirado",
+					ccValidity: "2026-10-01",
+					status: "EXPIRED",
+				}),
+				ccItem(),
+			]),
+		);
+		renderBell();
+		await waitFor(() => expect(screen.getByText("2")).toBeInTheDocument());
+
+		await userEvent.click(screen.getByLabelText("Notificações"));
+
+		expect(screen.getByText("CC a expirar")).toBeInTheDocument();
+		expect(screen.getByText("Rui Expirado").getAttribute("href")).toBe("/admin/atletas/ath-old");
+		expect(screen.getByText("CC expirado a 01/10/2026")).toBeInTheDocument();
+		expect(screen.getByText("CC expira a 20/11/2026")).toBeInTheDocument();
+		expect(screen.queryByText(/Ver todos/)).not.toBeInTheDocument();
+	});
+
+	it("links to the filtered athletes list when CC items are capped", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue(withCc([ccItem()], 14));
+		renderBell();
+		await waitFor(() => expect(screen.getByText("14")).toBeInTheDocument());
+
+		await userEvent.click(screen.getByLabelText("Notificações"));
+
+		expect(screen.getByText("Ver todos (14)").getAttribute("href")).toBe("/admin/atletas?cc=alert");
 	});
 });
