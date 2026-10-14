@@ -1,5 +1,8 @@
 export const pt = {
 	common: {
+		ccValidityExpired: "Este Cartão de Cidadão já expirou. Será necessário enviar o novo.",
+		ccValidityBeforeSeasonEnd:
+			"Este Cartão de Cidadão expira antes do fim da época ({{date}}). Será necessário enviar o novo quando for renovado.",
 		loading: "A carregar...",
 		saving: "A guardar...",
 		deleting: "A eliminar...",

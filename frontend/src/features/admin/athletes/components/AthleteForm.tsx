@@ -1,5 +1,5 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
-import { CheckboxField, Field, SelectField } from "@/components/form";
+import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
@@ -131,13 +131,16 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						validate={validateCc}
 						errorMessage={msg.invalidCc}
 					/>
-					<Field
-						label={t("admin.shared.fieldLabels.ccValidity")}
-						value={form.ccValidity ?? ""}
-						type="date"
-						editing={editing}
-						onChange={(v) => set({ ccValidity: v || null })}
-					/>
+					<div>
+						<Field
+							label={t("admin.shared.fieldLabels.ccValidity")}
+							value={form.ccValidity ?? ""}
+							type="date"
+							editing={editing}
+							onChange={(v) => set({ ccValidity: v || null })}
+						/>
+						{editing && <CcValidityWarning ccValidity={form.ccValidity} />}
+					</div>
 					<Field
 						label={t("admin.shared.fieldLabels.niss")}
 						value={form.niss ?? ""}
