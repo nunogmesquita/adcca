@@ -2681,6 +2681,7 @@ export const pt = {
 	components: {
 		contactForm: {
 			defaultSubject: "Contacto Geral",
+			whatsApp: "WhatsApp",
 		},
 		documentUpload: {
 			unsupportedType: "Tipo de ficheiro não suportado. Use JPG, PNG ou PDF.",
