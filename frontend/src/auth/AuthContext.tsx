@@ -5,9 +5,22 @@ import {
 	type CognitoUserSession,
 } from "amazon-cognito-identity-js";
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
+import { idleRemainingMs, recordActivity } from "./idleSession";
+import { broadcastLogout, readLogoutBroadcast } from "./logoutBroadcast";
+import { type LogoutReason, loginUrl } from "./logoutReason";
+import { revokeRefreshToken } from "./revokeToken";
+import { SessionExpiredError } from "./sessionExpired";
 
 const userPool = new CognitoUserPool({
 	UserPoolId: cognitoConfig.userPoolId,
@@ -29,7 +42,11 @@ interface AuthContextValue {
 	completeNewPassword: (newPassword: string) => Promise<void>;
 	updateProfile: (attrs: { name: string }) => Promise<void>;
 	changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
-	logout: () => void;
+	logout: (reason?: LogoutReason) => void;
+	/**
+	 * The ID token, refreshed when needed; null when nobody is signed in. Throws SessionExpiredError
+	 * when the session can no longer be refreshed (12h cap reached, token revoked, user disabled).
+	 */
 	getToken: () => Promise<string | null>;
 }
 
@@ -68,6 +85,28 @@ function performChangePassword(
 	});
 }
 
+/**
+ * Like getValidSession, but tells a dead session (SessionExpiredError) apart from a transient
+ * failure: a network error is rethrown as is, so being offline does not sign the user out.
+ */
+function getRefreshedSession(user: CognitoUser): Promise<CognitoUserSession> {
+	return new Promise((resolve, reject) => {
+		user.getSession(
+			(err: (Error & { code?: string }) | null, session: CognitoUserSession | null) => {
+				if (err?.code && err.code !== "NotAuthorizedException") {
+					reject(err);
+					return;
+				}
+				if (err || !session?.isValid()) {
+					reject(new SessionExpiredError());
+					return;
+				}
+				resolve(session);
+			},
+		);
+	});
+}
+
 function getValidSession(user: CognitoUser): Promise<CognitoUserSession> {
 	return new Promise((resolve, reject) => {
 		user.getSession((err: Error | null, session: CognitoUserSession | null) => {
@@ -84,6 +123,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [cognitoUser, setCognitoUser] = useState<CognitoUser | null>(null);
+	// Latest session seen, kept so sign-out can revoke its refresh token after local storage is cleared.
+	const sessionRef = useRef<CognitoUserSession | null>(null);
 
 	const extractUser = useCallback((session: CognitoUserSession): AuthUser => {
 		const idToken = session.getIdToken();
@@ -98,21 +139,59 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		};
 	}, []);
 
+	const clearLocalSession = useCallback(() => {
+		sessionRef.current = null;
+		userPool.getCurrentUser()?.signOut();
+		setUser(null);
+		setCognitoUser(null);
+	}, []);
+
+	// Local state goes first and synchronously, so a slow or offline network never leaves the user
+	// half signed in; then the other tabs are told, and the refresh token is revoked in the background.
+	const logout = useCallback(
+		(reason?: LogoutReason) => {
+			const refreshToken = sessionRef.current?.getRefreshToken().getToken();
+			clearLocalSession();
+			broadcastLogout(reason);
+			if (refreshToken) void revokeRefreshToken(refreshToken);
+		},
+		[clearLocalSession],
+	);
+
+	// Sign-out in another tab: follow it. That tab already revoked the token.
+	useEffect(() => {
+		const onStorage = (e: StorageEvent) => {
+			const broadcast = readLogoutBroadcast(e);
+			if (!broadcast || !sessionRef.current) return;
+			clearLocalSession();
+			if (broadcast.reason) window.location.replace(loginUrl(broadcast.reason));
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, [clearLocalSession]);
+
 	// Check for existing session on mount
 	useEffect(() => {
 		const currentUser = userPool.getCurrentUser();
 		if (currentUser) {
 			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
 				if (!err && session?.isValid()) {
-					setUser(extractUser(session));
-					setCognitoUser(currentUser);
+					sessionRef.current = session;
+					// Idle past the timeout since the last visit (browser closed, laptop asleep): end the
+					// session before any signed-in UI renders.
+					if (idleRemainingMs(Date.now()) <= 0) {
+						logout();
+					} else {
+						setUser(extractUser(session));
+						setCognitoUser(currentUser);
+					}
 				}
 				setLoading(false);
 			});
 		} else {
 			setLoading(false);
 		}
-	}, [extractUser]);
+	}, [extractUser, logout]);
 
 	const login = useCallback(
 		(email: string, password: string): Promise<LoginResult> => {
@@ -129,6 +208,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 				authUser.authenticateUser(authDetails, {
 					onSuccess: (session) => {
+						sessionRef.current = session;
+						// Fresh clock: a timestamp left from an earlier session would sign out at once.
+						recordActivity(Date.now());
 						setUser(extractUser(session));
 						setCognitoUser(authUser);
 						resolve({ status: "SUCCESS" });
@@ -158,6 +240,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					{},
 					{
 						onSuccess: (session) => {
+							sessionRef.current = session;
+							recordActivity(Date.now());
 							setUser(extractUser(session));
 							resolve();
 						},
@@ -189,24 +273,12 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		[],
 	);
 
-	const logout = useCallback(() => {
-		const currentUser = userPool.getCurrentUser();
-		if (currentUser) {
-			currentUser.signOut();
-		}
-		setUser(null);
-		setCognitoUser(null);
-	}, []);
-
 	const getToken = useCallback(async (): Promise<string | null> => {
 		const currentUser = userPool.getCurrentUser();
 		if (!currentUser) return null;
-		try {
-			const session = await getValidSession(currentUser);
-			return session.getIdToken().getJwtToken();
-		} catch {
-			return null;
-		}
+		const session = await getRefreshedSession(currentUser);
+		sessionRef.current = session;
+		return session.getIdToken().getJwtToken();
 	}, []);
 
 	const value = useMemo(

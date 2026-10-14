@@ -1,13 +1,16 @@
 import type React from "react";
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
+import { LOGOUT_REASON_PARAM, parseLogoutReason } from "../../auth/logoutReason";
 
 export function LoginPage() {
 	const { user, login } = useAuth();
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
+	const logoutReason = parseLogoutReason(searchParams.get(LOGOUT_REASON_PARAM));
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
@@ -85,6 +88,17 @@ export function LoginPage() {
 								className="form-input"
 							/>
 						</div>
+
+						{logoutReason && !error && (
+							<div
+								role="status"
+								className="border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800"
+							>
+								{logoutReason === "inatividade"
+									? t("auth.login.idleLogout")
+									: t("common.sessionExpired")}
+							</div>
+						)}
 
 						{error && (
 							<div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">

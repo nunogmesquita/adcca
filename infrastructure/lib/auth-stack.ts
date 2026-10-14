@@ -93,7 +93,11 @@ export class AuthStack extends cdk.Stack {
 			preventUserExistenceErrors: true,
 			accessTokenValidity: cdk.Duration.hours(1),
 			idTokenValidity: cdk.Duration.hours(1),
-			refreshTokenValidity: cdk.Duration.days(30),
+			// Absolute session cap: the refresh token does not slide with use, so a session ends 12h after
+			// sign-in whatever the activity. The SPA adds a 30-min idle logout on top (useIdleLogout).
+			refreshTokenValidity: cdk.Duration.hours(12),
+			// Lets the SPA revoke the refresh token on sign-out (RevokeToken), not just forget it locally.
+			enableTokenRevocation: true,
 		});
 
 		// Groups
