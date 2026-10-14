@@ -23,7 +23,10 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.EnrollmentService
+import pt.adcca.service.AthleteService
 import pt.adcca.service.SettingsService
+import pt.adcca.controller.dto.UpdateAthleteRequest
+import pt.adcca.service.notifications.AdminNotificationService
 
 class CcExpiryServiceIT : IntegrationTestBase() {
 
@@ -33,6 +36,9 @@ class CcExpiryServiceIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var ccRenewalService: CcRenewalService
+    @Autowired private lateinit var adminNotificationService: AdminNotificationService
+    @Autowired private lateinit var athleteService: AthleteService
 
     // Payment day 31 keeps the after-commit catch-up billing from generating invoices (see
     // DuplicateReviewRecordingIT); the season end stays at the 31 July default.
@@ -135,5 +141,41 @@ class CcExpiryServiceIT : IntegrationTestBase() {
         }
 
         assertEquals(CcExpiryStatus.EXPIRING, statusesFor(waitlisted)[waitlisted])
+    }
+
+    private fun notificationFor(id: UUID) =
+        adminNotificationService.getNotifications().ccExpiry.items.firstOrNull { it.athleteId == id.toString() }
+
+    @Test
+    fun `requesting a new CC records it and drops the item from the badge`() {
+        // Expired relative to the real clock, so it is flagged whatever today's cutoff is.
+        val athleteId = enroll(LocalDate.now().minusDays(1))
+        val badgeBefore = adminNotificationService.getNotifications().badgeCount
+
+        val response = ccRenewalService.request(athleteId)
+
+        assertEquals(false, response.emailSent) // email is disabled in tests
+        assertEquals(response.requestedAt, notificationFor(athleteId)?.renewalRequestedAt)
+        assertEquals(badgeBefore - 1, adminNotificationService.getNotifications().badgeCount)
+    }
+
+    @Test
+    fun `entering a new validity clears the pending request`() {
+        val athleteId = enroll(LocalDate.now().minusDays(1))
+        ccRenewalService.request(athleteId)
+        val athlete = athleteRepository.findById(athleteId).get()
+
+        athleteService.updateAthlete(
+            athleteId,
+            UpdateAthleteRequest(
+                name = athlete.name,
+                birthDate = athlete.birthDate,
+                gender = athlete.gender.name,
+                ccValidity = LocalDate.now().plusYears(5),
+            ),
+        )
+
+        assertEquals(null, athleteRepository.findById(athleteId).get().ccRenewalRequestedAt)
+        assertEquals(null, notificationFor(athleteId))
     }
 }

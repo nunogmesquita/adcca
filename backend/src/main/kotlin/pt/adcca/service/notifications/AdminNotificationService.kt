@@ -1,5 +1,7 @@
 package pt.adcca.service.notifications
 
+import java.time.Duration
+import java.time.Instant
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminNotificationsResponse
@@ -26,9 +28,12 @@ class AdminNotificationService(
             .sortedBy { if (it.matchType == DuplicateMatchType.CONFIDENT.name) 0 else 1 }
 
         val ccExpiry = ccExpiryService.findExpiring()
+        // A CC the parent was asked for recently is waiting on them, not on the admin.
+        val awaitingParent = Instant.now().minus(REQUEST_GRACE)
+        val ccNeedingAction = ccExpiry.count { it.athlete.ccRenewalRequestedAt?.isAfter(awaitingParent) != true }
 
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccExpiry.size,
+            badgeCount = duplicates.size + ccNeedingAction,
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
             ccExpiry = NotificationSection(
                 total = ccExpiry.size,
@@ -38,6 +43,7 @@ class AdminNotificationService(
                         athleteName = it.athlete.name,
                         ccValidity = it.athlete.ccValidity.toString(),
                         status = it.status.name,
+                        renewalRequestedAt = it.athlete.ccRenewalRequestedAt?.toString(),
                     )
                 },
             ),
@@ -47,5 +53,8 @@ class AdminNotificationService(
     private companion object {
         /** The rest are reachable through the athletes list's CC filter. */
         const val MAX_CC_ITEMS = 10
+
+        /** How long after a CC request the item stops counting in the badge. */
+        val REQUEST_GRACE: Duration = Duration.ofDays(14)
     }
 }

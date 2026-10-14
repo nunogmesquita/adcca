@@ -16,6 +16,14 @@ data class CcExpiryNotification(
     val athleteName: String,
     val ccValidity: String,
     val status: String,
+    /** When the parent was last asked for a new CC, or null. */
+    val renewalRequestedAt: String?,
+)
+
+/** Result of asking a parent for a new CC. [emailSent] is false when email is disabled. */
+data class CcRenewalRequestResponse(
+    val requestedAt: String,
+    val emailSent: Boolean,
 )
 
 /** One bell section. [items] may be capped; [total] is the full count. */

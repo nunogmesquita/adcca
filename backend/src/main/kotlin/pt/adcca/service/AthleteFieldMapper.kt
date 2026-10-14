@@ -14,6 +14,8 @@ fun Athlete.applyFieldsFrom(request: AthleteFieldsRequest) {
     schoolYear = request.schoolYear
     nif = request.nif?.ifBlank { null }
     cc = request.cc?.ifBlank { null }
+    // A new validity answers any pending "send us your new CC" request.
+    if (request.ccValidity != ccValidity) ccRenewalRequestedAt = null
     ccValidity = request.ccValidity
     niss = request.niss?.ifBlank { null }
     healthNumber = request.healthNumber?.ifBlank { null }

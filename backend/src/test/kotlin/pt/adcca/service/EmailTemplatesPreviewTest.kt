@@ -65,6 +65,10 @@ class EmailTemplatesPreviewTest {
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva",
             "activity" to "Futsal - Petizes", "season" to "2026/2027",
         ),
+        EmailService.TEMPLATE_CC_RENEWAL_REQUEST to mapOf(
+            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "ccValidity" to "20/11/2026",
+            "expired" to false, "contactEmail" to "info@adcca.pt",
+        ),
         EmailService.TEMPLATE_CONTACT_FORM to mapOf(
             "formSubject" to "Inscrições", "name" to "João Costa", "phone" to "912345678",
             "email" to "joao@example.com", "subject" to "Inscrições",

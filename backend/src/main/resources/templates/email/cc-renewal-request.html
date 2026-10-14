@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="'ADCCA - Cartão de Cidadão de ' + ${athleteName}">ADCCA - Cartão de Cidadão de Tomás Silva</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p th:if="${expired}">
+        O Cartão de Cidadão de <strong th:text="${athleteName}">Tomás Silva</strong> que temos registado
+        expirou a <strong th:text="${ccValidity}">01/10/2026</strong>.
+    </p>
+    <p th:unless="${expired}">
+        O Cartão de Cidadão de <strong th:text="${athleteName}">Tomás Silva</strong> que temos registado
+        expira a <strong th:text="${ccValidity}">20/11/2026</strong>.
+    </p>
+    <p>
+        Para mantermos a inscrição na federação e o seguro desportivo em dia, pedimos que nos envie uma
+        fotografia do novo Cartão de Cidadão (frente e verso) para
+        <a th:href="'mailto:' + ${contactEmail}" th:text="${contactEmail}">info@adcca.pt</a>.
+        Pode simplesmente responder a este email com a fotografia em anexo.
+    </p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>
