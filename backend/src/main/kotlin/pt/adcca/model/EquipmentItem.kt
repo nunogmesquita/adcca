@@ -39,10 +39,6 @@ class EquipmentItem(
     @Column(name = "sort_order", nullable = false)
     var sortOrder: Int = 0,
 
-    /** Legacy static path of a seed image; cleared once the image is moved to S3. */
-    @Column(name = "image_url")
-    var imageUrl: String? = null,
-
     @Column(name = "image_document_id")
     var imageDocumentId: UUID? = null,
 

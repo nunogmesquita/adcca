@@ -257,8 +257,8 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `updateItem links a validated image document and drops the legacy path`() {
-        val item = createItem("Shirt", BigDecimal("10.00")).also { it.imageUrl = "/images/equipments/shirt.jpg" }
+    fun `updateItem links a validated image document`() {
+        val item = createItem("Shirt", BigDecimal("10.00"))
         val documentId = UUID.randomUUID()
         whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
         whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
@@ -277,7 +277,6 @@ class EquipmentServiceTest {
 
         verify(documentService).validateEquipmentImage(documentId, item.id!!)
         assertEquals(documentId, result.imageDocumentId)
-        assertNull(result.imageUrl)
     }
 
     @Test
@@ -328,14 +327,14 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `imageUrlOf presigns the image document and falls back to the legacy path`() {
+    fun `imageUrlOf presigns the image document`() {
         val documentId = UUID.randomUUID()
         val withDocument = createItem("Shirt", BigDecimal("10.00")).also { it.imageDocumentId = documentId }
-        val legacy = createItem("Socks", BigDecimal("5.00")).also { it.imageUrl = "/images/equipments/socks.jpg" }
+        val withoutImage = createItem("Socks", BigDecimal("5.00"))
         whenever(documentService.getDownloadUrl(documentId)).thenReturn("https://s3/presigned")
 
         assertEquals("https://s3/presigned", service.imageUrlOf(withDocument))
-        assertEquals("/images/equipments/socks.jpg", service.imageUrlOf(legacy))
+        assertNull(service.imageUrlOf(withoutImage))
     }
 
     @Test

@@ -27,9 +27,9 @@ class EquipmentService(
     @Transactional(readOnly = true)
     fun listAll(): List<EquipmentItem> = equipmentItemRepository.findAllByOrderBySortOrderAsc()
 
-    /** Fresh presigned URL for the item's image, or the legacy static path until the backfill has run. */
+    /** Fresh presigned URL for the item's image. */
     fun imageUrlOf(item: EquipmentItem): String? =
-        item.imageDocumentId?.let(documentService::getDownloadUrl) ?: item.imageUrl
+        item.imageDocumentId?.let(documentService::getDownloadUrl)
 
     @Transactional(readOnly = true)
     fun findByIds(ids: List<UUID>): List<EquipmentItem> = equipmentItemRepository.findAllById(ids)
@@ -165,13 +165,11 @@ class EquipmentService(
         if (removeImage) {
             item.imageDocumentId?.let(::deleteDocumentAfterCommit)
             item.imageDocumentId = null
-            item.imageUrl = null
             return
         }
         imageDocumentId ?: return
         documentService.validateEquipmentImage(imageDocumentId, item.id!!)
         item.imageDocumentId = imageDocumentId
-        item.imageUrl = null
     }
 
     private fun deleteDocumentAfterCommit(documentId: UUID) {
