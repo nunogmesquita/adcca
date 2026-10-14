@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+
+test("home page links through to enrollments", async ({ page }) => {
+	await page.goto("/");
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+	await page.getByRole("link", { name: "Inscrever agora" }).click();
+	await expect(page).toHaveURL(/\/inscricoes$/);
+	await expect(page.getByRole("heading", { name: "Tipo de inscrição" })).toBeVisible();
+	await expect(page.getByRole("main").getByText("Época 2026/2027", { exact: true })).toBeVisible();
+});
+
+test("schedules list the seeded activities and filter by sport", async ({ page }) => {
+	await page.goto("/horarios");
+	await expect(page.getByRole("heading", { name: "Horários De Treino" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Petizes", level: 3 })).toBeVisible();
+
+	await page.getByRole("combobox", { name: /Modalidade/ }).selectOption({ label: "Xadrez" });
+	const cards = page.getByRole("link", { name: /€\/mês/ });
+	await expect(cards.first()).toBeVisible();
+	for (const name of await cards.allTextContents()) expect(name).toMatch(/^Xadrez/);
+});
+
+test("unknown routes show the not-found page", async ({ page }) => {
+	await page.goto("/pagina-que-nao-existe");
+	await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+});
