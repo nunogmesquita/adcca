@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.Invoice
@@ -181,6 +182,33 @@ class EmailService(
 
         sendEmail(athlete.parent.email, email.subject, email.html)
         log.info("Birthday email sent to {} for athlete {}", maskEmail(athlete.parent.email), athlete.id)
+    }
+
+    /**
+     * Asks the athlete's parent for a photo of the new CC, to be sent (or replied) to the contact
+     * address. Returns true if dispatched, false when email is disabled or the template failed.
+     */
+    fun sendCcRenewalRequest(athlete: Athlete, today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): Boolean {
+        val validity = athlete.ccValidity
+        if (!enabled || validity == null) {
+            log.debug("Email disabled or no CC validity, skipping CC renewal request for athlete {}", athlete.id)
+            return false
+        }
+
+        val email = emailRenderer.render(
+            TEMPLATE_CC_RENEWAL_REQUEST,
+            mapOf(
+                "parentName" to athlete.parent.name,
+                "athleteName" to athlete.name,
+                "ccValidity" to validity.format(DATE_PT),
+                "expired" to validity.isBefore(today),
+                "contactEmail" to contactRecipient,
+            ),
+        ) ?: return false
+
+        sendEmail(athlete.parent.email, email.subject, email.html, replyTo = contactRecipient)
+        log.info("CC renewal request sent to {} for athlete {}", maskEmail(athlete.parent.email), athlete.id)
+        return true
     }
 
     fun sendEnrollmentConfirmation(parent: Parent, athleteName: String, activities: List<String>, season: String) {
@@ -398,7 +426,7 @@ class EmailService(
         return true
     }
 
-    private fun sendEmail(to: String, subject: String, htmlBody: String) {
+    private fun sendEmail(to: String, subject: String, htmlBody: String, replyTo: String? = null) {
         val message = Message.builder()
             .subject(Content.builder().data(subject).charset("UTF-8").build())
             .body(Body.builder().html(Content.builder().data(htmlBody).charset("UTF-8").build()).build())
@@ -408,6 +436,7 @@ class EmailService(
             .fromEmailAddress(senderEmail)
             .destination(Destination.builder().toAddresses(to).build())
             .content(EmailContent.builder().simple(message).build())
+            .apply { if (replyTo != null) replyToAddresses(replyTo) }
             .build()
 
         afterCommit {
@@ -556,6 +585,10 @@ class EmailService(
         const val TEMPLATE_OTP_VERIFICATION = "otp-verification"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "birthday-congratulations"
         const val TEMPLATE_WAITLIST_OPENING = "waitlist-opening"
+        const val TEMPLATE_CC_RENEWAL_REQUEST = "cc-renewal-request"
+
+        private val DATE_PT: java.time.format.DateTimeFormatter =
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
         const val MIME_TYPE_PDF = "application/pdf"
     }
 }

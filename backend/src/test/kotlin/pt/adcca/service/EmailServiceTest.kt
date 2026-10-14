@@ -317,6 +317,46 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `sendCcRenewalRequest asks for the new CC with reply-to the contact address`() {
+        val sent = captureSent()
+        val athlete = createAthlete(createParent(), LocalDate.of(2014, 8, 4)).apply {
+            ccValidity = LocalDate.of(2026, 11, 20)
+        }
+
+        val dispatched = createService().sendCcRenewalRequest(athlete, today = LocalDate.of(2026, 10, 14))
+
+        assertTrue(dispatched)
+        val request = sent.firstValue
+        assertEquals("ADCCA - Cartão de Cidadão de Tomás Silva", request.subject)
+        assertEquals(athlete.parent.email, request.destination().toAddresses().single())
+        assertEquals(listOf("info@adcca.pt"), request.replyToAddresses())
+        assertTrue(request.html.contains("expira a <strong>20/11/2026</strong>"))
+        assertTrue(request.html.contains("mailto:info@adcca.pt"))
+    }
+
+    @Test
+    fun `sendCcRenewalRequest says expired for a past validity`() {
+        val sent = captureSent()
+        val athlete = createAthlete(createParent(), LocalDate.of(2014, 8, 4)).apply {
+            ccValidity = LocalDate.of(2026, 10, 1)
+        }
+
+        createService().sendCcRenewalRequest(athlete, today = LocalDate.of(2026, 10, 14))
+
+        assertTrue(sent.firstValue.html.contains("expirou a <strong>01/10/2026</strong>"))
+    }
+
+    @Test
+    fun `sendCcRenewalRequest returns false when disabled`() {
+        val athlete = createAthlete(createParent(), LocalDate.of(2014, 8, 4)).apply {
+            ccValidity = LocalDate.of(2026, 11, 20)
+        }
+
+        assertFalse(createService(enabled = false).sendCcRenewalRequest(athlete))
+        verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
+    }
+
+    @Test
     fun `sendEnrollmentConfirmation renders activities as a list`() {
         val sent = captureSent()
 

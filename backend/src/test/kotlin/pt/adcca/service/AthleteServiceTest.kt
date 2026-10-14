@@ -46,6 +46,9 @@ class AthleteServiceTest {
     @Mock
     private lateinit var duplicateReviewService: pt.adcca.service.identity.DuplicateReviewService
 
+    @Mock
+    private lateinit var ccExpiryService: pt.adcca.service.cc.CcExpiryService
+
     @InjectMocks
     private lateinit var athleteService: AthleteService
 

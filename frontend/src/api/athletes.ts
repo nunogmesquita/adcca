@@ -20,7 +20,11 @@ export interface AthleteListItem {
 	siblingCount: number;
 	futsalLevel: string | null;
 	totalMonthlyFee: number | null;
+	/** Set when the athlete is in the CC-expiry alert. */
+	ccStatus?: CcExpiryStatus | null;
 }
+
+export type CcExpiryStatus = "EXPIRED" | "EXPIRING";
 
 // --- Detail ---
 

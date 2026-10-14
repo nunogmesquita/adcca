@@ -6,6 +6,7 @@ const POLL_MS = 60_000;
 const EMPTY: AdminNotifications = {
 	badgeCount: 0,
 	duplicates: { total: 0, items: [] },
+	ccExpiry: { total: 0, items: [] },
 };
 
 /**

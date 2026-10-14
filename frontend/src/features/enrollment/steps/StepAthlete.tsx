@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ActivityGroupResponse, AthleteMatchResponse } from "@/api/client.ts";
-import { NavButtons } from "@/components/form";
+import { CcValidityWarning, NavButtons } from "@/components/form";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
@@ -222,6 +222,7 @@ export function StepAthlete({
 							onChange={(e) => setCcValidity(e.target.value)}
 							className="form-input"
 						/>
+						<CcValidityWarning ccValidity={ccValidity} />
 					</Field>
 				</div>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

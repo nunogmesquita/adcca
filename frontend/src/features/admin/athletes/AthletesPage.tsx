@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
@@ -32,7 +32,12 @@ import {
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
 import { groupAthletesBySport } from "./athleteGrouping";
-import { type AthleteSortField, athletesConfig, renderAthleteCell } from "./athletes.config";
+import {
+	type AthleteSortField,
+	athletesConfig,
+	CC_ALERT_FILTER,
+	renderAthleteCell,
+} from "./athletes.config";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
 
 // --- Futsal level helpers ---
@@ -72,6 +77,13 @@ export function AthletesPage() {
 
 	const list = useAdminList<AthleteListItem, AthleteSortField>(athletesConfig);
 	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+
+	// The bell's "Ver todos" link opens the list with ?cc=alert: pre-select the CC filter.
+	const [searchParams] = useSearchParams();
+	const ccParam = searchParams.get("cc");
+	useEffect(() => {
+		if (ccParam === CC_ALERT_FILTER) list.setFilterValue("cc", CC_ALERT_FILTER);
+	}, [ccParam, list.setFilterValue]);
 
 	// Drive the list's season (and its re-fetch) from the shared selector.
 	useEffect(() => {
