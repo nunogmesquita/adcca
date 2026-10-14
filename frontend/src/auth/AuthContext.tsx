@@ -17,7 +17,8 @@ import {
 import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
 import { idleRemainingMs, recordActivity } from "./idleSession";
-import type { LogoutReason } from "./logoutReason";
+import { broadcastLogout, readLogoutBroadcast } from "./logoutBroadcast";
+import { type LogoutReason, loginUrl } from "./logoutReason";
 import { revokeRefreshToken } from "./revokeToken";
 import { SessionExpiredError } from "./sessionExpired";
 
@@ -138,16 +139,36 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		};
 	}, []);
 
-	// Local state goes first and synchronously, so a slow or offline network never leaves the user
-	// half signed in; the refresh token is then revoked in the background.
-	const logout = useCallback(() => {
-		const refreshToken = sessionRef.current?.getRefreshToken().getToken();
+	const clearLocalSession = useCallback(() => {
 		sessionRef.current = null;
 		userPool.getCurrentUser()?.signOut();
 		setUser(null);
 		setCognitoUser(null);
-		if (refreshToken) void revokeRefreshToken(refreshToken);
 	}, []);
+
+	// Local state goes first and synchronously, so a slow or offline network never leaves the user
+	// half signed in; then the other tabs are told, and the refresh token is revoked in the background.
+	const logout = useCallback(
+		(reason?: LogoutReason) => {
+			const refreshToken = sessionRef.current?.getRefreshToken().getToken();
+			clearLocalSession();
+			broadcastLogout(reason);
+			if (refreshToken) void revokeRefreshToken(refreshToken);
+		},
+		[clearLocalSession],
+	);
+
+	// Sign-out in another tab: follow it. That tab already revoked the token.
+	useEffect(() => {
+		const onStorage = (e: StorageEvent) => {
+			const broadcast = readLogoutBroadcast(e);
+			if (!broadcast || !sessionRef.current) return;
+			clearLocalSession();
+			if (broadcast.reason) window.location.replace(loginUrl(broadcast.reason));
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, [clearLocalSession]);
 
 	// Check for existing session on mount
 	useEffect(() => {

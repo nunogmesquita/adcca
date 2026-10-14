@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { IDLE_TIMEOUT_MS, LAST_ACTIVITY_KEY, recordActivity } from "./idleSession";
+import { LOGOUT_BROADCAST_KEY } from "./logoutBroadcast";
 import { SessionExpiredError } from "./sessionExpired";
 
 const cognito = vi.hoisted(() => {
@@ -211,5 +212,75 @@ describe("AuthProvider idle clock", () => {
 		await act(() => login("admin@adcca.pt", "password"));
 
 		expect(Number(localStorage.getItem(LAST_ACTIVITY_KEY))).toBeGreaterThanOrEqual(before);
+	});
+});
+
+describe("AuthProvider across tabs", () => {
+	beforeEach(() => {
+		cognito.signedIn.value = true;
+		cognito.currentUser.signOut.mockClear();
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
+	});
+
+	afterEach(() => {
+		cleanup();
+		localStorage.clear();
+		vi.unstubAllGlobals();
+	});
+
+	function otherTabSignsOut(value: string) {
+		act(() => {
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: LOGOUT_BROADCAST_KEY, newValue: value }),
+			);
+		});
+	}
+
+	it("tells the other tabs when this one signs out", async () => {
+		renderProvider();
+		await screen.findByText("signed in as admin@adcca.pt");
+
+		act(() => screen.getByText("logout").click());
+
+		expect(JSON.parse(localStorage.getItem(LOGOUT_BROADCAST_KEY) ?? "{}")).toMatchObject({
+			reason: null,
+		});
+	});
+
+	it("signs out when another tab signs out by hand, without revoking again", async () => {
+		const replace = vi.fn();
+		vi.stubGlobal("location", { ...window.location, replace });
+		renderProvider();
+		await screen.findByText("signed in as admin@adcca.pt");
+
+		otherTabSignsOut(JSON.stringify({ reason: null, at: Date.now() }));
+
+		expect(screen.getByText("signed out")).toBeInTheDocument();
+		expect(cognito.currentUser.signOut).toHaveBeenCalledOnce();
+		expect(fetch).not.toHaveBeenCalled();
+		expect(replace).not.toHaveBeenCalled();
+	});
+
+	it("follows another tab's idle sign-out to the login page with the reason", async () => {
+		const replace = vi.fn();
+		vi.stubGlobal("location", { ...window.location, replace });
+		renderProvider();
+		await screen.findByText("signed in as admin@adcca.pt");
+
+		otherTabSignsOut(JSON.stringify({ reason: "inatividade", at: Date.now() }));
+
+		expect(screen.getByText("signed out")).toBeInTheDocument();
+		expect(replace).toHaveBeenCalledWith("/login?motivo=inatividade");
+	});
+
+	it("ignores unrelated storage changes", async () => {
+		renderProvider();
+		await screen.findByText("signed in as admin@adcca.pt");
+
+		act(() => {
+			window.dispatchEvent(new StorageEvent("storage", { key: LAST_ACTIVITY_KEY, newValue: "1" }));
+		});
+
+		expect(screen.getByText("signed in as admin@adcca.pt")).toBeInTheDocument();
 	});
 });
