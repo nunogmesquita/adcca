@@ -21,9 +21,6 @@ interface StorageService {
         expiry: Duration,
     ): URL
 
-    /** Server-side upload, for files the backend itself owns (e.g. seed images). */
-    fun putObject(key: String, contentType: String, content: ByteArray)
-
     fun objectExists(key: String): Boolean
 
     fun deleteObject(key: String)
