@@ -12,16 +12,25 @@ interface ContactFormData {
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
+const TRANSLATIONS = {
+	"pages.contacts": pt.pages.contacts,
+	"pages.birthdays": pt.pages.birthdays,
+	"pages.rental": pt.pages.rental,
+} as const;
+
 interface ContactFormProps {
 	/** Subject sent to the API (e.g. "Contacto Geral", "Festas de Aniversário") */
 	subject?: string;
-	/** Translation key prefix – "pages.contacts" or "pages.birthdays" */
-	translationPrefix?: "pages.contacts" | "pages.birthdays";
+	/** Translation key prefix – which page's copy the form uses */
+	translationPrefix?: keyof typeof TRANSLATIONS;
+	/** Pre-filled WhatsApp message; when set, a WhatsApp link is shown in the direct-contact block */
+	whatsAppMessage?: string;
 }
 
 export function ContactForm({
 	subject = t("components.contactForm.defaultSubject"),
 	translationPrefix = "pages.contacts",
+	whatsAppMessage,
 }: ContactFormProps = {}) {
 	const [form, setForm] = useState<ContactFormData>({
 		name: "",
@@ -34,8 +43,7 @@ export function ContactForm({
 	const isValid = form.name.trim() !== "" && form.phone.trim() !== "";
 
 	// Resolve translations based on prefix
-	const translations =
-		translationPrefix === "pages.birthdays" ? pt.pages.birthdays : pt.pages.contacts;
+	const translations = TRANSLATIONS[translationPrefix];
 
 	function tk(key: string) {
 		return t(`${translationPrefix}.${key}` as never);
@@ -192,6 +200,17 @@ export function ContactForm({
 								<span className="material-symbols-outlined text-[18px]">call</span>
 								{translations.contactPhone1}
 							</a>
+							{whatsAppMessage && (
+								<a
+									href={`https://wa.me/${translations.contactPhone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsAppMessage)}`}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
+								>
+									<span className="material-symbols-outlined text-[18px]">chat</span>
+									{t("components.contactForm.whatsApp")}
+								</a>
+							)}
 						</div>
 					</div>
 				</div>

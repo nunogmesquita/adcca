@@ -25,6 +25,7 @@ import { ColoniasPage } from "./pages/sports/ColoniasPage";
 import { ExtensionPage } from "./pages/sports/ExtensionPage";
 import { FeriasDesportivasPage } from "./pages/sports/FeriasDesportivasPage.tsx";
 import { HoopiPage } from "./pages/sports/HoopiPage";
+import { RentalPage } from "./pages/sports/RentalPage";
 
 const AdminApp = lazy(() =>
 	import("./features/admin/AdminApp").then((m) => ({ default: m.AdminApp })),
@@ -61,6 +62,7 @@ export function App() {
 				<Route path="ferias-desportivas" element={<FeriasDesportivasPage />} />
 				<Route path="colonias" element={<ColoniasPage />} />
 				<Route path="festas-de-aniversario" element={<BirthdaysPage />} />
+				<Route path="aluguer-do-pavilhao" element={<RentalPage />} />
 				<Route path="contactos" element={<ContactsPage />} />
 				<Route path="*" element={<NotFoundPage />} />
 			</Route>

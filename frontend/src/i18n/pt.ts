@@ -157,6 +157,7 @@ export const pt = {
 		hoopi: "Hoopi",
 		prolongamento: "Prolongamento",
 		birthdayParties: "Festas de aniversário",
+		pavilionRental: "Aluguer do pavilhão",
 	},
 
 	footer: {
@@ -663,6 +664,47 @@ export const pt = {
 			contactPhonePlaceholder: "O seu contacto telefónico",
 			contactMessage: "Mensagem",
 			contactMessagePlaceholder: "Diga-nos o que pretende...",
+			contactSubmit: "Enviar mensagem",
+			contactSubmitting: "A enviar...",
+			contactSuccess: "Mensagem enviada com sucesso! Entraremos em contacto brevemente.",
+			contactError: "Erro ao enviar mensagem. Tente novamente.",
+			contactDirectTitle: "Ou contacte-nos diretamente",
+			contactEmail2: "info@adcca.pt",
+			contactPhone1: "+351 915 448 873",
+		},
+		rental: {
+			title: "Aluguer do Pavilhão",
+			subtitle: "O nosso pavilhão disponível para o teu jogo ou evento",
+			heroLabel: "Aluguer",
+			highlightsTitle: "O Que Oferecemos",
+			description: [
+				"Procuras um espaço para jogar futsal com os amigos ou organizar um evento? O pavilhão da ADCCA, no Colégio das Caldinhas, está disponível para aluguer.",
+				"Para além de jogos de futsal, recebemos também eventos privados, como torneios de empresa ou encontros de grupo. A disponibilidade é ao final do dia e aos fins de semana, de acordo com o horário de treinos do clube.",
+			],
+			highlights: [
+				"Campo de futsal",
+				"Balneários com duches",
+				"Horários ao final do dia e fins de semana",
+				"Eventos privados e torneios",
+				"Preço sob consulta",
+			],
+			outro: "Fala connosco e encontramos o horário que melhor se adapta a ti!",
+			galleryTitle: "O Pavilhão",
+			gallerySubtitle: "Conhece o espaço",
+			galleryAlt: "Pavilhão da ADCCA",
+			contactSubject: "Aluguer do Pavilhão",
+			whatsAppMessage: "Olá, gostaria de saber mais sobre o aluguer do pavilhão.",
+			contactTitle: "Mais Informações",
+			contactSubtitle:
+				"Tem interesse em alugar o pavilhão? Envie-nos uma mensagem ou contacte-nos diretamente!",
+			contactName: "Nome",
+			contactNamePlaceholder: "O seu nome",
+			contactEmail: "Email",
+			contactEmailPlaceholder: "O seu email (opcional)",
+			contactPhone: "Telefone",
+			contactPhonePlaceholder: "O seu contacto telefónico",
+			contactMessage: "Mensagem",
+			contactMessagePlaceholder: "Indique o dia/horário pretendido e o número de jogadores...",
 			contactSubmit: "Enviar mensagem",
 			contactSubmitting: "A enviar...",
 			contactSuccess: "Mensagem enviada com sucesso! Entraremos em contacto brevemente.",
@@ -2681,6 +2723,7 @@ export const pt = {
 	components: {
 		contactForm: {
 			defaultSubject: "Contacto Geral",
+			whatsApp: "WhatsApp",
 		},
 		documentUpload: {
 			unsupportedType: "Tipo de ficheiro não suportado. Use JPG, PNG ou PDF.",
