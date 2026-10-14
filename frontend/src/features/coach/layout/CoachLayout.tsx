@@ -63,7 +63,7 @@ export function CoachLayout() {
 						</Link>
 						<button
 							type="button"
-							onClick={logout}
+							onClick={() => logout()}
 							className="mt-2 text-xs font-medium text-primary hover:underline cursor-pointer"
 						>
 							{t("admin.layout.logout")}

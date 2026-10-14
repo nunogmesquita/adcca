@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
 
 vi.mock("../../auth/AuthContext", () => ({
@@ -16,6 +16,8 @@ vi.mock("react-router", async () => {
 });
 
 describe("LoginPage", () => {
+	afterEach(cleanup);
+
 	it("should render login form with email and password fields", () => {
 		render(
 			<MemoryRouter>
@@ -37,5 +39,28 @@ describe("LoginPage", () => {
 
 		expect(screen.getAllByText("Iniciar sessão").length).toBeGreaterThan(0);
 		expect(screen.getAllByText("Área reservada ADCCA").length).toBeGreaterThan(0);
+	});
+
+	it.each([
+		["inatividade", "A sessão foi terminada por inatividade. Inicie sessão novamente."],
+		["expirada", "A sessão expirou. Inicie sessão novamente."],
+	])("explains why the session ended (motivo=%s)", (motivo, message) => {
+		render(
+			<MemoryRouter initialEntries={[`/login?motivo=${motivo}`]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByRole("status")).toHaveTextContent(message);
+	});
+
+	it("shows no session message for an unknown or missing reason", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?motivo=outro"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 	});
 });

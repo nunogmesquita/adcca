@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SessionExpiredError } from "../auth/sessionExpired";
 import { authFetch, setTokenProvider, setUnauthorizedHandler } from "./authFetch";
 
 describe("authFetch", () => {
@@ -25,7 +26,43 @@ describe("authFetch", () => {
 
 		await expect(authFetch("/api/v1/admin/x")).rejects.toThrow("A sessão expirou");
 
-		expect(signOut).toHaveBeenCalledOnce();
-		expect(location.href).toBe("/login");
+		expect(signOut).toHaveBeenCalledWith("expirada");
+		expect(location.href).toBe("/login?motivo=expirada");
+	});
+
+	it("does not send the request when the session can no longer be refreshed", async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+		const location = { href: "/admin" };
+		vi.stubGlobal("location", location);
+		setTokenProvider(async () => {
+			throw new SessionExpiredError();
+		});
+		const signOut = vi.fn();
+		setUnauthorizedHandler(signOut);
+
+		await expect(authFetch("/api/v1/admin/x")).rejects.toThrow("A sessão expirou");
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(signOut).toHaveBeenCalledWith("expirada");
+		expect(location.href).toBe("/login?motivo=expirada");
+	});
+
+	it("keeps the session when refreshing the token fails for another reason (e.g. offline)", async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+		const location = { href: "/admin" };
+		vi.stubGlobal("location", location);
+		setTokenProvider(async () => {
+			throw Object.assign(new Error("Network error"), { code: "NetworkError" });
+		});
+		const signOut = vi.fn();
+		setUnauthorizedHandler(signOut);
+
+		await expect(authFetch("/api/v1/admin/x")).rejects.toThrow("Network error");
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(signOut).not.toHaveBeenCalled();
+		expect(location.href).toBe("/admin");
 	});
 });

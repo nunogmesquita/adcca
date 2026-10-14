@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthContext";
+import { SessionExpiredError } from "./sessionExpired";
 
 const cognito = vi.hoisted(() => {
 	const session = {
@@ -100,5 +101,54 @@ describe("AuthProvider logout", () => {
 
 		expect(screen.getByText("signed out")).toBeInTheDocument();
 		expect(cognito.currentUser.signOut).toHaveBeenCalledOnce();
+	});
+});
+
+describe("AuthProvider getToken", () => {
+	let getToken: () => Promise<string | null> = async () => null;
+
+	function TokenProbe() {
+		getToken = useAuth().getToken;
+		return null;
+	}
+
+	beforeEach(() => {
+		cognito.signedIn.value = true;
+		render(
+			<AuthProvider>
+				<TokenProbe />
+			</AuthProvider>,
+		);
+	});
+
+	afterEach(() => {
+		cleanup();
+		cognito.currentUser.getSession.mockImplementation((cb) => cb(null, cognito.session));
+	});
+
+	function failRefresh(err: Error) {
+		cognito.currentUser.getSession.mockImplementation((cb) => cb(err, null));
+	}
+
+	it("returns the ID token of a live session", async () => {
+		await expect(getToken()).resolves.toBe("id-token");
+	});
+
+	it("reports an expired or revoked refresh token as SessionExpiredError", async () => {
+		failRefresh(
+			Object.assign(new Error("Refresh Token has expired"), { code: "NotAuthorizedException" }),
+		);
+		await expect(getToken()).rejects.toBeInstanceOf(SessionExpiredError);
+	});
+
+	it("reports missing local tokens as SessionExpiredError", async () => {
+		failRefresh(new Error("Local storage is missing an ID Token, Please authenticate"));
+		await expect(getToken()).rejects.toBeInstanceOf(SessionExpiredError);
+	});
+
+	it("passes a network failure through, so being offline keeps the session", async () => {
+		const offline = Object.assign(new Error("Network error"), { code: "NetworkError" });
+		failRefresh(offline);
+		await expect(getToken()).rejects.toBe(offline);
 	});
 });

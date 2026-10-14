@@ -2547,6 +2547,7 @@ export const pt = {
 			submitBtn: "Entrar",
 			submitting: "A entrar...",
 			errorLogin: "Erro ao iniciar sessão",
+			idleLogout: "A sessão foi terminada por inatividade. Inicie sessão novamente.",
 		},
 		changePassword: {
 			title: "Alterar palavra-passe",

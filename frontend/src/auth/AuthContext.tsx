@@ -16,7 +16,9 @@ import {
 } from "react";
 import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
+import type { LogoutReason } from "./logoutReason";
 import { revokeRefreshToken } from "./revokeToken";
+import { SessionExpiredError } from "./sessionExpired";
 
 const userPool = new CognitoUserPool({
 	UserPoolId: cognitoConfig.userPoolId,
@@ -38,7 +40,11 @@ interface AuthContextValue {
 	completeNewPassword: (newPassword: string) => Promise<void>;
 	updateProfile: (attrs: { name: string }) => Promise<void>;
 	changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
-	logout: () => void;
+	logout: (reason?: LogoutReason) => void;
+	/**
+	 * The ID token, refreshed when needed; null when nobody is signed in. Throws SessionExpiredError
+	 * when the session can no longer be refreshed (12h cap reached, token revoked, user disabled).
+	 */
 	getToken: () => Promise<string | null>;
 }
 
@@ -74,6 +80,28 @@ function performChangePassword(
 			}
 			resolve();
 		});
+	});
+}
+
+/**
+ * Like getValidSession, but tells a dead session (SessionExpiredError) apart from a transient
+ * failure: a network error is rethrown as is, so being offline does not sign the user out.
+ */
+function getRefreshedSession(user: CognitoUser): Promise<CognitoUserSession> {
+	return new Promise((resolve, reject) => {
+		user.getSession(
+			(err: (Error & { code?: string }) | null, session: CognitoUserSession | null) => {
+				if (err?.code && err.code !== "NotAuthorizedException") {
+					reject(err);
+					return;
+				}
+				if (err || !session?.isValid()) {
+					reject(new SessionExpiredError());
+					return;
+				}
+				resolve(session);
+			},
+		);
 	});
 }
 
@@ -217,13 +245,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const getToken = useCallback(async (): Promise<string | null> => {
 		const currentUser = userPool.getCurrentUser();
 		if (!currentUser) return null;
-		try {
-			const session = await getValidSession(currentUser);
-			sessionRef.current = session;
-			return session.getIdToken().getJwtToken();
-		} catch {
-			return null;
-		}
+		const session = await getRefreshedSession(currentUser);
+		sessionRef.current = session;
+		return session.getIdToken().getJwtToken();
 	}, []);
 
 	const value = useMemo(
