@@ -12,11 +12,17 @@ updates:
       - "dependencies"
       - "backend"
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       minor-and-patch:
+        applies-to: version-updates
         update-types:
           - "minor"
           - "patch"
       major:
+        applies-to: version-updates
         update-types:
           - "major"
 
@@ -31,11 +37,17 @@ updates:
       - "dependencies"
       - "frontend"
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       minor-and-patch:
+        applies-to: version-updates
         update-types:
           - "minor"
           - "patch"
       major:
+        applies-to: version-updates
         update-types:
           - "major"
 
@@ -50,11 +62,17 @@ updates:
       - "dependencies"
       - "infrastructure"
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       minor-and-patch:
+        applies-to: version-updates
         update-types:
           - "minor"
           - "patch"
       major:
+        applies-to: version-updates
         update-types:
           - "major"
 
