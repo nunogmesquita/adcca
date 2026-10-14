@@ -69,6 +69,7 @@ Within an activity, athletes can be organized into competition teams with jersey
 adcca/
 ├── frontend/        React SPA (public site, admin panel, coach panel)
 ├── backend/         REST API (Kotlin, Spring Boot)
+├── e2e/             Playwright smoke tests across the whole stack
 └── infrastructure/  AWS CDK app (TypeScript) and the instance scripts
 ```
 
@@ -111,6 +112,24 @@ limited to the `local` profile — codes are never logged under `prod`.
 cd frontend && npm run test
 cd backend && mvn clean verify      # unit + integration (Testcontainers)
 ```
+
+#### End-to-end
+
+`e2e/` holds a few Playwright smoke tests that drive the production frontend build in Chromium
+against the real backend, Postgres and floci (S3). They cover the public pages, a new enrollment
+with a document upload, a renewal through the email-OTP gate, and the signed-out redirect from the
+admin and coach areas. Signed-in admin and coach flows are not covered (Cognito is off locally).
+
+```bash
+cd e2e && npm install && npx playwright install chromium   # once
+make e2e-up    # builds the jar, starts the stack with rate limits off (e2e/docker-compose.e2e.yml)
+make e2e       # builds the frontend and serves it on :5173 (stop `npm run dev` first)
+make e2e-down
+```
+
+The tests read OTP codes from the `adcca-backend` container log and insert their own renewal data
+with `psql`, using fresh emails and names on each run, so they can be rerun against the same
+database. `npx playwright test --ui` in `e2e/` is the easiest way to debug a failure.
 
 ## Production
 
