@@ -15,5 +15,7 @@ data class DuplicateReviewResponse(
     val newAthleteName: String,
     val matchedAthleteId: String,
     val matchedAthleteName: String,
+    /** CONFIDENT (shared CC/NISS/NIF/health number) or NEAR_MISS (first+last name and birth date). */
+    val matchType: String,
     val createdAt: String?,
 )

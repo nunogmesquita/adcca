@@ -16,6 +16,7 @@ import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
+import pt.adcca.model.DuplicateMatchType
 import pt.adcca.model.DuplicateReview
 import pt.adcca.model.DuplicateReviewStatus
 import pt.adcca.model.Parent
@@ -69,16 +70,19 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
         }
     }
 
-    private fun seedExistingAthlete(name: String): Athlete {
+    private fun seedExistingAthlete(name: String, cc: String? = null): Athlete {
         val parent = parentRepository.saveAndFlush(
             Parent(name = "Existing", email = "dup-existing-${System.nanoTime()}@test.com", relation = ParentRelation.PAI),
         )
         return athleteRepository.saveAndFlush(
-            Athlete(name = name, birthDate = birthDate, gender = Gender.M, parent = parent),
+            Athlete(name = name, birthDate = birthDate, gender = Gender.M, parent = parent, cc = cc),
         )
     }
 
-    private fun enroll(name: String, email: String) = enrollmentService.createEnrollment(
+    /** A CC in the accepted format that no other test athlete shares. */
+    private fun uniqueCc() = "%08d".format(System.nanoTime() % 100_000_000) + "9ZZ0"
+
+    private fun enroll(name: String, email: String, cc: String? = null) = enrollmentService.createEnrollment(
         CreateEnrollmentRequest(
             athlete = AthleteRequest(
                 name = name,
@@ -86,6 +90,7 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
                 gender = "M",
                 schoolYear = "ANO_5",
                 isCaldinhasStudent = false,
+                cc = cc,
             ),
             parent = ParentRequest(
                 name = "New Parent",
@@ -113,6 +118,32 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
         val review = duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)
         assertEquals(existing.id, review?.matchedAthleteId)
         assertEquals(java.util.UUID.fromString(response.athleteId), review?.newAthleteId)
+    }
+
+    @Test
+    fun `records a confident review when a strong ID matches`() {
+        val cc = uniqueCc()
+        val existing = seedExistingAthlete("Original Nome${System.nanoTime()}", cc = cc)
+
+        val response = enroll("Outro Nome${System.nanoTime()}", "dup-cc-${System.nanoTime()}@test.com", cc = cc)
+
+        val pairKey = DuplicateReview.pairKeyOf(existing.id!!, java.util.UUID.fromString(response.athleteId))
+        val review = duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)
+        assertEquals(DuplicateMatchType.CONFIDENT, review?.matchType)
+    }
+
+    @Test
+    fun `name-plus-dob near miss is recorded as NEAR_MISS`() {
+        val name = "Quase Igual${System.nanoTime()}"
+        val existing = seedExistingAthlete(name)
+
+        val response = enroll(name, "dup-near-${System.nanoTime()}@test.com")
+
+        val pairKey = DuplicateReview.pairKeyOf(existing.id!!, java.util.UUID.fromString(response.athleteId))
+        assertEquals(
+            DuplicateMatchType.NEAR_MISS,
+            duplicateReviewRepository.findByPairKeyAndStatus(pairKey, DuplicateReviewStatus.PENDING)?.matchType,
+        )
     }
 
     @Test

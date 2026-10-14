@@ -57,6 +57,7 @@ class DuplicateReviewService(
         newAthleteName = names[newAthleteId] ?: UNKNOWN_ATHLETE,
         matchedAthleteId = matchedAthleteId.toString(),
         matchedAthleteName = names[matchedAthleteId] ?: UNKNOWN_ATHLETE,
+        matchType = matchType.name,
         createdAt = createdAt?.toString(),
     )
 
