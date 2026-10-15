@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ActivityResponse } from "@/api/client";
@@ -20,6 +21,14 @@ vi.mock("../hooks/usePublicActivities", () => ({
 vi.mock("@/hooks/useSchedulesContent", () => ({
 	useSchedulesContent: mocks.mockUseSchedulesContent,
 }));
+
+function renderPage() {
+	return render(
+		<MemoryRouter>
+			<SchedulesPage />
+		</MemoryRouter>,
+	);
+}
 
 function activity(overrides: Partial<ActivityResponse>): ActivityResponse {
 	return {
@@ -65,7 +74,7 @@ describe("SchedulesPage info block", () => {
 			loading: false,
 		});
 
-		render(<SchedulesPage />);
+		renderPage();
 
 		expect(screen.getByText("Desconto de 20% para irmãos.")).toBeInTheDocument();
 		expect(
@@ -82,7 +91,7 @@ describe("SchedulesPage info block", () => {
 			loading: false,
 		});
 
-		render(<SchedulesPage />);
+		renderPage();
 
 		expect(screen.queryByText(/irmãos/)).not.toBeInTheDocument();
 		expect(
@@ -100,7 +109,7 @@ describe("SchedulesPage info block", () => {
 			loading: false,
 		});
 
-		render(<SchedulesPage />);
+		renderPage();
 
 		expect(screen.queryByText(/Taxa de inscrição/)).not.toBeInTheDocument();
 	});

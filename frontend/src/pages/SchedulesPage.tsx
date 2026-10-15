@@ -1,6 +1,6 @@
 import type React from "react";
 import { useMemo, useState } from "react";
-import { Button, PageHero } from "@/components/ui";
+import { Button, ButtonLink, PageHero } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
@@ -93,15 +93,12 @@ export function SchedulesPage() {
 				}
 				subtitle={t("pages.schedules.subtitle")}
 				aside={
-					<a
-						href="/inscricoes"
-						className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
-					>
-						<span className="text-label">{t("pages.schedules.heroCta")}</span>
-						<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
+					<ButtonLink to="/inscricoes" variant="secondary" size="lg">
+						{t("pages.schedules.heroCta")}
+						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
 							arrow_forward
 						</span>
-					</a>
+					</ButtonLink>
 				}
 			/>
 
@@ -233,22 +230,19 @@ export function SchedulesPage() {
 			<section className="bg-secondary py-12">
 				<div className="container flex flex-col items-center justify-between gap-8 md:flex-row">
 					<div className="flex items-center gap-6">
-						<span className="material-symbols-outlined text-[48px] text-white">
+						<span className="material-symbols-outlined text-[48px] text-navy" aria-hidden="true">
 							event_available
 						</span>
 						<div>
-							<h2 className="text-headline-lg uppercase text-white">
+							<h2 className="text-headline-lg text-navy">
 								{t("pages.schedules.seasonStartTitle")}
 							</h2>
-							<p className="text-body-md text-white/80">{t("pages.schedules.seasonStartDesc")}</p>
+							<p className="text-body-md text-navy/80">{t("pages.schedules.seasonStartDesc")}</p>
 						</div>
 					</div>
-					<a
-						href="/inscricoes"
-						className="border-2 border-white bg-transparent px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-white hover:text-navy"
-					>
+					<ButtonLink to="/inscricoes" variant="dark" size="lg">
 						{t("pages.schedules.seasonStartCta")}
-					</a>
+					</ButtonLink>
 				</div>
 			</section>
 		</div>
@@ -336,7 +330,7 @@ function ActivityCard({
 	activity: ActivityResponse;
 	variant: "regular" | "hoopi";
 }>) {
-	const accentColor = variant === "hoopi" ? "text-secondary" : "text-primary";
+	const accentColor = variant === "hoopi" ? "text-secondary-ink" : "text-primary";
 	const badgeBg = variant === "hoopi" ? "bg-secondary" : "bg-primary";
 
 	return (
@@ -384,7 +378,7 @@ function ActivityCard({
 			)}
 
 			{activity.note && (
-				<div className="mt-3 flex items-center gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-dark">
+				<div className="mt-3 flex items-center gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-ink">
 					<span className="material-symbols-outlined text-[14px]">warning</span>
 					<span>{activity.note}</span>
 				</div>

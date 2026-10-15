@@ -130,7 +130,7 @@ export function AboutPage() {
 							href="/docs/manual_boas_praticas.pdf"
 							target="_blank"
 							rel="noopener noreferrer"
-							className="inline-flex items-center gap-2 border border-secondary bg-secondary/10 px-6 py-3 text-body-md font-semibold text-secondary transition-all duration-300 hover:bg-secondary hover:text-white"
+							className="inline-flex items-center gap-2 border border-secondary bg-secondary/10 px-6 py-3 text-body-md font-semibold text-secondary transition-all duration-300 hover:bg-secondary hover:text-navy"
 						>
 							<span className="material-symbols-outlined text-xl">description</span>
 							{t("pages.about.manualLabel")}

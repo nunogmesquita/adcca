@@ -127,7 +127,7 @@ function ActivityCard({
 			<div className="flex items-center justify-between">
 				<div>
 					<div className="font-heading text-base font-semibold text-gray-800">{label}</div>
-					<div className="mt-0.5 text-xs font-medium text-secondary">
+					<div className="mt-0.5 text-xs font-medium text-secondary-ink">
 						{activity.levelDisplayName}
 					</div>
 					<ActivityScheduleDetails activity={activity} />
@@ -180,7 +180,7 @@ function EnrolledActivityCard({
 							</span>
 						)}
 					</div>
-					<div className="mt-0.5 text-xs font-medium text-secondary">
+					<div className="mt-0.5 text-xs font-medium text-secondary-ink">
 						{activity.levelDisplayName}
 					</div>
 					<ActivityScheduleDetails activity={activity} />

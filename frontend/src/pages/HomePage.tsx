@@ -253,11 +253,11 @@ function QuickLinkCard({
 	highlighted?: boolean;
 }>) {
 	const base = highlighted
-		? "bg-secondary text-white"
+		? "bg-secondary text-navy"
 		: "border border-outline bg-surface text-on-surface";
-	const iconColor = highlighted ? "text-white/20" : "text-primary/10";
+	const iconColor = highlighted ? "text-navy/15" : "text-primary/10";
 	const hoverTitle = highlighted ? "" : "group-hover:text-primary";
-	const actionColor = highlighted ? "text-white" : "text-on-surface group-hover:text-primary";
+	const actionColor = highlighted ? "text-navy" : "text-on-surface group-hover:text-primary";
 
 	return (
 		<Link

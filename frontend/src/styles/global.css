@@ -8,6 +8,8 @@
 	--color-primary-dark: #8b0000;
 	--color-secondary: #ff9245;
 	--color-secondary-dark: #e07d2e;
+	/* Orange for text on light surfaces: #ff9245 is only 2.2:1 on white, this is 5.2:1. */
+	--color-secondary-ink: #c2410c;
 	--color-navy: #22293c;
 	--color-navy-light: #2d3548;
 
@@ -120,6 +122,7 @@
 		--color-primary-dark: #b30909;
 		--color-secondary: #ffab6b;
 		--color-secondary-dark: #ff9245;
+		--color-secondary-ink: #ffab6b;
 
 		/* Accent */
 		--color-accent: #d42020;

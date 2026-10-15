@@ -5,6 +5,7 @@ export type ButtonVariant =
 	| "destructive"
 	| "outline"
 	| "inverse"
+	| "dark"
 	| "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
@@ -20,6 +21,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	outline: "border border-outline bg-surface text-on-surface hover:bg-surface-dim",
 	// For dark backgrounds (navy sections, photo heroes).
 	inverse: "border border-white/50 text-white hover:bg-white/10 focus-visible:outline-white",
+	// Navy, for actions on orange backgrounds.
+	dark: "bg-navy text-white hover:bg-navy-light",
 	ghost: "text-text-muted hover:text-primary hover:bg-surface-dim",
 };
 

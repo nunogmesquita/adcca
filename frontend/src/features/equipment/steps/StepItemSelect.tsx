@@ -307,7 +307,7 @@ function ExtraItemGrid({
 						<div className="flex flex-1 flex-col justify-between">
 							<div>
 								<span className="text-sm font-medium text-gray-800">{item.name}</span>
-								<div className="text-xs font-medium text-secondary">
+								<div className="text-xs font-medium text-secondary-ink">
 									{t("common.currency.eur", { amount: item.price.toFixed(2) })}
 								</div>
 							</div>
