@@ -22,9 +22,9 @@ vi.mock("@/hooks/useSchedulesContent", () => ({
 	useSchedulesContent: mocks.mockUseSchedulesContent,
 }));
 
-function renderPage() {
+function renderPage(path = "/horarios") {
 	return render(
-		<MemoryRouter>
+		<MemoryRouter initialEntries={[path]}>
 			<SchedulesPage />
 		</MemoryRouter>,
 	);
@@ -112,5 +112,24 @@ describe("SchedulesPage info block", () => {
 		renderPage();
 
 		expect(screen.queryByText(/Taxa de inscrição/)).not.toBeInTheDocument();
+	});
+
+	it("opens filtered to the sport named in the link", () => {
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [
+				activity({ id: "f", sport: "Futsal" }),
+				activity({ id: "x", sport: "Xadrez", level: "Iniciação" }),
+			],
+			loading: false,
+		});
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
+			loading: false,
+		});
+
+		renderPage("/horarios?modalidade=Xadrez");
+
+		expect(screen.getAllByRole("article")).toHaveLength(1);
+		expect(screen.getByRole("heading", { name: "Iniciação" })).toBeInTheDocument();
 	});
 });
