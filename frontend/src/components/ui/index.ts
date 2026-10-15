@@ -14,6 +14,7 @@ export { PageHero } from "./PageHero";
 export { PhotoAvatar } from "./PhotoAvatar";
 export { PhotoGallery } from "./PhotoGallery";
 export { PhotoGrid } from "./PhotoGrid";
+export { largestVariant, ResponsiveImage } from "./ResponsiveImage";
 export { RichTextEditor } from "./RichTextEditor";
 export { ThemeToggle } from "./ThemeToggle";
 export { ToggleSwitch } from "./ToggleSwitch";
