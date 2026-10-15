@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchPublicNews, type NewsArticle } from "@/api/news";
 import { Button, Dialog, HtmlContent } from "@/components/ui";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
 
@@ -19,6 +20,7 @@ export function NewsSection() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
 	const [paused, setPaused] = useState(false);
+	const reducedMotion = usePrefersReducedMotion();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -41,12 +43,12 @@ export function NewsSection() {
 	}, []);
 
 	useEffect(() => {
-		if (articles.length < 2 || paused) return;
+		if (articles.length < 2 || paused || reducedMotion) return;
 		const timer = window.setInterval(() => {
 			setActiveIndex((current) => (current + 1) % articles.length);
 		}, AUTO_ROTATE_MS);
 		return () => window.clearInterval(timer);
-	}, [articles.length, paused]);
+	}, [articles.length, paused, reducedMotion]);
 
 	const goTo = useCallback((index: number) => {
 		setActiveIndex(index);
@@ -64,6 +66,9 @@ export function NewsSection() {
 
 	const featured = articles[activeIndex];
 
+	// News is extra: with nothing to show (or a failed load) the section stays out of the way.
+	if (!loading && (error || articles.length === 0)) return null;
+
 	return (
 		<section className="bg-surface py-20">
 			<div className="container">
@@ -73,10 +78,6 @@ export function NewsSection() {
 				</div>
 
 				{loading && <p className="text-body-md text-text-muted">{t("pages.home.newsLoading")}</p>}
-				{error && <p className="text-body-md text-primary">{t("pages.home.newsError")}</p>}
-				{!loading && !error && articles.length === 0 && (
-					<p className="text-body-md text-text-muted">{t("pages.home.newsEmpty")}</p>
-				)}
 
 				{featured && (
 					<section
@@ -92,14 +93,14 @@ export function NewsSection() {
 						{/* Carousel content */}
 						<div className="relative overflow-hidden">
 							<div
-								className="flex transition-transform duration-500 ease-in-out"
+								className="flex transition-transform duration-500 ease-in-out motion-reduce:transition-none"
 								style={{ transform: `translateX(-${activeIndex * 100}%)` }}
 							>
 								{articles.map((article) => (
 									<div
 										key={article.id}
 										className="w-full shrink-0"
-										aria-hidden={article.id !== featured.id}
+										inert={article.id !== featured.id}
 									>
 										<CarouselSlide article={article} onRead={() => setSelectedArticle(article)} />
 									</div>

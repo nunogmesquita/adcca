@@ -320,8 +320,6 @@ export const pt = {
 			newsLabel: "Notícias",
 			newsTitle: "Últimas notícias",
 			newsLoading: "A carregar notícias...",
-			newsEmpty: "Sem notícias disponíveis.",
-			newsError: "Não foi possível carregar as notícias.",
 			newsReadMore: "Ler notícia",
 			newsExternalLink: "Ver ligação externa",
 			ctaTitle: "Inscrições abertas para a Época {{season}}",
