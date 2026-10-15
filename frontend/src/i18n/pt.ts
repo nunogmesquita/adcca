@@ -569,17 +569,16 @@ export const pt = {
 			title: "Hoopi",
 			subtitle: "Programa de Desenvolvimento Integral — quartas-feiras à tarde",
 			heroCategory: "Programa Multisport",
-			activitiesTitle: "Atividades Incluídas",
-			viewSchedules: "Ver Horários",
+			activitiesTitle: "Atividades incluídas",
+			viewSchedules: "Ver horários",
 			description: [
 				"O Programa de Desenvolvimento Integral (Hoopi), constitui-se como uma parte fundamental da Associação Desportiva do Colégio das Caldinhas (ADCCA), integrado no Projeto Educativo do Colégio das Caldinhas. Procura potenciar aprendizagens e fomentar valores que complementem as vivências curriculares.",
 				"Destinam-se a crianças com idades compreendidas entre os 6 e os 12 anos, sejam elas alunos do 1.º e 2.º CEB do INA ou escolas da comunidade envolvente. Têm inscrição obrigatória com uma fidelização mínima de um período escolar e desenvolvem-se às quartas-feiras à tarde, entre as 15h e as 17h.",
-				"Atualmente, fazem parte da oferta formativa as seguintes atividades:",
 			],
 			activities: ["Patinagem", "Ténis", "Xadrez", "Karaté"],
-			ctaTitle: "Inscrições Abertas",
-			ctaDescription: "Consulte os horários e atividades disponíveis.",
-			ctaBtn: "Inscrever agora",
+			ctaTitle: "Inscreve o teu filho no Hoopi",
+			ctaDescription: "Vê os dias e horários de cada atividade e faz a inscrição online.",
+			ctaBtn: "Inscrever",
 		},
 		feriasDesportivas: {
 			title: "Férias Desportivas",
@@ -628,8 +627,7 @@ export const pt = {
 		extension: {
 			title: "Prolongamento",
 			subtitle: "Acompanhamento após as aulas para alunos do 1.º e 2.º Ciclo",
-			heroLabel: "Serviços",
-			activitiesTitle: "Atividades Incluídas",
+			activitiesTitle: "Atividades incluídas",
 			description: [
 				"Através da estreita ligação que a ADCCA mantém com o Centro Educativo do Colégio das Caldinhas e as suas respetivas escolas que o constituem, o serviço de prolongamento dos alunos do Instituto Nun'Álvres (INA), está sob a alçada da ADCCA.",
 				"Trata-se do acompanhamento e dinamização das atividades, após o término das aulas para os alunos do 1.º e 2.º Ciclo de ensino, do INA. Diariamente, entre as 17h e as 19h, os alunos do INA são acompanhados em dois momentos diferentes:",
@@ -644,12 +642,14 @@ export const pt = {
 			],
 			outro:
 				"As nossas crianças são assim, estimuladas a crescer e a aprender de forma lúdica, dinâmica e divertida, porque só assim é possível ser mais e melhor, todos os dias!",
+			ctaTitle: "Queres saber mais sobre o prolongamento?",
+			ctaDescription: "Fala connosco por WhatsApp, telefone ou email.",
+			whatsAppMessage: "Olá, gostaria de saber mais sobre o prolongamento.",
 		},
 		birthdays: {
 			title: "Festas de Aniversário",
 			subtitle: "Party in Company — celebrar a vida da melhor maneira",
-			heroLabel: "Festas",
-			highlightsTitle: "O Que Incluímos",
+			highlightsTitle: "O que incluímos",
 			description: [
 				"A vida de quem mais gostamos é uma festa que não tem fim!",
 				"Celebrar a vida é o que fazemos de melhor! O projeto Party in Company foi pensado para ajudar os alunos e amigos do Colégio das Caldinhas a celebrar a vida da melhor maneira possível... com os seus, entre os seus, na sua casa-mãe e com os maiores dos amigos!",
@@ -685,8 +685,7 @@ export const pt = {
 		rental: {
 			title: "Aluguer do Pavilhão",
 			subtitle: "O nosso pavilhão disponível para o teu jogo ou evento",
-			heroLabel: "Aluguer",
-			highlightsTitle: "O Que Oferecemos",
+			highlightsTitle: "O que oferecemos",
 			description: [
 				"Procuras um espaço para jogar futsal com os amigos ou organizar um evento? O pavilhão da ADCCA, no Colégio das Caldinhas, está disponível para aluguer.",
 				"Para além de jogos de futsal, recebemos também eventos privados, como torneios de empresa ou encontros de grupo. A disponibilidade é ao final do dia e aos fins de semana, de acordo com o horário de treinos do clube.",
@@ -699,7 +698,7 @@ export const pt = {
 				"Preço sob consulta",
 			],
 			outro: "Fala connosco e encontramos o horário que melhor se adapta a ti!",
-			galleryTitle: "O Pavilhão",
+			galleryTitle: "O pavilhão",
 			gallerySubtitle: "Conhece o espaço",
 			galleryAlt: "Pavilhão da ADCCA",
 			contactSubject: "Aluguer do Pavilhão",

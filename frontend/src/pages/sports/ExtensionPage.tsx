@@ -1,51 +1,35 @@
-import { PageHero } from "@/components/ui";
+import { NextStep, PageHero } from "@/components/ui";
+import { ProgramOverview } from "@/features/programs/ProgramOverview";
 import { pt, t } from "@/i18n";
+import { whatsAppUrl } from "@/utils/contactLinks";
 
 export function ExtensionPage() {
 	return (
 		<div>
 			<PageHero
-				image="/images/adcca/adcca6.jpeg"
+				image="/images/adcca/adcca5.jpeg"
 				title={t("pages.extension.title")}
 				subtitle={t("pages.extension.subtitle")}
-				label={t("pages.extension.heroLabel")}
 			/>
-
-			<section className="bg-surface py-20">
-				<div className="container">
-					<div className="mx-auto max-w-3xl space-y-4">
-						{pt.pages.extension.description.map((paragraph) => (
-							<p key={paragraph} className="text-body-lg text-on-surface-variant text-justify">
-								{paragraph}
-							</p>
-						))}
-
-						{/* Activities */}
-						<div className="mt-8 border border-outline bg-surface-dim p-6">
-							<h3 className="text-label mb-4 text-on-surface">
-								{t("pages.extension.activitiesTitle")}
-							</h3>
-							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-								{pt.pages.extension.activities.map((item) => (
-									<li
-										key={item}
-										className="text-body-md flex items-center gap-2 text-on-surface-variant"
-									>
-										<span className="material-symbols-outlined text-[16px] text-primary">
-											check
-										</span>
-										{item}
-									</li>
-								))}
-							</ul>
-						</div>
-
-						<p className="text-body-lg text-on-surface-variant text-justify">
-							{pt.pages.extension.outro}
-						</p>
-					</div>
-				</div>
-			</section>
+			<ProgramOverview
+				paragraphs={pt.pages.extension.description}
+				highlights={{
+					title: t("pages.extension.activitiesTitle"),
+					items: pt.pages.extension.activities,
+				}}
+				outro={pt.pages.extension.outro}
+			/>
+			<NextStep
+				title={t("pages.extension.ctaTitle")}
+				description={t("pages.extension.ctaDescription")}
+				actions={[
+					{
+						label: t("components.contactForm.whatsApp"),
+						to: whatsAppUrl(pt.pages.contacts.phone1, t("pages.extension.whatsAppMessage")),
+					},
+					{ label: t("navigation.contacts"), to: "/contactos" },
+				]}
+			/>
 		</div>
 	);
 }
