@@ -39,15 +39,16 @@ const ACTIVITIES = [
 export function OtherActivities() {
 	return (
 		<Section title={t("navigation.otherActivities")} intro={t("pages.home.otherIntro")}>
-			<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			<ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
 				{ACTIVITIES.map((activity) => (
-					<li key={activity.to}>
+					<li key={activity.to} className="row-span-3 mb-4 grid grid-rows-subgrid">
 						<LinkCard
 							to={activity.to}
 							icon={activity.icon}
 							title={t(activity.title)}
 							description={t(activity.text)}
 							action={t("pages.home.otherAction")}
+							aligned
 						/>
 					</li>
 				))}

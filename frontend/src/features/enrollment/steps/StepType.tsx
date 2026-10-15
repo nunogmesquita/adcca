@@ -20,8 +20,8 @@ export function StepType() {
 				</p>
 			)}
 
-			<ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-				<li>
+			<ul className="grid grid-cols-1 gap-x-4 md:grid-cols-3">
+				<li className="row-span-3 mb-4 grid grid-rows-subgrid">
 					<LinkCard
 						to={forward("/inscricoes/novo")}
 						icon="person_add"
@@ -29,24 +29,27 @@ export function StepType() {
 						description={t("enrollment.stepType.newEnrollmentDesc")}
 						action={t("enrollment.stepType.newEnrollmentAction")}
 						tone="accent"
+						aligned
 					/>
 				</li>
-				<li>
+				<li className="row-span-3 mb-4 grid grid-rows-subgrid">
 					<LinkCard
 						to={forward("/inscricoes/renovacao")}
 						icon="autorenew"
 						title={t("enrollment.stepType.renewal")}
 						description={t("enrollment.stepType.renewalDesc")}
 						action={t("enrollment.stepType.renewalAction")}
+						aligned
 					/>
 				</li>
-				<li>
+				<li className="row-span-3 mb-4 grid grid-rows-subgrid">
 					<LinkCard
 						to={forward("/inscricoes/adicionar")}
 						icon="add_circle"
 						title={t("enrollment.stepType.addActivity")}
 						description={t("enrollment.stepType.addActivityDesc", { season: s })}
 						action={t("enrollment.stepType.addActivityAction")}
+						aligned
 					/>
 				</li>
 			</ul>
