@@ -26,14 +26,11 @@ interface ContactFormProps {
 	subject?: string;
 	/** Translation key prefix – which page's copy the form uses */
 	translationPrefix?: keyof typeof TRANSLATIONS;
-	/** Pre-filled WhatsApp message; when set, a WhatsApp link is shown in the direct-contact block */
-	whatsAppMessage?: string;
 }
 
 export function ContactForm({
 	subject = t("components.contactForm.defaultSubject"),
 	translationPrefix = "pages.contacts",
-	whatsAppMessage,
 }: ContactFormProps = {}) {
 	const [form, setForm] = useState<ContactFormData>({
 		name: "",
@@ -203,17 +200,15 @@ export function ContactForm({
 								<span className="material-symbols-outlined text-[18px]">call</span>
 								{contactPhone}
 							</a>
-							{whatsAppMessage && (
-								<a
-									href={`https://wa.me/${contactPhone.replace(/\D/g, "")}?text=${encodeURIComponent(whatsAppMessage)}`}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
-								>
-									<span className="material-symbols-outlined text-[18px]">chat</span>
-									{t("components.contactForm.whatsApp")}
-								</a>
-							)}
+							<a
+								href={`https://wa.me/${contactPhone.replace(/\D/g, "")}?text=${encodeURIComponent(translations.whatsAppMessage)}`}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
+							>
+								<span className="material-symbols-outlined text-[18px]">chat</span>
+								{t("components.contactForm.whatsApp")}
+							</a>
 						</div>
 					</div>
 				</div>

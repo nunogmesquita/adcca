@@ -59,11 +59,7 @@ export function RentalPage() {
 				columns={3}
 			/>
 
-			<ContactForm
-				subject={t("pages.rental.contactSubject")}
-				translationPrefix="pages.rental"
-				whatsAppMessage={t("pages.rental.whatsAppMessage")}
-			/>
+			<ContactForm subject={t("pages.rental.contactSubject")} translationPrefix="pages.rental" />
 		</div>
 	);
 }

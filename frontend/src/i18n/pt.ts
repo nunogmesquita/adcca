@@ -337,6 +337,7 @@ export const pt = {
 			facilitiesAltPavilhao: "Pavilhão ADCCA",
 			facilitiesAltInterior: "Pavilhão interior",
 			facilitiesAltVista: "Pavilhão vista",
+			whatsAppMessage: "Olá, gostaria de saber mais sobre a ADCCA.",
 			contactTitle: "Envie-nos uma mensagem",
 			contactSubtitle: "Tem alguma questão ou pretende mais informações? Contacte-nos!",
 			contactName: "Nome",
@@ -644,6 +645,7 @@ export const pt = {
 			gallerySubtitle: "Algumas das festas que já celebrámos",
 			galleryAlt: "Festa de aniversário",
 			contactSubject: "Festas de Aniversário",
+			whatsAppMessage: "Olá, gostaria de saber mais sobre as festas de aniversário.",
 			contactTitle: "Mais Informações",
 			contactSubtitle:
 				"Tem interesse em organizar uma festa de aniversário connosco? Envie-nos uma mensagem!",
