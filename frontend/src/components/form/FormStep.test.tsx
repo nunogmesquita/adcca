@@ -72,7 +72,7 @@ describe("FormStep, FormField and NavButtons", () => {
 		expect(onNext).not.toHaveBeenCalled();
 		expect(screen.getByRole("alert")).toHaveTextContent("Falta preencher");
 		expect(screen.getByLabelText("Nome")).toHaveAttribute("aria-invalid", "true");
-		expect(screen.getByLabelText("Nome")).toHaveAccessibleDescription("Preenche este campo.");
+		expect(screen.getByLabelText("Nome")).toHaveAccessibleDescription("Preencha este campo.");
 	});
 
 	it("shows format errors straight away and continues once everything is valid", async () => {

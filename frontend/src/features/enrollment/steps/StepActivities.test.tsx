@@ -64,7 +64,7 @@ describe("StepActivities as the first step", () => {
 		const onNext = vi.fn();
 		render(<Harness onNext={onNext} />);
 
-		expect(screen.getByText(/Indica a data de nascimento/)).toBeInTheDocument();
+		expect(screen.getByText(/Indique a data de nascimento/)).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: /^Futsal/ })).toBeNull();
 		expect(screen.getAllByRole("option")).toHaveLength(SCHOOL_YEARS.length + 1);
 
@@ -113,7 +113,7 @@ describe("StepActivities as the first step", () => {
 		);
 
 		expect(
-			screen.getByText(/A atividade de Futsal que escolheste não está aberta/),
+			screen.getByText(/A atividade de Futsal que escolheu não está aberta/),
 		).toBeInTheDocument();
 	});
 });

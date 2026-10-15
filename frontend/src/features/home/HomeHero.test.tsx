@@ -38,7 +38,7 @@ describe("HomeHero", () => {
 		renderHero();
 
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/ADCCA.*Mais,Mais,Mais!/);
-		expect(screen.getByRole("link", { name: /Inscreve o teu filho/ })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: /Inscrever o seu filho/ })).toHaveAttribute(
 			"href",
 			"/inscricoes",
 		);

@@ -57,7 +57,7 @@ describe("ActivityFinder", () => {
 			activities: [activity("f", "Futsal", [2016, 2017]), activity("x", "Xadrez", [2012])],
 		});
 
-		expect(screen.getByText(/Escolhe um ano/)).toBeInTheDocument();
+		expect(screen.getByText(/Escolha um ano/)).toBeInTheDocument();
 
 		await user.click(screen.getByText("2016"));
 
