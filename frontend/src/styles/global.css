@@ -263,12 +263,14 @@ layer(base);
 	}
 
 	/* Form inputs */
+	/* 16px text keeps iPhones from zooming in on focus; 44px tall for touch. */
 	.form-input {
 		width: 100%;
+		min-height: 2.75rem;
 		padding: 0.625rem 0.875rem;
 		border: 1px solid var(--color-outline);
 		border-radius: 0;
-		font-size: 0.875rem;
+		font-size: 1rem;
 		font-family: var(--font-body);
 		color: var(--color-on-surface);
 		background-color: var(--color-surface);
@@ -278,6 +280,10 @@ layer(base);
 	.form-input:focus {
 		outline: none;
 		border-color: var(--color-primary);
+	}
+
+	.form-input[aria-invalid="true"] {
+		border-color: var(--color-status-danger-text);
 	}
 
 	input[type="checkbox"].checkbox-primary {

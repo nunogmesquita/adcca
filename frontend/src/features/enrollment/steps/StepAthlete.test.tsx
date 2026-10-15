@@ -76,7 +76,7 @@ describe("StepAthlete", () => {
 		renderStepAthlete();
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue when all required fields are filled", () => {
@@ -90,7 +90,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 
 	it("should disable continue when birth year has no matching activities", () => {
@@ -104,7 +104,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should show warning when birth date has no matching activities", () => {
@@ -209,7 +209,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue once an invalid NIF is corrected", () => {
@@ -224,7 +224,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 
 	it("should disable continue when NISS is filled but not 11 digits", () => {
@@ -239,7 +239,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should disable continue when isColegioStudent is null", () => {
@@ -253,7 +253,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should render all school year options in the dropdown", () => {

@@ -45,7 +45,7 @@ describe("StepParent", () => {
 		renderStepParent();
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue button when all required fields are filled", () => {
@@ -59,7 +59,7 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 
 	it("should disable continue when email is invalid", () => {
@@ -73,7 +73,7 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should disable continue when phone is invalid", () => {
@@ -87,7 +87,7 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should show email validation error when email is invalid", () => {
@@ -192,6 +192,6 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 });

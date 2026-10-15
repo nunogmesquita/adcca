@@ -2710,6 +2710,11 @@ export const pt = {
 	},
 
 	components: {
+		formField: {
+			optional: "(opcional)",
+			missing: "Preenche este campo.",
+			stepIncomplete: "Falta preencher ou corrigir os campos assinalados.",
+		},
 		stepper: {
 			label: "Progresso",
 			position: "Passo {{current}} de {{total}}",
