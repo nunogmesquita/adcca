@@ -2,6 +2,7 @@ import type React from "react";
 import { Fragment, useMemo, useState } from "react";
 import { Button, ButtonLink, PageHero } from "@/components/ui";
 import { ActivityCard, enrollmentLink } from "@/features/activities/ActivityCard";
+import { availableBirthYears } from "@/features/activities/activityFinder";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
@@ -43,10 +44,7 @@ export function SchedulesPage() {
 	// Info block is always computed from the full activity set, regardless of filters.
 	const feeRows = useMemo(() => computeFeeRows(activities), [activities]);
 
-	const allBirthYears = useMemo(
-		() => [...new Set(activities.flatMap((a) => a.birthYears))].sort((a, b) => b - a),
-		[activities],
-	);
+	const allBirthYears = useMemo(() => availableBirthYears(activities), [activities]);
 	const allSchoolYears = useMemo(() => {
 		const years = [...new Set(activities.flatMap((a) => a.schoolYears))];
 		return years.sort((a, b) => SCHOOL_YEAR_ORDER.indexOf(a) - SCHOOL_YEAR_ORDER.indexOf(b));
