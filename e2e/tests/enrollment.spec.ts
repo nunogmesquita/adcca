@@ -3,7 +3,7 @@ import {
 	acceptAndSubmit,
 	answerExtraInfo,
 	answerYesNo,
-	continueFromAthlete,
+	enterAge,
 	pickActivity,
 } from "../fixtures/enrollmentWizard";
 import { routeS3ToLocalhost } from "../fixtures/storage";
@@ -16,14 +16,13 @@ test("a new athlete can be enrolled and upload a document", async ({ page }) => 
 	await page.goto("/inscricoes");
 	await page.getByRole("button", { name: /Nova Inscrição/ }).click();
 
-	await page.getByLabel("Nome completo").fill(athleteName);
-	await page.getByLabel("Data de nascimento").fill("2016-05-10");
-	await page.getByLabel("Género").selectOption({ label: "Masculino" });
-	await page.getByLabel("Ano escolar").selectOption({ label: "4.º Ano" });
-	await answerYesNo(page, /Colégio das Caldinhas/, "Não");
-	await continueFromAthlete(page);
-
+	await enterAge(page, "2016-05-10", "4.º Ano");
 	await pickActivity(page, /^Dança Criativa/);
+
+	await page.getByLabel("Nome completo").fill(athleteName);
+	await page.getByLabel("Género").selectOption({ label: "Masculino" });
+	await answerYesNo(page, /Colégio das Caldinhas/, "Não");
+	await page.getByRole("button", { name: "Continuar →" }).click();
 	await answerExtraInfo(page);
 
 	await expect(page.getByRole("heading", { name: /encarregado\/a de educação/ })).toBeVisible();

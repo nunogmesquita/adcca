@@ -24,7 +24,7 @@ export function useEnrollmentPageState({
 	const nav = useEnrollmentStepNavigation();
 	const { step, setStep } = nav;
 
-	useStepHistory({ step, setStep, initialStep: "athlete", exitSteps: ["uploads"] });
+	useStepHistory({ step, setStep, initialStep: "activities", exitSteps: ["uploads"] });
 
 	const athleteForm = useAthleteForm();
 	const {
@@ -130,7 +130,7 @@ export function useEnrollmentPageState({
 		storageKey,
 		getSnapshot,
 		restoreSnapshot,
-		enabled: step !== "athlete",
+		enabled: step !== "activities",
 	});
 
 	return {

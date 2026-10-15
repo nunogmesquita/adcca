@@ -763,11 +763,14 @@ export const pt = {
 		},
 
 		stepActivities: {
-			title: "Atividades disponíveis",
+			title: "Atividades",
 			subtitle:
 				"Escolhe as atividades em que queres inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
 			discountNote: "Desconto de 20% para atletas inscritos em mais do que uma modalidade.",
 			chooseOne: "Escolhe pelo menos uma atividade.",
+			subtitleNew: "Para quem é a inscrição e em que atividades. Os dados do atleta vêm a seguir.",
+			ageLegend: "Para quem é a inscrição?",
+			ageFirst: "Indica a data de nascimento e o ano escolar para veres as atividades disponíveis.",
 			conflictTitle: "Conflito de horários",
 			conflictMessage:
 				"A atividade {{incoming}} tem horário sobreposto com {{existing}} ({{schedule}}).",
@@ -830,6 +833,7 @@ export const pt = {
 			title: "Resumo e declarações",
 			subtitle: "Confirma os dados e aceita as declarações para concluir a inscrição.",
 			declarations: "Declarações",
+			activityN: "Atividade {{n}}",
 			consentCancel:
 				"Tomei conhecimento que, em caso de desistência, esta só é válida após o envio de informação de cancelamento de inscrição da atividades à direção da ADCCA, via email, formulário de contacto ou através do website.",
 			consentData:

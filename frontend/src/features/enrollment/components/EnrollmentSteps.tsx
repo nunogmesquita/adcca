@@ -10,7 +10,6 @@ import { StepExtra } from "../steps/StepExtra";
 import { StepParent } from "../steps/StepParent";
 import { StepSummary } from "../steps/StepSummary";
 import { StepUploads } from "../steps/StepUploads";
-import { HoopiDialog } from "./HoopiDialog";
 
 const STEPS = NAVIGABLE_STEPS.map((key) => ({ key, label: pt.enrollment.steps[key] }));
 
@@ -18,8 +17,8 @@ interface Props {
 	step: NavigableStep;
 	maxStepIdx: number;
 	onStepClick: (s: NavigableStep) => void;
-	showHoopiDialog: boolean;
-	onHoopiClose: () => void;
+	/** 1.º–2.º ciclo children see a note about the Hoopi project on the activities step. */
+	showHoopiInfo: boolean;
 	athlete: {
 		name: string;
 		setName: (v: string) => void;
@@ -113,8 +112,7 @@ export function EnrollmentSteps({
 	step,
 	maxStepIdx,
 	onStepClick,
-	showHoopiDialog,
-	onHoopiClose,
+	showHoopiInfo,
 	athlete,
 	activities,
 	activitiesLoading,
@@ -157,52 +155,6 @@ export function EnrollmentSteps({
 				label={pt.enrollment.stepperLabel}
 			/>
 
-			{step === "athlete" && (
-				<>
-					{showHoopiDialog && <HoopiDialog onClose={onHoopiClose} />}
-					{!showHoopiDialog && (
-						<StepAthlete
-							name={athlete.name}
-							setName={athlete.setName}
-							birthDate={athlete.birthDate}
-							setBirthDate={athlete.setBirthDate}
-							schoolYear={athlete.schoolYear}
-							setSchoolYear={athlete.setSchoolYear}
-							gender={athlete.gender}
-							setGender={athlete.setGender}
-							nif={athlete.nif}
-							setNif={athlete.setNif}
-							cc={athlete.cc}
-							setCc={athlete.setCc}
-							ccValidity={athlete.ccValidity}
-							setCcValidity={athlete.setCcValidity}
-							niss={athlete.niss}
-							setNiss={athlete.setNiss}
-							utente={athlete.utente}
-							setUtente={athlete.setUtente}
-							address={athlete.address}
-							setAddress={athlete.setAddress}
-							zipCode={athlete.zipCode}
-							setZipCode={athlete.setZipCode}
-							city={athlete.city}
-							setCity={athlete.setCity}
-							height={athlete.height}
-							setHeight={athlete.setHeight}
-							weight={athlete.weight}
-							setWeight={athlete.setWeight}
-							isColegioStudent={athlete.isColegioStudent}
-							setIsColegioStudent={athlete.setIsColegioStudent}
-							athletePhone={athlete.phone}
-							setAthletePhone={athlete.setPhone}
-							activities={activities}
-							onBack={onAthleteBack}
-							onNext={() => onStepNext("athlete")}
-							onConfirmedMatch={onConfirmedMatch}
-						/>
-					)}
-				</>
-			)}
-
 			{step === "activities" && (
 				<StepActivities
 					activities={activities}
@@ -213,8 +165,52 @@ export function EnrollmentSteps({
 					setSelections={setSelections}
 					athleteName={athlete.shortName}
 					athleteGender={athlete.gender}
-					onBack={() => onStepBack("activities")}
+					onBack={onAthleteBack}
+					ageQuestion={{
+						birthDate: athlete.birthDate,
+						setBirthDate: athlete.setBirthDate,
+						schoolYear: athlete.schoolYear,
+						setSchoolYear: athlete.setSchoolYear,
+					}}
+					showHoopiInfo={showHoopiInfo}
 					onNext={() => onStepNext("activities")}
+				/>
+			)}
+
+			{step === "athlete" && (
+				<StepAthlete
+					name={athlete.name}
+					setName={athlete.setName}
+					birthDate={athlete.birthDate}
+					gender={athlete.gender}
+					setGender={athlete.setGender}
+					nif={athlete.nif}
+					setNif={athlete.setNif}
+					cc={athlete.cc}
+					setCc={athlete.setCc}
+					ccValidity={athlete.ccValidity}
+					setCcValidity={athlete.setCcValidity}
+					niss={athlete.niss}
+					setNiss={athlete.setNiss}
+					utente={athlete.utente}
+					setUtente={athlete.setUtente}
+					address={athlete.address}
+					setAddress={athlete.setAddress}
+					zipCode={athlete.zipCode}
+					setZipCode={athlete.setZipCode}
+					city={athlete.city}
+					setCity={athlete.setCity}
+					height={athlete.height}
+					setHeight={athlete.setHeight}
+					weight={athlete.weight}
+					setWeight={athlete.setWeight}
+					isColegioStudent={athlete.isColegioStudent}
+					setIsColegioStudent={athlete.setIsColegioStudent}
+					athletePhone={athlete.phone}
+					setAthletePhone={athlete.setPhone}
+					onBack={() => onStepBack("athlete")}
+					onNext={() => onStepNext("athlete")}
+					onConfirmedMatch={onConfirmedMatch}
 				/>
 			)}
 
@@ -274,10 +270,9 @@ export function EnrollmentSteps({
 					onBack={() => onStepBack("summary")}
 					review={[
 						{
-							title: t("enrollment.steps.athlete"),
-							onEdit: () => onStepClick("athlete"),
+							title: t("enrollment.steps.activities"),
+							onEdit: () => onStepClick("activities"),
 							rows: [
-								{ label: t("enrollment.stepAthlete.fullName"), value: athlete.name },
 								{
 									label: t("enrollment.stepAthlete.birthDate"),
 									value: athlete.birthDate ? formatDate(athlete.birthDate) : null,
@@ -286,15 +281,16 @@ export function EnrollmentSteps({
 									label: t("enrollment.stepAthlete.schoolYear"),
 									value: athlete.schoolYear ? schoolYearLabel(athlete.schoolYear) : null,
 								},
+								...selections.map((s, i) => ({
+									label: t("enrollment.stepSummary.activityN", { n: i + 1 }),
+									value: `${s.sport} · ${s.level}`,
+								})),
 							],
 						},
 						{
-							title: t("enrollment.steps.activities"),
-							onEdit: () => onStepClick("activities"),
-							rows: selections.map((s, i) => ({
-								label: `${i + 1}.`,
-								value: `${s.sport} · ${s.level}`,
-							})),
+							title: t("enrollment.steps.athlete"),
+							onEdit: () => onStepClick("athlete"),
+							rows: [{ label: t("enrollment.stepAthlete.fullName"), value: athlete.name }],
 						},
 						{
 							title: t("enrollment.steps.parent"),

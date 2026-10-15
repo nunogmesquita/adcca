@@ -13,24 +13,12 @@ export function EnrollmentPage() {
 		storageKey: "enrollment:new",
 	});
 
-	const { showHoopiDialog, setShowHoopiDialog, setStep } = nav;
-
-	function handleAthleteNext() {
-		if (formState.isHoopiEligible && !showHoopiDialog) {
-			setShowHoopiDialog(true);
-		} else {
-			setShowHoopiDialog(false);
-			setStep("activities");
-		}
-	}
-
 	const stepsProps = buildEnrollmentStepsProps({
 		nav,
 		athleteForm,
 		formState,
 		onAthleteBack: () => navigate("/inscricoes"),
 		onConclude: () => navigate("/"),
-		handleAthleteNext,
 		// Duplicate failsafe: a confident match sends the parent to the renewal flow, which verifies
 		// their email before showing (and prefilling from) the existing record. Athletes already
 		// enrolled this season only see an informational dialog, so they never reach this callback.

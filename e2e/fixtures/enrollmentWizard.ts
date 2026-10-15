@@ -2,17 +2,18 @@ import { expect, type Page } from "@playwright/test";
 
 const next = (page: Page) => page.getByRole("button", { name: "Continuar →" });
 
-/** Leaves the athlete step; 1.º–2.º CEB athletes first get the Hoopi notice. */
-export async function continueFromAthlete(page: Page): Promise<void> {
-	await next(page).click();
-	const hoopi = page.getByRole("button", { name: "Entendi, continuar →" });
-	if (await hoopi.isVisible()) await hoopi.click();
-	await expect(page.getByRole("heading", { name: "Atividades disponíveis" })).toBeVisible();
-}
-
+/** The wizard opens on the activities step; chooses an activity and moves on to the athlete. */
 export async function pickActivity(page: Page, sport: RegExp): Promise<void> {
+	await expect(page.getByRole("heading", { name: "Atividades", exact: true })).toBeVisible();
 	await page.getByRole("button", { name: sport }).first().click();
 	await next(page).click();
+	await expect(page.getByRole("heading", { name: "Dados do/a atleta" })).toBeVisible();
+}
+
+/** Fills the birth date and school year that open the activity list. */
+export async function enterAge(page: Page, birthDate: string, schoolYear: string): Promise<void> {
+	await page.getByLabel("Data de nascimento").fill(birthDate);
+	await page.getByLabel("Ano escolar").selectOption({ label: schoolYear });
 }
 
 /** Picks "Sim" or "Não" in the yes/no question whose text matches. */

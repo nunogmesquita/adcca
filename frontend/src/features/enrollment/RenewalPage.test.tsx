@@ -1,7 +1,8 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { fetchAthleteRenewalData } from "@/api/client";
+import { type ActivityGroupResponse, fetchActivities, fetchAthleteRenewalData } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { RenewalPage } from "./RenewalPage";
 
@@ -67,6 +68,19 @@ const mockRenewalData = {
 	alreadyEnrolledInActiveSeason: false,
 };
 
+const futsal: ActivityGroupResponse = {
+	sport: "Futsal",
+	level: "BENJAMINS",
+	levelDisplayName: "Benjamins",
+	program: "Regular",
+	price: 25,
+	location: "Pavilhão",
+	birthYears: [2017],
+	schoolYears: ["ANO_2"],
+	scheduleOptions: [{ slots: [{ weekday: "MONDAY", startTime: "18:00", endTime: "19:00" }] }],
+	note: null,
+};
+
 function renderRenewalPage(athleteId = "abc-123") {
 	return render(
 		<MemoryRouter initialEntries={[`/inscricoes/renovacao/${athleteId}`]}>
@@ -115,11 +129,7 @@ describe("RenewalPage", () => {
 		});
 	});
 
-	it.each([
-		["name", "João Silva"],
-		["birth date", "2017-05-15"],
-		["address", "Rua das Flores 10"],
-	])("should prefill athlete %s after data loads", async (_field, expectedValue) => {
+	it("opens on the activities step with the birth date prefilled", async () => {
 		// Given
 		vi.mocked(fetchAthleteRenewalData).mockResolvedValue(mockRenewalData);
 
@@ -128,22 +138,25 @@ describe("RenewalPage", () => {
 
 		// Then
 		await waitFor(() => {
-			expect(screen.getByDisplayValue(expectedValue)).toBeInTheDocument();
+			expect(screen.getByDisplayValue("2017-05-15")).toBeInTheDocument();
 		});
 	});
 
-	it("should prefill athlete gender after data loads", async () => {
+	it("prefills the athlete's details on the step after the activities", async () => {
 		// Given
+		const user = userEvent.setup();
 		vi.mocked(fetchAthleteRenewalData).mockResolvedValue(mockRenewalData);
+		vi.mocked(fetchActivities).mockResolvedValue([futsal]);
+		renderRenewalPage();
+		await user.click(await screen.findByRole("button", { name: /^Futsal/ }));
 
 		// When
-		renderRenewalPage();
+		await user.click(screen.getByRole("button", { name: /Continuar/ }));
 
 		// Then
-		await waitFor(() => {
-			const select = screen.getByDisplayValue("Masculino");
-			expect(select).toBeInTheDocument();
-		});
+		expect(await screen.findByDisplayValue("João Silva")).toBeInTheDocument();
+		expect(screen.getByDisplayValue("Rua das Flores 10")).toBeInTheDocument();
+		expect(screen.getByDisplayValue("Masculino")).toBeInTheDocument();
 	});
 
 	it("should call fetchAthleteRenewalData with route param id", async () => {
@@ -182,7 +195,9 @@ describe("RenewalPage", () => {
 
 		// Then
 		await waitFor(() => {
-			expect(screen.getByText("Dados do/a atleta")).toBeInTheDocument();
+			expect(
+				screen.getByRole("navigation", { name: "Progresso da inscrição" }),
+			).toBeInTheDocument();
 		});
 	});
 });

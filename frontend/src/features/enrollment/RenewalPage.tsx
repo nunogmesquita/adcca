@@ -19,7 +19,7 @@ export function RenewalPage() {
 		renewalAthleteId: id,
 	});
 
-	const { step, setStep, showHoopiDialog, setShowHoopiDialog } = nav;
+	const { step } = nav;
 	const { setForm } = athleteForm;
 	const athleteName = athleteForm.name;
 
@@ -45,8 +45,8 @@ export function RenewalPage() {
 	useEffect(() => {
 		if (!id || !hydrated) return;
 
-		// If persistence restored data (step is not athlete), skip API fetch
-		if (step !== "athlete" || athleteName) {
+		// If persistence restored data (past the first step), skip API fetch
+		if (step !== "activities" || athleteName) {
 			setLoadingData(false);
 			return;
 		}
@@ -112,22 +112,12 @@ export function RenewalPage() {
 		setParentWhatsApp,
 	]);
 
-	function handleAthleteNext() {
-		if (formState.isHoopiEligible && !showHoopiDialog) {
-			setShowHoopiDialog(true);
-		} else {
-			setShowHoopiDialog(false);
-			setStep("activities");
-		}
-	}
-
 	const stepsProps = buildEnrollmentStepsProps({
 		nav,
 		athleteForm,
 		formState,
 		onAthleteBack: () => navigate("/inscricoes/renovacao"),
 		onConclude: () => navigate("/"),
-		handleAthleteNext,
 	});
 
 	const pageHeader = (

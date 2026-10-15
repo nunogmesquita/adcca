@@ -10,7 +10,6 @@ interface BuildEnrollmentStepsPropsParams {
 	formState: ReturnType<typeof useEnrollmentFormState>;
 	onAthleteBack: () => void;
 	onConclude: () => void;
-	handleAthleteNext: () => void;
 	onConfirmedMatch?: (match: import("@/api/client").AthleteMatchResponse) => void;
 }
 
@@ -20,7 +19,6 @@ export function buildEnrollmentStepsProps({
 	formState,
 	onAthleteBack,
 	onConclude,
-	handleAthleteNext,
 	onConfirmedMatch,
 }: BuildEnrollmentStepsPropsParams) {
 	const {
@@ -101,17 +99,13 @@ export function buildEnrollmentStepsProps({
 		handleSubmit,
 	} = formState;
 
-	const { step, maxStepIdx, setStep, showHoopiDialog, setShowHoopiDialog } = nav;
+	const { step, maxStepIdx, setStep } = nav;
 
 	return {
 		step,
 		maxStepIdx,
 		onStepClick: setStep,
-		showHoopiDialog,
-		onHoopiClose: () => {
-			setShowHoopiDialog(false);
-			setStep("activities");
-		},
+		showHoopiInfo: formState.isHoopiEligible,
 		athlete: {
 			name: athleteName,
 			setName: setAthleteName,
@@ -226,14 +220,8 @@ export function buildEnrollmentStepsProps({
 			}),
 		onConfirmedMatch,
 		onAthleteBack,
-		onStepBack: (s: NavigableStep) => setStep(STEP_BACK[s] ?? "athlete"),
-		onStepNext: (s: NavigableStep) => {
-			if (s === "athlete") {
-				handleAthleteNext();
-				return;
-			}
-			setStep(STEP_NEXT[s] ?? "activities");
-		},
+		onStepBack: (s: NavigableStep) => setStep(STEP_BACK[s] ?? "activities"),
+		onStepNext: (s: NavigableStep) => setStep(STEP_NEXT[s] ?? "athlete"),
 		submissionResult,
 		onConclude,
 	};

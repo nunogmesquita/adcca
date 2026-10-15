@@ -1,10 +1,10 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
-import { FormStep, NavButtons, useFormStep } from "@/components/form";
+import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
-import { weekdayLabel } from "@/data/constants.ts";
+import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
-import { timesOverlap } from "@/utils/validation";
+import { timesOverlap, yesterdayIso } from "@/utils/validation";
 
 // --- Types ---
 
@@ -36,6 +36,18 @@ interface StepActivitiesProps {
 	enrolledActivities?: EnrolledActivityInfo[];
 	removals?: { sport: string; level: string }[];
 	setRemovals?: (v: { sport: string; level: string }[]) => void;
+	/**
+	 * When the step opens the enrolment, it first asks the birth date and school year that decide
+	 * which activities are open to the child. Left out where the athlete is already known.
+	 */
+	ageQuestion?: {
+		birthDate: string;
+		setBirthDate: (v: string) => void;
+		schoolYear: string;
+		setSchoolYear: (v: string) => void;
+	};
+	/** 1.º–2.º ciclo children see a note about the Hoopi project. */
+	showHoopiInfo?: boolean;
 }
 
 // --- Helpers ---
@@ -258,6 +270,8 @@ export function StepActivities({
 	enrolledActivities,
 	removals = [],
 	setRemovals,
+	ageQuestion,
+	showHoopiInfo = false,
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
 
@@ -282,6 +296,17 @@ export function StepActivities({
 			return matchBirth || matchSchool;
 		});
 	}, [activities, birthYear, schoolYear]);
+
+	// A changed birth date or school year can close activities already chosen; drop those.
+	const stale = selections.filter(
+		(s) => !available.some((a) => a.sport === s.sport && a.level === s.level),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: prune only when the open activities change
+	useEffect(() => {
+		if (!loading && ageQuestion && stale.length > 0) {
+			setSelections(selections.filter((s) => !stale.includes(s)));
+		}
+	}, [available, loading]);
 
 	const selectedActivities = useMemo(
 		() =>
@@ -319,55 +344,71 @@ export function StepActivities({
 		return <div className="py-10 text-center text-text-light">{t("common.loading")}</div>;
 
 	const nothingChosen = selections.length === 0 && removals.length === 0;
+	const ageKnown = !ageQuestion || Boolean(ageQuestion.birthDate && ageQuestion.schoolYear);
+	const canProceed = ageKnown && !nothingChosen;
 
 	return (
 		<FormStep
 			title={t("enrollment.stepActivities.title")}
-			subtitle={t("enrollment.stepActivities.subtitle", {
-				article: athleteGender === "M" ? "o" : "a",
-				name: athleteName,
-				count: available.length,
-			})}
+			subtitle={
+				athleteName
+					? t("enrollment.stepActivities.subtitle", {
+							article: athleteGender === "M" ? "o" : "a",
+							name: athleteName,
+							count: available.length,
+						})
+					: t("enrollment.stepActivities.subtitleNew")
+			}
 		>
-			<p className="text-body-sm -mt-3 text-text-muted">
-				{t("enrollment.stepActivities.discountNote")}
-			</p>
+			{ageQuestion && <AgeQuestion {...ageQuestion} />}
 
-			{enrolledActivities && enrolledActivities.length > 0 && (
-				<div className="space-y-2">
-					<h3 className="font-heading text-sm font-semibold text-gray-700">
-						{t("enrollment.addActivity.enrolledTitle")}
-					</h3>
-					<p className="text-xs text-text-light">{t("enrollment.addActivity.enrolledHint")}</p>
-					<div className="space-y-3">
-						{enrolledActivities.map((info) => (
-							<EnrolledActivityCard
-								key={`enrolled-${info.activity.sport}-${info.activity.level}`}
-								info={info}
-								markedForRemoval={isMarkedForRemoval(info)}
-								onToggle={() => toggleRemoval(info)}
+			{showHoopiInfo && ageKnown && <HoopiNote />}
+
+			{!ageKnown ? (
+				<p className="text-body-md text-text-muted">{t("enrollment.stepActivities.ageFirst")}</p>
+			) : (
+				<>
+					<p className="text-body-sm -mt-3 text-text-muted">
+						{t("enrollment.stepActivities.discountNote")}
+					</p>
+
+					{enrolledActivities && enrolledActivities.length > 0 && (
+						<div className="space-y-2">
+							<h3 className="font-heading text-sm font-semibold text-gray-700">
+								{t("enrollment.addActivity.enrolledTitle")}
+							</h3>
+							<p className="text-xs text-text-light">{t("enrollment.addActivity.enrolledHint")}</p>
+							<div className="space-y-3">
+								{enrolledActivities.map((info) => (
+									<EnrolledActivityCard
+										key={`enrolled-${info.activity.sport}-${info.activity.level}`}
+										info={info}
+										markedForRemoval={isMarkedForRemoval(info)}
+										onToggle={() => toggleRemoval(info)}
+									/>
+								))}
+							</div>
+						</div>
+					)}
+
+					<ChooseActivity missing={nothingChosen}>
+						{available.map((activity) => (
+							<ActivityCard
+								key={`${activity.sport}-${activity.level}`}
+								activity={activity}
+								selected={isSelected(activity)}
+								onToggle={() => toggleActivity(activity)}
 							/>
 						))}
-					</div>
-				</div>
+					</ChooseActivity>
+
+					{available.length === 0 && (
+						<EmptyState variant="card" message={t("enrollment.stepActivities.noActivities")} />
+					)}
+				</>
 			)}
 
-			<ChooseActivity missing={nothingChosen}>
-				{available.map((activity) => (
-					<ActivityCard
-						key={`${activity.sport}-${activity.level}`}
-						activity={activity}
-						selected={isSelected(activity)}
-						onToggle={() => toggleActivity(activity)}
-					/>
-				))}
-			</ChooseActivity>
-
-			{available.length === 0 && (
-				<EmptyState variant="card" message={t("enrollment.stepActivities.noActivities")} />
-			)}
-
-			<NavButtons onBack={onBack} onNext={onNext} canProceed={!nothingChosen} />
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 
 			<ConflictDialog
 				conflict={conflict}
@@ -375,6 +416,72 @@ export function StepActivities({
 				onCancel={() => setConflict(null)}
 			/>
 		</FormStep>
+	);
+}
+
+/** Birth date and school year: what decides which activities the child can join. */
+function AgeQuestion({
+	birthDate,
+	setBirthDate,
+	schoolYear,
+	setSchoolYear,
+}: Readonly<NonNullable<StepActivitiesProps["ageQuestion"]>>) {
+	return (
+		<FieldGroup legend={t("enrollment.stepActivities.ageLegend")} className="sm:grid-cols-2">
+			<FormField label={t("enrollment.stepAthlete.birthDate")} missing={!birthDate}>
+				{(control) => (
+					<input
+						{...control}
+						type="date"
+						value={birthDate}
+						max={yesterdayIso()}
+						onChange={(e) => setBirthDate(e.target.value)}
+						className="form-input"
+					/>
+				)}
+			</FormField>
+			<FormField
+				label={t("enrollment.stepAthlete.schoolYear")}
+				hint={t("enrollment.stepAthlete.schoolYearHint")}
+				missing={!schoolYear}
+			>
+				{(control) => (
+					<select
+						{...control}
+						value={schoolYear}
+						onChange={(e) => setSchoolYear(e.target.value)}
+						className="form-input"
+					>
+						<option value="">{t("enrollment.stepAthlete.schoolYearPlaceholder")}</option>
+						{SCHOOL_YEARS.map((sy) => (
+							<option key={sy.key} value={sy.key}>
+								{sy.label}
+							</option>
+						))}
+					</select>
+				)}
+			</FormField>
+		</FieldGroup>
+	);
+}
+
+/** What the Hoopi project is, for families whose child can join it. */
+function HoopiNote() {
+	return (
+		<details className="group border-l-4 border-secondary bg-secondary/10 p-4">
+			<summary className="text-label flex min-h-11 cursor-pointer list-none items-center justify-between text-on-surface marker:hidden">
+				{t("enrollment.hoopi.title")}
+				<span
+					className="material-symbols-outlined transition-transform group-open:rotate-180 motion-reduce:transition-none"
+					aria-hidden="true"
+				>
+					expand_more
+				</span>
+			</summary>
+			<p className="text-body-sm mt-2 whitespace-pre-line text-on-surface-variant">
+				{t("enrollment.hoopi.info")}
+			</p>
+		</details>
 	);
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ActivityGroupResponse, AthleteMatchResponse } from "@/api/client.ts";
+import type { AthleteMatchResponse } from "@/api/client.ts";
 import {
 	CcValidityWarning,
 	FieldGroup,
@@ -8,20 +8,16 @@ import {
 	NavButtons,
 	YesNoField,
 } from "@/components/form";
-import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
-import { parseLocalDate } from "@/utils/dateUtils";
-import { validateCc, validateNif, yesterdayIso } from "@/utils/validation";
+import { validateCc, validateNif } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 
 interface StepAthleteProps {
 	name: string;
 	setName: (v: string) => void;
+	/** Entered on the activities step; used here only to spot an athlete already on file. */
 	birthDate: string;
-	setBirthDate: (v: string) => void;
-	schoolYear: string;
-	setSchoolYear: (v: string) => void;
 	gender: string;
 	setGender: (v: string) => void;
 	nif: string;
@@ -48,7 +44,6 @@ interface StepAthleteProps {
 	setIsColegioStudent: (v: boolean) => void;
 	athletePhone: string;
 	setAthletePhone: (v: string) => void;
-	activities: ActivityGroupResponse[];
 	onBack: () => void;
 	onNext: () => void;
 	/**
@@ -63,9 +58,6 @@ export function StepAthlete({
 	name,
 	setName,
 	birthDate,
-	setBirthDate,
-	schoolYear,
-	setSchoolYear,
 	gender,
 	setGender,
 	nif,
@@ -92,7 +84,6 @@ export function StepAthlete({
 	setIsColegioStudent,
 	athletePhone,
 	setAthletePhone,
-	activities,
 	onBack,
 	onNext,
 	onConfirmedMatch,
@@ -109,20 +100,13 @@ export function StepAthlete({
 	}, [detectedMatch]);
 	const activeMatch = detectedMatch && !matchDismissed ? detectedMatch : null;
 
-	const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
-	const hasMatchingActivities = birthYear
-		? activities.some((a) => a.birthYears.includes(birthYear))
-		: true;
 	const nifValid = !nif || validateNif(nif);
 	const ccValid = !cc || validateCc(cc);
 	const nissValid = !niss || niss.length === 11;
 	const utenteValid = !utente || utente.length === 9;
 	const canProceed =
 		name.trim() &&
-		birthDate &&
-		schoolYear &&
 		gender &&
-		hasMatchingActivities &&
 		isColegioStudent !== null &&
 		nifValid &&
 		ccValid &&
@@ -154,26 +138,6 @@ export function StepAthlete({
 						/>
 					)}
 				</FormField>
-				<FormField
-					label={t("enrollment.stepAthlete.birthDate")}
-					missing={!birthDate}
-					error={
-						birthDate && !hasMatchingActivities
-							? t("enrollment.stepAthlete.noBirthYearActivities")
-							: null
-					}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="date"
-							value={birthDate}
-							max={yesterdayIso()}
-							onChange={(e) => setBirthDate(e.target.value)}
-							className="form-input"
-						/>
-					)}
-				</FormField>
 				<FormField label={t("enrollment.stepAthlete.gender")} missing={!gender}>
 					{(control) => (
 						<select
@@ -185,28 +149,6 @@ export function StepAthlete({
 							<option value="">{t("enrollment.stepAthlete.genderPlaceholder")}</option>
 							<option value="M">{t("enrollment.stepAthlete.genderMale")}</option>
 							<option value="F">{t("enrollment.stepAthlete.genderFemale")}</option>
-						</select>
-					)}
-				</FormField>
-				<FormField
-					label={t("enrollment.stepAthlete.schoolYear")}
-					hint={t("enrollment.stepAthlete.schoolYearHint")}
-					missing={!schoolYear}
-					className="sm:col-span-2"
-				>
-					{(control) => (
-						<select
-							{...control}
-							value={schoolYear}
-							onChange={(e) => setSchoolYear(e.target.value)}
-							className="form-input"
-						>
-							<option value="">{t("enrollment.stepAthlete.schoolYearPlaceholder")}</option>
-							{SCHOOL_YEARS.map((sy) => (
-								<option key={sy.key} value={sy.key}>
-									{sy.label}
-								</option>
-							))}
 						</select>
 					)}
 				</FormField>
