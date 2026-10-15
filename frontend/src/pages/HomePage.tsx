@@ -123,9 +123,9 @@ function HeroSection() {
 				</span>
 			</button>
 
-			<div className="container relative z-10 flex flex-col gap-8 py-20 md:flex-row md:items-end md:justify-between">
+			<div className="container relative z-10 py-20">
 				{/* Main content */}
-				<div className="flex flex-1 flex-col items-start gap-6">
+				<div className="flex flex-col items-start gap-6">
 					{/* Badge */}
 					<div className="inline-flex items-center gap-2 bg-primary px-4 py-2">
 						<span className="relative flex h-3 w-3">
@@ -171,28 +171,6 @@ function HeroSection() {
 							{t("pages.home.schedulesBtn")}
 						</Link>
 					</div>
-				</div>
-
-				{/* Quick Info Box */}
-				<div className="hidden w-80 flex-col gap-6 border border-white/20 bg-navy/80 p-6 backdrop-blur-sm lg:flex">
-					<h3 className="text-label-caps border-b border-white/20 pb-2 text-white/70">
-						{t("pages.home.nextActivity")}
-					</h3>
-					<div>
-						<p className="text-headline-lg leading-tight text-white">
-							{t("pages.home.nextActivityTitle")}
-						</p>
-						<p className="text-body-md mt-2 text-white/70">{t("pages.home.nextActivityDesc")}</p>
-					</div>
-					<Link
-						to="/ferias-desportivas"
-						className="text-label-caps group flex items-center gap-1 text-secondary transition hover:text-secondary-dark"
-					>
-						{t("pages.home.nextActivityLink")}
-						<span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-1">
-							east
-						</span>
-					</Link>
 				</div>
 			</div>
 
