@@ -1,11 +1,12 @@
 import type React from "react";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Button, ButtonLink, PageHero } from "@/components/ui";
+import { ActivityCard, enrollmentLink } from "@/features/activities/ActivityCard";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import type { ActivityResponse } from "../api/client";
-import { schoolYearLabel, weekdayLabel } from "../data/constants";
+import { schoolYearLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
 import { computeFeeRows } from "./schedulesFeeRows";
 
@@ -290,107 +291,34 @@ function ActivityGrid({
 	activities: ActivityResponse[];
 	variant: "regular" | "hoopi";
 }>) {
-	let currentSport = "";
 	return (
 		<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-			{activities.map((activity) => {
-				const showSubtitle = activity.sport !== currentSport;
-				if (showSubtitle) currentSport = activity.sport;
+			{activities.map((activity, i) => {
+				const showSubtitle = activity.sport !== activities[i - 1]?.sport;
 				const prefix =
 					variant === "hoopi"
 						? t("pages.schedules.hoopiPrefix", { sport: activity.sport })
 						: activity.sport;
 				return (
-					<>
+					<Fragment key={activity.id}>
 						{showSubtitle && (
-							<div
-								key={`sub-${activity.sport}`}
-								className="col-span-full mb-2 mt-8 flex items-center gap-3"
-							>
-								<div
+							<h2 className="col-span-full mb-2 mt-8 flex items-center gap-3">
+								<span
 									className={`h-[2px] w-8 ${variant === "hoopi" ? "bg-secondary" : "bg-primary"}`}
+									aria-hidden="true"
 								/>
 								<span className="text-label text-on-surface">{prefix}</span>
-							</div>
+							</h2>
 						)}
-						<ActivityCard key={activity.id} activity={activity} variant={variant} />
-					</>
+						<ActivityCard
+							activity={activity}
+							tone={variant}
+							enrollTo={enrollmentLink(activity.id)}
+						/>
+					</Fragment>
 				);
 			})}
 		</div>
-	);
-}
-
-/* === Activity Card === */
-
-function ActivityCard({
-	activity,
-	variant,
-}: Readonly<{
-	activity: ActivityResponse;
-	variant: "regular" | "hoopi";
-}>) {
-	const accentColor = variant === "hoopi" ? "text-secondary-ink" : "text-primary";
-	const badgeBg = variant === "hoopi" ? "bg-secondary" : "bg-primary";
-
-	return (
-		<a
-			href="/inscricoes"
-			className="group flex flex-col border border-outline bg-surface p-6 transition-all duration-300 hover:border-primary/50 hover:shadow-[0_0_15px_rgba(179,9,9,0.08)]"
-		>
-			{/* Header */}
-			<div className="flex items-start justify-between gap-3">
-				<div className="flex min-w-0 flex-col">
-					<span className={`text-label ${accentColor}`}>{activity.sport}</span>
-					<h3 className="text-headline-lg mt-1 text-on-surface">{activity.level}</h3>
-				</div>
-				<span
-					className={`${badgeBg} shrink-0 whitespace-nowrap px-2 py-1 font-mono text-[10px] font-semibold uppercase text-white`}
-				>
-					{formatBirthYears(activity.birthYears)}
-				</span>
-			</div>
-
-			{/* Schedule rows */}
-			<div className="mt-6 flex flex-col gap-3">
-				{activity.schedule.map((s) => (
-					<div
-						key={`${s.weekday}-${s.startTime}`}
-						className="flex items-center gap-4 border-b border-outline/50 py-2 last:border-b-0"
-					>
-						<div className="w-12 font-mono text-xs font-semibold uppercase text-on-surface-variant">
-							{weekdayLabel(s.weekday).slice(0, 3)}
-						</div>
-						<div className="font-mono text-xs font-semibold text-on-surface">
-							{s.startTime} - {s.endTime}
-						</div>
-						<div className="ml-auto text-right text-xs text-text-muted">{activity.location}</div>
-					</div>
-				))}
-			</div>
-
-			{/* Coach + Note */}
-			{activity.coach && (
-				<div className="mt-4 flex items-center gap-2 text-xs text-text-muted">
-					<span className="material-symbols-outlined text-[14px]">person</span>
-					{activity.coach}
-				</div>
-			)}
-
-			{activity.note && (
-				<div className="mt-3 flex items-center gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-ink">
-					<span className="material-symbols-outlined text-[14px]">warning</span>
-					<span>{activity.note}</span>
-				</div>
-			)}
-
-			{/* Price */}
-			<span
-				className={`mt-4 self-start ${badgeBg} px-3 py-1 font-mono text-xs font-semibold text-white`}
-			>
-				{t("pages.schedules.cardPrice", { price: activity.price })}
-			</span>
-		</a>
 	);
 }
 
@@ -410,34 +338,4 @@ function InfoRow({ text }: Readonly<{ text: string }>) {
 /** Formats a number dropping trailing zero decimals (20.00 -> "20", 12.50 -> "12.5"). */
 function formatPercent(value: number): string {
 	return Number(value).toString();
-}
-
-function formatBirthYears(years: number[]): string {
-	if (years.length === 0) return "";
-	const sorted = [...years].sort((a, b) => a - b);
-	if (sorted.length === 1) return String(sorted[0]);
-
-	const isConsecutive = sorted.every((y, i) => i === 0 || y === (sorted[i - 1] ?? 0) + 1);
-	if (isConsecutive) return `${sorted[0]}-${sorted.at(-1)}`;
-
-	const ranges: string[] = [];
-	const first = sorted[0];
-	if (first === undefined) return "";
-	let start = first;
-	let end = first;
-
-	for (let i = 1; i < sorted.length; i++) {
-		const current = sorted[i];
-		if (current === undefined) break;
-		if (current === end + 1) {
-			end = current;
-		} else {
-			ranges.push(start === end ? String(start) : `${start}-${end}`);
-			start = current;
-			end = current;
-		}
-	}
-	ranges.push(start === end ? String(start) : `${start}-${end}`);
-
-	return ranges.join(", ");
 }

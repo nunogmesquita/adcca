@@ -2716,6 +2716,11 @@ export const pt = {
 	},
 
 	components: {
+		activityCard: {
+			bornIn: "Nascidos em {{years}}",
+			enroll: "Inscrever",
+			enrollIn: "Inscrever em {{activity}}",
+		},
 		contactForm: {
 			defaultSubject: "Contacto Geral",
 			whatsApp: "WhatsApp",
