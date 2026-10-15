@@ -2699,6 +2699,10 @@ export const pt = {
 	},
 
 	components: {
+		stepper: {
+			label: "Progresso",
+			position: "Passo {{current}} de {{total}}",
+		},
 		programEnrollment: {
 			open: "Inscrições abertas",
 			closed: "Inscrições fechadas",

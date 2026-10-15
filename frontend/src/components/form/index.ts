@@ -6,3 +6,5 @@ export { FormSection } from "./FormSection";
 export { NavButtons } from "./NavButtons";
 export { ParentTypeahead } from "./ParentTypeahead";
 export { SelectField } from "./SelectField";
+export type { StepperStep } from "./Stepper";
+export { Stepper } from "./Stepper";
