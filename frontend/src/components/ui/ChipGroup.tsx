@@ -36,7 +36,7 @@ export function ChipGroup<T extends string>({
 			</legend>
 			<div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
 				{options.map((option) => (
-					<label key={option.value} className="shrink-0 snap-start">
+					<label key={option.value} className="relative shrink-0 snap-start">
 						<input
 							type="radio"
 							name={name}

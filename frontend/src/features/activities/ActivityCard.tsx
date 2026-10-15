@@ -24,7 +24,7 @@ export function ActivityCard({
 	const years = formatBirthYears(activity.birthYears);
 
 	return (
-		<article className="flex flex-col border border-outline bg-surface p-5 transition-colors hover:border-primary/40 sm:p-6">
+		<article className="flex w-full flex-col border border-outline bg-surface p-5 transition-colors hover:border-primary/40 sm:p-6">
 			<header className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
 					<p className={`text-label ${accent}`}>{activity.sport}</p>
