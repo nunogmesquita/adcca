@@ -25,7 +25,13 @@ export function FeriasDesportivasPage() {
 				title={t("pages.feriasDesportivas.title")}
 				subtitle={t("pages.feriasDesportivas.subtitle")}
 			/>
-			<ProgramOverview paragraphs={pt.pages.feriasDesportivas.description} />
+			<ProgramOverview
+				paragraphs={pt.pages.feriasDesportivas.description}
+				highlights={{
+					title: t("pages.feriasDesportivas.highlightsTitle"),
+					items: pt.pages.feriasDesportivas.highlights,
+				}}
+			/>
 
 			<Section title={t("pages.feriasDesportivas.typesTitle")} tone="dim" titleStyle="plain">
 				<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

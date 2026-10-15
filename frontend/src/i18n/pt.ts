@@ -559,6 +559,13 @@ export const pt = {
 			title: "Férias Desportivas",
 			subtitle: "Atividades nas interrupções letivas para crianças dos 6 aos 13 anos",
 			typesTitle: "As nossas edições",
+			highlightsTitle: "Em resumo",
+			highlights: [
+				"Para crianças dos 6 aos 13 anos",
+				"Abertas a alunos do Colégio e de fora",
+				"Em setembro, no Natal, na Páscoa e no verão",
+				"Inscrição por dias ou por semanas",
+			],
 			description: [
 				"As Férias Culturais e Desportivas são atividades organizadas pela Associação Desportiva Colégio das Caldinhas (ADCCA), abertas a todas as crianças com idades compreendidas entre os 6 e os 13 anos (para alunos internos ou externos às escolas que integram o Centro Educativo do Colégio das Caldinhas).",
 				"Nas interrupções letivas de Natal, da Páscoa, no Verão e antes do regresso às aulas, a ADCCA inspira-se em imaginários lúdicos e divertidos para preparar atividades que ajudem as nossas crianças, atendendo às suas características, a viver mais e melhor centradas, cada uma destas épocas festivas, sempre com atenção aos outros e ao mundo que os rodeia.",
@@ -583,6 +590,13 @@ export const pt = {
 		colonias: {
 			title: "Colónias de Férias",
 			subtitle: "Atividades de férias para crianças em ambiente seguro e divertido",
+			highlightsTitle: "Em resumo",
+			highlights: [
+				"Para alunos do 3.º e 4.º ano",
+				"Uma semana no verão, de segunda a sexta-feira",
+				"Na Casa de Esposende — Chalet Viana",
+				"Jogos, atividades em grupo e convívio",
+			],
 			description: [
 				"As Colónias de Férias do Colégio das Caldinhas são uma oportunidade para as crianças viverem dias diferentes, cheios de diversão, amizade e novas experiências. Destinadas aos alunos do 3.º e 4.º ano, estas colónias decorrem habitualmente durante o verão e têm a duração aproximada de uma semana, de segunda a sexta-feira.",
 				"Num ambiente de convívio e partilha, as crianças participam em jogos e atividades divertidas, desfrutam de momentos em grupo e são convidadas a crescer a nível pessoal, espiritual e comunitário, aprendendo a valorizar a amizade, a atenção aos outros e o mundo que as rodeia.",
