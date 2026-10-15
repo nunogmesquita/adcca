@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
-import { NavButtons } from "@/components/form";
+import { FormStep, NavButtons } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
 import { toQuantity } from "@/utils/quantity";
@@ -101,16 +101,11 @@ export function StepItemSelect({
 	}
 
 	return (
-		<div className="space-y-6">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("equipment.stepItems.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("equipment.stepItems.subtitle")}</p>
-
+		<FormStep title={t("equipment.stepItems.title")} subtitle={t("equipment.stepItems.subtitle")}>
 			{/* Kit sections — one toggle per sport, no tabs */}
 			{sports.length > 0 && (
 				<div className="space-y-6">
-					<h3 className="text-sm font-semibold text-gray-700">
+					<h3 className="text-sm font-semibold text-on-surface-variant">
 						{t("equipment.stepItems.kitsTitle")}
 					</h3>
 					{sports.map((sport) => {
@@ -122,10 +117,10 @@ export function StepItemSelect({
 								<button
 									type="button"
 									onClick={() => toggleKit(sport)}
-									className={`w-full rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${
+									className={`w-full border-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${
 										selected
 											? "border-primary bg-primary/10 text-primary"
-											: "border-border bg-white text-gray-700 hover:border-primary/50"
+											: "border-outline bg-surface text-on-surface-variant hover:border-primary/50"
 									}`}
 								>
 									<span>
@@ -158,7 +153,7 @@ export function StepItemSelect({
 			{/* Extras */}
 			{extras.length > 0 && (
 				<div className="space-y-3">
-					<h3 className="text-sm font-semibold text-gray-700">
+					<h3 className="text-sm font-semibold text-on-surface-variant">
 						{t("equipment.stepItems.extrasTitle")}
 					</h3>
 					<ExtraItemGrid
@@ -172,7 +167,7 @@ export function StepItemSelect({
 			)}
 
 			{totalPrice > 0 && (
-				<div className="text-right text-sm font-semibold text-gray-800">
+				<div className="text-right text-sm font-semibold text-on-surface">
 					{t("equipment.stepItems.totalLabel", { price: totalPrice.toFixed(2) })}
 				</div>
 			)}
@@ -187,7 +182,7 @@ export function StepItemSelect({
 					onClose={() => setLightboxImage(null)}
 				/>
 			)}
-		</div>
+		</FormStep>
 	);
 }
 
@@ -214,9 +209,7 @@ function KitItemGrid({
 				return (
 					<div
 						key={item.id}
-						className={`flex gap-3 rounded-lg border p-3 ${
-							needsSize ? "border-amber-300" : "border-border"
-						}`}
+						className={`flex gap-3 border p-3 ${needsSize ? "border-amber-300" : "border-outline"}`}
 					>
 						{item.imageUrl && (
 							<button
@@ -227,19 +220,19 @@ function KitItemGrid({
 								<img
 									src={item.imageUrl}
 									alt={item.name}
-									className="h-20 w-20 rounded-md object-cover hover:opacity-80 transition"
+									className="h-20 w-20 object-cover hover:opacity-80 transition"
 								/>
 							</button>
 						)}
 						<div className="flex flex-1 flex-col justify-between">
-							<span className="text-sm font-medium text-gray-800">{item.name}</span>
+							<span className="text-sm font-medium text-on-surface">{item.name}</span>
 							<div className="mt-1 flex items-center gap-2">
 								{hasSizes && (
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`rounded border bg-white px-2 py-1 text-xs ${
-											needsSize ? "border-amber-400 bg-amber-50" : "border-border"
+										className={`border bg-surface px-2 py-1 text-xs ${
+											needsSize ? "border-amber-400 bg-amber-50" : "border-outline"
 										}`}
 										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
 									>
@@ -287,8 +280,8 @@ function ExtraItemGrid({
 				return (
 					<div
 						key={item.id}
-						className={`flex gap-3 rounded-lg border p-3 ${
-							needsSize || needsQty ? "border-amber-300" : "border-border"
+						className={`flex gap-3 border p-3 ${
+							needsSize || needsQty ? "border-amber-300" : "border-outline"
 						}`}
 					>
 						{item.imageUrl && (
@@ -300,13 +293,13 @@ function ExtraItemGrid({
 								<img
 									src={item.imageUrl}
 									alt={item.name}
-									className="h-20 w-20 rounded-md object-cover hover:opacity-80 transition"
+									className="h-20 w-20 object-cover hover:opacity-80 transition"
 								/>
 							</button>
 						)}
 						<div className="flex flex-1 flex-col justify-between">
 							<div>
-								<span className="text-sm font-medium text-gray-800">{item.name}</span>
+								<span className="text-sm font-medium text-on-surface">{item.name}</span>
 								<div className="text-xs font-medium text-secondary-ink">
 									{t("common.currency.eur", { amount: item.price.toFixed(2) })}
 								</div>
@@ -316,8 +309,8 @@ function ExtraItemGrid({
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`rounded border bg-white px-2 py-1 text-xs ${
-											needsSize ? "border-amber-400 bg-amber-50" : "border-border"
+										className={`border bg-surface px-2 py-1 text-xs ${
+											needsSize ? "border-amber-400 bg-amber-50" : "border-outline"
 										}`}
 										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
 									>
@@ -336,8 +329,8 @@ function ExtraItemGrid({
 									step={1}
 									value={qty}
 									onChange={(e) => onQuantityChange(item.id, toQuantity(e.target.value, 10))}
-									className={`w-14 rounded border bg-white px-2 py-1 text-center text-sm ${
-										needsQty ? "border-amber-400 bg-amber-50" : "border-border"
+									className={`w-14 border bg-surface px-2 py-1 text-center text-sm ${
+										needsQty ? "border-amber-400 bg-amber-50" : "border-outline"
 									}`}
 									aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
 								/>

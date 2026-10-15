@@ -1,5 +1,5 @@
 import type { ColoniasEdition } from "@/api/colonias";
-import { NavButtons } from "@/components/form";
+import { FormStep, NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
@@ -20,12 +20,7 @@ export function StepEditionSelect({
 	onNext,
 }: Readonly<StepEditionSelectProps>) {
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("colonias.stepEdition.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("colonias.stepEdition.subtitle")}</p>
-
+		<FormStep title={t("colonias.stepEdition.title")} subtitle={t("colonias.stepEdition.subtitle")}>
 			{editions.length === 0 && (
 				<EmptyState variant="card" message={t("colonias.stepEdition.closed")} />
 			)}
@@ -38,20 +33,20 @@ export function StepEditionSelect({
 							key={edition.id}
 							type="button"
 							onClick={() => setSelectedEditionId(edition.id)}
-							className={`w-full rounded-lg border-2 p-4 text-left transition cursor-pointer ${
+							className={`w-full border-2 p-4 text-left transition cursor-pointer ${
 								selectedEditionId === edition.id
 									? "border-primary bg-primary/5"
-									: "border-border bg-white hover:border-primary/50"
+									: "border-outline bg-surface hover:border-primary/50"
 							}`}
 						>
-							<div className="font-heading text-base font-semibold text-gray-800">
+							<div className="font-heading text-base font-semibold text-on-surface">
 								{edition.name}
 							</div>
-							<div className="mt-1 text-xs text-text-light">
+							<div className="mt-1 text-xs text-text-muted">
 								{edition.startDate} — {edition.endDate}
 							</div>
 							<div className="mt-1 flex items-center gap-3">
-								<span className="text-sm font-semibold text-gray-800">
+								<span className="text-sm font-semibold text-on-surface">
 									{t("common.currency.eur", { amount: edition.price.toFixed(2) })}
 								</span>
 								{remaining !== null && (
@@ -65,7 +60,7 @@ export function StepEditionSelect({
 								)}
 							</div>
 							{edition.observations && (
-								<p className="mt-2 text-xs text-text-light italic">{edition.observations}</p>
+								<p className="mt-2 text-xs text-text-muted italic">{edition.observations}</p>
 							)}
 						</button>
 					);
@@ -78,6 +73,6 @@ export function StepEditionSelect({
 				canProceed={selectedEditionId !== null}
 				hideNext={editions.length === 0}
 			/>
-		</div>
+		</FormStep>
 	);
 }

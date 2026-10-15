@@ -1,5 +1,5 @@
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
-import { Button } from "@/components/ui";
+import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 
 interface StepOrderSummaryProps {
@@ -67,18 +67,14 @@ export function StepOrderSummary({
 	})();
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("equipment.stepSummary.title")}
-			</h2>
-
-			<div className="space-y-3 rounded-lg border border-border bg-white p-4">
+		<FormStep title={t("equipment.stepSummary.title")}>
+			<div className="space-y-3 border border-outline bg-surface p-4">
 				<div className="flex justify-between text-sm">
-					<span className="text-text-light">{t("equipment.stepSummary.athlete")}</span>
-					<span className="text-gray-800 font-medium">{athleteName}</span>
+					<span className="text-text-muted">{t("equipment.stepSummary.athlete")}</span>
+					<span className="text-on-surface font-medium">{athleteName}</span>
 				</div>
 
-				<div className="border-t border-border pt-3 space-y-1">
+				<div className="border-t border-outline pt-3 space-y-1">
 					{/* Render selected kits as grouped sections */}
 					{sports.map((sport) => {
 						if (!isKitSelected(sport)) return null;
@@ -96,7 +92,7 @@ export function StepOrderSummary({
 									return (
 										<div
 											key={item.id}
-											className="flex justify-between text-xs text-text-light pl-3"
+											className="flex justify-between text-xs text-text-muted pl-3"
 										>
 											<span>
 												{item.name}
@@ -124,7 +120,7 @@ export function StepOrderSummary({
 									<span>
 										{item?.name}
 										{sel.size && (
-											<span className="ml-1 text-xs text-text-light">
+											<span className="ml-1 text-xs text-text-muted">
 												({t("equipment.stepSummary.size")}: {sel.size})
 											</span>
 										)}{" "}
@@ -140,26 +136,26 @@ export function StepOrderSummary({
 						})}
 				</div>
 
-				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
+				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
 					<span>{t("equipment.stepSummary.totalLabel")}</span>
 					<span>{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}</span>
 				</div>
 			</div>
 
-			{submitError && <p className="text-sm text-primary">{submitError}</p>}
+			{submitError && (
+				<p role="alert" className="text-body-sm text-status-danger-text">
+					{submitError}
+				</p>
+			)}
 
-			<div className="flex items-center justify-between pt-4">
-				<Button variant="ghost" size="sm" onClick={onBack}>
-					{t("common.back")}
-				</Button>
-				<Button
-					onClick={onSubmit}
-					loading={submitting}
-					loadingText={t("equipment.stepSummary.submitting")}
-				>
-					{t("equipment.stepSummary.submitButton")}
-				</Button>
-			</div>
-		</div>
+			<NavButtons
+				onBack={onBack}
+				onNext={onSubmit}
+				canProceed
+				nextLabel={t("equipment.stepSummary.submitButton")}
+				loading={submitting}
+				loadingText={t("equipment.stepSummary.submitting")}
+			/>
+		</FormStep>
 	);
 }

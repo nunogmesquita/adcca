@@ -1,4 +1,4 @@
-import { NavButtons } from "@/components/form";
+import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 
 interface StepInfoProps {
@@ -8,14 +8,11 @@ interface StepInfoProps {
 
 export function StepInfo({ onBack, onNext }: Readonly<StepInfoProps>) {
 	return (
-		<div className="space-y-6">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("equipment.stepInfo.title")}
-			</h2>
-			<div className="bg-white rounded-lg border border-border p-5 text-sm text-gray-700 whitespace-pre-line leading-relaxed text-justify">
+		<FormStep title={t("equipment.stepInfo.title")}>
+			<div className="bg-surface border border-outline p-5 text-body-md text-on-surface-variant whitespace-pre-line">
 				{t("equipment.stepInfo.content")}
 			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed />
-		</div>
+		</FormStep>
 	);
 }

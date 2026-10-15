@@ -1,4 +1,4 @@
-import { Field, NavButtons } from "@/components/form";
+import { Field, FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -22,10 +22,7 @@ export function StepChildInfo({
 	const canProceed = childName.trim().length > 0 && childBirthDate.length > 0;
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("ferias.stepChildInfo.title")}
-			</h2>
+		<FormStep title={t("ferias.stepChildInfo.title")}>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field
 					label={t("ferias.stepChildInfo.fullName")}
@@ -44,6 +41,6 @@ export function StepChildInfo({
 				/>
 			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
-		</div>
+		</FormStep>
 	);
 }
