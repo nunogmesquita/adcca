@@ -17,8 +17,8 @@ interface StepperProps<K extends string> {
 }
 
 /**
- * Where the visitor is in a multi-step form. Phones show "Passo 2 de 6 · Atleta" over a segmented
- * bar; wider screens list every step by name. Reached steps can be revisited when onStepClick is set.
+ * Where the visitor is in a multi-step form. Narrow screens show "Passo 2 de 6 · Atleta" over a
+ * segmented bar; from 768 px every step is listed by name, each on one line. Reached steps can be revisited when onStepClick is set.
  */
 export function Stepper<K extends string>({
 	steps,
@@ -36,11 +36,11 @@ export function Stepper<K extends string>({
 
 	return (
 		<nav aria-label={label} className="mb-8">
-			<p className="text-label mb-2 text-on-surface sm:hidden" aria-hidden="true">
+			<p className="text-label mb-2 text-on-surface md:hidden" aria-hidden="true">
 				{t("components.stepper.position", { current: currentIdx + 1, total: steps.length })}
 				{currentStep && <span className="text-text-muted"> · {currentStep.label}</span>}
 			</p>
-			<ol className="flex gap-1.5 sm:gap-2">
+			<ol className="flex gap-1.5 md:gap-2">
 				{steps.map((step, i) => {
 					const isCurrent = i === currentIdx;
 					const isDone = i < currentIdx;
@@ -55,10 +55,12 @@ export function Stepper<K extends string>({
 					const content = (
 						<>
 							<span className={`block h-1.5 w-full ${bar}`} aria-hidden="true" />
-							<span className={`text-body-sm mt-2 hidden font-semibold sm:block ${text}`}>
+							<span
+								className={`mt-2 hidden whitespace-nowrap text-[13px] font-semibold md:block ${text}`}
+							>
 								<span className="tabular-nums">{i + 1}.</span> {step.label}
 							</span>
-							<span className="sr-only sm:hidden">
+							<span className="sr-only md:hidden">
 								{i + 1}. {step.label}
 							</span>
 						</>
@@ -66,7 +68,7 @@ export function Stepper<K extends string>({
 					return (
 						<li
 							key={step.key}
-							className="min-w-0 flex-1"
+							className="min-w-0 flex-1 md:flex-auto"
 							aria-current={isCurrent ? "step" : undefined}
 						>
 							{clickable ? (
