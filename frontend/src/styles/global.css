@@ -81,6 +81,13 @@ layer(base);
 		background-color: var(--color-surface-dim);
 	}
 
+	/* Public site: running text is justified, with hyphenation (lang="pt") to keep the word
+	 * gaps even on narrow screens. Utilities such as text-center still win where set. */
+	.site-public :is(p, li, dd) {
+		text-align: justify;
+		hyphens: auto;
+	}
+
 	img {
 		max-width: 100%;
 		height: auto;
