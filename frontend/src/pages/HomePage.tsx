@@ -4,6 +4,7 @@ import { TrustStrip } from "@/features/club/TrustStrip";
 import { ActivityFinder } from "@/features/home/ActivityFinder";
 import { HomeHero } from "@/features/home/HomeHero";
 import { NewsSection } from "@/features/home/NewsSection";
+import { SponsorsSection } from "@/features/home/SponsorsSection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 
@@ -157,85 +158,6 @@ function ClubFiguresSection() {
 					{t("club.facts.title")}
 				</h2>
 				<TrustStrip />
-			</div>
-		</section>
-	);
-}
-
-/* ============ SPONSORS ============ */
-
-const SPONSORS = [
-	{ src: "/sponsors/bruma.png", alt: "Bruma", href: "https://www.bruma.pt/" },
-	{ src: "/sponsors/ferfichapa.png", alt: "Ferfichapa", href: "https://www.perfichapa.com/" },
-	{
-		src: "/sponsors/formacao_saraiva.png",
-		alt: "Formação Saraiva",
-		href: "https://www.formacaosaraiva.pt/",
-	},
-	{
-		src: "/sponsors/kanimambo.png",
-		alt: "Kanimambo",
-		href: "https://www.facebook.com/kanimambostirso/",
-	},
-	{ src: "/sponsors/medsky.png", alt: "Medsky", href: "https://www.medsky.pt/" },
-	{
-		src: "/sponsors/twins_socks.png",
-		alt: "Twins Socks",
-		href: "https://www.facebook.com/twinssocks/",
-	},
-	{ src: "/sponsors/groove.jpeg", alt: "Groove", href: "https://groovespot.pt/" },
-];
-
-function SponsorsSection() {
-	return (
-		<section className="border-y border-outline bg-surface py-16">
-			<div className="container">
-				<h2 className="text-label mb-10 text-center text-text-muted">
-					{t("pages.home.sponsorsTitle")}
-				</h2>
-			</div>
-			{/* Full-width overflow hidden carousel */}
-			<div className="relative overflow-hidden">
-				{/* Fade edges */}
-				<div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-surface to-transparent" />
-				<div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-surface to-transparent" />
-
-				{/* Scrolling track: duplicated items for seamless loop */}
-				<div className="animate-scroll-left flex w-max items-center gap-16 px-8">
-					{SPONSORS.map((sponsor) => (
-						<a
-							key={`first-${sponsor.alt}`}
-							href={sponsor.href}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="flex h-16 w-40 shrink-0 items-center justify-center"
-						>
-							<img
-								src={sponsor.src}
-								alt={sponsor.alt}
-								loading="lazy"
-								className="max-h-full max-w-full object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0"
-							/>
-						</a>
-					))}
-					{SPONSORS.map((sponsor) => (
-						<a
-							key={`second-${sponsor.alt}`}
-							href={sponsor.href}
-							target="_blank"
-							rel="noopener noreferrer"
-							tabIndex={-1}
-							className="flex h-16 w-40 shrink-0 items-center justify-center"
-						>
-							<img
-								src={sponsor.src}
-								alt={sponsor.alt}
-								loading="lazy"
-								className="max-h-full max-w-full object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0"
-							/>
-						</a>
-					))}
-				</div>
 			</div>
 		</section>
 	);

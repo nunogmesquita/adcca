@@ -434,11 +434,14 @@
 		}
 	}
 
-	.animate-scroll-left {
-		animation: scroll-left 25s linear infinite;
-	}
+	@media (prefers-reduced-motion: no-preference) {
+		.animate-scroll-left {
+			animation: scroll-left 25s linear infinite;
+		}
 
-	.animate-scroll-left:hover {
-		animation-play-state: paused;
+		.animate-scroll-left:hover,
+		.animate-scroll-left:focus-within {
+			animation-play-state: paused;
+		}
 	}
 }
