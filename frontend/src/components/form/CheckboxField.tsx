@@ -16,7 +16,7 @@ export function CheckboxField({
 	if (!editing) {
 		return (
 			<div>
-				<p className="text-label-caps mb-1 text-on-surface-variant">{label}</p>
+				<p className="text-label mb-1 text-on-surface-variant">{label}</p>
 				<p className="text-body-md text-on-surface">{checked ? t("common.yes") : t("common.no")}</p>
 			</div>
 		);

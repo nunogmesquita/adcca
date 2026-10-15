@@ -49,10 +49,7 @@ export function ChangePasswordPage() {
 
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<div>
-						<label
-							className="text-label-caps mb-1 block text-on-surface-variant"
-							htmlFor="new-password"
-						>
+						<label className="text-label mb-1 block text-on-surface-variant" htmlFor="new-password">
 							{t("auth.changePassword.newPasswordLabel")}
 						</label>
 						<input
@@ -68,7 +65,7 @@ export function ChangePasswordPage() {
 					</div>
 					<div>
 						<label
-							className="text-label-caps mb-1 block text-on-surface-variant"
+							className="text-label mb-1 block text-on-surface-variant"
 							htmlFor="confirm-password"
 						>
 							{t("auth.changePassword.confirmPasswordLabel")}

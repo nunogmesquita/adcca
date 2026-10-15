@@ -1,4 +1,5 @@
 import type React from "react";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 type HeroHeight = "tall" | "medium" | "short";
 
@@ -30,9 +31,9 @@ export function PageHero({
 	return (
 		<section className="relative overflow-hidden bg-navy">
 			{image && (
-				<img
+				<ResponsiveImage
 					src={image}
-					alt=""
+					priority
 					aria-hidden="true"
 					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
 				/>
@@ -41,8 +42,8 @@ export function PageHero({
 			<div className={`container relative z-10 ${heightClasses[height]}`}>
 				<div className={aside ? "grid grid-cols-1 gap-8 md:grid-cols-12" : ""}>
 					<div className={`flex flex-col gap-4 ${aside ? "md:col-span-8" : "max-w-3xl"}`}>
-						{label && <span className="text-label-caps text-secondary">{label}</span>}
-						<h1 className="text-display-mobile lg:text-display-lg text-white">{title}</h1>
+						{label && <span className="text-label text-secondary">{label}</span>}
+						<h1 className="text-display text-white">{title}</h1>
 						{subtitle && <p className="text-body-lg max-w-xl text-white/80">{subtitle}</p>}
 						{children && <div className="mt-4">{children}</div>}
 					</div>

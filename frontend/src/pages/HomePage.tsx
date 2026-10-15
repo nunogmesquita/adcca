@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { CTABlock } from "@/components/ui";
+import { CTABlock, ResponsiveImage } from "@/components/ui";
 import { NewsSection } from "@/features/home/NewsSection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
+import { yearsActive } from "@/utils/yearsActive";
 
 export function HomePage() {
 	const { season } = useActiveSeason();
@@ -88,10 +89,10 @@ function HeroSection() {
 			{/* BG Image Carousel */}
 			<div className="absolute inset-0 z-0">
 				{HERO_IMAGES.map((src, index) => (
-					<img
+					<ResponsiveImage
 						key={src}
 						src={src}
-						alt=""
+						priority={index === 0}
 						aria-hidden="true"
 						className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
 							index === activeIndex ? "opacity-100" : "opacity-0"
@@ -123,21 +124,21 @@ function HeroSection() {
 				</span>
 			</button>
 
-			<div className="container relative z-10 flex flex-col gap-8 py-20 md:flex-row md:items-end md:justify-between">
+			<div className="container relative z-10 py-20">
 				{/* Main content */}
-				<div className="flex flex-1 flex-col items-start gap-6">
+				<div className="flex flex-col items-start gap-6">
 					{/* Badge */}
 					<div className="inline-flex items-center gap-2 bg-primary px-4 py-2">
 						<span className="relative flex h-3 w-3">
 							<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-75" />
 							<span className="relative inline-flex h-3 w-3 rounded-full bg-secondary" />
 						</span>
-						<span className="text-label-caps text-white">
+						<span className="text-label text-white">
 							{t("pages.home.heroBadge", { season: s })}
 						</span>
 					</div>
 
-					<h1 className="text-display-mobile lg:text-display-lg text-white">
+					<h1 className="text-display text-white">
 						{t("pages.home.heroHeadline")
 							.split("\n")
 							.map((line, i) => (
@@ -172,28 +173,6 @@ function HeroSection() {
 						</Link>
 					</div>
 				</div>
-
-				{/* Quick Info Box */}
-				<div className="hidden w-80 flex-col gap-6 border border-white/20 bg-navy/80 p-6 backdrop-blur-sm lg:flex">
-					<h3 className="text-label-caps border-b border-white/20 pb-2 text-white/70">
-						{t("pages.home.nextActivity")}
-					</h3>
-					<div>
-						<p className="text-headline-lg leading-tight text-white">
-							{t("pages.home.nextActivityTitle")}
-						</p>
-						<p className="text-body-md mt-2 text-white/70">{t("pages.home.nextActivityDesc")}</p>
-					</div>
-					<Link
-						to="/ferias-desportivas"
-						className="text-label-caps group flex items-center gap-1 text-secondary transition hover:text-secondary-dark"
-					>
-						{t("pages.home.nextActivityLink")}
-						<span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-1">
-							east
-						</span>
-					</Link>
-				</div>
 			</div>
 
 			{/* Dot indicators */}
@@ -223,29 +202,18 @@ function HeroSection() {
 /* ============ QUICK LINKS ============ */
 
 function QuickLinksSection() {
-	const { season } = useActiveSeason();
-	const s = season ?? "";
 	return (
 		<section className="bg-surface py-20" id="inscricoes">
 			<div className="container">
 				{/* Section header */}
 				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
 					<div className="flex flex-col gap-1">
-						<span className="text-label-caps text-primary">{t("pages.home.quickLinksLabel")}</span>
+						<span className="text-label text-primary">{t("pages.home.quickLinksLabel")}</span>
 					</div>
 				</div>
 
-				<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-					{/* Card 1 - Evaluation form */}
-					<QuickLinkCard
-						to="https://docs.google.com/forms/d/e/1FAIpQLSfw0Rq1dzqdCe_QgyeGGmPp3Zb1oMYx3cHG4E2WN_qR-yDSFA/viewform?usp=header"
-						label={t("pages.home.quickLinkFormLabel")}
-						title={t("pages.home.quickLinkFormTitle", { season: s })}
-						action={t("pages.home.quickLinkFormAction")}
-						icon="sports_soccer"
-					/>
-
-					{/* Card 2 - Equipment (highlighted) */}
+				<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+					{/* Card 1 - Equipment (highlighted) */}
 					<QuickLinkCard
 						to="/inscricoes/equipamentos"
 						label={t("pages.home.quickLinkShopLabel")}
@@ -255,7 +223,7 @@ function QuickLinksSection() {
 						highlighted
 					/>
 
-					{/* Card 3 - Férias */}
+					{/* Card 2 - Férias */}
 					<QuickLinkCard
 						to="/ferias-desportivas"
 						label={t("pages.home.quickLinkFeriasDesportivasLabel")}
@@ -285,11 +253,11 @@ function QuickLinkCard({
 	highlighted?: boolean;
 }>) {
 	const base = highlighted
-		? "bg-secondary text-white"
+		? "bg-secondary text-navy"
 		: "border border-outline bg-surface text-on-surface";
-	const iconColor = highlighted ? "text-white/20" : "text-primary/10";
+	const iconColor = highlighted ? "text-navy/15" : "text-primary/10";
 	const hoverTitle = highlighted ? "" : "group-hover:text-primary";
-	const actionColor = highlighted ? "text-white" : "text-on-surface group-hover:text-primary";
+	const actionColor = highlighted ? "text-navy" : "text-on-surface group-hover:text-primary";
 
 	return (
 		<Link
@@ -304,7 +272,7 @@ function QuickLinkCard({
 			</div>
 
 			<div className="flex-1">
-				<span className="text-label-caps mb-4 block opacity-70">{label}</span>
+				<span className="text-label mb-4 block opacity-70">{label}</span>
 				<h3 className={`text-headline-lg leading-tight transition ${hoverTitle}`}>
 					{title
 						.split(" ")
@@ -322,7 +290,7 @@ function QuickLinkCard({
 			</div>
 
 			<div className={`mt-auto flex items-center gap-2 transition ${actionColor}`}>
-				<span className="text-label-caps">{action}</span>
+				<span className="text-label">{action}</span>
 				<span className="material-symbols-outlined">arrow_forward</span>
 			</div>
 		</Link>
@@ -352,7 +320,7 @@ function StatsSection() {
 						desc={t("pages.home.statSportsDesc")}
 					/>
 					<StatItem
-						value={15}
+						value={yearsActive()}
 						suffix="+"
 						label={t("pages.home.statYears")}
 						desc={t("pages.home.statYearsDesc")}
@@ -393,10 +361,7 @@ function StatItem({
 
 	return (
 		<div className="flex flex-col items-center px-4 pt-8 text-center md:pt-0">
-			<span
-				ref={ref}
-				className="text-stat-value text-[64px] leading-none text-primary tabular-nums"
-			>
+			<span ref={ref} className="text-stat-value text-primary">
 				0
 			</span>
 			<span className="text-headline-xl mt-2 text-on-surface">{label}</span>
@@ -446,7 +411,7 @@ function SponsorsSection() {
 	return (
 		<section className="border-y border-outline bg-surface py-16">
 			<div className="container">
-				<h2 className="text-label-caps mb-10 text-center text-text-muted">
+				<h2 className="text-label mb-10 text-center text-text-muted">
 					{t("pages.home.sponsorsTitle")}
 				</h2>
 			</div>

@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { sendContactMessage } from "@/api/contact";
 import { Button } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
 
 interface ContactFormData {
 	name: string;
@@ -18,19 +19,19 @@ const TRANSLATIONS = {
 	"pages.rental": pt.pages.rental,
 } as const;
 
+/** The association's email and main phone, shared with the Contactos page cards. */
+const { email: contactEmail, phone1: contactPhone } = pt.pages.contacts;
+
 interface ContactFormProps {
 	/** Subject sent to the API (e.g. "Contacto Geral", "Festas de Aniversário") */
 	subject?: string;
 	/** Translation key prefix – which page's copy the form uses */
 	translationPrefix?: keyof typeof TRANSLATIONS;
-	/** Pre-filled WhatsApp message; when set, a WhatsApp link is shown in the direct-contact block */
-	whatsAppMessage?: string;
 }
 
 export function ContactForm({
 	subject = t("components.contactForm.defaultSubject"),
 	translationPrefix = "pages.contacts",
-	whatsAppMessage,
 }: ContactFormProps = {}) {
 	const [form, setForm] = useState<ContactFormData>({
 		name: "",
@@ -100,7 +101,7 @@ export function ContactForm({
 						{/* Name */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactName")}
 									<span className="text-primary"> *</span>
 								</span>
@@ -118,7 +119,7 @@ export function ContactForm({
 						{/* Email */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactEmail")}
 								</span>
 								<input
@@ -134,7 +135,7 @@ export function ContactForm({
 						{/* Phone */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactPhone")}
 									<span className="text-primary"> *</span>
 								</span>
@@ -152,7 +153,7 @@ export function ContactForm({
 						{/* Message */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactMessage")}
 								</span>
 								<textarea
@@ -184,33 +185,31 @@ export function ContactForm({
 
 					{/* Direct contact info */}
 					<div className="mt-12 border-t border-outline pt-8 text-center">
-						<h3 className="text-label-caps mb-4 text-on-surface">{tk("contactDirectTitle")}</h3>
+						<h3 className="text-label mb-4 text-on-surface">{tk("contactDirectTitle")}</h3>
 						<div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-8">
 							<a
-								href={`mailto:${translations.contactEmail2}`}
+								href={`mailto:${contactEmail}`}
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 							>
 								<span className="material-symbols-outlined text-[18px]">mail</span>
-								{translations.contactEmail2}
+								{contactEmail}
 							</a>
 							<a
-								href={`tel:${translations.contactPhone1.replace(/\s/g, "")}`}
+								href={telUrl(contactPhone)}
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 							>
 								<span className="material-symbols-outlined text-[18px]">call</span>
-								{translations.contactPhone1}
+								{contactPhone}
 							</a>
-							{whatsAppMessage && (
-								<a
-									href={`https://wa.me/${translations.contactPhone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsAppMessage)}`}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
-								>
-									<span className="material-symbols-outlined text-[18px]">chat</span>
-									{t("components.contactForm.whatsApp")}
-								</a>
-							)}
+							<a
+								href={whatsAppUrl(contactPhone, translations.whatsAppMessage)}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
+							>
+								<span className="material-symbols-outlined text-[18px]">chat</span>
+								{t("components.contactForm.whatsApp")}
+							</a>
 						</div>
 					</div>
 				</div>

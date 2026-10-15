@@ -1,7 +1,8 @@
 import React from "react";
 import { ContactForm } from "@/components/ContactForm";
-import { ImageLightbox, PageHero } from "@/components/ui";
+import { ImageLightbox, PageHero, ResponsiveImage } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
 
 const pavilhaoPhotos = [
 	{ src: "/images/pavilhao/pavilhao1.jpg", altKey: "facilitiesAltPavilhao" as const },
@@ -51,9 +52,7 @@ export function ContactsPage() {
 			<section className="border-t border-outline bg-surface-dim py-20">
 				<div className="container">
 					<div className="mb-10 flex flex-col gap-2">
-						<span className="text-label-caps text-primary">
-							{t("pages.contacts.facilitiesLabel")}
-						</span>
+						<span className="text-label text-primary">{t("pages.contacts.facilitiesLabel")}</span>
 						<h2 className="text-headline-xl text-on-surface">
 							{t("pages.contacts.facilitiesTitle")}
 						</h2>
@@ -66,10 +65,10 @@ export function ContactsPage() {
 								className="group cursor-zoom-in overflow-hidden border border-outline"
 								onClick={() => setLightbox(photo.src)}
 							>
-								<img
+								<ResponsiveImage
 									src={photo.src}
 									alt={pt.pages.contacts[photo.altKey]}
-									loading="lazy"
+									sizes="(min-width: 640px) 33vw, 100vw"
 									className="aspect-[4/3] h-auto w-full object-cover transition-transform duration-500 grayscale group-hover:scale-105 group-hover:grayscale-0"
 								/>
 							</button>
@@ -106,7 +105,7 @@ function ContactCard({
 	const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
 	return (
 		<div className="border border-outline border-l-4 border-l-navy bg-surface p-6 transition hover:border-l-primary">
-			<h3 className="text-label-caps mb-4 text-on-surface">{title}</h3>
+			<h3 className="text-label mb-4 text-on-surface">{title}</h3>
 
 			<div className="mb-5 h-56 overflow-hidden border border-outline">
 				<iframe
@@ -121,18 +120,15 @@ function ContactCard({
 			<div className="space-y-3">
 				<ContactRow icon="location_on" text={address} href={mapsUrl} />
 				<ContactRow icon="mail" text={email} href={`mailto:${email}`} />
-				{phones.map((phone) => {
-					const digits = phone.replace(/\D/g, "");
-					return (
-						<ContactRow
-							key={phone}
-							icon="call"
-							text={phone}
-							href={`tel:${digits}`}
-							whatsapp={whatsapp === phone ? `https://wa.me/${digits}` : undefined}
-						/>
-					);
-				})}
+				{phones.map((phone) => (
+					<ContactRow
+						key={phone}
+						icon="call"
+						text={phone}
+						href={telUrl(phone)}
+						whatsapp={whatsapp === phone ? whatsAppUrl(phone) : undefined}
+					/>
+				))}
 			</div>
 		</div>
 	);

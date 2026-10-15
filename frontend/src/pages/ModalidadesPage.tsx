@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Button, CTABlock, Dialog, ImageLightbox, PageHero } from "@/components/ui";
+import {
+	Button,
+	CTABlock,
+	Dialog,
+	ImageLightbox,
+	PageHero,
+	ResponsiveImage,
+} from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { pt, t } from "@/i18n";
 
@@ -126,9 +133,10 @@ function ModalidadeCard({
 				onClick={onImageClick}
 				className="relative h-64 w-full cursor-zoom-in overflow-hidden bg-surface-dim"
 			>
-				<img
+				<ResponsiveImage
 					src={modalidade.image}
 					alt={data.title}
+					sizes="(min-width: 768px) 50vw, 100vw"
 					className="h-full w-full object-cover opacity-70 mix-blend-luminosity transition-all duration-700 group-hover:scale-105 group-hover:opacity-100 group-hover:mix-blend-normal"
 				/>
 				<div className="absolute left-4 top-4 flex gap-2">

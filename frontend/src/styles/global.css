@@ -8,6 +8,8 @@
 	--color-primary-dark: #8b0000;
 	--color-secondary: #ff9245;
 	--color-secondary-dark: #e07d2e;
+	/* Orange for text on light surfaces: #ff9245 is only 2.2:1 on white, this is 5.2:1. */
+	--color-secondary-ink: #c2410c;
 	--color-navy: #22293c;
 	--color-navy-light: #2d3548;
 
@@ -53,7 +55,7 @@
 	--color-status-accent-text: #1d4ed8;
 
 	/* === Typography === */
-	--font-display: "Hanken Grotesk", sans-serif;
+	--font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
 	--font-heading: "Hanken Grotesk", sans-serif;
 	--font-body: "Hanken Grotesk", sans-serif;
 	--font-mono: "Hanken Grotesk", monospace;
@@ -120,6 +122,7 @@
 		--color-primary-dark: #b30909;
 		--color-secondary: #ffab6b;
 		--color-secondary-dark: #ff9245;
+		--color-secondary-ink: #ffab6b;
 
 		/* Accent */
 		--color-accent: #d42020;
@@ -177,68 +180,82 @@
 		}
 	}
 
-	/* Typography utilities */
-	.text-display-lg {
+	/* Typography utilities
+	 * Display (Big Shoulders Display) is the only face set in capitals: hero chant, page titles,
+	 * sport names. Everything else is Hanken Grotesk in sentence case. Sizes scale fluidly
+	 * between phone and desktop with clamp() instead of jumping at breakpoints. */
+	.text-display {
 		font-family: var(--font-display);
-		font-size: 80px;
-		font-weight: 400;
-		line-height: 80px;
-		letter-spacing: -0.02em;
+		font-size: clamp(3.5rem, 2.25rem + 5.5vw, 7rem);
+		font-weight: 800;
+		line-height: 0.9;
+		letter-spacing: 0.005em;
 		text-transform: uppercase;
-	}
-
-	.text-display-mobile {
-		font-family: var(--font-display);
-		font-size: 48px;
-		font-weight: 400;
-		line-height: 48px;
-		letter-spacing: -0.01em;
-		text-transform: uppercase;
+		text-wrap: balance;
 	}
 
 	.text-headline-xl {
 		font-family: var(--font-display);
-		font-size: 48px;
-		font-weight: 400;
-		line-height: 52px;
+		font-size: clamp(2.5rem, 1.9rem + 2.6vw, 4rem);
+		font-weight: 800;
+		line-height: 0.95;
+		letter-spacing: 0.005em;
 		text-transform: uppercase;
+		text-wrap: balance;
 	}
 
 	.text-headline-lg {
 		font-family: var(--font-body);
-		font-size: 32px;
-		font-weight: 800;
-		line-height: 40px;
+		font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		text-wrap: balance;
+	}
+
+	.text-headline-sm {
+		font-family: var(--font-body);
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.35;
 	}
 
 	.text-body-lg {
 		font-family: var(--font-body);
-		font-size: 18px;
+		font-size: 1.125rem;
 		font-weight: 400;
-		line-height: 28px;
+		line-height: 1.65;
 	}
 
 	.text-body-md {
 		font-family: var(--font-body);
-		font-size: 16px;
+		font-size: 1rem;
 		font-weight: 400;
-		line-height: 24px;
+		line-height: 1.6;
 	}
 
-	.text-label-caps {
+	.text-body-sm {
 		font-family: var(--font-body);
-		font-size: 12px;
+		font-size: 0.875rem;
+		font-weight: 400;
+		line-height: 1.5;
+	}
+
+	/* Small sentence-case label for real metadata (season, place, category). */
+	.text-label {
+		font-family: var(--font-body);
+		font-size: 0.875rem;
 		font-weight: 600;
-		line-height: 16px;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		line-height: 1.3;
+		letter-spacing: 0.01em;
 	}
 
 	.text-stat-value {
 		font-family: var(--font-display);
-		font-size: 40px;
-		font-weight: 400;
-		line-height: 40px;
+		font-size: clamp(3rem, 2.4rem + 2.5vw, 4.5rem);
+		font-weight: 800;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
 	}
 
 	/* Form inputs */

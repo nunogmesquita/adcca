@@ -37,7 +37,7 @@ export function SelectField({
 		const display = displayValue ?? options.find((o) => o.value === value)?.label ?? value;
 		return (
 			<div>
-				<p className="text-label-caps mb-1 text-on-surface-variant">{label}</p>
+				<p className="text-label mb-1 text-on-surface-variant">{label}</p>
 				<p className="text-body-md text-on-surface">{display || "\u2014"}</p>
 			</div>
 		);
@@ -46,7 +46,7 @@ export function SelectField({
 	return (
 		<div>
 			<label className="flex flex-col">
-				<span className="text-label-caps mb-1 text-on-surface-variant">
+				<span className="text-label mb-1 text-on-surface-variant">
 					{label}
 					{required && <span className="text-primary ml-0.5">*</span>}
 				</span>

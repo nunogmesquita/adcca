@@ -1,6 +1,6 @@
 import type React from "react";
 import { useMemo, useState } from "react";
-import { Button, PageHero } from "@/components/ui";
+import { Button, ButtonLink, PageHero } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
@@ -93,15 +93,12 @@ export function SchedulesPage() {
 				}
 				subtitle={t("pages.schedules.subtitle")}
 				aside={
-					<a
-						href="/inscricoes"
-						className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
-					>
-						<span className="text-label-caps">{t("pages.schedules.heroCta")}</span>
-						<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
+					<ButtonLink to="/inscricoes" variant="secondary" size="lg">
+						{t("pages.schedules.heroCta")}
+						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
 							arrow_forward
 						</span>
-					</a>
+					</ButtonLink>
 				}
 			/>
 
@@ -153,7 +150,7 @@ export function SchedulesPage() {
 					</div>
 					<div className="flex items-center gap-2 text-text-muted">
 						<span className="material-symbols-outlined text-[16px]">info</span>
-						<span className="text-label-caps">{t("pages.schedules.filterNotice")}</span>
+						<span className="text-label">{t("pages.schedules.filterNotice")}</span>
 					</div>
 				</div>
 			</section>
@@ -194,7 +191,7 @@ export function SchedulesPage() {
 
 					{/* Info block */}
 					<div className="mt-12 border border-outline bg-surface p-6">
-						<h3 className="text-label-caps mb-4 text-on-surface">
+						<h3 className="text-label mb-4 text-on-surface">
 							{t("pages.schedules.importantInfo")}
 						</h3>
 						<ul className="space-y-2">
@@ -233,22 +230,19 @@ export function SchedulesPage() {
 			<section className="bg-secondary py-12">
 				<div className="container flex flex-col items-center justify-between gap-8 md:flex-row">
 					<div className="flex items-center gap-6">
-						<span className="material-symbols-outlined text-[48px] text-white">
+						<span className="material-symbols-outlined text-[48px] text-navy" aria-hidden="true">
 							event_available
 						</span>
 						<div>
-							<h2 className="text-headline-lg uppercase text-white">
+							<h2 className="text-headline-lg text-navy">
 								{t("pages.schedules.seasonStartTitle")}
 							</h2>
-							<p className="text-body-md text-white/80">{t("pages.schedules.seasonStartDesc")}</p>
+							<p className="text-body-md text-navy/80">{t("pages.schedules.seasonStartDesc")}</p>
 						</div>
 					</div>
-					<a
-						href="/inscricoes"
-						className="border-2 border-white bg-transparent px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-white hover:text-navy"
-					>
+					<ButtonLink to="/inscricoes" variant="dark" size="lg">
 						{t("pages.schedules.seasonStartCta")}
-					</a>
+					</ButtonLink>
 				</div>
 			</section>
 		</div>
@@ -270,7 +264,7 @@ function FilterSelect({
 }>) {
 	return (
 		<label className="flex min-w-[160px] flex-1 flex-col gap-1 sm:flex-initial">
-			<span className="text-label-caps text-[10px] text-on-surface-variant">{label}</span>
+			<span className="text-label text-[10px] text-on-surface-variant">{label}</span>
 			<div className="relative">
 				<select
 					value={value}
@@ -316,7 +310,7 @@ function ActivityGrid({
 								<div
 									className={`h-[2px] w-8 ${variant === "hoopi" ? "bg-secondary" : "bg-primary"}`}
 								/>
-								<span className="text-label-caps text-on-surface">{prefix}</span>
+								<span className="text-label text-on-surface">{prefix}</span>
 							</div>
 						)}
 						<ActivityCard key={activity.id} activity={activity} variant={variant} />
@@ -336,7 +330,7 @@ function ActivityCard({
 	activity: ActivityResponse;
 	variant: "regular" | "hoopi";
 }>) {
-	const accentColor = variant === "hoopi" ? "text-secondary" : "text-primary";
+	const accentColor = variant === "hoopi" ? "text-secondary-ink" : "text-primary";
 	const badgeBg = variant === "hoopi" ? "bg-secondary" : "bg-primary";
 
 	return (
@@ -347,7 +341,7 @@ function ActivityCard({
 			{/* Header */}
 			<div className="flex items-start justify-between gap-3">
 				<div className="flex min-w-0 flex-col">
-					<span className={`text-label-caps ${accentColor}`}>{activity.sport}</span>
+					<span className={`text-label ${accentColor}`}>{activity.sport}</span>
 					<h3 className="text-headline-lg mt-1 text-on-surface">{activity.level}</h3>
 				</div>
 				<span
@@ -384,7 +378,7 @@ function ActivityCard({
 			)}
 
 			{activity.note && (
-				<div className="mt-3 flex items-center gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-dark">
+				<div className="mt-3 flex items-center gap-1.5 border border-secondary/30 bg-secondary/5 p-2 text-[11px] text-secondary-ink">
 					<span className="material-symbols-outlined text-[14px]">warning</span>
 					<span>{activity.note}</span>
 				</div>

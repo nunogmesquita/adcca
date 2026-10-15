@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "@/i18n";
 import { ImageLightbox } from "./ImageLightbox";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 interface GridImage {
 	readonly src: string;
@@ -11,6 +12,13 @@ interface PhotoGridProps {
 	readonly images: GridImage[];
 	readonly columns?: 2 | 3 | 4;
 }
+
+// Rendered width of one tile at each breakpoint, matching colClasses below.
+const colSizes: Record<2 | 3 | 4, string> = {
+	2: "(min-width: 640px) 50vw, 100vw",
+	3: "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
+	4: "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
+};
 
 const colClasses: Record<2 | 3 | 4, string> = {
 	2: "grid-cols-1 sm:grid-cols-2",
@@ -34,10 +42,10 @@ export function PhotoGrid({ images, columns = 3 }: PhotoGridProps) {
 						className="group relative overflow-hidden rounded-xl aspect-[4/3] cursor-pointer"
 						aria-label={`${t("common.viewImage", { alt: img.alt })}`}
 					>
-						<img
+						<ResponsiveImage
 							src={img.src}
 							alt={img.alt}
-							loading="lazy"
+							sizes={colSizes[columns]}
 							className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
 						/>
 						<div className="absolute inset-0 bg-navy/0 transition-colors duration-300 group-hover:bg-navy/20" />

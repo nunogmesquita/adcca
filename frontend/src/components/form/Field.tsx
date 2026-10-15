@@ -44,7 +44,7 @@ export function Field({
 	if (!editing) {
 		return (
 			<div className={spanClass}>
-				<p className="text-label-caps mb-1 text-on-surface-variant">{label}</p>
+				<p className="text-label mb-1 text-on-surface-variant">{label}</p>
 				<p className="text-body-md text-on-surface">
 					{type === "date" && value ? formatDate(value) : value || "\u2014"}
 				</p>
@@ -55,7 +55,7 @@ export function Field({
 	return (
 		<div className={spanClass}>
 			<label className="block">
-				<span className="text-label-caps mb-1 block text-on-surface-variant">
+				<span className="text-label mb-1 block text-on-surface-variant">
 					{label}
 					{required && <span className="text-primary"> *</span>}
 				</span>

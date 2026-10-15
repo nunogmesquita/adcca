@@ -55,7 +55,9 @@ export function StepEditionSelect({
 									{t("common.currency.eur", { amount: edition.price.toFixed(2) })}
 								</span>
 								{remaining !== null && (
-									<span className={`text-xs ${remaining > 0 ? "text-secondary" : "text-primary"}`}>
+									<span
+										className={`text-xs ${remaining > 0 ? "text-secondary-ink" : "text-primary"}`}
+									>
 										{remaining > 0
 											? t("colonias.stepEdition.spotsRemaining", { count: String(remaining) })
 											: t("colonias.stepEdition.full")}

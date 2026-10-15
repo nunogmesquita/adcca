@@ -1,4 +1,5 @@
-import { Link } from "react-router";
+import { ButtonLink } from "./ButtonLink";
+import { buttonClasses } from "./buttonStyles";
 
 interface CTAAction {
 	readonly label: string;
@@ -38,33 +39,21 @@ export function CTABlock({
 			)}
 			<div className="mt-8 flex flex-wrap justify-center gap-4">
 				{disabled ? (
-					<span
-						className="inline-flex cursor-not-allowed items-center gap-2 bg-outline px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-on-surface-variant opacity-60"
-						aria-disabled="true"
-					>
+					<span className={buttonClasses("outline", "lg", "opacity-60")} aria-disabled="true">
 						{primaryAction.label}
-						<span className="material-symbols-outlined text-[16px]">arrow_forward</span>
 					</span>
 				) : (
-					<Link
-						to={primaryAction.to}
-						className="inline-flex items-center gap-2 bg-secondary px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-secondary-dark"
-					>
+					<ButtonLink to={primaryAction.to} variant="secondary" size="lg">
 						{primaryAction.label}
-						<span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-					</Link>
+						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+							arrow_forward
+						</span>
+					</ButtonLink>
 				)}
 				{secondaryAction && (
-					<Link
-						to={secondaryAction.to}
-						className={`inline-flex items-center gap-2 border px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest transition ${
-							isNavy
-								? "border-white/40 text-white hover:bg-white/10"
-								: "border-primary text-primary hover:bg-primary hover:text-white"
-						}`}
-					>
+					<ButtonLink to={secondaryAction.to} variant={isNavy ? "inverse" : "outline"} size="lg">
 						{secondaryAction.label}
-					</Link>
+					</ButtonLink>
 				)}
 			</div>
 		</div>

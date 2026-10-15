@@ -233,7 +233,7 @@ function ChangeCard({
 	return (
 		<div className={`rounded-lg border-2 p-4 ${cls}`}>
 			<div className="font-heading text-base font-semibold text-gray-800">{label}</div>
-			<div className="mt-0.5 text-xs font-medium text-secondary">
+			<div className="mt-0.5 text-xs font-medium text-secondary-ink">
 				{activity?.levelDisplayName ?? level}
 			</div>
 			{activity && (

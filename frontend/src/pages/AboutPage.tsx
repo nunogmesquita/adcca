@@ -1,5 +1,6 @@
-import { PageHero } from "@/components/ui";
+import { PageHero, ResponsiveImage } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { yearsActive } from "@/utils/yearsActive";
 
 export function AboutPage() {
 	return (
@@ -35,10 +36,10 @@ export function AboutPage() {
 				}
 				aside={
 					<div className="border border-white/20 bg-white/5 p-6">
-						<span className="text-stat-value text-[64px] leading-none text-secondary">
-							{t("pages.about.statValue")}
+						<span className="text-stat-value text-secondary">
+							{t("pages.about.statValue", { years: yearsActive() })}
 						</span>
-						<span className="text-label-caps mt-2 block text-white/60">
+						<span className="text-label mt-2 block text-white/60">
 							{t("pages.about.statCaption")}
 						</span>
 					</div>
@@ -49,8 +50,9 @@ export function AboutPage() {
 			<section className="bg-surface-dim px-4 py-12 lg:px-16">
 				<div className="mx-auto max-w-7xl">
 					<div className="group relative w-full overflow-hidden border border-outline">
-						<img
+						<ResponsiveImage
 							src="/images/equipa_tecnica.jpeg"
+							sizes="(min-width: 1280px) 1216px, 100vw"
 							alt={t("pages.about.heroImageAlt")}
 							className="h-auto w-full object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
 						/>
@@ -119,7 +121,7 @@ export function AboutPage() {
 				<div className="container">
 					<div className="flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
 						<div className="flex flex-col gap-3">
-							<span className="text-label-caps text-secondary">{t("pages.about.manualLabel")}</span>
+							<span className="text-label text-secondary">{t("pages.about.manualLabel")}</span>
 							<p className="text-body-lg max-w-xl text-white/80">
 								{t("pages.about.manualDescription")}
 							</p>
@@ -128,7 +130,7 @@ export function AboutPage() {
 							href="/docs/manual_boas_praticas.pdf"
 							target="_blank"
 							rel="noopener noreferrer"
-							className="inline-flex items-center gap-2 border border-secondary bg-secondary/10 px-6 py-3 text-body-md font-semibold text-secondary transition-all duration-300 hover:bg-secondary hover:text-white"
+							className="inline-flex items-center gap-2 border border-secondary bg-secondary/10 px-6 py-3 text-body-md font-semibold text-secondary transition-all duration-300 hover:bg-secondary hover:text-navy"
 						>
 							<span className="material-symbols-outlined text-xl">description</span>
 							{t("pages.about.manualLabel")}
@@ -184,7 +186,7 @@ function BoardCard({
 }>) {
 	return (
 		<div className="border border-outline bg-surface p-6 text-center transition hover:border-primary/30">
-			<h4 className="text-label-caps mb-4 border-b border-outline pb-3 text-on-surface-variant">
+			<h4 className="text-label mb-4 border-b border-outline pb-3 text-on-surface-variant">
 				{title}
 			</h4>
 			<ul className="space-y-2">

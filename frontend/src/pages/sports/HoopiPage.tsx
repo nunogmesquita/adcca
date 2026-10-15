@@ -26,7 +26,7 @@ export function HoopiPage() {
 
 						{/* Activities list */}
 						<div className="mt-8 border border-outline bg-surface-dim p-6">
-							<h3 className="text-label-caps mb-4 text-on-surface">
+							<h3 className="text-label mb-4 text-on-surface">
 								{t("pages.hoopi.activitiesTitle")}
 							</h3>
 							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -48,7 +48,7 @@ export function HoopiPage() {
 							to="/horarios"
 							className="mt-8 inline-flex items-center justify-between bg-navy px-6 py-4 text-white transition hover:bg-primary"
 						>
-							<span className="text-label-caps">{t("pages.hoopi.viewSchedules")}</span>
+							<span className="text-label">{t("pages.hoopi.viewSchedules")}</span>
 							<span className="material-symbols-outlined ml-4">arrow_forward</span>
 						</Link>
 					</div>

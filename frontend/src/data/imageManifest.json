@@ -1,0 +1,410 @@
+{
+	"/images/adcca/adcca1.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5009
+	},
+	"/images/adcca/adcca10.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1
+	},
+	"/images/adcca/adcca2.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5009
+	},
+	"/images/adcca/adcca3.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5009
+	},
+	"/images/adcca/adcca4.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.8561
+	},
+	"/images/adcca/adcca5.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 0.8881
+	},
+	"/images/adcca/adcca6.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5009
+	},
+	"/images/adcca/adcca7.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5009
+	},
+	"/images/adcca/adcca8.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.4085
+	},
+	"/images/adcca/adcca9.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.3316
+	},
+	"/images/colonias/colonias1.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.3281
+	},
+	"/images/colonias/colonias10.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias11.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias12.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias13.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.3333
+	},
+	"/images/colonias/colonias14.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias15.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias2.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.3333
+	},
+	"/images/colonias/colonias3.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.5625
+	},
+	"/images/colonias/colonias4.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias5.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias6.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.3333
+	},
+	"/images/colonias/colonias7.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/colonias/colonias8.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.7778
+	},
+	"/images/colonias/colonias9.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/equipa_tecnica.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.6393
+	},
+	"/images/ferias-desportivas/ferias_desportivas1.jpeg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/ferias-desportivas/ferias_desportivas2.jpeg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.75
+	},
+	"/images/futsal/futsal1.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5009
+	},
+	"/images/futsal/futsal10.jpeg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.5004
+	},
+	"/images/futsal/futsal11.jpeg": {
+		"widths": [
+			640
+		],
+		"ratio": 0.6663
+	},
+	"/images/futsal/futsal12.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.8244
+	},
+	"/images/futsal/futsal13.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5009
+	},
+	"/images/futsal/futsal14.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.371
+	},
+	"/images/futsal/futsal2.jpeg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.3333
+	},
+	"/images/futsal/futsal3.jpeg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.5004
+	},
+	"/images/futsal/futsal4.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.34
+	},
+	"/images/futsal/futsal5.jpeg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.701
+	},
+	"/images/futsal/futsal6.jpeg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.5004
+	},
+	"/images/futsal/futsal7.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 0.6479
+	},
+	"/images/futsal/futsal8.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 0.6665
+	},
+	"/images/futsal/futsal9.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 0.6665
+	},
+	"/images/ginastica/ginastica1.jpeg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5686
+	},
+	"/images/logo-adcca.png": {
+		"widths": [
+			96,
+			192,
+			384
+		],
+		"ratio": 0.9041
+	},
+	"/images/pavilhao/pavilhao1.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.5
+	},
+	"/images/pavilhao/pavilhao2.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.5
+	},
+	"/images/pavilhao/pavilhao3.jpg": {
+		"widths": [
+			640,
+			1280,
+			1920
+		],
+		"ratio": 1.5001
+	},
+	"/images/voleibol/voleibol1.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.5
+	},
+	"/images/voleibol/voleibol10.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1
+	},
+	"/images/voleibol/voleibol11.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1
+	},
+	"/images/voleibol/voleibol2.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1.4984
+	},
+	"/images/voleibol/voleibol3.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1
+	},
+	"/images/voleibol/voleibol4.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1
+	},
+	"/images/voleibol/voleibol5.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1
+	},
+	"/images/voleibol/voleibol6.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1
+	},
+	"/images/voleibol/voleibol7.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1
+	},
+	"/images/voleibol/voleibol9.jpg": {
+		"widths": [
+			640,
+			1280
+		],
+		"ratio": 1
+	},
+	"/images/xadrez/xadrez1.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1
+	},
+	"/images/xadrez/xadrez2.jpg": {
+		"widths": [
+			640
+		],
+		"ratio": 1
+	}
+}

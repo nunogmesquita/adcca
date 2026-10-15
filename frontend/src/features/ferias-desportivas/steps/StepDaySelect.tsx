@@ -64,7 +64,7 @@ export function StepDaySelect({
 							{edition.startDate} — {edition.endDate}
 						</div>
 						{edition.maxCapacity != null && (
-							<div className="mt-1 text-xs text-secondary">
+							<div className="mt-1 text-xs text-secondary-ink">
 								{t("ferias.stepEdition.spotsRemaining", {
 									count: spotsLeft(edition.maxCapacity, edition.enrollmentCount) ?? 0,
 								})}
