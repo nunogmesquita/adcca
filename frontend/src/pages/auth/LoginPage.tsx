@@ -58,7 +58,7 @@ export function LoginPage() {
 
 					<form onSubmit={handleSubmit} className="space-y-4">
 						<div>
-							<label className="text-label-caps mb-1 block text-on-surface-variant" htmlFor="email">
+							<label className="text-label mb-1 block text-on-surface-variant" htmlFor="email">
 								{t("auth.login.emailLabel")}
 							</label>
 							<input
@@ -72,10 +72,7 @@ export function LoginPage() {
 							/>
 						</div>
 						<div>
-							<label
-								className="text-label-caps mb-1 block text-on-surface-variant"
-								htmlFor="password"
-							>
+							<label className="text-label mb-1 block text-on-surface-variant" htmlFor="password">
 								{t("auth.login.passwordLabel")}
 							</label>
 							<input

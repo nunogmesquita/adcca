@@ -268,7 +268,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 
 			{/* School years */}
 			<div>
-				<span className="text-label-caps mb-2 block text-on-surface-variant">
+				<span className="text-label mb-2 block text-on-surface-variant">
 					{t("admin.activities.form.schoolYearsLabel")}
 				</span>
 				<div className="flex flex-wrap gap-2 rounded border border-outline bg-surface p-3">

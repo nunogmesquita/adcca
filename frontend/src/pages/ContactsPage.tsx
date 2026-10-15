@@ -51,9 +51,7 @@ export function ContactsPage() {
 			<section className="border-t border-outline bg-surface-dim py-20">
 				<div className="container">
 					<div className="mb-10 flex flex-col gap-2">
-						<span className="text-label-caps text-primary">
-							{t("pages.contacts.facilitiesLabel")}
-						</span>
+						<span className="text-label text-primary">{t("pages.contacts.facilitiesLabel")}</span>
 						<h2 className="text-headline-xl text-on-surface">
 							{t("pages.contacts.facilitiesTitle")}
 						</h2>
@@ -106,7 +104,7 @@ function ContactCard({
 	const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
 	return (
 		<div className="border border-outline border-l-4 border-l-navy bg-surface p-6 transition hover:border-l-primary">
-			<h3 className="text-label-caps mb-4 text-on-surface">{title}</h3>
+			<h3 className="text-label mb-4 text-on-surface">{title}</h3>
 
 			<div className="mb-5 h-56 overflow-hidden border border-outline">
 				<iframe

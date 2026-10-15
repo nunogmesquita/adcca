@@ -13,7 +13,7 @@ export function Footer() {
 
 				{/* Navigation */}
 				<div className="flex flex-col gap-2">
-					<span className="text-label-caps text-white/50">{t("footer.navigation")}</span>
+					<span className="text-label text-white/50">{t("footer.navigation")}</span>
 					<nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
 						<FooterLink to="/" label={t("navigation.home")} />
 						<FooterLink to="/quem-somos" label={t("navigation.about")} />
@@ -46,7 +46,7 @@ export function Footer() {
 			{/* Copyright */}
 			<div className="border-t border-white/10">
 				<div className="mx-auto max-w-7xl px-4 py-4 text-center lg:px-16">
-					<p className="text-label-caps text-white/40">
+					<p className="text-label text-white/40">
 						{t("footer.copyright", { year: new Date().getFullYear() })}
 					</p>
 				</div>

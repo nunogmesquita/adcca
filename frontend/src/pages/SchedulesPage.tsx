@@ -97,7 +97,7 @@ export function SchedulesPage() {
 						href="/inscricoes"
 						className="group inline-flex items-center justify-center gap-2 bg-secondary px-8 py-4 text-white transition hover:bg-secondary-dark"
 					>
-						<span className="text-label-caps">{t("pages.schedules.heroCta")}</span>
+						<span className="text-label">{t("pages.schedules.heroCta")}</span>
 						<span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
 							arrow_forward
 						</span>
@@ -153,7 +153,7 @@ export function SchedulesPage() {
 					</div>
 					<div className="flex items-center gap-2 text-text-muted">
 						<span className="material-symbols-outlined text-[16px]">info</span>
-						<span className="text-label-caps">{t("pages.schedules.filterNotice")}</span>
+						<span className="text-label">{t("pages.schedules.filterNotice")}</span>
 					</div>
 				</div>
 			</section>
@@ -194,7 +194,7 @@ export function SchedulesPage() {
 
 					{/* Info block */}
 					<div className="mt-12 border border-outline bg-surface p-6">
-						<h3 className="text-label-caps mb-4 text-on-surface">
+						<h3 className="text-label mb-4 text-on-surface">
 							{t("pages.schedules.importantInfo")}
 						</h3>
 						<ul className="space-y-2">
@@ -270,7 +270,7 @@ function FilterSelect({
 }>) {
 	return (
 		<label className="flex min-w-[160px] flex-1 flex-col gap-1 sm:flex-initial">
-			<span className="text-label-caps text-[10px] text-on-surface-variant">{label}</span>
+			<span className="text-label text-[10px] text-on-surface-variant">{label}</span>
 			<div className="relative">
 				<select
 					value={value}
@@ -316,7 +316,7 @@ function ActivityGrid({
 								<div
 									className={`h-[2px] w-8 ${variant === "hoopi" ? "bg-secondary" : "bg-primary"}`}
 								/>
-								<span className="text-label-caps text-on-surface">{prefix}</span>
+								<span className="text-label text-on-surface">{prefix}</span>
 							</div>
 						)}
 						<ActivityCard key={activity.id} activity={activity} variant={variant} />
@@ -347,7 +347,7 @@ function ActivityCard({
 			{/* Header */}
 			<div className="flex items-start justify-between gap-3">
 				<div className="flex min-w-0 flex-col">
-					<span className={`text-label-caps ${accentColor}`}>{activity.sport}</span>
+					<span className={`text-label ${accentColor}`}>{activity.sport}</span>
 					<h3 className="text-headline-lg mt-1 text-on-surface">{activity.level}</h3>
 				</div>
 				<span

@@ -68,7 +68,7 @@ export function NewsSection() {
 		<section className="bg-surface py-20">
 			<div className="container">
 				<div className="mb-12 border-b border-outline pb-6">
-					<span className="text-label-caps text-primary">{t("pages.home.newsLabel")}</span>
+					<span className="text-label text-primary">{t("pages.home.newsLabel")}</span>
 					<h2 className="text-headline-xl mt-1 text-on-surface">{t("pages.home.newsTitle")}</h2>
 				</div>
 
@@ -179,16 +179,14 @@ export function NewsSection() {
 								className="aspect-video w-full rounded-lg object-cover"
 							/>
 						)}
-						<p className="text-label-caps text-primary">
-							{formatNewsDate(selectedArticle.publishedAt)}
-						</p>
+						<p className="text-label text-primary">{formatNewsDate(selectedArticle.publishedAt)}</p>
 						<HtmlContent html={selectedArticle.body} className="leading-7" />
 						{selectedArticle.externalLink && (
 							<a
 								href={selectedArticle.externalLink}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="text-label-caps inline-flex items-center gap-2 text-primary hover:text-primary-dark"
+								className="text-label inline-flex items-center gap-2 text-primary hover:text-primary-dark"
 							>
 								{t("pages.home.newsExternalLink")}
 								<span className="material-symbols-outlined text-[16px]">open_in_new</span>
@@ -219,12 +217,12 @@ function CarouselSlide({
 		>
 			<NewsImage article={article} />
 			<div className="flex flex-col gap-4">
-				<span className="text-label-caps text-primary">{formatNewsDate(article.publishedAt)}</span>
+				<span className="text-label text-primary">{formatNewsDate(article.publishedAt)}</span>
 				<h3 className="font-display text-[28px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[36px]">
 					{article.title}
 				</h3>
 				<p className="text-body-lg text-text-muted">{article.summary}</p>
-				<span className="text-label-caps flex items-center gap-2 text-on-surface transition group-hover:text-primary">
+				<span className="text-label flex items-center gap-2 text-on-surface transition group-hover:text-primary">
 					{t("pages.home.newsReadMore")}
 					<span className="material-symbols-outlined text-[16px]">east</span>
 				</span>

@@ -29,7 +29,7 @@ export function RentalPage() {
 
 						{/* Highlights */}
 						<div className="mt-8 border border-outline bg-surface-dim p-6">
-							<h3 className="text-label-caps mb-4 text-on-surface">
+							<h3 className="text-label mb-4 text-on-surface">
 								{t("pages.rental.highlightsTitle")}
 							</h3>
 							<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">

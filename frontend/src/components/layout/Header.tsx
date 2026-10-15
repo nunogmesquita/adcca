@@ -219,7 +219,7 @@ function DesktopNavItem({
 			to={to}
 			end={end}
 			className={({ isActive }) =>
-				`text-label-caps relative block px-1 py-2 transition hover:text-on-surface ${
+				`text-label relative block px-1 py-2 transition hover:text-on-surface ${
 					isActive ? "border-b-2 border-primary text-primary" : "text-on-surface-variant"
 				}`
 			}
@@ -235,7 +235,7 @@ function DesktopDropdown({
 }: Readonly<{ label: string; children: React.ReactNode }>) {
 	return (
 		<div className="group relative">
-			<span className="text-label-caps flex cursor-pointer items-center gap-1 px-1 py-2 text-on-surface-variant transition hover:text-on-surface">
+			<span className="text-label flex cursor-pointer items-center gap-1 px-1 py-2 text-on-surface-variant transition hover:text-on-surface">
 				{label}
 				<span className="material-symbols-outlined text-[14px] transition-transform group-hover:rotate-180">
 					arrow_drop_down
@@ -276,7 +276,7 @@ function MobileNavItem({
 function MobileGroup({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
 	return (
 		<div>
-			<span className="text-label-caps mb-2 block px-3 text-white/50">{title}</span>
+			<span className="text-label mb-2 block px-3 text-white/50">{title}</span>
 			<div className="flex flex-col gap-1">{children}</div>
 		</div>
 	);

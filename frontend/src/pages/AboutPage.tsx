@@ -36,10 +36,10 @@ export function AboutPage() {
 				}
 				aside={
 					<div className="border border-white/20 bg-white/5 p-6">
-						<span className="text-stat-value text-[64px] leading-none text-secondary">
+						<span className="text-stat-value text-secondary">
 							{t("pages.about.statValue", { years: yearsActive() })}
 						</span>
-						<span className="text-label-caps mt-2 block text-white/60">
+						<span className="text-label mt-2 block text-white/60">
 							{t("pages.about.statCaption")}
 						</span>
 					</div>
@@ -121,7 +121,7 @@ export function AboutPage() {
 				<div className="container">
 					<div className="flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
 						<div className="flex flex-col gap-3">
-							<span className="text-label-caps text-secondary">{t("pages.about.manualLabel")}</span>
+							<span className="text-label text-secondary">{t("pages.about.manualLabel")}</span>
 							<p className="text-body-lg max-w-xl text-white/80">
 								{t("pages.about.manualDescription")}
 							</p>
@@ -186,7 +186,7 @@ function BoardCard({
 }>) {
 	return (
 		<div className="border border-outline bg-surface p-6 text-center transition hover:border-primary/30">
-			<h4 className="text-label-caps mb-4 border-b border-outline pb-3 text-on-surface-variant">
+			<h4 className="text-label mb-4 border-b border-outline pb-3 text-on-surface-variant">
 				{title}
 			</h4>
 			<ul className="space-y-2">

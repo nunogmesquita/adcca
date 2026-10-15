@@ -100,7 +100,7 @@ export function ContactForm({
 						{/* Name */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactName")}
 									<span className="text-primary"> *</span>
 								</span>
@@ -118,7 +118,7 @@ export function ContactForm({
 						{/* Email */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactEmail")}
 								</span>
 								<input
@@ -134,7 +134,7 @@ export function ContactForm({
 						{/* Phone */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactPhone")}
 									<span className="text-primary"> *</span>
 								</span>
@@ -152,7 +152,7 @@ export function ContactForm({
 						{/* Message */}
 						<div>
 							<label className="block">
-								<span className="text-label-caps mb-1 block text-on-surface-variant">
+								<span className="text-label mb-1 block text-on-surface-variant">
 									{tk("contactMessage")}
 								</span>
 								<textarea
@@ -184,7 +184,7 @@ export function ContactForm({
 
 					{/* Direct contact info */}
 					<div className="mt-12 border-t border-outline pt-8 text-center">
-						<h3 className="text-label-caps mb-4 text-on-surface">{tk("contactDirectTitle")}</h3>
+						<h3 className="text-label mb-4 text-on-surface">{tk("contactDirectTitle")}</h3>
 						<div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-8">
 							<a
 								href={`mailto:${contactEmail}`}

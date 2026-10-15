@@ -133,12 +133,12 @@ function HeroSection() {
 							<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-75" />
 							<span className="relative inline-flex h-3 w-3 rounded-full bg-secondary" />
 						</span>
-						<span className="text-label-caps text-white">
+						<span className="text-label text-white">
 							{t("pages.home.heroBadge", { season: s })}
 						</span>
 					</div>
 
-					<h1 className="text-display-mobile lg:text-display-lg text-white">
+					<h1 className="text-display text-white">
 						{t("pages.home.heroHeadline")
 							.split("\n")
 							.map((line, i) => (
@@ -208,7 +208,7 @@ function QuickLinksSection() {
 				{/* Section header */}
 				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
 					<div className="flex flex-col gap-1">
-						<span className="text-label-caps text-primary">{t("pages.home.quickLinksLabel")}</span>
+						<span className="text-label text-primary">{t("pages.home.quickLinksLabel")}</span>
 					</div>
 				</div>
 
@@ -272,7 +272,7 @@ function QuickLinkCard({
 			</div>
 
 			<div className="flex-1">
-				<span className="text-label-caps mb-4 block opacity-70">{label}</span>
+				<span className="text-label mb-4 block opacity-70">{label}</span>
 				<h3 className={`text-headline-lg leading-tight transition ${hoverTitle}`}>
 					{title
 						.split(" ")
@@ -290,7 +290,7 @@ function QuickLinkCard({
 			</div>
 
 			<div className={`mt-auto flex items-center gap-2 transition ${actionColor}`}>
-				<span className="text-label-caps">{action}</span>
+				<span className="text-label">{action}</span>
 				<span className="material-symbols-outlined">arrow_forward</span>
 			</div>
 		</Link>
@@ -361,10 +361,7 @@ function StatItem({
 
 	return (
 		<div className="flex flex-col items-center px-4 pt-8 text-center md:pt-0">
-			<span
-				ref={ref}
-				className="text-stat-value text-[64px] leading-none text-primary tabular-nums"
-			>
+			<span ref={ref} className="text-stat-value text-primary">
 				0
 			</span>
 			<span className="text-headline-xl mt-2 text-on-surface">{label}</span>
@@ -414,7 +411,7 @@ function SponsorsSection() {
 	return (
 		<section className="border-y border-outline bg-surface py-16">
 			<div className="container">
-				<h2 className="text-label-caps mb-10 text-center text-text-muted">
+				<h2 className="text-label mb-10 text-center text-text-muted">
 					{t("pages.home.sponsorsTitle")}
 				</h2>
 			</div>

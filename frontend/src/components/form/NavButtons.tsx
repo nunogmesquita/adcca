@@ -22,7 +22,7 @@ export function NavButtons({
 			<button
 				type="button"
 				onClick={onBack}
-				className="text-label-caps cursor-pointer text-text-muted transition hover:text-on-surface"
+				className="text-label cursor-pointer text-text-muted transition hover:text-on-surface"
 			>
 				{backLabel}
 			</button>
