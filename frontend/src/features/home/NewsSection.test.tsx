@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NewsArticle } from "@/api/news";
 import { NewsSection } from "./NewsSection";
@@ -83,13 +83,13 @@ describe("NewsSection", () => {
 		expect(screen.queryByText("Texto completo 1")).not.toBeInTheDocument();
 	});
 
-	it("renders translated empty and error states without restoring static sports cards", async () => {
+	it("hides the whole section when there is no news or it fails to load", async () => {
 		mockFetchPublicNews.mockResolvedValueOnce([]);
-		const { rerender } = render(<NewsSection />);
-		expect(await screen.findByText("Sem notícias disponíveis.")).toBeInTheDocument();
+		const { container, rerender } = render(<NewsSection />);
+		await waitFor(() => expect(container).toBeEmptyDOMElement());
 
 		mockFetchPublicNews.mockRejectedValueOnce(new Error("offline"));
 		rerender(<NewsSection key="error" />);
-		expect(await screen.findByText("Não foi possível carregar as notícias.")).toBeInTheDocument();
+		await waitFor(() => expect(container).toBeEmptyDOMElement());
 	});
 });

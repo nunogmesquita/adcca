@@ -406,6 +406,24 @@
 		margin-bottom: 0;
 	}
 
+	/* Home hero: the chant lines rise in once, only for people who haven't asked for less motion. */
+	@keyframes chant-in {
+		from {
+			opacity: 0;
+			transform: translateY(0.3em);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.animate-chant {
+			animation: chant-in 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+		}
+	}
+
 	/* Sponsor carousel infinite scroll */
 	@keyframes scroll-left {
 		from {
@@ -416,11 +434,14 @@
 		}
 	}
 
-	.animate-scroll-left {
-		animation: scroll-left 25s linear infinite;
-	}
+	@media (prefers-reduced-motion: no-preference) {
+		.animate-scroll-left {
+			animation: scroll-left 25s linear infinite;
+		}
 
-	.animate-scroll-left:hover {
-		animation-play-state: paused;
+		.animate-scroll-left:hover,
+		.animate-scroll-left:focus-within {
+			animation-play-state: paused;
+		}
 	}
 }
