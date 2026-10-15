@@ -2,6 +2,7 @@ import React from "react";
 import { ContactForm } from "@/components/ContactForm";
 import { ImageLightbox, PageHero, ResponsiveImage } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
 
 const pavilhaoPhotos = [
 	{ src: "/images/pavilhao/pavilhao1.jpg", altKey: "facilitiesAltPavilhao" as const },
@@ -119,18 +120,15 @@ function ContactCard({
 			<div className="space-y-3">
 				<ContactRow icon="location_on" text={address} href={mapsUrl} />
 				<ContactRow icon="mail" text={email} href={`mailto:${email}`} />
-				{phones.map((phone) => {
-					const digits = phone.replace(/\D/g, "");
-					return (
-						<ContactRow
-							key={phone}
-							icon="call"
-							text={phone}
-							href={`tel:${digits}`}
-							whatsapp={whatsapp === phone ? `https://wa.me/${digits}` : undefined}
-						/>
-					);
-				})}
+				{phones.map((phone) => (
+					<ContactRow
+						key={phone}
+						icon="call"
+						text={phone}
+						href={telUrl(phone)}
+						whatsapp={whatsapp === phone ? whatsAppUrl(phone) : undefined}
+					/>
+				))}
 			</div>
 		</div>
 	);

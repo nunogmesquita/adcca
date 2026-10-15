@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { sendContactMessage } from "@/api/contact";
 import { Button } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
 
 interface ContactFormData {
 	name: string;
@@ -194,14 +195,14 @@ export function ContactForm({
 								{contactEmail}
 							</a>
 							<a
-								href={`tel:${contactPhone.replace(/\s/g, "")}`}
+								href={telUrl(contactPhone)}
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 							>
 								<span className="material-symbols-outlined text-[18px]">call</span>
 								{contactPhone}
 							</a>
 							<a
-								href={`https://wa.me/${contactPhone.replace(/\D/g, "")}?text=${encodeURIComponent(translations.whatsAppMessage)}`}
+								href={whatsAppUrl(contactPhone, translations.whatsAppMessage)}
 								target="_blank"
 								rel="noopener noreferrer"
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
