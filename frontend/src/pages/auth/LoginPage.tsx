@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
-import { Button } from "@/components/ui";
+import { Button, Crest } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
 import { LOGOUT_REASON_PARAM, parseLogoutReason } from "../../auth/logoutReason";
@@ -51,7 +51,7 @@ export function LoginPage() {
 				</Link>
 				<div className="border border-outline bg-surface p-8">
 					<div className="mb-6 text-center">
-						<img src="/images/logo-adcca.png" alt="ADCCA" className="mx-auto h-16 w-auto" />
+						<Crest className="mx-auto h-16 w-auto" size={64} />
 						<h1 className="text-headline-lg mt-4 text-on-surface">{t("auth.login.title")}</h1>
 						<p className="mt-1 text-xs text-text-muted">{t("auth.login.subtitle")}</p>
 					</div>

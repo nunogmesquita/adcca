@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
 import { Link } from "react-router";
+import { Crest } from "@/components/ui";
 import { t } from "@/i18n";
 
 export function Footer() {
@@ -8,7 +9,7 @@ export function Footer() {
 		<footer className="border-t border-outline bg-navy">
 			<div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 md:flex-row md:items-center md:justify-between lg:px-16">
 				{/* Logo */}
-				<img src="/images/logo-adcca.png" alt="ADCCA Logo" className="h-10 w-auto object-contain" />
+				<Crest className="h-10 w-auto" size={40} />
 
 				{/* Navigation */}
 				<div className="flex flex-col gap-2">

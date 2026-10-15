@@ -1,6 +1,7 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { Crest } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 
@@ -54,7 +55,7 @@ export function Header() {
 				<div className="mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
 					{/* Logo */}
 					<Link to="/" className="flex items-center gap-3">
-						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-11 w-auto object-contain" />
+						<Crest />
 					</Link>
 
 					{/* Desktop nav */}
@@ -127,7 +128,7 @@ export function Header() {
 				{/* Top bar in overlay */}
 				<div className="flex items-center justify-between p-5">
 					<Link to="/" className="flex items-center gap-3">
-						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-10 w-auto" />
+						<Crest className="h-10 w-auto" size={40} />
 						<span className="font-display text-xl uppercase text-white">ADCCA</span>
 					</Link>
 					<button
