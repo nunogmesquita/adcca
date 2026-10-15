@@ -47,12 +47,9 @@ describe("RentalPage", () => {
 		const user = userEvent.setup();
 		renderPage();
 
-		await user.type(screen.getByPlaceholderText("O seu nome"), "Rui");
-		await user.type(screen.getByPlaceholderText("O seu contacto telefónico"), "912345678");
-		await user.type(
-			screen.getByPlaceholderText(/dia\/horário pretendido/),
-			"Sábado às 18h, 10 jogadores",
-		);
+		await user.type(screen.getByLabelText("Nome"), "Rui");
+		await user.type(screen.getByLabelText("Telefone"), "912345678");
+		await user.type(screen.getByLabelText(/Mensagem/), "Sábado às 18h, 10 jogadores");
 		await user.click(screen.getByRole("button", { name: "Enviar mensagem" }));
 
 		expect(mocks.sendContactMessage).toHaveBeenCalledWith({
@@ -62,6 +59,6 @@ describe("RentalPage", () => {
 			message: "Sábado às 18h, 10 jogadores",
 			subject: "Aluguer do Pavilhão",
 		});
-		expect(await screen.findByText(/Mensagem enviada com sucesso/)).toBeInTheDocument();
+		expect(await screen.findByRole("status")).toHaveTextContent("Mensagem enviada.");
 	});
 });

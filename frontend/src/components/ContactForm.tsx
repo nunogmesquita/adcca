@@ -1,6 +1,6 @@
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { sendContactMessage } from "@/api/contact";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink, Section } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
 
@@ -13,7 +13,8 @@ interface ContactFormData {
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
-const TRANSLATIONS = {
+/** Page copy the form uses; everything else (labels, buttons, messages) is shared. */
+const PAGE_COPY = {
 	"pages.contacts": pt.pages.contacts,
 	"pages.birthdays": pt.pages.birthdays,
 	"pages.rental": pt.pages.rental,
@@ -25,14 +26,19 @@ const { email: contactEmail, phone1: contactPhone } = pt.pages.contacts;
 interface ContactFormProps {
 	/** Subject sent to the API (e.g. "Contacto Geral", "Festas de Aniversário") */
 	subject?: string;
-	/** Translation key prefix – which page's copy the form uses */
-	translationPrefix?: keyof typeof TRANSLATIONS;
+	/** Which page's title, intro, message hint and WhatsApp message to use */
+	translationPrefix?: keyof typeof PAGE_COPY;
 }
 
+/**
+ * "Fala connosco" band: direct ways to reach the club beside a short message form. The message
+ * goes to the club by email; only name and phone are required.
+ */
 export function ContactForm({
 	subject = t("components.contactForm.defaultSubject"),
 	translationPrefix = "pages.contacts",
 }: ContactFormProps = {}) {
+	const page = PAGE_COPY[translationPrefix];
 	const [form, setForm] = useState<ContactFormData>({
 		name: "",
 		email: "",
@@ -40,15 +46,9 @@ export function ContactForm({
 		message: "",
 	});
 	const [status, setStatus] = useState<FormStatus>("idle");
+	const ids = useId();
 
 	const isValid = form.name.trim() !== "" && form.phone.trim() !== "";
-
-	// Resolve translations based on prefix
-	const translations = TRANSLATIONS[translationPrefix];
-
-	function tk(key: string) {
-		return t(`${translationPrefix}.${key}` as never);
-	}
 
 	function handleChange(field: keyof ContactFormData, value: string) {
 		setForm((prev) => ({ ...prev, [field]: value }));
@@ -73,147 +73,175 @@ export function ContactForm({
 		}
 	}
 
-	if (status === "success") {
-		return (
-			<section className="bg-surface py-20">
-				<div className="container">
-					<div className="mx-auto max-w-2xl text-center">
-						<span className="material-symbols-outlined mb-4 text-[48px] text-primary">
-							check_circle
-						</span>
-						<p className="text-headline-sm text-on-surface">{tk("contactSuccess")}</p>
+	return (
+		<Section tone="dim">
+			<div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
+				{/* Direct contacts */}
+				<div className="lg:col-span-5">
+					<h2 className="text-headline-xl text-on-surface">{page.contactTitle}</h2>
+					<p className="text-body-lg mt-3 text-on-surface-variant">{page.contactSubtitle}</p>
+					<div className="mt-8 flex flex-col gap-3">
+						<ButtonLink
+							to={whatsAppUrl(contactPhone, page.whatsAppMessage)}
+							size="lg"
+							className="sm:self-start"
+						>
+							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+								chat
+							</span>
+							{t("components.contactForm.whatsAppCta")}
+						</ButtonLink>
+						<a
+							href={telUrl(contactPhone)}
+							className="text-body-md flex min-h-11 items-center gap-3 text-on-surface hover:text-primary"
+						>
+							<span
+								className="material-symbols-outlined text-[20px] text-primary"
+								aria-hidden="true"
+							>
+								call
+							</span>
+							{contactPhone}
+						</a>
+						<a
+							href={`mailto:${contactEmail}`}
+							className="text-body-md flex min-h-11 items-center gap-3 text-on-surface hover:text-primary"
+						>
+							<span
+								className="material-symbols-outlined text-[20px] text-primary"
+								aria-hidden="true"
+							>
+								mail
+							</span>
+							{contactEmail}
+						</a>
 					</div>
 				</div>
-			</section>
-		);
-	}
 
-	return (
-		<section className="bg-surface py-20">
-			<div className="container">
-				<div className="mx-auto max-w-2xl">
-					<div className="mb-10 text-center">
-						<h2 className="text-headline-lg text-on-surface">{tk("contactTitle")}</h2>
-						<p className="text-body-md mt-2 text-on-surface-variant">{tk("contactSubtitle")}</p>
-					</div>
-
-					<form onSubmit={handleSubmit} className="space-y-5">
-						{/* Name */}
-						<div>
-							<label className="block">
-								<span className="text-label mb-1 block text-on-surface-variant">
-									{tk("contactName")}
-									<span className="text-primary"> *</span>
-								</span>
-								<input
-									type="text"
-									value={form.name}
-									onChange={(e) => handleChange("name", e.target.value)}
-									placeholder={translations.contactNamePlaceholder}
-									required
-									className="mt-1 w-full border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
-								/>
-							</label>
+				{/* Message form */}
+				<div className="border-t-4 border-primary bg-surface p-6 md:p-8 lg:col-span-7">
+					{status === "success" ? (
+						<div role="status" className="flex flex-col items-start gap-3 py-6">
+							<span
+								className="material-symbols-outlined text-[40px] text-status-success-text"
+								aria-hidden="true"
+							>
+								check_circle
+							</span>
+							<p className="text-headline-sm text-on-surface">
+								{t("components.contactForm.success")}
+							</p>
 						</div>
-
-						{/* Email */}
-						<div>
-							<label className="block">
-								<span className="text-label mb-1 block text-on-surface-variant">
-									{tk("contactEmail")}
-								</span>
+					) : (
+						<form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+							<h3 className="text-headline-sm text-on-surface">
+								{t("components.contactForm.formTitle")}
+							</h3>
+							<div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+								<FormRow id={`${ids}-name`} label={t("components.contactForm.name")}>
+									<input
+										id={`${ids}-name`}
+										type="text"
+										autoComplete="name"
+										value={form.name}
+										onChange={(e) => handleChange("name", e.target.value)}
+										required
+										className="form-input min-h-11 text-base"
+									/>
+								</FormRow>
+								<FormRow id={`${ids}-phone`} label={t("components.contactForm.phone")}>
+									<input
+										id={`${ids}-phone`}
+										type="tel"
+										inputMode="tel"
+										autoComplete="tel"
+										value={form.phone}
+										onChange={(e) => handleChange("phone", e.target.value)}
+										required
+										className="form-input min-h-11 text-base"
+									/>
+								</FormRow>
+							</div>
+							<FormRow id={`${ids}-email`} label={t("components.contactForm.email")} optional>
 								<input
+									id={`${ids}-email`}
 									type="email"
+									autoComplete="email"
 									value={form.email}
 									onChange={(e) => handleChange("email", e.target.value)}
-									placeholder={translations.contactEmailPlaceholder}
-									className="mt-1 w-full border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
+									className="form-input min-h-11 text-base"
 								/>
-							</label>
-						</div>
-
-						{/* Phone */}
-						<div>
-							<label className="block">
-								<span className="text-label mb-1 block text-on-surface-variant">
-									{tk("contactPhone")}
-									<span className="text-primary"> *</span>
-								</span>
-								<input
-									type="tel"
-									value={form.phone}
-									onChange={(e) => handleChange("phone", e.target.value)}
-									placeholder={translations.contactPhonePlaceholder}
-									required
-									className="mt-1 w-full border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
-								/>
-							</label>
-						</div>
-
-						{/* Message */}
-						<div>
-							<label className="block">
-								<span className="text-label mb-1 block text-on-surface-variant">
-									{tk("contactMessage")}
-								</span>
+							</FormRow>
+							<FormRow
+								id={`${ids}-message`}
+								label={t("components.contactForm.message")}
+								hint={page.contactMessagePlaceholder}
+								optional
+							>
 								<textarea
+									id={`${ids}-message`}
 									value={form.message}
 									onChange={(e) => handleChange("message", e.target.value)}
-									placeholder={translations.contactMessagePlaceholder}
 									rows={4}
-									className="mt-1 w-full resize-y border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:border-primary focus:outline-none"
+									aria-describedby={`${ids}-message-hint`}
+									className="form-input resize-y text-base"
 								/>
-							</label>
-						</div>
+							</FormRow>
 
-						{status === "error" && (
-							<p className="text-body-sm text-primary">{tk("contactError")}</p>
-						)}
+							{status === "error" && (
+								<p role="alert" className="text-body-sm text-status-danger-text">
+									{t("components.contactForm.error")}
+								</p>
+							)}
 
-						<Button
-							type="submit"
-							variant="primary"
-							size="lg"
-							loading={status === "submitting"}
-							loadingText={translations.contactSubmitting}
-							disabled={!isValid}
-							className="w-full"
-						>
-							{tk("contactSubmit")}
-						</Button>
-					</form>
-
-					{/* Direct contact info */}
-					<div className="mt-12 border-t border-outline pt-8 text-center">
-						<h3 className="text-label mb-4 text-on-surface">{tk("contactDirectTitle")}</h3>
-						<div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-8">
-							<a
-								href={`mailto:${contactEmail}`}
-								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
+							<Button
+								type="submit"
+								size="lg"
+								loading={status === "submitting"}
+								loadingText={t("components.contactForm.submitting")}
+								disabled={!isValid}
+								className="sm:self-start"
 							>
-								<span className="material-symbols-outlined text-[18px]">mail</span>
-								{contactEmail}
-							</a>
-							<a
-								href={telUrl(contactPhone)}
-								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
-							>
-								<span className="material-symbols-outlined text-[18px]">call</span>
-								{contactPhone}
-							</a>
-							<a
-								href={whatsAppUrl(contactPhone, translations.whatsAppMessage)}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
-							>
-								<span className="material-symbols-outlined text-[18px]">chat</span>
-								{t("components.contactForm.whatsApp")}
-							</a>
-						</div>
-					</div>
+								{t("components.contactForm.submit")}
+							</Button>
+						</form>
+					)}
 				</div>
 			</div>
-		</section>
+		</Section>
+	);
+}
+
+function FormRow({
+	id,
+	label,
+	hint,
+	optional = false,
+	children,
+}: Readonly<{
+	id: string;
+	label: string;
+	hint?: string;
+	optional?: boolean;
+	children: React.ReactNode;
+}>) {
+	return (
+		<div className="flex flex-col gap-1.5">
+			<label htmlFor={id} className="text-label text-on-surface">
+				{label}
+				{optional && (
+					<span className="font-normal text-text-muted">
+						{" "}
+						{t("components.contactForm.optional")}
+					</span>
+				)}
+			</label>
+			{children}
+			{hint && (
+				<p id={`${id}-hint`} className="text-body-sm text-text-muted">
+					{hint}
+				</p>
+			)}
+		</div>
 	);
 }
