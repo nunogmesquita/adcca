@@ -1,15 +1,13 @@
-import { CTABlock, LinkCard } from "@/components/ui";
+import { LinkCard, NextStep } from "@/components/ui";
 import { TrustStrip } from "@/features/club/TrustStrip";
 import { ActivityFinder } from "@/features/home/ActivityFinder";
 import { HomeHero } from "@/features/home/HomeHero";
 import { NewsSection } from "@/features/home/NewsSection";
 import { SponsorsSection } from "@/features/home/SponsorsSection";
-import { useActiveSeason } from "@/hooks/useActiveSeason";
-import { t } from "@/i18n";
+import { pt, t } from "@/i18n";
+import { whatsAppUrl } from "@/utils/contactLinks";
 
 export function HomePage() {
-	const { season } = useActiveSeason();
-	const s = season ?? "";
 	return (
 		<div>
 			{/* Hero */}
@@ -30,18 +28,18 @@ export function HomePage() {
 			{/* Sponsors */}
 			<SponsorsSection />
 
-			{/* CTA */}
-			<section className="bg-surface-dim py-20">
-				<div className="container">
-					<CTABlock
-						title={t("pages.home.ctaTitle", { season: s })}
-						description={t("pages.home.ctaDescription")}
-						primaryAction={{ label: t("pages.home.ctaSchedules"), to: "/horarios" }}
-						secondaryAction={{ label: t("pages.home.ctaEnroll"), to: "/inscricoes" }}
-						variant="navy"
-					/>
-				</div>
-			</section>
+			{/* Next step */}
+			<NextStep
+				title={t("pages.home.ctaTitle")}
+				description={t("pages.home.ctaDescription")}
+				actions={[
+					{
+						label: t("components.contactForm.whatsAppCta"),
+						to: whatsAppUrl(pt.pages.contacts.phone1, pt.pages.contacts.whatsAppMessage),
+					},
+					{ label: t("navigation.contacts"), to: "/contactos" },
+				]}
+			/>
 		</div>
 	);
 }

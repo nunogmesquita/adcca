@@ -1,6 +1,7 @@
-import type React from "react";
-import { Fragment, useMemo, useState } from "react";
-import { Button, ButtonLink, PageHero } from "@/components/ui";
+import { Fragment, useMemo } from "react";
+import { useSearchParams } from "react-router";
+import { SelectField } from "@/components/form";
+import { Button, ButtonLink, CheckList, NextStep, PageHero, Section } from "@/components/ui";
 import { ActivityCard, enrollmentLink } from "@/features/activities/ActivityCard";
 import { availableBirthYears } from "@/features/activities/activityFinder";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
@@ -37,9 +38,23 @@ export function SchedulesPage() {
 	const s = season ?? "";
 	const { activities, loading } = usePublicActivities();
 	const { content } = useSchedulesContent();
-	const [birthYear, setBirthYear] = useState("");
-	const [schoolYear, setSchoolYear] = useState("");
-	const [sport, setSport] = useState("");
+	// Filters live in the URL, so a filtered view can be shared and Modalidades can link to a sport.
+	const [params, setParams] = useSearchParams();
+	const birthYear = params.get("ano") ?? "";
+	const schoolYear = params.get("escolar") ?? "";
+	const sport = params.get("modalidade") ?? "";
+
+	function setFilter(key: "ano" | "escolar" | "modalidade", value: string) {
+		setParams(
+			(current) => {
+				const next = new URLSearchParams(current);
+				if (value) next.set(key, value);
+				else next.delete(key);
+				return next;
+			},
+			{ replace: true },
+		);
+	}
 
 	// Info block is always computed from the full activity set, regardless of filters.
 	const feeRows = useMemo(() => computeFeeRows(activities), [activities]);
@@ -65,218 +80,174 @@ export function SchedulesPage() {
 
 	const regularActivities = filtered.filter((a) => a.program === "Regular");
 	const hoopiActivities = filtered.filter((a) => a.program === "Hoopi");
-	const hasFilters = birthYear || schoolYear || sport;
+	const activeFilters = [birthYear, schoolYear, sport].filter(Boolean).length;
 
 	function resetFilters() {
-		setBirthYear("");
-		setSchoolYear("");
-		setSport("");
+		setParams(new URLSearchParams(), { replace: true });
 	}
 
-	if (loading) {
-		return <div className="py-20 text-center text-text-muted">{t("common.loading")}</div>;
-	}
+	const infoItems = [
+		...(content.siblingDiscount > 0
+			? [
+					t("pages.schedules.discountSibling", {
+						percent: formatPercent(content.siblingDiscount),
+					}),
+				]
+			: []),
+		...(content.multiActivityDiscount > 0
+			? [
+					t("pages.schedules.discountMultiActivity", {
+						percent: formatPercent(content.multiActivityDiscount),
+					}),
+				]
+			: []),
+		...feeRows.map((row) =>
+			t("pages.schedules.feeRow", {
+				sports: row.sports.join(", "),
+				total: formatPercent(row.total),
+			}),
+		),
+		...content.infoItems,
+	];
+
+	const filters = (
+		<div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,15rem))_auto]">
+			<SelectField
+				label={t("pages.schedules.filterBirthYear")}
+				value={birthYear}
+				onChange={(v) => setFilter("ano", v)}
+				nullable
+				nullLabel={t("common.all")}
+				options={allBirthYears.map((y) => ({ value: String(y), label: String(y) }))}
+			/>
+			<SelectField
+				label={t("pages.schedules.filterSchoolYear")}
+				value={schoolYear}
+				onChange={(v) => setFilter("escolar", v)}
+				nullable
+				nullLabel={t("common.all")}
+				options={allSchoolYears.map((y) => ({ value: y, label: schoolYearLabel(y) }))}
+			/>
+			<SelectField
+				label={t("pages.schedules.filterSport")}
+				value={sport}
+				onChange={(v) => setFilter("modalidade", v)}
+				nullable
+				nullLabel={t("common.allFeminine")}
+				options={allSports.map((v) => ({ value: v, label: v }))}
+			/>
+			{activeFilters > 0 && (
+				<Button variant="ghost" onClick={resetFilters} className="justify-self-start">
+					{t("common.clearFilters")}
+				</Button>
+			)}
+		</div>
+	);
 
 	return (
 		<div>
-			{/* Hero */}
 			<PageHero
 				image="/images/voleibol/voleibol6.jpg"
-				label={t("pages.schedules.heroLabel", { season: s })}
-				title={
-					<>
-						{t("pages.schedules.heroTitle")}
-						<br />
-						<span className="text-white/60">{t("pages.schedules.heroTitleSuffix")}</span>
-					</>
-				}
+				label={s ? t("pages.schedules.heroLabel", { season: s }) : undefined}
+				title={t("pages.schedules.heroTitle")}
 				subtitle={t("pages.schedules.subtitle")}
 				aside={
 					<ButtonLink to="/inscricoes" variant="secondary" size="lg">
 						{t("pages.schedules.heroCta")}
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
 							arrow_forward
 						</span>
 					</ButtonLink>
 				}
 			/>
 
-			{/* Sticky filter bar */}
-			<section className="sticky top-20 z-40 border-b border-outline bg-surface/90 px-4 py-6 backdrop-blur-md lg:px-16">
-				<div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
-					<div className="flex w-full flex-wrap gap-4 md:w-auto">
-						<FilterSelect
-							label={t("pages.schedules.filterBirthYear")}
-							value={birthYear}
-							onChange={setBirthYear}
-						>
-							<option value="">{t("common.all")}</option>
-							{allBirthYears.map((y) => (
-								<option key={y} value={y}>
-									{y}
-								</option>
-							))}
-						</FilterSelect>
-						<FilterSelect
-							label={t("pages.schedules.filterSchoolYear")}
-							value={schoolYear}
-							onChange={setSchoolYear}
-						>
-							<option value="">{t("common.all")}</option>
-							{allSchoolYears.map((y) => (
-								<option key={y} value={y}>
-									{schoolYearLabel(y)}
-								</option>
-							))}
-						</FilterSelect>
-						<FilterSelect
-							label={t("pages.schedules.filterSport")}
-							value={sport}
-							onChange={setSport}
-						>
-							<option value="">{t("common.allFeminine")}</option>
-							{allSports.map((s) => (
-								<option key={s} value={s}>
-									{s}
-								</option>
-							))}
-						</FilterSelect>
-						<div className="flex items-end">
-							<Button variant="outline" onClick={resetFilters}>
-								{t("common.clearFilters")}
-							</Button>
+			{loading ? (
+				<Section>
+					<p className="text-body-md text-text-muted">{t("common.loading")}</p>
+				</Section>
+			) : activities.length === 0 ? (
+				<Section>
+					<div className="max-w-2xl border-l-4 border-secondary bg-surface-dim p-6">
+						<p className="text-headline-sm text-on-surface">
+							{t("pages.home.finder.comingSoonTitle", { season: s })}
+						</p>
+						<p className="text-body-md mt-2 text-on-surface-variant">
+							{t("pages.home.finder.comingSoonText")}
+						</p>
+					</div>
+				</Section>
+			) : (
+				<>
+					{/* Filters: a pinned bar on larger screens, a collapsible panel on phones */}
+					<div className="border-b border-outline bg-surface md:sticky md:top-20 md:z-30 md:bg-surface/95 md:backdrop-blur-md">
+						<div className="container py-4 md:py-5">
+							<details className="group md:hidden">
+								<summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-on-surface">
+									<span className="inline-flex items-center gap-2">
+										<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+											tune
+										</span>
+										{activeFilters > 0
+											? t("pages.schedules.filtersActive", { count: activeFilters })
+											: t("pages.schedules.filters")}
+									</span>
+									<span
+										className="material-symbols-outlined transition-transform group-open:rotate-180 motion-reduce:transition-none"
+										aria-hidden="true"
+									>
+										expand_more
+									</span>
+								</summary>
+								<div className="pt-4">{filters}</div>
+							</details>
+							<div className="hidden md:block">{filters}</div>
 						</div>
 					</div>
-					<div className="flex items-center gap-2 text-text-muted">
-						<span className="material-symbols-outlined text-[16px]">info</span>
-						<span className="text-label">{t("pages.schedules.filterNotice")}</span>
-					</div>
-				</div>
-			</section>
 
-			{/* Results count */}
-			<div className="container">
-				<p className="py-4 text-body-md text-text-muted">
-					{hasFilters
-						? t("pages.schedules.showingFiltered", { count: filtered.length })
-						: t("pages.schedules.showingAll", { count: filtered.length })}
-				</p>
-			</div>
+					<Section tone="dim" spacing="md">
+						<p className="text-body-sm mb-2 text-text-muted" aria-live="polite">
+							{activeFilters > 0
+								? t("pages.schedules.showingFiltered", { count: filtered.length })
+								: t("pages.schedules.showingAll", { count: filtered.length })}{" "}
+							{t("pages.schedules.filterNotice")}
+						</p>
 
-			{/* Schedule cards */}
-			<section className="bg-surface-dim pb-20">
-				<div className="container">
-					{regularActivities.length > 0 && (
-						<ActivityGrid activities={regularActivities} variant="regular" />
-					)}
+						{regularActivities.length > 0 && (
+							<ActivityGrid activities={regularActivities} variant="regular" />
+						)}
+						{hoopiActivities.length > 0 && (
+							<ActivityGrid activities={hoopiActivities} variant="hoopi" />
+						)}
 
-					{hoopiActivities.length > 0 && (
-						<ActivityGrid activities={hoopiActivities} variant="hoopi" />
-					)}
+						{filtered.length === 0 && (
+							<div className="mt-6 max-w-xl border border-outline bg-surface p-6">
+								<p className="text-headline-sm text-on-surface">
+									{t("pages.schedules.emptyTitle")}
+								</p>
+								<p className="text-body-md mt-2 text-on-surface-variant">
+									{t("pages.schedules.noActivities")}
+								</p>
+								<Button variant="outline" onClick={resetFilters} className="mt-4">
+									{t("common.clearFilters")}
+								</Button>
+							</div>
+						)}
+					</Section>
+				</>
+			)}
 
-					{filtered.length === 0 && (
-						<div className="flex flex-col items-center justify-center py-20 text-center">
-							<span className="material-symbols-outlined mb-4 text-[48px] text-text-muted">
-								search_off
-							</span>
-							<h3 className="text-headline-lg text-on-surface">
-								{t("pages.schedules.emptyTitle")}
-							</h3>
-							<p className="text-body-md mt-2 max-w-md text-text-muted">
-								{t("pages.schedules.noActivities")}
-							</p>
-						</div>
-					)}
+			{infoItems.length > 0 && (
+				<Section title={t("pages.schedules.importantInfo")} titleStyle="plain" spacing="md">
+					<CheckList items={infoItems} columns={2} className="max-w-4xl text-on-surface" />
+				</Section>
+			)}
 
-					{/* Info block */}
-					<div className="mt-12 border border-outline bg-surface p-6">
-						<h3 className="text-label mb-4 text-on-surface">
-							{t("pages.schedules.importantInfo")}
-						</h3>
-						<ul className="space-y-2">
-							{content.siblingDiscount > 0 && (
-								<InfoRow
-									text={t("pages.schedules.discountSibling", {
-										percent: formatPercent(content.siblingDiscount),
-									})}
-								/>
-							)}
-							{content.multiActivityDiscount > 0 && (
-								<InfoRow
-									text={t("pages.schedules.discountMultiActivity", {
-										percent: formatPercent(content.multiActivityDiscount),
-									})}
-								/>
-							)}
-							{feeRows.map((row) => (
-								<InfoRow
-									key={row.sports.join(",")}
-									text={t("pages.schedules.feeRow", {
-										sports: row.sports.join(", "),
-										total: formatPercent(row.total),
-									})}
-								/>
-							))}
-							{content.infoItems.map((item) => (
-								<InfoRow key={item} text={item} />
-							))}
-						</ul>
-					</div>
-				</div>
-			</section>
-
-			{/* Season start banner */}
-			<section className="bg-secondary py-12">
-				<div className="container flex flex-col items-center justify-between gap-8 md:flex-row">
-					<div className="flex items-center gap-6">
-						<span className="material-symbols-outlined text-[48px] text-navy" aria-hidden="true">
-							event_available
-						</span>
-						<div>
-							<h2 className="text-headline-lg text-navy">
-								{t("pages.schedules.seasonStartTitle")}
-							</h2>
-							<p className="text-body-md text-navy/80">{t("pages.schedules.seasonStartDesc")}</p>
-						</div>
-					</div>
-					<ButtonLink to="/inscricoes" variant="dark" size="lg">
-						{t("pages.schedules.seasonStartCta")}
-					</ButtonLink>
-				</div>
-			</section>
+			<NextStep
+				title={t("pages.schedules.seasonStartTitle")}
+				description={t("pages.schedules.seasonStartDesc")}
+				actions={[{ label: t("pages.schedules.seasonStartCta"), to: "/inscricoes" }]}
+			/>
 		</div>
-	);
-}
-
-/* === Filter Select === */
-
-function FilterSelect({
-	label,
-	value,
-	onChange,
-	children,
-}: Readonly<{
-	label: string;
-	value: string;
-	onChange: (v: string) => void;
-	children: React.ReactNode;
-}>) {
-	return (
-		<label className="flex min-w-[160px] flex-1 flex-col gap-1 sm:flex-initial">
-			<span className="text-label text-[10px] text-on-surface-variant">{label}</span>
-			<div className="relative">
-				<select
-					value={value}
-					onChange={(e) => onChange(e.target.value)}
-					className="w-full appearance-none border border-outline bg-surface px-4 py-2 pr-10 font-mono text-xs font-semibold uppercase tracking-wider text-on-surface transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:w-48"
-				>
-					{children}
-				</select>
-				<span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
-					arrow_drop_down
-				</span>
-			</div>
-		</label>
 	);
 }
 
@@ -321,17 +292,6 @@ function ActivityGrid({
 }
 
 /* === Helpers === */
-
-function InfoRow({ text }: Readonly<{ text: string }>) {
-	return (
-		<li className="flex items-start gap-2 border-b border-outline pb-2 text-body-md text-on-surface-variant last:border-b-0">
-			<span className="material-symbols-outlined mt-0.5 text-[14px] text-primary">
-				check_circle
-			</span>
-			<span>{text}</span>
-		</li>
-	);
-}
 
 /** Formats a number dropping trailing zero decimals (20.00 -> "20", 12.50 -> "12.5"). */
 function formatPercent(value: number): string {

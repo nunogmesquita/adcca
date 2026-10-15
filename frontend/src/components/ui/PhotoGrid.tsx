@@ -39,16 +39,15 @@ export function PhotoGrid({ images, columns = 3 }: PhotoGridProps) {
 						key={img.src}
 						type="button"
 						onClick={() => setLightboxIndex(i)}
-						className="group relative overflow-hidden rounded-xl aspect-[4/3] cursor-pointer"
+						className="group relative aspect-[4/3] cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						aria-label={`${t("common.viewImage", { alt: img.alt })}`}
 					>
 						<ResponsiveImage
 							src={img.src}
 							alt={img.alt}
 							sizes={colSizes[columns]}
-							className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+							className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
 						/>
-						<div className="absolute inset-0 bg-navy/0 transition-colors duration-300 group-hover:bg-navy/20" />
 					</button>
 				))}
 			</div>

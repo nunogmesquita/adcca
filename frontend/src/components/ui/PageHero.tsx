@@ -7,6 +7,7 @@ interface PageHeroProps {
 	readonly image?: string;
 	readonly title: React.ReactNode;
 	readonly subtitle?: React.ReactNode;
+	/** Short fact above the title (e.g. the season); leave out rather than repeat the title. */
 	readonly label?: string;
 	readonly height?: HeroHeight;
 	readonly children?: React.ReactNode;
@@ -14,11 +15,12 @@ interface PageHeroProps {
 }
 
 const heightClasses: Record<HeroHeight, string> = {
-	tall: "py-28 md:py-40",
-	medium: "py-20 md:py-28",
-	short: "py-12 md:py-16",
+	tall: "pb-16 pt-32 md:pb-24 md:pt-48",
+	medium: "pb-12 pt-24 md:pb-16 md:pt-36",
+	short: "py-10 md:py-14",
 };
 
+/** Page title band: a full-colour photo under a navy gradient, the title in the display face. */
 export function PageHero({
 	image,
 	title,
@@ -29,25 +31,32 @@ export function PageHero({
 	aside,
 }: PageHeroProps) {
 	return (
-		<section className="relative overflow-hidden bg-navy">
+		<section className="relative isolate overflow-hidden bg-navy">
 			{image && (
-				<ResponsiveImage
-					src={image}
-					priority
-					aria-hidden="true"
-					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
-				/>
+				<>
+					<ResponsiveImage
+						src={image}
+						priority
+						aria-hidden="true"
+						className="absolute inset-0 -z-10 h-full w-full object-cover"
+					/>
+					<div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/75 to-navy/30 md:bg-gradient-to-r md:from-navy/95 md:via-navy/70 md:to-navy/20" />
+				</>
 			)}
-			<div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-transparent" />
-			<div className={`container relative z-10 ${heightClasses[height]}`}>
-				<div className={aside ? "grid grid-cols-1 gap-8 md:grid-cols-12" : ""}>
+			<div className={`container ${heightClasses[height]}`}>
+				<div className={aside ? "grid grid-cols-1 gap-8 md:grid-cols-12 md:items-end" : ""}>
 					<div className={`flex flex-col gap-4 ${aside ? "md:col-span-8" : "max-w-3xl"}`}>
-						{label && <span className="text-label text-secondary">{label}</span>}
+						{label && (
+							<p className="text-label inline-flex items-center gap-2 text-white/90">
+								<span className="h-2.5 w-2.5 bg-primary" aria-hidden="true" />
+								{label}
+							</p>
+						)}
 						<h1 className="text-display text-white">{title}</h1>
-						{subtitle && <p className="text-body-lg max-w-xl text-white/80">{subtitle}</p>}
+						{subtitle && <p className="text-body-lg max-w-xl text-white/85">{subtitle}</p>}
 						{children && <div className="mt-4">{children}</div>}
 					</div>
-					{aside && <div className="flex items-end justify-end md:col-span-4">{aside}</div>}
+					{aside && <div className="flex md:col-span-4 md:justify-end">{aside}</div>}
 				</div>
 			</div>
 		</section>

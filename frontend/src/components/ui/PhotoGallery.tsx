@@ -1,4 +1,5 @@
 import { PhotoGrid } from "./PhotoGrid";
+import { Section } from "./Section";
 
 interface GalleryImage {
 	readonly src: string;
@@ -16,16 +17,8 @@ export function PhotoGallery({ title, subtitle, images, columns = 3 }: PhotoGall
 	if (images.length === 0) return null;
 
 	return (
-		<section className="bg-surface-dim py-20">
-			<div className="container">
-				<div className="mx-auto max-w-5xl">
-					<div className="mb-10 text-center">
-						<h2 className="text-headline-lg text-on-surface">{title}</h2>
-						{subtitle && <p className="text-body-md mt-2 text-on-surface-variant">{subtitle}</p>}
-					</div>
-					<PhotoGrid images={images} columns={columns} />
-				</div>
-			</div>
-		</section>
+		<Section title={title} intro={subtitle} titleStyle="plain" tone="dim">
+			<PhotoGrid images={images} columns={columns} />
+		</Section>
 	);
 }
