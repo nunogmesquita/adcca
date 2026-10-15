@@ -1,0 +1,83 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+
+interface LinkCardProps {
+	/** App route, or an external URL (opens in a new tab). */
+	readonly to: string;
+	readonly title: string;
+	/** Material Symbols icon name. */
+	readonly icon: string;
+	/** Short category above the title, e.g. "Loja online". */
+	readonly eyebrow?: string;
+	readonly description?: ReactNode;
+	/** What happens on click, e.g. "Encomendar". */
+	readonly action: string;
+	/** "accent" fills the card in orange (navy text) to single out one option. */
+	readonly tone?: "default" | "accent";
+	readonly className?: string;
+}
+
+const TONES = {
+	default: {
+		card: "border border-outline bg-surface text-on-surface hover:border-primary",
+		icon: "bg-primary/10 text-primary",
+		muted: "text-on-surface-variant",
+		action: "text-primary",
+	},
+	accent: {
+		card: "bg-secondary text-navy hover:bg-secondary-dark",
+		icon: "bg-navy/10 text-navy",
+		muted: "text-navy/80",
+		action: "text-navy",
+	},
+} as const;
+
+/** A whole card that is one link: icon, title, a line of context and the action it leads to. */
+export function LinkCard({
+	to,
+	title,
+	icon,
+	eyebrow,
+	description,
+	action,
+	tone = "default",
+	className = "",
+}: LinkCardProps) {
+	const styles = TONES[tone];
+	const external = /^https?:/.test(to);
+	const classes = `group flex h-full gap-4 p-5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6 ${styles.card} ${className}`;
+	const content = (
+		<>
+			<span
+				className={`flex h-12 w-12 shrink-0 items-center justify-center ${styles.icon}`}
+				aria-hidden="true"
+			>
+				<span className="material-symbols-outlined text-[26px]">{icon}</span>
+			</span>
+			<span className="flex min-w-0 flex-1 flex-col">
+				{eyebrow && <span className={`text-label ${styles.muted}`}>{eyebrow}</span>}
+				<span className="text-headline-sm mt-0.5">{title}</span>
+				{description && <span className={`text-body-sm mt-1 ${styles.muted}`}>{description}</span>}
+				<span className={`text-label mt-4 inline-flex items-center gap-1 ${styles.action}`}>
+					{action}
+					<span
+						className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+						aria-hidden="true"
+					>
+						arrow_forward
+					</span>
+				</span>
+			</span>
+		</>
+	);
+
+	return external ? (
+		<a href={to} target="_blank" rel="noopener noreferrer" className={classes}>
+			{content}
+		</a>
+	) : (
+		<Link to={to} className={classes}>
+			{content}
+		</Link>
+	);
+}
