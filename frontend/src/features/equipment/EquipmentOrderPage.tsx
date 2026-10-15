@@ -168,10 +168,10 @@ export function EquipmentOrderPage() {
 				)}
 				{step === "verify" && (
 					<div className="space-y-5">
-						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t("equipment.stepVerify.title")}
-						</h2>
-						<p className="text-sm text-text-light">{t("equipment.stepVerify.subtitle")}</p>
+						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepVerify.title")}</h2>
+						<p className="text-body-md text-on-surface-variant">
+							{t("equipment.stepVerify.subtitle")}
+						</p>
 						<ParentVerificationGate onVerified={handleVerified} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
 					</div>
@@ -179,10 +179,10 @@ export function EquipmentOrderPage() {
 
 				{step === "pick" && athletes && (
 					<div className="space-y-5">
-						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t("equipment.stepPick.title")}
-						</h2>
-						<p className="text-sm text-text-light">{t("equipment.stepPick.subtitle")}</p>
+						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepPick.title")}</h2>
+						<p className="text-body-md text-on-surface-variant">
+							{t("equipment.stepPick.subtitle")}
+						</p>
 						<AthletePicker athletes={athletes} onSelect={handleAthleteSelect} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
 					</div>

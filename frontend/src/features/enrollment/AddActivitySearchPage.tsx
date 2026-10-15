@@ -27,10 +27,10 @@ export function AddActivitySearchPage() {
 
 			<div className="container max-w-2xl py-10">
 				<div className="space-y-5">
-					<h2 className="font-heading text-2xl font-semibold text-gray-800">
+					<h2 className="text-headline-lg text-on-surface">
 						{t("enrollment.addActivity.searchTitle")}
 					</h2>
-					<p className="text-sm text-text-light">
+					<p className="text-body-md text-on-surface-variant">
 						{t("enrollment.addActivity.searchSubtitle", { season: season ?? "" })}
 					</p>
 

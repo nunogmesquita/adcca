@@ -90,30 +90,30 @@ export function StepUploads({
 	return (
 		<EnrollmentSuccess title={t("enrollment.stepUploads.successTitle")} onConclude={onConclude}>
 			{whatsappLinks.length > 0 && (
-				<div className="rounded-xl border border-green-200 bg-green-50 p-6 space-y-3">
+				<div className="border border-status-success-text/30 bg-status-success-bg p-6 space-y-3">
 					<div className="flex items-center gap-2">
 						<span className="text-xl">💬</span>
-						<h3 className="text-sm font-semibold text-gray-800">
+						<h3 className="text-sm font-semibold text-on-surface">
 							{t("enrollment.stepUploads.whatsappTitle")}
 						</h3>
 					</div>
-					<p className="text-xs text-text-light">
+					<p className="text-xs text-text-muted">
 						{t("enrollment.stepUploads.whatsappDescription")}
 					</p>
 					<div className="space-y-2">
 						{whatsappLinks.map((link) => (
 							<div
 								key={`${link.sport}-${link.level}`}
-								className="flex items-center justify-between rounded-lg border border-green-300 bg-white px-4 py-3"
+								className="flex items-center justify-between border border-status-success-text/40 bg-surface px-4 py-3"
 							>
-								<span className="text-sm font-medium text-gray-800">
+								<span className="text-sm font-medium text-on-surface">
 									{link.sport} — {link.level}
 								</span>
 								<a
 									href={link.link}
 									target="_blank"
 									rel="noopener noreferrer"
-									className="text-xs font-semibold text-green-700 hover:underline"
+									className="text-xs font-semibold text-status-success-text hover:underline"
 								>
 									{t("enrollment.stepUploads.whatsappJoinBtn")} →
 								</a>
@@ -123,9 +123,11 @@ export function StepUploads({
 				</div>
 			)}
 
-			<div className="rounded-xl border border-border bg-white p-6 space-y-4">
-				<h3 className="text-sm font-semibold text-gray-800">{t("enrollment.stepUploads.title")}</h3>
-				<p className="text-xs text-text-light">{t("enrollment.stepUploads.uploadNote")}</p>
+			<div className="border border-outline bg-surface p-6 space-y-4">
+				<h3 className="text-sm font-semibold text-on-surface">
+					{t("enrollment.stepUploads.title")}
+				</h3>
+				<p className="text-xs text-text-muted">{t("enrollment.stepUploads.uploadNote")}</p>
 				<div className="space-y-3">
 					{slots.map((slot) => (
 						<PublicUploadSlot key={`${slot.entityType}-${slot.docType}`} {...slot} />
@@ -133,11 +135,13 @@ export function StepUploads({
 				</div>
 			</div>
 
-			<div className="rounded-xl border border-border bg-white p-6 text-center space-y-3">
-				<p className="text-sm text-gray-700">{t("enrollment.stepUploads.equipmentCta")}</p>
+			<div className="border border-outline bg-surface p-6 text-center space-y-3">
+				<p className="text-sm text-on-surface-variant">
+					{t("enrollment.stepUploads.equipmentCta")}
+				</p>
 				<Link
 					to={`/inscricoes/equipamentos/${athleteId}`}
-					className="inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-white transition hover:bg-primary/90"
+					className="inline-block bg-primary px-6 py-2.5 text-sm font-medium text-white transition hover:bg-primary/90"
 				>
 					{t("enrollment.stepUploads.equipmentBtn")}
 				</Link>
@@ -202,13 +206,18 @@ function PublicUploadSlot({
 
 	if (state === "done") {
 		return (
-			<div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3">
+			<div className="border border-status-success-text/30 bg-status-success-bg px-4 py-3">
 				<div className="flex items-center justify-between">
 					<div className="flex items-center gap-3">
-						<span className="text-green-600">✓</span>
+						<span
+							className="material-symbols-outlined text-[18px] text-status-success-text"
+							aria-hidden="true"
+						>
+							check_circle
+						</span>
 						<div>
-							<p className="text-sm font-medium text-gray-800">{label}</p>
-							<p className="text-xs text-text-light">{fileName}</p>
+							<p className="text-sm font-medium text-on-surface">{label}</p>
+							<p className="text-xs text-text-muted">{fileName}</p>
 						</div>
 					</div>
 					<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
@@ -230,9 +239,9 @@ function PublicUploadSlot({
 	}
 
 	return (
-		<div className="rounded-lg border border-border bg-white px-4 py-3">
+		<div className="border border-outline bg-surface px-4 py-3">
 			<div className="flex items-center justify-between">
-				<p className="text-sm font-medium text-gray-800">{label}</p>
+				<p className="text-sm font-medium text-on-surface">{label}</p>
 				<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
 					{state === "uploading" ? t("common.uploading") : t("enrollment.stepUploads.uploadSelect")}
 					<input

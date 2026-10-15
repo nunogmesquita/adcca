@@ -209,7 +209,7 @@ function KitItemGrid({
 				return (
 					<div
 						key={item.id}
-						className={`flex gap-3 border p-3 ${needsSize ? "border-amber-300" : "border-outline"}`}
+						className={`flex gap-3 border p-3 ${needsSize ? "border-status-warning-text/50" : "border-outline"}`}
 					>
 						{item.imageUrl && (
 							<button
@@ -232,7 +232,9 @@ function KitItemGrid({
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
 										className={`border bg-surface px-2 py-1 text-xs ${
-											needsSize ? "border-amber-400 bg-amber-50" : "border-outline"
+											needsSize
+												? "border-status-warning-text bg-status-warning-bg"
+												: "border-outline"
 										}`}
 										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
 									>
@@ -281,7 +283,7 @@ function ExtraItemGrid({
 					<div
 						key={item.id}
 						className={`flex gap-3 border p-3 ${
-							needsSize || needsQty ? "border-amber-300" : "border-outline"
+							needsSize || needsQty ? "border-status-warning-text/50" : "border-outline"
 						}`}
 					>
 						{item.imageUrl && (
@@ -310,7 +312,9 @@ function ExtraItemGrid({
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
 										className={`border bg-surface px-2 py-1 text-xs ${
-											needsSize ? "border-amber-400 bg-amber-50" : "border-outline"
+											needsSize
+												? "border-status-warning-text bg-status-warning-bg"
+												: "border-outline"
 										}`}
 										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
 									>
@@ -330,7 +334,7 @@ function ExtraItemGrid({
 									value={qty}
 									onChange={(e) => onQuantityChange(item.id, toQuantity(e.target.value, 10))}
 									className={`w-14 border bg-surface px-2 py-1 text-center text-sm ${
-										needsQty ? "border-amber-400 bg-amber-50" : "border-outline"
+										needsQty ? "border-status-warning-text bg-status-warning-bg" : "border-outline"
 									}`}
 									aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
 								/>

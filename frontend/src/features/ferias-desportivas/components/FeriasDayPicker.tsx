@@ -72,11 +72,11 @@ export function FeriasDayPicker({
 	if (weekGroups.length === 0) return null;
 
 	return (
-		<div className="mt-4 space-y-4 rounded-lg border border-border bg-white p-4">
-			<h3 className="text-sm font-semibold text-gray-700">
+		<div className="mt-4 space-y-4 border border-outline bg-surface p-4">
+			<h3 className="text-sm font-semibold text-on-surface-variant">
 				{t("ferias.stepDaySelect.selectDays")}
 			</h3>
-			<p className="text-xs text-text-light">{t("ferias.stepDaySelect.selectDaysHint")}</p>
+			<p className="text-xs text-text-muted">{t("ferias.stepDaySelect.selectDaysHint")}</p>
 
 			{weekGroups.map((group) => {
 				const weekDates = group.days.map((d) => d.date);
@@ -86,7 +86,7 @@ export function FeriasDayPicker({
 				return (
 					<div key={group.weekLabel} className="space-y-1">
 						{/* Week header with select-all */}
-						<div className="flex items-center gap-2 rounded bg-gray-50 px-3 py-2">
+						<div className="flex items-center gap-2 rounded bg-surface-dim px-3 py-2">
 							{isFullWeekPossible && (
 								<input
 									type="checkbox"
@@ -95,9 +95,9 @@ export function FeriasDayPicker({
 									className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
 								/>
 							)}
-							<span className="text-sm font-medium text-gray-700">{group.weekLabel}</span>
+							<span className="text-sm font-medium text-on-surface-variant">{group.weekLabel}</span>
 							{isFullWeekPossible && allWeekSelected && pricing && (
-								<span className="ml-auto text-xs font-medium text-green-700">
+								<span className="ml-auto text-xs font-medium text-status-success-text">
 									{t("ferias.stepDaySelect.weekPriceLabel", {
 										price: pricing.weekPrice.toFixed(2),
 									})}
@@ -109,7 +109,7 @@ export function FeriasDayPicker({
 						{group.days.map((day) => (
 							<label
 								key={day.date}
-								className="flex cursor-pointer items-center gap-3 rounded px-3 py-1.5 hover:bg-gray-50"
+								className="flex cursor-pointer items-center gap-3 rounded px-3 py-1.5 hover:bg-surface-dim"
 							>
 								<input
 									type="checkbox"
@@ -117,8 +117,8 @@ export function FeriasDayPicker({
 									onChange={() => toggleDay(day.date)}
 									className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
 								/>
-								<span className="w-36 text-sm text-gray-800">{day.dayLabel}</span>
-								<span className="text-xs text-text-light">
+								<span className="w-36 text-sm text-on-surface">{day.dayLabel}</span>
+								<span className="text-xs text-text-muted">
 									{day.programName ?? t("ferias.stepDaySelect.tbd")}
 								</span>
 							</label>
@@ -129,9 +129,9 @@ export function FeriasDayPicker({
 
 			{/* Pricing summary */}
 			{pricing && pricing.total > 0 && (
-				<div className="border-t border-border pt-3 space-y-1">
+				<div className="border-t border-outline pt-3 space-y-1">
 					{pricing.fullWeeks > 0 && (
-						<div className="flex justify-between text-sm text-gray-700">
+						<div className="flex justify-between text-sm text-on-surface-variant">
 							<span>
 								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
 							</span>
@@ -139,7 +139,7 @@ export function FeriasDayPicker({
 						</div>
 					)}
 					{pricing.individualDays > 0 && (
-						<div className="flex justify-between text-sm text-gray-700">
+						<div className="flex justify-between text-sm text-on-surface-variant">
 							<span>
 								{t("ferias.stepDaySelect.individualDays", {
 									count: String(pricing.individualDays),
@@ -148,7 +148,7 @@ export function FeriasDayPicker({
 							<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
 						</div>
 					)}
-					<div className="flex justify-between text-base font-semibold text-gray-800 pt-1">
+					<div className="flex justify-between text-base font-semibold text-on-surface pt-1">
 						<span>{t("common.total")}</span>
 						<span>{pricing.total.toFixed(2)} EUR</span>
 					</div>

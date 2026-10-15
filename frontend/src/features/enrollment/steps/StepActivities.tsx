@@ -107,7 +107,7 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 					return (
 						<div
 							key={`${activity.sport}-${activity.level}-${optionKey}`}
-							className="text-xs text-text-light"
+							className="text-xs text-text-muted"
 						>
 							{option.slots
 								.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
@@ -116,7 +116,7 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 					);
 				})}
 			</div>
-			<div className="mt-1 text-xs text-text-light">
+			<div className="mt-1 text-xs text-text-muted">
 				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 			</div>
 		</>
@@ -171,25 +171,25 @@ function EnrolledActivityCard({
 			: activity.sport;
 
 	const containerClass = markedForRemoval
-		? "border-red-400 bg-red-50"
-		: "border-border bg-white hover:border-red-300";
+		? "border-status-danger-text bg-status-danger-bg"
+		: "border-outline bg-surface hover:border-status-danger-text/50";
 
 	return (
 		<button
 			type="button"
 			onClick={onToggle}
-			className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${containerClass}`}
+			className={`cursor-pointer w-full border-2 p-4 text-left transition ${containerClass}`}
 		>
 			<div className="flex items-center justify-between">
 				<div>
 					<div className="flex items-center gap-2">
 						<span
-							className={`font-heading text-base font-semibold text-gray-800 ${markedForRemoval ? "line-through" : ""}`}
+							className={`text-headline-sm text-on-surface ${markedForRemoval ? "line-through" : ""}`}
 						>
 							{label}
 						</span>
 						{status === "WAITLISTED" && (
-							<span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+							<span className="bg-status-warning-bg px-2 py-0.5 text-[11px] font-semibold text-status-warning-text">
 								{t("enrollment.addActivity.waitlistBadge")}
 								{waitlistRank != null
 									? ` · ${t("enrollment.addActivity.waitlistRank", { rank: String(waitlistRank) })}`
@@ -202,15 +202,17 @@ function EnrolledActivityCard({
 					</div>
 					<ActivityScheduleDetails activity={activity} />
 					{markedForRemoval && (
-						<div className="mt-1 text-xs font-semibold text-red-600">
+						<div className="mt-1 text-xs font-semibold text-status-danger-text">
 							{t("enrollment.addActivity.markedForRemoval")}
 						</div>
 					)}
 				</div>
 				<div
-					className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${markedForRemoval ? "border-red-500 bg-red-500 text-white" : "border-border"}`}
+					className={`flex h-7 w-7 shrink-0 items-center justify-center border-2 ${markedForRemoval ? "border-status-danger-text bg-status-danger-text text-white" : "border-outline"}`}
 				>
-					<span className="text-xs">{markedForRemoval ? "✕" : "✓"}</span>
+					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						{markedForRemoval ? "close" : "check"}
+					</span>
 				</div>
 			</div>
 		</button>
@@ -231,7 +233,7 @@ function ConflictDialog({
 		>
 			{conflict && (
 				<>
-					<p className="text-sm text-text-light">
+					<p className="text-body-md text-on-surface-variant">
 						{t("enrollment.stepActivities.conflictMessage", {
 							incoming: conflict.incoming.levelDisplayName
 								? `${conflict.incoming.sport} (${conflict.incoming.levelDisplayName})`
@@ -242,7 +244,7 @@ function ConflictDialog({
 							schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
 						})}
 					</p>
-					<p className="mt-2 text-sm text-text-light">
+					<p className="mt-2 text-sm text-text-muted">
 						{t("enrollment.stepActivities.conflictQuestion")}
 					</p>
 					<DialogFooter>
@@ -358,7 +360,7 @@ export function StepActivities({
 	}
 
 	if (loading)
-		return <div className="py-10 text-center text-text-light">{t("common.loading")}</div>;
+		return <div className="py-10 text-center text-text-muted">{t("common.loading")}</div>;
 
 	const nothingChosen = selections.length === 0 && removals.length === 0;
 	const ageKnown = !ageQuestion || Boolean(ageQuestion.birthDate && ageQuestion.schoolYear);
@@ -397,10 +399,10 @@ export function StepActivities({
 
 					{enrolledActivities && enrolledActivities.length > 0 && (
 						<div className="space-y-2">
-							<h3 className="font-heading text-sm font-semibold text-gray-700">
+							<h3 className="text-label text-on-surface-variant">
 								{t("enrollment.addActivity.enrolledTitle")}
 							</h3>
-							<p className="text-xs text-text-light">{t("enrollment.addActivity.enrolledHint")}</p>
+							<p className="text-xs text-text-muted">{t("enrollment.addActivity.enrolledHint")}</p>
 							<div className="space-y-3">
 								{enrolledActivities.map((info) => (
 									<EnrolledActivityCard

@@ -143,7 +143,7 @@ export function RenewalPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center space-y-4">
-					<p className="text-sm text-red-500">{loadError}</p>
+					<p className="text-sm text-status-danger-text">{loadError}</p>
 					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
 						{t("common.back")}
 					</Button>
@@ -157,7 +157,9 @@ export function RenewalPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center space-y-4">
-					<p className="text-sm text-amber-700">{t("enrollment.renewal.alreadyEnrolled")}</p>
+					<p className="text-sm text-status-warning-text">
+						{t("enrollment.renewal.alreadyEnrolled")}
+					</p>
 					<div className="flex justify-center gap-3">
 						<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
 							{t("common.back")}
