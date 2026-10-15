@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ButtonLink, ResponsiveImage } from "@/components/ui";
-import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { pt, t } from "@/i18n";
 
 /** Full-colour photos of the club in kit; one is picked per visit. */
@@ -20,10 +19,9 @@ export function HomeHero() {
 	const [photo] = useState(
 		() => HERO_PHOTOS[Math.floor(Math.random() * HERO_PHOTOS.length)] ?? HERO_PHOTOS[0],
 	);
-	const { season } = useActiveSeason();
 
 	return (
-		<section className="relative isolate flex min-h-[min(88svh,880px)] items-end overflow-hidden bg-navy">
+		<section className="relative isolate flex min-h-[min(70svh,620px)] items-end overflow-hidden bg-navy">
 			<ResponsiveImage
 				src={photo}
 				priority
@@ -32,16 +30,9 @@ export function HomeHero() {
 			/>
 			<div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/70 to-navy/10 md:bg-gradient-to-r md:from-navy/95 md:via-navy/65 md:to-navy/20" />
 
-			<div className="container w-full pb-14 pt-24 md:pb-20">
-				<div className="flex max-w-2xl flex-col items-start gap-6">
-					{season && (
-						<span className="text-label inline-flex items-center gap-2 text-white">
-							<span className="h-2.5 w-2.5 bg-primary" aria-hidden="true" />
-							{t("pages.home.heroBadge", { season })}
-						</span>
-					)}
-
-					<h1 className="font-display text-[clamp(4.5rem,2.5rem+8vw,10rem)] font-extrabold uppercase leading-none text-white">
+			<div className="container w-full py-12 md:py-16">
+				<div className="flex max-w-2xl flex-col items-start gap-5">
+					<h1 className="font-display text-[clamp(3.25rem,1.75rem+5.5vw,6.5rem)] font-extrabold uppercase leading-none text-white">
 						<span className="sr-only">{t("pages.home.heroTitle")}. </span>
 						{pt.pages.home.heroChant.map((line, i) => (
 							<span
@@ -58,14 +49,14 @@ export function HomeHero() {
 					<p className="text-body-lg max-w-xl text-white/85">{t("pages.home.heroDescription")}</p>
 
 					<div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-						<ButtonLink to="/inscricoes" size="lg">
-							{t("pages.home.enrollBtn")}
+						<ButtonLink to="/quem-somos" size="lg">
+							{t("pages.home.heroPrimary")}
 							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
 								arrow_forward
 							</span>
 						</ButtonLink>
-						<ButtonLink to="/horarios" variant="inverse" size="lg">
-							{t("pages.home.schedulesBtn")}
+						<ButtonLink to="/modalidades" variant="inverse" size="lg">
+							{t("pages.home.heroSecondary")}
 						</ButtonLink>
 					</div>
 				</div>

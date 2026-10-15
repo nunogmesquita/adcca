@@ -3,16 +3,9 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HERO_PHOTOS, HomeHero } from "./HomeHero";
 
-const season = vi.hoisted(() => ({ value: "2027/2028" as string | null }));
-
-vi.mock("@/hooks/useActiveSeason", () => ({
-	useActiveSeason: () => ({ season: season.value, endDate: null, loading: false }),
-}));
-
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
-	season.value = "2027/2028";
 });
 
 function renderHero() {
@@ -34,21 +27,17 @@ describe("HomeHero", () => {
 		expect(photos[0]?.getAttribute("srcset")).toContain(last.replace(/\.[^.]+$/, ""));
 	});
 
-	it("names the club in the heading and offers enrolment and schedules", () => {
+	it("names the club in the heading and leads to the club and its sports", () => {
 		renderHero();
 
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/ADCCA.*Mais,Mais,Mais!/);
-		expect(screen.getByRole("link", { name: /Inscrever o seu filho/ })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: /Conhecer o clube/ })).toHaveAttribute(
 			"href",
-			"/inscricoes",
+			"/quem-somos",
 		);
-		expect(screen.getByRole("link", { name: "Ver horários" })).toHaveAttribute("href", "/horarios");
-	});
-
-	it("shows the season only once it is known", () => {
-		season.value = null;
-		renderHero();
-
-		expect(screen.queryByText(/Época/)).toBeNull();
+		expect(screen.getByRole("link", { name: "Ver modalidades" })).toHaveAttribute(
+			"href",
+			"/modalidades",
+		);
 	});
 });

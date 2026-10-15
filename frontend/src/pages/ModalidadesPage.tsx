@@ -1,25 +1,8 @@
 import { NextStep, PageHero, Section } from "@/components/ui";
 import { ModalidadeCard } from "@/features/modalidades/ModalidadeCard";
+import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { pt, t } from "@/i18n";
-
-type ModalidadeKey = "futsal" | "volleyball" | "chess" | "dance" | "gymnastics" | "swimming";
-
-interface Modalidade {
-	readonly key: ModalidadeKey;
-	/** Leave out when there is no photo of the sport yet. */
-	readonly image?: string;
-	readonly icon: string;
-}
-
-const MODALIDADES: readonly Modalidade[] = [
-	{ key: "futsal", image: "/images/futsal/futsal6.jpeg", icon: "sports_soccer" },
-	{ key: "volleyball", image: "/images/voleibol/voleibol6.jpg", icon: "sports_volleyball" },
-	{ key: "dance", icon: "music_note" },
-	{ key: "chess", image: "/images/xadrez/xadrez1.jpg", icon: "chess" },
-	{ key: "gymnastics", image: "/images/ginastica/ginastica1.jpeg", icon: "sports_gymnastics" },
-	{ key: "swimming", icon: "pool" },
-];
 
 export function ModalidadesPage() {
 	const { season } = useActiveSeason();
