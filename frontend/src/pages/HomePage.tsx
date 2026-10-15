@@ -223,8 +223,6 @@ function HeroSection() {
 /* ============ QUICK LINKS ============ */
 
 function QuickLinksSection() {
-	const { season } = useActiveSeason();
-	const s = season ?? "";
 	return (
 		<section className="bg-surface py-20" id="inscricoes">
 			<div className="container">
@@ -235,17 +233,8 @@ function QuickLinksSection() {
 					</div>
 				</div>
 
-				<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-					{/* Card 1 - Evaluation form */}
-					<QuickLinkCard
-						to="https://docs.google.com/forms/d/e/1FAIpQLSfw0Rq1dzqdCe_QgyeGGmPp3Zb1oMYx3cHG4E2WN_qR-yDSFA/viewform?usp=header"
-						label={t("pages.home.quickLinkFormLabel")}
-						title={t("pages.home.quickLinkFormTitle", { season: s })}
-						action={t("pages.home.quickLinkFormAction")}
-						icon="sports_soccer"
-					/>
-
-					{/* Card 2 - Equipment (highlighted) */}
+				<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+					{/* Card 1 - Equipment (highlighted) */}
 					<QuickLinkCard
 						to="/inscricoes/equipamentos"
 						label={t("pages.home.quickLinkShopLabel")}
@@ -255,7 +244,7 @@ function QuickLinksSection() {
 						highlighted
 					/>
 
-					{/* Card 3 - Férias */}
+					{/* Card 2 - Férias */}
 					<QuickLinkCard
 						to="/ferias-desportivas"
 						label={t("pages.home.quickLinkFeriasDesportivasLabel")}
