@@ -10,7 +10,6 @@ export { ChipGroup } from "./ChipGroup";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { CourtLines } from "./CourtLines";
 export { Crest } from "./Crest";
-export { CTABlock } from "./CTABlock";
 export { Dialog, DialogFooter } from "./Dialog";
 export { EmptyState } from "./EmptyState";
 export { HtmlContent } from "./HtmlContent";

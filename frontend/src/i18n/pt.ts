@@ -328,11 +328,8 @@ export const pt = {
 			newsLoading: "A carregar notícias...",
 			newsReadMore: "Ler notícia",
 			newsExternalLink: "Ver ligação externa",
-			ctaTitle: "Inscrições abertas para a Época {{season}}",
-			ctaDescription:
-				"Encontre a atividade ideal para o seu filho(a). Consulte os horários e inscreva-se.",
-			ctaSchedules: "Consultar horários",
-			ctaEnroll: "Inscrever agora",
+			ctaTitle: "Ainda tens dúvidas?",
+			ctaDescription: "Fala connosco por WhatsApp ou passa pelo pavilhão.",
 			sponsorsTitle: "Parceiros e Patrocinadores",
 			newsPrev: "Notícia anterior",
 			newsNext: "Próxima notícia",
