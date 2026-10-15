@@ -1,7 +1,6 @@
-import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ActivityResponse } from "@/api/client";
-import { activitiesForBirthYear, availableBirthYears, useActivityFinder } from "./activityFinder";
+import { availableBirthYears } from "./activityFinder";
 
 function activity(overrides: Partial<ActivityResponse>): ActivityResponse {
 	return {
@@ -34,30 +33,5 @@ const ACTIVITIES = [
 describe("availableBirthYears", () => {
 	it("lists each accepted year once, youngest first", () => {
 		expect(availableBirthYears(ACTIVITIES)).toEqual([2017, 2016, 2015, 2012]);
-	});
-});
-
-describe("activitiesForBirthYear", () => {
-	it("keeps the activities open to that year, regular programme first, then by sport", () => {
-		expect(activitiesForBirthYear(ACTIVITIES, 2016).map((a) => a.id)).toEqual([
-			"futsal",
-			"volei",
-			"hoopi",
-		]);
-	});
-
-	it("returns nothing for a year no activity accepts", () => {
-		expect(activitiesForBirthYear(ACTIVITIES, 2010)).toEqual([]);
-	});
-});
-
-describe("useActivityFinder", () => {
-	it("shows no matches until a year is chosen", () => {
-		const { result } = renderHook(() => useActivityFinder(ACTIVITIES));
-		expect(result.current.year).toBeNull();
-		expect(result.current.matches).toEqual([]);
-
-		act(() => result.current.setYear(2012));
-		expect(result.current.matches.map((a) => a.id)).toEqual(["xadrez"]);
 	});
 });

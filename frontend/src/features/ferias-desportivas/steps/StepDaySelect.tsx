@@ -1,5 +1,5 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { NavButtons } from "@/components/form";
+import { FormStep, NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
@@ -36,12 +36,7 @@ export function StepDaySelect({
 	const canProceed = selectedEditionId !== null && selectedDays.length > 0;
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("ferias.stepEdition.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("ferias.stepEdition.subtitle")}</p>
-
+		<FormStep title={t("ferias.stepEdition.title")} subtitle={t("ferias.stepEdition.subtitle")}>
 			{editions.length === 0 && (
 				<EmptyState variant="card" message={t("ferias.stepEdition.closed")} />
 			)}
@@ -53,14 +48,16 @@ export function StepDaySelect({
 						key={edition.id}
 						type="button"
 						onClick={() => handleEditionSelect(edition.id)}
-						className={`w-full rounded-lg border-2 p-4 text-left transition cursor-pointer ${
+						className={`w-full border-2 p-4 text-left transition cursor-pointer ${
 							selectedEditionId === edition.id
 								? "border-primary bg-primary/5"
-								: "border-border bg-white hover:border-primary/50"
+								: "border-outline bg-surface hover:border-primary/50"
 						}`}
 					>
-						<div className="font-heading text-base font-semibold text-gray-800">{edition.name}</div>
-						<div className="mt-1 text-xs text-text-light">
+						<div className="font-heading text-base font-semibold text-on-surface">
+							{edition.name}
+						</div>
+						<div className="mt-1 text-xs text-text-muted">
 							{edition.startDate} — {edition.endDate}
 						</div>
 						{edition.maxCapacity != null && (
@@ -89,6 +86,6 @@ export function StepDaySelect({
 				canProceed={canProceed}
 				hideNext={editions.length === 0}
 			/>
-		</div>
+		</FormStep>
 	);
 }

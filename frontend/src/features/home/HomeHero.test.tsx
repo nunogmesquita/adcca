@@ -3,16 +3,13 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HERO_PHOTOS, HomeHero } from "./HomeHero";
 
-const season = vi.hoisted(() => ({ value: "2027/2028" as string | null }));
-
 vi.mock("@/hooks/useActiveSeason", () => ({
-	useActiveSeason: () => ({ season: season.value, endDate: null, loading: false }),
+	useActiveSeason: () => ({ season: "2027/2028", endDate: null, loading: false }),
 }));
 
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
-	season.value = "2027/2028";
 });
 
 function renderHero() {
@@ -28,27 +25,25 @@ describe("HomeHero", () => {
 		vi.spyOn(Math, "random").mockReturnValue(0.99);
 		const { container } = renderHero();
 
-		const photos = container.querySelectorAll("img");
+		const photos = container.querySelectorAll('img[aria-hidden="true"]');
 		expect(photos).toHaveLength(1);
 		const last = HERO_PHOTOS[HERO_PHOTOS.length - 1] ?? "";
 		expect(photos[0]?.getAttribute("srcset")).toContain(last.replace(/\.[^.]+$/, ""));
 	});
 
-	it("names the club in the heading and offers enrolment and schedules", () => {
+	it("names the club in the heading and offers the club and enrolments", () => {
 		renderHero();
 
-		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/ADCCA.*Mais,Mais,Mais!/);
-		expect(screen.getByRole("link", { name: /Inscreve o teu filho/ })).toHaveAttribute(
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+			"ADCCAAssociação Desportiva do Colégio das Caldinhas",
+		);
+		expect(screen.getByRole("link", { name: /Conhecer o clube/ })).toHaveAttribute(
+			"href",
+			"/quem-somos",
+		);
+		expect(screen.getByRole("link", { name: /Inscrições 2027\/2028/ })).toHaveAttribute(
 			"href",
 			"/inscricoes",
 		);
-		expect(screen.getByRole("link", { name: "Ver horários" })).toHaveAttribute("href", "/horarios");
-	});
-
-	it("shows the season only once it is known", () => {
-		season.value = null;
-		renderHero();
-
-		expect(screen.queryByText(/Época/)).toBeNull();
 	});
 });

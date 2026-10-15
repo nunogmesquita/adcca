@@ -38,7 +38,7 @@ export function DuplicateMatchDialog({
 			title={t("enrollment.duplicateMatch.title")}
 			maxWidth="max-w-md"
 		>
-			<p className="text-sm text-text-light text-justify">{message}</p>
+			<p className="text-sm text-text-muted">{message}</p>
 			<DialogFooter>
 				<Button variant="ghost" onClick={onDismiss}>
 					{alreadyEnrolled ? t("common.back") : t("enrollment.duplicateMatch.continueNew")}

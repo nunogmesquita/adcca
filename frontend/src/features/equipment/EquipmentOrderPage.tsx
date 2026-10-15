@@ -9,8 +9,7 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess } from "@/components/form";
-import { PageHero } from "@/components/ui";
+import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/components/form";
 import { AthletePicker } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -21,6 +20,17 @@ import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
 
 type Step = "verify" | "pick" | "info" | "items" | "summary" | "success";
+
+/** The order's steps; "pick" only appears when the verified parent has more than one athlete. */
+function orderSteps(withPick: boolean): StepperStep<Exclude<Step, "success">>[] {
+	return [
+		{ key: "verify", label: t("equipment.steps.verify") },
+		...(withPick ? [{ key: "pick" as const, label: t("equipment.steps.pick") }] : []),
+		{ key: "info", label: t("equipment.steps.info") },
+		{ key: "items", label: t("equipment.steps.items") },
+		{ key: "summary", label: t("equipment.steps.summary") },
+	];
+}
 
 interface EquipmentFormState {
 	step: Step;
@@ -146,19 +156,22 @@ export function EquipmentOrderPage() {
 
 	return (
 		<div>
-			<PageHero
-				image="/images/adcca/adcca10.jpg"
-				title={t("equipment.pageTitle")}
-				subtitle={t("equipment.pageSubtitle")}
-			/>
+			<FormPageHeader title={t("equipment.pageTitle")} subtitle={t("equipment.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
+				{step !== "success" && (
+					<Stepper
+						steps={orderSteps(Boolean(athletes && athletes.length > 1))}
+						current={step}
+						label={t("equipment.stepperLabel")}
+					/>
+				)}
 				{step === "verify" && (
 					<div className="space-y-5">
-						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t("equipment.stepVerify.title")}
-						</h2>
-						<p className="text-sm text-text-light">{t("equipment.stepVerify.subtitle")}</p>
+						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepVerify.title")}</h2>
+						<p className="text-body-md text-on-surface-variant">
+							{t("equipment.stepVerify.subtitle")}
+						</p>
 						<ParentVerificationGate onVerified={handleVerified} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
 					</div>
@@ -166,10 +179,10 @@ export function EquipmentOrderPage() {
 
 				{step === "pick" && athletes && (
 					<div className="space-y-5">
-						<h2 className="font-heading text-2xl font-semibold text-gray-800">
-							{t("equipment.stepPick.title")}
-						</h2>
-						<p className="text-sm text-text-light">{t("equipment.stepPick.subtitle")}</p>
+						<h2 className="text-headline-lg text-on-surface">{t("equipment.stepPick.title")}</h2>
+						<p className="text-body-md text-on-surface-variant">
+							{t("equipment.stepPick.subtitle")}
+						</p>
 						<AthletePicker athletes={athletes} onSelect={handleAthleteSelect} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
 					</div>

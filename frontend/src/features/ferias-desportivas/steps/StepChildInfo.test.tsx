@@ -26,11 +26,11 @@ describe("StepChildInfo", () => {
 
 	it("should disable continue when fields empty", () => {
 		renderStep();
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue when name and date filled", () => {
 		renderStep({ childName: "João", childBirthDate: "2015-03-10" });
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 });

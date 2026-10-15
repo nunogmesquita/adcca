@@ -1,5 +1,5 @@
 import type { ColoniasEdition } from "@/api/colonias";
-import { Button } from "@/components/ui";
+import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 
 interface StepColoniasSummaryProps {
@@ -32,12 +32,8 @@ export function StepColoniasSummary({
 	onSubmit,
 }: Readonly<StepColoniasSummaryProps>) {
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("colonias.stepSummary.title")}
-			</h2>
-
-			<div className="space-y-3 rounded-lg border border-border bg-white p-4">
+		<FormStep title={t("colonias.stepSummary.title")}>
+			<div className="space-y-3 border border-outline bg-surface p-4">
 				<SummaryRow label={t("colonias.stepSummary.child")} value={childName} />
 				<SummaryRow label={t("colonias.stepSummary.birthDate")} value={childBirthDate} />
 				{schoolYear && (
@@ -52,47 +48,47 @@ export function StepColoniasSummary({
 					label={t("colonias.stepSummary.dates")}
 					value={edition ? `${edition.startDate} — ${edition.endDate}` : ""}
 				/>
-				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
+				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
 					<span>{t("colonias.stepSummary.total")}</span>
 					<span>{t("common.currency.eur", { amount: edition?.price.toFixed(2) ?? "0.00" })}</span>
 				</div>
 			</div>
 
 			<div>
-				<label className="text-xs font-medium text-text-light block mb-1">
+				<label className="text-xs font-medium text-text-muted block mb-1">
 					<span>{t("colonias.stepSummary.observationsLabel")}</span>
 					<textarea
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}
 						rows={3}
-						className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+						className="form-input mt-1 resize-y font-normal"
 					/>
 				</label>
 			</div>
 
-			{submitError && <p className="text-sm text-primary">{submitError}</p>}
+			{submitError && (
+				<p role="alert" className="text-body-sm text-status-danger-text">
+					{submitError}
+				</p>
+			)}
 
-			<div className="flex items-center justify-between pt-4">
-				<Button variant="ghost" onClick={onBack}>
-					{t("common.back")}
-				</Button>
-				<Button
-					onClick={onSubmit}
-					loading={submitting}
-					loadingText={t("colonias.stepSummary.submitting")}
-				>
-					{t("colonias.stepSummary.submitButton")}
-				</Button>
-			</div>
-		</div>
+			<NavButtons
+				onBack={onBack}
+				onNext={onSubmit}
+				loading={submitting}
+				loadingText={t("colonias.stepSummary.submitting")}
+				canProceed
+				nextLabel={t("colonias.stepSummary.submitButton")}
+			/>
+		</FormStep>
 	);
 }
 
 function SummaryRow({ label, value }: Readonly<{ label: string; value: string }>) {
 	return (
 		<div className="flex justify-between text-sm">
-			<span className="text-text-light">{label}</span>
-			<span className="text-gray-800 font-medium">{value}</span>
+			<span className="text-text-muted">{label}</span>
+			<span className="text-on-surface font-medium">{value}</span>
 		</div>
 	);
 }

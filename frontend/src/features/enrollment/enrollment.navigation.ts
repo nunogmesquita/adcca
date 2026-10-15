@@ -2,9 +2,10 @@ import type { Step } from "./enrollment.constants";
 
 export type NavigableStep = Exclude<Step, "type">;
 
+// The activity comes first: parents arrive knowing what they want their child to do.
 export const NAVIGABLE_STEPS: NavigableStep[] = [
-	"athlete",
 	"activities",
+	"athlete",
 	"extra",
 	"parent",
 	"summary",
@@ -12,15 +13,15 @@ export const NAVIGABLE_STEPS: NavigableStep[] = [
 ];
 
 export const STEP_BACK: Record<string, NavigableStep> = {
-	activities: "athlete",
-	extra: "activities",
+	athlete: "activities",
+	extra: "athlete",
 	parent: "extra",
 	summary: "parent",
 };
 
 export const STEP_NEXT: Record<string, NavigableStep> = {
-	athlete: "activities",
-	activities: "extra",
+	activities: "athlete",
+	athlete: "extra",
 	extra: "parent",
 	parent: "summary",
 };

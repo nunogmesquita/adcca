@@ -11,13 +11,17 @@ import {
 	submitFeriasDesportivasEnrollment,
 } from "@/api/feriasDesportivas";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess } from "@/components/form";
-import { Badge, EmptyState, PageHero } from "@/components/ui";
+import { EnrollmentSuccess, FormPageHeader, FormStep, Stepper } from "@/components/form";
+
+import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
+import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
+import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
+import { formatDate } from "@/utils/dateUtils";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepDaySelect } from "./steps/StepDaySelect";
@@ -188,13 +192,20 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	return (
 		<div>
-			<PageHero
-				image="/images/ferias-desportivas/ferias_desportivas1.jpeg"
-				title={t("ferias.pageTitle")}
-				subtitle={t("ferias.pageSubtitle")}
-			/>
+			<FormPageHeader title={t("ferias.pageTitle")} subtitle={t("ferias.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
+				{isProgramStep(step) && (
+					<Stepper
+						steps={programSteps({
+							existingAthlete: isAdccaAthlete,
+							editionLabel: t("components.programSteps.days"),
+							withEditionCards: true,
+						})}
+						current={step}
+						label={t("ferias.stepperLabel")}
+					/>
+				)}
 				{step === "editionCards" && (
 					<EditionCardsStep editions={allEditions} onSelect={handleEditionCardSelect} />
 				)}
@@ -297,78 +308,70 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 
 	const hasAnyEdition = editions.length > 0;
 
-	const typeEmojis: Record<FeriasDesportivasType, string> = {
-		SEPTEMBER: "🍂",
-		CHRISTMAS: "🎄",
-		EASTER: "🐣",
-		SUMMER: "☀️",
-	};
-
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("ferias.editionCards.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("ferias.editionCards.subtitle")}</p>
-
-			{!hasAnyEdition && (
-				<EmptyState variant="card" message={t("ferias.editionCards.noEditions")} />
+		<FormStep title={t("ferias.editionCards.title")} subtitle={t("ferias.editionCards.subtitle")}>
+			{!hasAnyEdition ? (
+				<ProgramEnrollment
+					open={false}
+					bare
+					enrollTo="/inscricoes/ferias-desportivas"
+					closedTitle={t("pages.feriasDesportivas.ctaClosedTitle")}
+					closedDescription={t("pages.feriasDesportivas.ctaClosedDescription")}
+					whatsAppMessage={t("pages.feriasDesportivas.whatsAppMessage")}
+				/>
+			) : (
+				<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					{FERIAS_TYPES.map((type) => {
+						const edition = editionsByType[type];
+						const isOpen = edition?.isOpen ?? false;
+						return (
+							<li key={type}>
+								<button
+									type="button"
+									disabled={!isOpen}
+									onClick={() => edition && isOpen && onSelect(edition)}
+									className={`flex h-full w-full gap-4 border-2 p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+										isOpen
+											? "cursor-pointer border-outline bg-surface hover:border-primary"
+											: "cursor-not-allowed border-outline bg-surface-dim opacity-70"
+									}`}
+								>
+									<span
+										className={`flex h-11 w-11 shrink-0 items-center justify-center ${isOpen ? "bg-primary/10 text-primary" : "bg-outline/40 text-text-muted"}`}
+										aria-hidden="true"
+									>
+										<span className="material-symbols-outlined text-[24px]">
+											{FERIAS_TYPE_ICONS[type]}
+										</span>
+									</span>
+									<span className="flex flex-col gap-1">
+										<span className="text-headline-sm text-on-surface">
+											{FERIAS_TYPE_LABELS[type]}
+										</span>
+										{edition && (
+											<span className="text-body-sm text-text-muted">
+												{formatDate(edition.startDate)} – {formatDate(edition.endDate)}
+											</span>
+										)}
+										<span
+											className={`text-label ${isOpen ? "text-status-success-text" : "text-text-muted"}`}
+										>
+											{isOpen ? t("ferias.editionCards.open") : t("ferias.editionCards.closed")}
+										</span>
+										{isOpen && edition?.maxCapacity != null && (
+											<span className="text-body-sm text-text-muted">
+												{t("ferias.editionCards.spots", {
+													count: String(spotsLeft(edition.maxCapacity, edition.enrollmentCount)),
+												})}
+											</span>
+										)}
+									</span>
+								</button>
+							</li>
+						);
+					})}
+				</ul>
 			)}
-
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				{FERIAS_TYPES.map((type) => {
-					const edition = editionsByType[type];
-					const isOpen = edition?.isOpen ?? false;
-
-					return (
-						<button
-							key={type}
-							type="button"
-							disabled={!isOpen}
-							onClick={() => edition && isOpen && onSelect(edition)}
-							className={`rounded-xl border-2 p-6 text-left transition ${
-								isOpen
-									? "border-primary bg-white cursor-pointer hover:bg-primary/5"
-									: "border-border bg-gray-50 cursor-not-allowed opacity-60"
-							}`}
-						>
-							<div className="text-2xl">{typeEmojis[type]}</div>
-							<h3
-								className={`mt-2 font-heading text-lg font-semibold ${isOpen ? "text-primary" : "text-gray-400"}`}
-							>
-								{FERIAS_TYPE_LABELS[type]}
-							</h3>
-							{edition ? (
-								<>
-									<p className="mt-1 text-xs text-text-light">
-										{edition.startDate} — {edition.endDate}
-									</p>
-									{isOpen ? (
-										<>
-											<Badge variant="green" className="mt-2 rounded-full px-2">
-												{t("ferias.editionCards.open")}
-											</Badge>
-											{edition.maxCapacity != null && (
-												<p className="mt-1 text-xs text-text-light">
-													{t("ferias.editionCards.spots", {
-														count: String(spotsLeft(edition.maxCapacity, edition.enrollmentCount)),
-													})}
-												</p>
-											)}
-										</>
-									) : (
-										<Badge variant="red" className="mt-2 rounded-full px-2">
-											{t("ferias.editionCards.closed")}
-										</Badge>
-									)}
-								</>
-							) : (
-								<p className="mt-1 text-xs text-text-light">{t("ferias.editionCards.closed")}</p>
-							)}
-						</button>
-					);
-				})}
-			</div>
-		</div>
+		</FormStep>
 	);
 }

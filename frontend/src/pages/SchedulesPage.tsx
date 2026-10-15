@@ -2,11 +2,13 @@ import { Fragment, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { SelectField } from "@/components/form";
 import { Button, ButtonLink, CheckList, NextStep, PageHero, Section } from "@/components/ui";
-import { ActivityCard, enrollmentLink } from "@/features/activities/ActivityCard";
+import { ActivityCard } from "@/features/activities/ActivityCard";
 import { availableBirthYears } from "@/features/activities/activityFinder";
+import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
+import { formatPercent } from "@/utils/formatPercent";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
@@ -169,10 +171,10 @@ export function SchedulesPage() {
 				<Section>
 					<div className="max-w-2xl border-l-4 border-secondary bg-surface-dim p-6">
 						<p className="text-headline-sm text-on-surface">
-							{t("pages.home.finder.comingSoonTitle", { season: s })}
+							{t("pages.schedules.comingSoonTitle", { season: s })}
 						</p>
 						<p className="text-body-md mt-2 text-on-surface-variant">
-							{t("pages.home.finder.comingSoonText")}
+							{t("pages.schedules.comingSoonText")}
 						</p>
 					</div>
 				</Section>
@@ -279,11 +281,7 @@ function ActivityGrid({
 								<span className="text-label text-on-surface">{prefix}</span>
 							</h2>
 						)}
-						<ActivityCard
-							activity={activity}
-							tone={variant}
-							enrollTo={enrollmentLink(activity.id)}
-						/>
+						<ActivityCard activity={activity} tone={variant} enrollTo={enrollmentLink(activity)} />
 					</Fragment>
 				);
 			})}
@@ -292,8 +290,3 @@ function ActivityGrid({
 }
 
 /* === Helpers === */
-
-/** Formats a number dropping trailing zero decimals (20.00 -> "20", 12.50 -> "12.5"). */
-function formatPercent(value: number): string {
-	return Number(value).toString();
-}

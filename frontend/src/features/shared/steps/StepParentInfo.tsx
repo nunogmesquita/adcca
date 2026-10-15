@@ -1,4 +1,4 @@
-import { Field, NavButtons } from "@/components/form";
+import { Field, FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 
 interface StepParentInfoProps {
@@ -30,15 +30,15 @@ export function StepParentInfo({
 		name.trim().length > 0 && emailValid && email.length > 0 && phoneValid && phone.length > 0;
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">{title}</h2>
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+		<FormStep title={title}>
+			<div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
 				<Field
 					label={t("shared.parentForm.nameLabel")}
 					value={name}
 					onChange={setName}
 					required
 					colSpan={2}
+					autoComplete="name"
 				/>
 				<Field
 					label={t("shared.parentForm.emailLabel")}
@@ -48,6 +48,8 @@ export function StepParentInfo({
 					required
 					validate={(v) => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(v)}
 					errorMessage={t("shared.parentForm.emailError")}
+					hint={t("enrollment.hints.email")}
+					autoComplete="email"
 				/>
 				<Field
 					label={t("shared.parentForm.phoneLabel")}
@@ -58,9 +60,11 @@ export function StepParentInfo({
 					maxLength={9}
 					validate={(v) => /^9\d{8}$/.test(v)}
 					errorMessage={t("shared.parentForm.phoneError")}
+					hint={t("enrollment.hints.mobile")}
+					autoComplete="tel-national"
 				/>
 			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
-		</div>
+		</FormStep>
 	);
 }

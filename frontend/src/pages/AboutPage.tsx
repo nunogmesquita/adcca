@@ -1,4 +1,5 @@
-import { NextStep, PageHero, ResponsiveImage, Section } from "@/components/ui";
+import { useState } from "react";
+import { ImageLightbox, NextStep, PageHero, ResponsiveImage, Section } from "@/components/ui";
 import { TrustStrip } from "@/features/club/TrustStrip";
 import { pt, t } from "@/i18n";
 
@@ -30,6 +31,8 @@ const BOARD = [
 ] as const;
 
 export function AboutPage() {
+	const [photoOpen, setPhotoOpen] = useState(false);
+
 	return (
 		<div>
 			<PageHero
@@ -59,12 +62,25 @@ export function AboutPage() {
 						))}
 					</div>
 					<figure className="lg:col-span-5">
-						<ResponsiveImage
-							src="/images/equipa_tecnica.jpeg"
-							sizes="(min-width: 1024px) 40vw, 100vw"
-							alt={t("pages.about.heroImageAlt")}
-							className="h-auto w-full"
-						/>
+						<button
+							type="button"
+							onClick={() => setPhotoOpen(true)}
+							aria-label={t("pages.about.enlargePhoto")}
+							className="group relative block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+						>
+							<ResponsiveImage
+								src="/images/equipa_tecnica.jpeg"
+								sizes="(min-width: 1024px) 40vw, 100vw"
+								alt={t("pages.about.heroImageAlt")}
+								className="h-auto w-full"
+							/>
+							<span
+								className="material-symbols-outlined absolute bottom-3 right-3 bg-navy/80 p-1.5 text-[22px] text-white transition group-hover:bg-primary"
+								aria-hidden="true"
+							>
+								zoom_in
+							</span>
+						</button>
 						<figcaption className="text-body-sm mt-2 text-text-muted">
 							{t("pages.about.heroImageAlt")}
 						</figcaption>
@@ -110,6 +126,13 @@ export function AboutPage() {
 					))}
 				</ul>
 			</Section>
+
+			<ImageLightbox
+				open={photoOpen}
+				src="/images/equipa_tecnica.jpeg"
+				alt={t("pages.about.heroImageAlt")}
+				onClose={() => setPhotoOpen(false)}
+			/>
 
 			<NextStep
 				title={t("pages.about.manualLabel")}

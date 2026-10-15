@@ -1,6 +1,6 @@
 /* Icon font in the base layer, so size and colour utilities on an icon override its defaults
  * (an unlayered stylesheet would beat every Tailwind utility and pin icons at 24px). */
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap")
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap")
 layer(base);
 @import "tailwindcss";
 
@@ -79,6 +79,19 @@ layer(base);
 		line-height: 1.6;
 		-webkit-font-smoothing: antialiased;
 		background-color: var(--color-surface-dim);
+	}
+
+	/* Public site: running text is justified, with hyphenation (lang="pt") to keep the word
+	 * gaps even on narrow screens. Utilities such as text-center still win where set. */
+	.site-public :is(p, li, dd) {
+		text-align: justify;
+		hyphens: auto;
+	}
+
+	/* Short link and contact lines in the footer would only gain wide gaps. */
+	.site-public footer li {
+		text-align: left;
+		hyphens: manual;
 	}
 
 	img {
@@ -263,12 +276,14 @@ layer(base);
 	}
 
 	/* Form inputs */
+	/* 16px text keeps iPhones from zooming in on focus; 44px tall for touch. */
 	.form-input {
 		width: 100%;
+		min-height: 2.75rem;
 		padding: 0.625rem 0.875rem;
 		border: 1px solid var(--color-outline);
 		border-radius: 0;
-		font-size: 0.875rem;
+		font-size: 1rem;
 		font-family: var(--font-body);
 		color: var(--color-on-surface);
 		background-color: var(--color-surface);
@@ -278,6 +293,10 @@ layer(base);
 	.form-input:focus {
 		outline: none;
 		border-color: var(--color-primary);
+	}
+
+	.form-input[aria-invalid="true"] {
+		border-color: var(--color-status-danger-text);
 	}
 
 	input[type="checkbox"].checkbox-primary {

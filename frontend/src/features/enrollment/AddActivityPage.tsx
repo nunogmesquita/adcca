@@ -9,13 +9,15 @@ import {
 	submitAddActivity,
 } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
+import { FormPageHeader } from "@/components/form";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
-import { Button, PageHero } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { usePreselectedActivity } from "./activityPreselection";
 import { StepActivities } from "./steps/StepActivities";
 
 type PageStep = "activities" | "confirm" | "success";
@@ -27,6 +29,7 @@ export function AddActivityPage() {
 	const navigate = useNavigate();
 	const { season } = useActiveSeason();
 
+	const preselect = usePreselectedActivity();
 	const [step, setStep] = useState<PageStep>("activities");
 	const [selections, setSelections] = useState<Selection[]>([]);
 	const [removals, setRemovals] = useState<Selection[]>([]);
@@ -127,10 +130,9 @@ export function AddActivityPage() {
 	}
 
 	const pageHeader = (
-		<PageHero
-			image="/images/adcca/adcca10.jpg"
+		<FormPageHeader
 			title={t("enrollment.pageTitle")}
-			subtitle={t("enrollment.season", { season: season ?? "" })}
+			subtitle={season ? t("enrollment.season", { season }) : null}
 		/>
 	);
 
@@ -139,7 +141,9 @@ export function AddActivityPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center">
-					<p className="text-sm text-text-light">{t("enrollment.addActivity.loadingAthlete")}</p>
+					<p className="text-body-md text-on-surface-variant">
+						{t("enrollment.addActivity.loadingAthlete")}
+					</p>
 				</div>
 			</div>
 		);
@@ -150,7 +154,7 @@ export function AddActivityPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center space-y-4">
-					<p className="text-sm text-red-500">{loadError}</p>
+					<p className="text-sm text-status-danger-text">{loadError}</p>
 					<Button variant="ghost" onClick={() => navigate("/inscricoes/adicionar")}>
 						{t("common.back")}
 					</Button>
@@ -179,6 +183,7 @@ export function AddActivityPage() {
 						enrolledActivities={enrolledInfos}
 						removals={removals}
 						setRemovals={setRemovals}
+						preselect={preselect}
 					/>
 				)}
 
@@ -229,15 +234,18 @@ function ChangeCard({
 }>) {
 	const activity = activities.find((a) => a.sport === sport && a.level === level);
 	const label = activity?.program === "Hoopi" ? t("pages.schedules.hoopiPrefix", { sport }) : sport;
-	const cls = tone === "add" ? "border-primary bg-primary/5" : "border-red-300 bg-red-50";
+	const cls =
+		tone === "add"
+			? "border-primary bg-primary/5"
+			: "border-status-danger-text/30 bg-status-danger-bg";
 	return (
-		<div className={`rounded-lg border-2 p-4 ${cls}`}>
-			<div className="font-heading text-base font-semibold text-gray-800">{label}</div>
+		<div className={`border-2 p-4 ${cls}`}>
+			<div className="text-headline-sm text-on-surface">{label}</div>
 			<div className="mt-0.5 text-xs font-medium text-secondary-ink">
 				{activity?.levelDisplayName ?? level}
 			</div>
 			{activity && (
-				<div className="mt-1 text-xs text-text-light">
+				<div className="mt-1 text-xs text-text-muted">
 					{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 				</div>
 			)}
@@ -268,16 +276,16 @@ function ConfirmStep({
 }>) {
 	return (
 		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
+			<h2 className="text-headline-lg text-on-surface">
 				{t("enrollment.addActivity.changesTitle")}
 			</h2>
-			<p className="text-sm text-text-light">
+			<p className="text-body-md text-on-surface-variant">
 				{t("enrollment.addActivity.changesSubtitle", { name: athleteName })}
 			</p>
 
 			{selections.length > 0 && (
 				<div className="space-y-3">
-					<h3 className="font-heading text-sm font-semibold text-gray-700">
+					<h3 className="text-label text-on-surface-variant">
 						{t("enrollment.addActivity.addedSectionTitle")}
 					</h3>
 					{selections.map((sel) => (
@@ -294,7 +302,7 @@ function ConfirmStep({
 
 			{removals.length > 0 && (
 				<div className="space-y-3">
-					<h3 className="font-heading text-sm font-semibold text-gray-700">
+					<h3 className="text-label text-on-surface-variant">
 						{t("enrollment.addActivity.removedSectionTitle")}
 					</h3>
 					{removals.map((sel) => (
@@ -310,15 +318,15 @@ function ConfirmStep({
 			)}
 
 			{willArchive && (
-				<div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-					<p className="text-sm text-amber-800">
+				<div className="border border-status-warning-text/30 bg-status-warning-bg px-4 py-3">
+					<p className="text-sm text-status-warning-text">
 						{t("enrollment.addActivity.archiveNotice", { name: athleteName })}
 					</p>
 				</div>
 			)}
 
 			{submitError && (
-				<div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+				<div className="border border-status-danger-text/30 bg-status-danger-bg px-4 py-3">
 					<p className="text-sm text-primary">{submitError}</p>
 				</div>
 			)}
@@ -339,28 +347,28 @@ function WhatsAppLinksCard({
 	links,
 }: Readonly<{ links: { sport: string; level: string; link: string }[] }>) {
 	return (
-		<div className="rounded-xl border border-green-200 bg-green-50 p-6 space-y-3">
+		<div className="border border-status-success-text/30 bg-status-success-bg p-6 space-y-3">
 			<div className="flex items-center gap-2">
 				<span className="text-xl">💬</span>
-				<h3 className="text-sm font-semibold text-gray-800">
+				<h3 className="text-sm font-semibold text-on-surface">
 					{t("enrollment.stepUploads.whatsappTitle")}
 				</h3>
 			</div>
-			<p className="text-xs text-text-light">{t("enrollment.stepUploads.whatsappDescription")}</p>
+			<p className="text-xs text-text-muted">{t("enrollment.stepUploads.whatsappDescription")}</p>
 			<div className="space-y-2">
 				{links.map((link) => (
 					<div
 						key={`${link.sport}-${link.level}`}
-						className="flex items-center justify-between rounded-lg border border-green-300 bg-white px-4 py-3"
+						className="flex items-center justify-between border border-status-success-text/40 bg-surface px-4 py-3"
 					>
-						<span className="text-sm font-medium text-gray-800">
+						<span className="text-sm font-medium text-on-surface">
 							{link.sport} — {link.level}
 						</span>
 						<a
 							href={link.link}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="rounded-lg bg-green-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700"
+							className="inline-flex min-h-11 items-center bg-status-success-text px-4 text-sm font-semibold text-white transition hover:opacity-90"
 						>
 							{t("enrollment.stepUploads.whatsappJoinBtn")}
 						</a>

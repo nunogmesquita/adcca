@@ -28,7 +28,7 @@ describe("StepParentInfo", () => {
 
 	it("should disable continue when fields are empty", () => {
 		renderStep();
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue when all fields valid", () => {
@@ -37,7 +37,7 @@ describe("StepParentInfo", () => {
 			email: "maria@test.com",
 			phone: "912345678",
 		});
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 
 	it("should disable continue when email is invalid", () => {
@@ -46,7 +46,7 @@ describe("StepParentInfo", () => {
 			email: "bad-email",
 			phone: "912345678",
 		});
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should show email error when invalid", () => {

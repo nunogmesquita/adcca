@@ -1,25 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ActivityGroupResponse } from "@/api/client";
 import { StepAthlete } from "./StepAthlete";
 
 afterEach(() => {
 	cleanup();
 });
-
-const mockActivity: ActivityGroupResponse = {
-	sport: "Futsal",
-	level: "Petizes",
-	levelDisplayName: "Petizes",
-	program: "Regular",
-	price: 30,
-	location: "Pavilhão",
-	birthYears: [2016, 2017, 2018],
-	schoolYears: ["ANO_1"],
-	scheduleOptions: [{ slots: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }] }],
-	note: null,
-};
 
 function renderStepAthlete(overrides: Partial<Parameters<typeof StepAthlete>[0]> = {}) {
 	const defaults = {
@@ -55,7 +41,6 @@ function renderStepAthlete(overrides: Partial<Parameters<typeof StepAthlete>[0]>
 		setIsColegioStudent: vi.fn(),
 		athletePhone: "",
 		setAthletePhone: vi.fn(),
-		activities: [mockActivity],
 		onBack: vi.fn(),
 		onNext: vi.fn(),
 	};
@@ -76,7 +61,7 @@ describe("StepAthlete", () => {
 		renderStepAthlete();
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue when all required fields are filled", () => {
@@ -90,33 +75,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
-	});
-
-	it("should disable continue when birth year has no matching activities", () => {
-		// Given / When
-		renderStepAthlete({
-			name: "João Silva",
-			birthDate: "2010-05-10", // birth year 2010 is not in mockActivity.birthYears
-			schoolYear: "ANO_1",
-			gender: "M",
-			isColegioStudent: true,
-		});
-
-		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
-	});
-
-	it("should show warning when birth date has no matching activities", () => {
-		// Given / When
-		renderStepAthlete({
-			birthDate: "2010-05-10",
-		});
-
-		// Then
-		expect(
-			screen.getByText("Não existem atividades disponíveis para esta data de nascimento."),
-		).toBeInTheDocument();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 
 	it("should show NIF validation error when NIF is invalid", () => {
@@ -209,7 +168,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue once an invalid NIF is corrected", () => {
@@ -224,7 +183,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 
 	it("should disable continue when NISS is filled but not 11 digits", () => {
@@ -239,7 +198,7 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should disable continue when isColegioStudent is null", () => {
@@ -253,15 +212,6 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toBeDisabled();
-	});
-
-	it("should render all school year options in the dropdown", () => {
-		// Given / When
-		renderStepAthlete();
-
-		// Then
-		expect(screen.getByText("Verdes")).toBeInTheDocument();
-		expect(screen.getByText("1.º Ano Faculdade")).toBeInTheDocument();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 });

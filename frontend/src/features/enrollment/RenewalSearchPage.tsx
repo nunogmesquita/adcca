@@ -1,35 +1,36 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
-import { PageHero } from "@/components/ui";
+import { FormPageHeader } from "@/components/form";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
+import { useForwardPreselection } from "./activityPreselection";
 import { AthletePicker } from "./components/AthletePicker";
 import { ParentVerificationGate } from "./components/ParentVerificationGate";
 
 export function RenewalSearchPage() {
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
 
 	function handleSelect(id: string) {
-		navigate(`/inscricoes/renovacao/${id}`);
+		navigate(forward(`/inscricoes/renovacao/${id}`));
 	}
 
 	return (
 		<div>
-			<PageHero
-				image="/images/adcca/adcca10.jpg"
+			<FormPageHeader
 				title={t("enrollment.pageTitle")}
-				subtitle={t("enrollment.season", { season: season ?? "" })}
+				subtitle={season ? t("enrollment.season", { season }) : null}
 			/>
 
 			<div className="container max-w-2xl py-10">
 				<div className="space-y-5">
-					<h2 className="font-heading text-2xl font-semibold text-gray-800">
+					<h2 className="text-headline-lg text-on-surface">
 						{t("enrollment.renewal.searchTitle")}
 					</h2>
-					<p className="text-sm text-text-light">
+					<p className="text-body-md text-on-surface-variant">
 						{t("enrollment.renewal.searchSubtitle", { season: season ?? "" })}
 					</p>
 

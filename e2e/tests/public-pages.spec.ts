@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("home page links through to enrollments", async ({ page }) => {
+test("home page links through to enrollments from the menu", async ({ page }) => {
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-	await page.getByRole("link", { name: "Inscreve o teu filho" }).click();
+	await page.getByRole("button", { name: "Inscrições", exact: true }).click();
+	await page
+		.getByRole("link", { name: /^Época/ })
+		.first()
+		.click();
 	await expect(page).toHaveURL(/\/inscricoes$/);
-	await expect(page.getByRole("heading", { name: "Tipo de inscrição" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Que inscrição quer fazer?" })).toBeVisible();
 	await expect(page.getByRole("main").getByText("Época 2026/2027", { exact: true })).toBeVisible();
 });
 

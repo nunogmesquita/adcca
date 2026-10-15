@@ -1,10 +1,13 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
-import { NavButtons } from "@/components/form";
+import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
-import { weekdayLabel } from "@/data/constants.ts";
+import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
+import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
-import { timesOverlap } from "@/utils/validation";
+import { formatPercent } from "@/utils/formatPercent";
+import { timesOverlap, yesterdayIso } from "@/utils/validation";
+import type { PreselectedActivity } from "../activityPreselection";
 
 // --- Types ---
 
@@ -36,6 +39,20 @@ interface StepActivitiesProps {
 	enrolledActivities?: EnrolledActivityInfo[];
 	removals?: { sport: string; level: string }[];
 	setRemovals?: (v: { sport: string; level: string }[]) => void;
+	/**
+	 * When the step opens the enrolment, it first asks the birth date and school year that decide
+	 * which activities are open to the child. Left out where the athlete is already known.
+	 */
+	ageQuestion?: {
+		birthDate: string;
+		setBirthDate: (v: string) => void;
+		schoolYear: string;
+		setSchoolYear: (v: string) => void;
+	};
+	/** 1.º–2.º ciclo children see a note about the Hoopi project. */
+	showHoopiInfo?: boolean;
+	/** An activity chosen before the form (Horários, home finder), selected once it's open. */
+	preselect?: PreselectedActivity | null;
 }
 
 // --- Helpers ---
@@ -92,7 +109,7 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 					return (
 						<div
 							key={`${activity.sport}-${activity.level}-${optionKey}`}
-							className="text-xs text-text-light"
+							className="text-xs text-text-muted"
 						>
 							{option.slots
 								.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
@@ -101,7 +118,7 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 					);
 				})}
 			</div>
-			<div className="mt-1 text-xs text-text-light">
+			<div className="mt-1 text-xs text-text-muted">
 				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 			</div>
 		</>
@@ -122,21 +139,23 @@ function ActivityCard({
 		<button
 			type="button"
 			onClick={onToggle}
-			className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${selected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
+			aria-pressed={selected}
+			className={`w-full cursor-pointer border-2 p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? "border-primary bg-primary/5" : "border-outline bg-surface hover:border-primary/50"}`}
 		>
-			<div className="flex items-center justify-between">
+			<div className="flex items-center justify-between gap-4">
 				<div>
-					<div className="font-heading text-base font-semibold text-gray-800">{label}</div>
+					<div className="text-headline-sm text-on-surface">{label}</div>
 					<div className="mt-0.5 text-xs font-medium text-secondary-ink">
 						{activity.levelDisplayName}
 					</div>
 					<ActivityScheduleDetails activity={activity} />
 				</div>
-				<div
-					className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${selected ? "border-primary bg-primary text-white" : "border-border"}`}
+				<span
+					aria-hidden="true"
+					className={`flex h-7 w-7 shrink-0 items-center justify-center border-2 ${selected ? "border-primary bg-primary text-white" : "border-outline"}`}
 				>
-					{selected && <span className="text-xs">✓</span>}
-				</div>
+					{selected && <span className="material-symbols-outlined text-[20px]">check</span>}
+				</span>
 			</div>
 		</button>
 	);
@@ -154,25 +173,25 @@ function EnrolledActivityCard({
 			: activity.sport;
 
 	const containerClass = markedForRemoval
-		? "border-red-400 bg-red-50"
-		: "border-border bg-white hover:border-red-300";
+		? "border-status-danger-text bg-status-danger-bg"
+		: "border-outline bg-surface hover:border-status-danger-text/50";
 
 	return (
 		<button
 			type="button"
 			onClick={onToggle}
-			className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${containerClass}`}
+			className={`cursor-pointer w-full border-2 p-4 text-left transition ${containerClass}`}
 		>
 			<div className="flex items-center justify-between">
 				<div>
 					<div className="flex items-center gap-2">
 						<span
-							className={`font-heading text-base font-semibold text-gray-800 ${markedForRemoval ? "line-through" : ""}`}
+							className={`text-headline-sm text-on-surface ${markedForRemoval ? "line-through" : ""}`}
 						>
 							{label}
 						</span>
 						{status === "WAITLISTED" && (
-							<span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+							<span className="bg-status-warning-bg px-2 py-0.5 text-[11px] font-semibold text-status-warning-text">
 								{t("enrollment.addActivity.waitlistBadge")}
 								{waitlistRank != null
 									? ` · ${t("enrollment.addActivity.waitlistRank", { rank: String(waitlistRank) })}`
@@ -185,15 +204,17 @@ function EnrolledActivityCard({
 					</div>
 					<ActivityScheduleDetails activity={activity} />
 					{markedForRemoval && (
-						<div className="mt-1 text-xs font-semibold text-red-600">
+						<div className="mt-1 text-xs font-semibold text-status-danger-text">
 							{t("enrollment.addActivity.markedForRemoval")}
 						</div>
 					)}
 				</div>
 				<div
-					className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${markedForRemoval ? "border-red-500 bg-red-500 text-white" : "border-border"}`}
+					className={`flex h-7 w-7 shrink-0 items-center justify-center border-2 ${markedForRemoval ? "border-status-danger-text bg-status-danger-text text-white" : "border-outline"}`}
 				>
-					<span className="text-xs">{markedForRemoval ? "✕" : "✓"}</span>
+					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						{markedForRemoval ? "close" : "check"}
+					</span>
 				</div>
 			</div>
 		</button>
@@ -214,7 +235,7 @@ function ConflictDialog({
 		>
 			{conflict && (
 				<>
-					<p className="text-sm text-text-light">
+					<p className="text-body-md text-on-surface-variant">
 						{t("enrollment.stepActivities.conflictMessage", {
 							incoming: conflict.incoming.levelDisplayName
 								? `${conflict.incoming.sport} (${conflict.incoming.levelDisplayName})`
@@ -225,7 +246,7 @@ function ConflictDialog({
 							schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
 						})}
 					</p>
-					<p className="mt-2 text-sm text-text-light">
+					<p className="mt-2 text-sm text-text-muted">
 						{t("enrollment.stepActivities.conflictQuestion")}
 					</p>
 					<DialogFooter>
@@ -256,8 +277,14 @@ export function StepActivities({
 	enrolledActivities,
 	removals = [],
 	setRemovals,
+	ageQuestion,
+	showHoopiInfo = false,
+	preselect = null,
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+	// Set by the club in the admin panel, the same value Horários shows.
+	const { content } = useSchedulesContent();
+	const preselectApplied = useRef(false);
 
 	function isMarkedForRemoval(info: EnrolledActivityInfo): boolean {
 		return removals.some((r) => r.sport === info.activity.sport && r.level === info.activity.level);
@@ -280,6 +307,29 @@ export function StepActivities({
 			return matchBirth || matchSchool;
 		});
 	}, [activities, birthYear, schoolYear]);
+
+	// A changed birth date or school year can close activities already chosen; drop those.
+	const stale = selections.filter(
+		(s) => !available.some((a) => a.sport === s.sport && a.level === s.level),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: prune only when the open activities change
+	useEffect(() => {
+		if (!loading && ageQuestion && stale.length > 0) {
+			setSelections(selections.filter((s) => !stale.includes(s)));
+		}
+	}, [available, loading]);
+
+	const preselectOpen = preselect
+		? available.some((a) => a.sport === preselect.sport && a.level === preselect.level)
+		: false;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: apply the pre-chosen activity once
+	useEffect(() => {
+		if (loading || !preselect || !preselectOpen || preselectApplied.current) return;
+		preselectApplied.current = true;
+		if (!selections.some((s) => s.sport === preselect.sport && s.level === preselect.level)) {
+			setSelections([...selections, { sport: preselect.sport, level: preselect.level }]);
+		}
+	}, [loading, preselectOpen]);
 
 	const selectedActivities = useMemo(
 		() =>
@@ -314,70 +364,182 @@ export function StepActivities({
 	}
 
 	if (loading)
-		return <div className="py-10 text-center text-text-light">{t("common.loading")}</div>;
+		return <div className="py-10 text-center text-text-muted">{t("common.loading")}</div>;
+
+	const nothingChosen = selections.length === 0 && removals.length === 0;
+	const ageKnown = !ageQuestion || Boolean(ageQuestion.birthDate && ageQuestion.schoolYear);
+	const canProceed = ageKnown && !nothingChosen;
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.stepActivities.title")}
-			</h2>
-			<p className="text-sm text-text-light">
-				{t("enrollment.stepActivities.subtitle", {
-					article: athleteGender === "M" ? "o" : "a",
-					name: athleteName,
-					count: available.length,
-				})}{" "}
-				<span className="text-primary">*</span>
-			</p>
-			<p className="mb-3 text-xs italic font-semibold text-text-light">
-				{t("enrollment.stepActivities.discountNote")}
-			</p>
+		<FormStep
+			title={t("enrollment.stepActivities.title")}
+			subtitle={
+				athleteName
+					? t("enrollment.stepActivities.subtitle", {
+							article: athleteGender === "M" ? "o" : "a",
+							name: athleteName,
+							count: available.length,
+						})
+					: t("enrollment.stepActivities.subtitleNew")
+			}
+		>
+			{ageQuestion && <AgeQuestion {...ageQuestion} />}
 
-			{enrolledActivities && enrolledActivities.length > 0 && (
-				<div className="space-y-2">
-					<h3 className="font-heading text-sm font-semibold text-gray-700">
-						{t("enrollment.addActivity.enrolledTitle")}
-					</h3>
-					<p className="text-xs text-text-light">{t("enrollment.addActivity.enrolledHint")}</p>
-					<div className="space-y-3">
-						{enrolledActivities.map((info) => (
-							<EnrolledActivityCard
-								key={`enrolled-${info.activity.sport}-${info.activity.level}`}
-								info={info}
-								markedForRemoval={isMarkedForRemoval(info)}
-								onToggle={() => toggleRemoval(info)}
+			{showHoopiInfo && ageKnown && <HoopiNote />}
+
+			{preselect && ageKnown && !loading && !preselectOpen && (
+				<p className="text-body-sm border-l-4 border-secondary bg-secondary/10 p-3 text-on-surface">
+					{t("enrollment.stepActivities.preselectUnavailable", { sport: preselect.sport })}
+				</p>
+			)}
+
+			{!ageKnown ? (
+				<p className="text-body-md text-text-muted">{t("enrollment.stepActivities.ageFirst")}</p>
+			) : (
+				<>
+					{content.multiActivityDiscount > 0 && (
+						<p className="text-body-sm -mt-3 text-text-muted">
+							{t("enrollment.stepActivities.discountNote", {
+								percent: formatPercent(content.multiActivityDiscount),
+							})}
+						</p>
+					)}
+
+					{enrolledActivities && enrolledActivities.length > 0 && (
+						<div className="space-y-2">
+							<h3 className="text-label text-on-surface-variant">
+								{t("enrollment.addActivity.enrolledTitle")}
+							</h3>
+							<p className="text-xs text-text-muted">{t("enrollment.addActivity.enrolledHint")}</p>
+							<div className="space-y-3">
+								{enrolledActivities.map((info) => (
+									<EnrolledActivityCard
+										key={`enrolled-${info.activity.sport}-${info.activity.level}`}
+										info={info}
+										markedForRemoval={isMarkedForRemoval(info)}
+										onToggle={() => toggleRemoval(info)}
+									/>
+								))}
+							</div>
+						</div>
+					)}
+
+					<ChooseActivity missing={nothingChosen}>
+						{available.map((activity) => (
+							<ActivityCard
+								key={`${activity.sport}-${activity.level}`}
+								activity={activity}
+								selected={isSelected(activity)}
+								onToggle={() => toggleActivity(activity)}
 							/>
 						))}
-					</div>
-				</div>
+					</ChooseActivity>
+
+					{available.length === 0 && (
+						<EmptyState variant="card" message={t("enrollment.stepActivities.noActivities")} />
+					)}
+				</>
 			)}
 
-			<div className="max-h-100 space-y-3 overflow-y-auto pr-2">
-				{available.map((activity) => (
-					<ActivityCard
-						key={`${activity.sport}-${activity.level}`}
-						activity={activity}
-						selected={isSelected(activity)}
-						onToggle={() => toggleActivity(activity)}
-					/>
-				))}
-			</div>
-
-			{available.length === 0 && (
-				<EmptyState variant="card" message={t("enrollment.stepActivities.noActivities")} />
-			)}
-
-			<NavButtons
-				onBack={onBack}
-				onNext={onNext}
-				canProceed={selections.length > 0 || removals.length > 0}
-			/>
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 
 			<ConflictDialog
 				conflict={conflict}
 				onConfirm={confirmConflict}
 				onCancel={() => setConflict(null)}
 			/>
+		</FormStep>
+	);
+}
+
+/** Birth date and school year: what decides which activities the child can join. */
+function AgeQuestion({
+	birthDate,
+	setBirthDate,
+	schoolYear,
+	setSchoolYear,
+}: Readonly<NonNullable<StepActivitiesProps["ageQuestion"]>>) {
+	return (
+		<FieldGroup legend={t("enrollment.stepActivities.ageLegend")} className="sm:grid-cols-2">
+			<FormField label={t("enrollment.stepAthlete.birthDate")} missing={!birthDate}>
+				{(control) => (
+					<input
+						{...control}
+						type="date"
+						value={birthDate}
+						max={yesterdayIso()}
+						onChange={(e) => setBirthDate(e.target.value)}
+						className="form-input"
+					/>
+				)}
+			</FormField>
+			<FormField
+				label={t("enrollment.stepAthlete.schoolYear")}
+				hint={t("enrollment.stepAthlete.schoolYearHint")}
+				missing={!schoolYear}
+			>
+				{(control) => (
+					<select
+						{...control}
+						value={schoolYear}
+						onChange={(e) => setSchoolYear(e.target.value)}
+						className="form-input"
+					>
+						<option value="">{t("enrollment.stepAthlete.schoolYearPlaceholder")}</option>
+						{SCHOOL_YEARS.map((sy) => (
+							<option key={sy.key} value={sy.key}>
+								{sy.label}
+							</option>
+						))}
+					</select>
+				)}
+			</FormField>
+		</FieldGroup>
+	);
+}
+
+/** What the Hoopi project is, for families whose child can join it. */
+function HoopiNote() {
+	return (
+		<details className="group border-l-4 border-secondary bg-secondary/10 p-4">
+			<summary className="text-label flex min-h-11 cursor-pointer list-none items-center justify-between text-on-surface marker:hidden">
+				{t("enrollment.hoopi.title")}
+				<span
+					className="material-symbols-outlined transition-transform group-open:rotate-180 motion-reduce:transition-none"
+					aria-hidden="true"
+				>
+					expand_more
+				</span>
+			</summary>
+			<p className="text-body-sm mt-2 whitespace-pre-line text-on-surface-variant">
+				{t("enrollment.hoopi.info")}
+			</p>
+		</details>
+	);
+}
+
+/** The list of options; once the visitor tries to continue without choosing, it says so. */
+function ChooseActivity({
+	missing,
+	children,
+}: Readonly<{ missing: boolean; children: ReactNode }>) {
+	const step = useFormStep();
+	const show = missing && step?.showErrors;
+	return (
+		<div
+			tabIndex={-1}
+			data-required-missing={show || undefined}
+			className="flex flex-col gap-3 outline-none"
+		>
+			{show && (
+				<p className="text-body-sm flex items-start gap-1 text-status-danger-text">
+					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						error
+					</span>
+					{t("enrollment.stepActivities.chooseOne")}
+				</p>
+			)}
+			{children}
 		</div>
 	);
 }

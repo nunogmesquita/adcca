@@ -20,7 +20,13 @@ export function ColoniasPage() {
 				title={t("pages.colonias.title")}
 				subtitle={t("pages.colonias.subtitle")}
 			/>
-			<ProgramOverview paragraphs={pt.pages.colonias.description} />
+			<ProgramOverview
+				paragraphs={pt.pages.colonias.description}
+				highlights={{
+					title: t("pages.colonias.highlightsTitle"),
+					items: pt.pages.colonias.highlights,
+				}}
+			/>
 			<ProgramEnrollment
 				open={open}
 				enrollTo="/inscricoes/colonias"

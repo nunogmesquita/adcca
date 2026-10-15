@@ -23,12 +23,12 @@ export function EnrollmentSuccess({
 		<div className="space-y-6">
 			<div className="text-center space-y-3">
 				<div className="text-5xl">✅</div>
-				<h2 className="font-heading text-2xl font-semibold text-on-surface">{title}</h2>
-				{subtitle && <p className="text-sm text-text-light">{subtitle}</p>}
+				<h2 className="text-headline-lg text-on-surface">{title}</h2>
+				{subtitle && <p className="text-body-md text-on-surface-variant">{subtitle}</p>}
 			</div>
 
-			<div className="rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-center">
-				<p className="whitespace-pre-line text-sm text-green-800">
+			<div className="border border-status-success-text/30 bg-status-success-bg px-5 py-4 text-center">
+				<p className="whitespace-pre-line text-sm text-status-success-text">
 					{t("common.enrollmentSuccess.emailSent")}
 				</p>
 			</div>
@@ -39,7 +39,7 @@ export function EnrollmentSuccess({
 				<button
 					type="button"
 					onClick={onConclude}
-					className="rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark cursor-pointer"
+					className="bg-primary px-8 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-primary-dark cursor-pointer"
 				>
 					{t("common.enrollmentSuccess.conclude")}
 				</button>

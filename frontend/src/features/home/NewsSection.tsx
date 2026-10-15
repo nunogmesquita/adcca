@@ -73,8 +73,7 @@ export function NewsSection() {
 		<section className="bg-surface py-20">
 			<div className="container">
 				<div className="mb-12 border-b border-outline pb-6">
-					<span className="text-label text-primary">{t("pages.home.newsLabel")}</span>
-					<h2 className="text-headline-xl mt-1 text-on-surface">{t("pages.home.newsTitle")}</h2>
+					<h2 className="text-headline-xl text-on-surface">{t("pages.home.newsTitle")}</h2>
 				</div>
 
 				{loading && <p className="text-body-md text-text-muted">{t("pages.home.newsLoading")}</p>}

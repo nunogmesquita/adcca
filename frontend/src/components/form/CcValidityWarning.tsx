@@ -15,7 +15,7 @@ export function CcValidityWarning({
 	if (!issue) return null;
 
 	return (
-		<p role="status" className="mt-1 text-xs text-amber-700">
+		<p role="status" className="mt-1 text-xs text-status-warning-text">
 			{issue === "expired"
 				? t("common.ccValidityExpired")
 				: t("common.ccValidityBeforeSeasonEnd", { date: formatDate(endDate ?? "") })}

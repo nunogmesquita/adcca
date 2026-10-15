@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { FormField } from "./FormField";
+import { useFormStep } from "./FormStepContext";
 
 interface SelectFieldProps {
 	label: string;
@@ -33,6 +35,7 @@ export function SelectField({
 	displayValue,
 	action,
 }: Readonly<SelectFieldProps>) {
+	const formStep = useFormStep();
 	if (!editing) {
 		const display = displayValue ?? options.find((o) => o.value === value)?.label ?? value;
 		return (
@@ -40,6 +43,33 @@ export function SelectField({
 				<p className="text-label mb-1 text-on-surface-variant">{label}</p>
 				<p className="text-body-md text-on-surface">{display || "\u2014"}</p>
 			</div>
+		);
+	}
+
+	// Inside a public form step: the shared field conventions ("(opcional)", errors after trying
+	// to continue). Elsewhere (admin, filters) the compact layout below.
+	if (formStep && !action) {
+		return (
+			<FormField label={label} optional={!required} missing={Boolean(required) && !value}>
+				{(control) => (
+					<select
+						{...control}
+						value={value}
+						onChange={(e) => onChange(e.target.value)}
+						disabled={disabled}
+						className="form-input"
+					>
+						{(nullable || placeholder) && (
+							<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>
+						)}
+						{options.map((o) => (
+							<option key={o.value} value={o.value}>
+								{o.label}
+							</option>
+						))}
+					</select>
+				)}
+			</FormField>
 		);
 	}
 

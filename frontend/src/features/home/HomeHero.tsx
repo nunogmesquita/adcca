@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ButtonLink, ResponsiveImage } from "@/components/ui";
+import { ButtonLink, Crest, ResponsiveImage } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
-import { pt, t } from "@/i18n";
+import { t } from "@/i18n";
 
 /** Full-colour photos of the club in kit; one is picked per visit. */
 export const HERO_PHOTOS = [
@@ -13,9 +13,7 @@ export const HERO_PHOTOS = [
 	"/images/futsal/futsal13.jpeg",
 ] as const;
 
-// Each line of the chant is bigger than the last, like a crowd building up.
-const CHANT_SIZES = ["text-[0.58em]", "text-[0.78em]", "text-[1em]"] as const;
-
+/** Opening band: the club's name as a wordmark over a photo of its kids, with the way in. */
 export function HomeHero() {
 	const [photo] = useState(
 		() => HERO_PHOTOS[Math.floor(Math.random() * HERO_PHOTOS.length)] ?? HERO_PHOTOS[0],
@@ -23,49 +21,54 @@ export function HomeHero() {
 	const { season } = useActiveSeason();
 
 	return (
-		<section className="relative isolate flex min-h-[min(88svh,880px)] items-end overflow-hidden bg-navy">
+		<section className="relative isolate flex min-h-[min(68svh,600px)] items-end overflow-hidden bg-navy">
 			<ResponsiveImage
 				src={photo}
 				priority
 				aria-hidden="true"
 				className="absolute inset-0 -z-10 h-full w-full object-cover"
 			/>
-			<div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/70 to-navy/10 md:bg-gradient-to-r md:from-navy/95 md:via-navy/65 md:to-navy/20" />
+			<div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/75 to-navy/20 md:bg-gradient-to-r md:from-navy/95 md:via-navy/70 md:to-navy/15" />
 
-			<div className="container w-full pb-14 pt-24 md:pb-20">
-				<div className="flex max-w-2xl flex-col items-start gap-6">
-					{season && (
-						<span className="text-label inline-flex items-center gap-2 text-white">
-							<span className="h-2.5 w-2.5 bg-primary" aria-hidden="true" />
-							{t("pages.home.heroBadge", { season })}
+			<div className="container w-full py-10 md:py-14">
+				<div className="flex max-w-2xl flex-col items-start">
+					<Crest className="animate-chant h-16 w-auto md:h-20" size={80} />
+
+					<h1 className="mt-4 flex flex-col">
+						<span
+							className="animate-chant font-display text-[clamp(4.5rem,2.5rem+8vw,9.5rem)] font-extrabold uppercase leading-[0.85] tracking-tight text-white"
+							style={{ animationDelay: "80ms" }}
+						>
+							{t("pages.home.heroName")}
 						</span>
-					)}
-
-					<h1 className="font-display text-[clamp(4.5rem,2.5rem+8vw,10rem)] font-extrabold uppercase leading-none text-white">
-						<span className="sr-only">{t("pages.home.heroTitle")}. </span>
-						{pt.pages.home.heroChant.map((line, i) => (
-							<span
-								// biome-ignore lint/suspicious/noArrayIndexKey: the chant repeats "Mais,", so the line number is the identity
-								key={i}
-								className={`animate-chant block ${CHANT_SIZES[i] ?? ""}`}
-								style={{ animationDelay: `${i * 140}ms` }}
-							>
-								{line}
-							</span>
-						))}
+						<span
+							className="animate-chant text-body-lg mt-3 font-semibold text-white"
+							style={{ animationDelay: "160ms" }}
+						>
+							{t("pages.home.heroFullName")}
+						</span>
 					</h1>
 
-					<p className="text-body-lg max-w-xl text-white/85">{t("pages.home.heroDescription")}</p>
+					<p
+						className="animate-chant mt-4 font-display text-[clamp(1.75rem,1.4rem+1.4vw,2.5rem)] font-extrabold uppercase leading-none text-secondary"
+						style={{ animationDelay: "240ms" }}
+					>
+						{t("pages.home.heroTagline")}
+					</p>
 
-					<div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-						<ButtonLink to="/inscricoes" size="lg">
-							{t("pages.home.enrollBtn")}
+					<p className="text-body-md mt-4 max-w-xl text-white/85">
+						{t("pages.home.heroDescription")}
+					</p>
+
+					<div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+						<ButtonLink to="/quem-somos" size="lg">
+							{t("pages.home.heroPrimary")}
+						</ButtonLink>
+						<ButtonLink to="/inscricoes" variant="inverse" size="lg">
+							{t("navigation.enrollCta", { season: season ?? "" }).trim()}
 							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
 								arrow_forward
 							</span>
-						</ButtonLink>
-						<ButtonLink to="/horarios" variant="inverse" size="lg">
-							{t("pages.home.schedulesBtn")}
 						</ButtonLink>
 					</div>
 				</div>

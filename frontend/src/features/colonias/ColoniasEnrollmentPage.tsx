@@ -7,8 +7,9 @@ import {
 	submitColoniasEnrollment,
 } from "@/api/colonias";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess } from "@/components/form";
-import { EmptyState, PageHero } from "@/components/ui";
+import { EnrollmentSuccess, FormPageHeader, Stepper } from "@/components/form";
+import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
+import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
@@ -166,17 +167,30 @@ export function ColoniasEnrollmentPage() {
 
 	return (
 		<div>
-			<PageHero
-				image="/images/colonias/colonias7.jpg"
-				title={t("colonias.pageTitle")}
-				subtitle={t("colonias.pageSubtitle")}
-			/>
+			<FormPageHeader title={t("colonias.pageTitle")} subtitle={t("colonias.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
 				{editionsLoaded && editions.length === 0 ? (
-					<EmptyState variant="card" message={t("colonias.noEditions")} />
+					<ProgramEnrollment
+						open={false}
+						bare
+						enrollTo="/inscricoes/colonias"
+						closedTitle={t("pages.colonias.ctaClosedTitle")}
+						closedDescription={t("pages.colonias.ctaClosedDescription")}
+						whatsAppMessage={t("pages.colonias.whatsAppMessage")}
+					/>
 				) : (
 					<>
+						{isProgramStep(step) && (
+							<Stepper
+								steps={programSteps({
+									existingAthlete: isAdccaAthlete,
+									editionLabel: t("components.programSteps.week"),
+								})}
+								current={step}
+								label={t("colonias.stepperLabel")}
+							/>
+						)}
 						{step === "childType" && (
 							<StepChildType
 								onSelectExisting={() => {

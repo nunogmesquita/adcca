@@ -1,4 +1,6 @@
 import { formatDate } from "@/utils/dateUtils";
+import { FormField } from "./FormField";
+import { useFormStep } from "./FormStepContext";
 
 interface FieldProps {
 	label: string;
@@ -18,6 +20,10 @@ interface FieldProps {
 	colSpan?: number;
 	/** Custom filter applied to the input value on change */
 	inputFilter?: (v: string) => string;
+	/** Help under the field (shown inside a FormStep), e.g. the expected format. */
+	hint?: string;
+	/** Browser autofill hint, e.g. "email", "tel-national". */
+	autoComplete?: string;
 }
 
 export function Field({
@@ -37,8 +43,11 @@ export function Field({
 	errorMessage,
 	colSpan,
 	inputFilter,
+	hint,
+	autoComplete,
 }: Readonly<FieldProps>) {
 	const spanClass = colSpan === 2 ? "sm:col-span-2" : "";
+	const formStep = useFormStep();
 	const showError = value && validate && !validate(value);
 
 	if (!editing) {
@@ -49,6 +58,44 @@ export function Field({
 					{type === "date" && value ? formatDate(value) : value || "\u2014"}
 				</p>
 			</div>
+		);
+	}
+
+	function handleChange(raw: string) {
+		let v = raw;
+		if (digitsOnly) v = v.replace(/\D/g, "");
+		if (inputFilter) v = inputFilter(v);
+		onChange(v);
+	}
+
+	// Inside a public form step: the shared conventions ("(opcional)" marker, hint, errors after
+	// trying to continue). Admin forms outside a FormStep keep the compact layout below.
+	if (formStep) {
+		return (
+			<FormField
+				label={label}
+				optional={!required}
+				hint={hint}
+				missing={Boolean(required) && !value.trim()}
+				error={showError ? errorMessage : null}
+				className={spanClass}
+			>
+				{(control) => (
+					<input
+						{...control}
+						type={type}
+						value={value}
+						onChange={(e) => handleChange(e.target.value)}
+						inputMode={digitsOnly ? "numeric" : type === "email" ? "email" : undefined}
+						autoComplete={autoComplete}
+						maxLength={maxLength}
+						max={max}
+						min={min}
+						step={step}
+						className="form-input"
+					/>
+				)}
+			</FormField>
 		);
 	}
 

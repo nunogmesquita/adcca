@@ -15,12 +15,7 @@ describe("TrustStrip", () => {
 
 		const terms = screen.getAllByRole("term").map((el) => el.textContent);
 		const values = screen.getAllByRole("definition").map((el) => el.textContent);
-		expect(terms).toEqual([
-			"atletas",
-			"modalidades",
-			"anos de clube, desde 2011",
-			"equipas federadas em Braga",
-		]);
-		expect(values).toEqual(["300+", "8", "15", "AF e AV"]);
+		expect(terms).toEqual(["atletas", "modalidades", "anos de clube, desde 2011"]);
+		expect(values).toEqual(["300+", "8", "15"]);
 	});
 });

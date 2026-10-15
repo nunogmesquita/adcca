@@ -89,8 +89,3 @@ export function ActivityCard({
 		</article>
 	);
 }
-
-/** Link that starts an enrolment with this activity chosen. */
-export function enrollmentLink(activityId: string): string {
-	return `/inscricoes?atividade=${encodeURIComponent(activityId)}`;
-}

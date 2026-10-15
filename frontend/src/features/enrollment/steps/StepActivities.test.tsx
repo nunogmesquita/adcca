@@ -1,0 +1,119 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ActivityGroupResponse } from "@/api/client";
+import { SCHOOL_YEARS } from "@/data/constants";
+import { StepActivities } from "./StepActivities";
+
+afterEach(() => {
+	cleanup();
+});
+
+const futsal: ActivityGroupResponse = {
+	sport: "Futsal",
+	level: "BENJAMINS",
+	levelDisplayName: "Benjamins",
+	program: "Regular",
+	price: 25,
+	location: "Pavilhão",
+	birthYears: [2016, 2017],
+	schoolYears: [],
+	scheduleOptions: [{ slots: [{ weekday: "MONDAY", startTime: "18:00", endTime: "19:00" }] }],
+	note: null,
+};
+
+function Harness({
+	initialBirthDate = "",
+	initialSelections = [],
+	onNext = vi.fn(),
+	preselect = null,
+}: {
+	initialBirthDate?: string;
+	initialSelections?: { sport: string; level: string }[];
+	onNext?: () => void;
+	preselect?: { sport: string; level: string } | null;
+}) {
+	const [birthDate, setBirthDate] = useState(initialBirthDate);
+	const [schoolYear, setSchoolYear] = useState(initialBirthDate ? "ANO_4" : "");
+	const [selections, setSelections] = useState(initialSelections);
+	return (
+		<>
+			<StepActivities
+				activities={[futsal]}
+				loading={false}
+				birthYear={birthDate ? Number(birthDate.slice(0, 4)) : null}
+				schoolYear={schoolYear}
+				selections={selections}
+				setSelections={setSelections}
+				athleteName=""
+				athleteGender=""
+				onBack={vi.fn()}
+				onNext={onNext}
+				ageQuestion={{ birthDate, setBirthDate, schoolYear, setSchoolYear }}
+				preselect={preselect}
+			/>
+			<output>{selections.map((s) => s.sport).join(",") || "none"}</output>
+		</>
+	);
+}
+
+describe("StepActivities as the first step", () => {
+	it("asks for birth date and school year before listing activities", async () => {
+		const user = userEvent.setup();
+		const onNext = vi.fn();
+		render(<Harness onNext={onNext} />);
+
+		expect(screen.getByText(/Indique a data de nascimento/)).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /^Futsal/ })).toBeNull();
+		expect(screen.getAllByRole("option")).toHaveLength(SCHOOL_YEARS.length + 1);
+
+		await user.click(screen.getByRole("button", { name: /Continuar/ }));
+		expect(onNext).not.toHaveBeenCalled();
+		expect(screen.getByLabelText("Data de nascimento")).toHaveAttribute("aria-invalid", "true");
+	});
+
+	it("lists the activities open to the birth year and continues once one is chosen", async () => {
+		const user = userEvent.setup();
+		const onNext = vi.fn();
+		render(<Harness initialBirthDate="2016-05-10" onNext={onNext} />);
+
+		await user.click(screen.getByRole("button", { name: /^Futsal/ }));
+		expect(screen.getByRole("button", { name: /^Futsal/ })).toHaveAttribute("aria-pressed", "true");
+		await user.click(screen.getByRole("button", { name: /Continuar/ }));
+		expect(onNext).toHaveBeenCalledOnce();
+	});
+
+	it("says when no activity fits and drops choices that no longer fit", async () => {
+		render(
+			<Harness
+				initialBirthDate="2010-05-10"
+				initialSelections={[{ sport: "Futsal", level: "BENJAMINS" }]}
+			/>,
+		);
+
+		expect(
+			screen.getByText("Nenhuma atividade disponível para os dados indicados."),
+		).toBeInTheDocument();
+		expect(await screen.findByText("none")).toBeInTheDocument();
+	});
+
+	it("selects the activity chosen before the form once the age opens it", async () => {
+		render(
+			<Harness initialBirthDate="2016-05-10" preselect={{ sport: "Futsal", level: "BENJAMINS" }} />,
+		);
+
+		await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Futsal"));
+		expect(screen.getByRole("button", { name: /^Futsal/ })).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("says so when the activity chosen before the form doesn't fit the age", () => {
+		render(
+			<Harness initialBirthDate="2010-05-10" preselect={{ sport: "Futsal", level: "BENJAMINS" }} />,
+		);
+
+		expect(
+			screen.getByText(/A atividade de Futsal que escolheu não está aberta/),
+		).toBeInTheDocument();
+	});
+});

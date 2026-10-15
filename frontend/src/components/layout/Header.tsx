@@ -70,9 +70,11 @@ export function Header() {
 					</nav>
 
 					<div className="flex items-center gap-2">
-						<ButtonLink to="/inscricoes" className="whitespace-nowrap">
-							<span className="xl:hidden">{t("navigation.enrollments")}</span>
-							<span className="hidden xl:inline">{enrollLabel}</span>
+						<ButtonLink to="/login" className="whitespace-nowrap">
+							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+								person
+							</span>
+							<span className="lg:max-xl:sr-only">{t("navigation.login")}</span>
 						</ButtonLink>
 
 						{/* Mobile hamburger */}
@@ -143,7 +145,7 @@ export function Header() {
 /* === Desktop components === */
 
 const DESKTOP_LINK =
-	"text-label relative flex min-h-11 items-center px-1 transition hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+	"text-label relative flex min-h-11 items-center whitespace-nowrap px-1 transition hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 function DesktopNavItem({ item }: Readonly<{ item: NavItem }>) {
 	return (

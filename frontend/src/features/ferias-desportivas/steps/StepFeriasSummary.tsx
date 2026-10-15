@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { Button } from "@/components/ui";
+import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
 import { feriasPricing } from "../feriasPricing";
@@ -45,12 +45,8 @@ export function StepFeriasSummary({
 	);
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("ferias.stepSummary.title")}
-			</h2>
-
-			<div className="space-y-3 rounded-lg border border-border bg-white p-4">
+		<FormStep title={t("ferias.stepSummary.title")}>
+			<div className="space-y-3 border border-outline bg-surface p-4">
 				<SummaryRow label={t("ferias.stepSummary.child")} value={childName} />
 				<SummaryRow label={t("ferias.stepSummary.birthDate")} value={childBirthDate} />
 				<SummaryRow
@@ -63,8 +59,8 @@ export function StepFeriasSummary({
 				/>
 				<SummaryRow label={t("ferias.stepSummary.edition")} value={edition?.name ?? ""} />
 
-				<div className="border-t border-border pt-3">
-					<p className="text-xs font-semibold text-gray-700 uppercase mb-2">
+				<div className="border-t border-outline pt-3">
+					<p className="text-xs font-semibold text-on-surface-variant uppercase mb-2">
 						{t("admin.feriasDesportivas.selectedDaysTitle")} ({selectedDays.length})
 					</p>
 					<div className="flex flex-wrap gap-1.5 mb-3">
@@ -106,14 +102,14 @@ export function StepFeriasSummary({
 					)}
 				</div>
 
-				<div className="border-t border-border pt-3 flex justify-between text-base font-semibold">
+				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
 					<span>{t("ferias.stepSummary.totalLabel")}</span>
 					<span>{t("common.currency.eur", { amount: pricing.total.toFixed(2) })}</span>
 				</div>
 			</div>
 
 			<div>
-				<label className="text-xs font-medium text-text-light block mb-1">
+				<label className="text-xs font-medium text-text-muted block mb-1">
 					<span>
 						{t("common.observations")} ({t("common.optional")})
 					</span>
@@ -121,34 +117,34 @@ export function StepFeriasSummary({
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}
 						rows={3}
-						className="mt-1 w-full rounded border border-border bg-white px-3 py-2 text-sm font-normal text-gray-800 focus:border-primary focus:outline-none"
+						className="form-input mt-1 resize-y font-normal"
 					/>
 				</label>
 			</div>
 
-			{submitError && <p className="text-sm text-primary">{submitError}</p>}
+			{submitError && (
+				<p role="alert" className="text-body-sm text-status-danger-text">
+					{submitError}
+				</p>
+			)}
 
-			<div className="flex items-center justify-between pt-4">
-				<Button variant="ghost" onClick={onBack}>
-					{t("common.back")}
-				</Button>
-				<Button
-					onClick={onSubmit}
-					loading={submitting}
-					loadingText={t("ferias.stepSummary.submitting")}
-				>
-					{t("ferias.stepSummary.submitButton")}
-				</Button>
-			</div>
-		</div>
+			<NavButtons
+				onBack={onBack}
+				onNext={onSubmit}
+				loading={submitting}
+				loadingText={t("ferias.stepSummary.submitting")}
+				canProceed
+				nextLabel={t("ferias.stepSummary.submitButton")}
+			/>
+		</FormStep>
 	);
 }
 
 function SummaryRow({ label, value }: Readonly<{ label: string; value: string }>) {
 	return (
 		<div className="flex justify-between text-sm">
-			<span className="text-text-light">{label}</span>
-			<span className="text-gray-800 font-medium">{value}</span>
+			<span className="text-text-muted">{label}</span>
+			<span className="text-on-surface font-medium">{value}</span>
 		</div>
 	);
 }

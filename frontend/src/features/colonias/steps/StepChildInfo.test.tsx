@@ -28,11 +28,11 @@ describe("Colonias StepChildInfo", () => {
 
 	it("should disable continue when fields empty", () => {
 		renderStep();
-		expect(screen.getByText("Continuar →")).toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should enable continue when name and date filled", () => {
 		renderStep({ childName: "Ana", childBirthDate: "2016-03-15" });
-		expect(screen.getByText("Continuar →")).not.toBeDisabled();
+		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
 	});
 });

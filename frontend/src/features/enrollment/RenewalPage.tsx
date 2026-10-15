@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { Button, PageHero } from "@/components/ui";
+import { FormPageHeader } from "@/components/form";
+import { Button } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
@@ -18,7 +19,7 @@ export function RenewalPage() {
 		renewalAthleteId: id,
 	});
 
-	const { step, setStep, showHoopiDialog, setShowHoopiDialog } = nav;
+	const { step } = nav;
 	const { setForm } = athleteForm;
 	const athleteName = athleteForm.name;
 
@@ -44,8 +45,8 @@ export function RenewalPage() {
 	useEffect(() => {
 		if (!id || !hydrated) return;
 
-		// If persistence restored data (step is not athlete), skip API fetch
-		if (step !== "athlete" || athleteName) {
+		// If persistence restored data (past the first step), skip API fetch
+		if (step !== "activities" || athleteName) {
 			setLoadingData(false);
 			return;
 		}
@@ -111,29 +112,18 @@ export function RenewalPage() {
 		setParentWhatsApp,
 	]);
 
-	function handleAthleteNext() {
-		if (formState.isHoopiEligible && !showHoopiDialog) {
-			setShowHoopiDialog(true);
-		} else {
-			setShowHoopiDialog(false);
-			setStep("activities");
-		}
-	}
-
 	const stepsProps = buildEnrollmentStepsProps({
 		nav,
 		athleteForm,
 		formState,
 		onAthleteBack: () => navigate("/inscricoes/renovacao"),
 		onConclude: () => navigate("/"),
-		handleAthleteNext,
 	});
 
 	const pageHeader = (
-		<PageHero
-			image="/images/adcca/adcca10.jpg"
+		<FormPageHeader
 			title={t("enrollment.pageTitle")}
-			subtitle={t("enrollment.season", { season: season ?? "" })}
+			subtitle={season ? t("enrollment.season", { season }) : null}
 		/>
 	);
 
@@ -153,7 +143,7 @@ export function RenewalPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center space-y-4">
-					<p className="text-sm text-red-500">{loadError}</p>
+					<p className="text-sm text-status-danger-text">{loadError}</p>
 					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
 						{t("common.back")}
 					</Button>
@@ -167,7 +157,9 @@ export function RenewalPage() {
 			<div>
 				{pageHeader}
 				<div className="container max-w-2xl py-10 text-center space-y-4">
-					<p className="text-sm text-amber-700">{t("enrollment.renewal.alreadyEnrolled")}</p>
+					<p className="text-sm text-status-warning-text">
+						{t("enrollment.renewal.alreadyEnrolled")}
+					</p>
 					<div className="flex justify-center gap-3">
 						<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
 							{t("common.back")}
