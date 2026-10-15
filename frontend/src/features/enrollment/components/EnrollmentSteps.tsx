@@ -1,5 +1,7 @@
 import type { ActivityGroupResponse, AthleteMatchResponse, DocumentSummary } from "@/api/client";
-import type { NavigableStep } from "../enrollment.navigation";
+import { Stepper } from "@/components/form";
+import { pt } from "@/i18n";
+import { NAVIGABLE_STEPS, type NavigableStep } from "../enrollment.navigation";
 import { StepActivities } from "../steps/StepActivities";
 import { StepAthlete } from "../steps/StepAthlete";
 import { StepExtra } from "../steps/StepExtra";
@@ -7,7 +9,8 @@ import { StepParent } from "../steps/StepParent";
 import { StepSummary } from "../steps/StepSummary";
 import { StepUploads } from "../steps/StepUploads";
 import { HoopiDialog } from "./HoopiDialog";
-import { StepIndicator } from "./StepIndicator";
+
+const STEPS = NAVIGABLE_STEPS.map((key) => ({ key, label: pt.enrollment.steps[key] }));
 
 interface Props {
 	step: NavigableStep;
@@ -144,7 +147,13 @@ export function EnrollmentSteps({
 }: Readonly<Props>) {
 	return (
 		<>
-			<StepIndicator current={step} maxStepIdx={maxStepIdx} onStepClick={onStepClick} />
+			<Stepper
+				steps={STEPS}
+				current={step}
+				maxReachedIdx={maxStepIdx}
+				onStepClick={onStepClick}
+				label={pt.enrollment.stepperLabel}
+			/>
 
 			{step === "athlete" && (
 				<>

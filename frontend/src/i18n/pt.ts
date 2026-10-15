@@ -688,13 +688,14 @@ export const pt = {
 	enrollment: {
 		pageTitle: "Inscrições",
 		season: "Época {{season}}",
+		stepperLabel: "Progresso da inscrição",
 
 		steps: {
 			type: "Tipo",
 			athlete: "Atleta",
 			activities: "Atividades",
-			extra: "Informação Extra",
-			parent: "Enc. Educação",
+			extra: "Mais informação",
+			parent: "Enc. de educação",
 			uploads: "Documentos",
 			summary: "Resumo",
 		},
