@@ -1,15 +1,6 @@
 import { ContactForm } from "@/components/ContactForm";
-import { PageHero, PhotoGallery } from "@/components/ui";
+import { PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
-
-const galleryImages = [
-	{ src: "/images/birthdays/birthdays1.jpg", alt: t("pages.birthdays.galleryAlt") },
-	{ src: "/images/birthdays/birthdays2.jpg", alt: t("pages.birthdays.galleryAlt") },
-	{ src: "/images/birthdays/birthdays3.jpg", alt: t("pages.birthdays.galleryAlt") },
-	{ src: "/images/birthdays/birthdays4.jpg", alt: t("pages.birthdays.galleryAlt") },
-	{ src: "/images/birthdays/birthdays5.jpg", alt: t("pages.birthdays.galleryAlt") },
-	{ src: "/images/birthdays/birthdays6.jpg", alt: t("pages.birthdays.galleryAlt") },
-];
 
 export function BirthdaysPage() {
 	return (
@@ -54,13 +45,6 @@ export function BirthdaysPage() {
 					</div>
 				</div>
 			</section>
-
-			<PhotoGallery
-				title={pt.pages.birthdays.galleryTitle}
-				subtitle={pt.pages.birthdays.gallerySubtitle}
-				images={galleryImages}
-				columns={3}
-			/>
 
 			<ContactForm
 				subject={t("pages.birthdays.contactSubject")}
