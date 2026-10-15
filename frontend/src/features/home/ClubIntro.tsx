@@ -8,15 +8,17 @@ export function ClubIntro() {
 	const [opening] = pt.pages.about.intro;
 	return (
 		<Section title={t("pages.home.aboutTitle")} spacing="md">
-			<div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
+			<div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-16">
 				<div className="lg:col-span-7">
 					<p className="text-body-lg max-w-[68ch] text-on-surface-variant">{opening}</p>
 					<Link
 						to="/quem-somos"
-						className="text-label mt-4 inline-flex min-h-11 items-center gap-1 text-primary underline-offset-4 hover:underline"
+						className="group text-label mt-4 inline-flex min-h-11 items-center gap-1 text-primary"
 					>
-						{t("pages.home.aboutLink")}
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						<span className="underline-offset-4 group-hover:underline">
+							{t("pages.home.aboutLink")}
+						</span>
+						<span className="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">
 							arrow_forward
 						</span>
 					</Link>
