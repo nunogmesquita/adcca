@@ -583,18 +583,18 @@ export const pt = {
 		feriasDesportivas: {
 			title: "Férias Desportivas",
 			subtitle: "Atividades nas interrupções letivas para crianças dos 6 aos 13 anos",
-			heroLabel: "Atividades",
 			typesTitle: "As nossas edições",
 			description: [
 				"As Férias Culturais e Desportivas são atividades organizadas pela Associação Desportiva Colégio das Caldinhas (ADCCA), abertas a todas as crianças com idades compreendidas entre os 6 e os 13 anos (para alunos internos ou externos às escolas que integram o Centro Educativo do Colégio das Caldinhas).",
 				"Nas interrupções letivas de Natal, da Páscoa, no Verão e antes do regresso às aulas, a ADCCA inspira-se em imaginários lúdicos e divertidos para preparar atividades que ajudem as nossas crianças, atendendo às suas características, a viver mais e melhor centradas, cada uma destas épocas festivas, sempre com atenção aos outros e ao mundo que os rodeia.",
 			],
-			ctaTitle: "Inscrições Abertas",
-			ctaDescription: "Garanta já o lugar do seu filho nas próximas Férias Desportivas.",
-			ctaBtn: "Inscrever agora",
-			ctaClosedTitle: "Inscrições Encerradas",
+			ctaTitle: "Garante o lugar do teu filho",
+			ctaDescription: "Escolhe os dias que te dão jeito e faz a inscrição online.",
+			ctaClosedTitle: "Ainda não há uma edição aberta",
 			ctaClosedDescription:
-				"De momento não existem inscrições abertas para Férias Desportivas. Fique atento às próximas edições.",
+				"Fica atento às próximas edições, ou fala connosco para saberes quando abrem as inscrições.",
+			whatsAppMessage:
+				"Olá, gostaria de saber quando abrem as inscrições para as Férias Desportivas.",
 			galleryTitle: "Galeria",
 			gallerySubtitle: "Momentos das nossas Férias Desportivas",
 			galleryAlt: "Férias Desportivas",
@@ -608,18 +608,18 @@ export const pt = {
 		colonias: {
 			title: "Colónias de Férias",
 			subtitle: "Atividades de férias para crianças em ambiente seguro e divertido",
-			heroLabel: "Atividades",
 			description: [
 				"As Colónias de Férias do Colégio das Caldinhas são uma oportunidade para as crianças viverem dias diferentes, cheios de diversão, amizade e novas experiências. Destinadas aos alunos do 3.º e 4.º ano, estas colónias decorrem habitualmente durante o verão e têm a duração aproximada de uma semana, de segunda a sexta-feira.",
 				"Num ambiente de convívio e partilha, as crianças participam em jogos e atividades divertidas, desfrutam de momentos em grupo e são convidadas a crescer a nível pessoal, espiritual e comunitário, aprendendo a valorizar a amizade, a atenção aos outros e o mundo que as rodeia.",
 				"As atividades decorrem num espaço preparado para esta experiência, a Casa de Esposende — Chalet Viana, proporcionando uma semana longe da rotina, repleta de memórias para guardar!",
 			],
-			ctaTitle: "Inscrições Abertas",
-			ctaDescription: "Garanta já o lugar do seu filho nas próximas Colónias de Férias.",
-			ctaBtn: "Inscrever agora",
-			ctaClosedTitle: "Inscrições Encerradas",
+			ctaTitle: "Garante o lugar do teu filho",
+			ctaDescription: "Uma semana em Esposende, com vagas limitadas.",
+			ctaClosedTitle: "Ainda não há uma edição aberta",
 			ctaClosedDescription:
-				"De momento não existem inscrições abertas para Colónias de Férias. Fique atento às próximas edições.",
+				"Fica atento à próxima edição, ou fala connosco para saberes quando abrem as inscrições.",
+			whatsAppMessage:
+				"Olá, gostaria de saber quando abrem as inscrições para as Colónias de Férias.",
 			galleryTitle: "Galeria",
 			gallerySubtitle: "Momentos das nossas Colónias de Férias",
 			galleryAlt: "Colónias de Férias",
@@ -2736,6 +2736,11 @@ export const pt = {
 	},
 
 	components: {
+		programEnrollment: {
+			open: "Inscrições abertas",
+			closed: "Inscrições fechadas",
+			enroll: "Inscrever",
+		},
 		activityCard: {
 			bornIn: "Nascidos em {{years}}",
 			enroll: "Inscrever",
