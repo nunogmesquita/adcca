@@ -1,21 +1,14 @@
-import type { FeriasDesportivasType } from "@/api/feriasDesportivas";
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
 	fetchOpenFeriasDesportivasEditions,
 } from "@/api/feriasDesportivas";
 import { PageHero, PhotoGallery, Section } from "@/components/ui";
+import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
 import { useEditionsOpen } from "@/features/programs/useEditionsOpen";
 import { pt, t } from "@/i18n";
-
-const TYPE_ICONS: Record<FeriasDesportivasType, string> = {
-	SEPTEMBER: "backpack",
-	CHRISTMAS: "ac_unit",
-	EASTER: "egg",
-	SUMMER: "sunny",
-};
 
 const galleryImages = [1, 2].map((n) => ({
 	src: `/images/ferias-desportivas/ferias_desportivas${n}.jpeg`,
@@ -42,7 +35,9 @@ export function FeriasDesportivasPage() {
 								className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary/10 text-primary"
 								aria-hidden="true"
 							>
-								<span className="material-symbols-outlined text-[24px]">{TYPE_ICONS[type]}</span>
+								<span className="material-symbols-outlined text-[24px]">
+									{FERIAS_TYPE_ICONS[type]}
+								</span>
 							</span>
 							<span>
 								<span className="text-headline-sm block text-on-surface">
