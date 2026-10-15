@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { CTABlock } from "@/components/ui";
+import { ActivityFinder } from "@/features/home/ActivityFinder";
 import { HomeHero } from "@/features/home/HomeHero";
 import { NewsSection } from "@/features/home/NewsSection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
@@ -14,6 +15,9 @@ export function HomePage() {
 		<div>
 			{/* Hero */}
 			<HomeHero />
+
+			{/* Activity finder */}
+			<ActivityFinder />
 
 			{/* Quick Links */}
 			<QuickLinksSection />
