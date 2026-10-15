@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { CTABlock } from "@/components/ui";
+import { CTABlock, ResponsiveImage } from "@/components/ui";
 import { NewsSection } from "@/features/home/NewsSection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSwipe } from "@/hooks/useSwipe";
@@ -89,10 +89,10 @@ function HeroSection() {
 			{/* BG Image Carousel */}
 			<div className="absolute inset-0 z-0">
 				{HERO_IMAGES.map((src, index) => (
-					<img
+					<ResponsiveImage
 						key={src}
 						src={src}
-						alt=""
+						priority={index === 0}
 						aria-hidden="true"
 						className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
 							index === activeIndex ? "opacity-100" : "opacity-0"

@@ -1,4 +1,4 @@
-import { PageHero } from "@/components/ui";
+import { PageHero, ResponsiveImage } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { yearsActive } from "@/utils/yearsActive";
 
@@ -50,8 +50,9 @@ export function AboutPage() {
 			<section className="bg-surface-dim px-4 py-12 lg:px-16">
 				<div className="mx-auto max-w-7xl">
 					<div className="group relative w-full overflow-hidden border border-outline">
-						<img
+						<ResponsiveImage
 							src="/images/equipa_tecnica.jpeg"
+							sizes="(min-width: 1280px) 1216px, 100vw"
 							alt={t("pages.about.heroImageAlt")}
 							className="h-auto w-full object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
 						/>

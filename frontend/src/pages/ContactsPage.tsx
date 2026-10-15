@@ -1,6 +1,6 @@
 import React from "react";
 import { ContactForm } from "@/components/ContactForm";
-import { ImageLightbox, PageHero } from "@/components/ui";
+import { ImageLightbox, PageHero, ResponsiveImage } from "@/components/ui";
 import { pt, t } from "@/i18n";
 
 const pavilhaoPhotos = [
@@ -66,10 +66,10 @@ export function ContactsPage() {
 								className="group cursor-zoom-in overflow-hidden border border-outline"
 								onClick={() => setLightbox(photo.src)}
 							>
-								<img
+								<ResponsiveImage
 									src={photo.src}
 									alt={pt.pages.contacts[photo.altKey]}
-									loading="lazy"
+									sizes="(min-width: 640px) 33vw, 100vw"
 									className="aspect-[4/3] h-auto w-full object-cover transition-transform duration-500 grayscale group-hover:scale-105 group-hover:grayscale-0"
 								/>
 							</button>
