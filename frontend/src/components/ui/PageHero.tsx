@@ -1,4 +1,5 @@
 import type React from "react";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 type HeroHeight = "tall" | "medium" | "short";
 
@@ -30,9 +31,9 @@ export function PageHero({
 	return (
 		<section className="relative overflow-hidden bg-navy">
 			{image && (
-				<img
+				<ResponsiveImage
 					src={image}
-					alt=""
+					priority
 					aria-hidden="true"
 					className="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity"
 				/>

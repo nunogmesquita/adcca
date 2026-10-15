@@ -1,4 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { largestVariant } from "./ResponsiveImage";
 
 interface ImageLightboxProps {
 	open: boolean;
@@ -26,7 +27,7 @@ export function ImageLightbox({ open, onClose, src, alt }: Readonly<ImageLightbo
 				>
 					<DialogPrimitive.Title className="sr-only">{alt}</DialogPrimitive.Title>
 					<img
-						src={src}
+						src={largestVariant(src)}
 						alt={alt}
 						className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
 					/>
