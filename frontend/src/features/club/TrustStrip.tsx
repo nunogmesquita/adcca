@@ -7,13 +7,12 @@ interface TrustStripProps {
 	readonly className?: string;
 }
 
-/** The club in figures: athletes, sports, years active and federated teams. */
+/** The club in figures: athletes, sports and years active. */
 export function TrustStrip({ size = "compact", className = "" }: TrustStripProps) {
 	const facts = [
 		{ value: t("club.facts.athletesValue"), label: t("club.facts.athletes") },
 		{ value: t("club.facts.sportsValue"), label: t("club.facts.sports") },
 		{ value: String(yearsActive()), label: t("club.facts.years", { year: FOUNDING_YEAR }) },
-		{ value: t("club.facts.federationsValue"), label: t("club.facts.federations") },
 	];
 	const valueClass =
 		size === "large"
@@ -21,7 +20,7 @@ export function TrustStrip({ size = "compact", className = "" }: TrustStripProps
 			: "font-display text-4xl font-extrabold leading-none text-primary md:text-5xl";
 
 	return (
-		<dl className={`grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 ${className}`}>
+		<dl className={`grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-3 ${className}`}>
 			{facts.map((fact) => (
 				<div key={fact.label} className="flex flex-col gap-2 border-l-2 border-primary pl-4">
 					<dt className="text-body-sm order-2 text-on-surface-variant">{fact.label}</dt>

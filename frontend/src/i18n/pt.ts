@@ -169,8 +169,6 @@ export const pt = {
 			sportsValue: "8",
 			sports: "modalidades",
 			years: "anos de clube, desde {{year}}",
-			federationsValue: "AF e AV",
-			federations: "equipas federadas em Braga",
 		},
 	},
 
