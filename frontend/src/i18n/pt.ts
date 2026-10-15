@@ -131,7 +131,7 @@ export const pt = {
 	},
 
 	navigation: {
-		home: "Home",
+		home: "Início",
 		about: "Quem somos",
 		sports: "Modalidades",
 		otherActivities: "Outras atividades",
