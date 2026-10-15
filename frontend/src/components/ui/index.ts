@@ -1,6 +1,9 @@
 export { Avatar } from "./Avatar";
 export { Badge } from "./Badge";
 export { Button } from "./Button";
+export { ButtonLink } from "./ButtonLink";
+export type { ButtonSize, ButtonVariant } from "./buttonStyles";
+export { buttonClasses } from "./buttonStyles";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Crest } from "./Crest";
 export { CTABlock } from "./CTABlock";
