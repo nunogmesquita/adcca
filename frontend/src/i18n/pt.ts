@@ -398,6 +398,7 @@ export const pt = {
 			subtitle: "Quem Somos? Colégio. O que queremos? Mais, Mais, Mais!",
 			heroHeadline: "Honra o que acreditas",
 			heroImageAlt: "A equipa técnica da ADCCA",
+			enlargePhoto: "Ver a fotografia da equipa técnica em grande",
 			mottoQuestion1: "Quem é que nós somos?",
 			mottoAnswer1: "Colégio!",
 			mottoQuestion2: "O que é que nós queremos?",
