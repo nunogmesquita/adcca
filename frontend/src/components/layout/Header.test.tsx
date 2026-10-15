@@ -21,12 +21,17 @@ function renderHeader(path = "/") {
 }
 
 describe("Header", () => {
-	it("leads with an enrolment button instead of the staff login", () => {
+	it("offers staff access in the top-right corner and enrolments in the menu", () => {
 		renderHeader();
 
-		const enrol = screen.getAllByRole("link", { name: /Inscrições/ })[0];
-		expect(enrol).toHaveAttribute("href", "/inscricoes");
-		expect(screen.queryByRole("link", { name: /área reservada/i })).toBeNull();
+		expect(screen.getByRole("link", { name: /Acesso reservado/ })).toHaveAttribute(
+			"href",
+			"/login",
+		);
+		expect(screen.getAllByRole("link", { name: /Época 2027\/2028/ })[0]).toHaveAttribute(
+			"href",
+			"/inscricoes",
+		);
 	});
 
 	it("opens a dropdown with the keyboard and closes it with Escape", async () => {

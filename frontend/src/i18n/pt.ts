@@ -143,7 +143,7 @@ export const pt = {
 		enrollmentsColonias: "Colónias",
 		enrollmentsEquipamentos: "Equipamentos",
 		contacts: "Contactos",
-		login: "Área reservada",
+		login: "Acesso reservado",
 		openMenu: "Abrir menu",
 		closeMenu: "Fechar menu",
 		modalidades: "Modalidades",
