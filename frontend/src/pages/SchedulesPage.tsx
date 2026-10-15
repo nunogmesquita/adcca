@@ -171,10 +171,10 @@ export function SchedulesPage() {
 				<Section>
 					<div className="max-w-2xl border-l-4 border-secondary bg-surface-dim p-6">
 						<p className="text-headline-sm text-on-surface">
-							{t("pages.home.finder.comingSoonTitle", { season: s })}
+							{t("pages.schedules.comingSoonTitle", { season: s })}
 						</p>
 						<p className="text-body-md mt-2 text-on-surface-variant">
-							{t("pages.home.finder.comingSoonText")}
+							{t("pages.schedules.comingSoonText")}
 						</p>
 					</div>
 				</Section>

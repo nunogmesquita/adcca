@@ -1,4 +1,5 @@
-import { LinkCard, Section } from "@/components/ui";
+import { Link } from "react-router";
+import { Section } from "@/components/ui";
 import { t } from "@/i18n";
 
 const ACTIVITIES = [
@@ -35,21 +36,36 @@ const ACTIVITIES = [
 	},
 ] as const;
 
-/** Everything the club does beyond the sports season. */
+/** Everything the club does beyond the sports season, as a quiet list of links. */
 export function OtherActivities() {
 	return (
-		<Section title={t("navigation.otherActivities")} intro={t("pages.home.otherIntro")}>
-			<ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+		<Section title={t("navigation.otherActivities")} spacing="md">
+			<ul className="grid grid-cols-1 gap-x-12 border-t border-outline md:grid-cols-2">
 				{ACTIVITIES.map((activity) => (
-					<li key={activity.to} className="row-span-3 mb-4 grid grid-rows-subgrid">
-						<LinkCard
+					<li key={activity.to} className="border-b border-outline">
+						<Link
 							to={activity.to}
-							icon={activity.icon}
-							title={t(activity.title)}
-							description={t(activity.text)}
-							action={t("pages.home.otherAction")}
-							aligned
-						/>
+							className="group flex min-h-11 items-center gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+						>
+							<span
+								className="material-symbols-outlined text-[24px] text-primary"
+								aria-hidden="true"
+							>
+								{activity.icon}
+							</span>
+							<span className="flex min-w-0 flex-1 flex-col">
+								<span className="text-headline-sm text-on-surface group-hover:text-primary">
+									{t(activity.title)}
+								</span>
+								<span className="text-body-sm text-text-muted">{t(activity.text)}</span>
+							</span>
+							<span
+								className="material-symbols-outlined text-[20px] text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
+								aria-hidden="true"
+							>
+								arrow_forward
+							</span>
+						</Link>
 					</li>
 				))}
 			</ul>

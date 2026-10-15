@@ -10,6 +10,7 @@ export function SportsShowcase() {
 			title={t("pages.modalidades.heroTitle")}
 			intro={t("pages.modalidades.heroDescription")}
 			tone="dim"
+			spacing="md"
 		>
 			<ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
 				{MODALIDADES.map(({ key, image, icon }) => {
