@@ -352,8 +352,6 @@ export const pt = {
 			contactSuccess: "Mensagem enviada com sucesso! Entraremos em contacto brevemente.",
 			contactError: "Erro ao enviar mensagem. Tente novamente.",
 			contactDirectTitle: "Ou contacte-nos diretamente",
-			contactEmail2: "info@adcca.pt",
-			contactPhone1: "+351 915 448 873",
 		},
 		notFound: {
 			label: "Erro 404",
@@ -662,8 +660,6 @@ export const pt = {
 			contactSuccess: "Mensagem enviada com sucesso! Entraremos em contacto brevemente.",
 			contactError: "Erro ao enviar mensagem. Tente novamente.",
 			contactDirectTitle: "Ou contacte-nos diretamente",
-			contactEmail2: "info@adcca.pt",
-			contactPhone1: "+351 915 448 873",
 		},
 		rental: {
 			title: "Aluguer do Pavilhão",
@@ -703,8 +699,6 @@ export const pt = {
 			contactSuccess: "Mensagem enviada com sucesso! Entraremos em contacto brevemente.",
 			contactError: "Erro ao enviar mensagem. Tente novamente.",
 			contactDirectTitle: "Ou contacte-nos diretamente",
-			contactEmail2: "info@adcca.pt",
-			contactPhone1: "+351 915 448 873",
 		},
 	},
 

@@ -18,6 +18,9 @@ const TRANSLATIONS = {
 	"pages.rental": pt.pages.rental,
 } as const;
 
+/** The association's email and main phone, shared with the Contactos page cards. */
+const { email: contactEmail, phone1: contactPhone } = pt.pages.contacts;
+
 interface ContactFormProps {
 	/** Subject sent to the API (e.g. "Contacto Geral", "Festas de Aniversário") */
 	subject?: string;
@@ -187,22 +190,22 @@ export function ContactForm({
 						<h3 className="text-label-caps mb-4 text-on-surface">{tk("contactDirectTitle")}</h3>
 						<div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-8">
 							<a
-								href={`mailto:${translations.contactEmail2}`}
+								href={`mailto:${contactEmail}`}
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 							>
 								<span className="material-symbols-outlined text-[18px]">mail</span>
-								{translations.contactEmail2}
+								{contactEmail}
 							</a>
 							<a
-								href={`tel:${translations.contactPhone1.replace(/\s/g, "")}`}
+								href={`tel:${contactPhone.replace(/\s/g, "")}`}
 								className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
 							>
 								<span className="material-symbols-outlined text-[18px]">call</span>
-								{translations.contactPhone1}
+								{contactPhone}
 							</a>
 							{whatsAppMessage && (
 								<a
-									href={`https://wa.me/${translations.contactPhone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsAppMessage)}`}
+									href={`https://wa.me/${contactPhone.replace(/\D/g, "")}?text=${encodeURIComponent(whatsAppMessage)}`}
 									target="_blank"
 									rel="noopener noreferrer"
 									className="text-body-md flex items-center gap-2 text-on-surface-variant transition hover:text-primary"
