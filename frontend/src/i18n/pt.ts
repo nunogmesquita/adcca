@@ -431,6 +431,7 @@ export const pt = {
 			heroTitle: "Modalidades",
 			heroDescription: "Seis modalidades, do bebé na piscina ao júnior em competição.",
 			detailsToggle: "Conquistas e notas",
+			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",
 			dialogConquestsTitle: "Conquistas",
 			dialogNotesTitle: "Notas",

@@ -1,4 +1,5 @@
-import { NextStep, PageHero, Section } from "@/components/ui";
+import { useState } from "react";
+import { ImageLightbox, NextStep, PageHero, Section } from "@/components/ui";
 import { ModalidadeCard } from "@/features/modalidades/ModalidadeCard";
 import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
@@ -6,6 +7,7 @@ import { pt, t } from "@/i18n";
 
 export function ModalidadesPage() {
 	const { season } = useActiveSeason();
+	const [lightbox, setLightbox] = useState<string | null>(null);
 
 	return (
 		<div>
@@ -16,22 +18,30 @@ export function ModalidadesPage() {
 			/>
 
 			<Section>
-				<ul className="grid grid-cols-1 gap-6 md:grid-cols-2">
+				<ul className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-y-0">
 					{MODALIDADES.map(({ key, image, icon }) => {
 						const content = pt.pages.modalidades[key];
 						return (
-							<li key={key}>
+							<li key={key} className="md:row-span-6 md:mb-6 md:grid md:grid-rows-subgrid">
 								<ModalidadeCard
 									content={content}
 									image={image}
 									icon={icon}
 									schedulesTo={`/horarios?modalidade=${encodeURIComponent(content.title)}`}
+									onImageClick={image ? () => setLightbox(image) : undefined}
 								/>
 							</li>
 						);
 					})}
 				</ul>
 			</Section>
+
+			<ImageLightbox
+				open={lightbox !== null}
+				src={lightbox ?? ""}
+				alt=""
+				onClose={() => setLightbox(null)}
+			/>
 
 			<NextStep
 				title={t("pages.modalidades.ctaTitle", { season: season ?? "" }).trim()}
