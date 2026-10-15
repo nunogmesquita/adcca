@@ -4,6 +4,8 @@ export { Button } from "./Button";
 export { ButtonLink } from "./ButtonLink";
 export type { ButtonSize, ButtonVariant } from "./buttonStyles";
 export { buttonClasses } from "./buttonStyles";
+export type { ChipOption } from "./ChipGroup";
+export { ChipGroup } from "./ChipGroup";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { CourtLines } from "./CourtLines";
 export { Crest } from "./Crest";
