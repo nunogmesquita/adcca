@@ -142,7 +142,7 @@ export const pt = {
 		enrollmentsColonias: "Colónias",
 		enrollmentsEquipamentos: "Equipamentos",
 		contacts: "Contactos",
-		login: "Área Reservada",
+		login: "Área reservada",
 		openMenu: "Abrir menu",
 		closeMenu: "Fechar menu",
 		modalidades: "Modalidades",
@@ -161,8 +161,8 @@ export const pt = {
 	},
 
 	footer: {
-		navigation: "Navegação",
-		socialMedia: "Redes Sociais",
+		club: "O clube",
+		contactTitle: "Fala connosco",
 		copyright:
 			"© {{year}} ADCCA - Associação Desportiva do Colégio das Caldinhas. Todos os direitos reservados.",
 	},
