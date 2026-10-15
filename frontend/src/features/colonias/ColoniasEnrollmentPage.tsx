@@ -7,8 +7,9 @@ import {
 	submitColoniasEnrollment,
 } from "@/api/colonias";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess } from "@/components/form";
+import { EnrollmentSuccess, Stepper } from "@/components/form";
 import { EmptyState, PageHero } from "@/components/ui";
+import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
@@ -177,6 +178,16 @@ export function ColoniasEnrollmentPage() {
 					<EmptyState variant="card" message={t("colonias.noEditions")} />
 				) : (
 					<>
+						{isProgramStep(step) && (
+							<Stepper
+								steps={programSteps({
+									existingAthlete: isAdccaAthlete,
+									editionLabel: t("components.programSteps.week"),
+								})}
+								current={step}
+								label={t("colonias.stepperLabel")}
+							/>
+						)}
 						{step === "childType" && (
 							<StepChildType
 								onSelectExisting={() => {

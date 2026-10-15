@@ -919,6 +919,7 @@ export const pt = {
 
 	ferias: {
 		pageTitle: "Férias Desportivas",
+		stepperLabel: "Progresso da inscrição nas Férias Desportivas",
 		pageSubtitle: "Inscrição nas atividades de férias da ADCCA",
 		steps: {
 			childType: "Criança",
@@ -2595,6 +2596,7 @@ export const pt = {
 
 	colonias: {
 		pageTitle: "Colónias de Férias",
+		stepperLabel: "Progresso da inscrição nas Colónias",
 		pageSubtitle: "Inscrição nas colónias de férias da ADCCA",
 		noEditions: "De momento não existem inscrições abertas para Colónias de Férias.",
 		stepChildType: {
@@ -2643,6 +2645,14 @@ export const pt = {
 	equipment: {
 		pageTitle: "Equipamentos",
 		pageSubtitle: "Encomenda de equipamentos ADCCA",
+		stepperLabel: "Progresso da encomenda",
+		steps: {
+			verify: "Verificação",
+			pick: "Atleta",
+			info: "Informação",
+			items: "Artigos",
+			summary: "Resumo",
+		},
 		stepSearch: {
 			title: "Procurar atleta",
 			subtitle: "Introduza o nome do atleta inscrito na ADCCA",
@@ -2703,6 +2713,16 @@ export const pt = {
 		stepper: {
 			label: "Progresso",
 			position: "Passo {{current}} de {{total}}",
+		},
+		programSteps: {
+			editionCards: "Edição",
+			childType: "Criança",
+			athleteSearch: "Verificação",
+			childInfo: "Dados",
+			parent: "Encarregado",
+			summary: "Resumo",
+			days: "Dias",
+			week: "Semana",
 		},
 		programEnrollment: {
 			open: "Inscrições abertas",

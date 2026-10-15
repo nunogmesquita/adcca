@@ -9,7 +9,7 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess } from "@/components/form";
+import { EnrollmentSuccess, Stepper, type StepperStep } from "@/components/form";
 import { PageHero } from "@/components/ui";
 import { AthletePicker } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
@@ -21,6 +21,17 @@ import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
 
 type Step = "verify" | "pick" | "info" | "items" | "summary" | "success";
+
+/** The order's steps; "pick" only appears when the verified parent has more than one athlete. */
+function orderSteps(withPick: boolean): StepperStep<Exclude<Step, "success">>[] {
+	return [
+		{ key: "verify", label: t("equipment.steps.verify") },
+		...(withPick ? [{ key: "pick" as const, label: t("equipment.steps.pick") }] : []),
+		{ key: "info", label: t("equipment.steps.info") },
+		{ key: "items", label: t("equipment.steps.items") },
+		{ key: "summary", label: t("equipment.steps.summary") },
+	];
+}
 
 interface EquipmentFormState {
 	step: Step;
@@ -153,6 +164,13 @@ export function EquipmentOrderPage() {
 			/>
 
 			<div className="container max-w-2xl py-10">
+				{step !== "success" && (
+					<Stepper
+						steps={orderSteps(Boolean(athletes && athletes.length > 1))}
+						current={step}
+						label={t("equipment.stepperLabel")}
+					/>
+				)}
 				{step === "verify" && (
 					<div className="space-y-5">
 						<h2 className="font-heading text-2xl font-semibold text-gray-800">

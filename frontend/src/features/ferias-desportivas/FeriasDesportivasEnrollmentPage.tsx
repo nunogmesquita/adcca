@@ -11,8 +11,9 @@ import {
 	submitFeriasDesportivasEnrollment,
 } from "@/api/feriasDesportivas";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess } from "@/components/form";
+import { EnrollmentSuccess, Stepper } from "@/components/form";
 import { Badge, EmptyState, PageHero } from "@/components/ui";
+import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
@@ -195,6 +196,17 @@ export function FeriasDesportivasEnrollmentPage() {
 			/>
 
 			<div className="container max-w-2xl py-10">
+				{isProgramStep(step) && (
+					<Stepper
+						steps={programSteps({
+							existingAthlete: isAdccaAthlete,
+							editionLabel: t("components.programSteps.days"),
+							withEditionCards: true,
+						})}
+						current={step}
+						label={t("ferias.stepperLabel")}
+					/>
+				)}
 				{step === "editionCards" && (
 					<EditionCardsStep editions={allEditions} onSelect={handleEditionCardSelect} />
 				)}
