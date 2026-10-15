@@ -34,7 +34,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 			</MemoryRouter>,
 		);
 
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
+		expect(screen.getByText("Escolhe a edição")).toBeInTheDocument();
 	});
 
 	it("does not restore step from sessionStorage on fresh mount", () => {
@@ -59,7 +59,7 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 		);
 
 		// Should show the first step (edition cards), not the persisted parent step
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
+		expect(screen.getByText("Escolhe a edição")).toBeInTheDocument();
 	});
 
 	it("does not restore success step from sessionStorage", () => {
@@ -84,6 +84,6 @@ describe("FeriasDesportivasEnrollmentPage - persistence", () => {
 		);
 
 		// Should fall back to editionCards (initial step)
-		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
+		expect(screen.getByText("Escolhe a edição")).toBeInTheDocument();
 	});
 });

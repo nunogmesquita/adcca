@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { AthleteSearchResult } from "@/api/client";
+import { Button } from "@/components/ui";
 import { AthletePicker } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { t } from "@/i18n";
@@ -22,26 +23,20 @@ export function VerifiedAthleteStep({ onSelect, onBack }: Readonly<VerifiedAthle
 	}
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-on-surface">
-				{t("athleteSearch.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("athleteSearch.subtitle")}</p>
+		<div className="flex flex-col gap-6">
+			<header>
+				<h2 className="text-headline-lg text-on-surface">{t("athleteSearch.title")}</h2>
+				<p className="text-body-md mt-2 text-on-surface-variant">{t("athleteSearch.subtitle")}</p>
+			</header>
 			{athletes === null ? (
 				<ParentVerificationGate onVerified={(_token, list) => setAthletes(list)} />
 			) : (
 				<AthletePicker athletes={athletes} onSelect={handlePick} />
 			)}
 			{onBack && (
-				<div className="pt-4">
-					<button
-						type="button"
-						onClick={onBack}
-						className="text-sm font-medium text-text-light hover:text-text cursor-pointer"
-					>
-						{t("common.back")}
-					</button>
-				</div>
+				<Button variant="ghost" onClick={onBack} className="self-start">
+					{t("common.back")}
+				</Button>
 			)}
 		</div>
 	);

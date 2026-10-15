@@ -820,18 +820,18 @@ export const pt = {
 			parentDoc: "Cartão de Cidadão {{article}} Encarregado/a de Educação",
 			photoDoc: "Fotografia {{article}} {{name}}",
 			successTitle: "Inscrição submetida com sucesso!",
-			successSubtitle: "A sua inscrição foi recebida. Receberá um email de confirmação em breve.",
-			uploadNote:
-				"Pode carregar os documentos agora ou mais tarde através do portal. O envio é opcional.",
+			successSubtitle:
+				"A tua inscrição foi recebida. Vais receber um email de confirmação em breve.",
+			uploadNote: "Podes enviar os documentos agora ou mais tarde. O envio é opcional.",
 			uploadSelect: "Selecionar",
-			uploadUseJpgPngPdf: "Use JPG, PNG ou PDF",
+			uploadUseJpgPngPdf: "Usa JPG, PNG ou PDF",
 			uploadMaxSize: "Máx. 10 MB",
 			uploadError: "Erro ao enviar",
 			equipmentCta: "Pretende encomendar equipamentos para este atleta?",
 			equipmentBtn: "Encomendar equipamento",
 			whatsappTitle: "Grupos WhatsApp",
 			whatsappDescription:
-				"Entre nos grupos WhatsApp das modalidades em que inscreveu o seu educando para receber informações importantes.",
+				"Entra nos grupos de WhatsApp das modalidades em que inscreveste o teu educando para receberes as informações importantes.",
 			whatsappJoinBtn: "Entrar no grupo",
 		},
 
@@ -892,13 +892,12 @@ export const pt = {
 
 		verification: {
 			emailLabel: "Email",
-			emailPlaceholder: "o.seu.email@exemplo.pt",
 			emailHint:
-				"Por segurança, enviamos um código para o email do/a encarregado/a de educação. Só poderá alterar inscrições e informações dos seus educandos.",
+				"Por segurança, enviamos um código para o email do/a encarregado/a de educação. Só poderás alterar as inscrições e os dados dos teus educandos.",
 			sendCode: "Enviar código",
 			codeLabel: "Código de verificação",
-			codePlaceholder: "000000",
-			codeHint: "Introduza o código de 6 dígitos enviado para {{email}}.",
+			codeHint: "Escreve o código de 6 algarismos que enviámos para {{email}}.",
+			changeEmail: "Usar outro email",
 			confirm: "Confirmar",
 			invalidCode: "Código inválido ou expirado",
 			noAthletes: "Não encontrámos atletas associados a este email.",
@@ -914,9 +913,9 @@ export const pt = {
 			loadingAthlete: "A carregar dados...",
 			errorLoadAthlete: "Erro ao carregar dados do atleta",
 			title: "Adicionar atividade",
-			subtitle: "Selecione as novas atividades para {{name}}.",
+			subtitle: "Escolhe as novas atividades para {{name}}.",
 			confirmTitle: "Confirmar inscrição",
-			confirmSubtitle: "Confirme a adição das seguintes atividades para {{name}}:",
+			confirmSubtitle: "Confirma as atividades que vais juntar para {{name}}:",
 			noActivities: "Não existem atividades disponíveis para adicionar.",
 			allEnrolled: "O/A atleta já está inscrito/a em todas as atividades disponíveis.",
 			submitting: "A submeter...",
@@ -933,7 +932,7 @@ export const pt = {
 			archiveNotice:
 				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivado/a.",
 			changesTitle: "Confirmar alterações",
-			changesSubtitle: "Confirme as alterações às atividades de {{name}}:",
+			changesSubtitle: "Confirma as alterações às atividades de {{name}}:",
 			successChangesTitle: "Alterações guardadas!",
 			successChangesMessage: "As atividades de {{name}} foram atualizadas.",
 			successArchivedMessage: "{{name}} já não tem atividades ativas e foi arquivado/a.",
@@ -970,24 +969,24 @@ export const pt = {
 			title: "Dados do/a Encarregado/a de Educação",
 		},
 		stepEdition: {
-			title: "Escolha a edição",
-			subtitle: "Selecione os dias/semanas pretendidos",
+			title: "Escolhe a edição",
+			subtitle: "Escolhe os dias ou semanas que te dão jeito.",
 			closed: "Inscrições encerradas",
 			spotsRemaining: "{{count}} vagas disponíveis",
 			availablePeriods: "Períodos disponíveis",
 		},
 		editionCards: {
-			title: "Escolha a edição",
-			subtitle: "Selecione a edição de férias desportivas para inscrição",
+			title: "Escolhe a edição",
+			subtitle: "Escolhe a edição das Férias Desportivas.",
 			closed: "Inscrições fechadas",
 			open: "Inscrições abertas",
 			noEditions: "Não existem edições de férias desportivas disponíveis neste momento.",
 			spots: "{{count}} vagas disponíveis",
 		},
 		stepDaySelect: {
-			selectDays: "Selecione os dias",
+			selectDays: "Escolhe os dias",
 			selectDaysHint:
-				"Selecione os dias pretendidos. Ao selecionar todos os dias de uma semana, aplica-se o preço semanal.",
+				"Escolhe os dias que queres. Se escolheres todos os dias de uma semana, aplica-se o preço semanal.",
 			tbd: "Por definir",
 			weekPrefix: "Semana",
 			weekPriceLabel: "{{price}} EUR (semana)",
@@ -2599,7 +2598,7 @@ export const pt = {
 
 	athleteSearch: {
 		title: "Atleta da ADCCA",
-		subtitle: "Confirme o seu email para escolher um dos atletas a seu cargo.",
+		subtitle: "Confirma o teu email para escolheres um dos teus atletas.",
 		placeholder: "Nome do atleta...",
 		noResults: "Nenhum atleta encontrado",
 		loading: "A procurar...",
@@ -2642,8 +2641,8 @@ export const pt = {
 			title: "Dados do/a Encarregado/a de Educação",
 		},
 		stepEdition: {
-			title: "Escolha a edição",
-			subtitle: "Selecione a edição pretendida",
+			title: "Escolhe a edição",
+			subtitle: "Escolhe a edição.",
 			closed: "Inscrições encerradas",
 			spotsRemaining: "{{count}} vagas disponíveis",
 			full: "Lotação esgotada",
@@ -2680,16 +2679,16 @@ export const pt = {
 		},
 		stepSearch: {
 			title: "Procurar atleta",
-			subtitle: "Introduza o nome do atleta inscrito na ADCCA",
+			subtitle: "Escreve o nome do atleta inscrito na ADCCA.",
 		},
 		stepVerify: {
-			title: "Verifique o seu email",
+			title: "Confirma o teu email",
 			subtitle:
-				"Para encomendar equipamento, confirme o seu email. Enviámos-lhe um código para aceder aos seus atletas.",
+				"Para encomendar equipamento, confirma o teu email. Enviamos-te um código para acederes aos teus atletas.",
 		},
 		stepPick: {
-			title: "Selecione o atleta",
-			subtitle: "Escolha o atleta para o qual pretende encomendar equipamento.",
+			title: "Escolhe o atleta",
+			subtitle: "Para quem é o equipamento?",
 		},
 		stepInfo: {
 			title: "Informação importante",
@@ -2697,8 +2696,8 @@ export const pt = {
 				"Caros pais,\n\nNo caso dos novos atletas inscritos nas modalidades da ADCCA será obrigatória a aquisição de um kit de material, de acordo com a modalidade/escalão.\n\nPara os atletas que já tenham adquirido este(s) kit em ano(s) anterior(es), podem adquirir apenas o(s) artigo(s) que necessitem ou estiverem em falta.\n\nSalientamos que todos os atletas que estão inscritos em mais do que uma modalidade, apenas precisam de adquirir o kit da modalidade que contempla mais artigos.\n\nAlguns artigos serão personalizados com emblema bordado e/ou nome e número, como é o caso das camisolas de jogo.",
 		},
 		stepItems: {
-			title: "Escolha os artigos",
-			subtitle: "Selecione os artigos, tamanhos e quantidades pretendidas",
+			title: "Escolhe os artigos",
+			subtitle: "Escolhe os artigos, os tamanhos e as quantidades.",
 			kitsTitle: "Kits por modalidade",
 			extrasTitle: "Artigos extra",
 			sizePlaceholder: "Tamanho",
@@ -2729,12 +2728,15 @@ export const pt = {
 			nameLabel: "Nome",
 			emailLabel: "Email",
 			emailError: "Email inválido",
-			phoneLabel: "Contacto",
+			phoneLabel: "Telemóvel",
 			phoneError: "Contacto inválido (9 dígitos, começando por 9)",
 		},
 	},
 
 	components: {
+		childType: {
+			choose: "Escolher",
+		},
 		formField: {
 			optional: "(opcional)",
 			missing: "Preenche este campo.",

@@ -3,7 +3,9 @@ import { Link } from "react-router";
 
 interface LinkCardProps {
 	/** App route, or an external URL (opens in a new tab). */
-	readonly to: string;
+	readonly to?: string;
+	/** Use instead of `to` when the card is a choice within the page rather than a link. */
+	readonly onClick?: () => void;
 	readonly title: string;
 	/** Material Symbols icon name. */
 	readonly icon: string;
@@ -32,9 +34,13 @@ const TONES = {
 	},
 } as const;
 
-/** A whole card that is one link: icon, title, a line of context and the action it leads to. */
+/**
+ * A whole card that is one link (or, with onClick, one button): icon, title, a line of context and
+ * the action it leads to.
+ */
 export function LinkCard({
 	to,
+	onClick,
 	title,
 	icon,
 	eyebrow,
@@ -44,7 +50,7 @@ export function LinkCard({
 	className = "",
 }: LinkCardProps) {
 	const styles = TONES[tone];
-	const external = /^https?:/.test(to);
+	const external = Boolean(to && /^https?:/.test(to));
 	const classes = `group flex h-full gap-4 p-5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6 ${styles.card} ${className}`;
 	const content = (
 		<>
@@ -70,6 +76,18 @@ export function LinkCard({
 			</span>
 		</>
 	);
+
+	if (!to) {
+		return (
+			<button
+				type="button"
+				onClick={onClick}
+				className={`${classes} w-full cursor-pointer text-left`}
+			>
+				{content}
+			</button>
+		);
+	}
 
 	return external ? (
 		<a href={to} target="_blank" rel="noopener noreferrer" className={classes}>

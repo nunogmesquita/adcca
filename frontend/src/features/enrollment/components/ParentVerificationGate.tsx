@@ -6,6 +6,7 @@ import {
 	requestVerificationCode,
 } from "@/api/client";
 import { setParentVerificationToken } from "@/api/parentVerification";
+import { FormField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 
@@ -60,55 +61,84 @@ export function ParentVerificationGate({ onVerified }: Readonly<ParentVerificati
 	}
 
 	return (
-		<div className="space-y-4">
-			{error && <p className="text-sm text-primary">{error}</p>}
+		<div className="flex flex-col gap-4">
+			{error && (
+				<p
+					role="alert"
+					className="text-body-sm border-l-4 border-status-danger-text bg-status-danger-bg p-3 text-status-danger-text"
+				>
+					{error}
+				</p>
+			)}
 
 			{step === "email" ? (
-				<div className="space-y-3">
-					<label className="block text-sm font-medium text-on-surface" htmlFor="verify-email">
-						{t("enrollment.verification.emailLabel")}
-					</label>
-					<input
-						id="verify-email"
-						type="email"
-						value={email}
-						onChange={(e) => setEmail(e.target.value)}
-						placeholder={t("enrollment.verification.emailPlaceholder")}
-						className="form-input"
-					/>
-					<p className="text-xs text-text-light">{t("enrollment.verification.emailHint")}</p>
-					<Button onClick={handleRequest} loading={busy} disabled={!email.trim()}>
+				<form
+					className="flex flex-col gap-4"
+					onSubmit={(e) => {
+						e.preventDefault();
+						if (email.trim()) handleRequest();
+					}}
+				>
+					<FormField
+						label={t("enrollment.verification.emailLabel")}
+						hint={t("enrollment.verification.emailHint")}
+					>
+						{(control) => (
+							<input
+								{...control}
+								type="email"
+								inputMode="email"
+								autoComplete="email"
+								value={email}
+								onChange={(e) => setEmail(e.target.value)}
+								className="form-input"
+							/>
+						)}
+					</FormField>
+					<Button
+						type="submit"
+						size="lg"
+						loading={busy}
+						disabled={!email.trim()}
+						className="sm:self-start"
+					>
 						{t("enrollment.verification.sendCode")}
 					</Button>
-				</div>
+				</form>
 			) : (
-				<div className="space-y-3">
-					<label className="block text-sm font-medium text-on-surface" htmlFor="verify-code">
-						{t("enrollment.verification.codeLabel")}
-					</label>
-					<input
-						id="verify-code"
-						type="text"
-						inputMode="numeric"
-						autoComplete="one-time-code"
-						value={code}
-						maxLength={6}
-						onChange={(e) => setCode(e.target.value)}
-						placeholder={t("enrollment.verification.codePlaceholder")}
-						className="form-input tracking-widest"
-					/>
-					<p className="text-xs text-text-light">
-						{t("enrollment.verification.codeHint", { email })}
-					</p>
-					<div className="flex gap-2">
-						<Button onClick={handleConfirm} loading={busy} disabled={!code.trim()}>
+				<form
+					className="flex flex-col gap-4"
+					onSubmit={(e) => {
+						e.preventDefault();
+						if (code.trim()) handleConfirm();
+					}}
+				>
+					<FormField
+						label={t("enrollment.verification.codeLabel")}
+						hint={t("enrollment.verification.codeHint", { email })}
+					>
+						{(control) => (
+							<input
+								{...control}
+								type="text"
+								inputMode="numeric"
+								autoComplete="one-time-code"
+								value={code}
+								maxLength={6}
+								onChange={(e) => setCode(e.target.value)}
+								className="form-input text-lg tracking-[0.4em] tabular-nums"
+							/>
+						)}
+					</FormField>
+					<div className="flex flex-col gap-3 sm:flex-row">
+						<Button type="submit" size="lg" loading={busy} disabled={!code.trim()}>
 							{t("enrollment.verification.confirm")}
 						</Button>
 						<Button variant="ghost" onClick={() => setStep("email")} disabled={busy}>
-							{t("common.back")}
+							{t("enrollment.verification.changeEmail")}
 						</Button>
 					</div>
-				</div>
+				</form>
 			)}
 		</div>
 	);

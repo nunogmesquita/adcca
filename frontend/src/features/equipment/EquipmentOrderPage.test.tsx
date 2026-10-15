@@ -30,7 +30,7 @@ describe("EquipmentOrderPage - OTP gating", () => {
 		);
 
 		// Verification step shows the email input; the athlete search combobox is gone.
-		expect(screen.getByText("Verifique o seu email")).toBeInTheDocument();
+		expect(screen.getByText("Confirma o teu email")).toBeInTheDocument();
 		expect(screen.getByLabelText("Email")).toBeInTheDocument();
 		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 	});
@@ -53,7 +53,7 @@ describe("EquipmentOrderPage - OTP gating", () => {
 		);
 
 		// Must still start at the verification gate, never the persisted info step.
-		expect(screen.getByText("Verifique o seu email")).toBeInTheDocument();
+		expect(screen.getByText("Confirma o teu email")).toBeInTheDocument();
 		expect(screen.queryByText("Informação importante")).not.toBeInTheDocument();
 	});
 
@@ -67,7 +67,7 @@ describe("EquipmentOrderPage - OTP gating", () => {
 		);
 
 		// Deep links do not bypass the gate; ownership is enforced after the parent verifies.
-		expect(screen.getByText("Verifique o seu email")).toBeInTheDocument();
+		expect(screen.getByText("Confirma o teu email")).toBeInTheDocument();
 		expect(screen.queryByText("Informação importante")).not.toBeInTheDocument();
 	});
 });
