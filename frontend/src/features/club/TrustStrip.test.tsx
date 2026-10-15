@@ -19,8 +19,8 @@ describe("TrustStrip", () => {
 			"atletas",
 			"modalidades",
 			"anos de clube, desde 2011",
-			"equipas federadas",
+			"equipas federadas em Braga",
 		]);
-		expect(values).toEqual(["300+", "8", "15", "AF e AV Braga"]);
+		expect(values).toEqual(["300+", "8", "15", "AF e AV"]);
 	});
 });
