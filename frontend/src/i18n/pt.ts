@@ -765,8 +765,9 @@ export const pt = {
 		stepActivities: {
 			title: "Atividades disponíveis",
 			subtitle:
-				"Selecione as atividades em que pretende inscrever {{article}} {{name}} ({{count}} disponíveis).",
-			discountNote: "* Desconto de 20% aplicável a atletas inscritos em mais que uma modalidade.",
+				"Escolhe as atividades em que queres inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
+			discountNote: "Desconto de 20% para atletas inscritos em mais do que uma modalidade.",
+			chooseOne: "Escolhe pelo menos uma atividade.",
 			conflictTitle: "Conflito de horários",
 			conflictMessage:
 				"A atividade {{incoming}} tem horário sobreposto com {{existing}} ({{schedule}}).",

@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
-import { NavButtons } from "@/components/form";
+import { FormStep, NavButtons, useFormStep } from "@/components/form";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
@@ -122,21 +122,23 @@ function ActivityCard({
 		<button
 			type="button"
 			onClick={onToggle}
-			className={`cursor-pointer w-full rounded-lg border-2 p-4 text-left transition ${selected ? "border-primary bg-primary/5" : "border-border bg-white hover:border-primary/50"}`}
+			aria-pressed={selected}
+			className={`w-full cursor-pointer border-2 p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? "border-primary bg-primary/5" : "border-outline bg-surface hover:border-primary/50"}`}
 		>
-			<div className="flex items-center justify-between">
+			<div className="flex items-center justify-between gap-4">
 				<div>
-					<div className="font-heading text-base font-semibold text-gray-800">{label}</div>
+					<div className="text-headline-sm text-on-surface">{label}</div>
 					<div className="mt-0.5 text-xs font-medium text-secondary-ink">
 						{activity.levelDisplayName}
 					</div>
 					<ActivityScheduleDetails activity={activity} />
 				</div>
-				<div
-					className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${selected ? "border-primary bg-primary text-white" : "border-border"}`}
+				<span
+					aria-hidden="true"
+					className={`flex h-7 w-7 shrink-0 items-center justify-center border-2 ${selected ? "border-primary bg-primary text-white" : "border-outline"}`}
 				>
-					{selected && <span className="text-xs">✓</span>}
-				</div>
+					{selected && <span className="material-symbols-outlined text-[20px]">check</span>}
+				</span>
 			</div>
 		</button>
 	);
@@ -316,20 +318,18 @@ export function StepActivities({
 	if (loading)
 		return <div className="py-10 text-center text-text-light">{t("common.loading")}</div>;
 
+	const nothingChosen = selections.length === 0 && removals.length === 0;
+
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.stepActivities.title")}
-			</h2>
-			<p className="text-sm text-text-light">
-				{t("enrollment.stepActivities.subtitle", {
-					article: athleteGender === "M" ? "o" : "a",
-					name: athleteName,
-					count: available.length,
-				})}{" "}
-				<span className="text-primary">*</span>
-			</p>
-			<p className="mb-3 text-xs italic font-semibold text-text-light">
+		<FormStep
+			title={t("enrollment.stepActivities.title")}
+			subtitle={t("enrollment.stepActivities.subtitle", {
+				article: athleteGender === "M" ? "o" : "a",
+				name: athleteName,
+				count: available.length,
+			})}
+		>
+			<p className="text-body-sm -mt-3 text-text-muted">
 				{t("enrollment.stepActivities.discountNote")}
 			</p>
 
@@ -352,7 +352,7 @@ export function StepActivities({
 				</div>
 			)}
 
-			<div className="max-h-100 space-y-3 overflow-y-auto pr-2">
+			<ChooseActivity missing={nothingChosen}>
 				{available.map((activity) => (
 					<ActivityCard
 						key={`${activity.sport}-${activity.level}`}
@@ -361,23 +361,45 @@ export function StepActivities({
 						onToggle={() => toggleActivity(activity)}
 					/>
 				))}
-			</div>
+			</ChooseActivity>
 
 			{available.length === 0 && (
 				<EmptyState variant="card" message={t("enrollment.stepActivities.noActivities")} />
 			)}
 
-			<NavButtons
-				onBack={onBack}
-				onNext={onNext}
-				canProceed={selections.length > 0 || removals.length > 0}
-			/>
+			<NavButtons onBack={onBack} onNext={onNext} canProceed={!nothingChosen} />
 
 			<ConflictDialog
 				conflict={conflict}
 				onConfirm={confirmConflict}
 				onCancel={() => setConflict(null)}
 			/>
+		</FormStep>
+	);
+}
+
+/** The list of options; once the visitor tries to continue without choosing, it says so. */
+function ChooseActivity({
+	missing,
+	children,
+}: Readonly<{ missing: boolean; children: ReactNode }>) {
+	const step = useFormStep();
+	const show = missing && step?.showErrors;
+	return (
+		<div
+			tabIndex={-1}
+			data-required-missing={show || undefined}
+			className="flex flex-col gap-3 outline-none"
+		>
+			{show && (
+				<p className="text-body-sm flex items-start gap-1 text-status-danger-text">
+					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						error
+					</span>
+					{t("enrollment.stepActivities.chooseOne")}
+				</p>
+			)}
+			{children}
 		</div>
 	);
 }
