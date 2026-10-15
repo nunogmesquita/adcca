@@ -12,7 +12,8 @@ import {
 } from "@/api/feriasDesportivas";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, Stepper } from "@/components/form";
-import { Badge, EmptyState } from "@/components/ui";
+import { Badge } from "@/components/ui";
+import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -320,7 +321,14 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 			<p className="text-sm text-text-light">{t("ferias.editionCards.subtitle")}</p>
 
 			{!hasAnyEdition && (
-				<EmptyState variant="card" message={t("ferias.editionCards.noEditions")} />
+				<ProgramEnrollment
+					open={false}
+					bare
+					enrollTo="/inscricoes/ferias-desportivas"
+					closedTitle={t("pages.feriasDesportivas.ctaClosedTitle")}
+					closedDescription={t("pages.feriasDesportivas.ctaClosedDescription")}
+					whatsAppMessage={t("pages.feriasDesportivas.whatsAppMessage")}
+				/>
 			)}
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

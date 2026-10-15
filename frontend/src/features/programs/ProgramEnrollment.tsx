@@ -7,12 +7,15 @@ interface ProgramEnrollmentProps {
 	readonly open: boolean | null;
 	/** Enrolment form route. */
 	readonly enrollTo: string;
-	readonly openTitle: string;
-	readonly openDescription: string;
+	/** Needed only when the programme can be open. */
+	readonly openTitle?: string;
+	readonly openDescription?: string;
 	readonly closedTitle: string;
 	readonly closedDescription: string;
 	/** Pre-filled WhatsApp message offered while enrolments are closed. */
 	readonly whatsAppMessage: string;
+	/** Inside a form column rather than as a page band. */
+	readonly bare?: boolean;
 }
 
 /** Ending for programmes with editions: enrol while one is open, otherwise how to stay in touch. */
@@ -24,18 +27,21 @@ export function ProgramEnrollment({
 	closedTitle,
 	closedDescription,
 	whatsAppMessage,
+	bare = false,
 }: ProgramEnrollmentProps) {
 	if (open === null) return null;
 
 	return open ? (
 		<NextStep
+			bare={bare}
 			status={{ label: t("components.programEnrollment.open"), tone: "open" }}
-			title={openTitle}
+			title={openTitle ?? ""}
 			description={openDescription}
 			actions={[{ label: t("components.programEnrollment.enroll"), to: enrollTo }]}
 		/>
 	) : (
 		<NextStep
+			bare={bare}
 			status={{ label: t("components.programEnrollment.closed"), tone: "closed" }}
 			title={closedTitle}
 			description={closedDescription}
