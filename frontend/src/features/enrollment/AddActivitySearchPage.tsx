@@ -4,16 +4,18 @@ import type { AthleteSearchResult } from "@/api/client";
 import { FormPageHeader } from "@/components/form";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
+import { useForwardPreselection } from "./activityPreselection";
 import { AthletePicker } from "./components/AthletePicker";
 import { ParentVerificationGate } from "./components/ParentVerificationGate";
 
 export function AddActivitySearchPage() {
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
 
 	function handleSelect(id: string) {
-		navigate(`/inscricoes/adicionar/${id}`);
+		navigate(forward(`/inscricoes/adicionar/${id}`));
 	}
 
 	return (

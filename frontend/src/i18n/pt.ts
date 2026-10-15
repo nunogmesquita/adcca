@@ -768,6 +768,8 @@ export const pt = {
 				"Escolhe as atividades em que queres inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
 			discountNote: "Desconto de 20% para atletas inscritos em mais do que uma modalidade.",
 			chooseOne: "Escolhe pelo menos uma atividade.",
+			preselectUnavailable:
+				"A atividade de {{sport}} que escolheste não está aberta para esta data de nascimento e ano escolar. Escolhe outra da lista.",
 			subtitleNew: "Para quem é a inscrição e em que atividades. Os dados do atleta vêm a seguir.",
 			ageLegend: "Para quem é a inscrição?",
 			ageFirst: "Indica a data de nascimento e o ano escolar para veres as atividades disponíveis.",

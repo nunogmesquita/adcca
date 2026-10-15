@@ -3,6 +3,7 @@ import { Stepper } from "@/components/form";
 import { schoolYearLabel } from "@/data/constants";
 import { pt, t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { usePreselectedActivity } from "../activityPreselection";
 import { NAVIGABLE_STEPS, type NavigableStep } from "../enrollment.navigation";
 import { StepActivities } from "../steps/StepActivities";
 import { StepAthlete } from "../steps/StepAthlete";
@@ -145,6 +146,7 @@ export function EnrollmentSteps({
 	onConclude,
 	existingDocuments,
 }: Readonly<Props>) {
+	const preselect = usePreselectedActivity();
 	return (
 		<>
 			<Stepper
@@ -173,6 +175,7 @@ export function EnrollmentSteps({
 						setSchoolYear: athlete.setSchoolYear,
 					}}
 					showHoopiInfo={showHoopiInfo}
+					preselect={preselect}
 					onNext={() => onStepNext("activities")}
 				/>
 			)}

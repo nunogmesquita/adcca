@@ -17,6 +17,7 @@ import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { usePreselectedActivity } from "./activityPreselection";
 import { StepActivities } from "./steps/StepActivities";
 
 type PageStep = "activities" | "confirm" | "success";
@@ -28,6 +29,7 @@ export function AddActivityPage() {
 	const navigate = useNavigate();
 	const { season } = useActiveSeason();
 
+	const preselect = usePreselectedActivity();
 	const [step, setStep] = useState<PageStep>("activities");
 	const [selections, setSelections] = useState<Selection[]>([]);
 	const [removals, setRemovals] = useState<Selection[]>([]);
@@ -179,6 +181,7 @@ export function AddActivityPage() {
 						enrolledActivities={enrolledInfos}
 						removals={removals}
 						setRemovals={setRemovals}
+						preselect={preselect}
 					/>
 				)}
 

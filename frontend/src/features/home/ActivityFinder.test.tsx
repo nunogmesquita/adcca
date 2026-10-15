@@ -66,7 +66,7 @@ describe("ActivityFinder", () => {
 		expect(screen.getByText("1 atividade para nascidos em 2016")).toBeInTheDocument();
 		expect(within(results).getByRole("link", { name: /Inscrever em Futsal/ })).toHaveAttribute(
 			"href",
-			"/inscricoes?atividade=f",
+			"/inscricoes?modalidade=Futsal&escalao=Forma%C3%A7%C3%A3o",
 		);
 	});
 

@@ -1,6 +1,7 @@
 import { ButtonLink, ChipGroup, CourtLines } from "@/components/ui";
-import { ActivityCard, enrollmentLink } from "@/features/activities/ActivityCard";
+import { ActivityCard } from "@/features/activities/ActivityCard";
 import { useActivityFinder } from "@/features/activities/activityFinder";
+import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { usePublicActivities } from "@/hooks/usePublicActivities";
 import { pt, t } from "@/i18n";
@@ -64,7 +65,7 @@ export function ActivityFinder() {
 													<ActivityCard
 														activity={activity}
 														tone={activity.program === "Hoopi" ? "hoopi" : "regular"}
-														enrollTo={enrollmentLink(activity.id)}
+														enrollTo={enrollmentLink(activity)}
 													/>
 												</li>
 											))}

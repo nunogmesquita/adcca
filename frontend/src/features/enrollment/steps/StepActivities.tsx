@@ -1,10 +1,11 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
 import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import { timesOverlap, yesterdayIso } from "@/utils/validation";
+import type { PreselectedActivity } from "../activityPreselection";
 
 // --- Types ---
 
@@ -48,6 +49,8 @@ interface StepActivitiesProps {
 	};
 	/** 1.º–2.º ciclo children see a note about the Hoopi project. */
 	showHoopiInfo?: boolean;
+	/** An activity chosen before the form (Horários, home finder), selected once it's open. */
+	preselect?: PreselectedActivity | null;
 }
 
 // --- Helpers ---
@@ -272,8 +275,10 @@ export function StepActivities({
 	setRemovals,
 	ageQuestion,
 	showHoopiInfo = false,
+	preselect = null,
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+	const preselectApplied = useRef(false);
 
 	function isMarkedForRemoval(info: EnrolledActivityInfo): boolean {
 		return removals.some((r) => r.sport === info.activity.sport && r.level === info.activity.level);
@@ -307,6 +312,18 @@ export function StepActivities({
 			setSelections(selections.filter((s) => !stale.includes(s)));
 		}
 	}, [available, loading]);
+
+	const preselectOpen = preselect
+		? available.some((a) => a.sport === preselect.sport && a.level === preselect.level)
+		: false;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: apply the pre-chosen activity once
+	useEffect(() => {
+		if (loading || !preselect || !preselectOpen || preselectApplied.current) return;
+		preselectApplied.current = true;
+		if (!selections.some((s) => s.sport === preselect.sport && s.level === preselect.level)) {
+			setSelections([...selections, { sport: preselect.sport, level: preselect.level }]);
+		}
+	}, [loading, preselectOpen]);
 
 	const selectedActivities = useMemo(
 		() =>
@@ -363,6 +380,12 @@ export function StepActivities({
 			{ageQuestion && <AgeQuestion {...ageQuestion} />}
 
 			{showHoopiInfo && ageKnown && <HoopiNote />}
+
+			{preselect && ageKnown && !loading && !preselectOpen && (
+				<p className="text-body-sm border-l-4 border-secondary bg-secondary/10 p-3 text-on-surface">
+					{t("enrollment.stepActivities.preselectUnavailable", { sport: preselect.sport })}
+				</p>
+			)}
 
 			{!ageKnown ? (
 				<p className="text-body-md text-text-muted">{t("enrollment.stepActivities.ageFirst")}</p>

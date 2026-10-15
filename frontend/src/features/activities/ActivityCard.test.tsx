@@ -2,7 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ActivityResponse } from "@/api/client";
-import { ActivityCard, enrollmentLink } from "./ActivityCard";
+import { enrollmentLink } from "@/features/enrollment/activityPreselection";
+import { ActivityCard } from "./ActivityCard";
 
 afterEach(() => {
 	cleanup();
@@ -49,11 +50,11 @@ describe("ActivityCard", () => {
 	});
 
 	it("offers an enrol link naming the activity when given a destination", () => {
-		renderCard(enrollmentLink("a1"));
+		renderCard(enrollmentLink(activity));
 
 		expect(screen.getByRole("link", { name: "Inscrever em Futsal Benjamins" })).toHaveAttribute(
 			"href",
-			"/inscricoes?atividade=a1",
+			"/inscricoes?modalidade=Futsal&escalao=Benjamins",
 		);
 	});
 

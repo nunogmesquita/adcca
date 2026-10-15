@@ -2,8 +2,9 @@ import { Fragment, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { SelectField } from "@/components/form";
 import { Button, ButtonLink, CheckList, NextStep, PageHero, Section } from "@/components/ui";
-import { ActivityCard, enrollmentLink } from "@/features/activities/ActivityCard";
+import { ActivityCard } from "@/features/activities/ActivityCard";
 import { availableBirthYears } from "@/features/activities/activityFinder";
+import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
@@ -279,11 +280,7 @@ function ActivityGrid({
 								<span className="text-label text-on-surface">{prefix}</span>
 							</h2>
 						)}
-						<ActivityCard
-							activity={activity}
-							tone={variant}
-							enrollTo={enrollmentLink(activity.id)}
-						/>
+						<ActivityCard activity={activity} tone={variant} enrollTo={enrollmentLink(activity)} />
 					</Fragment>
 				);
 			})}

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,10 +27,12 @@ function Harness({
 	initialBirthDate = "",
 	initialSelections = [],
 	onNext = vi.fn(),
+	preselect = null,
 }: {
 	initialBirthDate?: string;
 	initialSelections?: { sport: string; level: string }[];
 	onNext?: () => void;
+	preselect?: { sport: string; level: string } | null;
 }) {
 	const [birthDate, setBirthDate] = useState(initialBirthDate);
 	const [schoolYear, setSchoolYear] = useState(initialBirthDate ? "ANO_4" : "");
@@ -49,6 +51,7 @@ function Harness({
 				onBack={vi.fn()}
 				onNext={onNext}
 				ageQuestion={{ birthDate, setBirthDate, schoolYear, setSchoolYear }}
+				preselect={preselect}
 			/>
 			<output>{selections.map((s) => s.sport).join(",") || "none"}</output>
 		</>
@@ -93,5 +96,24 @@ describe("StepActivities as the first step", () => {
 			screen.getByText("Nenhuma atividade disponível para os dados indicados."),
 		).toBeInTheDocument();
 		expect(await screen.findByText("none")).toBeInTheDocument();
+	});
+
+	it("selects the activity chosen before the form once the age opens it", async () => {
+		render(
+			<Harness initialBirthDate="2016-05-10" preselect={{ sport: "Futsal", level: "BENJAMINS" }} />,
+		);
+
+		await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Futsal"));
+		expect(screen.getByRole("button", { name: /^Futsal/ })).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("says so when the activity chosen before the form doesn't fit the age", () => {
+		render(
+			<Harness initialBirthDate="2010-05-10" preselect={{ sport: "Futsal", level: "BENJAMINS" }} />,
+		);
+
+		expect(
+			screen.getByText(/A atividade de Futsal que escolheste não está aberta/),
+		).toBeInTheDocument();
 	});
 });

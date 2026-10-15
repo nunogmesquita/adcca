@@ -1,9 +1,11 @@
 import { useNavigate } from "react-router";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
+import { useForwardPreselection } from "../activityPreselection";
 
 export function StepType() {
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 	const s = season ?? "";
 
@@ -19,19 +21,19 @@ export function StepType() {
 					emoji="📝"
 					title={t("enrollment.stepType.newEnrollment")}
 					description={t("enrollment.stepType.newEnrollmentDesc", { season: s })}
-					onClick={() => navigate("/inscricoes/novo")}
+					onClick={() => navigate(forward("/inscricoes/novo"))}
 				/>
 				<EnrollmentCard
 					emoji="🔄"
 					title={t("enrollment.stepType.renewal")}
 					description={t("enrollment.stepType.renewalDesc", { season: s })}
-					onClick={() => navigate("/inscricoes/renovacao")}
+					onClick={() => navigate(forward("/inscricoes/renovacao"))}
 				/>
 				<EnrollmentCard
 					emoji="➕"
 					title={t("enrollment.stepType.addActivity")}
 					description={t("enrollment.stepType.addActivityDesc", { season: s })}
-					onClick={() => navigate("/inscricoes/adicionar")}
+					onClick={() => navigate(forward("/inscricoes/adicionar"))}
 				/>
 			</div>
 		</div>
