@@ -1,5 +1,4 @@
-import { Link } from "react-router";
-import { CTABlock } from "@/components/ui";
+import { CTABlock, LinkCard } from "@/components/ui";
 import { TrustStrip } from "@/features/club/TrustStrip";
 import { ActivityFinder } from "@/features/home/ActivityFinder";
 import { HomeHero } from "@/features/home/HomeHero";
@@ -51,97 +50,46 @@ export function HomePage() {
 
 function QuickLinksSection() {
 	return (
-		<section className="bg-surface py-20" id="inscricoes">
+		<section aria-labelledby="quick-links" className="bg-surface-dim py-16 md:py-20">
 			<div className="container">
-				{/* Section header */}
-				<div className="mb-12 flex flex-col gap-2 border-b border-outline pb-6 md:flex-row md:items-end md:justify-between">
-					<div className="flex flex-col gap-1">
-						<span className="text-label text-primary">{t("pages.home.quickLinksLabel")}</span>
-					</div>
-				</div>
-
-				<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-					{/* Card 1 - Equipment (highlighted) */}
-					<QuickLinkCard
-						to="/inscricoes/equipamentos"
-						label={t("pages.home.quickLinkShopLabel")}
-						title={t("pages.home.quickLinkShopTitle")}
-						action={t("pages.home.quickLinkShopAction")}
-						icon="apparel"
-						highlighted
-					/>
-
-					{/* Card 2 - Férias */}
-					<QuickLinkCard
-						to="/ferias-desportivas"
-						label={t("pages.home.quickLinkFeriasDesportivasLabel")}
-						title={t("pages.home.quickLinkFeriasDesportivasTitle")}
-						action={t("pages.home.quickLinkFeriasDesportivasAction")}
-						icon="celebration"
-					/>
-				</div>
+				<h2 id="quick-links" className="text-headline-lg mb-8 text-on-surface">
+					{t("pages.home.quickLinksLabel")}
+				</h2>
+				<ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+					<li>
+						<LinkCard
+							to="/inscricoes/renovacao"
+							icon="autorenew"
+							eyebrow={t("pages.home.quickLinkRenewLabel")}
+							title={t("pages.home.quickLinkRenewTitle")}
+							description={t("pages.home.quickLinkRenewDesc")}
+							action={t("pages.home.quickLinkRenewAction")}
+						/>
+					</li>
+					<li>
+						<LinkCard
+							to="/inscricoes/equipamentos"
+							icon="apparel"
+							eyebrow={t("pages.home.quickLinkShopLabel")}
+							title={t("pages.home.quickLinkShopTitle")}
+							description={t("pages.home.quickLinkShopDesc")}
+							action={t("pages.home.quickLinkShopAction")}
+							tone="accent"
+						/>
+					</li>
+					<li>
+						<LinkCard
+							to="/ferias-desportivas"
+							icon="sunny"
+							eyebrow={t("pages.home.quickLinkFeriasDesportivasLabel")}
+							title={t("pages.home.quickLinkFeriasDesportivasTitle")}
+							description={t("pages.home.quickLinkFeriasDesportivasDesc")}
+							action={t("pages.home.quickLinkFeriasDesportivasAction")}
+						/>
+					</li>
+				</ul>
 			</div>
 		</section>
-	);
-}
-
-function QuickLinkCard({
-	to,
-	label,
-	title,
-	action,
-	icon,
-	highlighted = false,
-}: Readonly<{
-	to: string;
-	label: string;
-	title: string;
-	action: string;
-	icon: string;
-	highlighted?: boolean;
-}>) {
-	const base = highlighted
-		? "bg-secondary text-navy"
-		: "border border-outline bg-surface text-on-surface";
-	const iconColor = highlighted ? "text-navy/15" : "text-primary/10";
-	const hoverTitle = highlighted ? "" : "group-hover:text-primary";
-	const actionColor = highlighted ? "text-navy" : "text-on-surface group-hover:text-primary";
-
-	return (
-		<Link
-			to={to}
-			target={to.startsWith("http") ? "_blank" : undefined}
-			rel={to.startsWith("http") ? "noopener noreferrer" : undefined}
-			className={`group relative flex aspect-square flex-col overflow-hidden p-8 transition hover:shadow-lg ${base}`}
-		>
-			{/* BG icon */}
-			<div className="absolute right-0 top-0 p-6 transition-all duration-500 group-hover:scale-110 group-hover:opacity-40">
-				<span className={`material-symbols-outlined text-[120px] ${iconColor}`}>{icon}</span>
-			</div>
-
-			<div className="flex-1">
-				<span className="text-label mb-4 block opacity-70">{label}</span>
-				<h3 className={`text-headline-lg leading-tight transition ${hoverTitle}`}>
-					{title
-						.split(" ")
-						.slice(0, 2)
-						.join("\n")
-						.split("\n")
-						.map((line, i) => (
-							<span key={line}>
-								{i > 0 && <br />}
-								{line}{" "}
-							</span>
-						))}
-					{title.split(" ").slice(2).join(" ")}
-				</h3>
-			</div>
-
-			<div className={`mt-auto flex items-center gap-2 transition ${actionColor}`}>
-				<span className="text-label">{action}</span>
-				<span className="material-symbols-outlined">arrow_forward</span>
-			</div>
-		</Link>
 	);
 }
 
