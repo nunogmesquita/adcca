@@ -11,6 +11,9 @@ interface NavButtonsProps {
 	backLabel?: string;
 	nextLabel?: string;
 	hideNext?: boolean;
+	/** While submitting: both buttons wait and Continue shows loadingText. */
+	loading?: boolean;
+	loadingText?: string;
 }
 
 const FIRST_PROBLEM =
@@ -28,6 +31,8 @@ export function NavButtons({
 	backLabel = t("common.back"),
 	nextLabel = t("common.continue"),
 	hideNext = false,
+	loading = false,
+	loadingText,
 }: Readonly<NavButtonsProps>) {
 	const step = useFormStep();
 	const [triedLocally, setTriedLocally] = useState(false);
@@ -63,11 +68,17 @@ export function NavButtons({
 				</p>
 			)}
 			<div className="flex items-center justify-between gap-4">
-				<Button variant="ghost" onClick={onBack}>
+				<Button variant="ghost" onClick={onBack} disabled={loading}>
 					{backLabel}
 				</Button>
 				{!hideNext && (
-					<Button onClick={handleNext} size="lg" data-complete={canProceed}>
+					<Button
+						onClick={handleNext}
+						size="lg"
+						data-complete={canProceed}
+						loading={loading}
+						loadingText={loadingText}
+					>
 						{nextLabel}
 					</Button>
 				)}

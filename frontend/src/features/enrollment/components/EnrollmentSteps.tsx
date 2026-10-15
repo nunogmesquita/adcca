@@ -1,6 +1,8 @@
 import type { ActivityGroupResponse, AthleteMatchResponse, DocumentSummary } from "@/api/client";
 import { Stepper } from "@/components/form";
-import { pt } from "@/i18n";
+import { schoolYearLabel } from "@/data/constants";
+import { pt, t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { NAVIGABLE_STEPS, type NavigableStep } from "../enrollment.navigation";
 import { StepActivities } from "../steps/StepActivities";
 import { StepAthlete } from "../steps/StepAthlete";
@@ -270,6 +272,40 @@ export function EnrollmentSteps({
 					submitError={submitError}
 					onSubmit={onSubmit}
 					onBack={() => onStepBack("summary")}
+					review={[
+						{
+							title: t("enrollment.steps.athlete"),
+							onEdit: () => onStepClick("athlete"),
+							rows: [
+								{ label: t("enrollment.stepAthlete.fullName"), value: athlete.name },
+								{
+									label: t("enrollment.stepAthlete.birthDate"),
+									value: athlete.birthDate ? formatDate(athlete.birthDate) : null,
+								},
+								{
+									label: t("enrollment.stepAthlete.schoolYear"),
+									value: athlete.schoolYear ? schoolYearLabel(athlete.schoolYear) : null,
+								},
+							],
+						},
+						{
+							title: t("enrollment.steps.activities"),
+							onEdit: () => onStepClick("activities"),
+							rows: selections.map((s, i) => ({
+								label: `${i + 1}.`,
+								value: `${s.sport} · ${s.level}`,
+							})),
+						},
+						{
+							title: t("enrollment.steps.parent"),
+							onEdit: () => onStepClick("parent"),
+							rows: [
+								{ label: t("enrollment.stepParent.fullName"), value: parent.name },
+								{ label: t("enrollment.stepParent.email"), value: parent.email },
+								{ label: t("enrollment.stepParent.phone"), value: parent.phone },
+							],
+						},
+					]}
 				/>
 			)}
 

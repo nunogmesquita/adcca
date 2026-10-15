@@ -827,15 +827,16 @@ export const pt = {
 
 		stepSummary: {
 			title: "Resumo e declarações",
-			subtitle: "Leia e aceite as seguintes declarações para concluir a inscrição.",
+			subtitle: "Confirma os dados e aceita as declarações para concluir a inscrição.",
+			declarations: "Declarações",
 			consentCancel:
 				"Tomei conhecimento que, em caso de desistência, esta só é válida após o envio de informação de cancelamento de inscrição da atividades à direção da ADCCA, via email, formulário de contacto ou através do website.",
 			consentData:
 				"Tomei conhecimento e autorizo a ADCCA a utilizar os meus dados pessoais relativos à identificação, endereço e contactos para fins diretamente relacionados com a gestão da formação pela ADCCA, bem como a divulgação de ações de formação e/ou outros eventos relacionados com a sua atividade.",
 			consentImage:
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
-			observations: "Observações (opcional)",
-			observationsPlaceholder: "Alguma informação adicional que considere relevante",
+			observations: "Observações",
+			observationsHint: "Algo que o clube deva saber, por exemplo alergias ou horários.",
 			submitBtn: "Submeter inscrição",
 			submitting: "A submeter...",
 		},
@@ -2727,6 +2728,8 @@ export const pt = {
 			optional: "(opcional)",
 			missing: "Preenche este campo.",
 			chooseOne: "Escolhe uma opção.",
+			mustAccept: "Tens de aceitar esta declaração para continuar.",
+			edit: "Alterar",
 			stepIncomplete: "Falta preencher ou corrigir os campos assinalados.",
 		},
 		stepper: {

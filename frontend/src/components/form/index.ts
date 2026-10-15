@@ -1,5 +1,6 @@
 export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
+export { ConsentCheckbox } from "./ConsentCheckbox";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
 export { Field } from "./Field";
 export { FieldGroup } from "./FieldGroup";
@@ -11,6 +12,8 @@ export { FormStep } from "./FormStep";
 export { useFormStep } from "./FormStepContext";
 export { NavButtons } from "./NavButtons";
 export { ParentTypeahead } from "./ParentTypeahead";
+export type { ReviewRow, ReviewSection } from "./ReviewPanel";
+export { ReviewPanel } from "./ReviewPanel";
 export { SelectField } from "./SelectField";
 export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";

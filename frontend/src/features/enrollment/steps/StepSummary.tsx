@@ -1,6 +1,13 @@
-import { Button } from "@/components/ui";
+import {
+	ConsentCheckbox,
+	FieldGroup,
+	FormField,
+	FormStep,
+	NavButtons,
+	ReviewPanel,
+	type ReviewSection,
+} from "@/components/form";
 import { t } from "@/i18n";
-import { Field } from "../components/Field";
 
 interface StepSummaryProps {
 	consentCancel: boolean;
@@ -15,6 +22,8 @@ interface StepSummaryProps {
 	submitError: string | null;
 	onSubmit: () => void;
 	onBack: () => void;
+	/** The answers to check before submitting, each with a way back to its step. */
+	review?: ReviewSection[];
 }
 
 export function StepSummary({
@@ -30,84 +39,64 @@ export function StepSummary({
 	submitError,
 	onSubmit,
 	onBack,
+	review,
 }: Readonly<StepSummaryProps>) {
 	const allConsented = consentCancel && consentData;
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.stepSummary.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("enrollment.stepSummary.subtitle")}</p>
-
-			<div className="space-y-4 rounded-xl border border-border bg-white p-5">
-				<label className="flex items-start gap-3 cursor-pointer">
-					<input
-						type="checkbox"
-						checked={consentCancel}
-						onChange={(e) => setConsentCancel(e.target.checked)}
-						className="mt-0.5 checkbox-primary"
-					/>
-					<span className="text-sm leading-relaxed text-text text-justify">
-						{t("enrollment.stepSummary.consentCancel")}{" "}
-						<span className="text-primary">{t("common.required")}</span>
-					</span>
-				</label>
-				<label className="flex items-start gap-3 cursor-pointer">
-					<input
-						type="checkbox"
-						checked={consentData}
-						onChange={(e) => setConsentData(e.target.checked)}
-						className="mt-0.5 checkbox-primary"
-					/>
-					<span className="text-sm leading-relaxed text-text text-justify">
-						{t("enrollment.stepSummary.consentData")}{" "}
-						<span className="text-primary">{t("common.required")}</span>
-					</span>
-				</label>
-				<label className="flex items-start gap-3 cursor-pointer">
-					<input
-						type="checkbox"
-						checked={consentImage}
-						onChange={(e) => setConsentImage(e.target.checked)}
-						className="mt-0.5 checkbox-primary"
-					/>
-					<span className="text-sm leading-relaxed text-text text-justify">
-						{t("enrollment.stepSummary.consentImage")}
-					</span>
-				</label>
-			</div>
-
-			<Field label={t("enrollment.stepSummary.observations")}>
-				<textarea
-					value={observations}
-					onChange={(e) => setObservations(e.target.value)}
-					rows={3}
-					placeholder={t("enrollment.stepSummary.observationsPlaceholder")}
-					className="form-input resize-none"
-				/>
-			</Field>
-
-			{submitError && (
-				<div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
-					{submitError}
-				</div>
+		<FormStep
+			title={t("enrollment.stepSummary.title")}
+			subtitle={t("enrollment.stepSummary.subtitle")}
+		>
+			{review && review.length > 0 && (
+				<ReviewPanel sections={review} editLabel={t("components.formField.edit")} />
 			)}
 
-			<div className="flex items-center justify-between pt-4">
-				<Button variant="ghost" onClick={onBack} disabled={submitting}>
-					{t("common.back")}
-				</Button>
-				<Button
-					size="lg"
-					disabled={!allConsented || submitting}
-					onClick={onSubmit}
-					loading={submitting}
-					loadingText={t("enrollment.stepSummary.submitting")}
+			<FieldGroup legend={t("enrollment.stepSummary.declarations")}>
+				<ConsentCheckbox checked={consentCancel} onChange={setConsentCancel}>
+					{t("enrollment.stepSummary.consentCancel")}
+				</ConsentCheckbox>
+				<ConsentCheckbox checked={consentData} onChange={setConsentData}>
+					{t("enrollment.stepSummary.consentData")}
+				</ConsentCheckbox>
+				<ConsentCheckbox checked={consentImage} onChange={setConsentImage} optional>
+					{t("enrollment.stepSummary.consentImage")}
+				</ConsentCheckbox>
+			</FieldGroup>
+
+			<FormField
+				label={t("enrollment.stepSummary.observations")}
+				optional
+				hint={t("enrollment.stepSummary.observationsHint")}
+			>
+				{(control) => (
+					<textarea
+						{...control}
+						value={observations}
+						onChange={(e) => setObservations(e.target.value)}
+						rows={3}
+						className="form-input resize-y"
+					/>
+				)}
+			</FormField>
+
+			{submitError && (
+				<p
+					role="alert"
+					className="text-body-sm border-l-4 border-status-danger-text bg-status-danger-bg p-4 text-status-danger-text"
 				>
-					{t("enrollment.stepSummary.submitBtn")}
-				</Button>
-			</div>
-		</div>
+					{submitError}
+				</p>
+			)}
+
+			<NavButtons
+				onBack={onBack}
+				onNext={onSubmit}
+				canProceed={allConsented}
+				nextLabel={t("enrollment.stepSummary.submitBtn")}
+				loading={submitting}
+				loadingText={t("enrollment.stepSummary.submitting")}
+			/>
+		</FormStep>
 	);
 }
