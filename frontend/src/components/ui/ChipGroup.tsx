@@ -18,7 +18,7 @@ interface ChipGroupProps<T extends string> {
 /**
  * Single choice shown as a row of chips. Built on native radio buttons, so arrow keys, one tab
  * stop and screen-reader semantics come for free. On narrow screens the row scrolls sideways
- * with snap points instead of wrapping into a tall block.
+ * instead of wrapping into a tall block.
  */
 export function ChipGroup<T extends string>({
 	legend,
@@ -34,9 +34,9 @@ export function ChipGroup<T extends string>({
 			<legend className={hideLegend ? "sr-only" : "text-label mb-3 text-on-surface"}>
 				{legend}
 			</legend>
-			<div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+			<div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
 				{options.map((option) => (
-					<label key={option.value} className="relative shrink-0 snap-start">
+					<label key={option.value} className="relative shrink-0">
 						<input
 							type="radio"
 							name={name}
