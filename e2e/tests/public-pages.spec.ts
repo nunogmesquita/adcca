@@ -6,7 +6,7 @@ test("home page links through to enrollments", async ({ page }) => {
 
 	await page.getByRole("link", { name: "Inscreve o teu filho" }).click();
 	await expect(page).toHaveURL(/\/inscricoes$/);
-	await expect(page.getByRole("heading", { name: "Tipo de inscrição" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Que inscrição queres fazer?" })).toBeVisible();
 	await expect(page.getByRole("main").getByText("Época 2026/2027", { exact: true })).toBeVisible();
 });
 

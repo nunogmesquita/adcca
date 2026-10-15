@@ -1,60 +1,55 @@
-import { useNavigate } from "react-router";
+import { LinkCard } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
-import { useForwardPreselection } from "../activityPreselection";
+import { useForwardPreselection, usePreselectedActivity } from "../activityPreselection";
 
+/** First choice of the season's enrolment: a new athlete, a renewal, or one more activity. */
 export function StepType() {
-	const navigate = useNavigate();
-	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 	const s = season ?? "";
+	const forward = useForwardPreselection();
+	const preselect = usePreselectedActivity();
 
 	return (
-		<div className="space-y-4">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.stepType.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("enrollment.stepType.subtitle", { season: s })}</p>
+		<div className="flex flex-col gap-6">
+			<h2 className="text-headline-lg text-on-surface">{t("enrollment.stepType.title")}</h2>
 
-			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<EnrollmentCard
-					emoji="📝"
-					title={t("enrollment.stepType.newEnrollment")}
-					description={t("enrollment.stepType.newEnrollmentDesc", { season: s })}
-					onClick={() => navigate(forward("/inscricoes/novo"))}
-				/>
-				<EnrollmentCard
-					emoji="🔄"
-					title={t("enrollment.stepType.renewal")}
-					description={t("enrollment.stepType.renewalDesc", { season: s })}
-					onClick={() => navigate(forward("/inscricoes/renovacao"))}
-				/>
-				<EnrollmentCard
-					emoji="➕"
-					title={t("enrollment.stepType.addActivity")}
-					description={t("enrollment.stepType.addActivityDesc", { season: s })}
-					onClick={() => navigate(forward("/inscricoes/adicionar"))}
-				/>
-			</div>
+			{preselect && (
+				<p className="text-body-md border-l-4 border-primary bg-surface p-4 text-on-surface">
+					{t("enrollment.stepType.preselected", { sport: preselect.sport })}
+				</p>
+			)}
+
+			<ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+				<li>
+					<LinkCard
+						to={forward("/inscricoes/novo")}
+						icon="person_add"
+						title={t("enrollment.stepType.newEnrollment")}
+						description={t("enrollment.stepType.newEnrollmentDesc")}
+						action={t("enrollment.stepType.newEnrollmentAction")}
+						tone="accent"
+					/>
+				</li>
+				<li>
+					<LinkCard
+						to={forward("/inscricoes/renovacao")}
+						icon="autorenew"
+						title={t("enrollment.stepType.renewal")}
+						description={t("enrollment.stepType.renewalDesc")}
+						action={t("enrollment.stepType.renewalAction")}
+					/>
+				</li>
+				<li>
+					<LinkCard
+						to={forward("/inscricoes/adicionar")}
+						icon="add_circle"
+						title={t("enrollment.stepType.addActivity")}
+						description={t("enrollment.stepType.addActivityDesc", { season: s })}
+						action={t("enrollment.stepType.addActivityAction")}
+					/>
+				</li>
+			</ul>
 		</div>
-	);
-}
-
-function EnrollmentCard({
-	emoji,
-	title,
-	description,
-	onClick,
-}: Readonly<{ emoji: string; title: string; description: string; onClick: () => void }>) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className="rounded-xl border-2 border-primary bg-white p-6 text-left transition hover:bg-primary/5 cursor-pointer text-justify"
-		>
-			<div className="text-2xl">{emoji}</div>
-			<h3 className="mt-2 font-heading text-lg font-semibold text-primary">{title}</h3>
-			<p className="mt-1 text-xs text-text-light">{description}</p>
-		</button>
 	);
 }

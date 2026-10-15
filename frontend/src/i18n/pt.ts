@@ -701,15 +701,19 @@ export const pt = {
 		},
 
 		stepType: {
-			title: "Tipo de inscrição",
-			subtitle: "Selecione o tipo de inscrição que pretende realizar para a época {{season}}.",
-			newEnrollment: "Nova Inscrição",
-			newEnrollmentDesc: "Primeira inscrição de um novo atleta na ADCCA para a época {{season}}",
+			title: "Que inscrição queres fazer?",
+			preselected:
+				"Vais inscrever em {{sport}}. Escolhe o tipo de inscrição e a atividade fica escolhida.",
+			newEnrollment: "Nova inscrição",
+			newEnrollmentDesc: "O teu filho ainda não esteve inscrito na ADCCA.",
+			newEnrollmentAction: "Começar",
 			renewal: "Renovação",
 			renewalDesc:
-				"Voltar a inscrever um/a atleta que já esteve inscrito/a numa época anterior, para a época {{season}}. Os dados são preenchidos automaticamente.",
-			addActivity: "Adicionar Atividade",
-			addActivityDesc: "Adicionar nova atividade para atleta já inscrito na época {{season}}",
+				"Já esteve inscrito numa época anterior. Confirmas o teu email e os dados ficam preenchidos.",
+			renewalAction: "Renovar",
+			addActivity: "Adicionar atividade",
+			addActivityDesc: "Já está inscrito na época {{season}} e quer juntar outra atividade.",
+			addActivityAction: "Adicionar",
 			feriasTitle: "Férias Desportivas",
 			feriasDesc: "Inscrição nas atividades de férias (julho/setembro)",
 			coloniasTitle: "Colónias de Férias",

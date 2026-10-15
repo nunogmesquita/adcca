@@ -6,7 +6,7 @@ test("a returning athlete can be renewed after email verification", async ({ pag
 	const family = seedRenewableFamily();
 
 	await page.goto("/inscricoes");
-	await page.getByRole("button", { name: /Renovação/ }).click();
+	await page.getByRole("link", { name: /Renovação/ }).click();
 
 	const requestedAt = new Date();
 	await page.getByLabel("Email").fill(family.parentEmail);

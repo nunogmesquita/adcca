@@ -14,7 +14,7 @@ test("a new athlete can be enrolled and upload a document", async ({ page }) => 
 	const athleteName = `Atleta E2E ${suffix}`;
 
 	await page.goto("/inscricoes");
-	await page.getByRole("button", { name: /Nova Inscrição/ }).click();
+	await page.getByRole("link", { name: /Nova inscrição/ }).click();
 
 	await enterAge(page, "2016-05-10", "4.º Ano");
 	await pickActivity(page, /^Dança Criativa/);
