@@ -9,8 +9,7 @@ import {
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess, Stepper, type StepperStep } from "@/components/form";
-import { PageHero } from "@/components/ui";
+import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/components/form";
 import { AthletePicker } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -157,11 +156,7 @@ export function EquipmentOrderPage() {
 
 	return (
 		<div>
-			<PageHero
-				image="/images/adcca/adcca10.jpg"
-				title={t("equipment.pageTitle")}
-				subtitle={t("equipment.pageSubtitle")}
-			/>
+			<FormPageHeader title={t("equipment.pageTitle")} subtitle={t("equipment.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
 				{step !== "success" && (

@@ -7,8 +7,8 @@ import {
 	submitColoniasEnrollment,
 } from "@/api/colonias";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess, Stepper } from "@/components/form";
-import { EmptyState, PageHero } from "@/components/ui";
+import { EnrollmentSuccess, FormPageHeader, Stepper } from "@/components/form";
+import { EmptyState } from "@/components/ui";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -167,11 +167,7 @@ export function ColoniasEnrollmentPage() {
 
 	return (
 		<div>
-			<PageHero
-				image="/images/colonias/colonias7.jpg"
-				title={t("colonias.pageTitle")}
-				subtitle={t("colonias.pageSubtitle")}
-			/>
+			<FormPageHeader title={t("colonias.pageTitle")} subtitle={t("colonias.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
 				{editionsLoaded && editions.length === 0 ? (

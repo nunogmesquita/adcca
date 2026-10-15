@@ -1,4 +1,4 @@
-import { PageHero } from "@/components/ui";
+import { FormPageHeader } from "@/components/form";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import { StepType } from "./steps/StepType";
@@ -7,10 +7,9 @@ export function EnrollmentTypePage() {
 	const { season } = useActiveSeason();
 	return (
 		<div>
-			<PageHero
-				image="/images/adcca/adcca10.jpg"
+			<FormPageHeader
 				title={t("enrollment.pageTitle")}
-				subtitle={t("enrollment.season", { season: season ?? "" })}
+				subtitle={season ? t("enrollment.season", { season }) : null}
 			/>
 
 			<div className="container max-w-2xl py-10">

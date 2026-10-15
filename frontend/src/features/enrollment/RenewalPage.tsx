@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { Button, PageHero } from "@/components/ui";
+import { FormPageHeader } from "@/components/form";
+import { Button } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
@@ -130,10 +131,9 @@ export function RenewalPage() {
 	});
 
 	const pageHeader = (
-		<PageHero
-			image="/images/adcca/adcca10.jpg"
+		<FormPageHeader
 			title={t("enrollment.pageTitle")}
-			subtitle={t("enrollment.season", { season: season ?? "" })}
+			subtitle={season ? t("enrollment.season", { season }) : null}
 		/>
 	);
 

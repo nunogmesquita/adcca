@@ -11,8 +11,8 @@ import {
 	submitFeriasDesportivasEnrollment,
 } from "@/api/feriasDesportivas";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentSuccess, Stepper } from "@/components/form";
-import { Badge, EmptyState, PageHero } from "@/components/ui";
+import { EnrollmentSuccess, FormPageHeader, Stepper } from "@/components/form";
+import { Badge, EmptyState } from "@/components/ui";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -189,11 +189,7 @@ export function FeriasDesportivasEnrollmentPage() {
 
 	return (
 		<div>
-			<PageHero
-				image="/images/ferias-desportivas/ferias_desportivas1.jpeg"
-				title={t("ferias.pageTitle")}
-				subtitle={t("ferias.pageSubtitle")}
-			/>
+			<FormPageHeader title={t("ferias.pageTitle")} subtitle={t("ferias.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
 				{isProgramStep(step) && (

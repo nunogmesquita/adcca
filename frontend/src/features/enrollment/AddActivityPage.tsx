@@ -9,9 +9,10 @@ import {
 	submitAddActivity,
 } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
+import { FormPageHeader } from "@/components/form";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
-import { Button, PageHero } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
@@ -127,10 +128,9 @@ export function AddActivityPage() {
 	}
 
 	const pageHeader = (
-		<PageHero
-			image="/images/adcca/adcca10.jpg"
+		<FormPageHeader
 			title={t("enrollment.pageTitle")}
-			subtitle={t("enrollment.season", { season: season ?? "" })}
+			subtitle={season ? t("enrollment.season", { season }) : null}
 		/>
 	);
 
