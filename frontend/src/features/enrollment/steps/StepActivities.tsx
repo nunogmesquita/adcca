@@ -3,7 +3,9 @@ import type { ActivityGroupResponse } from "@/api/client.ts";
 import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
+import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
+import { formatPercent } from "@/utils/formatPercent";
 import { timesOverlap, yesterdayIso } from "@/utils/validation";
 import type { PreselectedActivity } from "../activityPreselection";
 
@@ -280,6 +282,8 @@ export function StepActivities({
 	preselect = null,
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+	// Set by the club in the admin panel, the same value Horários shows.
+	const { content } = useSchedulesContent();
 	const preselectApplied = useRef(false);
 
 	function isMarkedForRemoval(info: EnrolledActivityInfo): boolean {
@@ -393,9 +397,13 @@ export function StepActivities({
 				<p className="text-body-md text-text-muted">{t("enrollment.stepActivities.ageFirst")}</p>
 			) : (
 				<>
-					<p className="text-body-sm -mt-3 text-text-muted">
-						{t("enrollment.stepActivities.discountNote")}
-					</p>
+					{content.multiActivityDiscount > 0 && (
+						<p className="text-body-sm -mt-3 text-text-muted">
+							{t("enrollment.stepActivities.discountNote", {
+								percent: formatPercent(content.multiActivityDiscount),
+							})}
+						</p>
+					)}
 
 					{enrolledActivities && enrolledActivities.length > 0 && (
 						<div className="space-y-2">

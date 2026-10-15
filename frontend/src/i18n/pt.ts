@@ -770,7 +770,8 @@ export const pt = {
 			title: "Atividades",
 			subtitle:
 				"Escolhe as atividades em que queres inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
-			discountNote: "Desconto de 20% para atletas inscritos em mais do que uma modalidade.",
+			discountNote:
+				"Desconto de {{percent}}% para atletas inscritos em mais do que uma modalidade.",
 			chooseOne: "Escolhe pelo menos uma atividade.",
 			preselectUnavailable:
 				"A atividade de {{sport}} que escolheste não está aberta para esta data de nascimento e ano escolar. Escolhe outra da lista.",
@@ -789,7 +790,7 @@ export const pt = {
 			subtitle: "Duas perguntas rápidas sobre a família.",
 			siblingQuestion:
 				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA?",
-			siblingDiscountNote: "* Desconto de 20% aplicável para irmãos, após confirmação pela ADCCA.",
+			siblingDiscountNote: "Desconto de {{percent}}% para irmãos, após confirmação pela ADCCA.",
 			coachChildQuestion: "{{article}} {{name}} é filho/a de um/a treinador/a da ADCCA?",
 		},
 

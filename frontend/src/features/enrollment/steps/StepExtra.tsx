@@ -1,5 +1,7 @@
 import { FormStep, NavButtons, YesNoField } from "@/components/form";
+import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
+import { formatPercent } from "@/utils/formatPercent";
 
 interface StepExtraProps {
 	hasSibling: boolean | null;
@@ -26,12 +28,20 @@ export function StepExtra({
 }: Readonly<StepExtraProps>) {
 	const article = athleteGender === "M" ? "O" : "A";
 	const canProceed = hasSibling !== null && isCoachChild !== null;
+	// Discounts are set by the club in the admin panel (the same values Horários shows).
+	const { content } = useSchedulesContent();
 
 	return (
 		<FormStep title={t("enrollment.stepExtra.title")} subtitle={t("enrollment.stepExtra.subtitle")}>
 			<YesNoField
 				question={t("enrollment.stepExtra.siblingQuestion", { article, name: athleteName })}
-				hint={t("enrollment.stepExtra.siblingDiscountNote")}
+				hint={
+					content.siblingDiscount > 0
+						? t("enrollment.stepExtra.siblingDiscountNote", {
+								percent: formatPercent(content.siblingDiscount),
+							})
+						: undefined
+				}
 				name="has-sibling"
 				value={hasSibling}
 				onChange={setHasSibling}

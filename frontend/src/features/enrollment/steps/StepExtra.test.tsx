@@ -3,6 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StepExtra } from "./StepExtra";
 
+vi.mock("@/hooks/useSchedulesContent", () => ({
+	useSchedulesContent: () => ({
+		content: { siblingDiscount: 15, multiActivityDiscount: 10, infoItems: [] },
+		loading: false,
+	}),
+}));
+
 afterEach(() => {
 	cleanup();
 });
@@ -108,12 +115,12 @@ describe("StepExtra", () => {
 		expect(screen.getByText(/A Ana tem algum/)).toBeInTheDocument();
 	});
 
-	it("should show discount note for siblings", () => {
+	it("should show the sibling discount set by the club", () => {
 		// Given / When
 		renderStepExtra();
 
 		// Then
-		expect(screen.getByText(/Desconto de 20%/)).toBeInTheDocument();
+		expect(screen.getByText(/Desconto de 15% para irmãos/)).toBeInTheDocument();
 	});
 
 	it("should call onBack when back button is clicked", async () => {

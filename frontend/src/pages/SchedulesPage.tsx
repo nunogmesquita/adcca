@@ -8,6 +8,7 @@ import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
+import { formatPercent } from "@/utils/formatPercent";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel } from "../data/constants";
 import { usePublicActivities } from "../hooks/usePublicActivities";
@@ -289,8 +290,3 @@ function ActivityGrid({
 }
 
 /* === Helpers === */
-
-/** Formats a number dropping trailing zero decimals (20.00 -> "20", 12.50 -> "12.5"). */
-function formatPercent(value: number): string {
-	return Number(value).toString();
-}
