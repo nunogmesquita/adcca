@@ -1,6 +1,6 @@
 /* Icon font in the base layer, so size and colour utilities on an icon override its defaults
  * (an unlayered stylesheet would beat every Tailwind utility and pin icons at 24px). */
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap")
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap")
 layer(base);
 @import "tailwindcss";
 
