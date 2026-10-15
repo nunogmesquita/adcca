@@ -138,6 +138,7 @@ export const pt = {
 		schedules: "Horários",
 		enrollments: "Inscrições",
 		enrollmentsSeason: "Época {{season}}",
+		enrollCta: "Inscrições {{season}}",
 		enrollmentsFeriasDesportivas: "Férias Desportivas",
 		enrollmentsColonias: "Colónias",
 		enrollmentsEquipamentos: "Equipamentos",
