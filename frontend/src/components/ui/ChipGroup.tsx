@@ -16,6 +16,8 @@ interface ChipGroupProps<T extends string> {
 	readonly required?: boolean;
 	/** Shown under the chips, e.g. "Escolhe uma opção." */
 	readonly error?: string | null;
+	/** Extra context under the question. */
+	readonly hint?: string;
 	readonly className?: string;
 }
 
@@ -33,6 +35,7 @@ export function ChipGroup<T extends string>({
 	onChange,
 	required = false,
 	error,
+	hint,
 	className = "",
 }: ChipGroupProps<T>) {
 	return (
@@ -40,6 +43,7 @@ export function ChipGroup<T extends string>({
 			<legend className={hideLegend ? "sr-only" : "text-label mb-3 text-on-surface"}>
 				{legend}
 			</legend>
+			{hint && <p className="text-body-sm -mt-2 mb-3 text-text-muted">{hint}</p>}
 			<div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
 				{options.map((option) => (
 					<label key={option.value} className="relative shrink-0">

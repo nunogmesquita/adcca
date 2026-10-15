@@ -1,6 +1,5 @@
-import { NavButtons } from "@/components/form";
+import { FormStep, NavButtons, YesNoField } from "@/components/form";
 import { t } from "@/i18n";
-import { ToggleBtn } from "../components/ToggleBtn";
 
 interface StepExtraProps {
 	hasSibling: boolean | null;
@@ -29,43 +28,21 @@ export function StepExtra({
 	const canProceed = hasSibling !== null && isCoachChild !== null;
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.stepExtra.title")}
-			</h2>
-			<div className="space-y-6">
-				<div>
-					<p className="mb-2 text-sm font-medium text-gray-800">
-						{t("enrollment.stepExtra.siblingQuestion", { article, name: athleteName })}{" "}
-						<span className="text-primary">*</span>
-					</p>
-					<p className="mb-3 text-xs italic font-semibold text-text-light">
-						{t("enrollment.stepExtra.siblingDiscountNote")}
-					</p>
-					<div className="flex gap-3">
-						<ToggleBtn selected={hasSibling === true} onClick={() => setHasSibling(true)}>
-							{t("common.yes")}
-						</ToggleBtn>
-						<ToggleBtn selected={hasSibling === false} onClick={() => setHasSibling(false)}>
-							{t("common.no")}
-						</ToggleBtn>
-					</div>
-				</div>
-				<div>
-					<p className="mb-2 text-sm font-medium text-gray-800">
-						{t("enrollment.stepExtra.coachChildQuestion", { article, name: athleteName })}
-					</p>
-					<div className="flex gap-3">
-						<ToggleBtn selected={isCoachChild === true} onClick={() => setIsCoachChild(true)}>
-							{t("common.yes")}
-						</ToggleBtn>
-						<ToggleBtn selected={isCoachChild === false} onClick={() => setIsCoachChild(false)}>
-							{t("common.no")}
-						</ToggleBtn>
-					</div>
-				</div>
-			</div>
+		<FormStep title={t("enrollment.stepExtra.title")} subtitle={t("enrollment.stepExtra.subtitle")}>
+			<YesNoField
+				question={t("enrollment.stepExtra.siblingQuestion", { article, name: athleteName })}
+				hint={t("enrollment.stepExtra.siblingDiscountNote")}
+				name="has-sibling"
+				value={hasSibling}
+				onChange={setHasSibling}
+			/>
+			<YesNoField
+				question={t("enrollment.stepExtra.coachChildQuestion", { article, name: athleteName })}
+				name="coach-child"
+				value={isCoachChild}
+				onChange={setIsCoachChild}
+			/>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
-		</div>
+		</FormStep>
 	);
 }

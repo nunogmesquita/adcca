@@ -6,9 +6,8 @@ import {
 	FormField,
 	FormStep,
 	NavButtons,
-	useFormStep,
+	YesNoField,
 } from "@/components/form";
-import { ChipGroup } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
@@ -132,7 +131,6 @@ export function StepAthlete({
 
 	const zipValid = !zipCode || /^\d{4}-\d{3}$/.test(zipCode);
 	const phoneValid = !athletePhone || /^9\d{8}$/.test(athletePhone);
-	const colegioMissing = isColegioStudent === null;
 
 	return (
 		<FormStep
@@ -212,10 +210,12 @@ export function StepAthlete({
 						</select>
 					)}
 				</FormField>
-				<ColegioQuestion
+				<YesNoField
+					question={t("enrollment.stepAthlete.colegioQuestion")}
+					name="colegio-student"
 					value={isColegioStudent}
 					onChange={setIsColegioStudent}
-					missing={colegioMissing}
+					className="sm:col-span-2"
 				/>
 			</FieldGroup>
 
@@ -414,29 +414,5 @@ export function StepAthlete({
 				onDismiss={() => setMatchDismissed(true)}
 			/>
 		</FormStep>
-	);
-}
-
-/** "Is the child a student at one of the Colégio's schools?" as a required Sim/Não choice. */
-function ColegioQuestion({
-	value,
-	onChange,
-	missing,
-}: Readonly<{ value: boolean | null; onChange: (v: boolean) => void; missing: boolean }>) {
-	const step = useFormStep();
-	return (
-		<ChipGroup
-			legend={t("enrollment.stepAthlete.colegioQuestion")}
-			name="colegio-student"
-			options={[
-				{ value: "yes", label: t("common.yes") },
-				{ value: "no", label: t("common.no") },
-			]}
-			value={value === null ? null : value ? "yes" : "no"}
-			onChange={(v) => onChange(v === "yes")}
-			required
-			error={missing && step?.showErrors ? t("components.formField.chooseOne") : null}
-			className="sm:col-span-2"
-		/>
 	);
 }

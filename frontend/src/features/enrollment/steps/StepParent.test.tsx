@@ -37,7 +37,7 @@ describe("StepParent", () => {
 		renderStepParent();
 
 		// Then
-		expect(screen.getByText("Dados do/a Encarregado/a de Educação")).toBeInTheDocument();
+		expect(screen.getByText("Dados do/a encarregado/a de educação")).toBeInTheDocument();
 	});
 
 	it("should disable continue button when required fields are empty", () => {

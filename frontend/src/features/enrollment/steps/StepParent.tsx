@@ -1,8 +1,6 @@
-import { NavButtons } from "@/components/form";
+import { FieldGroup, FormField, FormStep, NavButtons, YesNoField } from "@/components/form";
 import { t } from "@/i18n";
 import { validateCc, validateNif } from "@/utils/validation";
-import { Field } from "../components/Field";
-import { ToggleBtn } from "../components/ToggleBtn";
 
 interface StepParentProps {
 	name: string;
@@ -61,122 +59,141 @@ export function StepParent({
 		whatsApp !== null;
 
 	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.stepParent.title")}
-			</h2>
-			<div className="space-y-4">
-				<Field label={t("enrollment.stepParent.fullName")} required>
-					<input
-						type="text"
-						value={name}
-						onChange={(e) => setName(e.target.value)}
-						placeholder={t("enrollment.stepParent.fullName")}
-						className="form-input"
-					/>
-				</Field>
-				<Field label={t("enrollment.stepParent.relation")} required>
-					<select
-						value={relation}
-						onChange={(e) => setRelation(e.target.value)}
-						className="form-input"
-					>
-						<option value="">{t("enrollment.stepParent.relationPlaceholder")}</option>
-						<option value="pai">{t("enrollment.stepParent.relationFather")}</option>
-						<option value="mae">{t("enrollment.stepParent.relationMother")}</option>
-						<option value="tutor">{t("enrollment.stepParent.relationTutor")}</option>
-						<option value="outro">{t("enrollment.stepParent.relationOther")}</option>
-					</select>
-				</Field>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t("enrollment.stepParent.email")} required>
+		<FormStep
+			title={t("enrollment.stepParent.title")}
+			subtitle={t("enrollment.stepParent.subtitle")}
+		>
+			<FieldGroup legend={t("enrollment.stepParent.groupContact")} className="sm:grid-cols-2">
+				<FormField
+					label={t("enrollment.stepParent.fullName")}
+					missing={!name.trim()}
+					className="sm:col-span-2"
+				>
+					{(control) => (
 						<input
-							type="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							placeholder={t("enrollment.stepParent.emailPlaceholder")}
-							className={`form-input ${email && !emailValid ? "border-red-400" : ""}`}
+							{...control}
+							type="text"
+							autoComplete="name"
+							value={name}
+							onChange={(e) => setName(e.target.value)}
+							className="form-input"
 						/>
-						{email && !emailValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidEmail")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepParent.phone")} required>
+					)}
+				</FormField>
+				<FormField label={t("enrollment.stepParent.relation")} missing={!relation}>
+					{(control) => (
+						<select
+							{...control}
+							value={relation}
+							onChange={(e) => setRelation(e.target.value)}
+							className="form-input"
+						>
+							<option value="">{t("enrollment.stepParent.relationPlaceholder")}</option>
+							<option value="pai">{t("enrollment.stepParent.relationFather")}</option>
+							<option value="mae">{t("enrollment.stepParent.relationMother")}</option>
+							<option value="tutor">{t("enrollment.stepParent.relationTutor")}</option>
+							<option value="outro">{t("enrollment.stepParent.relationOther")}</option>
+						</select>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepParent.phone")}
+					hint={t("enrollment.hints.mobile")}
+					missing={!phone.trim()}
+					error={phoneValid ? null : t("enrollment.validation.invalidPhone")}
+				>
+					{(control) => (
 						<input
+							{...control}
 							type="tel"
+							inputMode="tel"
+							autoComplete="tel-national"
 							value={phone}
 							onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-							placeholder={t("enrollment.stepParent.phonePlaceholder")}
 							maxLength={9}
-							className={`form-input ${phone && !phoneValid ? "border-red-400" : ""}`}
+							className="form-input"
 						/>
-						{phone && !phoneValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidPhone")}
-							</span>
-						)}
-					</Field>
-				</div>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t("enrollment.stepParent.nif")}>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepParent.email")}
+					hint={t("enrollment.hints.email")}
+					missing={!email.trim()}
+					error={emailValid ? null : t("enrollment.validation.invalidEmail")}
+					className="sm:col-span-2"
+				>
+					{(control) => (
 						<input
+							{...control}
+							type="email"
+							inputMode="email"
+							autoComplete="email"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							className="form-input"
+						/>
+					)}
+				</FormField>
+			</FieldGroup>
+
+			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">
+				<FormField
+					label={t("enrollment.stepParent.nif")}
+					optional
+					hint={t("enrollment.hints.nif")}
+					error={nifValid ? null : t("enrollment.validation.invalidNif")}
+				>
+					{(control) => (
+						<input
+							{...control}
 							type="text"
+							inputMode="numeric"
 							value={nif}
 							onChange={(e) => setNif(e.target.value.replace(/\D/g, ""))}
-							placeholder="123456789"
 							maxLength={9}
-							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}
+							className="form-input"
 						/>
-						{nif && !nifValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidNif")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepParent.cc")}>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepParent.cc")}
+					optional
+					hint={t("enrollment.hints.cc")}
+					error={ccValid ? null : t("enrollment.validation.invalidCc")}
+				>
+					{(control) => (
 						<input
+							{...control}
 							type="text"
+							autoCapitalize="characters"
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
-							placeholder="12345678 9XX0"
 							maxLength={14}
-							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
+							className="form-input"
 						/>
-						{cc && !ccValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidCc")}
-							</span>
-						)}
-					</Field>
-				</div>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t("enrollment.stepParent.ccValidity")}>
+					)}
+				</FormField>
+				<FormField label={t("enrollment.stepParent.ccValidity")} optional>
+					{(control) => (
 						<input
+							{...control}
 							type="date"
 							value={ccValidity}
 							onChange={(e) => setCcValidity(e.target.value)}
 							className="form-input"
 						/>
-					</Field>
-				</div>
-				<div>
-					<p className="mb-2 text-sm font-medium text-gray-800">
-						{t("enrollment.stepParent.whatsAppConsent")}{" "}
-						<span className="text-primary">{t("common.required")}</span>
-					</p>
-					<div className="flex gap-3">
-						<ToggleBtn selected={whatsApp === true} onClick={() => setWhatsApp(true)}>
-							{t("common.yes")}
-						</ToggleBtn>
-						<ToggleBtn selected={whatsApp === false} onClick={() => setWhatsApp(false)}>
-							{t("common.no")}
-						</ToggleBtn>
-					</div>
-				</div>
-			</div>
+					)}
+				</FormField>
+			</FieldGroup>
+
+			<YesNoField
+				question={t("enrollment.stepParent.whatsAppConsent")}
+				name="whatsapp-consent"
+				value={whatsApp}
+				onChange={setWhatsApp}
+			/>
+
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />
-		</div>
+		</FormStep>
 	);
 }

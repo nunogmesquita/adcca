@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
 	acceptAndSubmit,
 	answerExtraInfo,
+	answerYesNo,
 	continueFromAthlete,
 	pickActivity,
 } from "../fixtures/enrollmentWizard";
@@ -19,18 +20,18 @@ test("a new athlete can be enrolled and upload a document", async ({ page }) => 
 	await page.getByLabel("Data de nascimento").fill("2016-05-10");
 	await page.getByLabel("Género").selectOption({ label: "Masculino" });
 	await page.getByLabel("Ano escolar").selectOption({ label: "4.º Ano" });
-	await page.getByRole("button", { name: "Não", exact: true }).click();
+	await answerYesNo(page, /Colégio das Caldinhas/, "Não");
 	await continueFromAthlete(page);
 
 	await pickActivity(page, /^Dança Criativa/);
 	await answerExtraInfo(page);
 
-	await expect(page.getByRole("heading", { name: /Encarregado\/a de Educação/ })).toBeVisible();
+	await expect(page.getByRole("heading", { name: /encarregado\/a de educação/ })).toBeVisible();
 	await page.getByLabel("Nome completo").fill("Encarregado E2E");
 	await page.getByLabel("Grau de parentesco").selectOption({ label: "Mãe" });
 	await page.getByLabel("Email").fill(`e2e.new.${suffix}@example.com`);
-	await page.getByLabel("Contacto").fill("912345678");
-	await page.getByRole("button", { name: "Não", exact: true }).click();
+	await page.getByLabel("Telemóvel").fill("912345678");
+	await answerYesNo(page, /WhatsApp/, "Não");
 	await page.getByRole("button", { name: "Continuar →" }).click();
 
 	const response = await acceptAndSubmit(page);

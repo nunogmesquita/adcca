@@ -775,7 +775,8 @@ export const pt = {
 		},
 
 		stepExtra: {
-			title: "Informação Extra",
+			title: "Mais informação",
+			subtitle: "Duas perguntas rápidas sobre a família.",
 			siblingQuestion:
 				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA?",
 			siblingDiscountNote: "* Desconto de 20% aplicável para irmãos, após confirmação pela ADCCA.",
@@ -783,7 +784,9 @@ export const pt = {
 		},
 
 		stepParent: {
-			title: "Dados do/a Encarregado/a de Educação",
+			title: "Dados do/a encarregado/a de educação",
+			subtitle: "Quem acompanha a inscrição e recebe as comunicações do clube.",
+			groupContact: "Contacto",
 			fullName: "Nome completo",
 			relation: "Grau de parentesco",
 			relationPlaceholder: "Selecionar...",
@@ -792,9 +795,7 @@ export const pt = {
 			relationTutor: "Tutor/a legal",
 			relationOther: "Outro",
 			email: "Email",
-			emailPlaceholder: "email@exemplo.pt",
-			phone: "Contacto",
-			phonePlaceholder: "912345678",
+			phone: "Telemóvel",
 			nif: "NIF",
 			cc: "N.º Cartão de Cidadão",
 			ccValidity: "Validade do CC",

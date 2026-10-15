@@ -29,7 +29,7 @@ describe("StepExtra", () => {
 		renderStepExtra();
 
 		// Then
-		expect(screen.getByText("Informação Extra")).toBeInTheDocument();
+		expect(screen.getByText("Mais informação")).toBeInTheDocument();
 	});
 
 	it("should disable continue button when no selections are made", () => {
