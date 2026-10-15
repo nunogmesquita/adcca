@@ -161,6 +161,19 @@ export const pt = {
 		pavilionRental: "Aluguer do pavilhão",
 	},
 
+	club: {
+		facts: {
+			title: "O clube em números",
+			athletesValue: "300+",
+			athletes: "atletas",
+			sportsValue: "8",
+			sports: "modalidades",
+			years: "anos de clube, desde {{year}}",
+			federationsValue: "AF e AV Braga",
+			federations: "equipas federadas",
+		},
+	},
+
 	footer: {
 		club: "O clube",
 		contactTitle: "Fala connosco",
@@ -293,12 +306,6 @@ export const pt = {
 			quickLinkFeriasDesportivasLabel: "Atividades",
 			quickLinkFeriasDesportivasTitle: "Férias Desportivas",
 			quickLinkFeriasDesportivasAction: "Inscrever",
-			statAthletes: "Atletas",
-			statAthletesDesc: "Em constante evolução diária.",
-			statSports: "Modalidades",
-			statSportsDesc: "Dança, Futsal, Voleibol e Xadrez e muito mais.",
-			statYears: "Anos",
-			statYearsDesc: "De história e dedicação ao desporto.",
 			sportsLabel: "As Nossas Modalidades",
 			sportsTitle: "Modalidades",
 			sportsViewSchedules: "Ver Horários",

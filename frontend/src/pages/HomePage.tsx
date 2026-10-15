@@ -1,12 +1,11 @@
-import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { CTABlock } from "@/components/ui";
+import { TrustStrip } from "@/features/club/TrustStrip";
 import { ActivityFinder } from "@/features/home/ActivityFinder";
 import { HomeHero } from "@/features/home/HomeHero";
 import { NewsSection } from "@/features/home/NewsSection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
-import { yearsActive } from "@/utils/yearsActive";
 
 export function HomePage() {
 	const { season } = useActiveSeason();
@@ -22,11 +21,11 @@ export function HomePage() {
 			{/* Quick Links */}
 			<QuickLinksSection />
 
-			{/* Stats */}
-			<StatsSection />
-
 			{/* News editorial */}
 			<NewsSection />
+
+			{/* Club in figures */}
+			<ClubFiguresSection />
 
 			{/* Sponsors */}
 			<SponsorsSection />
@@ -145,90 +144,22 @@ function QuickLinkCard({
 	);
 }
 
-/* ============ STATS ============ */
+/* ============ CLUB IN FIGURES ============ */
 
-function StatsSection() {
+function ClubFiguresSection() {
 	return (
-		<section className="relative overflow-hidden border-y border-outline bg-surface-dim py-20">
-			{/* Decorative glow */}
-			<div className="absolute -right-40 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-primary/5 blur-[100px]" />
-
-			<div className="container relative z-10">
-				<div className="grid grid-cols-1 divide-y divide-outline md:grid-cols-3 md:divide-x md:divide-y-0">
-					<StatItem
-						value={300}
-						suffix="+"
-						label={t("pages.home.statAthletes")}
-						desc={t("pages.home.statAthletesDesc")}
-					/>
-					<StatItem
-						value={8}
-						suffix="+"
-						label={t("pages.home.statSports")}
-						desc={t("pages.home.statSportsDesc")}
-					/>
-					<StatItem
-						value={yearsActive()}
-						suffix="+"
-						label={t("pages.home.statYears")}
-						desc={t("pages.home.statYearsDesc")}
-					/>
-				</div>
+		<section
+			aria-labelledby="club-figures"
+			className="border-y border-outline bg-surface-dim py-14"
+		>
+			<div className="container">
+				<h2 id="club-figures" className="sr-only">
+					{t("club.facts.title")}
+				</h2>
+				<TrustStrip />
 			</div>
 		</section>
 	);
-}
-
-function StatItem({
-	value,
-	suffix = "",
-	label,
-	desc,
-}: Readonly<{ value: number; suffix?: string; label: string; desc: string }>) {
-	const ref = useRef<HTMLSpanElement>(null);
-
-	useEffect(() => {
-		const el = ref.current;
-		if (!el) return;
-
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) {
-						animateCounter(el, value, suffix);
-						observer.unobserve(el);
-					}
-				}
-			},
-			{ threshold: 0.5 },
-		);
-
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, [value, suffix]);
-
-	return (
-		<div className="flex flex-col items-center px-4 pt-8 text-center md:pt-0">
-			<span ref={ref} className="text-stat-value text-primary">
-				0
-			</span>
-			<span className="text-headline-xl mt-2 text-on-surface">{label}</span>
-			<p className="text-body-md mt-1 text-text-muted">{desc}</p>
-		</div>
-	);
-}
-
-function animateCounter(el: HTMLSpanElement, target: number, suffix: string) {
-	const duration = 2000;
-	const stepTime = Math.max(Math.floor(duration / target), 10);
-	let current = 0;
-	const timer = setInterval(() => {
-		current += 1;
-		el.innerText = `${current}${current >= target ? suffix : ""}`;
-		if (current >= target) {
-			clearInterval(timer);
-		}
-	}, stepTime);
 }
 
 /* ============ SPONSORS ============ */
