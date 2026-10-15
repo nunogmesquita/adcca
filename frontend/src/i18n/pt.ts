@@ -720,14 +720,20 @@ export const pt = {
 
 		stepAthlete: {
 			title: "Dados do/a atleta",
-			subtitle: "Informação sobre a criança/jovem a inscrever.",
+			subtitle:
+				'Sobre a criança ou jovem que vais inscrever. Só os campos sem "(opcional)" são obrigatórios.',
+			groupIdentity: "Identificação",
+			groupDocuments: "Documentos",
+			groupAddress: "Morada e contacto",
+			groupBody: "Altura e peso",
+			schoolYearHint: "O ano que vai frequentar na próxima época.",
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
 			gender: "Género",
 			genderPlaceholder: "Selecionar...",
 			genderMale: "Masculino",
 			genderFemale: "Feminino",
-			schoolYear: "Ano escolar (próximo ano letivo)",
+			schoolYear: "Ano escolar",
 			schoolYearPlaceholder: "Selecionar...",
 			nif: "NIF",
 			cc: "N.º Cartão de Cidadão",
@@ -735,15 +741,12 @@ export const pt = {
 			niss: "NISS (Seg. Social)",
 			utente: "N.º Utente (SNS)",
 			address: "Morada",
-			addressPlaceholder: "Rua, n.º, andar",
 			zipCode: "Código postal",
-			zipCodePlaceholder: "4780-035",
 			city: "Localidade",
-			cityPlaceholder: "Vila Nova de Famalicão",
-			phone: "Contacto do/a atleta",
+			phone: "Telemóvel do/a atleta",
 			height: "Altura (cm)",
 			weight: "Peso (kg)",
-			colegioQuestion: "É aluno/a de alguma das escolas do Colégio das Caldinhas?",
+			colegioQuestion: "É aluno/a de alguma escola do Colégio das Caldinhas?",
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
 		},
 
@@ -836,6 +839,15 @@ export const pt = {
 			submitting: "A submeter...",
 		},
 
+		hints: {
+			nif: "9 algarismos.",
+			cc: "Como aparece no cartão, por exemplo 12345678 9ZZ1.",
+			niss: "11 algarismos.",
+			utente: "9 algarismos.",
+			zipCode: "No formato 0000-000.",
+			mobile: "Número de telemóvel, 9 algarismos.",
+			email: "Enviamos a confirmação e as informações da inscrição para este email.",
+		},
 		validation: {
 			invalidNif: "NIF inválido",
 			invalidCc: "N.º CC inválido",
@@ -2713,6 +2725,7 @@ export const pt = {
 		formField: {
 			optional: "(opcional)",
 			missing: "Preenche este campo.",
+			chooseOne: "Escolhe uma opção.",
 			stepIncomplete: "Falta preencher ou corrigir os campos assinalados.",
 		},
 		stepper: {

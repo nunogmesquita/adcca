@@ -12,6 +12,10 @@ interface ChipGroupProps<T extends string> {
 	readonly options: readonly ChipOption<T>[];
 	readonly value: T | null;
 	readonly onChange: (value: T) => void;
+	/** Native required radios, so an unanswered group is caught when the form is checked. */
+	readonly required?: boolean;
+	/** Shown under the chips, e.g. "Escolhe uma opção." */
+	readonly error?: string | null;
 	readonly className?: string;
 }
 
@@ -27,6 +31,8 @@ export function ChipGroup<T extends string>({
 	options,
 	value,
 	onChange,
+	required = false,
+	error,
 	className = "",
 }: ChipGroupProps<T>) {
 	return (
@@ -43,6 +49,8 @@ export function ChipGroup<T extends string>({
 							value={option.value}
 							checked={value === option.value}
 							onChange={() => onChange(option.value)}
+							required={required}
+							aria-invalid={error ? true : undefined}
 							className="peer sr-only"
 						/>
 						<span className="text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
@@ -51,6 +59,14 @@ export function ChipGroup<T extends string>({
 					</label>
 				))}
 			</div>
+			{error && (
+				<p className="text-body-sm mt-1 flex items-start gap-1 text-status-danger-text">
+					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						error
+					</span>
+					{error}
+				</p>
+			)}
 		</fieldset>
 	);
 }

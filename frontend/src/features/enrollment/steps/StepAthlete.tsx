@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import type { ActivityGroupResponse, AthleteMatchResponse } from "@/api/client.ts";
-import { CcValidityWarning, NavButtons } from "@/components/form";
+import {
+	CcValidityWarning,
+	FieldGroup,
+	FormField,
+	FormStep,
+	NavButtons,
+	useFormStep,
+} from "@/components/form";
+import { ChipGroup } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
 import { validateCc, validateNif, yesterdayIso } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
-import { Field } from "../components/Field";
-import { ToggleBtn } from "../components/ToggleBtn";
 
 interface StepAthleteProps {
 	name: string;
@@ -124,40 +130,56 @@ export function StepAthlete({
 		nissValid &&
 		utenteValid;
 
-	return (
-		<div className="space-y-5">
-			<h2 className="font-heading text-2xl font-semibold text-gray-800">
-				{t("enrollment.stepAthlete.title")}
-			</h2>
-			<p className="text-sm text-text-light">{t("enrollment.stepAthlete.subtitle")}</p>
+	const zipValid = !zipCode || /^\d{4}-\d{3}$/.test(zipCode);
+	const phoneValid = !athletePhone || /^9\d{8}$/.test(athletePhone);
+	const colegioMissing = isColegioStudent === null;
 
-			<div className="space-y-4">
-				<Field label={t("enrollment.stepAthlete.fullName")} required>
-					<input
-						type="text"
-						value={name}
-						onChange={(e) => setName(e.target.value)}
-						placeholder={t("enrollment.stepAthlete.fullName")}
-						className="form-input"
-					/>
-				</Field>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t("enrollment.stepAthlete.birthDate")} required>
+	return (
+		<FormStep
+			title={t("enrollment.stepAthlete.title")}
+			subtitle={t("enrollment.stepAthlete.subtitle")}
+		>
+			<FieldGroup legend={t("enrollment.stepAthlete.groupIdentity")} className="sm:grid-cols-2">
+				<FormField
+					label={t("enrollment.stepAthlete.fullName")}
+					missing={!name.trim()}
+					className="sm:col-span-2"
+				>
+					{(control) => (
 						<input
+							{...control}
+							type="text"
+							autoComplete="off"
+							value={name}
+							onChange={(e) => setName(e.target.value)}
+							className="form-input"
+						/>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepAthlete.birthDate")}
+					missing={!birthDate}
+					error={
+						birthDate && !hasMatchingActivities
+							? t("enrollment.stepAthlete.noBirthYearActivities")
+							: null
+					}
+				>
+					{(control) => (
+						<input
+							{...control}
 							type="date"
 							value={birthDate}
 							max={yesterdayIso()}
 							onChange={(e) => setBirthDate(e.target.value)}
 							className="form-input"
 						/>
-						{birthDate && !hasMatchingActivities && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.stepAthlete.noBirthYearActivities")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepAthlete.gender")} required>
+					)}
+				</FormField>
+				<FormField label={t("enrollment.stepAthlete.gender")} missing={!gender}>
+					{(control) => (
 						<select
+							{...control}
 							value={gender}
 							onChange={(e) => setGender(e.target.value)}
 							className="form-input"
@@ -166,192 +188,224 @@ export function StepAthlete({
 							<option value="M">{t("enrollment.stepAthlete.genderMale")}</option>
 							<option value="F">{t("enrollment.stepAthlete.genderFemale")}</option>
 						</select>
-					</Field>
-				</div>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepAthlete.schoolYear")}
+					hint={t("enrollment.stepAthlete.schoolYearHint")}
+					missing={!schoolYear}
+					className="sm:col-span-2"
+				>
+					{(control) => (
+						<select
+							{...control}
+							value={schoolYear}
+							onChange={(e) => setSchoolYear(e.target.value)}
+							className="form-input"
+						>
+							<option value="">{t("enrollment.stepAthlete.schoolYearPlaceholder")}</option>
+							{SCHOOL_YEARS.map((sy) => (
+								<option key={sy.key} value={sy.key}>
+									{sy.label}
+								</option>
+							))}
+						</select>
+					)}
+				</FormField>
+				<ColegioQuestion
+					value={isColegioStudent}
+					onChange={setIsColegioStudent}
+					missing={colegioMissing}
+				/>
+			</FieldGroup>
 
-				<Field label={t("enrollment.stepAthlete.schoolYear")} required>
-					<select
-						value={schoolYear}
-						onChange={(e) => setSchoolYear(e.target.value)}
-						className="form-input"
-					>
-						<option value="">{t("enrollment.stepAthlete.schoolYearPlaceholder")}</option>
-						{SCHOOL_YEARS.map((sy) => (
-							<option key={sy.key} value={sy.key}>
-								{sy.label}
-							</option>
-						))}
-					</select>
-				</Field>
-
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-					<Field label={t("enrollment.stepAthlete.nif")}>
+			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">
+				<FormField
+					label={t("enrollment.stepAthlete.nif")}
+					optional
+					hint={t("enrollment.hints.nif")}
+					error={nifValid ? null : t("enrollment.validation.invalidNif")}
+				>
+					{(control) => (
 						<input
+							{...control}
 							type="text"
+							inputMode="numeric"
+							autoComplete="off"
 							value={nif}
 							onChange={(e) => setNif(e.target.value.replace(/\D/g, ""))}
-							placeholder="123456789"
 							maxLength={9}
-							className={`form-input ${nif && !nifValid ? "border-red-400" : ""}`}
-						/>
-						{nif && !nifValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidNif")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepAthlete.cc")}>
-						<input
-							type="text"
-							value={cc}
-							onChange={(e) => setCc(e.target.value)}
-							placeholder="12345678 9XX0"
-							maxLength={14}
-							className={`form-input ${cc && !ccValid ? "border-red-400" : ""}`}
-						/>
-						{cc && !ccValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidCc")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepAthlete.ccValidity")}>
-						<input
-							type="date"
-							value={ccValidity}
-							onChange={(e) => setCcValidity(e.target.value)}
 							className="form-input"
 						/>
-						<CcValidityWarning ccValidity={ccValidity} />
-					</Field>
-				</div>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t("enrollment.stepAthlete.niss")}>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepAthlete.cc")}
+					optional
+					hint={t("enrollment.hints.cc")}
+					error={ccValid ? null : t("enrollment.validation.invalidCc")}
+				>
+					{(control) => (
 						<input
+							{...control}
 							type="text"
+							autoComplete="off"
+							autoCapitalize="characters"
+							value={cc}
+							onChange={(e) => setCc(e.target.value)}
+							maxLength={14}
+							className="form-input"
+						/>
+					)}
+				</FormField>
+				<FormField label={t("enrollment.stepAthlete.ccValidity")} optional>
+					{(control) => (
+						<>
+							<input
+								{...control}
+								type="date"
+								value={ccValidity}
+								onChange={(e) => setCcValidity(e.target.value)}
+								className="form-input"
+							/>
+							<CcValidityWarning ccValidity={ccValidity} />
+						</>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepAthlete.niss")}
+					optional
+					hint={t("enrollment.hints.niss")}
+					error={nissValid ? null : t("enrollment.validation.invalidNiss")}
+				>
+					{(control) => (
+						<input
+							{...control}
+							type="text"
+							inputMode="numeric"
+							autoComplete="off"
 							value={niss}
 							onChange={(e) => setNiss(e.target.value.replace(/\D/g, ""))}
-							placeholder="12345678901"
 							maxLength={11}
-							className={`form-input ${niss && !nissValid ? "border-red-400" : ""}`}
+							className="form-input"
 						/>
-						{niss && !nissValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidNiss")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepAthlete.utente")}>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepAthlete.utente")}
+					optional
+					hint={t("enrollment.hints.utente")}
+					error={utenteValid ? null : t("enrollment.validation.invalidUtente")}
+				>
+					{(control) => (
 						<input
+							{...control}
 							type="text"
+							inputMode="numeric"
+							autoComplete="off"
 							value={utente}
 							onChange={(e) => setUtente(e.target.value.replace(/\D/g, ""))}
-							placeholder="123456789"
 							maxLength={9}
-							className={`form-input ${utente && !utenteValid ? "border-red-400" : ""}`}
+							className="form-input"
 						/>
-						{utente && !utenteValid && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidUtente")}
-							</span>
-						)}
-					</Field>
-				</div>
-				<Field label={t("enrollment.stepAthlete.address")}>
-					<input
-						type="text"
-						value={address}
-						onChange={(e) => setAddress(e.target.value)}
-						placeholder={t("enrollment.stepAthlete.addressPlaceholder")}
-						maxLength={80}
-						className="form-input"
-					/>
-				</Field>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<Field label={t("enrollment.stepAthlete.zipCode")}>
+					)}
+				</FormField>
+			</FieldGroup>
+
+			<FieldGroup legend={t("enrollment.stepAthlete.groupAddress")} className="sm:grid-cols-2">
+				<FormField label={t("enrollment.stepAthlete.address")} optional className="sm:col-span-2">
+					{(control) => (
 						<input
+							{...control}
 							type="text"
+							autoComplete="street-address"
+							value={address}
+							onChange={(e) => setAddress(e.target.value)}
+							maxLength={80}
+							className="form-input"
+						/>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepAthlete.zipCode")}
+					optional
+					hint={t("enrollment.hints.zipCode")}
+					error={zipValid ? null : t("enrollment.validation.invalidZipCode")}
+				>
+					{(control) => (
+						<input
+							{...control}
+							type="text"
+							inputMode="numeric"
+							autoComplete="postal-code"
 							value={zipCode}
 							onChange={(e) => setZipCode(e.target.value)}
-							placeholder={t("enrollment.stepAthlete.zipCodePlaceholder")}
 							maxLength={8}
-							className={`form-input ${zipCode && !/^\d{4}-\d{3}$/.test(zipCode) ? "border-red-400" : ""}`}
+							className="form-input"
 						/>
-						{zipCode && !/^\d{4}-\d{3}$/.test(zipCode) && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidZipCode")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepAthlete.city")}>
+					)}
+				</FormField>
+				<FormField label={t("enrollment.stepAthlete.city")} optional>
+					{(control) => (
 						<input
+							{...control}
 							type="text"
+							autoComplete="address-level2"
 							value={city}
 							onChange={(e) => setCity(e.target.value)}
-							placeholder={t("enrollment.stepAthlete.cityPlaceholder")}
 							maxLength={60}
 							className="form-input"
 						/>
-					</Field>
-				</div>
-
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-					<Field label={t("enrollment.stepAthlete.phone")}>
+					)}
+				</FormField>
+				<FormField
+					label={t("enrollment.stepAthlete.phone")}
+					optional
+					hint={t("enrollment.hints.mobile")}
+					error={phoneValid ? null : t("enrollment.validation.invalidPhone")}
+				>
+					{(control) => (
 						<input
+							{...control}
 							type="tel"
+							inputMode="tel"
+							autoComplete="off"
 							value={athletePhone}
 							onChange={(e) => setAthletePhone(e.target.value.replace(/\D/g, ""))}
-							placeholder="912345678"
 							maxLength={9}
-							className={`form-input ${athletePhone && !/^9\d{8}$/.test(athletePhone) ? "border-red-400" : ""}`}
+							className="form-input"
 						/>
-						{athletePhone && !/^9\d{8}$/.test(athletePhone) && (
-							<span className="mt-1 block text-xs text-red-500">
-								{t("enrollment.validation.invalidPhone")}
-							</span>
-						)}
-					</Field>
-					<Field label={t("enrollment.stepAthlete.height")}>
+					)}
+				</FormField>
+			</FieldGroup>
+
+			<FieldGroup legend={t("enrollment.stepAthlete.groupBody")} className="grid-cols-2">
+				<FormField label={t("enrollment.stepAthlete.height")} optional>
+					{(control) => (
 						<input
+							{...control}
 							type="number"
+							inputMode="numeric"
 							value={height}
 							onChange={(e) => setHeight(e.target.value)}
-							placeholder="130"
 							className="form-input"
 						/>
-					</Field>
-					<Field label={t("enrollment.stepAthlete.weight")}>
+					)}
+				</FormField>
+				<FormField label={t("enrollment.stepAthlete.weight")} optional>
+					{(control) => (
 						<input
+							{...control}
 							type="number"
+							inputMode="decimal"
 							value={weight}
 							onChange={(e) => setWeight(e.target.value)}
-							placeholder="35"
 							className="form-input"
 						/>
-					</Field>
-				</div>
+					)}
+				</FormField>
+			</FieldGroup>
 
-				<div>
-					<p className="mb-2 text-sm font-medium text-gray-800">
-						{t("enrollment.stepAthlete.colegioQuestion")}{" "}
-						<span className="text-primary">{t("common.required")}</span>
-					</p>
-					<div className="flex gap-3">
-						<ToggleBtn
-							selected={isColegioStudent === true}
-							onClick={() => setIsColegioStudent(true)}
-						>
-							{t("common.yes")}
-						</ToggleBtn>
-						<ToggleBtn
-							selected={isColegioStudent === false}
-							onClick={() => setIsColegioStudent(false)}
-						>
-							{t("common.no")}
-						</ToggleBtn>
-					</div>
-				</div>
-			</div>
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />
 
 			<DuplicateMatchDialog
@@ -359,6 +413,30 @@ export function StepAthlete({
 				onContinue={(m) => onConfirmedMatch?.(m)}
 				onDismiss={() => setMatchDismissed(true)}
 			/>
-		</div>
+		</FormStep>
+	);
+}
+
+/** "Is the child a student at one of the Colégio's schools?" as a required Sim/Não choice. */
+function ColegioQuestion({
+	value,
+	onChange,
+	missing,
+}: Readonly<{ value: boolean | null; onChange: (v: boolean) => void; missing: boolean }>) {
+	const step = useFormStep();
+	return (
+		<ChipGroup
+			legend={t("enrollment.stepAthlete.colegioQuestion")}
+			name="colegio-student"
+			options={[
+				{ value: "yes", label: t("common.yes") },
+				{ value: "no", label: t("common.no") },
+			]}
+			value={value === null ? null : value ? "yes" : "no"}
+			onChange={(v) => onChange(v === "yes")}
+			required
+			error={missing && step?.showErrors ? t("components.formField.chooseOne") : null}
+			className="sm:col-span-2"
+		/>
 	);
 }

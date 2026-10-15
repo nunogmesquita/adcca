@@ -2,6 +2,7 @@ export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
 export { Field } from "./Field";
+export { FieldGroup } from "./FieldGroup";
 export type { FormControlProps } from "./FormField";
 export { FormField } from "./FormField";
 export { FormPageHeader } from "./FormPageHeader";
