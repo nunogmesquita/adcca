@@ -5,6 +5,7 @@ import { NewsSection } from "@/features/home/NewsSection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
+import { yearsActive } from "@/utils/yearsActive";
 
 export function HomePage() {
 	const { season } = useActiveSeason();
@@ -319,7 +320,7 @@ function StatsSection() {
 						desc={t("pages.home.statSportsDesc")}
 					/>
 					<StatItem
-						value={15}
+						value={yearsActive()}
 						suffix="+"
 						label={t("pages.home.statYears")}
 						desc={t("pages.home.statYearsDesc")}

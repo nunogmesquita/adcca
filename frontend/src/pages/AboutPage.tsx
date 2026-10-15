@@ -1,5 +1,6 @@
 import { PageHero } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { yearsActive } from "@/utils/yearsActive";
 
 export function AboutPage() {
 	return (
@@ -36,7 +37,7 @@ export function AboutPage() {
 				aside={
 					<div className="border border-white/20 bg-white/5 p-6">
 						<span className="text-stat-value text-[64px] leading-none text-secondary">
-							{t("pages.about.statValue")}
+							{t("pages.about.statValue", { years: yearsActive() })}
 						</span>
 						<span className="text-label-caps mt-2 block text-white/60">
 							{t("pages.about.statCaption")}

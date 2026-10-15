@@ -399,7 +399,7 @@ export const pt = {
 			heroLabel: "Quem Somos",
 			heroHeadline: "Honra\no que\nAcreditas",
 			heroImageAlt: "Equipa técnica ADCCA",
-			statValue: "15+",
+			statValue: "{{years}}+",
 			statCaption: "Anos de Excelência",
 			mottoQuestion1: "Quem é que nós somos?",
 			mottoAnswer1: "Colégio!",
