@@ -1,32 +1,29 @@
-import { Link } from "react-router";
+import { ButtonLink, CourtLines } from "@/components/ui";
 import { t } from "@/i18n";
 
 export function NotFoundPage() {
 	return (
-		<div className="relative flex min-h-[70vh] items-center justify-center overflow-hidden bg-navy">
-			{/* Background decorative 404 */}
-			<span
-				aria-hidden="true"
-				className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none font-display text-[280px] leading-none text-white/[0.04] md:text-[420px]"
-			>
-				404
-			</span>
-
-			<div className="container relative z-10 py-24 text-center">
-				<h1 className="font-display text-[72px] leading-none text-white md:text-[120px]">
-					{t("pages.notFound.title")}
-				</h1>
-				<p className="text-body-lg mx-auto mt-6 max-w-md text-white/60">
-					{t("pages.notFound.message")}
+		<section className="relative isolate flex min-h-[70svh] items-center overflow-hidden bg-navy">
+			<CourtLines className="pointer-events-none absolute inset-0 -z-10 m-auto w-[min(1100px,140%)] text-white/10" />
+			<div className="container py-20">
+				<p className="text-label inline-flex items-center gap-2 text-white/80">
+					<span className="h-2.5 w-2.5 bg-secondary" aria-hidden="true" />
+					{t("pages.notFound.label")}
 				</p>
-				<Link
-					to="/"
-					className="mt-10 inline-flex items-center gap-2 bg-primary px-8 py-4 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-dark"
-				>
-					<span className="material-symbols-outlined text-[18px]">home</span>
-					{t("pages.notFound.backHome")}
-				</Link>
+				<h1 className="text-display mt-4 text-white">{t("pages.notFound.title")}</h1>
+				<p className="text-body-lg mt-4 max-w-md text-white/80">{t("pages.notFound.message")}</p>
+				<div className="mt-8 flex flex-col gap-3 sm:flex-row">
+					<ButtonLink to="/" size="lg">
+						{t("pages.notFound.backHome")}
+					</ButtonLink>
+					<ButtonLink to="/horarios" variant="inverse" size="lg">
+						{t("navigation.schedules")}
+					</ButtonLink>
+					<ButtonLink to="/contactos" variant="inverse" size="lg">
+						{t("navigation.contacts")}
+					</ButtonLink>
+				</div>
 			</div>
-		</div>
+		</section>
 	);
 }

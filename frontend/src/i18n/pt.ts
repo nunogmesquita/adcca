@@ -371,10 +371,9 @@ export const pt = {
 		},
 		notFound: {
 			label: "Erro 404",
-			title: "Página não encontrada",
-			message:
-				"A página que procura não existe ou foi movida. Verifique o endereço ou volte à página inicial.",
-			backHome: "Voltar à página inicial",
+			title: "Fora de jogo",
+			message: "A página que procuras não existe ou mudou de sítio.",
+			backHome: "Ir para o início",
 		},
 		schedules: {
 			title: "Horários e Atividades {{season}}",
