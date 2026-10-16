@@ -33,6 +33,7 @@ import pt.adcca.service.CoachService
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.CognitoService
 import pt.adcca.service.TeamService
+import pt.adcca.service.toBaseResponse
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")
@@ -180,15 +181,4 @@ class CoachController(
     }
 }
 
-private fun Coach.toResponse() = CoachResponse(
-    id = id.toString(),
-    name = name,
-    birthDate = birthDate?.toString(),
-    sports = sports,
-    phone = phone,
-    email = email,
-    nif = nif,
-    cc = cc,
-    monthlyPayment = monthlyPayment,
-    hasAccount = cognitoSub != null,
-)
+private fun Coach.toResponse() = toBaseResponse()

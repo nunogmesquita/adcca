@@ -16,12 +16,15 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.SportEntity
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
@@ -195,6 +198,52 @@ class CoachServiceTest {
         assertEquals("987654321", result.nif)
         assertEquals("12345678ZZ9", result.cc)
         verify(coachRepository).save(coach)
+    }
+
+    @Test
+    fun `Should require a name on create`() {
+        val ex = assertThrows(BadRequestException::class.java) {
+            coachService.createCoach(CreateCoachRequest(name = "  "))
+        }
+
+        assertEquals("Nome é obrigatório", ex.message)
+        Mockito.verify(coachRepository, Mockito.never()).save(any<Coach>())
+    }
+
+    @Test
+    fun `Should refuse an email another coach already uses, ignoring case`() {
+        whenever(coachRepository.existsByEmailIgnoreCase("Joao@Adcca.pt")).thenReturn(true)
+
+        val ex = assertThrows(ConflictException::class.java) {
+            coachService.createCoach(CreateCoachRequest(name = "João", email = "Joao@Adcca.pt"))
+        }
+
+        assertEquals("Já existe um treinador com este email", ex.message)
+    }
+
+    @Test
+    fun `Should let a coach keep their own email on update`() {
+        val id = UUID.randomUUID()
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
+        whenever(coachRepository.existsByEmailIgnoreCaseAndIdNot("joao@adcca.pt", id)).thenReturn(false)
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        val result = coachService.updateCoach(id, UpdateCoachRequest(name = "João Silva", email = "joao@adcca.pt"))
+
+        assertEquals("joao@adcca.pt", result.email)
+    }
+
+    @Test
+    fun `Should store a staff member who cannot be invited`() {
+        whenever(coachRepository.save(any<Coach>())).thenAnswer {
+            (it.arguments[0] as Coach).apply { id = UUID.randomUUID() }
+        }
+
+        val result = coachService.createCoach(CreateCoachRequest(name = "Bruno Abílio", kind = CoachKind.STAFF))
+
+        assertEquals(CoachKind.STAFF, result.kind)
+        assertEquals("Bruno", result.givenName)
+        assertEquals("Abílio", result.familyName)
     }
 
     @Test

@@ -60,6 +60,56 @@ class CoachControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should create a staff member from name parts with licence data`() {
+        val body = mapOf(
+            "givenName" to "Maria Inês",
+            "familyName" to "da Silva",
+            "kind" to "STAFF",
+            "licenseNumber" to "TPTD-1234",
+            "licenseLevel" to "GRAU_II",
+            "licenseValidUntil" to "2027-06-30",
+        )
+
+        mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.name") { value("Maria Inês da Silva") }
+            jsonPath("$.givenName") { value("Maria Inês") }
+            jsonPath("$.familyName") { value("da Silva") }
+            jsonPath("$.kind") { value("STAFF") }
+            jsonPath("$.accountStatus") { value("NO_ACCOUNT") }
+            jsonPath("$.licenseLevel") { value("GRAU_II") }
+            jsonPath("$.licenseValidUntil") { value("2027-06-30") }
+        }
+    }
+
+    @Test
+    fun `Should refuse a second coach with the same email in another case`() {
+        val email = "dup-${System.nanoTime()}@adcca.pt"
+        coachRepository.save(Coach(name = "Primeiro", email = email))
+
+        mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to "Segundo", "email" to email.uppercase()))
+        }.andExpect {
+            status { isConflict() }
+        }
+    }
+
+    @Test
+    fun `Should split the names of a coach saved with only a whole name`() {
+        val saved = coachRepository.save(Coach(name = "Rita Costa Pereira"))
+
+        mockMvc.get("/api/v1/admin/coaches/${saved.id}").andExpect {
+            status { isOk() }
+            jsonPath("$.givenName") { value("Rita") }
+            jsonPath("$.familyName") { value("Costa Pereira") }
+        }
+    }
+
+    @Test
     fun `Should return 400 when creating coach without name`() {
         mockMvc.post("/api/v1/admin/coaches") {
             contentType = MediaType.APPLICATION_JSON

@@ -77,6 +77,7 @@ object Messages {
     const val COACH_ID_REQUIRED = "ID do treinador é obrigatório"
     const val COACH_SPORT_INVALID = "Modalidade desconhecida: %s"
     const val COACH_EMAIL_INVALID = "Email inválido"
+    const val COACH_EMAIL_TAKEN = "Já existe um treinador com este email"
     const val NON_NEGATIVE = "Não pode ser negativo"
     const val COMPETITION_OPPONENT_TOO_LONG = "O nome de um adversário não pode ter mais de %d caracteres"
 
