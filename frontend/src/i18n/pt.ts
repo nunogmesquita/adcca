@@ -3056,6 +3056,18 @@ export const pt = {
 			useTeamFunctions: "Usar as da equipa",
 			saveFunctions: "Guardar para este jogo",
 		},
+		stats: {
+			goalTypes: "Tipos de golo",
+			transitions: "Transições (detalhe)",
+			intervals: "Análise por intervalos de 5 minutos",
+			players: "Estatísticas por jogador",
+			player: "Jogador",
+			minP1: "Min P1",
+			minP2: "Min P2",
+			minTotal: "Min total",
+			yellowShort: "CA",
+			redShort: "CV",
+		},
 		live: {
 			errorLoad: "Não foi possível carregar o jogo ao vivo.",
 			errorLock: "Não foi possível assumir o registo.",
