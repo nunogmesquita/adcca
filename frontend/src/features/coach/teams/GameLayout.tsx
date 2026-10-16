@@ -21,6 +21,7 @@ import { useTeamContext } from "./TeamContext";
 const TABS = [
 	{ to: "convocatoria", label: "coach.games.tabCallUp" },
 	{ to: "funcoes", label: "coach.games.tabFunctions" },
+	{ to: "ao-vivo", label: "coach.games.tabLive" },
 ] as const;
 
 const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;

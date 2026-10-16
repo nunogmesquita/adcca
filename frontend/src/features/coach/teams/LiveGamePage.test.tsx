@@ -1,0 +1,274 @@
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TeamEvent } from "@/api/coachCalendar";
+import type { CallUp } from "@/api/coachGames";
+import type { LiveEvent } from "../live/liveGame";
+import type { GameOutletContext } from "./GameContext";
+import { LiveGamePage } from "./LiveGamePage";
+import { TeamProvider } from "./TeamContext";
+
+const live = vi.hoisted(() => ({
+	fetchLive: vi.fn(),
+	takeLock: vi.fn(),
+	heartbeat: vi.fn(),
+	releaseLock: vi.fn(),
+	sendEvents: vi.fn(),
+	deleteEvent: vi.fn(),
+}));
+const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
+vi.mock("@/api/coachLive", () => live);
+vi.mock("@/api/coachGames", () => games);
+vi.mock("../live/liveQueue", async (original) => {
+	const actual = await original<typeof import("../live/liveQueue")>();
+	return { ...actual, createPendingStore: () => new actual.MemoryPendingStore() };
+});
+
+const game: TeamEvent = {
+	id: "g1",
+	type: "GAME",
+	title: null,
+	startsAt: "2026-10-17T09:00:00Z",
+	endsAt: "2026-10-17T10:30:00Z",
+	location: null,
+	notes: null,
+	version: 0,
+	utNumber: null,
+	game: {
+		homeAway: "HOME",
+		opponent: "Académico",
+		competition: null,
+		official: true,
+		serie: null,
+		round: null,
+		venue: null,
+		halfMinutes: 25,
+		analysisMode: "SIMPLE",
+		recordPlayers: true,
+		result: {
+			goalsFor: null,
+			goalsAgainst: null,
+			extraTimeFor: null,
+			extraTimeAgainst: null,
+			penaltiesFor: null,
+			penaltiesAgainst: null,
+		},
+		externalSource: null,
+		externalId: null,
+	},
+};
+
+const names = ["Ana", "Rui", "Marta", "João", "Inês", "Pedro", "Sofia"];
+const callUp: CallUp = {
+	eventId: "g1",
+	version: 0,
+	maxPlayers: 14,
+	meetingTime: null,
+	meetingPlace: null,
+	kit: null,
+	notes: null,
+	players: names.map((name, i) => ({
+		athleteId: `p${i + 1}`,
+		name,
+		jerseyNumber: i + 1,
+		position: null,
+		birthYear: 2013,
+		guest: false,
+		called: true,
+		injured: false,
+	})),
+};
+
+const free = { heldByYou: false, holderName: null, takenAt: null, available: true };
+const mine = {
+	heldByYou: true,
+	holderName: null,
+	takenAt: "2026-10-17T09:00:00Z",
+	available: false,
+};
+
+let server: LiveEvent[] = [];
+let lock = free;
+
+function show(context: Partial<GameOutletContext> = {}) {
+	render(
+		<MemoryRouter>
+			<TeamProvider
+				value={{ teamId: "t1", teamName: "Iniciados A", sport: "Futsal", level: "Iniciados" }}
+			>
+				<Routes>
+					<Route
+						element={
+							<OutletProvider
+								context={{ event: game, reload: async () => undefined, ...context }}
+							/>
+						}
+					>
+						<Route index element={<LiveGamePage />} />
+					</Route>
+				</Routes>
+			</TeamProvider>
+		</MemoryRouter>,
+	);
+}
+
+import { Outlet } from "react-router";
+
+function OutletProvider({ context }: { context: GameOutletContext }) {
+	return <Outlet context={context} />;
+}
+
+beforeEach(() => {
+	server = [];
+	lock = free;
+	for (const group of [live, games]) for (const fn of Object.values(group)) fn.mockReset();
+	games.fetchCallUp.mockResolvedValue(callUp);
+	live.fetchLive.mockImplementation(() => Promise.resolve({ events: [...server], lock }));
+	live.takeLock.mockImplementation(() => {
+		lock = mine;
+		return Promise.resolve(mine);
+	});
+	live.heartbeat.mockImplementation(() => Promise.resolve(lock));
+	live.sendEvents.mockImplementation((_t: string, _g: string, _d: string, lines: LiveEvent[]) => {
+		server = [...server, ...lines];
+		return Promise.resolve();
+	});
+});
+afterEach(cleanup);
+
+const take = async () =>
+	userEvent.click(await screen.findByRole("button", { name: "Começar a registar" }));
+
+async function startGame() {
+	show();
+	await take();
+	for (const label of ["1 · Ana", "2 · Rui", "3 · Marta", "4 · João", "5 · Inês"]) {
+		await userEvent.click(await screen.findByRole("button", { name: label }));
+	}
+	await userEvent.click(screen.getByRole("button", { name: "Confirmar titulares" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Iniciar jogo" }));
+}
+
+describe("LiveGamePage", () => {
+	it("asks to start recording, and takes the lock for this device", async () => {
+		show();
+		expect(await screen.findByText("Registar este jogo?")).toBeInTheDocument();
+		await take();
+		expect(live.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), false);
+		await waitFor(() => expect(screen.queryByText("Registar este jogo?")).not.toBeInTheDocument());
+	});
+
+	it("tells who is recording and offers to take over", async () => {
+		lock = {
+			heldByYou: false,
+			holderName: "Rita Costa",
+			takenAt: "2026-10-17T09:00:00Z",
+			available: false,
+		};
+		show();
+		expect(await screen.findByText("Rita Costa está a registar este jogo.")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Assumir registo" }));
+		expect(live.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), true);
+	});
+
+	it("asks for five starters first, then starts the game", async () => {
+		show();
+		await take();
+		expect(await screen.findByText("Quem começa?")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Confirmar titulares" })).toBeDisabled();
+	});
+
+	it("records the starters and the kickoff", async () => {
+		await startGame();
+		await waitFor(() => expect(server.some((e) => e.type === "KICKOFF")).toBe(true));
+		expect(
+			server
+				.filter((e) => e.type === "STARTER")
+				.map((e) => e.athleteId)
+				.sort(),
+		).toEqual(["p1", "p2", "p3", "p4", "p5"]);
+		expect(screen.getByRole("button", { name: "Pausa" })).toBeInTheDocument();
+	});
+
+	it("records a goal for us with its type and scorer, and shows the score", async () => {
+		await startGame();
+		await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
+		await userEvent.click(screen.getByRole("button", { name: "Golo" }));
+		await userEvent.click(screen.getByRole("button", { name: "Jogada" }));
+		await userEvent.click(screen.getByRole("button", { name: "3 · Marta" }));
+		await waitFor(() => expect(server.some((e) => e.type === "GOAL")).toBe(true));
+		expect(server.find((e) => e.type === "GOAL")).toMatchObject({
+			team: "US",
+			outcome: "JOGADA",
+			athleteId: "p3",
+			half: 1,
+		});
+		expect(screen.getByRole("img", { name: "1 - 0" })).toBeInTheDocument();
+	});
+
+	it("makes a substitution of two players at once", async () => {
+		await startGame();
+		await userEvent.click(screen.getByRole("button", { name: "Substituição" }));
+		const sheet = screen.getByRole("dialog");
+		await userEvent.click(within(sheet).getByRole("button", { name: "1 · Ana" }));
+		await userEvent.click(within(sheet).getByRole("button", { name: "2 · Rui" }));
+		await userEvent.click(within(sheet).getByRole("button", { name: "6 · Pedro" }));
+		await userEvent.click(within(sheet).getByRole("button", { name: "7 · Sofia" }));
+		await userEvent.click(within(sheet).getByRole("button", { name: "Confirmar substituição" }));
+		await waitFor(() => expect(server.filter((e) => e.type === "SUBSTITUTION")).toHaveLength(2));
+		expect(
+			server.filter((e) => e.type === "SUBSTITUTION").map((e) => [e.athleteId, e.athleteInId]),
+		).toEqual([
+			["p1", "p6"],
+			["p2", "p7"],
+		]);
+	});
+
+	it("blocks a second timeout for a team in the same half", async () => {
+		await startGame();
+		for (let i = 0; i < 2; i++) {
+			await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
+			await userEvent.click(screen.getByRole("button", { name: "Timeout" }));
+		}
+		expect(screen.getByText("Iniciados A já pediu o timeout desta parte.")).toBeInTheDocument();
+		expect(server.filter((e) => e.type === "TIMEOUT")).toHaveLength(1);
+	});
+
+	it("asks who comes back once our penalty is over", async () => {
+		await startGame();
+		await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
+		await userEvent.click(screen.getByRole("button", { name: "Cartão vermelho" }));
+		await userEvent.click(screen.getByRole("button", { name: "3 · Marta" }));
+		await waitFor(() => expect(server.some((e) => e.type === "RED")).toBe(true));
+		// The opponent scores: our penalty ends and the coach chooses who returns.
+		await userEvent.click(screen.getByRole("button", { name: "Académico" }));
+		await userEvent.click(screen.getByRole("button", { name: "Golo" }));
+		await userEvent.click(screen.getByRole("button", { name: "Jogada" }));
+		expect(await screen.findByText("Quem volta ao campo?")).toBeInTheDocument();
+		await userEvent.click(
+			within(screen.getByRole("dialog")).getByRole("button", { name: "6 · Pedro" }),
+		);
+		await waitFor(() => expect(server.some((e) => e.type === "RETURN")).toBe(true));
+		expect(server.find((e) => e.type === "RETURN")?.athleteId).toBe("p6");
+	});
+
+	it("shows the game's statistics", async () => {
+		await startGame();
+		await userEvent.click(screen.getByRole("button", { name: "Estatísticas" }));
+		expect((await screen.findAllByRole("table")).length).toBeGreaterThan(0);
+		expect(screen.getAllByText("Golos").length).toBeGreaterThan(0);
+	});
+
+	it("says what is missing when nobody is called up", async () => {
+		games.fetchCallUp.mockResolvedValue({
+			...callUp,
+			players: callUp.players.map((p) => ({ ...p, called: false })),
+		});
+		show();
+		await take();
+		expect(
+			await screen.findByText("Ainda não há convocados. Faça a convocatória primeiro."),
+		).toBeInTheDocument();
+	});
+});
