@@ -91,10 +91,9 @@ class CoachController(
     fun getCompetition(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
-        @RequestParam(required = false) season: String?,
     ): TeamCompetitionResponse? {
         val coach = coachAuthService.resolveCoach(jwt)
-        return coachCompetitionService.getCompetition(teamId, coach.id!!, season)
+        return coachCompetitionService.getCompetition(teamId, coach.id!!)
     }
 
     @PutMapping("/my-teams/{teamId}/competition")

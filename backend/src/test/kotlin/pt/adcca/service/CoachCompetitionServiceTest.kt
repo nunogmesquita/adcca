@@ -1,7 +1,6 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
-import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -19,10 +18,8 @@ import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
-import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamCompetition
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
 
@@ -38,13 +35,10 @@ class CoachCompetitionServiceTest {
     @Mock
     private lateinit var teamCompetitionRepository: TeamCompetitionRepository
 
-    @Mock
-    private lateinit var seasonRepository: SeasonRepository
-
     // --- getCompetition ---
 
     @Test
-    fun `getCompetition returns competition for valid coach and season`() {
+    fun `getCompetition returns the competition of the team's own season`() {
         val coachId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
         val team = createTeam(teamId, coachId)
@@ -54,7 +48,7 @@ class CoachCompetitionServiceTest {
         whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2025/2026"))
             .thenReturn(competition)
 
-        val result = service.getCompetition(teamId, coachId, "2025/2026")
+        val result = service.getCompetition(teamId, coachId)
 
         assertEquals(competition.id, result!!.id)
         assertEquals(teamId, result.teamId)
@@ -72,24 +66,7 @@ class CoachCompetitionServiceTest {
         whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2025/2026"))
             .thenReturn(null)
 
-        val result = service.getCompetition(teamId, coachId, "2025/2026")
-
-        assertNull(result)
-    }
-
-    @Test
-    fun `getCompetition uses active season when season param is null`() {
-        val coachId = UUID.randomUUID()
-        val teamId = UUID.randomUUID()
-        val team = createTeam(teamId, coachId)
-        val activeSeason = Season(name = "2025/2026", isActive = true).apply { id = UUID.randomUUID() }
-
-        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(activeSeason))
-        whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2025/2026"))
-            .thenReturn(null)
-
-        val result = service.getCompetition(teamId, coachId, null)
+        val result = service.getCompetition(teamId, coachId)
 
         assertNull(result)
     }
@@ -102,7 +79,7 @@ class CoachCompetitionServiceTest {
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            service.getCompetition(teamId, coachId, "2025/2026")
+            service.getCompetition(teamId, coachId)
         }
     }
 
@@ -116,7 +93,7 @@ class CoachCompetitionServiceTest {
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
 
         assertThrows(ForbiddenException::class.java) {
-            service.getCompetition(teamId, coachId, "2025/2026")
+            service.getCompetition(teamId, coachId)
         }
     }
 
@@ -127,11 +104,9 @@ class CoachCompetitionServiceTest {
         val coachId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
         val team = createTeam(teamId, coachId)
-        val activeSeason = Season(name = "2025/2026", isActive = true).apply { id = UUID.randomUUID() }
         val request = createRequest()
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(activeSeason))
         whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2025/2026"))
             .thenReturn(null)
         whenever(teamCompetitionRepository.save(any<TeamCompetition>())).thenAnswer {
@@ -153,12 +128,10 @@ class CoachCompetitionServiceTest {
         val coachId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
         val team = createTeam(teamId, coachId)
-        val activeSeason = Season(name = "2025/2026", isActive = true).apply { id = UUID.randomUUID() }
         val existing = createCompetition(team, "2025/2026")
         val request = createRequest(competitionName = "Taça", points = 20)
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(activeSeason))
         whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2025/2026"))
             .thenReturn(existing)
         whenever(teamCompetitionRepository.save(any<TeamCompetition>())).thenAnswer { it.arguments[0] }
@@ -190,10 +163,8 @@ class CoachCompetitionServiceTest {
         val coachId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
         val team = createTeam(teamId, coachId)
-        val activeSeason = Season(name = "2025/2026", isActive = true).apply { id = UUID.randomUUID() }
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(activeSeason))
 
         service.deleteCompetition(teamId, coachId)
 
@@ -227,27 +198,32 @@ class CoachCompetitionServiceTest {
     }
 
     @Test
-    fun `upsertCompetition throws NotFoundException when no active season`() {
+    fun `a past-season team reads, edits and deletes its own season, never the active one`() {
         val coachId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
-        val team = createTeam(teamId, coachId)
+        val team = createTeam(teamId, coachId, season = "2024/2025")
+        val existing = createCompetition(team, "2024/2025")
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.empty())
+        whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2024/2025")).thenReturn(existing)
+        whenever(teamCompetitionRepository.save(any<TeamCompetition>())).thenAnswer { it.arguments[0] }
 
-        assertThrows(NotFoundException::class.java) {
-            service.upsertCompetition(teamId, coachId, createRequest())
-        }
+        assertEquals(existing.id, service.getCompetition(teamId, coachId)!!.id)
+        service.upsertCompetition(teamId, coachId, createRequest(points = 30))
+        service.deleteCompetition(teamId, coachId)
+
+        assertEquals(30, existing.points)
+        verify(teamCompetitionRepository).deleteByTeamIdAndSeason(teamId, "2024/2025")
     }
 
     // --- Helpers ---
 
-    private fun createTeam(teamId: UUID, coachId: UUID): Team {
+    private fun createTeam(teamId: UUID, coachId: UUID, season: String = "2025/2026"): Team {
         val coach = Coach(name = "Test Coach").apply { id = coachId }
         val activity = Activity(
             sport = "Futsal",
             level = "PETIZES",
-            season = "2025/2026",
+            season = season,
             price = BigDecimal("30.00"),
             location = "Pavilhão",
         ).apply { id = UUID.randomUUID() }
