@@ -1,0 +1,155 @@
+package pt.adcca.controller
+
+import java.math.BigDecimal
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Coach
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamRepository
+
+/** Games on the calendar: their details and result, over HTTP, as a coach of the team. */
+class GameIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var teamRepository: TeamRepository
+
+    private lateinit var mvc: MockMvc
+    private lateinit var team: Team
+
+    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+
+    @BeforeEach
+    fun seed() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
+        val me = coachRepository.save(Coach(name = "Game Me").apply { cognitoSub = "game-sub" })
+        team = teamOf("Iniciados A", me)
+    }
+
+    @Test
+    fun `a game is an event with its opponent, competition and half length`() {
+        post(base(team), gameBody("Académico", """"halfMinutes":30,"competition":"Distrital","round":"3","official":true""")).andExpect {
+            status { isCreated() }
+            jsonPath("$.type") { value("GAME") }
+            jsonPath("$.utNumber") { doesNotExist() }
+            jsonPath("$.game.opponent") { value("Académico") }
+            jsonPath("$.game.halfMinutes") { value(30) }
+            jsonPath("$.game.competition") { value("Distrital") }
+            jsonPath("$.game.homeAway") { value("HOME") }
+            jsonPath("$.game.analysisMode") { value("SIMPLE") }
+            jsonPath("$.game.recordPlayers") { value(true) }
+        }
+    }
+
+    @Test
+    fun `a game needs an opponent and a half of 20, 25 or 30 minutes`() {
+        post(base(team), """{"type":"GAME","startsAt":"2026-10-17T09:00:00Z","endsAt":"2026-10-17T10:30:00Z"}""")
+            .andExpect { status { isBadRequest() } }
+        post(base(team), gameBody(" ", "")).andExpect { status { isBadRequest() } }
+        post(base(team), gameBody("Académico", """"halfMinutes":22""")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `games come back with the calendar, with their result once it is entered`() {
+        val id = createGame()
+        put(
+            "${base(team)}/$id",
+            gameBody(
+                "Académico",
+                """"result":{"goalsFor":4,"goalsAgainst":2,"penaltiesFor":3,"penaltiesAgainst":2}""",
+                version = 0,
+            ),
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.game.result.goalsFor") { value(4) }
+            jsonPath("$.game.result.penaltiesAgainst") { value(2) }
+        }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+            jsonPath("$.events[?(@.id=='$id')].game.opponent") { value("Académico") }
+            jsonPath("$.events[?(@.id=='$id')].game.result.goalsAgainst") { value(2) }
+        }
+    }
+
+    @Test
+    fun `a negative result is refused`() {
+        post(base(team), gameBody("Académico", """"result":{"goalsFor":-1}""")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `an event that stops being a game loses its details`() {
+        val id = createGame()
+        put(
+            "${base(team)}/$id",
+            """{"type":"OTHER","title":"Convívio","startsAt":"2026-10-17T09:00:00Z","endsAt":"2026-10-17T10:30:00Z","version":0}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.game") { doesNotExist() }
+        }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=2026-10-01&to=2026-10-31") { with(coachJwt) }
+            .andExpect { jsonPath("$.events[?(@.id=='$id')].game") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) } }
+    }
+
+    private fun gameBody(opponent: String, extra: String, version: Int? = null): String {
+        val versionPart = version?.let { ""","version":$it""" }.orEmpty()
+        val gameExtra = if (extra.isBlank()) "" else ",$extra"
+        return """{"type":"GAME","startsAt":"2026-10-17T09:00:00Z","endsAt":"2026-10-17T10:30:00Z"$versionPart,
+            "game":{"homeAway":"HOME","opponent":"$opponent"$gameExtra}}"""
+    }
+
+    private fun createGame(): String {
+        val response = post(base(team), gameBody("Académico", "")).andReturn().response.contentAsString
+        return Regex("\"id\":\"([^\"]+)\"").find(response)!!.groupValues[1]
+    }
+
+    private fun base(of: Team) = "/api/v1/admin/coaches/my-teams/${of.id}/calendar/events"
+
+    private fun put(path: String, body: String): ResultActionsDsl = mvc.put(path) {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun post(path: String, body: String): ResultActionsDsl = mvc.post(path) {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun teamOf(name: String, vararg staff: Coach): Team {
+        val activity = activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = name.uppercase(),
+                season = "2026/2027",
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+            ),
+        )
+        val newTeam = Team(name = name, activity = activity)
+        newTeam.coaches.addAll(staff)
+        return teamRepository.saveAndFlush(newTeam)
+    }
+}

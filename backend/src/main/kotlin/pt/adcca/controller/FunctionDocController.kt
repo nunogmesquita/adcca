@@ -5,12 +5,16 @@ import java.util.UUID
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CopyFunctionDocRequest
 import pt.adcca.controller.dto.FunctionDocResponse
@@ -35,8 +39,9 @@ class FunctionDocController(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
         @PathVariable kind: String,
+        @RequestParam(required = false) eventId: UUID?,
     ): FunctionDocResponse =
-        functionDocService.get(teamId, kindOf(kind), coachAuthService.resolveCoach(jwt).id!!)
+        functionDocService.get(teamId, kindOf(kind), coachAuthService.resolveCoach(jwt).id!!, eventId)
 
     @PutMapping
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
@@ -44,9 +49,21 @@ class FunctionDocController(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
         @PathVariable kind: String,
+        @RequestParam(required = false) eventId: UUID?,
         @Valid @RequestBody request: SaveFunctionDocRequest,
     ): FunctionDocResponse =
-        functionDocService.save(teamId, kindOf(kind), coachAuthService.resolveCoach(jwt).id!!, request)
+        functionDocService.save(teamId, kindOf(kind), coachAuthService.resolveCoach(jwt).id!!, request, eventId)
+
+    /** Removes a game's own version of the document; the game then uses the team's. */
+    @DeleteMapping("/override")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun deleteOverride(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable kind: String,
+        @RequestParam eventId: UUID,
+    ) = functionDocService.deleteOverride(teamId, kindOf(kind), coachAuthService.resolveCoach(jwt).id!!, eventId)
 
     @GetMapping("/sources")
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")

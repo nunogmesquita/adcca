@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.BlackoutRequest
 import pt.adcca.controller.dto.BlackoutResponse
+import pt.adcca.controller.dto.GameDetailsResponse
 import pt.adcca.controller.dto.GenerateTrainingsResponse
 import pt.adcca.controller.dto.PeriodNoteResponse
 import pt.adcca.controller.dto.SavePeriodNoteRequest
@@ -48,6 +49,7 @@ class TeamCalendarService(
     private val noteRepository: PeriodNoteRepository,
     private val blackoutRepository: SeasonBlackoutRepository,
     private val seasonBlackoutService: SeasonBlackoutService,
+    private val gameDetailsService: GameDetailsService,
 ) {
 
     @Transactional
@@ -65,7 +67,10 @@ class TeamCalendarService(
                 startOf(from),
                 startOf(to.plusDays(1)),
             )
-            .map { it.toResponse(numbers[it.id]) }
+            .let { found ->
+                val games = gameDetailsService.responses(found.mapNotNull { it.id })
+                found.map { it.toResponse(numbers[it.id], games[it.id]) }
+            }
         val blackouts = blackoutsOf(team).filter { !it.startDate.isAfter(to) && !it.endDate.isBefore(from) }
         return TeamCalendarResponse(
             settings = settings(team),
@@ -220,10 +225,16 @@ class TeamCalendarService(
         event.updatedBy = coachId
         try {
             val saved = eventRepository.saveAndFlush(event)
+            val game = if (saved.type == TeamEventType.GAME) {
+                with(GameDetailsService) { gameDetailsService.upsert(saved.id!!, request.game).toResponse() }
+            } else {
+                gameDetailsService.remove(saved.id!!)
+                null
+            }
             val numbers = CalendarRules.utNumbers(
                 eventRepository.findByTeamIdAndTypeOrderByStartsAt(event.teamId, TeamEventType.TRAINING),
             )
-            return saved.toResponse(numbers[saved.id])
+            return saved.toResponse(numbers[saved.id], game)
         } catch (e: OptimisticLockingFailureException) {
             throw ConflictException(Messages.EVENT_STALE_ANON).apply { initCause(e) }
         }
@@ -271,10 +282,11 @@ class TeamCalendarService(
         return team
     }
 
-    private fun TeamEvent.toResponse(utNumber: Int?) = TeamEventResponse(
+    private fun TeamEvent.toResponse(utNumber: Int?, game: GameDetailsResponse? = null) = TeamEventResponse(
         id = id!!, type = type, title = title, startsAt = startsAt, endsAt = endsAt,
         location = location, notes = notes, version = version,
         utNumber = if (type == TeamEventType.TRAINING) utNumber else null,
+        game = game,
     )
 
     private companion object {

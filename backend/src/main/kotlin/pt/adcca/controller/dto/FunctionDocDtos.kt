@@ -20,6 +20,8 @@ data class FunctionDocResponse(
     val kind: FunctionDocKind,
     /** Null until the document has been saved once; send it back when saving. */
     val version: Long?,
+    /** True when this is one game's own version rather than the team's document. */
+    val override: Boolean = false,
     val moments: List<FunctionMomentDto>,
     val columns: List<FunctionColumnResponse>,
     val cells: Map<String, Map<String, List<String>>>,
