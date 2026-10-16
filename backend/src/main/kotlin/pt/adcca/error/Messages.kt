@@ -97,6 +97,10 @@ object Messages {
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
     const val TEAM_NAME_EXISTS = "Já existe uma equipa com o nome '%s' nesta atividade"
+    const val BLACKOUT_NOT_FOUND = "Período não encontrado"
+    const val BLACKOUT_DATES = "A data de fim não pode ser anterior à de início."
+    const val BLACKOUT_KIND = "Indique feriado ou pausa letiva."
+    const val SEASON_NAME_INVALID = "Época inválida: %s"
     const val FUNCTION_DOC_NOT_FOUND = "A equipa de origem ainda não tem este documento"
     const val FUNCTION_DOC_STALE =
         "Este documento foi alterado por %s. Recarregue a página para ver a versão mais recente."
