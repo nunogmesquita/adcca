@@ -97,6 +97,18 @@ object Messages {
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
     const val TEAM_NAME_EXISTS = "Já existe uma equipa com o nome '%s' nesta atividade"
+    const val FUNCTION_DOC_NOT_FOUND = "A equipa de origem ainda não tem este documento"
+    const val FUNCTION_DOC_STALE =
+        "Este documento foi alterado por %s. Recarregue a página para ver a versão mais recente."
+    const val FUNCTION_DOC_STALE_ANON =
+        "Este documento foi alterado entretanto. Recarregue a página para ver a versão mais recente."
+    const val FUNCTION_DOC_MOMENTS = "Indique entre 1 e %s momentos, cada um com nome (até %s letras)."
+    const val FUNCTION_DOC_MOMENT_DUPLICATE = "Há momentos repetidos."
+    const val FUNCTION_DOC_COLUMNS = "O documento pode ter no máximo %s colunas."
+    const val FUNCTION_DOC_COLUMN_INVALID = "Coluna inválida: indique uma pessoa da equipa técnica ou um nome."
+    const val FUNCTION_DOC_COLUMN_DUPLICATE = "Há colunas repetidas."
+    const val FUNCTION_DOC_TASKS = "Cada célula pode ter até %s tarefas de %s letras."
+    const val FUNCTION_DOC_NOTES = "As notas podem ter até %s letras."
     const val JERSEY_NUMBER_TAKEN = "O número %s já está atribuído a outro atleta desta equipa"
     const val STAFF_FUNCTION_REQUIRED = "Indique pelo menos uma função"
     const val STAFF_FUNCTION_LABEL_REQUIRED = "Indique o nome da função \"Outro\""

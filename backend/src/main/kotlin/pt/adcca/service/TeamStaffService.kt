@@ -138,6 +138,10 @@ class TeamStaffService(
         return functions
     }
 
+    /** The team's staff with their functions, sorted by name. */
+    @Transactional(readOnly = true)
+    fun members(team: Team): List<TeamStaffMemberResponse> = toResponses(team)
+
     private fun toResponses(team: Team): List<TeamStaffMemberResponse> {
         val byPerson = functionRepository.findByIdTeamId(team.id!!).groupBy { it.id.coachId }
         val photos = documentService.getPhotoUrls(EntityType.COACH, team.coaches.map { it.id!! })
@@ -162,3 +166,21 @@ class TeamStaffService(
         const val MAX_CANDIDATES_SCAN = 1000
     }
 }
+
+/** The name shown for a function: the label for OUTRO, the Portuguese name otherwise. */
+fun staffFunctionName(function: StaffFunction, label: String?): String =
+    if (function == StaffFunction.OUTRO && !label.isNullOrBlank()) {
+        label
+    } else {
+        when (function) {
+            StaffFunction.TREINADOR_PRINCIPAL -> "Treinador principal"
+            StaffFunction.TREINADOR_ADJUNTO -> "Treinador adjunto"
+            StaffFunction.TREINADOR_GR -> "Treinador de guarda-redes"
+            StaffFunction.PREPARADOR_FISICO -> "Preparador físico"
+            StaffFunction.DELEGADO -> "Delegado"
+            StaffFunction.FISIOTERAPEUTA -> "Fisioterapeuta"
+            StaffFunction.TEAM_MANAGER -> "Team manager"
+            StaffFunction.ANALISTA -> "Analista"
+            StaffFunction.OUTRO -> "Outro"
+        }
+    }
