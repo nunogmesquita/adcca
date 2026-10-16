@@ -15,6 +15,8 @@ import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
+import { emptyGameForm, type GameForm, toGameDetails, toGameForm } from "../calendar/gameForm";
+import { GameFields } from "./GameFields";
 
 const TITLE_MAX = 120;
 const LOCATION_MAX = 255;
@@ -24,7 +26,7 @@ interface EventDialogProps {
 	/** The event being edited, or null for a new one. */
 	readonly event: TeamEvent | null;
 	/** Pre-fills a new event: the day picked on the calendar, and where the team usually trains. */
-	readonly defaults: { date: string; location: string | null };
+	readonly defaults: { date: string; location: string | null; competition?: string | null };
 	/** Saves the event; a rejection (e.g. someone saved first) is shown here and the dialog stays open. */
 	readonly onSave: (input: TeamEventInput) => Promise<void>;
 	/** Deletes the event. Only offered when editing. */
@@ -53,12 +55,16 @@ export function EventDialog({
 	const [end, setEnd] = useState(initial?.end.time ?? "19:30");
 	const [location, setLocation] = useState(event?.location ?? defaults.location ?? "");
 	const [notes, setNotes] = useState(event?.notes ?? "");
+	const [game, setGame] = useState<GameForm>(() =>
+		event?.game ? toGameForm(event.game) : emptyGameForm(defaults.competition ?? ""),
+	);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 
 	const endsBeforeStart = start !== "" && end !== "" && end <= start;
-	const incomplete = date === "" || start === "" || end === "";
+	const incomplete =
+		date === "" || start === "" || end === "" || (type === "GAME" && game.opponent.trim() === "");
 
 	const run = async (action: () => Promise<void>) => {
 		setSaving(true);
@@ -85,6 +91,7 @@ export function EventDialog({
 				location: location.trim() || null,
 				notes: notes.trim() || null,
 				version: event?.version,
+				...(type === "GAME" ? { game: toGameDetails(game) } : {}),
 			}),
 		);
 	};
@@ -104,6 +111,7 @@ export function EventDialog({
 					onChange={(v) => setType(v as TeamEventType)}
 					options={EVENT_TYPES.map((value) => ({ value, label: eventTypeLabel(value) }))}
 				/>
+				{type === "GAME" && <GameFields value={game} onChange={setGame} />}
 				<Field
 					label={t("coach.calendar.eventTitle")}
 					value={title}
