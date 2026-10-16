@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Size
+import java.time.Instant
 import java.util.UUID
 import pt.adcca.model.enums.AttendanceStatus
 
@@ -29,6 +30,10 @@ data class AttendanceRowResponse(
 
 data class AttendanceSheetResponse(
     val eventId: UUID,
+    val startsAt: Instant,
+    val endsAt: Instant,
+    /** The training's UT number, counted by date. */
+    val utNumber: Int?,
     val durationMinutes: Int,
     val wellnessEnabled: Boolean,
     val recorded: Boolean,

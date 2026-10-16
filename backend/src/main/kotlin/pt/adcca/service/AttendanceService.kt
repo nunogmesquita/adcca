@@ -175,6 +175,11 @@ class AttendanceService(
         }
         return AttendanceSheetResponse(
             eventId = event.id!!,
+            startsAt = event.startsAt,
+            endsAt = event.endsAt,
+            utNumber = CalendarRules.utNumbers(
+                eventRepository.findByTeamIdAndTypeOrderByStartsAt(team.id!!, TeamEventType.TRAINING),
+            )[event.id],
             durationMinutes = minutes,
             wellnessEnabled = seasonRepository.findByTeamId(team.id!!)?.wellnessEnabled ?: false,
             recorded = saved.isNotEmpty(),

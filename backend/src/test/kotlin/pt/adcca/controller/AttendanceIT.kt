@@ -92,6 +92,8 @@ class AttendanceIT : IntegrationTestBase() {
         mvc.get(sheet(training)) { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.durationMinutes") { value(90) }
+            jsonPath("$.utNumber") { value(1) }
+            jsonPath("$.startsAt") { value("2026-10-13T17:00:00Z") }
             jsonPath("$.recorded") { value(false) }
             jsonPath("$.rows.length()") { value(2) }
             jsonPath("$.rows[0].name") { value("Ana") }
