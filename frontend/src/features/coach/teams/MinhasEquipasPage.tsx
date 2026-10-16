@@ -4,28 +4,32 @@ import { Alert, EmptyState } from "@/components/ui";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
+import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
+import { isNotACoach } from "../hooks/useActiveSeasonTeams";
 
 export function MinhasEquipasPage() {
 	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 	const [teams, setTeams] = useState<MyTeam[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [notACoach, setNotACoach] = useState(false);
 
 	useEffect(() => {
 		if (!selectedSeason) return;
 		let cancelled = false;
 		setLoading(true);
 		setError(null);
+		setNotACoach(false);
 		fetchMyTeams(selectedSeason)
 			.then((data) => {
 				if (!cancelled) setTeams(data);
 			})
 			.catch((err) => {
-				if (!cancelled) {
-					setTeams([]);
-					setError(err instanceof Error ? err.message : t("coach.myTeams.errorLoad"));
-				}
+				if (cancelled) return;
+				setTeams([]);
+				if (isNotACoach(err)) setNotACoach(true);
+				else setError(err instanceof Error ? err.message : t("coach.myTeams.errorLoad"));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -56,11 +60,16 @@ export function MinhasEquipasPage() {
 				)}
 			</div>
 
+			{notACoach && (
+				<div className="mt-4">
+					<NotACoachNotice />
+				</div>
+			)}
 			{error && <Alert className="mt-4">{error}</Alert>}
 
 			{loading && <p className="mt-6 text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
 
-			{!loading && !error && selectedSeason && teams.length === 0 && (
+			{!loading && !error && !notACoach && selectedSeason && teams.length === 0 && (
 				<EmptyState variant="card" message={t("coach.myTeams.noTeams")} className="mt-8" />
 			)}
 

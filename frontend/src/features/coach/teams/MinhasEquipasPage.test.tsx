@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MyTeam } from "@/api/coachTeams";
+import { ApiError } from "@/api/http";
 import { MinhasEquipasPage } from "./MinhasEquipasPage";
 
 const api = vi.hoisted(() => ({ fetchMyTeams: vi.fn(), fetchSeasons: vi.fn() }));
 
 vi.mock("@/api/coachTeams", () => ({ fetchMyTeams: api.fetchMyTeams }));
 vi.mock("@/api/seasons", () => ({ fetchSeasons: api.fetchSeasons }));
+vi.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: { isAdmin: true } }) }));
 
 const seasons = [
 	{ id: "1", name: "2025/2026", active: false },
@@ -75,6 +77,18 @@ describe("MinhasEquipasPage", () => {
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Sem ligação");
 		expect(screen.queryByRole("link")).toBeNull();
+	});
+
+	it("explains an account without a coach record instead of showing an error", async () => {
+		api.fetchMyTeams.mockRejectedValue(new ApiError("Nenhum treinador", 403, "NOT_A_COACH"));
+
+		show();
+
+		expect(await screen.findByRole("status")).toHaveTextContent(
+			"não está associada a um treinador",
+		);
+		expect(screen.queryByRole("alert")).toBeNull();
+		expect(screen.queryByText("Não tem equipas atribuídas para esta época.")).toBeNull();
 	});
 
 	it("loads another season's teams when it is picked", async () => {

@@ -50,7 +50,9 @@ describe("TeamDetailLayout", () => {
 
 		expect(await screen.findByText("Iniciados A")).toBeInTheDocument();
 		expect(screen.getByText("Plantel", { selector: "p" })).toBeInTheDocument();
-		expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toContain("/treinador/equipas/a/plantel");
+		expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toContain(
+			"/treinador/equipas/a/plantel",
+		);
 	});
 
 	it("shows the error from the server", async () => {
