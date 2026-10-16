@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useParams } from "react-router";
+import { NavLink, Outlet, useParams } from "react-router";
 import { fetchTeamById } from "@/api/teams";
 import { Alert } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { TeamHubHeader } from "../components/TeamHubHeader";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
 const TABS = [{ path: "plantel", key: "plantel" as const }];
@@ -11,6 +12,7 @@ const TABS = [{ path: "plantel", key: "plantel" as const }];
 export function TeamDetailLayout() {
 	const { teamId } = useParams<{ teamId: string }>();
 	const [teamContext, setTeamContext] = useState<TeamContextValue | null>(null);
+	const [staff, setStaff] = useState<{ id: string; name: string }[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +29,7 @@ export function TeamDetailLayout() {
 		fetchTeamById(teamId)
 			.then((team) => {
 				if (cancelled) return;
+				setStaff(team.coaches);
 				setTeamContext({
 					teamId: team.id,
 					teamName: team.name,
@@ -57,23 +60,23 @@ export function TeamDetailLayout() {
 	return (
 		<TeamProvider value={teamContext}>
 			<div>
-				{/* Breadcrumb */}
-				<div className="flex items-center gap-2 text-sm">
-					<Link to="/treinador/equipas" className="text-text-light hover:text-primary transition">
-						{t("coach.team.backToTeams")}
-					</Link>
-					<span className="text-text-light">/</span>
-					<span className="font-medium text-on-surface">{teamContext.teamName}</span>
-				</div>
+				<TeamHubHeader
+					name={teamContext.teamName}
+					subtitle={`${teamContext.sport} · ${teamContext.level}`}
+					staff={staff}
+				/>
 
 				{/* Tab navigation */}
-				<nav className="mt-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border">
+				<nav
+					aria-label={t("coach.team.sections")}
+					className="mt-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
+				>
 					{TABS.map((tab) => (
 						<NavLink
 							key={tab.path}
 							to={tab.path}
 							className={({ isActive }) =>
-								`px-3 py-2 text-sm font-medium transition ${
+								`inline-flex min-h-11 items-center px-4 text-sm font-medium transition ${
 									isActive
 										? "border-b-2 border-primary text-primary"
 										: "text-text-light hover:text-on-surface"

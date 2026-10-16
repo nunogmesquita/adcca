@@ -2921,7 +2921,10 @@ export const pt = {
 		},
 		team: {
 			plantel: "Plantel",
-			backToTeams: "← Minhas Equipas",
+			staff: "Equipa técnica",
+			backToTeams: "Minhas Equipas",
+			sections: "Secções da equipa",
+			staffAria: "{{count}} pessoas na equipa técnica",
 			errorLoad: "Erro ao carregar equipa",
 			notFound: "Equipa não encontrada",
 		},
