@@ -1,0 +1,305 @@
+package pt.adcca.service
+
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.GameEventDto
+import pt.adcca.controller.dto.LiveGameResponse
+import pt.adcca.controller.dto.RecordingLockResponse
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.GameDetails
+import pt.adcca.model.GameEvent
+import pt.adcca.model.GameRecordingLock
+import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.AnalysisMode
+import pt.adcca.model.enums.GameEventType
+import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.CallUpRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.GameDetailsRepository
+import pt.adcca.repository.GameEventRepository
+import pt.adcca.repository.GameRecordingLockRepository
+import pt.adcca.repository.TeamEventRepository
+import pt.adcca.repository.TeamRepository
+
+/** The live game: its log of events and who is recording it. */
+@Service
+@Suppress("TooManyFunctions")
+class LiveGameService(
+    private val teamRepository: TeamRepository,
+    private val eventRepository: TeamEventRepository,
+    private val gameDetailsRepository: GameDetailsRepository,
+    private val callUpRepository: CallUpRepository,
+    private val gameEventRepository: GameEventRepository,
+    private val lockRepository: GameRecordingLockRepository,
+    private val coachRepository: CoachRepository,
+) {
+
+    @Transactional(readOnly = true)
+    fun live(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?): LiveGameResponse {
+        accessibleTeam(teamId, coachId)
+        val event = gameOf(teamId, eventId)
+        return LiveGameResponse(
+            events = gameEventRepository.findByEventIdOrderByHalfAscSecondAscSeqAsc(event.id!!).map { it.toDto() },
+            lock = lockStatus(event.id!!, deviceId),
+        )
+    }
+
+    /** Takes the recording lock; from a device that is still active only with [takeOver]. */
+    @Transactional
+    fun takeLock(
+        teamId: UUID,
+        eventId: UUID,
+        coachId: UUID,
+        deviceId: String?,
+        takeOver: Boolean,
+    ): RecordingLockResponse {
+        accessibleTeam(teamId, coachId)
+        val event = gameOf(teamId, eventId)
+        val device = requireDevice(deviceId)
+        val now = Instant.now()
+        val existing = lockRepository.findByEventId(event.id!!)
+        if (existing != null && isBlocked(existing, device, takeOver, now)) {
+            throw ConflictException(Messages.LIVE_LOCK_HELD.format(holderName(existing)))
+        }
+        val lock = existing ?: GameRecordingLock(event.id!!, coachId, device, now, now)
+        if (existing == null || existing.deviceId != device) lock.takenAt = now
+        lock.coachId = coachId
+        lock.deviceId = device
+        lock.lastSeenAt = now
+        lockRepository.save(lock)
+        return lockStatus(event.id!!, device)
+    }
+
+    /** Another device that is still active holds the lock and nobody asked to take it over. */
+    private fun isBlocked(lock: GameRecordingLock, device: String, takeOver: Boolean, now: Instant): Boolean {
+        if (lock.deviceId == device || takeOver) return false
+        return !isStale(lock, now)
+    }
+
+    @Transactional
+    fun heartbeat(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?): RecordingLockResponse {
+        accessibleTeam(teamId, coachId)
+        val event = gameOf(teamId, eventId)
+        val device = requireDevice(deviceId)
+        lockRepository.findByEventId(event.id!!)?.takeIf { it.deviceId == device }?.let {
+            it.lastSeenAt = Instant.now()
+            lockRepository.save(it)
+        }
+        return lockStatus(event.id!!, device)
+    }
+
+    @Transactional
+    fun releaseLock(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?) {
+        accessibleTeam(teamId, coachId)
+        val event = gameOf(teamId, eventId)
+        val device = requireDevice(deviceId)
+        lockRepository.findByEventId(event.id!!)?.takeIf { it.deviceId == device }?.let { lockRepository.delete(it) }
+    }
+
+    /** Adds the lines the device sends; those it already sent are skipped. */
+    @Transactional
+    fun append(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, events: List<GameEventDto>) {
+        accessibleTeam(teamId, coachId)
+        val event = gameOf(teamId, eventId)
+        val device = requireDevice(deviceId)
+        requireHolder(event.id!!, device)
+        if (events.size > MAX_BATCH) throw BadRequestException(Messages.LIVE_EVENT_INVALID.format("lote"))
+
+        val context = ValidationContext.of(this, event.id!!)
+        val known = gameEventRepository.findAllById(events.mapNotNull { it.id }).associateBy { it.id }
+        val fresh = events.mapNotNull { dto ->
+            val existing = dto.id?.let { known[it] }
+            if (existing != null) {
+                if (existing.eventId != event.id) throw BadRequestException(Messages.LIVE_EVENT_INVALID.format("id"))
+                null
+            } else {
+                build(dto, event.id!!, device, coachId, context)
+            }
+        }
+        gameEventRepository.saveAll(fresh)
+    }
+
+    /** Corrects one line (after the game, or during it from the recording device). */
+    @Transactional
+    fun correct(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, lineId: UUID, dto: GameEventDto) {
+        accessibleTeam(teamId, coachId)
+        val event = gameOf(teamId, eventId)
+        val device = requireDevice(deviceId)
+        requireHolderOrFree(event.id!!, device)
+        val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
+            ?: throw NotFoundException(Messages.LIVE_EVENT_NOT_FOUND)
+        val rebuilt = build(dto.copy(id = lineId), event.id!!, device, coachId, ValidationContext.of(this, event.id!!))
+        line.half = rebuilt.half
+        line.second = rebuilt.second
+        line.team = rebuilt.team
+        line.type = rebuilt.type
+        line.outcome = rebuilt.outcome
+        line.athleteId = rebuilt.athleteId
+        line.athleteInId = rebuilt.athleteInId
+        gameEventRepository.save(line)
+    }
+
+    @Transactional
+    fun remove(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, lineId: UUID) {
+        accessibleTeam(teamId, coachId)
+        val event = gameOf(teamId, eventId)
+        requireHolderOrFree(event.id!!, requireDevice(deviceId))
+        val line = gameEventRepository.findByIdAndEventId(lineId, event.id!!)
+            ?: throw NotFoundException(Messages.LIVE_EVENT_NOT_FOUND)
+        gameEventRepository.delete(line)
+    }
+
+    /** What a line may refer to: the game's mode, whether players are recorded, and who is called up. */
+    private data class ValidationContext(val mode: AnalysisMode, val recordPlayers: Boolean, val calledUp: Set<UUID>) {
+        companion object {
+            fun of(service: LiveGameService, eventId: UUID): ValidationContext {
+                val details: GameDetails? = service.gameDetailsRepository.findByEventId(eventId)
+                val called = service.callUpRepository.findByEventId(
+                    eventId,
+                )?.players.orEmpty().map { it.athleteId }.toSet()
+                return ValidationContext(
+                    details?.analysisMode ?: AnalysisMode.SIMPLE,
+                    details?.recordPlayers ?: true,
+                    called,
+                )
+            }
+        }
+    }
+
+    private fun build(
+        dto: GameEventDto,
+        eventId: UUID,
+        device: String,
+        coachId: UUID,
+        ctx: ValidationContext,
+    ): GameEvent {
+        val id = dto.id ?: invalid("id")
+        val type = dto.type ?: invalid("tipo")
+        val half = dto.half?.takeIf { it == 1 || it == 2 } ?: invalid("parte")
+        val second = dto.second?.takeIf { it in 0..MAX_SECOND } ?: invalid("segundo")
+        val team = checkTeam(type, dto.team)
+        val outcome = checkOutcome(type, dto.outcome, ctx.mode)
+        checkPlayers(type, dto, ctx, outcome)
+        return GameEvent(
+            id = id,
+            eventId = eventId,
+            half = half,
+            second = second,
+            seq = dto.seq ?: 0,
+            team = team,
+            type = type,
+            outcome = outcome,
+            athleteId = dto.athleteId,
+            athleteInId = dto.athleteInId,
+            recordedAt = dto.recordedAt ?: Instant.now(),
+            deviceId = device,
+            createdBy = coachId,
+        )
+    }
+
+    private fun checkTeam(type: GameEventType, team: String?): String? {
+        if (!type.hasTeam) return null
+        return team?.takeIf { it == "US" || it == "THEM" } ?: invalid("equipa")
+    }
+
+    private fun checkOutcome(type: GameEventType, outcome: String?, mode: AnalysisMode): String? {
+        val allowed = type.outcomes(mode)
+        if (allowed.isEmpty()) return if (outcome == null) null else invalid("resultado")
+        return outcome?.takeIf { it in allowed } ?: invalid("resultado")
+    }
+
+    private fun checkPlayers(type: GameEventType, dto: GameEventDto, ctx: ValidationContext, outcome: String?) {
+        val tracksPlayers = type in PLAYER_LINEUP_TYPES
+        if (tracksPlayers && !ctx.recordPlayers) invalid("jogadores")
+        val named = listOfNotNull(dto.athleteId, dto.athleteInId)
+        if (!ctx.recordPlayers && named.isNotEmpty()) invalid("jogadores")
+        if (named.any { it !in ctx.calledUp }) invalid("atleta fora da convocatória")
+        val needsOne = type == GameEventType.STARTER || type == GameEventType.RETURN
+        if (needsOne && dto.athleteId == null) invalid("atleta")
+        if (type == GameEventType.SUBSTITUTION && (dto.athleteId == null || dto.athleteInId == null)) {
+            invalid(
+                "substituição",
+            )
+        }
+        if (outcome == "AUTOGOLO" && dto.athleteId != null) invalid("autogolo")
+    }
+
+    private fun invalid(what: String): Nothing = throw BadRequestException(Messages.LIVE_EVENT_INVALID.format(what))
+
+    private fun requireDevice(deviceId: String?): String =
+        deviceId?.trim()?.takeIf {
+            it.isNotEmpty() && it.length <= MAX_DEVICE
+        } ?: throw BadRequestException(Messages.LIVE_DEVICE_REQUIRED)
+
+    private fun requireHolder(eventId: UUID, device: String) {
+        val lock = lockRepository.findByEventId(eventId)
+        if (lock == null || lock.deviceId != device) throw ConflictException(Messages.LIVE_LOCK_NOT_HELD)
+    }
+
+    /** Corrections come from the recording device, or from any device once nobody is recording. */
+    private fun requireHolderOrFree(eventId: UUID, device: String) {
+        val lock = lockRepository.findByEventId(eventId) ?: return
+        if (isBlocked(lock, device, takeOver = false, now = Instant.now())) {
+            throw ConflictException(Messages.LIVE_LOCK_HELD.format(holderName(lock)))
+        }
+    }
+
+    private fun lockStatus(eventId: UUID, deviceId: String?): RecordingLockResponse {
+        val lock = lockRepository.findByEventId(eventId)
+        val now = Instant.now()
+        if (lock == null) return RecordingLockResponse(false, null, null, true)
+        val mine = deviceId != null && lock.deviceId == deviceId
+        return RecordingLockResponse(
+            heldByYou = mine,
+            holderName = if (mine) null else holderName(lock),
+            takenAt = lock.takenAt,
+            available = !mine && isStale(lock, now),
+        )
+    }
+
+    private fun isStale(lock: GameRecordingLock, now: Instant) =
+        Duration.between(lock.lastSeenAt, now) > STALE_AFTER
+
+    private fun holderName(lock: GameRecordingLock) =
+        coachRepository.findById(lock.coachId).orElse(null)?.name ?: "Outro treinador"
+
+    private fun gameOf(teamId: UUID, eventId: UUID): TeamEvent {
+        val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
+        if (event.teamId != teamId) throw NotFoundException(Messages.EVENT_NOT_FOUND)
+        if (event.type != TeamEventType.GAME) throw BadRequestException(Messages.LIVE_ONLY_GAME)
+        return event
+    }
+
+    private fun accessibleTeam(teamId: UUID, coachId: UUID) {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        CoachTeamAccess.require(team, coachId)
+    }
+
+    private fun GameEvent.toDto() = GameEventDto(
+        id = id,
+        half = half,
+        second = second,
+        seq = seq,
+        team = team,
+        type = type,
+        outcome = outcome,
+        athleteId = athleteId,
+        athleteInId = athleteInId,
+        recordedAt = recordedAt,
+    )
+
+    private companion object {
+        const val MAX_BATCH = 200
+        const val MAX_SECOND = 3600
+        const val MAX_DEVICE = 60
+        val STALE_AFTER: Duration = Duration.ofSeconds(45)
+        val PLAYER_LINEUP_TYPES = setOf(GameEventType.STARTER, GameEventType.SUBSTITUTION, GameEventType.RETURN)
+    }
+}
