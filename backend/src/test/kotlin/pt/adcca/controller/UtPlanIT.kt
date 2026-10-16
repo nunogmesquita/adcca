@@ -1,0 +1,245 @@
+package pt.adcca.controller
+
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Coach
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamEventRepository
+import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.UtPlanExerciseRepository
+import pt.adcca.repository.UtPlanRepository
+
+/** The plan of a training session and the club's templates, over HTTP. */
+class UtPlanIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var eventRepository: TeamEventRepository
+    @Autowired private lateinit var planRepository: UtPlanRepository
+    @Autowired private lateinit var planExerciseRepository: UtPlanExerciseRepository
+
+    private lateinit var mvc: MockMvc
+    private lateinit var me: Coach
+    private lateinit var team: Team
+    private lateinit var foreign: Team
+    private lateinit var training: TeamEvent
+    private lateinit var game: TeamEvent
+
+    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+
+    @BeforeEach
+    fun seed() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        coachRepository.findAll().forEach {
+            it.cognitoSub = null
+            coachRepository.save(it)
+        }
+        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        me = coachRepository.save(Coach(name = "Plan Me").apply { cognitoSub = "plan-sub" })
+        team = teamOf("Iniciados A", "INICIADOS", me)
+        foreign = teamOf("Juvenis", "JUVENIS", coachRepository.save(Coach(name = "Plan Other")))
+        training = event(team, TeamEventType.TRAINING)
+        game = event(team, TeamEventType.GAME)
+    }
+
+    private fun planUrl(of: TeamEvent, in_: Team = team) =
+        "/api/v1/admin/coaches/my-teams/${in_.id}/calendar/events/${of.id}/plan"
+
+    private fun savePlan(body: String, of: TeamEvent = training, in_: Team = team): ResultActionsDsl =
+        mvc.put(planUrl(of, in_)) {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }
+
+    private fun exercise(name: String, part: String, minutes: Int = 10, reps: Int = 2) =
+        """{"content":{"name":"$name","part":"$part","durationMinutes":$minutes,"repetitions":$reps}}"""
+
+    private val twoExercises = """
+        {"objectives":"Pressão pós-perda","material":"12 cones","observations":"Bom ritmo",
+         "exercises":[${exercise("Rondo", "INITIAL")},${exercise("Jogo 5x5", "MAIN", 15, 3)}]}
+    """.trimIndent()
+
+    @Test
+    fun `a session without a plan answers an empty one`() {
+        mvc.get(planUrl(training)) { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.exists") { value(false) }
+            jsonPath("$.exercises.length()") { value(0) }
+        }
+    }
+
+    @Test
+    fun `a plan is saved with its exercises in order and read back`() {
+        savePlan(twoExercises).andExpect {
+            status { isOk() }
+            jsonPath("$.exists") { value(true) }
+            jsonPath("$.version") { value(0) }
+            jsonPath("$.exercises[0].content.name") { value("Rondo") }
+            jsonPath("$.exercises[1].content.durationMinutes") { value(15) }
+        }
+        mvc.get(planUrl(training)) { with(coachJwt) }.andExpect {
+            jsonPath("$.objectives") { value("Pressão pós-perda") }
+            jsonPath("$.material") { value("12 cones") }
+            jsonPath("$.updatedByName") { value("Plan Me") }
+        }
+    }
+
+    @Test
+    fun `saving replaces the exercises and needs the loaded version`() {
+        savePlan(twoExercises).andExpect { status { isOk() } }
+        savePlan("""{"version":0,"exercises":[${exercise("Só um", "FINAL")}]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.version") { value(1) }
+            jsonPath("$.exercises.length()") { value(1) }
+        }
+        // A save based on the old version is refused instead of overwriting.
+        savePlan("""{"version":0,"exercises":[]}""").andExpect { status { isConflict() } }
+        // So is a first save when a plan already exists.
+        savePlan("""{"exercises":[]}""").andExpect { status { isConflict() } }
+        assertEquals(1, planExerciseRepository.count())
+    }
+
+    @Test
+    fun `the library exercise a copy came from is remembered`() {
+        val source = UUID.randomUUID()
+        savePlan(
+            """{"exercises":[{"sourceExerciseId":"$source","sourceVersion":3,
+                "content":{"name":"Rondo","part":"INITIAL"}}]}""",
+        ).andExpect {
+            jsonPath("$.exercises[0].sourceExerciseId") { value(source.toString()) }
+            jsonPath("$.exercises[0].sourceVersion") { value(3) }
+        }
+    }
+
+    @Test
+    fun `only training sessions of the coach's own teams have a plan`() {
+        savePlan(twoExercises, game).andExpect { status { isBadRequest() } }
+        val foreignTraining = event(foreign, TeamEventType.TRAINING)
+        savePlan(twoExercises, foreignTraining, foreign).andExpect { status { isForbidden() } }
+        mvc.get(planUrl(foreignTraining, foreign)) { with(coachJwt) }.andExpect { status { isForbidden() } }
+        // A session of another team is not found through this team.
+        savePlan(twoExercises, foreignTraining).andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `invalid exercises in a plan are refused`() {
+        savePlan("""{"exercises":[{"content":{"part":"MAIN"}}]}""").andExpect { status { isBadRequest() } }
+        savePlan("""{"exercises":[{"sourceVersion":1}]}""").andExpect { status { isBadRequest() } }
+        savePlan("""{"exercises":[${exercise("x", "MAIN", 999)}]}""").andExpect { status { isBadRequest() } }
+        val many = (1..31).joinToString(",") { exercise("e$it", "MAIN") }
+        savePlan("""{"exercises":[$many]}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `deleting a plan or its session removes it`() {
+        savePlan(twoExercises).andExpect { status { isOk() } }
+        mvc.delete(planUrl(training)) { with(coachJwt) }.andExpect { status { isNoContent() } }
+        assertEquals(0, planRepository.count())
+
+        savePlan(twoExercises).andExpect { status { isOk() } }
+        eventRepository.delete(training)
+        eventRepository.flush()
+        assertEquals(0, planRepository.count())
+        assertEquals(0, planExerciseRepository.count())
+    }
+
+    @Test
+    fun `templates are shared by the club and deleted only by their author`() {
+        val created = mvc.post("/api/v1/coach/ut-templates") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Treino de pressão","objectives":"Pressão","exercises":[${exercise("Rondo", "INITIAL", 10, 2)}]}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.name") { value("Treino de pressão") }
+            jsonPath("$.exercises.length()") { value(1) }
+        }.andReturn().response.contentAsString
+        val id = Regex("\"id\":\"([^\"]+)\"").find(created)!!.groupValues[1]
+
+        mvc.get("/api/v1/coach/ut-templates") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].exerciseCount") { value(1) }
+            jsonPath("$[0].totalMinutes") { value(20) }
+            jsonPath("$[0].authorName") { value("Plan Me") }
+        }
+        mvc.get("/api/v1/coach/ut-templates/$id") { with(coachJwt) }.andExpect {
+            jsonPath("$.exercises[0].content.name") { value("Rondo") }
+        }
+        // A template is not a session's plan, so it never shows up as one.
+        assertEquals(0, planRepository.findByEventId(training.id!!)?.let { 1 } ?: 0)
+
+        mvc.post("/api/v1/coach/ut-templates") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"exercises":[]}"""
+        }.andExpect { status { isBadRequest() } }
+
+        val other = coachRepository.findAll().first { it.name == "Plan Other" }
+        val template = planRepository.findById(UUID.fromString(id)).get()
+        template.createdBy = other.id
+        planRepository.save(template)
+        mvc.delete("/api/v1/coach/ut-templates/$id") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/coach/ut-templates/${UUID.randomUUID()}") { with(coachJwt) }
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `anonymous callers are refused`() {
+        mvc.get(planUrl(training)).andExpect { status { isUnauthorized() } }
+        mvc.get("/api/v1/coach/ut-templates").andExpect { status { isUnauthorized() } }
+    }
+
+    private fun event(of: Team, type: TeamEventType): TeamEvent =
+        eventRepository.saveAndFlush(
+            TeamEvent(of.id!!, type, null, Instant.parse("2026-10-13T17:00:00Z"), Instant.parse("2026-10-13T18:30:00Z")),
+        )
+
+    private fun teamOf(name: String, level: String, staff: Coach): Team {
+        val activity = activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = level,
+                season = SEASON,
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+            ),
+        )
+        val newTeam = Team(name = name, activity = activity)
+        newTeam.coaches.add(staff)
+        return teamRepository.saveAndFlush(newTeam)
+    }
+
+    private companion object {
+        const val SEASON = "2026/2027"
+    }
+}
