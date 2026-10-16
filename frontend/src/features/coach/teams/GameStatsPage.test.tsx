@@ -14,6 +14,14 @@ const live = vi.hoisted(() => ({
 	deleteEvent: vi.fn(),
 }));
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
+const extras = vi.hoisted(() => ({
+	fetchEfforts: vi.fn(),
+	saveEfforts: vi.fn(),
+	fetchMedia: vi.fn(),
+	addMedia: vi.fn(),
+	removeMedia: vi.fn(),
+}));
+vi.mock("@/api/coachGameExtras", () => extras);
 vi.mock("@/api/coachLive", () => live);
 vi.mock("@/api/coachGames", () => games);
 
@@ -107,7 +115,9 @@ function show() {
 }
 
 beforeEach(() => {
-	for (const group of [live, games]) for (const fn of Object.values(group)) fn.mockReset();
+	for (const group of [live, games, extras]) for (const fn of Object.values(group)) fn.mockReset();
+	extras.fetchEfforts.mockResolvedValue([]);
+	extras.fetchMedia.mockResolvedValue([]);
 	games.fetchCallUp.mockResolvedValue(callUp);
 	live.fetchLive.mockResolvedValue({ events: [kickoff, goal, end1], lock });
 });
@@ -165,5 +175,40 @@ describe("GameStatsPage", () => {
 		live.fetchLive.mockRejectedValue(new Error("Sem permissão"));
 		show();
 		expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
+	});
+
+	it("saves each player's effort after the game", async () => {
+		extras.saveEfforts.mockResolvedValue([{ athleteId: "a", rpe: 8 }]);
+		show();
+		await userEvent.selectOptions(
+			await screen.findByRole("combobox", { name: "Esforço: Ana" }),
+			"8",
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
+		await waitFor(() =>
+			expect(extras.saveEfforts).toHaveBeenCalledWith("t1", "g1", [{ athleteId: "a", rpe: 8 }]),
+		);
+	});
+
+	it("adds a video link, and then shows each event's time in the video", async () => {
+		extras.addMedia.mockResolvedValue({
+			id: "m1",
+			url: "https://drive.google.com/x",
+			label: "Jogo",
+			kickoffOffsetSeconds: 95,
+		});
+		show();
+		await userEvent.type(await screen.findByLabelText(/Link/), "https://drive.google.com/x");
+		await userEvent.type(screen.getByLabelText(/Início do jogo no vídeo/), "1:35");
+		await userEvent.click(screen.getByRole("button", { name: "Adicionar ligação" }));
+		await waitFor(() =>
+			expect(extras.addMedia).toHaveBeenCalledWith("t1", "g1", {
+				url: "https://drive.google.com/x",
+				label: null,
+				kickoffOffsetSeconds: 95,
+			}),
+		);
+		// A goal at 1:40 of the first half is at 95 + 100 = 195 s, 3:15, in the video.
+		expect(await screen.findByText(/\[Vídeo 3:15\]/)).toBeInTheDocument();
 	});
 });

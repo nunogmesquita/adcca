@@ -6,8 +6,15 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
-import { isClockEvent, type LiveEvent, outcomesFor, sortEvents } from "../liveGame";
+import {
+	firstHalfSeconds,
+	isClockEvent,
+	type LiveEvent,
+	outcomesFor,
+	sortEvents,
+} from "../liveGame";
 import { type LivePlayer, playerLabel } from "../livePlayers";
+import { formatVideoTime, videoSecond } from "../seasonStats";
 
 interface GameEventLogProps {
 	readonly events: readonly LiveEvent[];
@@ -18,6 +25,9 @@ interface GameEventLogProps {
 	/** Saves a corrected line; a rejection is shown in the dialog. */
 	readonly onSave: (line: LiveEvent) => Promise<void>;
 	readonly onDelete: (id: string) => Promise<void>;
+	/** Second of the first video link at which the match kicks off; each line then shows its video time. */
+	readonly videoKickoff?: number | null;
+	readonly halfMinutes?: number;
 }
 
 const TEAM_TYPES = new Set([
@@ -43,12 +53,15 @@ export function GameEventLog({
 	mode,
 	onSave,
 	onDelete,
+	videoKickoff = null,
+	halfMinutes = 25,
 }: GameEventLogProps) {
 	const [editing, setEditing] = useState<LiveEvent | null>(null);
 	const [deleting, setDeleting] = useState<LiveEvent | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const names = new Map(players.map((p) => [p.id, p.name]));
 	const lines = sortEvents(events).filter((e) => !isClockEvent(e.type));
+	const firstHalf = firstHalfSeconds(sortEvents(events), halfMinutes);
 
 	const describe = (e: LiveEvent) => {
 		const parts = [
@@ -59,6 +72,11 @@ export function GameEventLog({
 		if (e.outcome) parts.push(`(${t(`coach.live.outcome.${e.outcome as "JOGADA"}`)})`);
 		if (e.athleteId) parts.push(`· ${names.get(e.athleteId) ?? ""}`);
 		if (e.athleteInId) parts.push(`→ ${names.get(e.athleteInId) ?? ""}`);
+		if (videoKickoff != null) {
+			parts.push(
+				`[${t("coach.media.videoTime")} ${formatVideoTime(videoSecond(e.half, e.second, firstHalf, videoKickoff))}]`,
+			);
+		}
 		return parts.filter(Boolean).join(" ");
 	};
 
