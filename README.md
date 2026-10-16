@@ -217,6 +217,8 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | EC2 system status check fails | alarm `adcca-backend-system-status-failed`: auto-recover + email |
 | EC2 instance status check fails (3 min) | alarm `adcca-backend-instance-status-failed`: reboot + email |
 | Any log line with `level=ERROR` | alarm `adcca-backend-errors`: email |
+| Any log line with `level=ERROR` | `adcca-log-notifier` emails the line itself (logger, message, flowId, top of the stack); at most one email per 5 min, the rest are counted |
+| `level=WARN` lines (incl. SPA `CLIENT_ERROR`) | daily digest at 09:30 Lisbon from the same function; no email on a quiet day |
 | 3+ JVM starts in 30 min | alarm `adcca-backend-restart-loop`: email |
 | No `HEARTBEAT` line for 2 h | alarm `adcca-backend-heartbeat-missing`: email (container, DB or log shipping down) |
 | No `INVOICE_RUN_COMPLETED` line in a day | alarm `adcca-backend-invoice-run-missing`: email (up to a day late) |
@@ -229,6 +231,13 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | CRITICAL vulnerability in a pushed image | rule `adcca-ecr-critical-finding`: email |
 
 Email delivery failures never break a request, so the alarm is the only place they surface.
+
+**Log notifier.** `lambda/log-notifier` (Python, stdlib only, tests in the same folder) is a CloudWatch Logs
+subscription on `/adcca/backend` plus an EventBridge Scheduler entry (`adcca-warn-digest`). It publishes to the
+alarm SNS topic, so the emails reach both alarm addresses, and keeps its throttle state in SSM
+`/adcca/log-notifier/state` (safe to delete; it only resets the 5-minute window). It emails log lines, so
+anything sensitive must be masked before it is logged. Test it without waiting for a failure:
+`aws lambda invoke --function-name adcca-log-notifier --payload '{"mode":"digest"}' --cli-binary-format raw-in-base64-out /dev/stdout`.
 
 Every alarm emails both `/adcca/notification-email` and `/adcca/alert-email`, and again when it clears.
 The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
