@@ -62,8 +62,8 @@ function show() {
 }
 
 async function fillRequired() {
-	await userEvent.type(screen.getByLabelText("Telemóvel"), "912345678");
-	await userEvent.type(screen.getByLabelText("Data de nascimento"), "1990-05-01");
+	await userEvent.type(screen.getByLabelText(/Telemóvel/), "912345678");
+	await userEvent.type(screen.getByLabelText(/Data de nascimento/), "1990-05-01");
 }
 
 const next = () => userEvent.click(screen.getByRole("button", { name: "Continuar" }));
@@ -151,7 +151,7 @@ describe("WelcomePage", () => {
 
 		await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
-		expect(screen.getByLabelText("Telemóvel")).toHaveValue("912345678");
+		expect(screen.getByLabelText(/Telemóvel/)).toHaveValue("912345678");
 	});
 
 	it("shows why saving failed and stays on the step", async () => {
@@ -162,7 +162,7 @@ describe("WelcomePage", () => {
 		await next();
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Faltam dados");
-		expect(screen.getByLabelText("Telemóvel")).toBeInTheDocument();
+		expect(screen.getByLabelText(/Telemóvel/)).toBeInTheDocument();
 		expect(mocks.setProfile).not.toHaveBeenCalled();
 	});
 

@@ -41,11 +41,13 @@ export function PersonalFields({
 			<Field
 				label={t("coach.profile.birthDate")}
 				type="date"
+				required
 				value={value.birthDate}
 				onChange={(birthDate) => set({ birthDate })}
 			/>
 			<Field
 				label={t("coach.profile.phone")}
+				required
 				value={value.phone}
 				digitsOnly
 				maxLength={9}

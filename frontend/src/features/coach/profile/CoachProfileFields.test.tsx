@@ -29,7 +29,7 @@ describe("PersonalFields", () => {
 
 		expect(screen.getByLabelText(/Nome próprio/)).toHaveValue("Rita");
 		expect(screen.getByLabelText(/Apelido/)).toHaveValue("Costa");
-		expect(screen.getByLabelText("Telemóvel")).toHaveValue("912345678");
+		expect(screen.getByLabelText(/Telemóvel/)).toHaveValue("912345678");
 		expect(screen.getByText("rita@adcca.pt")).toBeInTheDocument();
 		expect(screen.queryByDisplayValue("rita@adcca.pt")).toBeNull();
 	});
@@ -50,7 +50,7 @@ describe("PersonalFields", () => {
 		);
 
 		expect(screen.getByText("Telemóvel inválido (9 dígitos, começando por 9)")).toBeInTheDocument();
-		fireEvent.change(screen.getByLabelText("Telemóvel"), { target: { value: "91 234-5678" } });
+		fireEvent.change(screen.getByLabelText(/Telemóvel/), { target: { value: "91 234-5678" } });
 		expect(onChange).toHaveBeenCalledWith({ ...value, phone: "912345678" });
 	});
 

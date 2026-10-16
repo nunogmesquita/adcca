@@ -102,8 +102,8 @@ describe("CoachProfilePage", () => {
 		show();
 
 		await userEvent.clear(screen.getByLabelText(/Apelido/));
-		await userEvent.clear(screen.getByLabelText("Telemóvel"));
-		await userEvent.type(screen.getByLabelText("Telemóvel"), "123");
+		await userEvent.clear(screen.getByLabelText(/Telemóvel/));
+		await userEvent.type(screen.getByLabelText(/Telemóvel/), "123");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
 
 		const alert = screen.getByRole("alert");
