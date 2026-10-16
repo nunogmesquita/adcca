@@ -172,7 +172,8 @@ export class BackendStack extends cdk.Stack {
 		// CloudWatch Logs — log group for backend application logs
 		const logGroup = new logs.LogGroup(this, "BackendLogGroup", {
 			logGroupName: "/adcca/backend",
-			retention: logs.RetentionDays.TWO_WEEKS,
+			// Long enough to answer "a parent says this happened last month"; the volume is a few MB.
+			retention: logs.RetentionDays.THREE_MONTHS,
 			removalPolicy: cdk.RemovalPolicy.DESTROY,
 		});
 
