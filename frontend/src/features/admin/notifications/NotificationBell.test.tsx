@@ -220,12 +220,14 @@ describe("NotificationBell", () => {
 				{
 					coachId: "c1",
 					coachName: "Rita Costa",
+					licenseType: "TPTD",
 					licenseValidUntil: "2026-09-01",
 					status: "EXPIRED",
 				},
 				{
 					coachId: "c2",
 					coachName: "Bruno Lima",
+					licenseType: "UEFA",
 					licenseValidUntil: "2026-11-05",
 					status: "EXPIRING",
 				},
@@ -240,8 +242,8 @@ describe("NotificationBell", () => {
 			"href",
 			"/admin/equipa-tecnica/c1",
 		);
-		expect(screen.getByText("Licença expirada a 01/09/2026")).toBeInTheDocument();
-		expect(screen.getByText("Licença válida até 05/11/2026")).toBeInTheDocument();
+		expect(screen.getByText("Licença TPTD expirada a 01/09/2026")).toBeInTheDocument();
+		expect(screen.getByText("Licença UEFA válida até 05/11/2026")).toBeInTheDocument();
 	});
 
 	it("links to the whole team when there are more licences than shown", async () => {
@@ -251,6 +253,7 @@ describe("NotificationBell", () => {
 					{
 						coachId: "c1",
 						coachName: "Rita Costa",
+						licenseType: "TPTD",
 						licenseValidUntil: "2026-09-01",
 						status: "EXPIRED",
 					},

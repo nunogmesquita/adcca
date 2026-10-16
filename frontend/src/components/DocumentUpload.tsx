@@ -12,10 +12,9 @@ import {
 } from "@/api/documents";
 import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { documentFileProblem, MAX_DOCUMENT_MB } from "@/utils/documentFile";
 
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
-const MAX_SIZE_MB = 10;
-const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
+const MAX_SIZE_MB = MAX_DOCUMENT_MB;
 
 type UploadState = "idle" | "uploading" | "success" | "error";
 
@@ -54,12 +53,9 @@ export function DocumentUpload({
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	async function handleFile(file: File) {
-		if (!ALLOWED_TYPES.has(file.type)) {
-			setError(t("components.documentUpload.unsupportedType"));
-			return;
-		}
-		if (file.size > MAX_SIZE_BYTES) {
-			setError(t("components.documentUpload.fileTooLarge", { maxSize: MAX_SIZE_MB }));
+		const problem = documentFileProblem(file);
+		if (problem) {
+			setError(problem);
 			return;
 		}
 

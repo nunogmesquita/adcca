@@ -111,9 +111,10 @@ export function QualificationFields({
 			</div>
 			<CoachLicenseFields
 				value={{
-					licenseNumber: value.licenseNumber,
-					licenseLevel: value.licenseLevel,
-					licenseValidUntil: value.licenseValidUntil,
+					tptdNumber: value.tptdNumber,
+					tptdValidUntil: value.tptdValidUntil,
+					uefaGrade: value.uefaGrade,
+					uefaValidUntil: value.uefaValidUntil,
 				}}
 				onChange={(license) => onChange({ ...value, ...license })}
 			/>
@@ -124,7 +125,8 @@ export function QualificationFields({
 const SLOTS: { docType: DocumentType; label: () => string }[] = [
 	{ docType: "PHOTO", label: () => t("coach.profile.documents.photo") },
 	{ docType: "CITIZEN_CARD", label: () => t("coach.profile.documents.citizenCard") },
-	{ docType: "COACH_CERTIFICATE", label: () => t("coach.profile.documents.coachCertificate") },
+	{ docType: "TPTD_CERTIFICATE", label: () => t("coach.profile.documents.tptdCertificate") },
+	{ docType: "UEFA_LICENSE", label: () => t("coach.profile.documents.uefaLicense") },
 	{ docType: "CRIMINAL_RECORD", label: () => t("coach.profile.documents.criminalRecord") },
 ];
 

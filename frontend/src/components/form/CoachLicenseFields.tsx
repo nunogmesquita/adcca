@@ -1,12 +1,13 @@
-import type { LicenseLevel } from "@/api/coaches";
+import type { UefaGrade } from "@/api/coaches";
 import { t } from "@/i18n";
 import { Field } from "./Field";
 import { SelectField } from "./SelectField";
 
 export interface CoachLicenseValue {
-	licenseNumber: string;
-	licenseLevel: LicenseLevel | "";
-	licenseValidUntil: string;
+	tptdNumber: string;
+	tptdValidUntil: string;
+	uefaGrade: UefaGrade | "";
+	uefaValidUntil: string;
 }
 
 interface CoachLicenseFieldsProps {
@@ -16,55 +17,73 @@ interface CoachLicenseFieldsProps {
 	editing?: boolean;
 }
 
-const LEVELS: LicenseLevel[] = ["GRAU_I", "GRAU_II", "GRAU_III", "GRAU_IV"];
+const GRADES: UefaGrade[] = ["C", "B", "A", "PRO"];
 
-export function licenseLevelLabel(level: LicenseLevel): string {
-	switch (level) {
-		case "GRAU_I":
-			return t("coach.license.levels.GRAU_I");
-		case "GRAU_II":
-			return t("coach.license.levels.GRAU_II");
-		case "GRAU_III":
-			return t("coach.license.levels.GRAU_III");
+export function uefaGradeLabel(grade: UefaGrade): string {
+	switch (grade) {
+		case "C":
+			return t("coach.license.grades.C");
+		case "B":
+			return t("coach.license.grades.B");
+		case "A":
+			return t("coach.license.grades.A");
 		default:
-			return t("coach.license.levels.GRAU_IV");
+			return t("coach.license.grades.PRO");
 	}
 }
 
-/** A coach's coaching licence: its number, grade and the day it runs out. */
+/**
+ * A coach's two coaching licences: the TPTD (cédula de treinador), with its number and the day it
+ * runs out, and the UEFA licence, with its grade and the day it runs out. Either may be missing.
+ */
 export function CoachLicenseFields({
 	value,
 	onChange,
 	editing = true,
 }: Readonly<CoachLicenseFieldsProps>) {
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-			<Field
-				label={t("coach.license.number")}
-				value={value.licenseNumber}
-				editing={editing}
-				maxLength={30}
-				onChange={(licenseNumber) => onChange({ ...value, licenseNumber })}
-			/>
-			<SelectField
-				label={t("coach.license.level")}
-				value={value.licenseLevel}
-				editing={editing}
-				nullable
-				nullLabel="—"
-				options={LEVELS.map((level) => ({ value: level, label: licenseLevelLabel(level) }))}
-				displayValue={value.licenseLevel ? licenseLevelLabel(value.licenseLevel) : ""}
-				onChange={(licenseLevel) =>
-					onChange({ ...value, licenseLevel: licenseLevel as LicenseLevel | "" })
-				}
-			/>
-			<Field
-				label={t("coach.license.validUntil")}
-				type="date"
-				value={value.licenseValidUntil}
-				editing={editing}
-				onChange={(licenseValidUntil) => onChange({ ...value, licenseValidUntil })}
-			/>
+		<div className="space-y-5">
+			<div>
+				<h3 className="text-label mb-2 text-on-surface-variant">{t("coach.license.tptd")}</h3>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field
+						label={t("coach.license.tptdNumber")}
+						value={value.tptdNumber}
+						editing={editing}
+						maxLength={30}
+						onChange={(tptdNumber) => onChange({ ...value, tptdNumber })}
+					/>
+					<Field
+						label={t("coach.license.validUntil")}
+						type="date"
+						value={value.tptdValidUntil}
+						editing={editing}
+						onChange={(tptdValidUntil) => onChange({ ...value, tptdValidUntil })}
+					/>
+				</div>
+			</div>
+			<div>
+				<h3 className="text-label mb-2 text-on-surface-variant">{t("coach.license.uefa")}</h3>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<SelectField
+						label={t("coach.license.uefaGrade")}
+						value={value.uefaGrade}
+						editing={editing}
+						nullable
+						nullLabel="—"
+						options={GRADES.map((grade) => ({ value: grade, label: uefaGradeLabel(grade) }))}
+						displayValue={value.uefaGrade ? uefaGradeLabel(value.uefaGrade) : ""}
+						onChange={(uefaGrade) => onChange({ ...value, uefaGrade: uefaGrade as UefaGrade | "" })}
+					/>
+					<Field
+						label={t("coach.license.validUntil")}
+						type="date"
+						value={value.uefaValidUntil}
+						editing={editing}
+						onChange={(uefaValidUntil) => onChange({ ...value, uefaValidUntil })}
+					/>
+				</div>
+			</div>
 		</div>
 	);
 }

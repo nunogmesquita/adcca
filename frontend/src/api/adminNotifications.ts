@@ -17,10 +17,14 @@ export interface CcExpiryNotification {
 	renewalRequestedAt: string | null;
 }
 
-/** A coach whose coaching licence has expired (EXPIRED) or expires within 30 days (EXPIRING). */
+/**
+ * A coaching licence that has expired (EXPIRED) or expires within 30 days (EXPIRING). A coach
+ * with both licences in that state appears once for each.
+ */
 export interface LicenseExpiryNotification {
 	coachId: string;
 	coachName: string;
+	licenseType: "TPTD" | "UEFA";
 	licenseValidUntil: string;
 	status: "EXPIRED" | "EXPIRING";
 }

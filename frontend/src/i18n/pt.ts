@@ -1035,8 +1035,8 @@ export const pt = {
 			ccExpiring: "CC expira a {{date}}",
 			ccExpiredTag: "Expirado",
 			licenseExpiryTitle: "Licenças de treinador",
-			licenseExpired: "Licença expirada a {{date}}",
-			licenseExpiring: "Licença válida até {{date}}",
+			licenseExpired: "Licença {{type}} expirada a {{date}}",
+			licenseExpiring: "Licença {{type}} válida até {{date}}",
 			ccRequest: "Pedir novo CC ao encarregado",
 			ccResend: "Reenviar",
 			ccRequestedOn: "Pedido enviado em {{date}}",
@@ -1301,6 +1301,14 @@ export const pt = {
 				email: "Email",
 				hasAccount: "Conta",
 			},
+			staged: {
+				hint: "Pode juntar os documentos já agora; são enviados quando o treinador é criado. Também o pode fazer mais tarde, na página do treinador.",
+				choose: "Escolher ficheiro",
+				remove: "Remover",
+				partialFailure:
+					"O treinador foi criado, mas não foi possível enviar: {{documents}}. Envie-os na página do treinador.",
+				openCoach: "Abrir treinador",
+			},
 			account: {
 				status: {
 					noAccount: "Sem conta",
@@ -1330,13 +1338,14 @@ export const pt = {
 			},
 			sections: {
 				personalData: "Dados pessoais",
-				license: "Licença de treinador",
+				license: "Licenças de treinador",
 				monthlyPayment: "Pagamento mensal",
 				payments: "Histórico de pagamentos",
 				sports: "Modalidades",
 				documents: "Documentos",
 				citizenCard: "Cartão de Cidadão",
-				coachCertificate: "Certificado de Treinador",
+				tptdCertificate: "Cédula de Treinador (TPTD)",
+				uefaLicense: "Licença UEFA",
 				criminalRecord: "Registo Criminal",
 				photo: "Fotografia",
 				equipment: "Equipamentos",
@@ -2875,8 +2884,8 @@ export const pt = {
 			teamsStat: "Equipas",
 			athletesStat: "Atletas",
 			allTeams: "Ver todas",
-			licenseExpired: "A sua licença de treinador expirou a {{date}}.",
-			licenseExpiring: "A sua licença de treinador é válida até {{date}}.",
+			licenseExpired: "A sua licença {{type}} expirou a {{date}}.",
+			licenseExpiring: "A sua licença {{type}} é válida até {{date}}.",
 			updateLicense: "Atualizar no perfil",
 		},
 		myTeams: {
@@ -3017,7 +3026,8 @@ export const pt = {
 			documents: {
 				photo: "Fotografia",
 				citizenCard: "Cartão de Cidadão",
-				coachCertificate: "Certificado de treinador",
+				tptdCertificate: "Cédula de treinador (TPTD)",
+				uefaLicense: "Licença UEFA",
 				criminalRecord: "Registo criminal",
 			},
 			welcome: {
@@ -3038,14 +3048,16 @@ export const pt = {
 			},
 		},
 		license: {
-			number: "N.º da cédula de treinador",
-			level: "Grau",
+			tptd: "TPTD (cédula de treinador)",
+			tptdNumber: "N.º da cédula",
+			uefa: "Licença UEFA",
+			uefaGrade: "Grau UEFA",
 			validUntil: "Válida até",
-			levels: {
-				GRAU_I: "Grau I",
-				GRAU_II: "Grau II",
-				GRAU_III: "Grau III",
-				GRAU_IV: "Grau IV",
+			grades: {
+				C: "UEFA C",
+				B: "UEFA B",
+				A: "UEFA A",
+				PRO: "UEFA Pro",
 			},
 		},
 		notACoach: {

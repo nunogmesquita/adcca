@@ -13,7 +13,15 @@ export function CoachDashboard() {
 	const { user } = useAuth();
 	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
 	const { profile } = useCoachProfile();
-	const license = licenseStatus(profile?.licenseValidUntil);
+	const licenseNotices = (
+		[
+			["TPTD", profile?.tptdValidUntil],
+			["UEFA", profile?.uefaValidUntil],
+		] as const
+	).flatMap(([type, validUntil]) => {
+		const status = licenseStatus(validUntil);
+		return status && validUntil ? [{ type, status, validUntil }] : [];
+	});
 	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
 
 	return (
@@ -26,9 +34,10 @@ export function CoachDashboard() {
 				<p className="mt-1 text-sm text-text-light">{t("coach.dashboard.subtitle")}</p>
 			</header>
 
-			{license && profile?.licenseValidUntil && (
+			{licenseNotices.map(({ type, status, validUntil }) => (
 				<Alert
-					tone={license === "expired" ? "danger" : "warning"}
+					key={type}
+					tone={status === "expired" ? "danger" : "warning"}
 					action={
 						<Link to="/treinador/perfil" className="font-semibold underline">
 							{t("coach.dashboard.updateLicense")}
@@ -36,15 +45,13 @@ export function CoachDashboard() {
 					}
 				>
 					{t(
-						license === "expired"
+						status === "expired"
 							? "coach.dashboard.licenseExpired"
 							: "coach.dashboard.licenseExpiring",
-						{
-							date: formatDate(profile.licenseValidUntil),
-						},
+						{ type, date: formatDate(validUntil) },
 					)}
 				</Alert>
-			)}
+			))}
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
 			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
