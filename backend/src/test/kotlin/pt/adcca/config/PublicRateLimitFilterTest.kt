@@ -55,6 +55,13 @@ class PublicRateLimitFilterTest {
     }
 
     @Test
+    fun `crash reports are limited per client, with a generous budget`() {
+        repeat(60) { assertEquals(200, call("/api/v1/client-errors")) }
+        assertEquals(429, call("/api/v1/client-errors"))
+        assertEquals(200, call("/api/v1/client-errors", ip = "5.6.7.8"))
+    }
+
+    @Test
     fun `other routes are not limited`() {
         repeat(50) { assertEquals(200, call("/api/v1/admin/athletes")) }
     }
