@@ -3055,6 +3055,10 @@ export const pt = {
 			useTeamFunctions: "Usar as da equipa",
 			saveFunctions: "Guardar para este jogo",
 		},
+		live: {
+			errorLoad: "Não foi possível carregar o jogo ao vivo.",
+			errorLock: "Não foi possível assumir o registo.",
+		},
 		callUp: {
 			title: "Convocatória",
 			loading: "A carregar a convocatória...",
