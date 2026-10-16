@@ -3050,6 +3050,10 @@ export const pt = {
 			tabCallUp: "Convocatória",
 			tabFunctions: "Funções",
 			sections: "Secções do jogo",
+			functionsTeam: "A usar as funções da equipa. Se as alterar, ficam só para este jogo.",
+			functionsOverride: "Versão só para este jogo. As funções da equipa não mudam.",
+			useTeamFunctions: "Usar as da equipa",
+			saveFunctions: "Guardar para este jogo",
 		},
 		callUp: {
 			title: "Convocatória",
