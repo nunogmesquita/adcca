@@ -81,6 +81,19 @@ export class SecurityStack extends cdk.Stack {
 			targets: [notify],
 		});
 
+		// Any call made with the root account's credentials. Nothing in ADCCA should ever use root
+		// (the billing console is the one legitimate reason, and that is worth knowing about too).
+		// This rule only sees events in this region; see the note on console sign-ins in README.
+		new events.Rule(this, "RootActivityRule", {
+			ruleName: "adcca-root-activity",
+			description: "The AWS account root user was used",
+			eventPattern: {
+				detailType: ["AWS API Call via CloudTrail", "AWS Console Sign In via CloudTrail"],
+				detail: { userIdentity: { type: ["Root"] } },
+			},
+			targets: [notify],
+		});
+
 		// ECR scans every pushed image (see BackendStack). Nobody reads the scan results, so surface
 		// the one case that needs action: a CRITICAL vulnerability.
 		new events.Rule(this, "EcrCriticalFindingRule", {
