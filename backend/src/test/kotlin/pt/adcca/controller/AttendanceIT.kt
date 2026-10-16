@@ -1,0 +1,282 @@
+package pt.adcca.controller
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.put
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteClinicalStatus
+import pt.adcca.model.Coach
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.ClinicalStatus
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteClinicalStatusRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamEventRepository
+import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.TeamSeasonRepository
+import java.time.Instant
+
+/** Attendance of a training session over HTTP, as a coach of the team. */
+class AttendanceIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var parentRepository: ParentRepository
+    @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
+    @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var eventRepository: TeamEventRepository
+    @Autowired private lateinit var clinicalRepository: AthleteClinicalStatusRepository
+    @Autowired private lateinit var teamSeasonRepository: TeamSeasonRepository
+
+    private lateinit var mvc: MockMvc
+    private lateinit var team: Team
+    private lateinit var foreign: Team
+    private lateinit var ana: Athlete
+    private lateinit var rui: Athlete
+    private lateinit var visitor: Athlete
+    private lateinit var training: TeamEvent
+    private lateinit var game: TeamEvent
+
+    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+
+    @BeforeEach
+    fun seed() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        seasonRepository.saveAndFlush(Season(name = SEASON).apply { isActive = true })
+        val me = coachRepository.save(Coach(name = "Att Me").apply { cognitoSub = "attendance-sub" })
+        val activity = activityRepository.save(activity("INICIADOS"))
+        ana = enrol("Ana", activity)
+        rui = enrol("Rui", activity)
+        visitor = enrol("Visitante", activityRepository.save(activity("INFANTIS")))
+        team = teamOf("Iniciados A", activity, me, ana, rui)
+        foreign = teamOf("Juvenis", activityRepository.save(activity("JUVENIS")), coachRepository.save(Coach(name = "Att Other")))
+        training = event(team, TeamEventType.TRAINING, "2026-10-13T17:00:00Z", "2026-10-13T18:30:00Z")
+        game = event(team, TeamEventType.GAME, "2026-10-17T09:00:00Z", "2026-10-17T10:30:00Z")
+    }
+
+    @Test
+    fun `an unsaved sheet suggests present for everyone in the squad, in shirt order`() {
+        mvc.get(sheet(training)) { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.durationMinutes") { value(90) }
+            jsonPath("$.recorded") { value(false) }
+            jsonPath("$.rows.length()") { value(2) }
+            jsonPath("$.rows[0].name") { value("Ana") }
+            jsonPath("$.rows[0].status") { value("PRESENT") }
+            jsonPath("$.rows[0].saved") { value(false) }
+        }
+    }
+
+    @Test
+    fun `an athlete with an open injury is suggested as injured`() {
+        clinicalRepository.saveAndFlush(
+            AthleteClinicalStatus(team = team, athlete = rui, status = ClinicalStatus.INJURED),
+        )
+        mvc.get(sheet(training)) { with(coachJwt) }.andExpect {
+            jsonPath("$.rows[?(@.name=='Rui')].status") { value("INJURED") }
+            jsonPath("$.rows[?(@.name=='Rui')].injured") { value(true) }
+        }
+    }
+
+    @Test
+    fun `saving records statuses, effort and the load, and the sheet reads back`() {
+        save(
+            training,
+            """{"rows":[
+              {"athleteId":"${ana.id}","status":"PRESENT","rpe":6,"note":"Bem"},
+              {"athleteId":"${rui.id}","status":"ABSENT","rpe":9}
+            ]}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.recorded") { value(true) }
+            jsonPath("$.rows[?(@.name=='Ana')].loadAu") { value(540) }
+            jsonPath("$.rows[?(@.name=='Ana')].note") { value("Bem") }
+            // Effort means nothing for someone who did not train.
+            jsonPath("$.rows[?(@.name=='Rui')].rpe") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
+            jsonPath("$.rows[?(@.name=='Rui')].saved") { value(true) }
+        }
+    }
+
+    @Test
+    fun `a guest from another team and a trial child can be added by name`() {
+        save(
+            training,
+            """{"rows":[
+              {"athleteId":"${ana.id}","status":"PRESENT"},
+              {"athleteId":"${visitor.id}","status":"PRESENT","guest":true},
+              {"trialName":"Miguel (experiência)","status":"PRESENT"}
+            ]}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.rows[?(@.guest==true)].name") { value("Visitante") }
+            jsonPath("$.rows[?(@.trial==true)].name") { value("Miguel (experiência)") }
+        }
+        mvc.get(sheet(training)) { with(coachJwt) }.andExpect { jsonPath("$.rows.length()") { value(4) } }
+    }
+
+    @Test
+    fun `an athlete outside the squad needs to be a guest`() {
+        save(training, """{"rows":[{"athleteId":"${visitor.id}","status":"PRESENT"}]}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a row is an athlete or a trial name, with a status`() {
+        save(training, """{"rows":[{"status":"PRESENT"}]}""").andExpect { status { isBadRequest() } }
+        save(training, """{"rows":[{"athleteId":"${ana.id}","trialName":"x","status":"PRESENT"}]}""")
+            .andExpect { status { isBadRequest() } }
+        save(training, """{"rows":[{"athleteId":"${ana.id}"}]}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `duplicates and an effort above ten are refused`() {
+        save(
+            training,
+            """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT"},{"athleteId":"${ana.id}","status":"LATE"}]}""",
+        ).andExpect { status { isBadRequest() } }
+        save(training, """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT","rpe":11}]}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `wellness is kept only when the team switched it on, and needs all four answers`() {
+        val body = """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT",
+            "wellness":{"sleep":6,"fatigue":3,"stress":2,"soreness":4}}]}"""
+        save(training, body).andExpect {
+            status { isOk() }
+            jsonPath("$.wellnessEnabled") { value(false) }
+            jsonPath("$.rows[?(@.name=='Ana')].wellness") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
+        }
+        teamSeasonRepository.saveAndFlush(
+            pt.adcca.model.TeamSeason(team.id!!, LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31), wellnessEnabled = true),
+        )
+        save(training, body).andExpect {
+            jsonPath("$.wellnessEnabled") { value(true) }
+            jsonPath("$.rows[?(@.name=='Ana')].wellness.sleep") { value(6) }
+        }
+        save(
+            training,
+            """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT","wellness":{"sleep":9,"fatigue":3,"stress":2,"soreness":4}}]}""",
+        ).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `only trainings have attendance`() {
+        mvc.get(sheet(game)) { with(coachJwt) }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `another team's session is refused`() {
+        mvc.get("/api/v1/admin/coaches/my-teams/${foreign.id}/calendar/events/${training.id}/attendance") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${event(foreign, TeamEventType.TRAINING, "2026-10-13T17:00:00Z", "2026-10-13T18:00:00Z").id}/attendance") {
+            with(coachJwt)
+        }.andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `guest candidates are club athletes of the sport who are not in the squad`() {
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/attendance/guest-candidates?q=visit") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Visitante") }
+            jsonPath("$[0].birthYear") { value(2013) }
+        }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/attendance/guest-candidates?q=ana") { with(coachJwt) }
+            .andExpect { jsonPath("$.length()") { value(0) } }
+    }
+
+    @Test
+    fun `the summary counts attendance over recorded sessions`() {
+        val second = event(team, TeamEventType.TRAINING, "2026-10-15T17:00:00Z", "2026-10-15T18:30:00Z")
+        save(training, """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT"},{"athleteId":"${rui.id}","status":"ABSENT"}]}""")
+        save(second, """{"rows":[{"athleteId":"${ana.id}","status":"LATE"},{"athleteId":"${rui.id}","status":"PRESENT"}]}""")
+        event(team, TeamEventType.TRAINING, "2026-10-20T17:00:00Z", "2026-10-20T18:30:00Z") // not recorded
+
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/attendance/summary") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.athleteId=='${ana.id}')].percent") { value(100) }
+            jsonPath("$[?(@.athleteId=='${rui.id}')].percent") { value(50) }
+            jsonPath("$[?(@.athleteId=='${rui.id}')].sessions") { value(2) }
+        }
+    }
+
+    private fun sheet(of: TeamEvent) = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${of.id}/attendance"
+
+    private fun save(of: TeamEvent, body: String): ResultActionsDsl = mvc.put(sheet(of)) {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun event(of: Team, type: TeamEventType, start: String, end: String): TeamEvent =
+        eventRepository.saveAndFlush(TeamEvent(of.id!!, type, null, Instant.parse(start), Instant.parse(end)))
+
+    private fun activity(level: String) = Activity(
+        sport = "Futsal",
+        level = level,
+        season = SEASON,
+        price = BigDecimal("30.00"),
+        location = "Pavilhão",
+        program = "Regular",
+    )
+
+    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
+        val newTeam = Team(name = name, activity = activity)
+        newTeam.coaches.add(staff)
+        teamRepository.saveAndFlush(newTeam)
+        athletes.forEach { newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it)) }
+        newTeam.teamAthletes.forEachIndexed { i, ta -> ta.jerseyNumber = i + 1 }
+        return teamRepository.saveAndFlush(newTeam)
+    }
+
+    private fun enrol(name: String, activity: Activity): Athlete {
+        val parent = parentRepository.save(
+            Parent(name = "$name Parent", email = "att-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990", address = "Rua A"),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
+        )
+        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
+        submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
+        submissionRepository.save(submission)
+        return athlete
+    }
+
+    private companion object {
+        const val SEASON = "2026/2027"
+    }
+}

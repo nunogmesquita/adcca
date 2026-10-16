@@ -83,7 +83,7 @@ class CoachSquadService(
     }
 
     /** The squad is the roster minus athletes whose enrollment was cancelled; their history stays. */
-    private fun activeSquad(team: Team): List<TeamAthlete> {
+    fun activeSquad(team: Team): List<TeamAthlete> {
         val active = enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(team.activity.id!!))
             .map { it.athleteId }
             .toSet()
