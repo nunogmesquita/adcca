@@ -1,3 +1,4 @@
+import type { AttendanceSummary } from "@/api/coachAttendance";
 import type { SquadAthlete } from "@/api/coachTeams";
 import { Avatar } from "@/components/ui/Avatar";
 import { t } from "@/i18n";
@@ -9,18 +10,24 @@ import { ClinicalStatusBadge } from "./ClinicalStatusBadge";
 interface SquadListProps {
 	athletes: SquadAthlete[];
 	onSelect: (athlete: SquadAthlete) => void;
+	/** Attendance per athlete, when known. */
+	attendance?: ReadonlyMap<string, AttendanceSummary>;
 }
 
 /**
  * The squad as one row per athlete: shirt number, name, availability and a way in to the details.
  * Rows stack on a phone and never need sideways scrolling.
  */
-export function SquadList({ athletes, onSelect }: Readonly<SquadListProps>) {
+export function SquadList({ athletes, onSelect, attendance }: Readonly<SquadListProps>) {
 	return (
 		<ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
 			{athletes.map((athlete) => (
 				<li key={athlete.athleteId}>
-					<SquadRow athlete={athlete} onSelect={() => onSelect(athlete)} />
+					<SquadRow
+						athlete={athlete}
+						onSelect={() => onSelect(athlete)}
+						summary={attendance?.get(athlete.athleteId)}
+					/>
 				</li>
 			))}
 		</ul>
@@ -30,7 +37,8 @@ export function SquadList({ athletes, onSelect }: Readonly<SquadListProps>) {
 function SquadRow({
 	athlete,
 	onSelect,
-}: Readonly<{ athlete: SquadAthlete; onSelect: () => void }>) {
+	summary,
+}: Readonly<{ athlete: SquadAthlete; onSelect: () => void; summary?: AttendanceSummary }>) {
 	const clinical = athlete.clinicalStatus;
 	const status = clinical?.status ?? "AVAILABLE";
 	const note = returnNote(status, clinical?.injuryDescription, clinical?.expectedReturn);
@@ -62,6 +70,17 @@ function SquadRow({
 				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
 					<ClinicalStatusBadge status={status} />
 					{note && <span className="text-[11px] text-text-light">{note}</span>}
+					{summary?.percent != null && (
+						<span
+							className="text-[11px] text-text-light"
+							title={t("coach.attendance.percentTitle", {
+								attended: String(summary.attended),
+								sessions: String(summary.sessions),
+							})}
+						>
+							{t("coach.attendance.percent", { percent: String(summary.percent) })}
+						</span>
+					)}
 				</span>
 			</span>
 			<span className="material-symbols-outlined text-[20px] text-text-muted" aria-hidden="true">
