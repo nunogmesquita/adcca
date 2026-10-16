@@ -217,8 +217,20 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Any `EMAIL_SEND_FAILED` log line | alarm `adcca-backend-email-send-failures`: email |
 | Container unhealthy or missing | `adcca-watchdog.timer` restarts it or re-runs the refresh |
 | Spend | budget `adcca-account-monthly` ($50) + AWS's zero-spend budget |
+| IAM change outside CloudFormation | rule `adcca-iam-changes`: email (topic `ADCCA security alerts`) |
+| Root user API call in eu-west-1 | rule `adcca-root-activity`: email |
+| CRITICAL vulnerability in a pushed image | rule `adcca-ecr-critical-finding`: email |
 
 Email delivery failures never break a request, so the alarm is the only place they surface.
+
+**Audit trail.** `AdccaSecurity` keeps one CloudTrail trail (management events, all regions) in
+`adcca-cloudtrail-<account>` for a year; the console's Event History only holds 90 days. Query it
+with Athena or download the gzipped JSON from the bucket. The IAM Access Analyzer
+(`adcca-external-access`) lists anything shared outside the account. The security-alert email
+subscription has to be confirmed once, like the backend alarm one.
+
+**Known gap.** Root *console sign-ins* are only delivered to `us-east-1`, which is not CDK-bootstrapped,
+so they are not alerted on yet. Root API calls made in `eu-west-1` are.
 
 ### Runbooks
 
