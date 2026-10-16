@@ -1,6 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
-import type { Team, TeamAthlete } from "@/api/teams.ts";
+import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams.ts";
 import { pt, t } from "@/i18n";
 import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { AthleteChip } from "./AthleteChip";
@@ -11,7 +11,7 @@ interface TeamCardProps {
 	team: Team;
 	season?: string;
 	onRemoveAthlete: (teamId: string, athleteId: string) => void;
-	onUpdateJersey: (teamId: string, athleteId: string, jersey: number | null) => void;
+	onUpdateRosterEntry: (teamId: string, athleteId: string, entry: RosterEntryUpdate) => void;
 	onAddAthleteClick: (teamId: string) => void;
 	onEditTeam: (team: Team) => void;
 	onDeleteTeam: (team: Team) => void;
@@ -21,7 +21,7 @@ export function TeamCard({
 	team,
 	season,
 	onRemoveAthlete,
-	onUpdateJersey,
+	onUpdateRosterEntry,
 	onAddAthleteClick,
 	onEditTeam,
 	onDeleteTeam,
@@ -101,7 +101,7 @@ export function TeamCard({
 						teamId={team.id}
 						teammates={team.athletes}
 						onRemove={onRemoveAthlete}
-						onUpdateJersey={onUpdateJersey}
+						onUpdateRosterEntry={onUpdateRosterEntry}
 						showModelo2={isFutsal}
 						season={season}
 						level={team.level}

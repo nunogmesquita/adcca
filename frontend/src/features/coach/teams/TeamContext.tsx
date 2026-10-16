@@ -5,6 +5,8 @@ export interface TeamContextValue {
 	teamName: string;
 	sport: string;
 	level: string;
+	/** The staff changed on the staff page; the header above the tabs shows the new people. */
+	onStaffChange?: (staff: { id: string; name: string }[]) => void;
 }
 
 const TeamContext = createContext<TeamContextValue | null>(null);

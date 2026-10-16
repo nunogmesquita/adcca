@@ -1,0 +1,68 @@
+import { useState } from "react";
+import { type SquadAthlete, updateRosterEntry } from "@/api/coachTeams";
+import { RosterEntryFields } from "@/components/form/RosterEntryFields";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { t } from "@/i18n";
+import { type PlayerPosition, parseJerseyNumber } from "@/utils/playerPosition";
+
+interface RosterEntryFormProps {
+	readonly athlete: SquadAthlete;
+	readonly teamId: string;
+	readonly onSaved: (updated: SquadAthlete) => void;
+}
+
+/** The player's shirt number and position, saved on their own so the clinical form stays separate. */
+export function RosterEntryForm({ athlete, teamId, onSaved }: RosterEntryFormProps) {
+	const [jersey, setJersey] = useState(athlete.jerseyNumber?.toString() ?? "");
+	const [position, setPosition] = useState<PlayerPosition | null>(athlete.position);
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	const number = parseJerseyNumber(jersey);
+	const invalid = number === undefined;
+	const unchanged = number === athlete.jerseyNumber && position === athlete.position;
+
+	const submit = async (e: React.SyntheticEvent) => {
+		e.preventDefault();
+		if (number === undefined) return;
+		setSaving(true);
+		setError(null);
+		try {
+			onSaved(
+				await updateRosterEntry(teamId, athlete.athleteId, { jerseyNumber: number, position }),
+			);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.rosterEntry.saveError"));
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	return (
+		<form onSubmit={submit} aria-label={t("coach.rosterEntry.title")}>
+			<h4 className="text-sm font-semibold text-on-surface">{t("coach.rosterEntry.title")}</h4>
+			{error && <Alert className="mt-2">{error}</Alert>}
+			<div className="mt-3">
+				<RosterEntryFields
+					jerseyNumber={jersey}
+					position={position}
+					onJerseyNumberChange={setJersey}
+					onPositionChange={setPosition}
+					numberError={invalid ? t("common.rosterEntry.numberInvalid") : null}
+				/>
+			</div>
+			<div className="mt-3 flex justify-end">
+				<Button
+					type="submit"
+					variant="outline"
+					loading={saving}
+					loadingText={t("common.saving")}
+					disabled={saving || invalid || unchanged}
+				>
+					{t("coach.rosterEntry.save")}
+				</Button>
+			</div>
+		</form>
+	);
+}

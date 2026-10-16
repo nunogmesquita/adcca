@@ -2,18 +2,18 @@ import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { Link } from "react-router";
 import { fetchAthleteById } from "@/api/admin.ts";
-import type { TeamAthlete } from "@/api/teams.ts";
+import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
-import { JerseyNumberDialog } from "./JerseyNumberDialog";
+import { RosterEntryDialog } from "./RosterEntryDialog";
 
 interface AthleteChipProps {
 	athlete: TeamAthlete;
 	teamId: string;
 	teammates: TeamAthlete[];
 	onRemove: (teamId: string, athleteId: string) => void;
-	onUpdateJersey: (teamId: string, athleteId: string, jersey: number | null) => void;
+	onUpdateRosterEntry: (teamId: string, athleteId: string, entry: RosterEntryUpdate) => void;
 	showModelo2?: boolean;
 	season?: string;
 	level?: string;
@@ -24,7 +24,7 @@ export function AthleteChip({
 	teamId,
 	teammates,
 	onRemove,
-	onUpdateJersey,
+	onUpdateRosterEntry,
 	showModelo2,
 	season,
 	level,
@@ -88,8 +88,8 @@ export function AthleteChip({
 		}
 	};
 
-	const handleJerseyConfirm = (jersey: number | null) => {
-		onUpdateJersey(teamId, athlete.id, jersey);
+	const handleRosterEntryConfirm = (entry: RosterEntryUpdate) => {
+		onUpdateRosterEntry(teamId, athlete.id, entry);
 		setEditingJersey(false);
 	};
 
@@ -131,10 +131,10 @@ export function AthleteChip({
 				{athlete.jerseyNumber ?? "–"}
 			</button>
 			{editingJersey && (
-				<JerseyNumberDialog
+				<RosterEntryDialog
 					athlete={athlete}
 					teammates={teammates}
-					onConfirm={handleJerseyConfirm}
+					onConfirm={handleRosterEntryConfirm}
 					onCancel={() => setEditingJersey(false)}
 				/>
 			)}

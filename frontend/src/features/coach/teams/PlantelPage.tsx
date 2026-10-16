@@ -88,6 +88,10 @@ export function PlantelPage() {
 					athlete={selectedAthlete}
 					teamId={teamId}
 					onClose={() => setSelectedAthlete(null)}
+					onRosterEntrySaved={(updated) => {
+						setSquad((prev) => prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)));
+						setSelectedAthlete(updated);
+					}}
 					onUpdated={(updated) => {
 						setSquad((prev) => prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)));
 						setSelectedAthlete(null);

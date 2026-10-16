@@ -14,10 +14,11 @@ import {
 	deleteTeam,
 	fetchAvailableAthletes,
 	fetchTeams,
+	type RosterEntryUpdate,
 	removeAthleteFromTeam,
 	type ScheduleSlotRequest,
 	type Team,
-	updateJerseyNumber,
+	updateRosterEntry,
 	updateTeam,
 } from "@/api/teams.ts";
 import { Button, ConfirmDialog } from "@/components/ui";
@@ -174,9 +175,13 @@ export function TeamsPage() {
 		}
 	};
 
-	const handleUpdateJersey = async (teamId: string, athleteId: string, jersey: number | null) => {
+	const handleUpdateRosterEntry = async (
+		teamId: string,
+		athleteId: string,
+		entry: RosterEntryUpdate,
+	) => {
 		try {
-			const updated = await updateJerseyNumber(teamId, athleteId, { jerseyNumber: jersey });
+			const updated = await updateRosterEntry(teamId, athleteId, entry);
 			setTeams((prev) => prev.map((t) => (t.id === teamId ? updated : t)));
 		} catch (err) {
 			setError(
@@ -378,7 +383,7 @@ export function TeamsPage() {
 										team={team}
 										season={currentSeason}
 										onRemoveAthlete={handleRemoveAthlete}
-										onUpdateJersey={handleUpdateJersey}
+										onUpdateRosterEntry={handleUpdateRosterEntry}
 										onAddAthleteClick={setAddAthleteTeamId}
 										onEditTeam={setEditingTeam}
 										onDeleteTeam={setDeletingTeam}

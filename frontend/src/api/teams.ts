@@ -1,3 +1,4 @@
+import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 
@@ -14,6 +15,7 @@ export interface TeamAthlete {
 	birthDate: string;
 	gender: string;
 	jerseyNumber: number | null;
+	position: PlayerPosition | null;
 	suspended: boolean;
 }
 
@@ -58,8 +60,9 @@ export interface AddAthletesRequest {
 	jerseyNumbers?: Record<string, number | null>;
 }
 
-export interface UpdateJerseyNumberRequest {
+export interface RosterEntryUpdate {
 	jerseyNumber: number | null;
+	position: PlayerPosition | null;
 }
 
 export interface AssignCoachesRequest {
@@ -141,13 +144,13 @@ export async function removeAthleteFromTeam(teamId: string, athleteId: string): 
 	});
 }
 
-export async function updateJerseyNumber(
+export async function updateRosterEntry(
 	teamId: string,
 	athleteId: string,
-	request: UpdateJerseyNumberRequest,
+	request: RosterEntryUpdate,
 ): Promise<Team> {
 	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/teams/${teamId}/athletes/${athleteId}/jersey`,
+		`${API_BASE_URL}/api/v1/admin/teams/${teamId}/athletes/${athleteId}`,
 		{
 			method: "PUT",
 			body: JSON.stringify(request),

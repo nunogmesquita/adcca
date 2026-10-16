@@ -14,6 +14,8 @@ import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
+import { positionLabel } from "@/utils/playerPosition";
+import { RosterEntryForm } from "../components/RosterEntryForm";
 
 const INJURY_MAX = 500;
 const NOTES_MAX = 2000;
@@ -23,6 +25,8 @@ interface AthleteDetailModalProps {
 	teamId: string;
 	onClose: () => void;
 	onUpdated: (updated: SquadAthlete) => void;
+	/** The number or position changed; the dialog stays open on the updated player. */
+	onRosterEntrySaved: (updated: SquadAthlete) => void;
 }
 
 export function AthleteDetailModal({
@@ -30,6 +34,7 @@ export function AthleteDetailModal({
 	teamId,
 	onClose,
 	onUpdated,
+	onRosterEntrySaved,
 }: Readonly<AthleteDetailModalProps>) {
 	const [status, setStatus] = useState<ClinicalStatusUpdate["status"]>(
 		athlete.clinicalStatus?.status ?? "AVAILABLE",
@@ -79,6 +84,7 @@ export function AthleteDetailModal({
 				/>
 				<p className="text-sm text-text-light">
 					{athlete.jerseyNumber != null && `#${athlete.jerseyNumber} · `}
+					{athlete.position && `${positionLabel(athlete.position)} · `}
 					{genderLabel(athlete.gender)}
 				</p>
 			</div>
@@ -93,6 +99,15 @@ export function AthleteDetailModal({
 				<InfoItem
 					label={t("coach.athleteModal.weight")}
 					value={athlete.weight ? t("common.units.kg", { value: String(athlete.weight) }) : "—"}
+				/>
+			</div>
+
+			<div className="mt-5">
+				<RosterEntryForm
+					key={`${athlete.jerseyNumber}-${athlete.position}`}
+					athlete={athlete}
+					teamId={teamId}
+					onSaved={onRosterEntrySaved}
 				/>
 			</div>
 
