@@ -175,7 +175,7 @@ export function CalendarPage() {
 						onClick={() => step(-1)}
 					/>
 					<IconStep icon="chevron_right" label={t("coach.calendar.next")} onClick={() => step(1)} />
-					<h2 className="min-w-0 flex-1 truncate text-base font-semibold capitalize text-on-surface">
+					<h2 className="min-w-0 flex-1 text-base font-semibold leading-tight text-on-surface first-letter:uppercase">
 						{title}
 					</h2>
 					<Button variant="outline" onClick={() => setFocus(today)}>

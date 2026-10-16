@@ -57,7 +57,9 @@ export function CalendarAgenda({
 		<ol className="space-y-4">
 			{days.map((day) => (
 				<li key={day}>
-					<h3 className="text-sm font-semibold capitalize text-on-surface">{dayTitle(day)}</h3>
+					<h3 className="text-sm font-semibold text-on-surface first-letter:uppercase">
+						{dayTitle(day)}
+					</h3>
 					{blackoutsOn(blackouts, day).map((b) => (
 						<p key={b.id} className="mt-1 text-xs text-status-warning-text">
 							{t("coach.calendar.blackout")}: {b.name}
