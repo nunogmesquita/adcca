@@ -71,27 +71,26 @@ export function GuestDialog({
 	return (
 		<Dialog open onClose={onClose} title={t("coach.attendance.guestTitle")} maxWidth="max-w-lg">
 			<form onSubmit={submit} className="space-y-4">
-				<div
-					role="tablist"
-					className={`${allowTrial ? "flex" : "hidden"} gap-1 rounded-lg bg-surface-container p-1`}
-				>
-					{(["club", "trial"] as const).map((m) => (
-						<button
-							key={m}
-							type="button"
-							role="tab"
-							aria-selected={mode === m}
-							onClick={() => setMode(m)}
-							className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition ${
-								mode === m
-									? "bg-surface text-primary shadow-sm"
-									: "text-text-light hover:text-on-surface"
-							}`}
-						>
-							{t(m === "club" ? "coach.attendance.guestTab" : "coach.attendance.trialTab")}
-						</button>
-					))}
-				</div>
+				{allowTrial && (
+					<div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1">
+						{(["club", "trial"] as const).map((m) => (
+							<button
+								key={m}
+								type="button"
+								role="tab"
+								aria-selected={mode === m}
+								onClick={() => setMode(m)}
+								className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition ${
+									mode === m
+										? "bg-surface text-primary shadow-sm"
+										: "text-text-light hover:text-on-surface"
+								}`}
+							>
+								{t(m === "club" ? "coach.attendance.guestTab" : "coach.attendance.trialTab")}
+							</button>
+						))}
+					</div>
+				)}
 
 				{error && <Alert>{error}</Alert>}
 
