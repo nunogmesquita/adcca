@@ -1,0 +1,67 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LivePlayer } from "../live/livePlayers";
+import { GameEffortPanel } from "./GameEffortPanel";
+
+afterEach(cleanup);
+
+const ana: LivePlayer = { id: "a", name: "Ana", jerseyNumber: 7 };
+const rui: LivePlayer = { id: "r", name: "Rui", jerseyNumber: 9 };
+const players = [
+	{ player: ana, seconds: 1800 },
+	{ player: rui, seconds: 0 },
+];
+
+function show(
+	efforts = [{ athleteId: "a", rpe: 6 }],
+	onSave = vi.fn().mockResolvedValue(undefined),
+) {
+	render(<GameEffortPanel players={players} efforts={efforts} onSave={onSave} />);
+	return onSave;
+}
+
+describe("GameEffortPanel", () => {
+	it("shows each player's minutes and starts from the saved effort", () => {
+		show();
+		expect(screen.getByRole("combobox", { name: "Esforço: Ana" })).toHaveValue("6");
+		expect(screen.getByRole("combobox", { name: "Esforço: Rui" })).toHaveValue("");
+		expect(screen.getByText("30")).toBeInTheDocument();
+	});
+
+	it("works out the load as effort times minutes played", async () => {
+		show([]);
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: "Esforço: Ana" }), "7");
+		expect(screen.getByText("210")).toBeInTheDocument();
+	});
+
+	it("gives no load to a player who did not play", async () => {
+		show([]);
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: "Esforço: Rui" }), "9");
+		const cells = (
+			screen.getByRole("rowheader", { name: /Rui/ }).closest("tr") as HTMLElement
+		).querySelectorAll("td");
+		expect(cells[2]?.textContent).toBe("");
+	});
+
+	it("saves only the efforts that were given", async () => {
+		const onSave = show([]);
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: "Esforço: Ana" }), "8");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
+		expect(onSave).toHaveBeenCalledWith([{ athleteId: "a", rpe: 8 }]);
+		expect(await screen.findByText("Esforço guardado")).toBeInTheDocument();
+	});
+
+	it("can clear an effort", async () => {
+		const onSave = show();
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: "Esforço: Ana" }), "");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
+		expect(onSave).toHaveBeenCalledWith([]);
+	});
+
+	it("shows why saving failed", async () => {
+		show([], vi.fn().mockRejectedValue(new Error("O esforço vai de 0 a 10")));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
+		await waitFor(() => expect(screen.getByText("O esforço vai de 0 a 10")).toBeInTheDocument());
+	});
+});
