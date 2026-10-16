@@ -1,0 +1,61 @@
+package pt.adcca.controller.dto
+
+import jakarta.validation.constraints.Size
+import java.util.UUID
+import pt.adcca.model.enums.AttendanceStatus
+
+data class WellnessDto(val sleep: Int?, val fatigue: Int?, val stress: Int?, val soreness: Int?)
+
+data class AttendanceRowResponse(
+    val athleteId: UUID?,
+    val name: String,
+    val jerseyNumber: Int?,
+    /** Birth year, shown for guests so the coach can tell them apart. */
+    val birthYear: Int?,
+    val guest: Boolean,
+    /** A non-member on trial. */
+    val trial: Boolean,
+    val status: AttendanceStatus,
+    /** False until the sheet is saved: the status is then only the suggestion. */
+    val saved: Boolean,
+    /** Has an open injury, so the suggestion is "Lesionado". */
+    val injured: Boolean,
+    val note: String?,
+    val rpe: Int?,
+    /** Session load: effort x minutes; null without an effort score. */
+    val loadAu: Int?,
+    val wellness: WellnessDto?,
+)
+
+data class AttendanceSheetResponse(
+    val eventId: UUID,
+    val durationMinutes: Int,
+    val wellnessEnabled: Boolean,
+    val recorded: Boolean,
+    val rows: List<AttendanceRowResponse>,
+)
+
+data class AttendanceRowRequest(
+    val athleteId: UUID? = null,
+    @field:Size(max = 100)
+    val trialName: String? = null,
+    val guest: Boolean? = null,
+    val status: AttendanceStatus? = null,
+    @field:Size(max = 500)
+    val note: String? = null,
+    val rpe: Int? = null,
+    val wellness: WellnessDto? = null,
+)
+
+data class SaveAttendanceRequest(val rows: List<AttendanceRowRequest>? = null)
+
+data class GuestCandidateResponse(val athleteId: UUID, val name: String, val birthYear: Int)
+
+data class AttendanceSummaryResponse(
+    val athleteId: UUID,
+    /** Sessions with attendance recorded. */
+    val sessions: Int,
+    val attended: Int,
+    /** Whole percent, or null with no recorded sessions. */
+    val percent: Int?,
+)
