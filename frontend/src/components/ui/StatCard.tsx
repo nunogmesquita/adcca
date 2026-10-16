@@ -1,0 +1,36 @@
+import { Link } from "react-router";
+
+interface StatCardProps {
+	label: string;
+	value: string;
+	subtitle?: string;
+	/** Where the card leads, for example the list the number counts. */
+	to: string;
+	/** "warning" draws attention to a number that needs action. */
+	variant?: "default" | "warning";
+}
+
+const VARIANTS = {
+	default: "border-border bg-surface",
+	warning: "border-status-warning-text/30 bg-status-warning-bg",
+} as const;
+
+/** A headline number that links to the list behind it. */
+export function StatCard({
+	label,
+	value,
+	subtitle,
+	to,
+	variant = "default",
+}: Readonly<StatCardProps>) {
+	return (
+		<Link
+			to={to}
+			className={`block rounded-xl border p-5 transition hover:border-primary/50 hover:shadow-sm ${VARIANTS[variant]}`}
+		>
+			<p className="text-xs font-medium uppercase tracking-wider text-text-light">{label}</p>
+			<p className="mt-1 text-3xl font-bold text-on-surface">{value}</p>
+			{subtitle && <p className="mt-0.5 text-xs text-text-light">{subtitle}</p>}
+		</Link>
+	);
+}

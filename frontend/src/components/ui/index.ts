@@ -30,6 +30,7 @@ export { PhotoGrid } from "./PhotoGrid";
 export { largestVariant, ResponsiveImage } from "./ResponsiveImage";
 export { RichTextEditor } from "./RichTextEditor";
 export { Section, SectionHeader } from "./Section";
+export { StatCard } from "./StatCard";
 export { ThemeToggle } from "./ThemeToggle";
 export { ToggleSwitch } from "./ToggleSwitch";
 export type { TypeaheadItem } from "./Typeahead";
