@@ -10,6 +10,7 @@ import { type TeamContextValue, TeamProvider } from "./TeamContext";
 const TABS = [
 	{ path: "plantel", key: "plantel" as const },
 	{ path: "equipa-tecnica", key: "staff" as const },
+	{ path: "funcoes", key: "functions" as const },
 ];
 
 export function TeamDetailLayout() {

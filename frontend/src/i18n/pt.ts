@@ -2922,6 +2922,7 @@ export const pt = {
 		team: {
 			plantel: "Plantel",
 			staff: "Equipa técnica",
+			functions: "Funções",
 			backToTeams: "Minhas Equipas",
 			sections: "Secções da equipa",
 			staffAria: "{{count}} pessoas na equipa técnica",
@@ -3001,6 +3002,7 @@ export const pt = {
 			save: "Guardar funções",
 			saved: "Funções guardadas",
 			unsaved: "Alterações por guardar",
+			discardConfirm: "Tem alterações por guardar. Quer mesmo mudar de documento e perdê-las?",
 			print: "Imprimir cartaz",
 			copyFrom: "Copiar de outra equipa",
 			lastSaved: "Última alteração por {{name}}",
