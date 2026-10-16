@@ -72,10 +72,10 @@ export class AuthStack extends cdk.Stack {
 				// {username} is the email address, so it's shown as the login, not in the greeting.
 				emailBody: [
 					"<p>Olá,</p>",
-					"<p>Foi criada uma conta na plataforma da ADCCA.</p>",
+					"<p>Foi criada uma conta para si na plataforma da ADCCA (administração e área do treinador).</p>",
 					"<p>Utilizador: <strong>{username}</strong><br>",
 					"Palavra-passe temporária: <strong>{####}</strong></p>",
-					`<p>Aceda a <a href="${loginUrl}">${loginUrl}</a> para entrar e definir uma nova palavra-passe.</p>`,
+					`<p>Aceda a <a href="${loginUrl}">${loginUrl}</a> para entrar. Vai definir uma nova palavra-passe (com pelo menos 12 caracteres) e, no caso dos treinadores, completar o seu perfil.</p>`,
 					`<p>A palavra-passe temporária é válida durante ${tempPasswordValidityDays} dias. Após esse prazo, terá de pedir um novo convite à ADCCA.</p>`,
 					"<p>Obrigado,<br>ADCCA</p>",
 				].join("\n"),
