@@ -574,6 +574,28 @@ export class BackendStack extends cdk.Stack {
 		);
 		instanceStatusAlarm.addOkAction(notifyAlarmTopic);
 
+		// The 20 GB root volume does not grow by itself. Docker images are pruned on every deploy and
+		// the json-file logs are capped, so a climb past 85% means something else is filling it.
+		// Missing data is not a breach: the heartbeat alarm already covers a silent instance.
+		const diskUsedMetric = new cloudwatch.Metric({
+			namespace: "Adcca/Host",
+			metricName: "DiskUsedPercent",
+			dimensionsMap: { InstanceId: instance.instanceId },
+			statistic: "Maximum",
+			period: cdk.Duration.minutes(5),
+		});
+		const diskUsedAlarm = new cloudwatch.Alarm(this, "DiskUsedAlarm", {
+			alarmName: "adcca-backend-disk-used",
+			alarmDescription: "The backend root volume is over 85% full (docker system df, journalctl --disk-usage)",
+			metric: diskUsedMetric,
+			threshold: 85,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			evaluationPeriods: 2,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+		});
+		diskUsedAlarm.addAlarmAction(notifyAlarmTopic);
+		diskUsedAlarm.addOkAction(notifyAlarmTopic);
+
 		// RDS storage autoscales from 20 GB to 50 GB; the instance only falls below 1 GB free for a
 		// quarter of an hour when it is stuck at that ceiling (or autoscaling is not keeping up).
 		const dbFreeStorageAlarm = new cloudwatch.Alarm(this, "DbFreeStorageAlarm", {
@@ -605,6 +627,7 @@ export class BackendStack extends cdk.Stack {
 					systemStatusAlarm,
 					instanceStatusAlarm,
 					dbFreeStorageAlarm,
+					diskUsedAlarm,
 				],
 			}),
 		);
@@ -627,8 +650,9 @@ export class BackendStack extends cdk.Stack {
 				],
 			}),
 			new cloudwatch.GraphWidget({
-				title: "Backend CPU (%)",
+				title: "Backend CPU and disk (%)",
 				width: 8,
+				right: [diskUsedMetric],
 				left: [
 					new cloudwatch.Metric({
 						namespace: "AWS/EC2",
