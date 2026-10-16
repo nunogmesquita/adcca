@@ -1,0 +1,57 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ExerciseSummary } from "@/api/coachLibrary";
+import { LibraryPicker } from "./LibraryPicker";
+
+afterEach(cleanup);
+
+const rondo: ExerciseSummary = {
+	id: "e1",
+	name: "Rondo 4x2",
+	part: "INITIAL",
+	players: 6,
+	durationMinutes: 10,
+	objectives: null,
+	diagramUrl: null,
+	authorName: "Rita",
+	authorId: "c1",
+	updatedAt: "2026-10-16T10:00:00Z",
+};
+
+describe("LibraryPicker", () => {
+	it("lists the library and hands over the chosen exercise", async () => {
+		const search = vi.fn().mockResolvedValue([rondo]);
+		const onPick = vi.fn();
+		render(<LibraryPicker search={search} onPick={onPick} onClose={vi.fn()} />);
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Adicionar ao plano: Rondo 4x2" }),
+		);
+		expect(onPick).toHaveBeenCalledWith(rondo);
+	});
+
+	it("searches as the coach types", async () => {
+		const search = vi.fn().mockResolvedValue([rondo]);
+		render(<LibraryPicker search={search} onPick={vi.fn()} onClose={vi.fn()} />);
+		await screen.findByText("Rondo 4x2");
+		await userEvent.type(screen.getByLabelText("Pesquisar"), "jogo");
+		await waitFor(() => expect(search).toHaveBeenLastCalledWith({ q: "jogo" }));
+	});
+
+	it("says when nothing matches and when the library cannot be read", async () => {
+		const search = vi.fn().mockResolvedValue([]);
+		const { unmount } = render(
+			<LibraryPicker search={search} onPick={vi.fn()} onClose={vi.fn()} />,
+		);
+		expect(await screen.findByText("Nenhum exercício com estes filtros.")).toBeInTheDocument();
+		unmount();
+		render(
+			<LibraryPicker
+				search={vi.fn().mockRejectedValue(new Error("Sem ligação"))}
+				onPick={vi.fn()}
+				onClose={vi.fn()}
+			/>,
+		);
+		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
+	});
+});
