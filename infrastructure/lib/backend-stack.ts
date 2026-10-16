@@ -513,6 +513,26 @@ export class BackendStack extends cdk.Stack {
 			],
 		});
 
+		// Weekly OS patching. The instance is long-lived and `yum update` otherwise runs only at first
+		// boot, so kernel and library fixes would pile up until the next replacement. State Manager
+		// runs the AWS-managed patch baseline (no charge on EC2) through the SSM agent the instance
+		// already has, and reboots if a patch needs it. Containers restart by themselves
+		// (--restart always, adcca-watchdog.timer); expect the API to be down for about two minutes.
+		//
+		// State Manager schedules are in UTC: 03:00 UTC is 03:00 or 04:00 in Lisbon (Sunday night),
+		// clear of the 07:00-09:00 jobs and of RDS maintenance (Thursday 23:17).
+		new ssm.CfnAssociation(this, "WeeklyPatching", {
+			associationName: "adcca-weekly-patching",
+			name: "AWS-RunPatchBaseline",
+			scheduleExpression: "cron(0 3 ? * SUN *)",
+			parameters: { Operation: ["Install"], RebootOption: ["RebootIfNeeded"] },
+			// By tag, not instance id, so the association survives an instance replacement.
+			targets: [{ key: "tag:Name", values: ["adcca-backend"] }],
+			// Do not run the moment it is created, right after the instance boots and patches itself.
+			applyOnlyAtCronInterval: true,
+			complianceSeverity: "MEDIUM",
+		});
+
 		// Elastic IP for stable public address
 		const eip = new ec2.CfnEIP(this, "BackendEip", {
 			instanceId: instance.instanceId,
