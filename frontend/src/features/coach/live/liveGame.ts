@@ -88,6 +88,22 @@ export function sortEvents(events: readonly LiveEvent[]): LiveEvent[] {
 	return [...events].sort((a, b) => a.half - b.half || a.second - b.second || a.seq - b.seq);
 }
 
+/** The outcomes an event of this type may carry in the game's analysis mode (none for most). */
+export function outcomesFor(type: LiveEventType, mode: "SIMPLE" | "ADVANCED"): readonly Outcome[] {
+	switch (type) {
+		case "GOAL":
+			return GOAL_TYPES;
+		case "SHOT":
+			return mode === "ADVANCED" ? SHOT_OUTCOMES_ADVANCED : SHOT_OUTCOMES_SIMPLE;
+		case "CORNER":
+			return CORNER_SIDES;
+		case "TRANSITION":
+			return TRANSITIONS;
+		default:
+			return [];
+	}
+}
+
 // --- The clock -------------------------------------------------------------------------------
 
 export type Phase = "not_started" | "running" | "paused" | "half_time" | "finished";

@@ -1,16 +1,7 @@
 import { useState } from "react";
 import type { AnalysisMode } from "@/api/coachCalendar";
 import { t } from "@/i18n";
-import {
-	CORNER_SIDES,
-	GOAL_TYPES,
-	type LiveEventType,
-	type Outcome,
-	SHOT_OUTCOMES_ADVANCED,
-	SHOT_OUTCOMES_SIMPLE,
-	type Team,
-	TRANSITIONS,
-} from "../liveGame";
+import { type LiveEventType, outcomesFor, type Team } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import type { NewLine } from "../useLiveGame";
 import { OutcomeSheet, PlayerPickerSheet } from "./PickerSheets";
@@ -42,21 +33,6 @@ const ICONS: Partial<Record<LiveEventType, string>> = {
 	GK_ADVANCED_START: "person_add",
 	GK_ADVANCED_END: "person_remove",
 };
-
-function outcomesFor(type: LiveEventType, mode: AnalysisMode): readonly Outcome[] {
-	switch (type) {
-		case "GOAL":
-			return GOAL_TYPES;
-		case "SHOT":
-			return mode === "ADVANCED" ? SHOT_OUTCOMES_ADVANCED : SHOT_OUTCOMES_SIMPLE;
-		case "CORNER":
-			return CORNER_SIDES;
-		case "TRANSITION":
-			return TRANSITIONS;
-		default:
-			return [];
-	}
-}
 
 interface LiveEventPadProps {
 	readonly teamName: string;
