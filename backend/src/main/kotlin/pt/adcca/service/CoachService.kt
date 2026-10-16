@@ -78,7 +78,8 @@ class CoachService(
         if (taken) throw ConflictException(Messages.COACH_EMAIL_TAKEN)
     }
 
-    private fun validateSports(sports: List<String>?) {
+    /** Every declared sport must exist in the sports table. */
+    fun validateSports(sports: List<String>?) {
         val requested = sports.orEmpty().toSet()
         if (requested.isEmpty()) return
         val known = sportRepository.findAllById(requested).map { it.sport }.toSet()
@@ -98,7 +99,7 @@ class CoachService(
     }
 }
 
-private fun Coach.toResponse(documentService: DocumentService): CoachResponse {
+internal fun Coach.toResponse(documentService: DocumentService): CoachResponse {
     val docs = documentService.getDocuments(EntityType.COACH, id!!)
     return toBaseResponse().copy(
         documents = docs.map { doc ->
