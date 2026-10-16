@@ -1,7 +1,7 @@
 import { Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
-import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
+import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
 
@@ -59,9 +59,11 @@ export function CoachLayout() {
 					user?.isAdmin ? { to: "/admin", label: t("common.panel.switchToAdmin") } : undefined
 				}
 			>
-				<ReadOnlyProvider readOnly={true}>
-					<Outlet />
-				</ReadOnlyProvider>
+				<PanelBaseProvider base="/treinador">
+					<ReadOnlyProvider readOnly={true}>
+						<Outlet />
+					</ReadOnlyProvider>
+				</PanelBaseProvider>
 			</PanelShell>
 		</ThemeProvider>
 	);
