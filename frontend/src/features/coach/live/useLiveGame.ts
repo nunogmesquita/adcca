@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+	deleteEvent,
 	fetchLive,
 	heartbeat,
 	type RecordingLock,
@@ -9,7 +10,15 @@ import {
 } from "@/api/coachLive";
 import { ApiError } from "@/api/http";
 import { t } from "@/i18n";
-import { clockOf, type LiveEvent, type LiveEventType, secondsAt, type Team } from "./liveGame";
+import {
+	clockOf,
+	isClockEvent,
+	type LiveEvent,
+	type LiveEventType,
+	secondsAt,
+	sortEvents,
+	type Team,
+} from "./liveGame";
 import {
 	createPendingStore,
 	flushPending,
@@ -227,6 +236,22 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		[server, store, gameId, flush],
 	);
 
+	/** Takes the last thing that happened off the log (clock lines stay). False when there is nothing to undo. */
+	const undoLast = useCallback(async (): Promise<boolean> => {
+		const last = sortEvents(events)
+			.filter((e) => !isClockEvent(e.type))
+			.at(-1);
+		if (!last) return false;
+		if (pending.some((e) => e.id === last.id)) {
+			await store.remove(gameId, [last.id]);
+			setPending((p) => p.filter((e) => e.id !== last.id));
+			return true;
+		}
+		await deleteEvent(teamId, gameId, device, last.id);
+		setServer((list) => list.filter((e) => e.id !== last.id));
+		return true;
+	}, [events, pending, store, gameId, teamId, device]);
+
 	return {
 		loading,
 		error,
@@ -245,5 +270,6 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		reload: load,
 		/** Try to send what is queued now, instead of waiting for the next attempt. */
 		syncNow: flush,
+		undoLast,
 	};
 }

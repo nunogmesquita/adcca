@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	heartbeat: vi.fn(),
 	releaseLock: vi.fn(),
 	sendEvents: vi.fn(),
+	deleteEvent: vi.fn(),
 }));
 vi.mock("@/api/coachLive", () => api);
 
@@ -148,5 +149,37 @@ describe("useLiveGame", () => {
 		expect(id).toBeTruthy();
 		setup();
 		expect(localStorage.getItem("adcca-device-id")).toBe(id);
+	});
+
+	it("undoes a line that has not been sent yet by dropping it from the queue", async () => {
+		const { result, store } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		api.sendEvents.mockRejectedValue(new TypeError("offline"));
+		await act(async () => {
+			await result.current.record([{ type: "FOUL", team: "US" }]);
+		});
+		await act(async () => {
+			expect(await result.current.undoLast()).toBe(true);
+		});
+		expect(result.current.events).toHaveLength(0);
+		expect(await store.load("g1")).toEqual([]);
+		expect(api.deleteEvent).not.toHaveBeenCalled();
+	});
+
+	it("undoes a line the server already has by deleting it there, and never undoes the clock", async () => {
+		const kickoff = ev({ type: "KICKOFF", recordedAt: "2026-10-17T09:00:00Z" });
+		const goal = ev({ type: "GOAL", team: "US", outcome: "JOGADA", second: 60, seq: 5 });
+		api.fetchLive.mockResolvedValue({ events: [kickoff, goal], lock: mine });
+		api.deleteEvent.mockResolvedValue(undefined);
+		const { result } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		await act(async () => {
+			expect(await result.current.undoLast()).toBe(true);
+		});
+		expect(api.deleteEvent).toHaveBeenCalledWith("t1", "g1", expect.any(String), goal.id);
+		expect(result.current.events.map((e) => e.type)).toEqual(["KICKOFF"]);
+		await act(async () => {
+			expect(await result.current.undoLast()).toBe(false);
+		});
 	});
 });

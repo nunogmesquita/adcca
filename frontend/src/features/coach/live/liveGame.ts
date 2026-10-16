@@ -150,7 +150,7 @@ export function formatClock(seconds: number): string {
 }
 
 /** Seconds of play before [half]'s clock started counting again: the first half's length for the second. */
-function firstHalfSeconds(events: readonly LiveEvent[], halfMinutes: number): number {
+export function firstHalfSeconds(events: readonly LiveEvent[], halfMinutes: number): number {
 	const end = events.find((e) => e.type === "END_HALF" && e.half === 1);
 	return end ? end.second : halfMinutes * 60;
 }
