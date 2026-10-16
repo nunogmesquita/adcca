@@ -59,8 +59,10 @@ data class ExerciseResponse(
     val diagramDocumentId: UUID?,
     val diagramUrl: String?,
     val currentVersion: Int,
+    /** Who created it; only they can delete it. */
     val authorName: String?,
     val authorId: UUID?,
+    val lastEditorName: String?,
     val updatedAt: Instant,
     val versions: List<ExerciseVersionResponse>,
 )

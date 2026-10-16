@@ -48,7 +48,7 @@ class ExerciseLibraryService(
                 (authorId == null || e.createdBy == authorId) &&
                 (needle == null || matches(e, needle))
         }.sortedByDescending { it.updatedAt }.take(MAX_LISTED)
-        val names = authorNames(found.mapNotNull { it.updatedBy })
+        val names = authorNames(found.mapNotNull { it.createdBy })
         val urls = documentService.getDownloadUrls(found.mapNotNull { it.diagramDocumentId })
         return found.map { e ->
             ExerciseSummaryResponse(
@@ -59,8 +59,8 @@ class ExerciseLibraryService(
                 durationMinutes = e.durationMinutes,
                 objectives = e.objectives,
                 diagramUrl = e.diagramDocumentId?.let { urls[it] },
-                authorName = e.updatedBy?.let { names[it] },
-                authorId = e.updatedBy,
+                authorName = e.createdBy?.let { names[it] },
+                authorId = e.createdBy,
                 updatedAt = e.updatedAt!!,
             )
         }
@@ -147,7 +147,9 @@ class ExerciseLibraryService(
 
     private fun toResponse(exercise: Exercise): ExerciseResponse {
         val versions = versionRepository.findByExerciseIdOrderByVersionNoDesc(exercise.id!!)
-        val names = authorNames(versions.mapNotNull { it.authorId } + listOfNotNull(exercise.updatedBy))
+        val names = authorNames(
+            versions.mapNotNull { it.authorId } + listOfNotNull(exercise.createdBy, exercise.updatedBy),
+        )
         return ExerciseResponse(
             id = exercise.id!!,
             name = exercise.name,
@@ -164,8 +166,9 @@ class ExerciseLibraryService(
             diagramDocumentId = exercise.diagramDocumentId,
             diagramUrl = exercise.diagramDocumentId?.let { documentService.getDownloadUrls(listOf(it))[it] },
             currentVersion = exercise.currentVersion,
-            authorName = exercise.updatedBy?.let { names[it] },
-            authorId = exercise.updatedBy,
+            authorName = exercise.createdBy?.let { names[it] },
+            authorId = exercise.createdBy,
+            lastEditorName = exercise.updatedBy?.let { names[it] },
             updatedAt = exercise.updatedAt!!,
             versions = versions.map {
                 ExerciseVersionResponse(
