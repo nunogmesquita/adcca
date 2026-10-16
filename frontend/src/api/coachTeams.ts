@@ -1,3 +1,4 @@
+import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 
@@ -39,6 +40,7 @@ export interface SquadAthlete {
 	birthDate: string;
 	gender: string;
 	jerseyNumber: number | null;
+	position: PlayerPosition | null;
 	photoUrl: string | null;
 	height: number | null;
 	weight: number | null;
@@ -113,6 +115,18 @@ export async function updateClinicalStatus(
 			method: "PUT",
 			body: JSON.stringify(data),
 		},
+	);
+	return response.json();
+}
+
+export async function updateRosterEntry(
+	teamId: string,
+	athleteId: string,
+	data: { jerseyNumber: number | null; position: PlayerPosition | null },
+): Promise<SquadAthlete> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad/${athleteId}`,
+		{ method: "PUT", body: JSON.stringify(data) },
 	);
 	return response.json();
 }

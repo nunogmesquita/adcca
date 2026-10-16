@@ -1,5 +1,20 @@
 export const pt = {
 	common: {
+		playerPosition: {
+			GR: "Guarda-redes",
+			FIXO: "Fixo",
+			ALA: "Ala",
+			UNIVERSAL: "Universal",
+			PIVOT: "Pivô",
+		},
+		rosterEntry: {
+			number: "Número da camisola",
+			numberPlaceholder: "Sem número",
+			numberInvalid: "Indique um número entre 0 e 99.",
+			numberTaken: "O número {{number}} já é de {{owner}}.",
+			position: "Posição",
+			noPosition: "Sem posição",
+		},
 		ccValidityExpired: "Este Cartão de Cidadão já expirou. Será necessário enviar o novo.",
 		ccValidityBeforeSeasonEnd:
 			"Este Cartão de Cidadão expira antes do fim da época ({{date}}). Será necessário enviar o novo quando for renovado.",
@@ -62,7 +77,7 @@ export const pt = {
 			cancel: "cancelar",
 			create: "criar",
 			createEnrollment: "criar inscrição",
-			updateNumber: "atualizar número",
+			updateNumber: "atualizar número e posição",
 			export: "exportar",
 			generate: "gerar",
 			restore: "restaurar",
@@ -2224,15 +2239,11 @@ export const pt = {
 			athleteCount: "{{count}} atleta(s)",
 			drag: "Arrastar",
 			dragAthlete: "Arrastar atleta",
-			editNumber: "Editar número",
+			editNumber: "Editar número e posição",
 			downloadModelo2: "Descarregar Modelo 2",
 			downloadExameMedico: "Descarregar Exame Médico",
 			removeFromTeam: "Remover da equipa",
-			jerseyTitle: "Número — {{name}}",
-			jerseyPlaceholder: "Sem número",
-			jerseyDuplicateTitle: "Número já atribuído",
-			jerseyDuplicateMessage:
-				"O número {{number}} já está atribuído a {{owner}}. Deseja continuar?",
+			jerseyTitle: "Número e posição — {{name}}",
 			addAthletesTitle: "Adicionar atletas",
 			addAthletesSubtitle: "Selecione os atletas para adicionar à equipa",
 			searchAthlete: "Pesquisar atleta...",
