@@ -40,7 +40,7 @@ export interface SquadAthlete {
 	gender: string;
 	jerseyNumber: number | null;
 	photoUrl: string | null;
-	healthNumber: string | null;
+	healthNumber?: string | null;
 	height: number | null;
 	weight: number | null;
 	clinicalStatus: ClinicalStatus | null;
@@ -118,15 +118,8 @@ export async function updateClinicalStatus(
 	return response.json();
 }
 
-export async function fetchCompetition(
-	teamId: string,
-	season?: string,
-): Promise<TeamCompetition | null> {
-	const params = new URLSearchParams();
-	if (season) params.set("season", season);
-	const query = params.toString();
-	const qs = query ? `?${query}` : "";
-	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition${qs}`;
+export async function fetchCompetition(teamId: string): Promise<TeamCompetition | null> {
+	const url = `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition`;
 	const response = await authFetch(url);
 	const text = await response.text();
 	if (!text) return null;
