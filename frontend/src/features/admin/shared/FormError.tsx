@@ -1,3 +1,5 @@
+import { Alert } from "../../../components/ui";
+
 interface FormErrorProps {
 	message?: string | null;
 }
@@ -9,9 +11,5 @@ interface FormErrorProps {
 export function FormError({ message }: Readonly<FormErrorProps>) {
 	if (!message) return null;
 
-	return (
-		<div className="mb-4 rounded-lg border border-status-danger-text/30 bg-status-danger-bg p-3 text-sm text-status-danger-text">
-			{message}
-		</div>
-	);
+	return <Alert className="mb-4">{message}</Alert>;
 }
