@@ -181,7 +181,8 @@ Prefer stack outputs and names over IDs: the instance ID changes whenever the in
 | App secrets | Secrets Manager `adcca/app-secrets` (generated OTP signing secret) |
 | Image tag in use | SSM `/adcca/backend/image-tag` |
 | Alarm / budget email | SSM `/adcca/notification-email` (created by hand; stacks fail without it) |
-| Logs | CloudWatch `/adcca/backend`, stream `backend`, 14 days, JSON with `flowId` |
+| Maintainer alarm email | SSM `/adcca/alert-email` (created by hand; `AdccaBackend` fails without it) |
+| Logs | CloudWatch `/adcca/backend`, stream `backend`, 90 days, JSON with `flowId` |
 | Buckets | `adcca-frontend-600696219223`, `adcca-documents-600696219223` (versioned) |
 | Cognito | pool `adcca-users` (ADMIN and COACH groups only; invite-only) |
 | Deploy role | `adcca-github-deploy` (GitHub OIDC) |
@@ -214,6 +215,12 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Signal | Where it goes |
 |---|---|
 | EC2 system status check fails | alarm `adcca-backend-system-status-failed`: auto-recover + email |
+| EC2 instance status check fails (3 min) | alarm `adcca-backend-instance-status-failed`: reboot + email |
+| Any log line with `level=ERROR` | alarm `adcca-backend-errors`: email |
+| 3+ JVM starts in 30 min | alarm `adcca-backend-restart-loop`: email |
+| No `HEARTBEAT` line for 2 h | alarm `adcca-backend-heartbeat-missing`: email (container, DB or log shipping down) |
+| No `INVOICE_RUN_COMPLETED` line in a day | alarm `adcca-backend-invoice-run-missing`: email (up to a day late) |
+| RDS free storage < 1 GB for 15 min | alarm `adcca-database-low-storage`: email |
 | Any `EMAIL_SEND_FAILED` log line | alarm `adcca-backend-email-send-failures`: email |
 | Container unhealthy or missing | `adcca-watchdog.timer` restarts it or re-runs the refresh |
 | Spend | budget `adcca-account-monthly` ($50) + AWS's zero-spend budget |
@@ -222,6 +229,13 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | CRITICAL vulnerability in a pushed image | rule `adcca-ecr-critical-finding`: email |
 
 Email delivery failures never break a request, so the alarm is the only place they surface.
+
+Every alarm emails both `/adcca/notification-email` and `/adcca/alert-email`, and again when it clears.
+The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
+`HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
+alarms depend on: do not rename them without changing the metric filters in `backend-stack.ts`.
+**Blind spot:** there is no outside-in uptime check, so Cloudflare, DNS or Caddy failing while the app
+is healthy goes unnoticed; the heartbeat only proves the app and its database are alive.
 
 **Audit trail.** `AdccaSecurity` keeps one CloudTrail trail (management events, all regions) in
 `adcca-cloudtrail-<account>` for a year; the console's Event History only holds 90 days. Query it
@@ -299,7 +313,7 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 ### Landmines
 
 1. **SSM parameter references resolve at deploy time.** A missing parameter (e.g.
-   `/adcca/notification-email`) fails the whole stack deploy.
+   `/adcca/notification-email`, `/adcca/alert-email`) fails the whole stack deploy.
 2. **Never put CloudFront in front of the Elastic IP.** It cannot take an IP as an origin.
 3. **`awslogs-stream-prefix` is ECS-only.** Docker takes `awslogs-stream`. The wrong option kept
    the app from starting for three months.
