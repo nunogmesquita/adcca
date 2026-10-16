@@ -276,11 +276,9 @@ class TeamService(
         val resolvedSeason = season ?: getActiveSeasonName()
         val teams = teamRepository.findByCoachIdAndSeason(coachId, resolvedSeason)
 
-        // Batch-load competition data for the coach's teams in this season
-        val teamIds = teams.mapNotNull { it.id }
-        val competitions = teamIds.mapNotNull { teamId ->
-            teamCompetitionRepository.findByTeamIdAndSeason(teamId, resolvedSeason)?.let { teamId to it }
-        }.toMap()
+        val competitions = teamCompetitionRepository
+            .findByTeamIdInAndSeason(teams.mapNotNull { it.id }, resolvedSeason)
+            .associateBy { it.team.id }
 
         return teams.map { team ->
             team.toMyTeamResponse(competition = competitions[team.id])
