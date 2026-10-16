@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
 import type { CoachKind } from "@/api/coaches";
 import { CoachLicenseFields, type CoachLicenseValue, Field, FormSection } from "@/components/form";
+import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import {
@@ -20,6 +21,13 @@ const SPORTS = [
 	{ key: "hoopi", label: t("common.sports.hoopi") },
 	{ key: "prolongamento", label: t("common.sports.prolongamento") },
 ];
+
+import {
+	COACH_DOCUMENT_SLOTS,
+	StagedDocuments,
+	type StagedFiles,
+} from "./components/StagedDocuments";
+import { uploadStagedDocuments } from "./uploadStagedDocuments";
 
 interface CreateCoachFormProps {
 	onSave: (id: string) => void;
@@ -43,6 +51,8 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 	const [cc, setCc] = useState("");
 	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
+	const [files, setFiles] = useState<StagedFiles>({});
+	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -59,6 +69,11 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
+		// The coach exists but some files did not go up: the button now opens them instead.
+		if (created) {
+			onSave(created.id);
+			return;
+		}
 		if (hasValidationErrors()) {
 			setError(msg.formHasErrors);
 			return;
@@ -82,7 +97,16 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 				uefaValidUntil: license.uefaValidUntil || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
-			onSave(coach.id);
+			const failed =
+				Object.keys(files).length > 0 ? await uploadStagedDocuments(coach.id, files) : [];
+			if (failed.length === 0) {
+				onSave(coach.id);
+			} else {
+				const labels = COACH_DOCUMENT_SLOTS.filter((slot) => failed.includes(slot.docType)).map(
+					(slot) => slot.label(),
+				);
+				setCreated({ id: coach.id, failed: labels });
+			}
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("admin.coaches.form.errorCreate"));
 		} finally {
@@ -96,120 +120,133 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 			backLabel={t("admin.coaches.backToList")}
 			onBack={onCancel}
 			onSubmit={handleSubmit}
-			submitLabel={t("admin.coaches.form.createBtn")}
+			submitLabel={
+				created ? t("admin.coaches.staged.openCoach") : t("admin.coaches.form.createBtn")
+			}
 			loading={loading}
 			error={error}
 			maxWidth="max-w-2xl"
 		>
-			<FormSection title={t("admin.coaches.form.sectionPersonal")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<Field
-						label={t("admin.coaches.form.labelGivenName")}
-						value={givenName}
-						onChange={setGivenName}
-						required
-						maxLength={100}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelFamilyName")}
-						value={familyName}
-						onChange={setFamilyName}
-						maxLength={100}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelBirthDate")}
-						value={birthDate}
-						type="date"
-						onChange={setBirthDate}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelPhone")}
-						value={phone}
-						onChange={setPhone}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelEmail")}
-						value={email}
-						type="email"
-						onChange={setEmail}
-						validate={validateEmail}
-						errorMessage={msg.invalidEmail}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelNif")}
-						value={nif}
-						onChange={setNif}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelCc")}
-						value={cc}
-						onChange={setCc}
-						maxLength={14}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelMonthlyPayment")}
-						value={monthlyPayment}
-						type="number"
-						onChange={setMonthlyPayment}
-					/>
-				</div>
-			</FormSection>
+			{created && (
+				<Alert tone="warning" className="mb-6">
+					{t("admin.coaches.staged.partialFailure", { documents: created.failed.join(", ") })}
+				</Alert>
+			)}
+			<fieldset disabled={created !== null} className={created ? "opacity-60" : ""}>
+				<FormSection title={t("admin.coaches.form.sectionPersonal")}>
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<Field
+							label={t("admin.coaches.form.labelGivenName")}
+							value={givenName}
+							onChange={setGivenName}
+							required
+							maxLength={100}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelFamilyName")}
+							value={familyName}
+							onChange={setFamilyName}
+							maxLength={100}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelBirthDate")}
+							value={birthDate}
+							type="date"
+							onChange={setBirthDate}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelPhone")}
+							value={phone}
+							onChange={setPhone}
+							maxLength={9}
+							digitsOnly
+							validate={validatePhone}
+							errorMessage={msg.invalidPhone}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelEmail")}
+							value={email}
+							type="email"
+							onChange={setEmail}
+							validate={validateEmail}
+							errorMessage={msg.invalidEmail}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelNif")}
+							value={nif}
+							onChange={setNif}
+							maxLength={9}
+							digitsOnly
+							validate={validateNif}
+							errorMessage={msg.invalidNif}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelCc")}
+							value={cc}
+							onChange={setCc}
+							maxLength={14}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelMonthlyPayment")}
+							value={monthlyPayment}
+							type="number"
+							onChange={setMonthlyPayment}
+						/>
+					</div>
+				</FormSection>
 
-			<FormSection title={t("admin.coaches.form.labelKind")}>
-				<div className="flex flex-wrap gap-4">
-					{(
-						[
-							["COACH", t("admin.coaches.form.kindCoach")],
-							["STAFF", t("admin.coaches.form.kindStaff")],
-						] as const
-					).map(([value, label]) => (
-						<label
-							key={value}
-							className="flex cursor-pointer items-center gap-2 text-sm text-on-surface"
-						>
-							<input
-								type="radio"
-								name="coach-kind"
-								value={value}
-								checked={kind === value}
-								onChange={() => setKind(value)}
-							/>
-							{label}
-						</label>
-					))}
-				</div>
-			</FormSection>
+				<FormSection title={t("admin.coaches.form.labelKind")}>
+					<div className="flex flex-wrap gap-4">
+						{(
+							[
+								["COACH", t("admin.coaches.form.kindCoach")],
+								["STAFF", t("admin.coaches.form.kindStaff")],
+							] as const
+						).map(([value, label]) => (
+							<label
+								key={value}
+								className="flex cursor-pointer items-center gap-2 text-sm text-on-surface"
+							>
+								<input
+									type="radio"
+									name="coach-kind"
+									value={value}
+									checked={kind === value}
+									onChange={() => setKind(value)}
+								/>
+								{label}
+							</label>
+						))}
+					</div>
+				</FormSection>
 
-			<FormSection title={t("admin.coaches.sections.license")}>
-				<CoachLicenseFields value={license} onChange={setLicense} />
-			</FormSection>
+				<FormSection title={t("admin.coaches.sections.license")}>
+					<CoachLicenseFields value={license} onChange={setLicense} />
+				</FormSection>
 
-			<FormSection title={t("admin.coaches.form.sportsLabel")}>
-				<div className="flex flex-wrap gap-2">
-					{SPORTS.map((s) => (
-						<button
-							key={s.key}
-							type="button"
-							onClick={() => toggleSport(s.label)}
-							className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition ${
-								selectedSports.includes(s.label)
-									? "border-primary bg-primary/10 text-primary"
-									: "border-border text-text-light hover:bg-bg-light"
-							}`}
-						>
-							{s.label}
-						</button>
-					))}
-				</div>
-			</FormSection>
+				<FormSection title={t("admin.coaches.sections.documents")}>
+					<StagedDocuments files={files} onChange={setFiles} disabled={created !== null} />
+				</FormSection>
+
+				<FormSection title={t("admin.coaches.form.sportsLabel")}>
+					<div className="flex flex-wrap gap-2">
+						{SPORTS.map((s) => (
+							<button
+								key={s.key}
+								type="button"
+								onClick={() => toggleSport(s.label)}
+								className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition ${
+									selectedSports.includes(s.label)
+										? "border-primary bg-primary/10 text-primary"
+										: "border-border text-text-light hover:bg-bg-light"
+								}`}
+							>
+								{s.label}
+							</button>
+						))}
+					</div>
+				</FormSection>
+			</fieldset>
 		</AdminEntityForm>
 	);
 }

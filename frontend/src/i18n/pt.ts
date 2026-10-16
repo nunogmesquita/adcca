@@ -1301,6 +1301,14 @@ export const pt = {
 				email: "Email",
 				hasAccount: "Conta",
 			},
+			staged: {
+				hint: "Pode juntar os documentos já agora; são enviados quando o treinador é criado. Também o pode fazer mais tarde, na página do treinador.",
+				choose: "Escolher ficheiro",
+				remove: "Remover",
+				partialFailure:
+					"O treinador foi criado, mas não foi possível enviar: {{documents}}. Envie-os na página do treinador.",
+				openCoach: "Abrir treinador",
+			},
 			account: {
 				status: {
 					noAccount: "Sem conta",

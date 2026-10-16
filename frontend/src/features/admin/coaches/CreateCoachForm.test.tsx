@@ -1,11 +1,13 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateCoachForm } from "./CreateCoachForm";
 
 const api = vi.hoisted(() => ({ createCoach: vi.fn() }));
+const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 
 vi.mock("@/api/admin.ts", () => api);
+vi.mock("./uploadStagedDocuments", () => upload);
 
 function show() {
 	const onSave = vi.fn();
@@ -15,6 +17,7 @@ function show() {
 
 beforeEach(() => {
 	api.createCoach.mockReset().mockResolvedValue({ id: "new-id" });
+	upload.uploadStagedDocuments.mockReset().mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -80,5 +83,49 @@ describe("CreateCoachForm", () => {
 
 		expect(await screen.findByText("Já existe um treinador com este email")).toBeInTheDocument();
 		expect(onSave).not.toHaveBeenCalled();
+	});
+
+	it("uploads the chosen documents for the new coach before leaving the page", async () => {
+		const onSave = show();
+		const photo = new File(["x"], "foto.png", { type: "image/png" });
+
+		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.upload(screen.getByLabelText("Fotografia"), photo);
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith("new-id"));
+		expect(upload.uploadStagedDocuments).toHaveBeenCalledWith("new-id", { PHOTO: photo });
+	});
+
+	it("does not call the upload when no document was chosen", async () => {
+		const onSave = show();
+
+		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith("new-id"));
+		expect(upload.uploadStagedDocuments).not.toHaveBeenCalled();
+	});
+
+	it("says which documents failed, keeps the coach and opens it instead of creating another", async () => {
+		upload.uploadStagedDocuments.mockResolvedValue(["PHOTO"]);
+		const onSave = show();
+
+		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.upload(
+			screen.getByLabelText("Fotografia"),
+			new File(["x"], "foto.png", { type: "image/png" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(await screen.findByRole("status")).toHaveTextContent(
+			"O treinador foi criado, mas não foi possível enviar: Fotografia",
+		);
+		expect(onSave).not.toHaveBeenCalled();
+
+		await userEvent.click(screen.getByRole("button", { name: "Abrir treinador" }));
+
+		expect(onSave).toHaveBeenCalledWith("new-id");
+		expect(api.createCoach).toHaveBeenCalledTimes(1);
 	});
 });
