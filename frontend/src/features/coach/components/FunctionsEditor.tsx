@@ -133,7 +133,7 @@ function ColumnLabel({
 }>) {
 	if (column.vacant) {
 		return (
-			<div className="mb-2 flex items-center gap-1">
+			<div className="mb-2 flex flex-wrap items-center gap-1">
 				{editable ? (
 					<>
 						<input
@@ -142,7 +142,7 @@ function ColumnLabel({
 							maxLength={LABEL_MAX}
 							onChange={(e) => onChange(renameVacantColumn(doc, column.id, e.target.value))}
 							aria-label={t("coach.functions.vacantName")}
-							className="min-h-10 min-w-0 flex-1 rounded border border-border bg-surface px-2 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+							className="min-h-10 min-w-[9rem] flex-1 rounded border border-border bg-surface px-2 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
 						/>
 						<IconButton
 							icon="close"
