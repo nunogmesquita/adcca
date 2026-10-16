@@ -10,7 +10,7 @@ import {
 } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Field } from "@/components/form";
+import { CoachLicenseFields, Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
@@ -30,6 +30,10 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		email: c.email,
 		nif: c.nif,
 		cc: c.cc,
+		ccValidity: c.ccValidity,
+		licenseNumber: c.licenseNumber,
+		licenseLevel: c.licenseLevel,
+		licenseValidUntil: c.licenseValidUntil,
 		monthlyPayment: c.monthlyPayment,
 	};
 }
@@ -113,6 +117,11 @@ export function CoachDetailPage() {
 				email: form.email || null,
 				nif: form.nif || null,
 				cc: form.cc || null,
+				ccValidity: form.ccValidity || null,
+				licenseNumber: form.licenseNumber || null,
+				licenseLevel: form.licenseLevel || null,
+				licenseValidUntil: form.licenseValidUntil || null,
+				familyName: form.familyName || null,
 				monthlyPayment: form.monthlyPayment ?? null,
 			};
 			const updated = await updateCoach(id, cleaned);
@@ -231,11 +240,17 @@ export function CoachDetailPage() {
 			<DetailSection title={t("admin.coaches.sections.personalData")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
-						label={t("admin.coaches.form.labelName")}
+						label={t("admin.coaches.form.labelGivenName")}
 						value={form.givenName ?? ""}
 						required
 						editing={editing}
 						onChange={(v) => setForm({ ...form, givenName: v })}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelFamilyName")}
+						value={form.familyName ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, familyName: v })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelBirthDate")}
@@ -279,11 +294,37 @@ export function CoachDetailPage() {
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setForm({ ...form, cc: v || null })}
-						maxLength={13}
+						maxLength={14}
 						validate={validateCc}
 						errorMessage={t("enrollment.validation.invalidCc")}
 					/>
+					<Field
+						label={t("admin.coaches.form.labelCcValidity")}
+						value={form.ccValidity ?? ""}
+						type="date"
+						editing={editing}
+						onChange={(v) => setForm({ ...form, ccValidity: v || null })}
+					/>
 				</div>
+			</DetailSection>
+
+			<DetailSection title={t("admin.coaches.sections.license")}>
+				<CoachLicenseFields
+					editing={editing}
+					value={{
+						licenseNumber: form.licenseNumber ?? "",
+						licenseLevel: form.licenseLevel ?? "",
+						licenseValidUntil: form.licenseValidUntil ?? "",
+					}}
+					onChange={(license) =>
+						setForm({
+							...form,
+							licenseNumber: license.licenseNumber,
+							licenseLevel: license.licenseLevel || null,
+							licenseValidUntil: license.licenseValidUntil,
+						})
+					}
+				/>
 			</DetailSection>
 
 			{/* Pagamento */}

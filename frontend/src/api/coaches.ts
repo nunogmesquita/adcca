@@ -80,6 +80,8 @@ export async function createCoach(request: {
 	sports?: string[];
 	phone?: string;
 	email?: string;
+	nif?: string;
+	cc?: string;
 	licenseNumber?: string;
 	licenseLevel?: LicenseLevel;
 	licenseValidUntil?: string;

@@ -1,7 +1,8 @@
 import type React from "react";
 import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
-import { Field, FormSection } from "@/components/form";
+import type { CoachKind } from "@/api/coaches";
+import { CoachLicenseFields, type CoachLicenseValue, Field, FormSection } from "@/components/form";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import {
@@ -26,7 +27,14 @@ interface CreateCoachFormProps {
 }
 
 export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormProps>) {
-	const [name, setName] = useState("");
+	const [givenName, setGivenName] = useState("");
+	const [familyName, setFamilyName] = useState("");
+	const [kind, setKind] = useState<CoachKind>("COACH");
+	const [license, setLicense] = useState<CoachLicenseValue>({
+		licenseNumber: "",
+		licenseLevel: "",
+		licenseValidUntil: "",
+	});
 	const [birthDate, setBirthDate] = useState("");
 	const [phone, setPhone] = useState("");
 	const [email, setEmail] = useState("");
@@ -58,11 +66,18 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 		setError(null);
 		try {
 			const coach = await createCoach({
-				name,
+				givenName,
+				familyName: familyName || undefined,
+				kind,
 				birthDate: birthDate || undefined,
 				sports: selectedSports,
 				phone: phone || undefined,
 				email: email || undefined,
+				nif: nif || undefined,
+				cc: cc || undefined,
+				licenseNumber: license.licenseNumber || undefined,
+				licenseLevel: license.licenseLevel || undefined,
+				licenseValidUntil: license.licenseValidUntil || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
 			onSave(coach.id);
@@ -87,10 +102,17 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 			<FormSection title={t("admin.coaches.form.sectionPersonal")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<Field
-						label={t("admin.coaches.form.labelName")}
-						value={name}
-						onChange={setName}
+						label={t("admin.coaches.form.labelGivenName")}
+						value={givenName}
+						onChange={setGivenName}
 						required
+						maxLength={100}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelFamilyName")}
+						value={familyName}
+						onChange={setFamilyName}
+						maxLength={100}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelBirthDate")}
@@ -128,7 +150,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 						label={t("admin.coaches.form.labelCc")}
 						value={cc}
 						onChange={setCc}
-						maxLength={12}
+						maxLength={14}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelMonthlyPayment")}
@@ -137,6 +159,35 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 						onChange={setMonthlyPayment}
 					/>
 				</div>
+			</FormSection>
+
+			<FormSection title={t("admin.coaches.form.labelKind")}>
+				<div className="flex flex-wrap gap-4">
+					{(
+						[
+							["COACH", t("admin.coaches.form.kindCoach")],
+							["STAFF", t("admin.coaches.form.kindStaff")],
+						] as const
+					).map(([value, label]) => (
+						<label
+							key={value}
+							className="flex cursor-pointer items-center gap-2 text-sm text-on-surface"
+						>
+							<input
+								type="radio"
+								name="coach-kind"
+								value={value}
+								checked={kind === value}
+								onChange={() => setKind(value)}
+							/>
+							{label}
+						</label>
+					))}
+				</div>
+			</FormSection>
+
+			<FormSection title={t("admin.coaches.sections.license")}>
+				<CoachLicenseFields value={license} onChange={setLicense} />
 			</FormSection>
 
 			<FormSection title={t("admin.coaches.form.sportsLabel")}>
