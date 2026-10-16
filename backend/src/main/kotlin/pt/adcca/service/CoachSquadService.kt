@@ -8,8 +8,8 @@ import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AthleteClinicalStatus
+import pt.adcca.model.TeamAthlete
 import pt.adcca.model.enums.ClinicalStatus
-import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteClinicalStatusRepository
 import pt.adcca.repository.TeamRepository
@@ -29,32 +29,11 @@ class CoachSquadService(
 
         val clinicalStatuses = athleteClinicalStatusRepository.findByTeamId(teamId)
             .associateBy { it.athlete.id }
+        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, team.teamAthletes.map { it.athlete.id!! })
 
-        return team.teamAthletes.map { ta ->
-            val athlete = ta.athlete
-            val clinicalStatus = clinicalStatuses[athlete.id]
-            val photoUrl = getPhotoUrl(athlete.id!!)
-
-            SquadAthleteResponse(
-                athleteId = athlete.id!!,
-                name = athlete.name,
-                birthDate = athlete.birthDate.toString(),
-                gender = athlete.gender.name,
-                jerseyNumber = ta.jerseyNumber,
-                photoUrl = photoUrl,
-                height = athlete.height,
-                weight = athlete.weight,
-                clinicalStatus = clinicalStatus?.let {
-                    ClinicalStatusResponse(
-                        status = it.status,
-                        injuryDescription = it.injuryDescription,
-                        expectedReturn = it.expectedReturn,
-                        notes = it.notes,
-                        updatedAt = it.updatedAt,
-                    )
-                },
-            )
-        }.sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
+        return team.teamAthletes
+            .map { ta -> ta.toSquadResponse(clinicalStatuses[ta.athlete.id], photoUrls[ta.athlete.id]) }
+            .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
 
     @Transactional
@@ -72,28 +51,32 @@ class CoachSquadService(
         val teamAthlete = team.teamAthletes.find { it.athlete.id == athleteId }
             ?: throw NotFoundException("Atleta não encontrado nesta equipa")
 
-        val athlete = teamAthlete.athlete
-        val clinicalStatus = upsertClinicalStatus(team, athlete, teamId, athleteId, request)
-        val photoUrl = getPhotoUrl(athlete.id!!)
+        val clinicalStatus = upsertClinicalStatus(team, teamAthlete.athlete, teamId, athleteId, request)
+        val photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))[athleteId]
 
-        return SquadAthleteResponse(
+        return teamAthlete.toSquadResponse(clinicalStatus, photoUrl)
+    }
+
+    private fun TeamAthlete.toSquadResponse(status: AthleteClinicalStatus?, photoUrl: String?) =
+        SquadAthleteResponse(
             athleteId = athlete.id!!,
             name = athlete.name,
             birthDate = athlete.birthDate.toString(),
             gender = athlete.gender.name,
-            jerseyNumber = teamAthlete.jerseyNumber,
+            jerseyNumber = jerseyNumber,
             photoUrl = photoUrl,
             height = athlete.height,
             weight = athlete.weight,
-            clinicalStatus = ClinicalStatusResponse(
-                status = clinicalStatus.status,
-                injuryDescription = clinicalStatus.injuryDescription,
-                expectedReturn = clinicalStatus.expectedReturn,
-                notes = clinicalStatus.notes,
-                updatedAt = clinicalStatus.updatedAt,
-            ),
+            clinicalStatus = status?.let {
+                ClinicalStatusResponse(
+                    status = it.status,
+                    injuryDescription = it.injuryDescription,
+                    expectedReturn = it.expectedReturn,
+                    notes = it.notes,
+                    updatedAt = it.updatedAt,
+                )
+            },
         )
-    }
 
     private fun upsertClinicalStatus(
         team: pt.adcca.model.Team,
@@ -123,11 +106,5 @@ class CoachSquadService(
             )
             athleteClinicalStatusRepository.save(newStatus)
         }
-    }
-
-    private fun getPhotoUrl(athleteId: UUID): String? {
-        return documentService.getDocuments(EntityType.ATHLETE, athleteId)
-            .find { it.docType == DocumentType.PHOTO.name }
-            ?.downloadUrl
     }
 }

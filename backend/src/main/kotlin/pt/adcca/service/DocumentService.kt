@@ -103,6 +103,23 @@ class DocumentService(
             .map { toResponse(it) }
     }
 
+    /**
+     * Download URLs of the photos of many entities with one query, signing only the photo that is
+     * returned for each (the newest, when an entity has several). Entities without one are absent.
+     */
+    fun getPhotoUrls(entityType: EntityType, entityIds: Collection<UUID>): Map<UUID, String> {
+        if (entityIds.isEmpty()) return emptyMap()
+        val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
+        return documentRepository
+            .findByEntityTypeAndEntityIdInAndDocType(entityType, entityIds, DocumentType.PHOTO)
+            .filter { it.status == DocumentStatus.ACTIVE }
+            .groupBy { it.entityId }
+            .mapValues { (_, photos) ->
+                val newest = photos.maxBy { it.uploadedAt ?: Instant.EPOCH }
+                storageService.generatePresignedDownloadUrl(newest.s3Key, expiry).toString()
+            }
+    }
+
     fun getDownloadUrl(documentId: UUID): String {
         val document = documentRepository.findById(documentId)
             .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }

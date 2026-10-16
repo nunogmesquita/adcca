@@ -15,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
-import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
@@ -71,8 +70,8 @@ class CoachSquadServiceTest {
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         whenever(athleteClinicalStatusRepository.findByTeamId(teamId))
             .thenReturn(listOf(clinicalStatus))
-        whenever(documentService.getDocuments(EntityType.ATHLETE, athleteId))
-            .thenReturn(listOf(createPhotoDoc(athleteId)))
+        whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId)))
+            .thenReturn(mapOf(athleteId to "https://s3.example.com/photo.jpg"))
 
         val result = service.getSquad(teamId, coachId)
 
@@ -96,7 +95,7 @@ class CoachSquadServiceTest {
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
-        whenever(documentService.getDocuments(eq(EntityType.ATHLETE), any())).thenReturn(emptyList())
+        whenever(documentService.getPhotoUrls(eq(EntityType.ATHLETE), any())).thenReturn(emptyMap())
 
         val result = service.getSquad(teamId, coachId)
 
@@ -139,7 +138,7 @@ class CoachSquadServiceTest {
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
-        whenever(documentService.getDocuments(eq(EntityType.ATHLETE), any())).thenReturn(emptyList())
+        whenever(documentService.getPhotoUrls(eq(EntityType.ATHLETE), any())).thenReturn(emptyMap())
 
         val result = service.getSquad(teamId, coachId)
 
@@ -171,7 +170,7 @@ class CoachSquadServiceTest {
         whenever(athleteClinicalStatusRepository.save(any<AthleteClinicalStatus>())).thenAnswer {
             (it.arguments[0] as AthleteClinicalStatus).apply { id = UUID.randomUUID() }
         }
-        whenever(documentService.getDocuments(EntityType.ATHLETE, athleteId)).thenReturn(emptyList())
+        whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))).thenReturn(emptyMap())
 
         val result = service.updateClinicalStatus(teamId, athleteId, coachId, request)
 
@@ -205,7 +204,7 @@ class CoachSquadServiceTest {
         whenever(athleteClinicalStatusRepository.save(any<AthleteClinicalStatus>())).thenAnswer {
             it.arguments[0]
         }
-        whenever(documentService.getDocuments(EntityType.ATHLETE, athleteId)).thenReturn(emptyList())
+        whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))).thenReturn(emptyMap())
 
         val result = service.updateClinicalStatus(teamId, athleteId, coachId, request)
 
@@ -345,20 +344,6 @@ class CoachSquadServiceTest {
             team = team,
             athlete = athlete,
             jerseyNumber = jerseyNumber,
-        )
-    }
-
-    private fun createPhotoDoc(athleteId: UUID): DocumentResponse {
-        return DocumentResponse(
-            id = UUID.randomUUID().toString(),
-            entityType = EntityType.ATHLETE.name,
-            entityId = athleteId.toString(),
-            docType = DocumentType.PHOTO.name,
-            fileName = "photo.jpg",
-            contentType = "image/jpeg",
-            fileSize = 1024L,
-            downloadUrl = "https://s3.example.com/photo.jpg",
-            uploadedAt = "2025-01-01T00:00:00Z",
         )
     }
 }

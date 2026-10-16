@@ -18,5 +18,11 @@ interface DocumentRepository : JpaRepository<Document, UUID> {
         docType: DocumentType,
     ): Document?
 
+    fun findByEntityTypeAndEntityIdInAndDocType(
+        entityType: EntityType,
+        entityIds: Collection<UUID>,
+        docType: DocumentType,
+    ): List<Document>
+
     fun findByStatusAndCreatedAtBefore(status: DocumentStatus, cutoff: Instant): List<Document>
 }
