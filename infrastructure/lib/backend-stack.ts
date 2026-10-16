@@ -549,6 +549,90 @@ export class BackendStack extends cdk.Stack {
 		dbFreeStorageAlarm.addAlarmAction(notifyAlarmTopic);
 		dbFreeStorageAlarm.addOkAction(notifyAlarmTopic);
 
+		// One dashboard (3 are free, with up to 50 metrics each) so "is something wrong?" is a single
+		// page: alarm states first, then the metrics behind them, then the latest ERROR lines.
+		const dashboard = new cloudwatch.Dashboard(this, "Dashboard", { dashboardName: "adcca" });
+		dashboard.addWidgets(
+			new cloudwatch.AlarmStatusWidget({
+				title: "Alarms",
+				width: 24,
+				height: 4,
+				alarms: [
+					appErrorsAlarm,
+					appStartsAlarm,
+					heartbeatAlarm,
+					invoiceRunAlarm,
+					emailFailureAlarm,
+					systemStatusAlarm,
+					instanceStatusAlarm,
+					dbFreeStorageAlarm,
+				],
+			}),
+		);
+		dashboard.addWidgets(
+			new cloudwatch.GraphWidget({
+				title: "Errors and restarts",
+				width: 8,
+				left: [
+					appErrorsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+					appStartsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+					emailFailureMetricFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+				],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Heartbeat and invoice run (per hour)",
+				width: 8,
+				left: [
+					heartbeatFilter.metric({ statistic: "Sum", period: cdk.Duration.hours(1) }),
+					invoiceRunFilter.metric({ statistic: "Sum", period: cdk.Duration.hours(1) }),
+				],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Backend CPU (%)",
+				width: 8,
+				left: [
+					new cloudwatch.Metric({
+						namespace: "AWS/EC2",
+						metricName: "CPUUtilization",
+						dimensionsMap: { InstanceId: instance.instanceId },
+						statistic: "Average",
+						period: cdk.Duration.minutes(5),
+					}),
+				],
+			}),
+		);
+		dashboard.addWidgets(
+			new cloudwatch.GraphWidget({
+				title: "Database CPU (%)",
+				width: 8,
+				left: [props.dbInstance.metricCPUUtilization({ period: cdk.Duration.minutes(5) })],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Database connections",
+				width: 8,
+				left: [props.dbInstance.metricDatabaseConnections({ period: cdk.Duration.minutes(5) })],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Database free storage (bytes)",
+				width: 8,
+				left: [props.dbInstance.metricFreeStorageSpace({ period: cdk.Duration.minutes(5) })],
+			}),
+		);
+		dashboard.addWidgets(
+			new cloudwatch.LogQueryWidget({
+				title: "Latest ERROR lines",
+				width: 24,
+				height: 8,
+				logGroupNames: [logGroup.logGroupName],
+				queryLines: [
+					"fields @timestamp, logger_name, message, flowId",
+					'filter level = "ERROR"',
+					"sort @timestamp desc",
+					"limit 20",
+				],
+			}),
+		);
+
 		// How the API is reached: api.adcca.pt is a proxied Cloudflare record pointing at the
 		// Elastic IP. Cloudflare terminates TLS and forwards plain HTTP to Caddy on :80, and
 		// the security group admits only Cloudflare's ranges. There is no CloudFront in front
