@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
 	type CoachDetail,
-	deactivateCoach,
 	deleteCoach,
 	fetchCoachById,
 	fetchSports,
-	inviteCoach,
 	type UpdateCoachRequest,
 	updateCoach,
 } from "@/api/admin.ts";
@@ -15,6 +13,7 @@ import { DocumentUpload } from "@/components/DocumentUpload";
 import { Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
+import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -48,7 +47,6 @@ export function CoachDetailPage() {
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
 	const [showPayment, setShowPayment] = useState(false);
-	const [accountLoading, setAccountLoading] = useState(false);
 
 	useEffect(() => {
 		fetchSports()
@@ -72,6 +70,12 @@ export function CoachDetailPage() {
 			.catch(() => setError(t("admin.coaches.notFound")))
 			.finally(() => setLoading(false));
 	}, [id]);
+
+	/** The server's coach after an account action: the form follows it. */
+	function applyServerCoach(updated: CoachDetail) {
+		setCoach(updated);
+		setForm(buildFormFromCoach(updated));
+	}
 
 	function refreshCoach() {
 		if (!id) return;
@@ -458,78 +462,7 @@ export function CoachDetailPage() {
 
 			{/* Conta de acesso */}
 			<DetailSection title={t("admin.coaches.sections.account")}>
-				{coach.hasAccount ? (
-					<div className="flex items-center gap-4">
-						<span className="inline-flex items-center gap-1.5 rounded-full bg-status-success-bg px-3 py-1 text-xs font-medium text-status-success-text">
-							{t("admin.coaches.sections.accountActive")}
-						</span>
-						<button
-							type="button"
-							disabled={accountLoading}
-							onClick={async () => {
-								if (!id) return;
-								setAccountLoading(true);
-								try {
-									const updated = await deactivateCoach(id);
-									setCoach(updated);
-									setForm(buildFormFromCoach(updated));
-								} catch (err) {
-									setError(
-										err instanceof Error
-											? err.message
-											: t("admin.coaches.sections.errorDisableAccount"),
-									);
-								} finally {
-									setAccountLoading(false);
-								}
-							}}
-							className="text-xs font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
-						>
-							{accountLoading
-								? t("admin.coaches.sections.accountDisabling")
-								: t("admin.coaches.sections.accountDisable")}
-						</button>
-					</div>
-				) : (
-					<div className="flex items-center gap-4">
-						<span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-text-muted">
-							<span className="h-2 w-2 rounded-full bg-text-muted" />{" "}
-							{t("admin.coaches.sections.accountNone")}
-						</span>
-						{coach.email ? (
-							<button
-								type="button"
-								disabled={accountLoading}
-								onClick={async () => {
-									if (!id) return;
-									setAccountLoading(true);
-									try {
-										const updated = await inviteCoach(id);
-										setCoach(updated);
-										setForm(buildFormFromCoach(updated));
-									} catch (err) {
-										setError(
-											err instanceof Error
-												? err.message
-												: t("admin.coaches.sections.errorCreateAccount"),
-										);
-									} finally {
-										setAccountLoading(false);
-									}
-								}}
-								className="text-xs font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
-							>
-								{accountLoading
-									? t("admin.coaches.sections.accountCreating")
-									: t("admin.coaches.sections.accountCreate")}
-							</button>
-						) : (
-							<span className="text-xs text-text-light">
-								{t("admin.coaches.sections.accountEmailHint")}
-							</span>
-						)}
-					</div>
-				)}
+				<CoachAccountSection coach={coach} onChange={applyServerCoach} />
 			</DetailSection>
 
 			{/* Payment history */}
