@@ -48,6 +48,9 @@ class CoachServiceTest {
     @Mock
     private lateinit var sportRepository: SportRepository
 
+    @Mock
+    private lateinit var coachAccountService: CoachAccountService
+
     private val knownSports = listOf("Futsal", "Voleibol", "Xadrez").map { SportEntity(sport = it) }
 
     @BeforeEach
@@ -299,27 +302,52 @@ class CoachServiceTest {
     // --- deleteCoach ---
 
     @Test
-    fun `Should delete coach by ID`() {
-        // Given
+    fun `Should delete a coach with no history and release their login first`() {
         val id = UUID.randomUUID()
-        whenever(coachRepository.existsById(id)).thenReturn(true)
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.hasHistory(id)).thenReturn(false)
 
-        // When
         coachService.deleteCoach(id)
 
-        // Then
-        verify(coachRepository).deleteById(id)
+        val order = Mockito.inOrder(coachAccountService, coachRepository)
+        order.verify(coachAccountService).releaseForDeletion(coach)
+        order.verify(coachRepository).delete(coach)
+    }
+
+    @Test
+    fun `Should refuse to delete a coach who has history and touch nothing`() {
+        val id = UUID.randomUUID()
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
+        whenever(coachRepository.hasHistory(id)).thenReturn(true)
+
+        val ex = assertThrows(ConflictException::class.java) { coachService.deleteCoach(id) }
+
+        assertEquals(true, ex.message!!.contains("Desative-o"))
+        Mockito.verify(coachAccountService, Mockito.never()).releaseForDeletion(any())
+        Mockito.verify(coachRepository, Mockito.never()).delete(any<Coach>())
     }
 
     @Test
     fun `Should throw NotFoundException when deleting non-existent coach`() {
-        // Given
         val unknownId = UUID.randomUUID()
-        whenever(coachRepository.existsById(unknownId)).thenReturn(false)
+        whenever(coachRepository.findById(unknownId)).thenReturn(Optional.empty())
 
-        // When / Then
         assertThrows(NotFoundException::class.java) {
             coachService.deleteCoach(unknownId)
         }
+    }
+
+    @Test
+    fun `Should tell the account service about an email change before applying it`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id, email = "old@adcca.pt")
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        coachService.updateCoach(id, UpdateCoachRequest(name = "João Silva", email = "new@adcca.pt"))
+
+        verify(coachAccountService).onEmailChanged(coach, "new@adcca.pt")
+        assertEquals("new@adcca.pt", coach.email)
     }
 }

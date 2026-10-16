@@ -19,6 +19,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreate
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminUpdateUserAttributesRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDeleteUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserResponse
@@ -195,12 +197,63 @@ class CognitoServiceTest {
             .thenReturn(AdminCreateUserResponse.builder().build())
 
         // When
-        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo", "Silva").sub
 
         // Then
         verify(cognitoClient).adminCreateUser(any<AdminCreateUserRequest>())
         verify(cognitoClient).adminAddUserToGroup(any<AdminAddUserToGroupRequest>())
         assertEquals("coach-sub-123", sub)
+    }
+
+    @Test
+    fun `createCoachAccount sends the given and family name with the invitation`() {
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User not found").build())
+            .thenReturn(AdminGetUserResponse.builder().userAttributes(attr("sub", "s")).build())
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenReturn(AdminCreateUserResponse.builder().build())
+
+        val account = cognitoService.createCoachAccount("Coach@Example.com", "Rita", "da Costa")
+
+        assertEquals(true, account.created)
+        verify(cognitoClient).adminCreateUser(
+            argThat<AdminCreateUserRequest> {
+                val sent = userAttributes().associate { it.name() to it.value() }
+                username() == "coach@example.com" &&
+                    sent["given_name"] == "Rita" &&
+                    sent["family_name"] == "da Costa" &&
+                    sent["email"] == "coach@example.com"
+            },
+        )
+    }
+
+    @Test
+    fun `createCoachAccount fills in names an existing user is missing and reports it was not created`() {
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(AdminGetUserResponse.builder().userAttributes(attr("sub", "old")).build())
+
+        val account = cognitoService.createCoachAccount("coach@example.com", "Rita", "Costa")
+
+        assertEquals(false, account.created)
+        verify(cognitoClient).adminUpdateUserAttributes(
+            argThat<AdminUpdateUserAttributesRequest> {
+                userAttributes().map { it.name() }.toSet() == setOf("given_name", "family_name")
+            },
+        )
+    }
+
+    @Test
+    fun `createCoachAccount keeps the names an existing user already has`() {
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .userAttributes(attr("sub", "old"), attr("given_name", "Rita"), attr("family_name", "Costa"))
+                    .build(),
+            )
+
+        cognitoService.createCoachAccount("coach@example.com", "Outro", "Nome")
+
+        verify(cognitoClient, never()).adminUpdateUserAttributes(any<AdminUpdateUserAttributesRequest>())
     }
 
     @Test
@@ -218,7 +271,7 @@ class CognitoServiceTest {
             )
 
         // When
-        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo", "Silva").sub
 
         // Then
         verify(cognitoClient, never()).adminCreateUser(any<AdminCreateUserRequest>())
@@ -246,7 +299,7 @@ class CognitoServiceTest {
             .thenReturn(AdminCreateUserResponse.builder().build())
 
         // When
-        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+        val sub = cognitoService.createCoachAccount("coach@example.com", "Ricardo", "Silva").sub
 
         // Then
         verify(cognitoClient).adminEnableUser(any<AdminEnableUserRequest>())
@@ -266,7 +319,7 @@ class CognitoServiceTest {
         )
 
         // When
-        val sub = disabledService.createCoachAccount("coach@example.com", "Ricardo")
+        val sub = disabledService.createCoachAccount("coach@example.com", "Ricardo", "Silva").sub
 
         // Then
         verify(cognitoClient, never()).adminGetUser(any<AdminGetUserRequest>())
@@ -283,11 +336,82 @@ class CognitoServiceTest {
 
         // When / Then
         assertThrows<CognitoIdentityProviderException> {
-            cognitoService.createCoachAccount("coach@example.com", "Ricardo")
+            cognitoService.createCoachAccount("coach@example.com", "Ricardo", "Silva")
         }
     }
 
+    // --- coach account lifecycle ---
+
+    @Test
+    fun `isInvitationPending is true only before the first password is set`() {
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(AdminGetUserResponse.builder().userStatus(UserStatusType.FORCE_CHANGE_PASSWORD).build())
+            .thenReturn(AdminGetUserResponse.builder().userStatus(UserStatusType.CONFIRMED).build())
+            .thenThrow(UserNotFoundException.builder().message("gone").build())
+
+        assertEquals(true, cognitoService.isInvitationPending("c@example.com"))
+        assertEquals(false, cognitoService.isInvitationPending("c@example.com"))
+        assertEquals(false, cognitoService.isInvitationPending("c@example.com"))
+    }
+
+    @Test
+    fun `resendCoachInvitation fills the names then resends`() {
+        whenever(cognitoClient.adminGetUser(any<AdminGetUserRequest>()))
+            .thenReturn(
+                AdminGetUserResponse.builder()
+                    .userStatus(UserStatusType.FORCE_CHANGE_PASSWORD)
+                    .userAttributes(attr("sub", "s"))
+                    .build(),
+            )
+        whenever(cognitoClient.adminCreateUser(any<AdminCreateUserRequest>()))
+            .thenReturn(AdminCreateUserResponse.builder().build())
+
+        cognitoService.resendCoachInvitation("c@example.com", "Rita", "Costa")
+
+        verify(cognitoClient).adminUpdateUserAttributes(any<AdminUpdateUserAttributesRequest>())
+        verify(cognitoClient).adminCreateUser(
+            argThat<AdminCreateUserRequest> { messageAction() == MessageActionType.RESEND },
+        )
+    }
+
+    @Test
+    fun `updateUserEmail points the account at the new email, verified`() {
+        cognitoService.updateUserEmail(" Old@Example.com ", "New@Example.com")
+
+        verify(cognitoClient).adminUpdateUserAttributes(
+            argThat<AdminUpdateUserAttributesRequest> {
+                val sent = userAttributes().associate { it.name() to it.value() }
+                username() == "old@example.com" && sent["email"] == "new@example.com" &&
+                    sent["email_verified"] == "true"
+            },
+        )
+    }
+
+    @Test
+    fun `deleteUser removes the account`() {
+        cognitoService.deleteUser("C@Example.com")
+
+        verify(cognitoClient).adminDeleteUser(
+            argThat<AdminDeleteUserRequest> { username() == "c@example.com" },
+        )
+    }
+
+    @Test
+    fun `account changes do nothing when Cognito is disabled`() {
+        val disabled = CognitoService(cognitoClient = cognitoClient, userPoolId = "pool", enabled = false)
+
+        disabled.updateUserEmail("a@example.com", "b@example.com")
+        disabled.deleteUser("a@example.com")
+        disabled.resendCoachInvitation("a@example.com", "A", "B")
+
+        assertEquals(false, disabled.isInvitationPending("a@example.com"))
+        org.mockito.Mockito.verifyNoInteractions(cognitoClient)
+    }
+
     // --- listUsers / getUser ---
+
+    private fun group(name: String) =
+        software.amazon.awssdk.services.cognitoidentityprovider.model.GroupType.builder().groupName(name).build()
 
     private fun attr(name: String, value: String) =
         software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType.builder()

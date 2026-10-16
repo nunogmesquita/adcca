@@ -25,6 +25,7 @@ class CoachService(
     private val documentService: DocumentService,
     private val coachPaymentService: CoachPaymentService,
     private val sportRepository: SportRepository,
+    private val coachAccountService: CoachAccountService,
 ) {
 
     @Transactional(readOnly = true)
@@ -53,6 +54,7 @@ class CoachService(
         validateName(request)
         validateSports(request.sports)
         validateEmailFree(request.email, id)
+        coachAccountService.onEmailChanged(coach, request.email)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
         coachPaymentService.syncMonthlyTemplate(saved)
@@ -88,8 +90,11 @@ class CoachService(
 
     @Transactional
     fun deleteCoach(id: UUID) {
-        if (!coachRepository.existsById(id)) throw NotFoundException(Messages.COACH_NOT_FOUND.format(id))
-        coachRepository.deleteById(id)
+        val coach = coachRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
+        if (coachRepository.hasHistory(id)) throw ConflictException(Messages.COACH_HAS_HISTORY)
+        coachAccountService.releaseForDeletion(coach)
+        coachRepository.delete(coach)
     }
 }
 

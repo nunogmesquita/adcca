@@ -78,6 +78,16 @@ object Messages {
     const val COACH_SPORT_INVALID = "Modalidade desconhecida: %s"
     const val COACH_EMAIL_INVALID = "Email inválido"
     const val COACH_EMAIL_TAKEN = "Já existe um treinador com este email"
+    const val COACH_STAFF_NO_ACCOUNT = "O staff não tem conta de acesso; só os treinadores podem ser convidados"
+    const val COACH_INACTIVE = "O treinador está desativado"
+    const val COACH_ALREADY_HAS_ACCOUNT = "Este treinador já tem conta de acesso"
+    const val COACH_NO_ACCOUNT = "Este treinador não tem conta de acesso"
+    const val COACH_EMAIL_REQUIRED = "O treinador necessita de um email para criar conta"
+    const val COACH_EMAIL_LOCKED = "Este treinador tem conta de acesso: o email não pode ficar vazio"
+    const val COACH_FAMILY_NAME_REQUIRED = "Indique o nome próprio e o apelido do treinador antes de o convidar"
+    const val COACH_ALREADY_SIGNED_IN = "O treinador já definiu a palavra-passe; não é preciso reenviar o convite"
+    const val COACH_HAS_HISTORY =
+        "Este treinador tem histórico (atividades, equipas, épocas ou pagamentos). Desative-o em vez de o eliminar"
     const val NON_NEGATIVE = "Não pode ser negativo"
     const val COMPETITION_OPPONENT_TOO_LONG = "O nome de um adversário não pode ter mais de %d caracteres"
 

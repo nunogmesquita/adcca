@@ -10,7 +10,9 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
 import pt.adcca.model.Coach
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
 
 class CoachControllerIT : IntegrationTestBase() {
@@ -23,6 +25,9 @@ class CoachControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var objectMapper: ObjectMapper
+
+    @Autowired
+    private lateinit var activityRepository: ActivityRepository
 
     @Test
     fun `Should list coaches`() {
@@ -204,5 +209,84 @@ class CoachControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isNotFound() }
             }
+    }
+
+    private fun createCoachWithEmail(name: String = "Rita Costa", kind: String = "COACH"): String {
+        val response = mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf("name" to name, "kind" to kind, "email" to "acct-${System.nanoTime()}@adcca.pt"),
+            )
+        }.andReturn().response.contentAsString
+        return objectMapper.readTree(response).get("id").asText()
+    }
+
+    @Test
+    fun `Should invite a coach, then deactivate and reactivate the login`() {
+        val id = createCoachWithEmail()
+
+        mockMvc.post("/api/v1/admin/coaches/$id/invite").andExpect {
+            status { isOk() }
+            jsonPath("$.hasAccount") { value(true) }
+            jsonPath("$.accountStatus") { value("INVITED") }
+        }
+        mockMvc.post("/api/v1/admin/coaches/$id/deactivate").andExpect {
+            status { isOk() }
+            jsonPath("$.active") { value(false) }
+            jsonPath("$.accountStatus") { value("INACTIVE") }
+        }
+        mockMvc.post("/api/v1/admin/coaches/$id/reactivate").andExpect {
+            status { isOk() }
+            jsonPath("$.active") { value(true) }
+            jsonPath("$.accountStatus") { value("INVITED") }
+        }
+    }
+
+    @Test
+    fun `Should keep the old create-account and disable-account routes working`() {
+        val id = createCoachWithEmail()
+
+        mockMvc.post("/api/v1/admin/coaches/$id/create-account").andExpect {
+            status { isOk() }
+            jsonPath("$.hasAccount") { value(true) }
+        }
+        mockMvc.post("/api/v1/admin/coaches/$id/disable-account").andExpect {
+            status { isOk() }
+            jsonPath("$.active") { value(false) }
+        }
+    }
+
+    @Test
+    fun `Should refuse to invite staff or a coach with only one name`() {
+        val staff = createCoachWithEmail(kind = "STAFF")
+        val oneName = createCoachWithEmail(name = "Bruno")
+
+        mockMvc.post("/api/v1/admin/coaches/$staff/invite").andExpect { status { isBadRequest() } }
+        mockMvc.post("/api/v1/admin/coaches/$oneName/invite").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("Indique o nome próprio e o apelido do treinador antes de o convidar") }
+        }
+    }
+
+    @Test
+    fun `Should refuse to delete a coach who runs an activity and say to deactivate instead`() {
+        val id = createCoachWithEmail()
+        val coach = coachRepository.findById(java.util.UUID.fromString(id)).get()
+        activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = "INICIADOS",
+                season = "2026/2027",
+                price = java.math.BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+            ).apply { this.coach = coach },
+        )
+
+        mockMvc.delete("/api/v1/admin/coaches/$id").andExpect {
+            status { isConflict() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Desative-o")) }
+        }
+        mockMvc.get("/api/v1/admin/coaches/$id").andExpect { status { isOk() } }
     }
 }
