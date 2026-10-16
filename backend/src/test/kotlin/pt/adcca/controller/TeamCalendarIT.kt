@@ -1,0 +1,248 @@
+package pt.adcca.controller
+
+import java.math.BigDecimal
+import org.hamcrest.Matchers.containsString
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Coach
+import pt.adcca.model.ScheduleSlot
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.enums.Weekday
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamRepository
+
+/** A team's calendar over HTTP, as a coach of that team. */
+class TeamCalendarIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var teamRepository: TeamRepository
+
+    private lateinit var mvc: MockMvc
+    private lateinit var team: Team
+    private lateinit var foreign: Team
+
+    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+
+    @BeforeEach
+    fun seed() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
+        val me = coachRepository.save(Coach(name = "Cal Me").apply { cognitoSub = "team-calendar-sub" })
+        team = teamOf("Iniciados A", me)
+        foreign = teamOf("Juvenis", coachRepository.save(Coach(name = "Cal Other")))
+    }
+
+    @Test
+    fun `settings default to September through July until the coach confirms them`() {
+        mvc.get("${base(team)}/settings") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.configured") { value(false) }
+            jsonPath("$.trainingStart") { value("2026-09-01") }
+            jsonPath("$.trainingEnd") { value("2027-07-31") }
+        }
+        put(
+            "${base(team)}/settings",
+            """{"trainingStart":"2026-09-14","trainingEnd":"2027-06-30","wellnessEnabled":true}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.configured") { value(true) }
+            jsonPath("$.trainingStart") { value("2026-09-14") }
+            jsonPath("$.wellnessEnabled") { value(true) }
+        }
+    }
+
+    @Test
+    fun `an inverted training period is refused`() {
+        put("${base(team)}/settings", """{"trainingStart":"2027-01-10","trainingEnd":"2027-01-01"}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `generating creates the trainings of the schedule, skipping blackouts, and is repeatable`() {
+        put("${base(team)}/settings", """{"trainingStart":"2026-12-14","trainingEnd":"2027-01-08"}""")
+        // Christmas week off for this team only; 25 Dec and 1 Jan are national holidays.
+        post("${base(team)}/blackouts", """{"name":"Natal","startDate":"2026-12-21","endDate":"2026-12-24"}""")
+            .andExpect { status { isCreated() } }
+
+        post("${base(team)}/generate", "").andExpect {
+            status { isOk() }
+            // Tue/Thu 15,17 Dec; 22,24 off (team); 29,31 Dec; 5,7 Jan; nothing on 1 Jan (Friday anyway).
+            jsonPath("$.created") { value(6) }
+        }
+        post("${base(team)}/generate", "").andExpect { jsonPath("$.created") { value(0) } }
+
+        mvc.get("${base(team)}?from=2026-12-01&to=2027-01-31") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.events.length()") { value(6) }
+            jsonPath("$.events[0].utNumber") { value(1) }
+            jsonPath("$.events[5].utNumber") { value(6) }
+            jsonPath("$.events[0].location") { value("Pavilhão") }
+            jsonPath("$.events[0].startsAt") { value("2026-12-15T18:00:00Z") }
+            jsonPath("$.blackouts[?(@.name=='Natal' && @.teamId)]") { isNotEmpty() }
+            jsonPath("$.settings.generatedAt") { isNotEmpty() }
+        }
+    }
+
+    @Test
+    fun `a later schedule change never rewrites the calendar`() {
+        put("${base(team)}/settings", """{"trainingStart":"2026-10-12","trainingEnd":"2026-10-18"}""")
+        post("${base(team)}/generate", "").andExpect { jsonPath("$.created") { value(2) } }
+
+        val activity = team.activity
+        activity.schedule = listOf(ScheduleSlot(Weekday.MONDAY, "17:00", "18:00"))
+        activityRepository.saveAndFlush(activity)
+
+        mvc.get("${base(team)}?from=2026-10-12&to=2026-10-18") { with(coachJwt) }.andExpect {
+            jsonPath("$.events.length()") { value(2) }
+        }
+        // Asking for the missing ones adds the Monday slot but keeps what is there.
+        post("${base(team)}/generate", "").andExpect { jsonPath("$.created") { value(1) } }
+    }
+
+    @Test
+    fun `adding, moving and cancelling a training renumbers the others`() {
+        val first = createEvent("2026-10-06T17:00:00Z", "2026-10-06T18:00:00Z")
+        val third = createEvent("2026-10-20T17:00:00Z", "2026-10-20T18:00:00Z")
+        val second = createEvent("2026-10-13T17:00:00Z", "2026-10-13T18:00:00Z")
+        listOf(first to 1, second to 2, third to 3).forEach { (id, n) ->
+            mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+                jsonPath("$.events[?(@.id=='$id')].utNumber") { value(n) }
+            }
+        }
+        mvc.delete("${base(team)}/events/$first") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+            jsonPath("$.events[?(@.id=='$second')].utNumber") { value(1) }
+            jsonPath("$.events[?(@.id=='$third')].utNumber") { value(2) }
+        }
+    }
+
+    @Test
+    fun `other events have no UT number`() {
+        put("${base(team)}/settings", """{}""")
+        post(
+            "${base(team)}/events",
+            """{"type":"MEETING_PARENTS","title":"Reunião de pais","startsAt":"2026-10-10T17:00:00Z","endsAt":"2026-10-10T18:00:00Z"}""",
+        ).andExpect {
+            status { isCreated() }
+            jsonPath("$.utNumber") { doesNotExist() }
+            jsonPath("$.title") { value("Reunião de pais") }
+        }
+    }
+
+    @Test
+    fun `an event must end after it starts and needs a type and times`() {
+        post("${base(team)}/events", """{"type":"OTHER","startsAt":"2026-10-10T18:00:00Z","endsAt":"2026-10-10T17:00:00Z"}""")
+            .andExpect { status { isBadRequest() } }
+        post("${base(team)}/events", """{"startsAt":"2026-10-10T17:00:00Z","endsAt":"2026-10-10T18:00:00Z"}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `saving an event from a stale version is refused naming who changed it`() {
+        val id = createEvent("2026-10-06T17:00:00Z", "2026-10-06T18:00:00Z")
+        val body = { version: Int ->
+            """{"type":"TRAINING","title":"x","startsAt":"2026-10-06T17:00:00Z","endsAt":"2026-10-06T18:30:00Z","version":$version}"""
+        }
+        put("${base(team)}/events/$id", body(0)).andExpect {
+            status { isOk() }
+            jsonPath("$.version") { value(1) }
+        }
+        put("${base(team)}/events/$id", body(0)).andExpect {
+            status { isConflict() }
+            jsonPath("$.detail") { value(containsString("Cal Me")) }
+        }
+    }
+
+    @Test
+    fun `period notes are saved, replaced and removed when emptied`() {
+        val note = { text: String -> """{"kind":"WEEK","key":"2026-W42","note":"$text"}""" }
+        put("${base(team)}/notes", note("Finalização")).andExpect { status { isNoContent() } }
+        put("${base(team)}/notes", note("Passe")).andExpect { status { isNoContent() } }
+        mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+            jsonPath("$.notes.length()") { value(1) }
+            jsonPath("$.notes[0].note") { value("Passe") }
+        }
+        put("${base(team)}/notes", note("")).andExpect { status { isNoContent() } }
+        mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
+            jsonPath("$.notes.length()") { value(0) }
+        }
+        put("${base(team)}/notes", """{"kind":"WEEK","key":"2026-10","note":"x"}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `another team's calendar is refused`() {
+        mvc.get("${base(foreign)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        post("${base(foreign)}/generate", "").andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `an unreasonable range is refused`() {
+        mvc.get("${base(team)}?from=2020-01-01&to=2030-01-01") { with(coachJwt) }
+            .andExpect { status { isBadRequest() } }
+    }
+
+    private fun base(of: Team) = "/api/v1/admin/coaches/my-teams/${of.id}/calendar"
+
+    private fun put(path: String, body: String): ResultActionsDsl = mvc.put(path) {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun post(path: String, body: String): ResultActionsDsl = mvc.post(path) {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun createEvent(start: String, end: String): String {
+        val response = post("${base(team)}/events", """{"type":"TRAINING","startsAt":"$start","endsAt":"$end"}""")
+            .andReturn().response.contentAsString
+        return Regex("\"id\":\"([^\"]+)\"").find(response)!!.groupValues[1]
+    }
+
+    private fun teamOf(name: String, vararg staff: Coach): Team {
+        val activity = activityRepository.save(
+            Activity(
+                sport = "Futsal",
+                level = name.uppercase(),
+                season = "2026/2027",
+                price = BigDecimal("30.00"),
+                location = "Pavilhão",
+                program = "Regular",
+            ).apply {
+                schedule = listOf(
+                    ScheduleSlot(Weekday.TUESDAY, "18:00", "19:30"),
+                    ScheduleSlot(Weekday.THURSDAY, "18:00", "19:30"),
+                )
+            },
+        )
+        val newTeam = Team(name = name, activity = activity)
+        newTeam.coaches.addAll(staff)
+        return teamRepository.saveAndFlush(newTeam)
+    }
+}

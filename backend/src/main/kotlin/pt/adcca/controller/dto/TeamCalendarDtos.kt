@@ -1,0 +1,72 @@
+package pt.adcca.controller.dto
+
+import jakarta.validation.constraints.Size
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import pt.adcca.model.enums.PeriodNoteKind
+import pt.adcca.model.enums.TeamEventType
+
+data class TeamSeasonSettingsResponse(
+    val trainingStart: LocalDate,
+    val trainingEnd: LocalDate,
+    /** What the period would be without any choice: first weekday of September to 31 July. */
+    val defaultStart: LocalDate,
+    val defaultEnd: LocalDate,
+    /** False until the coach has confirmed the period once. */
+    val configured: Boolean,
+    val generatedAt: Instant?,
+    val wellnessEnabled: Boolean,
+)
+
+data class SaveSeasonSettingsRequest(
+    val trainingStart: LocalDate? = null,
+    val trainingEnd: LocalDate? = null,
+    val wellnessEnabled: Boolean? = null,
+)
+
+data class TeamEventResponse(
+    val id: UUID,
+    val type: TeamEventType,
+    val title: String?,
+    val startsAt: Instant,
+    val endsAt: Instant,
+    val location: String?,
+    val notes: String?,
+    val version: Long,
+    /** The UT number, for trainings: counted by date among the team's trainings. */
+    val utNumber: Int?,
+)
+
+data class TeamEventRequest(
+    val type: TeamEventType? = null,
+    @field:Size(max = 120)
+    val title: String? = null,
+    val startsAt: Instant? = null,
+    val endsAt: Instant? = null,
+    @field:Size(max = 255)
+    val location: String? = null,
+    @field:Size(max = 2000)
+    val notes: String? = null,
+    /** The version being edited; refused when someone saved a newer one. */
+    val version: Long? = null,
+)
+
+data class PeriodNoteResponse(val kind: PeriodNoteKind, val key: String, val note: String)
+
+data class SavePeriodNoteRequest(
+    val kind: PeriodNoteKind? = null,
+    val key: String? = null,
+    @field:Size(max = 2000)
+    val note: String? = null,
+)
+
+data class TeamCalendarResponse(
+    val settings: TeamSeasonSettingsResponse,
+    val events: List<TeamEventResponse>,
+    /** Club-wide and team blackouts that touch the requested range. */
+    val blackouts: List<BlackoutResponse>,
+    val notes: List<PeriodNoteResponse>,
+)
+
+data class GenerateTrainingsResponse(val created: Int)
