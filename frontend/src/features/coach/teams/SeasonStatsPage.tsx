@@ -1,0 +1,49 @@
+import { useEffect, useMemo, useState } from "react";
+import { fetchSeasonLogs, type SeasonGameLog } from "@/api/coachGameExtras";
+import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
+import { Alert, EmptyState } from "@/components/ui";
+import { t } from "@/i18n";
+import { SeasonStatsView } from "../components/SeasonStatsView";
+import { seasonOf } from "../live/seasonStats";
+import { useTeamContext } from "./TeamContext";
+
+/** The team's statistics over every game that was recorded this season. */
+export function SeasonStatsPage() {
+	const { teamId, teamName } = useTeamContext();
+	const [logs, setLogs] = useState<SeasonGameLog[] | null>(null);
+	const [squad, setSquad] = useState<SquadAthlete[]>([]);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		// The squad only supplies names; the numbers do not need it.
+		fetchSquad(teamId)
+			.then(setSquad)
+			.catch(() => undefined);
+		fetchSeasonLogs(teamId)
+			.then(setLogs)
+			.catch((err) => setError(err instanceof Error ? err.message : t("coach.season.errorLoad")));
+	}, [teamId]);
+
+	const season = useMemo(() => (logs ? seasonOf(logs) : null), [logs]);
+	const names = useMemo(
+		() => new Map(squad.map((a) => [a.athleteId, { name: a.name, jerseyNumber: a.jerseyNumber }])),
+		[squad],
+	);
+
+	if (error) return <Alert>{error}</Alert>;
+	if (!season) return <p className="text-sm text-text-light">{t("coach.season.loading")}</p>;
+	if (season.totals.games === 0)
+		return <EmptyState variant="card" message={t("coach.season.empty")} />;
+
+	return (
+		<div className="space-y-4">
+			<h2 className="text-lg font-semibold text-on-surface">{t("coach.season.title")}</h2>
+			<SeasonStatsView
+				totals={season.totals}
+				players={season.players}
+				teamName={teamName}
+				names={names}
+			/>
+		</div>
+	);
+}

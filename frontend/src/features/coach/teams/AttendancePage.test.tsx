@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
 	trained: (s: string) => s === "PRESENT" || s === "LATE",
 }));
 vi.mock("@/api/coachAttendance", () => api);
+const extras = vi.hoisted(() => ({ fetchMedia: vi.fn(), addMedia: vi.fn(), removeMedia: vi.fn() }));
+vi.mock("@/api/coachGameExtras", () => extras);
 
 const row = (name: string, overrides: Partial<AttendanceRow> = {}): AttendanceRow => ({
 	athleteId: name,
@@ -66,6 +68,7 @@ beforeEach(() => {
 		fn.mockReset();
 	api.fetchAttendance.mockImplementation(() => Promise.resolve(sheet()));
 	api.fetchGuestCandidates.mockResolvedValue([]);
+	extras.fetchMedia.mockResolvedValue([]);
 	sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -148,5 +151,19 @@ describe("AttendancePage", () => {
 		);
 		show();
 		expect(await screen.findByText("A presença só se regista em treinos.")).toBeInTheDocument();
+	});
+
+	it("keeps links to the training's video on the sheet", async () => {
+		extras.fetchMedia.mockResolvedValue([
+			{
+				id: "m1",
+				url: "https://drive.google.com/x",
+				label: "Treino em vídeo",
+				kickoffOffsetSeconds: null,
+			},
+		]);
+		show();
+		expect(await screen.findByRole("link", { name: "Treino em vídeo" })).toBeInTheDocument();
+		expect(screen.queryByLabelText(/Início do jogo no vídeo/)).not.toBeInTheDocument();
 	});
 });

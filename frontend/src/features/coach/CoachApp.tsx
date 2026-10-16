@@ -22,6 +22,7 @@ import { GamesPage } from "@/features/coach/teams/GamesPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
+import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
 
@@ -44,6 +45,7 @@ export function CoachApp() {
 						<Route index element={<Navigate to="plantel" replace />} />
 						<Route path="calendario" element={<CalendarPage />} />
 						<Route path="jogos" element={<GamesPage />} />
+						<Route path="estatisticas" element={<SeasonStatsPage />} />
 						<Route path="jogos/:eventId" element={<GameLayout />}>
 							<Route index element={<Navigate to="convocatoria" replace />} />
 							<Route path="convocatoria" element={<GameCallUpPage />} />
