@@ -2725,6 +2725,14 @@ export const pt = {
 	},
 
 	components: {
+		errorBoundary: {
+			label: "Erro inesperado",
+			title: "Falhou uma jogada",
+			message:
+				"Ocorreu um erro ao mostrar esta página. Tente recarregar; se o problema continuar, contacte-nos.",
+			reload: "Recarregar a página",
+			backHome: "Ir para o início",
+		},
 		childType: {
 			choose: "Escolher",
 		},
