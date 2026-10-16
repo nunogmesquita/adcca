@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ClinicalStatusResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
+import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteClinicalStatus
@@ -23,6 +24,7 @@ class CoachSquadService(
     private val athleteClinicalStatusRepository: AthleteClinicalStatusRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val documentService: DocumentService,
+    private val teamService: TeamService,
 ) {
 
     fun getSquad(teamId: UUID, coachId: UUID): List<SquadAthleteResponse> {
@@ -62,6 +64,24 @@ class CoachSquadService(
         return teamAthlete.toSquadResponse(clinicalStatus, photoUrl)
     }
 
+    @Transactional
+    fun updateRosterEntry(
+        teamId: UUID,
+        athleteId: UUID,
+        coachId: UUID,
+        request: UpdateRosterEntryRequest,
+    ): SquadAthleteResponse {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException("Equipa não encontrada")
+        CoachTeamAccess.require(team, coachId)
+        if (activeSquad(team).none { it.athlete.id == athleteId }) {
+            throw NotFoundException("Atleta não encontrado nesta equipa")
+        }
+
+        teamService.updateRosterEntry(teamId, athleteId, request.jerseyNumber, request.position)
+        return getSquad(teamId, coachId).first { it.athleteId == athleteId }
+    }
+
     /** The squad is the roster minus athletes whose enrollment was cancelled; their history stays. */
     private fun activeSquad(team: Team): List<TeamAthlete> {
         val active = enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(team.activity.id!!))
@@ -77,6 +97,7 @@ class CoachSquadService(
             birthDate = athlete.birthDate.toString(),
             gender = athlete.gender.name,
             jerseyNumber = jerseyNumber,
+            position = position,
             photoUrl = photoUrl,
             height = athlete.height,
             weight = athlete.weight,

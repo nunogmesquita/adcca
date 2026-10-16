@@ -8,12 +8,17 @@ import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.ScheduleSlotRequest
 import pt.adcca.controller.dto.toMyTeamResponse
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.TeamStaffFunction
+import pt.adcca.model.TeamStaffFunctionId
+import pt.adcca.model.enums.PlayerPosition
+import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -23,6 +28,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.TeamStaffFunctionRepository
 
 @Service
 class TeamService(
@@ -34,6 +40,7 @@ class TeamService(
     private val enrollmentRepository: EnrollmentRepository,
     private val seasonRepository: SeasonRepository,
     private val teamCompetitionRepository: TeamCompetitionRepository,
+    private val teamStaffFunctionRepository: TeamStaffFunctionRepository,
 ) {
 
     fun getTeamsBySeasonAndSport(season: String?, sport: String, level: String? = null): List<Team> {
@@ -114,7 +121,7 @@ class TeamService(
             coaches = coaches.toMutableSet(),
             schedule = schedule?.map { it.toScheduleSlot() },
         )
-        return teamRepository.save(team)
+        return giveNewStaffAFunction(teamRepository.save(team))
     }
 
     @Transactional
@@ -139,9 +146,9 @@ class TeamService(
         val coaches = resolveCoaches(coachIds)
 
         team.name = name
-        team.coaches = coaches.toMutableSet()
+        syncCoaches(team, coaches)
         team.schedule = schedule?.map { it.toScheduleSlot() }
-        return teamRepository.save(team)
+        return giveNewStaffAFunction(teamRepository.save(team))
     }
 
     @Transactional
@@ -191,15 +198,21 @@ class TeamService(
         teamRepository.save(team)
     }
 
+    /** Sets a player's number and position on the team; null clears either. Numbers are unique per team. */
     @Transactional
-    fun updateAthleteJerseyNumber(teamId: UUID, athleteId: UUID, jerseyNumber: Int?): Team {
+    fun updateRosterEntry(teamId: UUID, athleteId: UUID, jerseyNumber: Int?, position: PlayerPosition?): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        val teamAthlete = team.teamAthletes.find { it.id.athleteId == athleteId }
+        val entry = team.teamAthletes.find { it.id.athleteId == athleteId }
             ?: throw NotFoundException(Messages.TEAM_ATHLETE_NOT_MEMBER.format(athleteId, teamId))
 
-        teamAthlete.jerseyNumber = jerseyNumber
+        if (jerseyNumber != null && team.teamAthletes.any { it !== entry && it.jerseyNumber == jerseyNumber }) {
+            throw ConflictException(Messages.JERSEY_NUMBER_TAKEN.format(jerseyNumber))
+        }
+
+        entry.jerseyNumber = jerseyNumber
+        entry.position = position
         return teamRepository.save(team)
     }
 
@@ -208,9 +221,31 @@ class TeamService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        val coaches = resolveCoaches(coachIds)
-        team.coaches = coaches.toMutableSet()
-        return teamRepository.save(team)
+        syncCoaches(team, resolveCoaches(coachIds))
+        return giveNewStaffAFunction(teamRepository.save(team))
+    }
+
+    /** Staff added by an admin start as assistant coach, so nobody is listed without a function. */
+    private fun giveNewStaffAFunction(team: Team): Team {
+        teamRepository.flush() // the memberships must exist before the functions that reference them
+        val withFunctions = teamStaffFunctionRepository.findByIdTeamId(team.id!!).map { it.id.coachId }.toSet()
+        team.coaches.filter { it.id !in withFunctions }.forEach {
+            teamStaffFunctionRepository.save(
+                TeamStaffFunction(TeamStaffFunctionId(team.id!!, it.id!!, StaffFunction.TREINADOR_ADJUNTO)),
+            )
+        }
+        return team
+    }
+
+    /**
+     * Makes the team's staff exactly [coaches], changing the set in place. Replacing the set would
+     * make Hibernate delete and re-insert every membership, which also deletes each person's
+     * functions (they hang off the membership row).
+     */
+    private fun syncCoaches(team: Team, coaches: List<pt.adcca.model.Coach>) {
+        val wanted = coaches.toSet()
+        team.coaches.retainAll(wanted)
+        team.coaches.addAll(wanted)
     }
 
     /**

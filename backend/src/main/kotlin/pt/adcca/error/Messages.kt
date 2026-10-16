@@ -97,6 +97,12 @@ object Messages {
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
     const val TEAM_NAME_EXISTS = "Já existe uma equipa com o nome '%s' nesta atividade"
+    const val JERSEY_NUMBER_TAKEN = "O número %s já está atribuído a outro atleta desta equipa"
+    const val STAFF_FUNCTION_REQUIRED = "Indique pelo menos uma função"
+    const val STAFF_FUNCTION_LABEL_REQUIRED = "Indique o nome da função \"Outro\""
+    const val STAFF_MEMBER_NOT_ON_TEAM = "Esta pessoa não pertence à equipa técnica"
+    const val STAFF_ALREADY_ON_TEAM = "Esta pessoa já pertence à equipa técnica"
+    const val STAFF_CANNOT_REMOVE_SELF = "Não pode remover-se a si próprio da equipa técnica"
     const val TEAM_ATHLETE_NOT_MEMBER = "Atleta %s não pertence à equipa %s"
 
     // Enrollment / Submission

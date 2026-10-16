@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import java.util.UUID
+import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
@@ -39,10 +40,13 @@ data class TeamAthleteResponse(
     val birthDate: String,
     val gender: String,
     val jerseyNumber: Int?,
+    val position: PlayerPosition? = null,
     val suspended: Boolean = false,
 )
 
 // --- Requests ---
+
+const val MAX_JERSEY_NUMBER = 99L
 
 data class CreateTeamRequest(
     @field:NotNull
@@ -75,8 +79,11 @@ data class AddAthletesRequest(
     val jerseyNumbers: Map<UUID, Int?>? = null,
 )
 
-data class UpdateJerseyNumberRequest(
+data class UpdateTeamRosterEntryRequest(
+    @field:jakarta.validation.constraints.Min(0)
+    @field:jakarta.validation.constraints.Max(MAX_JERSEY_NUMBER)
     val jerseyNumber: Int? = null,
+    val position: PlayerPosition? = null,
 )
 
 data class AssignCoachesRequest(
@@ -125,6 +132,7 @@ fun TeamAthlete.toResponse(suspended: Boolean = false): TeamAthleteResponse {
         birthDate = this.athlete.birthDate.toString(),
         gender = this.athlete.gender.name,
         jerseyNumber = this.jerseyNumber,
+        position = this.position,
         suspended = suspended,
     )
 }

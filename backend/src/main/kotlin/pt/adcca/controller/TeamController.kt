@@ -20,7 +20,7 @@ import pt.adcca.controller.dto.AssignCoachesRequest
 import pt.adcca.controller.dto.AvailableAthleteResponse
 import pt.adcca.controller.dto.CreateTeamRequest
 import pt.adcca.controller.dto.TeamResponse
-import pt.adcca.controller.dto.UpdateJerseyNumberRequest
+import pt.adcca.controller.dto.UpdateTeamRosterEntryRequest
 import pt.adcca.controller.dto.UpdateTeamRequest
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.model.TeamAthlete
@@ -146,19 +146,15 @@ class TeamController(
         teamService.removeAthlete(teamId = id, athleteId = athleteId)
     }
 
-    @PutMapping("/{id}/athletes/{athleteId}/jersey")
+    @PutMapping("/{id}/athletes/{athleteId}")
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
-    fun updateJerseyNumber(
+    fun updateRosterEntry(
         @PathVariable id: UUID,
         @PathVariable athleteId: UUID,
-        @Valid @RequestBody request: UpdateJerseyNumberRequest,
+        @Valid @RequestBody request: UpdateTeamRosterEntryRequest,
     ): TeamResponse {
-        teamService.updateAthleteJerseyNumber(
-            teamId = id,
-            athleteId = athleteId,
-            jerseyNumber = request.jerseyNumber,
-        )
+        teamService.updateRosterEntry(id, athleteId, request.jerseyNumber, request.position)
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
