@@ -53,9 +53,11 @@ function SquadRow({
 			/>
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-sm font-medium text-on-surface">{athlete.name}</span>
-				{note && <span className="mt-0.5 block text-[11px] text-text-light">{note}</span>}
+				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+					<ClinicalStatusBadge status={status} />
+					{note && <span className="text-[11px] text-text-light">{note}</span>}
+				</span>
 			</span>
-			<ClinicalStatusBadge status={status} />
 			<span className="material-symbols-outlined text-[20px] text-text-muted" aria-hidden="true">
 				chevron_right
 			</span>

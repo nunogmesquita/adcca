@@ -139,21 +139,23 @@ export function CompetitionCard() {
 						{competition.competitionName}
 						{competition.serie != null && ` · ${t("coach.competition.serie")} ${competition.serie}`}
 					</h3>
-					<p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-text-light">
+					<p className="mt-1 flex items-start gap-1.5 text-xs text-text-light">
 						<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
 							leaderboard
 						</span>
-						{competition.position != null &&
-							`${t("coach.competition.positionPlace", { position: String(competition.position) })} · `}
-						{competition.points} {t("coach.competition.points").toLowerCase()} ·{" "}
-						{t("coach.competition.statsLine", {
-							gamesPlayed: String(competition.gamesPlayed),
-							wins: String(competition.wins),
-							draws: String(competition.draws),
-							losses: String(competition.losses),
-							goalsFor: String(competition.goalsFor),
-							goalsAgainst: String(competition.goalsAgainst),
-						})}
+						<span>
+							{competition.position != null &&
+								`${t("coach.competition.positionPlace", { position: String(competition.position) })} · `}
+							{competition.points} {t("coach.competition.points").toLowerCase()} ·{" "}
+							{t("coach.competition.statsLine", {
+								gamesPlayed: String(competition.gamesPlayed),
+								wins: String(competition.wins),
+								draws: String(competition.draws),
+								losses: String(competition.losses),
+								goalsFor: String(competition.goalsFor),
+								goalsAgainst: String(competition.goalsAgainst),
+							})}
+						</span>
 					</p>
 					{competition.nextOpponents.length > 0 && (
 						<p className="mt-1 text-xs text-text-light">
