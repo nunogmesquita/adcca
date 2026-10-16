@@ -40,7 +40,6 @@ export interface SquadAthlete {
 	gender: string;
 	jerseyNumber: number | null;
 	photoUrl: string | null;
-	healthNumber?: string | null;
 	height: number | null;
 	weight: number | null;
 	clinicalStatus: ClinicalStatus | null;

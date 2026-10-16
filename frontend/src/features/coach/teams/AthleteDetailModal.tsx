@@ -5,11 +5,18 @@ import {
 	type SquadAthlete,
 	updateClinicalStatus,
 } from "@/api/coachTeams";
+import { Field } from "@/components/form/Field";
+import { SelectField } from "@/components/form/SelectField";
+import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
+
+const INJURY_MAX = 500;
+const NOTES_MAX = 2000;
 
 interface AthleteDetailModalProps {
 	athlete: SquadAthlete;
@@ -72,7 +79,7 @@ export function AthleteDetailModal({
 				/>
 				<p className="text-sm text-text-light">
 					{athlete.jerseyNumber != null && `#${athlete.jerseyNumber} · `}
-					{athlete.gender === "M" ? t("coach.athleteModal.male") : t("coach.athleteModal.female")}
+					{genderLabel(athlete.gender)}
 				</p>
 			</div>
 
@@ -87,10 +94,6 @@ export function AthleteDetailModal({
 					label={t("coach.athleteModal.weight")}
 					value={athlete.weight ? t("common.units.kg", { value: String(athlete.weight) }) : "—"}
 				/>
-				<InfoItem
-					label={t("coach.athleteModal.healthNumber")}
-					value={athlete.healthNumber ?? "—"}
-				/>
 			</div>
 
 			{/* Clinical status form */}
@@ -99,66 +102,49 @@ export function AthleteDetailModal({
 					{t("coach.athleteModal.clinicalStatusTitle")}
 				</h4>
 
-				{error && (
-					<div className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-						{error}
-					</div>
-				)}
+				{error && <Alert className="mt-2">{error}</Alert>}
 
 				<div className="mt-3 space-y-3">
-					<label className="block">
-						<span className="block text-xs font-medium text-text-light mb-1">
-							{t("coach.clinicalStatus.statusLabel")}
-						</span>
-						<select
-							value={status}
-							onChange={(e) => setStatus(e.target.value as ClinicalStatusUpdate["status"])}
-							className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
-						>
-							<option value="AVAILABLE">{t("coach.clinicalStatus.available")}</option>
-							<option value="INJURED">{t("coach.clinicalStatus.injured")}</option>
-							<option value="RECOVERING">{t("coach.clinicalStatus.recovering")}</option>
-							<option value="SUSPENDED">{t("coach.clinicalStatus.suspended")}</option>
-						</select>
-					</label>
+					<SelectField
+						label={t("coach.clinicalStatus.statusLabel")}
+						value={status}
+						onChange={(value) => setStatus(value as ClinicalStatusUpdate["status"])}
+						options={[
+							{ value: "AVAILABLE", label: t("coach.clinicalStatus.available") },
+							{ value: "INJURED", label: t("coach.clinicalStatus.injured") },
+							{ value: "RECOVERING", label: t("coach.clinicalStatus.recovering") },
+							{ value: "SUSPENDED", label: t("coach.clinicalStatus.suspended") },
+						]}
+					/>
 
 					{showInjuryFields && (
 						<>
-							<label className="block">
-								<span className="block text-xs font-medium text-text-light mb-1">
-									{t("coach.clinicalStatus.injuryDescription")}
-								</span>
-								<input
-									type="text"
-									value={injuryDescription}
-									onChange={(e) => setInjuryDescription(e.target.value)}
-									className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
-									placeholder={t("coach.clinicalStatus.injuryPlaceholder")}
-								/>
-							</label>
-							<label className="block">
-								<span className="block text-xs font-medium text-text-light mb-1">
-									{t("coach.clinicalStatus.expectedReturn")}
-								</span>
-								<input
-									type="date"
-									value={expectedReturn}
-									onChange={(e) => setExpectedReturn(e.target.value)}
-									className="w-full rounded-md border border-border px-3 py-1.5 text-sm"
-								/>
-							</label>
+							<Field
+								label={t("coach.clinicalStatus.injuryDescription")}
+								value={injuryDescription}
+								onChange={setInjuryDescription}
+								maxLength={INJURY_MAX}
+								placeholder={t("coach.clinicalStatus.injuryPlaceholder")}
+							/>
+							<Field
+								label={t("coach.clinicalStatus.expectedReturn")}
+								type="date"
+								value={expectedReturn}
+								onChange={setExpectedReturn}
+							/>
 						</>
 					)}
 
 					<label className="block">
-						<span className="block text-xs font-medium text-text-light mb-1">
+						<span className="text-label mb-1 block text-on-surface-variant">
 							{t("coach.clinicalStatus.notes")}
 						</span>
 						<textarea
 							value={notes}
 							onChange={(e) => setNotes(e.target.value)}
-							rows={2}
-							className="w-full rounded-md border border-border px-3 py-1.5 text-sm resize-none"
+							rows={3}
+							maxLength={NOTES_MAX}
+							className="form-input resize-none"
 							placeholder={t("coach.clinicalStatus.notesPlaceholder")}
 						/>
 					</label>
@@ -188,7 +174,8 @@ function InfoItem({ label, value }: Readonly<{ label: string; value: string }>) 
 	);
 }
 
-function formatDate(dateStr: string): string {
-	const [year, month, day] = dateStr.split("-");
-	return `${day}/${month}/${year}`;
+function genderLabel(gender: string): string {
+	if (gender === "M") return t("coach.athleteModal.male");
+	if (gender === "F") return t("coach.athleteModal.female");
+	return "—";
 }

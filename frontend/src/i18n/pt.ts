@@ -2956,11 +2956,9 @@ export const pt = {
 			message: "Esta funcionalidade estará disponível em breve.",
 		},
 		athleteModal: {
-			title: "Detalhes do Atleta",
 			birthDate: "Data de nascimento",
 			height: "Altura",
 			weight: "Peso",
-			healthNumber: "Nº SNS",
 			clinicalStatusTitle: "Estado Clínico",
 			male: "Masculino",
 			female: "Feminino",
