@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
 import { PASSWORD_MIN_LENGTH } from "../../auth/config";
@@ -82,9 +82,7 @@ export function ChangePasswordPage() {
 						/>
 					</div>
 
-					{error && (
-						<div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">{error}</div>
-					)}
+					{error && <Alert>{error}</Alert>}
 
 					<Button
 						type="submit"

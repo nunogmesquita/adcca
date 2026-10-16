@@ -131,7 +131,7 @@ function DuplicateItem({
 	return (
 		<li className="px-4 py-3 space-y-2">
 			{sameId && (
-				<span className="inline-block rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-700">
+				<span className="inline-block rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
 					{t("admin.notifications.sameIdTag")}
 				</span>
 			)}
@@ -203,12 +203,12 @@ function CcExpiryItem({
 					{item.athleteName}
 				</Link>
 				{expired && (
-					<span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-700">
+					<span className="rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
 						{t("admin.notifications.ccExpiredTag")}
 					</span>
 				)}
 			</div>
-			<p className={`text-xs ${expired ? "text-red-700" : "text-text-light"}`}>
+			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
 				{expired
 					? t("admin.notifications.ccExpired", { date })
 					: t("admin.notifications.ccExpiring", { date })}

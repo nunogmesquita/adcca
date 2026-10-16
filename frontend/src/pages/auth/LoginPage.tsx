@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
-import { Button, Crest } from "@/components/ui";
+import { Alert, Button, Crest } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
 import { LOGOUT_REASON_PARAM, parseLogoutReason } from "../../auth/logoutReason";
@@ -87,21 +87,14 @@ export function LoginPage() {
 						</div>
 
 						{logoutReason && !error && (
-							<div
-								role="status"
-								className="border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800"
-							>
+							<Alert tone="warning">
 								{logoutReason === "inatividade"
 									? t("auth.login.idleLogout")
 									: t("common.sessionExpired")}
-							</div>
+							</Alert>
 						)}
 
-						{error && (
-							<div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">
-								{error}
-							</div>
-						)}
+						{error && <Alert>{error}</Alert>}
 
 						<Button
 							type="submit"
