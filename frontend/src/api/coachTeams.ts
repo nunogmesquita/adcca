@@ -158,3 +158,107 @@ export async function deleteCompetition(teamId: string): Promise<void> {
 		method: "DELETE",
 	});
 }
+
+// --- Technical staff ---
+
+export const STAFF_FUNCTIONS = [
+	"TREINADOR_PRINCIPAL",
+	"TREINADOR_ADJUNTO",
+	"TREINADOR_GR",
+	"PREPARADOR_FISICO",
+	"DELEGADO",
+	"FISIOTERAPEUTA",
+	"TEAM_MANAGER",
+	"ANALISTA",
+	"OUTRO",
+] as const;
+
+export type StaffFunction = (typeof STAFF_FUNCTIONS)[number];
+
+/** What a person does on the team; `label` names an OUTRO function. */
+export interface StaffFunctionEntry {
+	function: StaffFunction;
+	label: string | null;
+}
+
+export interface TeamStaffMember {
+	coachId: string;
+	name: string;
+	/** COACH may have a login; STAFF never does. */
+	kind: "COACH" | "STAFF";
+	phone: string | null;
+	photoUrl: string | null;
+	functions: StaffFunctionEntry[];
+}
+
+export interface StaffCandidate {
+	coachId: string;
+	name: string;
+	kind: "COACH" | "STAFF";
+}
+
+export interface NewStaffPerson {
+	givenName: string;
+	familyName?: string;
+	phone?: string;
+	functions: StaffFunctionEntry[];
+}
+
+const staffUrl = (teamId: string) =>
+	`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/staff`;
+
+export async function fetchStaff(teamId: string): Promise<TeamStaffMember[]> {
+	const response = await authFetch(staffUrl(teamId));
+	return response.json();
+}
+
+export async function fetchStaffCandidates(
+	teamId: string,
+	query: string,
+): Promise<StaffCandidate[]> {
+	const response = await authFetch(`${staffUrl(teamId)}/candidates?q=${encodeURIComponent(query)}`);
+	return response.json();
+}
+
+export async function addStaffMember(
+	teamId: string,
+	coachId: string,
+	functions: StaffFunctionEntry[],
+): Promise<TeamStaffMember[]> {
+	const response = await authFetch(staffUrl(teamId), {
+		method: "POST",
+		body: JSON.stringify({ coachId, functions }),
+	});
+	return response.json();
+}
+
+export async function createStaffPerson(
+	teamId: string,
+	person: NewStaffPerson,
+): Promise<TeamStaffMember[]> {
+	const response = await authFetch(`${staffUrl(teamId)}/new-person`, {
+		method: "POST",
+		body: JSON.stringify(person),
+	});
+	return response.json();
+}
+
+export async function setStaffFunctions(
+	teamId: string,
+	coachId: string,
+	functions: StaffFunctionEntry[],
+): Promise<TeamStaffMember[]> {
+	const response = await authFetch(`${staffUrl(teamId)}/${coachId}/functions`, {
+		method: "PUT",
+		body: JSON.stringify({ functions }),
+	});
+	return response.json();
+}
+
+export async function removeStaffMember(
+	teamId: string,
+	coachId: string,
+): Promise<TeamStaffMember[]> {
+	const response = await authFetch(`${staffUrl(teamId)}/${coachId}`, { method: "DELETE" });
+	return response.json();
+}
