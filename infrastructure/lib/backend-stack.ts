@@ -510,6 +510,45 @@ export class BackendStack extends cdk.Stack {
 		);
 		systemStatusAlarm.addOkAction(notifyAlarmTopic);
 
+		// The counterpart for the guest: the instance's own status check fails when the OS has hung
+		// or run out of memory, which `recover` (host-level) does not fix but a reboot usually does.
+		// The container comes back by itself (--restart always, adcca-watchdog.timer).
+		const instanceStatusAlarm = new cloudwatch.Alarm(this, "InstanceStatusAlarm", {
+			alarmName: "adcca-backend-instance-status-failed",
+			alarmDescription: "Backend EC2 instance status check failed — rebooting the instance",
+			metric: new cloudwatch.Metric({
+				namespace: "AWS/EC2",
+				metricName: "StatusCheckFailed_Instance",
+				dimensionsMap: { InstanceId: instance.instanceId },
+				statistic: "Maximum",
+				period: cdk.Duration.minutes(1),
+			}),
+			threshold: 0,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			// Three minutes, not two: a guest reboot (patching) briefly fails this check on purpose.
+			evaluationPeriods: 3,
+			treatMissingData: cloudwatch.TreatMissingData.MISSING,
+		});
+		instanceStatusAlarm.addAlarmAction(
+			new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.REBOOT),
+			notifyAlarmTopic,
+		);
+		instanceStatusAlarm.addOkAction(notifyAlarmTopic);
+
+		// RDS storage autoscales from 20 GB to 50 GB; the instance only falls below 1 GB free for a
+		// quarter of an hour when it is stuck at that ceiling (or autoscaling is not keeping up).
+		const dbFreeStorageAlarm = new cloudwatch.Alarm(this, "DbFreeStorageAlarm", {
+			alarmName: "adcca-database-low-storage",
+			alarmDescription: "RDS has had under 1 GB of free storage for 15 minutes (autoscaling may have hit its limit)",
+			metric: props.dbInstance.metricFreeStorageSpace({ statistic: "Minimum", period: cdk.Duration.minutes(5) }),
+			threshold: 1024 * 1024 * 1024,
+			comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+			evaluationPeriods: 3,
+			treatMissingData: cloudwatch.TreatMissingData.MISSING,
+		});
+		dbFreeStorageAlarm.addAlarmAction(notifyAlarmTopic);
+		dbFreeStorageAlarm.addOkAction(notifyAlarmTopic);
+
 		// How the API is reached: api.adcca.pt is a proxied Cloudflare record pointing at the
 		// Elastic IP. Cloudflare terminates TLS and forwards plain HTTP to Caddy on :80, and
 		// the security group admits only Cloudflare's ranges. There is no CloudFront in front
