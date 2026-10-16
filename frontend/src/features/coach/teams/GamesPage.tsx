@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { createEvent, type TeamEventInput } from "@/api/coachCalendar";
+import { Alert, Button, EmptyState } from "@/components/ui";
+import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
+import { lisbonParts } from "../calendar/calendarDates";
+import { EventDialog } from "../components/EventDialog";
+import { GameCard } from "../components/GameCard";
+import { useTeamCalendar } from "../hooks/useTeamCalendar";
+import { useTeamContext } from "./TeamContext";
+
+/** The team's games, next ones first and played ones below, newest first. */
+export function GamesPage() {
+	const { teamId } = useTeamContext();
+	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
+	const [adding, setAdding] = useState(false);
+
+	if (loading) return <p className="text-sm text-text-light">{t("coach.games.loading")}</p>;
+	if (error || !calendar) return <Alert>{error ?? t("coach.calendar.errorLoad")}</Alert>;
+
+	const today = todayIso();
+	const games = calendar.events.filter((e) => e.type === "GAME" && e.game);
+	const upcoming = games.filter((e) => lisbonParts(e.startsAt).date >= today);
+	const played = games.filter((e) => lisbonParts(e.startsAt).date < today).reverse();
+	const competition = games.find((e) => e.game?.competition)?.game?.competition ?? null;
+
+	const save = async (input: TeamEventInput) => {
+		await createEvent(teamId, input);
+		setAdding(false);
+		await reload();
+	};
+
+	return (
+		<div className="space-y-6">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h2 className="text-lg font-semibold text-on-surface">{t("coach.games.title")}</h2>
+				<Button onClick={() => setAdding(true)}>{t("coach.games.add")}</Button>
+			</div>
+
+			{games.length === 0 && <EmptyState variant="card" message={t("coach.games.empty")} />}
+
+			{[
+				{ title: t("coach.games.upcoming"), list: upcoming },
+				{ title: t("coach.games.played"), list: played },
+			]
+				.filter((group) => group.list.length > 0)
+				.map((group) => (
+					<section key={group.title} aria-label={group.title} className="space-y-3">
+						<h3 className="text-sm font-semibold text-text-light">{group.title}</h3>
+						<ul className="space-y-3">
+							{group.list.map((event) => (
+								<li key={event.id}>
+									<GameCard event={event} to={event.id} />
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+
+			{adding && (
+				<EventDialog
+					event={null}
+					defaults={{ date: today, location: null, competition, type: "GAME" }}
+					onSave={save}
+					onClose={() => setAdding(false)}
+				/>
+			)}
+		</div>
+	);
+}

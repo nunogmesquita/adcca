@@ -26,7 +26,12 @@ interface EventDialogProps {
 	/** The event being edited, or null for a new one. */
 	readonly event: TeamEvent | null;
 	/** Pre-fills a new event: the day picked on the calendar, and where the team usually trains. */
-	readonly defaults: { date: string; location: string | null; competition?: string | null };
+	readonly defaults: {
+		date: string;
+		location: string | null;
+		competition?: string | null;
+		type?: TeamEventType;
+	};
 	/** Saves the event; a rejection (e.g. someone saved first) is shown here and the dialog stays open. */
 	readonly onSave: (input: TeamEventInput) => Promise<void>;
 	/** Deletes the event. Only offered when editing. */
@@ -48,7 +53,7 @@ export function EventDialog({
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
 		: null;
-	const [type, setType] = useState<TeamEventType>(event?.type ?? "TRAINING");
+	const [type, setType] = useState<TeamEventType>(event?.type ?? defaults.type ?? "TRAINING");
 	const [title, setTitle] = useState(event?.title ?? "");
 	const [date, setDate] = useState(initial?.start.date ?? defaults.date);
 	const [start, setStart] = useState(initial?.start.time ?? "18:00");
