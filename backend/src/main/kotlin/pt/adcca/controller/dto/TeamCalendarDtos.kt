@@ -36,6 +36,8 @@ data class TeamEventResponse(
     val version: Long,
     /** The UT number, for trainings: counted by date among the team's trainings. */
     val utNumber: Int?,
+    /** Present for games. */
+    val game: GameDetailsResponse? = null,
 )
 
 data class TeamEventRequest(
@@ -50,6 +52,8 @@ data class TeamEventRequest(
     val notes: String? = null,
     /** The version being edited; refused when someone saved a newer one. */
     val version: Long? = null,
+    /** Required when the type is GAME: the opponent and the rest. */
+    val game: GameDetailsRequest? = null,
 )
 
 data class PeriodNoteResponse(val kind: PeriodNoteKind, val key: String, val note: String)
