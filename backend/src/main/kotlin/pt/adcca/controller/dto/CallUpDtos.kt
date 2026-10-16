@@ -1,0 +1,47 @@
+package pt.adcca.controller.dto
+
+import jakarta.validation.constraints.Size
+import java.time.Instant
+import java.util.UUID
+import pt.adcca.model.enums.PlayerPosition
+
+/** One athlete who can be called up: a squad member, or a guest already on the call-up. */
+data class CallUpPlayerResponse(
+    val athleteId: UUID,
+    val name: String,
+    val jerseyNumber: Int?,
+    val position: PlayerPosition?,
+    val birthYear: Int,
+    val guest: Boolean,
+    val called: Boolean,
+    /** Has an open injury: cannot be called up. */
+    val injured: Boolean,
+)
+
+data class CallUpResponse(
+    val eventId: UUID,
+    /** Null until the call-up has been saved once; send it back when saving. */
+    val version: Long?,
+    val maxPlayers: Int,
+    val meetingTime: Instant?,
+    val meetingPlace: String?,
+    val kit: String?,
+    val notes: String?,
+    val players: List<CallUpPlayerResponse>,
+)
+
+data class CallUpPlayerRequest(val athleteId: UUID? = null, val guest: Boolean? = null)
+
+data class SaveCallUpRequest(
+    val version: Long? = null,
+    val maxPlayers: Int? = null,
+    val meetingTime: Instant? = null,
+    @field:Size(max = 160)
+    val meetingPlace: String? = null,
+    @field:Size(max = 120)
+    val kit: String? = null,
+    @field:Size(max = 1000)
+    val notes: String? = null,
+    /** The athletes called up, squad members and guests. */
+    val players: List<CallUpPlayerRequest>? = null,
+)
