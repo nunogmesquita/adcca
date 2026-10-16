@@ -156,6 +156,17 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		}
 	}, [store, gameId, teamId, device]);
 
+	// Lines left from before a reload are not "synced": say so, and send them straight away.
+	const resumed = useRef(false);
+	useEffect(() => {
+		if (loading || resumed.current) return;
+		resumed.current = true;
+		if (pending.length > 0) {
+			setSync("pending");
+			void flush();
+		}
+	}, [loading, pending.length, flush]);
+
 	// Keep trying while lines are waiting, and as soon as the browser says it is back online.
 	useEffect(() => {
 		if (pending.length === 0) return;

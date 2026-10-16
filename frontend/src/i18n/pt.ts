@@ -3072,6 +3072,7 @@ export const pt = {
 			errorLoad: "Não foi possível carregar o jogo ao vivo.",
 			errorLock: "Não foi possível assumir o registo.",
 			tab: "Ao vivo",
+			exit: "Sair do jogo",
 			title: "Jogo ao vivo",
 			us: "ADCCA",
 			them: "Adversário",

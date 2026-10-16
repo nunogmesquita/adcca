@@ -80,7 +80,7 @@ export function LiveScoreboard(props: LiveScoreboardProps) {
 						variant="outline"
 						onClick={props.onPause}
 						disabled={!canControl}
-						className="!text-white"
+						className="!border-white/40 !bg-transparent !text-white hover:!bg-white/10"
 					>
 						{t("coach.live.pause")}
 					</Button>
@@ -95,7 +95,7 @@ export function LiveScoreboard(props: LiveScoreboardProps) {
 						variant="outline"
 						onClick={props.onEndHalf}
 						disabled={!canControl}
-						className="!text-white"
+						className="!border-white/40 !bg-transparent !text-white hover:!bg-white/10"
 					>
 						{t("coach.live.endHalf")}
 					</Button>
@@ -105,7 +105,7 @@ export function LiveScoreboard(props: LiveScoreboardProps) {
 						variant="outline"
 						onClick={props.onFinish}
 						disabled={!canControl}
-						className="!text-white"
+						className="!border-white/40 !bg-transparent !text-white hover:!bg-white/10"
 					>
 						{t("coach.live.finish")}
 					</Button>

@@ -182,4 +182,16 @@ describe("useLiveGame", () => {
 			expect(await result.current.undoLast()).toBe(false);
 		});
 	});
+
+	it("sends lines left in the queue from before a reload, and does not call them synced meanwhile", async () => {
+		const store = new MemoryPendingStore();
+		await store.add("g1", ev({ type: "FOUL", team: "US" }));
+		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.sendEvents.mockRejectedValue(new TypeError("offline"));
+		const { result } = setup(store);
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		await waitFor(() => expect(api.sendEvents).toHaveBeenCalled());
+		await waitFor(() => expect(result.current.sync).toBe("offline"));
+		expect(result.current.pendingCount).toBe(1);
+	});
 });

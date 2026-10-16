@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { type CallUp, fetchCallUp } from "@/api/coachGames";
 import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
@@ -119,201 +120,218 @@ export function LiveGamePage() {
 	const control = (line: Parameters<typeof live.record>[0][number]) => void live.record([line]);
 
 	return (
-		<div className="space-y-4">
-			{!holding && (
-				<section className="space-y-3 rounded-xl border border-border bg-surface p-4">
-					<h3 className="text-base font-semibold text-on-surface">
-						{t("coach.live.recorderTitle")}
-					</h3>
-					{live.lock?.holderName && !live.lock.available ? (
-						<>
-							<p className="text-sm text-text-light">
-								{t("coach.live.recorderTaken", { name: live.lock.holderName })}
-							</p>
+		<div className="fixed inset-0 z-40 overflow-y-auto bg-bg-light">
+			<header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
+				<Link
+					to="../convocatoria"
+					relative="path"
+					className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-sm text-text-light transition hover:text-primary"
+				>
+					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						close
+					</span>
+					{t("coach.live.exit")}
+				</Link>
+				<p className="hidden min-w-0 truncate text-sm font-semibold text-on-surface sm:block">
+					{teamName} {t("coach.games.vs", { opponent: game.opponent })}
+				</p>
+				<div className="flex items-center gap-2">
+					<SyncBadge state={live.sync} pending={live.pendingCount} />
+					<Button variant="outline" onClick={() => setShowStats(true)}>
+						{t("coach.live.stats")}
+					</Button>
+				</div>
+			</header>
+			<div className="mx-auto max-w-6xl space-y-4 p-4">
+				{!holding && (
+					<section className="space-y-3 rounded-xl border border-border bg-surface p-4">
+						<h3 className="text-base font-semibold text-on-surface">
+							{t("coach.live.recorderTitle")}
+						</h3>
+						{live.lock?.holderName && !live.lock.available ? (
+							<>
+								<p className="text-sm text-text-light">
+									{t("coach.live.recorderTaken", { name: live.lock.holderName })}
+								</p>
+								<Button variant="outline" onClick={() => acquire(true)}>
+									{t("coach.live.recorderTakeOver")}
+								</Button>
+							</>
+						) : (
+							<>
+								<p className="text-sm text-text-light">{t("coach.live.recorderBody")}</p>
+								<Button onClick={() => acquire(false)}>{t("coach.live.recorderStart")}</Button>
+							</>
+						)}
+						{lockError && <Alert>{lockError}</Alert>}
+						<p className="text-xs text-text-light">{t("coach.live.viewing")}</p>
+					</section>
+				)}
+
+				{live.sync === "lock_lost" && live.syncMessage && (
+					<Alert
+						tone="warning"
+						action={
 							<Button variant="outline" onClick={() => acquire(true)}>
 								{t("coach.live.recorderTakeOver")}
 							</Button>
-						</>
-					) : (
-						<>
-							<p className="text-sm text-text-light">{t("coach.live.recorderBody")}</p>
-							<Button onClick={() => acquire(false)}>{t("coach.live.recorderStart")}</Button>
-						</>
-					)}
-					{lockError && <Alert>{lockError}</Alert>}
-					<p className="text-xs text-text-light">{t("coach.live.viewing")}</p>
-				</section>
-			)}
-
-			<div className="flex items-center justify-between gap-3">
-				<SyncBadge state={live.sync} pending={live.pendingCount} />
-				<Button variant="outline" onClick={() => setShowStats(true)}>
-					{t("coach.live.stats")}
-				</Button>
-			</div>
-			{live.sync === "lock_lost" && live.syncMessage && (
-				<Alert
-					tone="warning"
-					action={
-						<Button variant="outline" onClick={() => acquire(true)}>
-							{t("coach.live.recorderTakeOver")}
-						</Button>
-					}
-				>
-					{live.syncMessage}
-				</Alert>
-			)}
-			{live.sync === "rejected" && live.syncMessage && <Alert>{live.syncMessage}</Alert>}
-			{toast && (
-				<p role="status" className="rounded-lg bg-navy px-3 py-2 text-center text-sm text-white">
-					{toast}
-				</p>
-			)}
-
-			<LiveScoreboard
-				teamName={teamName}
-				opponent={game.opponent}
-				score={score}
-				half={clock.half}
-				phase={clock.phase}
-				seconds={seconds}
-				halfMinutes={halfMinutes}
-				penalties={activePenalties(court, now)}
-				fouls={fouls}
-				noWall={noWall}
-				canControl={holding && !needsLineup}
-				onKickoff={() => control({ type: "KICKOFF", half: 1, second: 0 })}
-				onPause={() => control({ type: "PAUSE" })}
-				onResume={() => control({ type: "RESUME" })}
-				onEndHalf={() => control({ type: "END_HALF" })}
-				onSecondHalf={() => control({ type: "KICKOFF", half: 2, second: 0 })}
-				onFinish={() => control({ type: "FINISH" })}
-			/>
-
-			{needsLineup &&
-				(tooFew ? (
-					<Alert tone="warning">
-						{callUp?.players.some((p) => p.called)
-							? t("coach.live.needFive")
-							: t("coach.live.noCallUp")}
-					</Alert>
-				) : (
-					<LineupSetup
-						players={players}
-						disabled={!holding}
-						onConfirm={(ids) =>
-							void live.record(
-								ids.map((athleteId) => ({
-									type: "STARTER" as const,
-									half: 1 as const,
-									second: 0,
-									athleteId,
-								})),
-							)
 						}
-					/>
-				))}
+					>
+						{live.syncMessage}
+					</Alert>
+				)}
+				{live.sync === "rejected" && live.syncMessage && <Alert>{live.syncMessage}</Alert>}
+				{toast && (
+					<p role="status" className="rounded-lg bg-navy px-3 py-2 text-center text-sm text-white">
+						{toast}
+					</p>
+				)}
 
-			{!needsLineup && (
-				<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-					<LiveEventPad
-						teamName={teamName}
-						opponent={game.opponent}
-						mode={game.analysisMode}
-						recordPlayers={recordPlayers}
-						onCourt={onCourtPlayers}
-						timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
-						gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
-						enabled={holding && clock.phase !== "finished" && clock.phase !== "not_started"}
-						onRecord={(lines) => void live.record(lines)}
-					/>
-					<div className="space-y-4">
-						{recordPlayers && (
-							<OnCourtPanel
-								onCourt={onCourtPlayers}
-								bench={benchPlayers}
-								sentOff={playersById(players, court.sentOff)}
-								enabled={holding && clock.phase !== "finished"}
-								onSubstitute={() => setSubstituting(true)}
-							/>
-						)}
-						<RecentEvents
-							events={events}
+				<LiveScoreboard
+					teamName={teamName}
+					opponent={game.opponent}
+					score={score}
+					half={clock.half}
+					phase={clock.phase}
+					seconds={seconds}
+					halfMinutes={halfMinutes}
+					penalties={activePenalties(court, now)}
+					fouls={fouls}
+					noWall={noWall}
+					canControl={holding && !needsLineup}
+					onKickoff={() => control({ type: "KICKOFF", half: 1, second: 0 })}
+					onPause={() => control({ type: "PAUSE" })}
+					onResume={() => control({ type: "RESUME" })}
+					onEndHalf={() => control({ type: "END_HALF" })}
+					onSecondHalf={() => control({ type: "KICKOFF", half: 2, second: 0 })}
+					onFinish={() => control({ type: "FINISH" })}
+				/>
+
+				{needsLineup &&
+					(tooFew ? (
+						<Alert tone="warning">
+							{callUp?.players.some((p) => p.called)
+								? t("coach.live.needFive")
+								: t("coach.live.noCallUp")}
+						</Alert>
+					) : (
+						<LineupSetup
 							players={players}
-							teamName={teamName}
-							opponent={game.opponent}
-							enabled={holding}
-							onUndo={() =>
-								void live
-									.undoLast()
-									.then((done) =>
-										say(done ? t("coach.live.undone") : t("coach.live.nothingToUndo")),
-									)
+							disabled={!holding}
+							onConfirm={(ids) =>
+								void live.record(
+									ids.map((athleteId) => ({
+										type: "STARTER" as const,
+										half: 1 as const,
+										second: 0,
+										athleteId,
+									})),
+								)
 							}
 						/>
+					))}
+
+				{!needsLineup && (
+					<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+						<LiveEventPad
+							teamName={teamName}
+							opponent={game.opponent}
+							mode={game.analysisMode}
+							recordPlayers={recordPlayers}
+							onCourt={onCourtPlayers}
+							timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
+							gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
+							enabled={holding && clock.phase !== "finished" && clock.phase !== "not_started"}
+							onRecord={(lines) => void live.record(lines)}
+						/>
+						<div className="space-y-4">
+							{recordPlayers && (
+								<OnCourtPanel
+									onCourt={onCourtPlayers}
+									bench={benchPlayers}
+									sentOff={playersById(players, court.sentOff)}
+									enabled={holding && clock.phase !== "finished"}
+									onSubstitute={() => setSubstituting(true)}
+								/>
+							)}
+							<RecentEvents
+								events={events}
+								players={players}
+								teamName={teamName}
+								opponent={game.opponent}
+								enabled={holding}
+								onUndo={() =>
+									void live
+										.undoLast()
+										.then((done) =>
+											say(done ? t("coach.live.undone") : t("coach.live.nothingToUndo")),
+										)
+								}
+							/>
+						</div>
 					</div>
-				</div>
-			)}
+				)}
 
-			{substituting && (
-				<SubstitutionSheet
-					onCourt={onCourtPlayers}
-					bench={benchPlayers}
-					onCancel={() => setSubstituting(false)}
-					onConfirm={(swaps) => {
-						setSubstituting(false);
-						void live.record(
-							swaps.map((s) => ({
-								type: "SUBSTITUTION" as const,
-								athleteId: s.outId,
-								athleteInId: s.inId,
-							})),
-						);
-					}}
-				/>
-			)}
-
-			{returnsToChoose > 0 && benchPlayers.length > 0 && (
-				<PlayerPickerSheet
-					title={t("coach.live.chooseWhoReturns")}
-					players={benchPlayers}
-					skipLabel={t("coach.live.notNow")}
-					onSkip={() => setDismissedReturns(court.pendingReturns)}
-					onCancel={() => setDismissedReturns(court.pendingReturns)}
-					onPick={(athleteId) => void live.record([{ type: "RETURN", athleteId }])}
-				/>
-			)}
-
-			{showStats && (
-				<Dialog
-					open
-					onClose={() => setShowStats(false)}
-					title={t("coach.live.stats")}
-					maxWidth="max-w-2xl"
-				>
-					<GameStatsView
-						events={events}
-						teamName={teamName}
-						opponent={game.opponent}
-						halfMinutes={halfMinutes}
-						mode={game.analysisMode}
-						players={
-							recordPlayers
-								? playersOf(events, halfMinutes, {
-										1: clock.half === 1 ? seconds : null,
-										2: clock.half === 2 ? seconds : null,
-									})
-								: undefined
-						}
-						playerNames={players}
+				{substituting && (
+					<SubstitutionSheet
+						onCourt={onCourtPlayers}
+						bench={benchPlayers}
+						onCancel={() => setSubstituting(false)}
+						onConfirm={(swaps) => {
+							setSubstituting(false);
+							void live.record(
+								swaps.map((s) => ({
+									type: "SUBSTITUTION" as const,
+									athleteId: s.outId,
+									athleteInId: s.inId,
+								})),
+							);
+						}}
 					/>
-					<DialogFooter>
-						<Button variant="outline" onClick={() => setShowStats(false)}>
-							{t("coach.live.statsClose")}
-						</Button>
-					</DialogFooter>
-				</Dialog>
-			)}
+				)}
+
+				{returnsToChoose > 0 && benchPlayers.length > 0 && (
+					<PlayerPickerSheet
+						title={t("coach.live.chooseWhoReturns")}
+						players={benchPlayers}
+						skipLabel={t("coach.live.notNow")}
+						onSkip={() => setDismissedReturns(court.pendingReturns)}
+						onCancel={() => setDismissedReturns(court.pendingReturns)}
+						onPick={(athleteId) => void live.record([{ type: "RETURN", athleteId }])}
+					/>
+				)}
+
+				{showStats && (
+					<Dialog
+						open
+						onClose={() => setShowStats(false)}
+						title={t("coach.live.stats")}
+						maxWidth="max-w-2xl"
+					>
+						<GameStatsView
+							events={events}
+							teamName={teamName}
+							opponent={game.opponent}
+							halfMinutes={halfMinutes}
+							mode={game.analysisMode}
+							players={
+								recordPlayers
+									? playersOf(events, halfMinutes, {
+											1: clock.half === 1 ? seconds : null,
+											2: clock.half === 2 ? seconds : null,
+										})
+									: undefined
+							}
+							playerNames={players}
+						/>
+						<DialogFooter>
+							<Button variant="outline" onClick={() => setShowStats(false)}>
+								{t("coach.live.statsClose")}
+							</Button>
+						</DialogFooter>
+					</Dialog>
+				)}
+			</div>
 		</div>
 	);
 }
