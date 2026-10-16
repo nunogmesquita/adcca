@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
-import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
+import { Alert, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
-import { initials } from "@/utils/initials";
+import { SquadList } from "../components/SquadList";
 import { AthleteDetailModal } from "./AthleteDetailModal";
 import { CompetitionCard } from "./CompetitionCard";
 import { useTeamContext } from "./TeamContext";
 
 type SortField = "jersey" | "name" | "status";
+
+const STATUS_ORDER = { INJURED: 0, RECOVERING: 1, SUSPENDED: 2, AVAILABLE: 3 } as const;
 
 export function PlantelPage() {
 	const { teamId, teamName } = useTeamContext();
@@ -18,29 +19,33 @@ export function PlantelPage() {
 	const [sortBy, setSortBy] = useState<SortField>("jersey");
 	const [selectedAthlete, setSelectedAthlete] = useState<SquadAthlete | null>(null);
 
-	const loadSquad = useCallback(async () => {
+	useEffect(() => {
+		let cancelled = false;
 		setLoading(true);
 		setError(null);
-		try {
-			const data = await fetchSquad(teamId);
-			setSquad(data);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.plantel.errorLoad"));
-		} finally {
-			setLoading(false);
-		}
+		fetchSquad(teamId)
+			.then((data) => {
+				if (!cancelled) setSquad(data);
+			})
+			.catch((err) => {
+				if (!cancelled) {
+					setSquad([]);
+					setError(err instanceof Error ? err.message : t("coach.plantel.errorLoad"));
+				}
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [teamId]);
 
-	useEffect(() => {
-		loadSquad();
-	}, [loadSquad]);
-
-	const sortedSquad = sortSquad(squad, sortBy);
+	const sortedSquad = useMemo(() => sortSquad(squad, sortBy), [squad, sortBy]);
 
 	return (
-		<div>
-			{/* Header */}
-			<div className="flex items-center justify-between">
+		<div className="space-y-6">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h2 className="text-lg font-semibold text-on-surface">
 						{t("coach.plantel.title")} — {teamName}
@@ -53,7 +58,7 @@ export function PlantelPage() {
 						<select
 							value={sortBy}
 							onChange={(e) => setSortBy(e.target.value as SortField)}
-							className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted"
+							className="rounded-md border border-border bg-surface px-2 py-1 text-xs text-text-muted"
 							aria-label={t("coach.plantel.sortLabel")}
 						>
 							<option value="jersey">{t("coach.plantel.sortJersey")}</option>
@@ -64,62 +69,20 @@ export function PlantelPage() {
 				)}
 			</div>
 
-			{/* Error */}
-			{error && (
-				<div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-					{error}
-				</div>
-			)}
+			{error && <Alert>{error}</Alert>}
 
-			{/* Competition card */}
-			<div className="mt-6">
-				<CompetitionCard />
-			</div>
+			{!loading && !error && <CompetitionCard />}
 
-			{/* Loading */}
-			{loading && <p className="mt-6 text-sm text-text-light">{t("coach.plantel.loading")}</p>}
+			{loading && <p className="text-sm text-text-light">{t("coach.plantel.loading")}</p>}
 
-			{/* Empty state */}
 			{!loading && !error && squad.length === 0 && (
-				<div className="mt-6 rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-					<p className="text-sm text-text-light">{t("coach.plantel.noAthletes")}</p>
-				</div>
+				<EmptyState variant="card" message={t("coach.plantel.noAthletes")} />
 			)}
 
-			{/* Squad table */}
 			{!loading && squad.length > 0 && (
-				<div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface">
-					<table className="w-full text-left text-sm">
-						<thead className="border-b border-border bg-surface-dim">
-							<tr>
-								<th className="px-4 py-3 text-xs font-medium text-text-light">
-									{t("coach.plantel.colJersey")}
-								</th>
-								<th className="px-4 py-3 text-xs font-medium text-text-light">
-									{t("coach.plantel.colAthlete")}
-								</th>
-								<th className="px-4 py-3 text-xs font-medium text-text-light">
-									{t("coach.plantel.colStatus")}
-								</th>
-								<th className="px-4 py-3 text-xs font-medium text-text-light">
-									{t("coach.plantel.colActions")}
-								</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-border">
-							{sortedSquad.map((athlete) => (
-								<AthleteRow
-									key={athlete.athleteId}
-									athlete={athlete}
-									onSelect={() => setSelectedAthlete(athlete)}
-								/>
-							))}
-						</tbody>
-					</table>
-				</div>
+				<SquadList athletes={sortedSquad} onSelect={setSelectedAthlete} />
 			)}
 
-			{/* Athlete detail modal */}
 			{selectedAthlete && (
 				<AthleteDetailModal
 					athlete={selectedAthlete}
@@ -135,128 +98,19 @@ export function PlantelPage() {
 	);
 }
 
-// --- Athlete Row Component ---
-
-function AthleteRow({
-	athlete,
-	onSelect,
-}: Readonly<{ athlete: SquadAthlete; onSelect: () => void }>) {
-	const status = athlete.clinicalStatus?.status ?? "AVAILABLE";
-
-	return (
-		<tr className="hover:bg-surface-dim transition">
-			<td className="px-4 py-3 text-sm font-medium text-on-surface">
-				{athlete.jerseyNumber ?? "—"}
-			</td>
-			<td className="px-4 py-3">
-				<div className="flex items-center gap-3">
-					<Avatar
-						initial={initials(athlete.name)}
-						photoUrl={athlete.photoUrl}
-						alt={athlete.name}
-						size="sm"
-						className="h-8 w-8 text-xs"
-					/>
-					<span className="text-sm font-medium text-on-surface">{athlete.name}</span>
-				</div>
-			</td>
-			<td className="px-4 py-3">
-				<StatusBadge status={status} />
-				{status === "INJURED" && athlete.clinicalStatus?.injuryDescription && (
-					<p className="mt-0.5 text-[11px] text-text-light">
-						{athlete.clinicalStatus.injuryDescription}
-						{athlete.clinicalStatus.expectedReturn &&
-							` · ${t("coach.plantel.returnDate")} ${formatDateShort(athlete.clinicalStatus.expectedReturn)}`}
-					</p>
-				)}
-				{status === "RECOVERING" && athlete.clinicalStatus?.expectedReturn && (
-					<p className="mt-0.5 text-[11px] text-text-light">
-						{t("coach.plantel.returnDate")} {formatDateShort(athlete.clinicalStatus.expectedReturn)}
-					</p>
-				)}
-			</td>
-			<td className="px-4 py-3">
-				<button
-					type="button"
-					onClick={onSelect}
-					className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition"
-				>
-					{t("coach.plantel.viewDetails")}
-				</button>
-			</td>
-		</tr>
-	);
-}
-
-// --- Status Badge ---
-
-function StatusBadge({ status }: Readonly<{ status: string }>) {
-	const config = statusConfig(status);
-	return (
-		<Badge variant={config.variant}>
-			<span className="mr-1">{config.dot}</span>
-			{config.label}
-		</Badge>
-	);
-}
-
-// --- Helpers ---
-
-type StatusBadgeVariant = "green" | "red" | "amber" | "gray";
-
-function statusConfig(status: string): {
-	dot: string;
-	label: string;
-	variant: StatusBadgeVariant;
-} {
-	switch (status) {
-		case "AVAILABLE":
-			return { dot: "🟢", label: t("coach.clinicalStatus.available"), variant: "green" };
-		case "INJURED":
-			return { dot: "🔴", label: t("coach.clinicalStatus.injured"), variant: "red" };
-		case "RECOVERING":
-			return { dot: "🟡", label: t("coach.clinicalStatus.recovering"), variant: "amber" };
-		case "SUSPENDED":
-			return { dot: "⚫", label: t("coach.clinicalStatus.suspended"), variant: "gray" };
-		default:
-			return { dot: "🟢", label: t("coach.clinicalStatus.available"), variant: "green" };
-	}
-}
-
-function statusPriority(status: string): number {
-	switch (status) {
-		case "INJURED":
-			return 0;
-		case "RECOVERING":
-			return 1;
-		case "SUSPENDED":
-			return 2;
-		case "AVAILABLE":
-			return 3;
-		default:
-			return 4;
-	}
-}
-
 function sortSquad(squad: SquadAthlete[], sortBy: SortField): SquadAthlete[] {
 	return [...squad].sort((a, b) => {
 		switch (sortBy) {
-			case "jersey":
-				return (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999);
 			case "name":
 				return a.name.localeCompare(b.name, "pt");
 			case "status": {
-				const pa = statusPriority(a.clinicalStatus?.status ?? "AVAILABLE");
-				const pb = statusPriority(b.clinicalStatus?.status ?? "AVAILABLE");
-				return pa - pb || a.name.localeCompare(b.name, "pt");
+				const byStatus =
+					STATUS_ORDER[a.clinicalStatus?.status ?? "AVAILABLE"] -
+					STATUS_ORDER[b.clinicalStatus?.status ?? "AVAILABLE"];
+				return byStatus || a.name.localeCompare(b.name, "pt");
 			}
 			default:
-				return 0;
+				return (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999);
 		}
 	});
-}
-
-function formatDateShort(dateStr: string): string {
-	const [_year, month, day] = dateStr.split("-");
-	return `${day}/${month}`;
 }
