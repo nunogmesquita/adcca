@@ -38,6 +38,10 @@ export interface AttendanceRow {
 
 export interface AttendanceSheet {
 	eventId: string;
+	/** Instants (ISO, UTC); shown in Lisbon time. */
+	startsAt: string;
+	endsAt: string;
+	utNumber: number | null;
 	durationMinutes: number;
 	wellnessEnabled: boolean;
 	recorded: boolean;

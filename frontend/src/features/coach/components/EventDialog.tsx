@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import {
 	EVENT_TYPES,
 	type TeamEvent,
@@ -29,10 +30,19 @@ interface EventDialogProps {
 	/** Deletes the event. Only offered when editing. */
 	readonly onDelete?: () => Promise<void>;
 	readonly onClose: () => void;
+	/** Where to take the attendance of this event; shown for trainings that already exist. */
+	readonly attendanceHref?: string;
 }
 
 /** Creates or edits one calendar event; times are entered in Lisbon time. */
-export function EventDialog({ event, defaults, onSave, onDelete, onClose }: EventDialogProps) {
+export function EventDialog({
+	event,
+	defaults,
+	onSave,
+	onDelete,
+	onClose,
+	attendanceHref,
+}: EventDialogProps) {
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
 		: null;
@@ -147,6 +157,17 @@ export function EventDialog({ event, defaults, onSave, onDelete, onClose }: Even
 						className="form-input resize-y"
 					/>
 				</label>
+				{event && attendanceHref && event.type === "TRAINING" && (
+					<Link
+						to={attendanceHref}
+						className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+					>
+						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+							fact_check
+						</span>
+						{t("coach.attendance.openSheet")}
+					</Link>
+				)}
 				<DialogFooter>
 					{event && onDelete && (
 						<Button

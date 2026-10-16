@@ -282,6 +282,7 @@ export function CalendarPage() {
 							: undefined
 					}
 					onClose={() => setEditing(null)}
+					attendanceHref={editing.event ? `../presencas/${editing.event.id}` : undefined}
 				/>
 			)}
 		</div>
