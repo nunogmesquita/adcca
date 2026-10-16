@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { type AttendanceSummary, fetchAttendanceSummary } from "@/api/coachAttendance";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
@@ -17,6 +18,7 @@ export function PlantelPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [sortBy, setSortBy] = useState<SortField>("jersey");
+	const [attendance, setAttendance] = useState<Map<string, AttendanceSummary>>(new Map());
 	const [selectedAthlete, setSelectedAthlete] = useState<SquadAthlete | null>(null);
 
 	useEffect(() => {
@@ -36,6 +38,19 @@ export function PlantelPage() {
 			.finally(() => {
 				if (!cancelled) setLoading(false);
 			});
+		return () => {
+			cancelled = true;
+		};
+	}, [teamId]);
+
+	useEffect(() => {
+		let cancelled = false;
+		// Attendance is a bonus on the squad list: if it can't be loaded, the list still works.
+		fetchAttendanceSummary(teamId)
+			.then((summary) => {
+				if (!cancelled) setAttendance(new Map(summary.map((s) => [s.athleteId, s])));
+			})
+			.catch(() => undefined);
 		return () => {
 			cancelled = true;
 		};
@@ -80,7 +95,7 @@ export function PlantelPage() {
 			)}
 
 			{!loading && squad.length > 0 && (
-				<SquadList athletes={sortedSquad} onSelect={setSelectedAthlete} />
+				<SquadList athletes={sortedSquad} onSelect={setSelectedAthlete} attendance={attendance} />
 			)}
 
 			{selectedAthlete && (

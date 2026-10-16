@@ -8,6 +8,10 @@ import { TeamProvider } from "./TeamContext";
 const api = vi.hoisted(() => ({ fetchSquad: vi.fn() }));
 
 vi.mock("@/api/coachTeams", () => ({ fetchSquad: api.fetchSquad }));
+vi.mock("@/api/coachAttendance", () => ({
+	fetchAttendanceSummary: () =>
+		Promise.resolve([{ athleteId: "Tomás Ferreira", sessions: 4, attended: 3, percent: 75 }]),
+}));
 vi.mock("./CompetitionCard", () => ({ CompetitionCard: () => <p>Classificação</p> }));
 vi.mock("./AthleteDetailModal", () => ({
 	AthleteDetailModal: ({ athlete }: { athlete: SquadAthlete }) => <p>Detalhe de {athlete.name}</p>,

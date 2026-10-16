@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar } from "@/api/coachCalendar";
 import { training } from "../components/calendarFixtures";
@@ -49,17 +50,19 @@ function show(
 	schedule: { weekday: string; startTime: string; endTime: string }[] | undefined = undefined,
 ) {
 	render(
-		<TeamProvider
-			value={{
-				teamId: "t1",
-				teamName: "Iniciados A",
-				sport: "Futsal",
-				level: "Iniciados",
-				schedule,
-			}}
-		>
-			<CalendarPage />
-		</TeamProvider>,
+		<MemoryRouter>
+			<TeamProvider
+				value={{
+					teamId: "t1",
+					teamName: "Iniciados A",
+					sport: "Futsal",
+					level: "Iniciados",
+					schedule,
+				}}
+			>
+				<CalendarPage />
+			</TeamProvider>
+		</MemoryRouter>,
 	);
 }
 
@@ -131,6 +134,7 @@ describe("CalendarPage", () => {
 		api.deleteEvent.mockResolvedValue(undefined);
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
+		expect(screen.getByRole("link", { name: "Presenças" })).toHaveAttribute("href", "/presencas/a");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		await waitFor(() =>
 			expect(api.updateEvent).toHaveBeenCalledWith(

@@ -15,6 +15,7 @@ function athlete(overrides: Partial<SquadAthlete> = {}): SquadAthlete {
 		birthDate: "2013-03-10",
 		gender: "M",
 		jerseyNumber: 7,
+		position: null,
 		photoUrl: null,
 		height: null,
 		weight: null,
@@ -86,5 +87,21 @@ describe("ClinicalStatusBadge", () => {
 		render(<ClinicalStatusBadge status={status} />);
 
 		expect(screen.getByText(label)).toHaveClass(colour);
+	});
+
+	it("shows each athlete's attendance when it is known, and says nothing when it is not", () => {
+		const attendance = new Map([
+			["a1", { athleteId: "a1", sessions: 4, attended: 3, percent: 75 }],
+			["a2", { athleteId: "a2", sessions: 0, attended: 0, percent: null }],
+		]);
+		render(
+			<SquadList
+				athletes={[athlete({ athleteId: "a1" }), athlete({ athleteId: "a2", name: "Rui" })]}
+				onSelect={() => {}}
+				attendance={attendance}
+			/>,
+		);
+		expect(screen.getByText("75% de presenças")).toHaveAttribute("title", "3 de 4 treinos");
+		expect(screen.getAllByText(/de presenças/)).toHaveLength(1);
 	});
 });

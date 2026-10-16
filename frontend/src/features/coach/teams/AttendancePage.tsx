@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import {
+	type AttendanceRow,
+	type AttendanceSheet,
+	fetchAttendance,
+	fetchGuestCandidates,
+	saveAttendance,
+} from "@/api/coachAttendance";
+import { Alert, Button } from "@/components/ui";
+import { t } from "@/i18n";
+import {
+	addGuest,
+	addTrial,
+	isDirty,
+	presentCount,
+	removeVisitor,
+	toInputs,
+	totalLoad,
+} from "../attendance/attendanceSheet";
+import { lisbonParts } from "../calendar/calendarDates";
+import { AttendanceRowCard } from "../components/AttendanceRowCard";
+import { dayTitle } from "../components/CalendarAgenda";
+import { GuestDialog } from "../components/GuestDialog";
+import { useTeamContext } from "./TeamContext";
+
+const draftKey = (eventId: string) => `adcca-attendance-draft-${eventId}`;
+
+function readDraft(eventId: string): AttendanceRow[] | null {
+	try {
+		const raw = sessionStorage.getItem(draftKey(eventId));
+		return raw ? (JSON.parse(raw) as AttendanceRow[]) : null;
+	} catch {
+		return null;
+	}
+}
+
+function writeDraft(eventId: string, rows: AttendanceRow[] | null) {
+	try {
+		if (rows) sessionStorage.setItem(draftKey(eventId), JSON.stringify(rows));
+		else sessionStorage.removeItem(draftKey(eventId));
+	} catch {
+		// Private windows can refuse storage; the sheet still works, it just isn't remembered.
+	}
+}
+
+/** Who came to one training: status, effort and (if the team uses it) wellness, per athlete. */
+export function AttendancePage() {
+	const { teamId } = useTeamContext();
+	const { eventId = "" } = useParams<{ eventId: string }>();
+	const [sheet, setSheet] = useState<AttendanceSheet | null>(null);
+	const [rows, setRows] = useState<AttendanceRow[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [saving, setSaving] = useState(false);
+	const [justSaved, setJustSaved] = useState(false);
+	const [adding, setAdding] = useState(false);
+
+	useEffect(() => {
+		let cancelled = false;
+		setLoading(true);
+		setError(null);
+		fetchAttendance(teamId, eventId)
+			.then((loaded) => {
+				if (cancelled) return;
+				setSheet(loaded);
+				setRows(readDraft(eventId) ?? loaded.rows);
+			})
+			.catch((err) => {
+				if (!cancelled)
+					setError(err instanceof Error ? err.message : t("coach.attendance.errorLoad"));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [teamId, eventId]);
+
+	const search = useCallback((query: string) => fetchGuestCandidates(teamId, query), [teamId]);
+
+	const change = (next: AttendanceRow[]) => {
+		setRows(next);
+		setJustSaved(false);
+		writeDraft(eventId, sheet && isDirty(next, sheet.rows) ? next : null);
+	};
+
+	const save = async () => {
+		if (!sheet) return;
+		setSaving(true);
+		setError(null);
+		try {
+			const saved = await saveAttendance(teamId, eventId, toInputs(rows));
+			setSheet(saved);
+			setRows(saved.rows);
+			writeDraft(eventId, null);
+			setJustSaved(true);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	if (loading) return <p className="text-sm text-text-light">{t("coach.attendance.loading")}</p>;
+	if (!sheet) return <Alert>{error ?? t("coach.attendance.errorLoad")}</Alert>;
+
+	const start = lisbonParts(sheet.startsAt);
+	const end = lisbonParts(sheet.endsAt);
+	const dirty = isDirty(rows, sheet.rows);
+	const load = totalLoad(rows);
+	let status = "";
+	if (dirty) status = t("coach.attendance.unsaved");
+	else if (justSaved) status = t("coach.attendance.saved");
+	else if (!sheet.recorded) status = t("coach.attendance.notRecorded");
+
+	return (
+		<div className="space-y-5">
+			<Link
+				to="../calendario"
+				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
+			>
+				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+					arrow_back
+				</span>
+				{t("coach.attendance.back")}
+			</Link>
+
+			<header>
+				<h2 className="text-lg font-semibold text-on-surface">
+					{t("coach.attendance.title")}
+					{sheet.utNumber != null &&
+						` · ${t("coach.calendar.utLabel", { number: String(sheet.utNumber) })}`}
+				</h2>
+				<p className="mt-1 text-sm text-text-light first-letter:uppercase">
+					{t("coach.attendance.sessionLine", {
+						day: dayTitle(start.date),
+						start: start.time,
+						end: end.time,
+						minutes: String(sheet.durationMinutes),
+					})}
+				</p>
+				<p className="mt-1 text-sm text-on-surface">
+					{t("coach.attendance.summary", {
+						present: String(presentCount(rows)),
+						total: String(rows.length),
+					})}
+					{load > 0 && ` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
+				</p>
+			</header>
+
+			{error && <Alert>{error}</Alert>}
+
+			<ul className="space-y-3">
+				{rows.map((row, index) => (
+					<AttendanceRowCard
+						key={row.athleteId ?? `trial-${row.name}-${index}`}
+						row={row}
+						index={index}
+						minutes={sheet.durationMinutes}
+						wellnessEnabled={sheet.wellnessEnabled}
+						onChange={(next) => change(rows.map((r, i) => (i === index ? next : r)))}
+						onRemove={row.guest || row.trial ? () => change(removeVisitor(rows, index)) : undefined}
+					/>
+				))}
+			</ul>
+
+			<Button variant="outline" onClick={() => setAdding(true)}>
+				{t("coach.attendance.addGuest")}
+			</Button>
+
+			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+				<p role="status" className="text-sm text-text-light">
+					{status}
+				</p>
+				<Button
+					onClick={save}
+					loading={saving}
+					loadingText={t("common.saving")}
+					disabled={saving || !dirty}
+				>
+					{t("coach.attendance.save")}
+				</Button>
+			</div>
+
+			{adding && (
+				<GuestDialog
+					search={search}
+					onAddGuest={(guest) => change(addGuest(rows, guest))}
+					onAddTrial={(name) => change(addTrial(rows, name))}
+					onClose={() => setAdding(false)}
+				/>
+			)}
+		</div>
+	);
+}
