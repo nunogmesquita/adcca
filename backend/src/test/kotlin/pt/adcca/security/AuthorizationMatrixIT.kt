@@ -29,6 +29,7 @@ import pt.adcca.error.Messages
  *
  * - `/api/v1/admin` endpoints refuse anonymous callers (401) and coaches (403 from the security
  *   layer), unless listed in [COACH_ENDPOINTS];
+ * - `/api/v1/coach` endpoints are for a signed-in coach or admin, never anonymous callers;
  * - every other endpoint must be listed in [PUBLIC_ENDPOINTS] and must not demand a login.
  *
  * A new endpoint that is not classified here fails the build, so its access level is a
@@ -76,6 +77,13 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
                 } else {
                     assertRefusedBySecurity(endpoint, call(method, path, coach))
                 }
+                assertNotRefusedBySecurity(endpoint, call(method, path, admin))
+            }
+            pattern.startsWith("/api/v1/coach/") -> {
+                // The coach's own routes: any signed-in coach or admin; the controller then
+                // answers 403 NOT_A_COACH for an admin without a coach record.
+                assertStatus(endpoint, call(method, path, null), unauthenticated = true)
+                assertNotRefusedBySecurity(endpoint, call(method, path, coach))
                 assertNotRefusedBySecurity(endpoint, call(method, path, admin))
             }
             endpoint in PUBLIC_ENDPOINTS -> {

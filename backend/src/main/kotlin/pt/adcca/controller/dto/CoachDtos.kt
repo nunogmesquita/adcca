@@ -1,17 +1,26 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Email
-import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
+import pt.adcca.model.CoachKind
+import pt.adcca.model.LicenseLevel
 
 data class CreateCoachRequest(
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    override val name: String,
+    override val name: String? = null,
+
+    @field:Size(max = 100)
+    override val givenName: String? = null,
+
+    @field:Size(max = 100)
+    override val familyName: String? = null,
+
+    /** COACH (the default) may be invited to sign in; STAFF never can. Fixed at creation. */
+    val kind: CoachKind? = null,
 
     override val birthDate: LocalDate? = null,
     override val sports: List<String>? = null,
@@ -28,14 +37,28 @@ data class CreateCoachRequest(
 
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{3}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
+
+    override val ccValidity: LocalDate? = null,
+
+    @field:Size(max = 30)
+    override val licenseNumber: String? = null,
+
+    override val licenseLevel: LicenseLevel? = null,
+
+    override val licenseValidUntil: LocalDate? = null,
 
     override val monthlyPayment: BigDecimal? = null,
 ) : CoachFieldsRequest
 
 data class UpdateCoachRequest(
-    @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
-    override val name: String,
+    override val name: String? = null,
+
+    @field:Size(max = 100)
+    override val givenName: String? = null,
+
+    @field:Size(max = 100)
+    override val familyName: String? = null,
 
     override val birthDate: LocalDate? = null,
     override val sports: List<String>? = null,
@@ -53,18 +76,39 @@ data class UpdateCoachRequest(
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{3}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
 
+    override val ccValidity: LocalDate? = null,
+
+    @field:Size(max = 30)
+    override val licenseNumber: String? = null,
+
+    override val licenseLevel: LicenseLevel? = null,
+
+    override val licenseValidUntil: LocalDate? = null,
+
     override val monthlyPayment: BigDecimal? = null,
 ) : CoachFieldsRequest
+
+/** Where a coach is in getting access: from no login to a finished profile. */
+enum class CoachAccountStatus { NO_ACCOUNT, INVITED, PROFILE_PENDING, ACTIVE, INACTIVE }
 
 data class CoachResponse(
     val id: String,
     val name: String,
+    val givenName: String? = null,
+    val familyName: String? = null,
+    val kind: CoachKind = CoachKind.COACH,
+    val active: Boolean = true,
+    val accountStatus: CoachAccountStatus = CoachAccountStatus.NO_ACCOUNT,
     val birthDate: String?,
     val sports: List<String>,
     val phone: String?,
     val email: String?,
     val nif: String?,
     val cc: String?,
+    val ccValidity: String? = null,
+    val licenseNumber: String? = null,
+    val licenseLevel: LicenseLevel? = null,
+    val licenseValidUntil: String? = null,
     val monthlyPayment: BigDecimal?,
     val hasAccount: Boolean = false,
     val documents: List<CoachDocumentResponse> = emptyList(),

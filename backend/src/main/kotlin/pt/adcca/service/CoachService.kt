@@ -4,13 +4,16 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoachDocumentResponse
+import pt.adcca.controller.dto.CoachFieldsRequest
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
@@ -22,6 +25,7 @@ class CoachService(
     private val documentService: DocumentService,
     private val coachPaymentService: CoachPaymentService,
     private val sportRepository: SportRepository,
+    private val coachAccountService: CoachAccountService,
 ) {
 
     @Transactional(readOnly = true)
@@ -33,8 +37,10 @@ class CoachService(
 
     @Transactional
     fun createCoach(request: CreateCoachRequest): CoachResponse {
+        validateName(request)
         validateSports(request.sports)
-        val coach = Coach(name = request.name.trim())
+        validateEmailFree(request.email, null)
+        val coach = Coach(name = "", kind = request.kind ?: CoachKind.COACH)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
         coachPaymentService.syncMonthlyTemplate(saved)
@@ -45,14 +51,35 @@ class CoachService(
     fun updateCoach(id: UUID, request: UpdateCoachRequest): CoachResponse {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
+        validateName(request)
         validateSports(request.sports)
+        validateEmailFree(request.email, id)
+        coachAccountService.onEmailChanged(coach, request.email)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService)
     }
 
-    private fun validateSports(sports: List<String>?) {
+    private fun validateName(request: CoachFieldsRequest) {
+        if (request.givenName.isNullOrBlank() && request.name.isNullOrBlank()) {
+            throw BadRequestException(Messages.NAME_REQUIRED)
+        }
+    }
+
+    /** Emails are logins, so two coaches can't share one (compared ignoring case). */
+    private fun validateEmailFree(email: String?, ownId: UUID?) {
+        val normalized = email?.trim()?.ifBlank { null } ?: return
+        val taken = if (ownId == null) {
+            coachRepository.existsByEmailIgnoreCase(normalized)
+        } else {
+            coachRepository.existsByEmailIgnoreCaseAndIdNot(normalized, ownId)
+        }
+        if (taken) throw ConflictException(Messages.COACH_EMAIL_TAKEN)
+    }
+
+    /** Every declared sport must exist in the sports table. */
+    fun validateSports(sports: List<String>?) {
         val requested = sports.orEmpty().toSet()
         if (requested.isEmpty()) return
         val known = sportRepository.findAllById(requested).map { it.sport }.toSet()
@@ -64,24 +91,17 @@ class CoachService(
 
     @Transactional
     fun deleteCoach(id: UUID) {
-        if (!coachRepository.existsById(id)) throw NotFoundException(Messages.COACH_NOT_FOUND.format(id))
-        coachRepository.deleteById(id)
+        val coach = coachRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
+        if (coachRepository.hasHistory(id)) throw ConflictException(Messages.COACH_HAS_HISTORY)
+        coachAccountService.releaseForDeletion(coach)
+        coachRepository.delete(coach)
     }
 }
 
-private fun Coach.toResponse(documentService: DocumentService): CoachResponse {
+internal fun Coach.toResponse(documentService: DocumentService): CoachResponse {
     val docs = documentService.getDocuments(EntityType.COACH, id!!)
-    return CoachResponse(
-        id = id.toString(),
-        name = name,
-        birthDate = birthDate?.toString(),
-        sports = sports,
-        phone = phone,
-        email = email,
-        nif = nif,
-        cc = cc,
-        monthlyPayment = monthlyPayment,
-        hasAccount = cognitoSub != null,
+    return toBaseResponse().copy(
         documents = docs.map { doc ->
             CoachDocumentResponse(
                 id = doc.id,
@@ -102,3 +122,26 @@ private fun Coach.toResponse(documentService: DocumentService): CoachResponse {
         photoUrl = docs.find { it.docType == DocumentType.PHOTO.name }?.downloadUrl,
     )
 }
+
+/** Everything about a coach that needs no document lookups. */
+internal fun Coach.toBaseResponse() = CoachResponse(
+    id = id.toString(),
+    name = name,
+    givenName = givenName,
+    familyName = familyName,
+    kind = kind,
+    active = active,
+    accountStatus = accountStatus(),
+    birthDate = birthDate?.toString(),
+    sports = sports,
+    phone = phone,
+    email = email,
+    nif = nif,
+    cc = cc,
+    ccValidity = ccValidity?.toString(),
+    licenseNumber = licenseNumber,
+    licenseLevel = licenseLevel,
+    licenseValidUntil = licenseValidUntil?.toString(),
+    monthlyPayment = monthlyPayment,
+    hasAccount = cognitoSub != null,
+)

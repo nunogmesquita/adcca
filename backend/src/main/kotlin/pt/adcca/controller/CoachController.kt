@@ -24,15 +24,15 @@ import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.controller.dto.UpdateCompetitionRequest
-import pt.adcca.error.BadRequestException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
+import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
 import pt.adcca.service.CoachService
 import pt.adcca.service.CoachSquadService
-import pt.adcca.service.CognitoService
 import pt.adcca.service.TeamService
+import pt.adcca.service.toBaseResponse
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")
@@ -40,7 +40,7 @@ class CoachController(
     private val coachService: CoachService,
     private val coachRepository: CoachRepository,
     private val coachAuthService: CoachAuthService,
-    private val cognitoService: CognitoService,
+    private val coachAccountService: CoachAccountService,
     private val teamService: TeamService,
     private val coachSquadService: CoachSquadService,
     private val coachCompetitionService: CoachCompetitionService,
@@ -136,59 +136,33 @@ class CoachController(
     @PreAuthorize("hasRole('ADMIN')")
     fun deleteCoach(@PathVariable id: UUID) = coachService.deleteCoach(id)
 
-    @PostMapping("/{id}/create-account")
+    @PostMapping("/{id}/create-account", "/{id}/invite")
     @PreAuthorize("hasRole('ADMIN')")
-    fun createAccount(@PathVariable id: UUID): CoachResponse {
-        val coach = coachRepository.findById(id)
-            .orElseThrow { pt.adcca.error.NotFoundException("Treinador não encontrado") }
-
-        if (coach.cognitoSub != null) {
-            throw BadRequestException("Este treinador já tem conta de acesso")
-        }
-
-        val email = coach.email
-            ?: throw BadRequestException("O treinador necessita de um email para criar conta")
-
-        val sub = cognitoService.createCoachAccount(email, coach.name)
-        coach.cognitoSub = sub
-        coachRepository.save(coach)
-
+    fun invite(@PathVariable id: UUID): CoachResponse {
+        coachAccountService.invite(id)
         return coachService.getCoachById(id)
     }
 
-    @PostMapping("/{id}/disable-account")
+    @PostMapping("/{id}/resend-invite")
     @PreAuthorize("hasRole('ADMIN')")
-    fun disableAccount(@PathVariable id: UUID): CoachResponse {
-        val coach = coachRepository.findById(id)
-            .orElseThrow { pt.adcca.error.NotFoundException("Treinador não encontrado") }
+    fun resendInvite(@PathVariable id: UUID): CoachResponse {
+        coachAccountService.resendInvite(id)
+        return coachService.getCoachById(id)
+    }
 
-        if (coach.cognitoSub == null) {
-            throw BadRequestException("Este treinador não tem conta de acesso")
-        }
+    @PostMapping("/{id}/disable-account", "/{id}/deactivate")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun deactivate(@PathVariable id: UUID): CoachResponse {
+        coachAccountService.deactivate(id)
+        return coachService.getCoachById(id)
+    }
 
-        val email = coach.email
-            ?: throw BadRequestException("O treinador não tem email associado")
-
-        // Leave the group too, so the users page doesn't list a disabled account as a coach.
-        // Creating the account again re-adds it.
-        cognitoService.removeFromGroup(email, "COACH")
-        cognitoService.disableUser(email)
-        coach.cognitoSub = null
-        coachRepository.save(coach)
-
+    @PostMapping("/{id}/reactivate")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun reactivate(@PathVariable id: UUID): CoachResponse {
+        coachAccountService.reactivate(id)
         return coachService.getCoachById(id)
     }
 }
 
-private fun Coach.toResponse() = CoachResponse(
-    id = id.toString(),
-    name = name,
-    birthDate = birthDate?.toString(),
-    sports = sports,
-    phone = phone,
-    email = email,
-    nif = nif,
-    cc = cc,
-    monthlyPayment = monthlyPayment,
-    hasAccount = cognitoSub != null,
-)
+private fun Coach.toResponse() = toBaseResponse()

@@ -8,6 +8,7 @@ data class AdminNotificationsResponse(
     val badgeCount: Int,
     val duplicates: NotificationSection<DuplicateReviewResponse>,
     val ccExpiry: NotificationSection<CcExpiryNotification>,
+    val licenseExpiry: NotificationSection<LicenseExpiryNotification>,
 )
 
 /** An athlete whose CC has expired (EXPIRED) or expires soon (EXPIRING). */
@@ -30,4 +31,12 @@ data class CcRenewalRequestResponse(
 data class NotificationSection<T>(
     val total: Int,
     val items: List<T>,
+)
+
+/** A coach whose coaching licence has expired (EXPIRED) or expires within 30 days (EXPIRING). */
+data class LicenseExpiryNotification(
+    val coachId: String,
+    val coachName: String,
+    val licenseValidUntil: String,
+    val status: String,
 )

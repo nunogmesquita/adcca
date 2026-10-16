@@ -7,12 +7,14 @@ import org.springframework.stereotype.Service
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminAddUserToGroupRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminCreateUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDeleteUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDisableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminEnableUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminRemoveUserFromGroupRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminUpdateUserAttributesRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.DeliveryMediumType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersInGroupRequest
@@ -26,6 +28,9 @@ const val ADMIN_GROUP = "ADMIN"
 const val COACH_GROUP = "COACH"
 
 enum class AccountStatus { ACTIVE, PENDING, DISABLED }
+
+/** The Cognito user behind a coach: its id, and whether this call created it. */
+data class CoachCognitoAccount(val sub: String?, val created: Boolean)
 
 data class CognitoUser(
     val email: String,
@@ -95,15 +100,16 @@ class CognitoService(
     }
 
     /**
-     * Creates a coach account in Cognito and assigns them to the COACH group.
-     * If the user already exists, adds them to the COACH group, and resends the invitation if they
-     * never set a password.
-     * Returns the Cognito user "sub" attribute (unique ID).
+     * Creates a coach account in Cognito and assigns them to the COACH group. The pool requires a
+     * given and a family name, so they are sent with the invitation; otherwise the coach would be
+     * asked for them at their first sign-in, and the sign-in would fail without them.
+     * If the user already exists, enables them, adds them to the COACH group, fills in any missing
+     * name, and resends the invitation if they never set a password.
      */
-    fun createCoachAccount(email: String, name: String): String? {
+    fun createCoachAccount(email: String, givenName: String, familyName: String): CoachCognitoAccount {
         if (!enabled) {
             log.debug("Cognito disabled, skipping coach account creation for: {}", email)
-            return "coach-sub-dev-${email.hashCode()}"
+            return CoachCognitoAccount("coach-sub-dev-${email.hashCode()}", created = true)
         }
 
         val normalizedEmail = email.trim().lowercase()
@@ -118,7 +124,9 @@ class CognitoService(
                         .userAttributes(
                             AttributeType.builder().name("email").value(normalizedEmail).build(),
                             AttributeType.builder().name("email_verified").value("true").build(),
-                            AttributeType.builder().name("name").value(name).build(),
+                            AttributeType.builder().name("given_name").value(givenName).build(),
+                            AttributeType.builder().name("family_name").value(familyName).build(),
+                            AttributeType.builder().name("name").value("$givenName $familyName").build(),
                         )
                         .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
                         .build(),
@@ -137,6 +145,7 @@ class CognitoService(
                     "Cognito user already exists for email: {}, re-enabled and adding to COACH group",
                     maskEmail(normalizedEmail),
                 )
+                fillMissingNames(normalizedEmail, existingUser, givenName, familyName)
                 resendInvitationIfPending(normalizedEmail, existingUser.userStatus())
             }
 
@@ -144,24 +153,88 @@ class CognitoService(
                 AdminAddUserToGroupRequest.builder()
                     .userPoolId(userPoolId)
                     .username(normalizedEmail)
-                    .groupName("COACH")
+                    .groupName(COACH_GROUP)
                     .build(),
             )
 
-            // Retrieve the user's sub attribute
-            val userResponse = cognitoClient.adminGetUser(
-                AdminGetUserRequest.builder()
-                    .userPoolId(userPoolId)
-                    .username(normalizedEmail)
-                    .build(),
-            )
-            return userResponse.userAttributes()
-                .firstOrNull { it.name() == "sub" }
-                ?.value()
+            val sub = cognitoClient.adminGetUser(
+                AdminGetUserRequest.builder().userPoolId(userPoolId).username(normalizedEmail).build(),
+            ).userAttributes().firstOrNull { it.name() == "sub" }?.value()
+            return CoachCognitoAccount(sub, created = existingUser == null)
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
             log.error("Failed to create coach account for {}: {}", maskEmail(normalizedEmail), e.message, e)
             throw e
         }
+    }
+
+    /** Whether the user was invited but never replaced the temporary password. */
+    fun isInvitationPending(email: String): Boolean {
+        if (!enabled) return false
+        return findUser(email.trim().lowercase())?.userStatus() == UserStatusType.FORCE_CHANGE_PASSWORD
+    }
+
+    /**
+     * Resends a coach's invitation with a new temporary password. Any missing name is filled in
+     * first, which also unblocks an account that was invited before names were sent.
+     */
+    fun resendCoachInvitation(email: String, givenName: String, familyName: String) {
+        if (!enabled) return
+
+        val normalizedEmail = email.trim().lowercase()
+        val user = findUser(normalizedEmail) ?: return
+        fillMissingNames(normalizedEmail, user, givenName, familyName)
+        resendInvitationIfPending(normalizedEmail, user.userStatus())
+    }
+
+    /** Points the account at a new email. The user keeps their id; they sign in with the new one. */
+    fun updateUserEmail(oldEmail: String, newEmail: String) {
+        if (!enabled) return
+
+        val normalizedNew = newEmail.trim().lowercase()
+        cognitoClient.adminUpdateUserAttributes(
+            AdminUpdateUserAttributesRequest.builder()
+                .userPoolId(userPoolId)
+                .username(oldEmail.trim().lowercase())
+                .userAttributes(
+                    AttributeType.builder().name("email").value(normalizedNew).build(),
+                    AttributeType.builder().name("email_verified").value("true").build(),
+                )
+                .build(),
+        )
+        log.info("Changed Cognito email of {} to {}", maskEmail(oldEmail), maskEmail(normalizedNew))
+    }
+
+    /** Removes a user, for undoing an account that was created a moment ago. */
+    fun deleteUser(email: String) {
+        if (!enabled) return
+
+        val normalizedEmail = email.trim().lowercase()
+        cognitoClient.adminDeleteUser(
+            AdminDeleteUserRequest.builder().userPoolId(userPoolId).username(normalizedEmail).build(),
+        )
+        log.info("Deleted Cognito account for: {}", maskEmail(normalizedEmail))
+    }
+
+    private fun fillMissingNames(
+        email: String,
+        user: AdminGetUserResponse,
+        givenName: String,
+        familyName: String,
+    ) {
+        val present = user.userAttributes().associate { it.name() to it.value() }
+        val missing = listOf("given_name" to givenName, "family_name" to familyName)
+            .filter { (name, _) -> present[name].isNullOrBlank() }
+            .map { (name, value) -> AttributeType.builder().name(name).value(value).build() }
+        if (missing.isEmpty()) return
+
+        cognitoClient.adminUpdateUserAttributes(
+            AdminUpdateUserAttributesRequest.builder()
+                .userPoolId(userPoolId)
+                .username(email)
+                .userAttributes(missing)
+                .build(),
+        )
+        log.info("Filled in missing names for Cognito user: {}", maskEmail(email))
     }
 
     /**

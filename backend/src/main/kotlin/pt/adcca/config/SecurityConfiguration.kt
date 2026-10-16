@@ -56,6 +56,8 @@ class SecurityConfiguration(
             .authorizeHttpRequests { auth ->
                 permitPublicRoutes(auth)
                 restrictAdminRoutes(auth)
+                // The coach's own profile; the controller resolves which coach from the token.
+                auth.requestMatchers("/api/v1/coach", "/api/v1/coach/**").hasAnyRole(ADMIN, COACH)
                 auth
                     .requestMatchers("/api/v1/**").authenticated()
                     // The generated spec, when springdoc.api-docs.enabled is set (off in prod).
