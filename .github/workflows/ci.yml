@@ -57,7 +57,7 @@ jobs:
         working-directory: frontend
 
   lint-infra:
-    name: "Lint: Infrastructure (tsc, Biome, cdk synth, shellcheck)"
+    name: "Lint: Infrastructure (tsc, Biome, cdk synth, shellcheck, Lambda tests)"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -89,6 +89,11 @@ jobs:
       # The refresh and watchdog scripts run as root on the instance.
       - name: shellcheck
         run: shellcheck infrastructure/scripts/*.sh
+
+      # The log notifier uses only the standard library, so no pip install is needed.
+      - name: Log notifier tests
+        run: python3 -m unittest discover -v
+        working-directory: infrastructure/lambda/log-notifier
 
   # ──────────────────────────────────────────────
   # Stage 2: Tests (runs after lint passes)
