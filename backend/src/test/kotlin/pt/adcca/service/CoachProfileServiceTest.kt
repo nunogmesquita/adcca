@@ -24,7 +24,7 @@ import pt.adcca.controller.dto.UpdateCoachProfileRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.model.Coach
-import pt.adcca.model.LicenseLevel
+import pt.adcca.model.UefaGrade
 import pt.adcca.model.SportEntity
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
@@ -75,9 +75,10 @@ class CoachProfileServiceTest {
             phone = phone,
             nif = "123456789",
             sports = listOf("Futsal"),
-            licenseNumber = " TPTD-1 ",
-            licenseLevel = LicenseLevel.GRAU_II,
-            licenseValidUntil = LocalDate.of(2027, 6, 30),
+            tptdNumber = " TPTD-1 ",
+            tptdValidUntil = LocalDate.of(2027, 6, 30),
+            uefaGrade = UefaGrade.B,
+            uefaValidUntil = LocalDate.of(2028, 1, 31),
             complete = complete,
         )
 
@@ -116,8 +117,10 @@ class CoachProfileServiceTest {
 
         assertEquals("Rita", coach.givenName)
         assertEquals("da Costa", coach.familyName)
-        assertEquals("TPTD-1", coach.licenseNumber)
-        assertEquals(LicenseLevel.GRAU_II, coach.licenseLevel)
+        assertEquals("TPTD-1", coach.tptdNumber)
+        assertEquals(LocalDate.of(2027, 6, 30), coach.tptdValidUntil)
+        assertEquals(UefaGrade.B, coach.uefaGrade)
+        assertEquals(LocalDate.of(2028, 1, 31), coach.uefaValidUntil)
         assertEquals("rita@adcca.pt", coach.email)
         assertEquals(java.math.BigDecimal("500.00"), coach.monthlyPayment)
         assertEquals(emptyList<String>(), profile.missingFields)

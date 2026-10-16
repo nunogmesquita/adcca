@@ -109,7 +109,8 @@ internal fun Coach.toResponse(documentService: DocumentService): CoachResponse {
                 label = when (doc.docType) {
                     DocumentType.PHOTO.name -> AthleteService.PHOTO_DOCUMENT_TYPE
                     DocumentType.CITIZEN_CARD.name -> AthleteService.CC_DOCUMENT_TYPE
-                    DocumentType.COACH_CERTIFICATE.name -> AthleteService.COACH_CERTIFICATE_DOCUMENT_TYPE
+                    DocumentType.TPTD_CERTIFICATE.name -> AthleteService.TPTD_CERTIFICATE_DOCUMENT_TYPE
+                    DocumentType.UEFA_LICENSE.name -> AthleteService.UEFA_LICENSE_DOCUMENT_TYPE
                     DocumentType.CRIMINAL_RECORD.name -> AthleteService.CRIMINAL_RECORD_DOCUMENT_TYPE
                     else -> doc.docType
                 },
@@ -139,9 +140,10 @@ internal fun Coach.toBaseResponse() = CoachResponse(
     nif = nif,
     cc = cc,
     ccValidity = ccValidity?.toString(),
-    licenseNumber = licenseNumber,
-    licenseLevel = licenseLevel,
-    licenseValidUntil = licenseValidUntil?.toString(),
+    tptdNumber = tptdNumber,
+    tptdValidUntil = tptdValidUntil?.toString(),
+    uefaGrade = uefaGrade,
+    uefaValidUntil = uefaValidUntil?.toString(),
     monthlyPayment = monthlyPayment,
     hasAccount = cognitoSub != null,
 )

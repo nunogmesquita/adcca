@@ -15,8 +15,8 @@ import org.hibernate.type.SqlTypes
 /** COACH may have a login; STAFF (a delegado, a physio...) never does. */
 enum class CoachKind { COACH, STAFF }
 
-/** The coaching licence grade (Grau I to IV). */
-enum class LicenseLevel { GRAU_I, GRAU_II, GRAU_III, GRAU_IV }
+/** The UEFA coaching licence grade. */
+enum class UefaGrade { C, B, A, PRO }
 
 @Entity
 @Table(name = "coaches")
@@ -68,17 +68,21 @@ class Coach(
     @Column(nullable = false)
     var active: Boolean = true,
 
-    @Column(name = "license_number", length = 30)
-    var licenseNumber: String? = null,
+) : BaseEntity() {
+
+    /** The TPTD (cédula de treinador): its number and the day it runs out. */
+    @Column(name = "tptd_number", length = 30)
+    var tptdNumber: String? = null
+
+    @Column(name = "tptd_valid_until")
+    var tptdValidUntil: LocalDate? = null
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "license_level", length = 10)
-    var licenseLevel: LicenseLevel? = null,
+    @Column(name = "uefa_grade", length = 10)
+    var uefaGrade: UefaGrade? = null
 
-    @Column(name = "license_valid_until")
-    var licenseValidUntil: LocalDate? = null,
-
-) : BaseEntity() {
+    @Column(name = "uefa_valid_until")
+    var uefaValidUntil: LocalDate? = null
 
     @Column(name = "invited_at")
     var invitedAt: Instant? = null

@@ -2,7 +2,7 @@ package pt.adcca.controller.dto
 
 import java.math.BigDecimal
 import java.time.LocalDate
-import pt.adcca.model.LicenseLevel
+import pt.adcca.model.UefaGrade
 
 /**
  * Common coach fields shared between create and update requests.
@@ -21,8 +21,9 @@ interface CoachFieldsRequest {
     val nif: String?
     val cc: String?
     val ccValidity: LocalDate?
-    val licenseNumber: String?
-    val licenseLevel: LicenseLevel?
-    val licenseValidUntil: LocalDate?
+    val tptdNumber: String?
+    val tptdValidUntil: LocalDate?
+    val uefaGrade: UefaGrade?
+    val uefaValidUntil: LocalDate?
     val monthlyPayment: BigDecimal?
 }

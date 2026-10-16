@@ -42,12 +42,12 @@ class CoachFieldMapperTest {
     @Test
     fun `blank optional fields become null and the email is trimmed`() {
         val coach = apply(
-            UpdateCoachRequest(name = "Rui", phone = "", email = " rui@adcca.pt ", licenseNumber = " ", nif = ""),
+            UpdateCoachRequest(name = "Rui", phone = "", email = " rui@adcca.pt ", tptdNumber = " ", nif = ""),
         )
 
         assertNull(coach.phone)
         assertNull(coach.nif)
-        assertNull(coach.licenseNumber)
+        assertNull(coach.tptdNumber)
         assertEquals("rui@adcca.pt", coach.email)
     }
 

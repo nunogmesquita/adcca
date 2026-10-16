@@ -7,7 +7,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
 import pt.adcca.model.CoachKind
-import pt.adcca.model.LicenseLevel
+import pt.adcca.model.UefaGrade
 
 data class CreateCoachRequest(
     @field:Size(max = 255)
@@ -41,11 +41,13 @@ data class CreateCoachRequest(
     override val ccValidity: LocalDate? = null,
 
     @field:Size(max = 30)
-    override val licenseNumber: String? = null,
+    override val tptdNumber: String? = null,
 
-    override val licenseLevel: LicenseLevel? = null,
+    override val tptdValidUntil: LocalDate? = null,
 
-    override val licenseValidUntil: LocalDate? = null,
+    override val uefaGrade: UefaGrade? = null,
+
+    override val uefaValidUntil: LocalDate? = null,
 
     override val monthlyPayment: BigDecimal? = null,
 ) : CoachFieldsRequest
@@ -79,11 +81,13 @@ data class UpdateCoachRequest(
     override val ccValidity: LocalDate? = null,
 
     @field:Size(max = 30)
-    override val licenseNumber: String? = null,
+    override val tptdNumber: String? = null,
 
-    override val licenseLevel: LicenseLevel? = null,
+    override val tptdValidUntil: LocalDate? = null,
 
-    override val licenseValidUntil: LocalDate? = null,
+    override val uefaGrade: UefaGrade? = null,
+
+    override val uefaValidUntil: LocalDate? = null,
 
     override val monthlyPayment: BigDecimal? = null,
 ) : CoachFieldsRequest
@@ -106,9 +110,10 @@ data class CoachResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: String? = null,
-    val licenseNumber: String? = null,
-    val licenseLevel: LicenseLevel? = null,
-    val licenseValidUntil: String? = null,
+    val tptdNumber: String? = null,
+    val tptdValidUntil: String? = null,
+    val uefaGrade: UefaGrade? = null,
+    val uefaValidUntil: String? = null,
     val monthlyPayment: BigDecimal?,
     val hasAccount: Boolean = false,
     val documents: List<CoachDocumentResponse> = emptyList(),

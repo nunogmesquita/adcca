@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import pt.adcca.error.Messages
-import pt.adcca.model.LicenseLevel
+import pt.adcca.model.UefaGrade
 
 /**
  * A coach's own profile. It leaves out what only the admin sees or sets: monthly pay, account
@@ -27,9 +27,10 @@ data class CoachProfileResponse(
     val sports: List<String>,
     /** Every sport the club has, for the coach to pick from. */
     val availableSports: List<String>,
-    val licenseNumber: String?,
-    val licenseLevel: LicenseLevel?,
-    val licenseValidUntil: String?,
+    val tptdNumber: String?,
+    val tptdValidUntil: String?,
+    val uefaGrade: UefaGrade?,
+    val uefaValidUntil: String?,
     val photoUrl: String?,
     val documents: List<CoachDocumentResponse>,
     val profileComplete: Boolean,
@@ -62,11 +63,13 @@ data class UpdateCoachProfileRequest(
     val sports: List<String>? = null,
 
     @field:Size(max = 30)
-    val licenseNumber: String? = null,
+    val tptdNumber: String? = null,
 
-    val licenseLevel: LicenseLevel? = null,
+    val tptdValidUntil: LocalDate? = null,
 
-    val licenseValidUntil: LocalDate? = null,
+    val uefaGrade: UefaGrade? = null,
+
+    val uefaValidUntil: LocalDate? = null,
 
     /** True when the coach finishes the welcome steps; rejected while required data is missing. */
     val complete: Boolean? = null,
@@ -75,7 +78,7 @@ data class UpdateCoachProfileRequest(
 data class RequestCoachUploadRequest(
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
     @field:Pattern(
-        regexp = "^(PHOTO|CITIZEN_CARD|COACH_CERTIFICATE|CRIMINAL_RECORD)$",
+        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
     val docType: String,

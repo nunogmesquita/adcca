@@ -22,7 +22,7 @@ data class RequestUploadUrlRequest(
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
     // Every DocumentType; the public endpoint narrows this further.
     @field:Pattern(
-        regexp = "^(PHOTO|CITIZEN_CARD|COACH_CERTIFICATE|CRIMINAL_RECORD|NEWS_IMAGE|EQUIPMENT_IMAGE)$",
+        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|NEWS_IMAGE|EQUIPMENT_IMAGE)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
     val docType: String,
