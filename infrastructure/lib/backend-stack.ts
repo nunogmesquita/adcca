@@ -169,6 +169,16 @@ export class BackendStack extends cdk.Stack {
 			}),
 		);
 
+		// Publish the disk metric (adcca-disk-metric.sh). PutMetricData cannot be scoped to a
+		// resource, so the namespace condition is what keeps the grant narrow.
+		instanceRole.addToPolicy(
+			new iam.PolicyStatement({
+				actions: ["cloudwatch:PutMetricData"],
+				resources: ["*"],
+				conditions: { StringEquals: { "cloudwatch:namespace": "Adcca/Host" } },
+			}),
+		);
+
 		// Allow the instance (boot + refresh script) to read the image tag parameter.
 		imageTagParameter.grantRead(instanceRole);
 
@@ -346,6 +356,16 @@ export class BackendStack extends cdk.Stack {
 		// real file for the same reason as the refresh script: it stays shellcheck-able.
 		const watchdogScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-watchdog.sh"), "utf-8");
 
+		// Caddy image, pinned by digest in caddy/Dockerfile (the only place Dependabot can see it).
+		const caddyDockerfile = fs.readFileSync(path.join(__dirname, "..", "caddy", "Dockerfile"), "utf-8");
+		const caddyImage = /^FROM\s+(\S+)\s*$/m.exec(caddyDockerfile)?.[1];
+		if (!caddyImage?.includes("@sha256:")) {
+			throw new Error("infrastructure/caddy/Dockerfile must have a FROM line pinned by @sha256 digest");
+		}
+
+		// Disk metric script — publishes DiskUsedPercent every five minutes (see the script).
+		const diskMetricScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-disk-metric.sh"), "utf-8");
+
 		// User data script: install Docker + Caddy, write refresh script, run it
 		const userData = ec2.UserData.forLinux();
 		userData.addCommands(
@@ -387,7 +407,7 @@ export class BackendStack extends cdk.Stack {
 				"--log-opt max-size=10m --log-opt max-file=3 " +
 				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
 				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
-				"caddy:2-alpine",
+				caddyImage,
 
 			// Watchdog: restart the backend when its HEALTHCHECK goes unhealthy.
 			"cat > /usr/local/bin/adcca-watchdog.sh << 'ADCCA_WATCHDOG_EOF'",
@@ -416,8 +436,34 @@ export class BackendStack extends cdk.Stack {
 			"WantedBy=timers.target",
 			"EOF",
 
+			// Disk metric: DiskUsedPercent to CloudWatch every five minutes.
+			"cat > /usr/local/bin/adcca-disk-metric.sh << 'ADCCA_DISK_METRIC_EOF'",
+			diskMetricScript,
+			"ADCCA_DISK_METRIC_EOF",
+			"chmod +x /usr/local/bin/adcca-disk-metric.sh",
+
+			"cat > /etc/systemd/system/adcca-disk-metric.service << 'EOF'",
+			"[Unit]",
+			"Description=Publish the root volume usage to CloudWatch",
+			"[Service]",
+			"Type=oneshot",
+			"ExecStart=/usr/local/bin/adcca-disk-metric.sh",
+			"EOF",
+
+			"cat > /etc/systemd/system/adcca-disk-metric.timer << 'EOF'",
+			"[Unit]",
+			"Description=Run the ADCCA disk metric publisher every five minutes",
+			"[Timer]",
+			"OnBootSec=2min",
+			"OnUnitActiveSec=5min",
+			"AccuracySec=30s",
+			"[Install]",
+			"WantedBy=timers.target",
+			"EOF",
+
 			"systemctl daemon-reload",
 			"systemctl enable --now adcca-watchdog.timer",
+			"systemctl enable --now adcca-disk-metric.timer",
 		);
 
 		// EC2 Instance
@@ -468,6 +514,26 @@ export class BackendStack extends cdk.Stack {
 					}),
 				},
 			],
+		});
+
+		// Weekly OS patching. The instance is long-lived and `yum update` otherwise runs only at first
+		// boot, so kernel and library fixes would pile up until the next replacement. State Manager
+		// runs the AWS-managed patch baseline (no charge on EC2) through the SSM agent the instance
+		// already has, and reboots if a patch needs it. Containers restart by themselves
+		// (--restart always, adcca-watchdog.timer); expect the API to be down for about two minutes.
+		//
+		// State Manager schedules are in UTC: 03:00 UTC is 03:00 or 04:00 in Lisbon (Sunday night),
+		// clear of the 07:00-09:00 jobs and of RDS maintenance (Thursday 23:17).
+		new ssm.CfnAssociation(this, "WeeklyPatching", {
+			associationName: "adcca-weekly-patching",
+			name: "AWS-RunPatchBaseline",
+			scheduleExpression: "cron(0 3 ? * SUN *)",
+			parameters: { Operation: ["Install"], RebootOption: ["RebootIfNeeded"] },
+			// By tag, not instance id, so the association survives an instance replacement.
+			targets: [{ key: "tag:Name", values: ["adcca-backend"] }],
+			// Do not run the moment it is created, right after the instance boots and patches itself.
+			applyOnlyAtCronInterval: true,
+			complianceSeverity: "MEDIUM",
 		});
 
 		// Elastic IP for stable public address
@@ -528,8 +594,9 @@ export class BackendStack extends cdk.Stack {
 			}),
 			threshold: 0,
 			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
-			// Three minutes, not two: a guest reboot (patching) briefly fails this check on purpose.
-			evaluationPeriods: 3,
+			// Five minutes: the weekly patch reboot briefly fails this check on purpose, and a second
+			// reboot while the first is still coming up would only prolong the outage.
+			evaluationPeriods: 5,
 			treatMissingData: cloudwatch.TreatMissingData.MISSING,
 		});
 		instanceStatusAlarm.addAlarmAction(
@@ -537,6 +604,28 @@ export class BackendStack extends cdk.Stack {
 			notifyAlarmTopic,
 		);
 		instanceStatusAlarm.addOkAction(notifyAlarmTopic);
+
+		// The 20 GB root volume does not grow by itself. Docker images are pruned on every deploy and
+		// the json-file logs are capped, so a climb past 85% means something else is filling it.
+		// Missing data is not a breach: the heartbeat alarm already covers a silent instance.
+		const diskUsedMetric = new cloudwatch.Metric({
+			namespace: "Adcca/Host",
+			metricName: "DiskUsedPercent",
+			dimensionsMap: { InstanceId: instance.instanceId },
+			statistic: "Maximum",
+			period: cdk.Duration.minutes(5),
+		});
+		const diskUsedAlarm = new cloudwatch.Alarm(this, "DiskUsedAlarm", {
+			alarmName: "adcca-backend-disk-used",
+			alarmDescription: "The backend root volume is over 85% full (docker system df, journalctl --disk-usage)",
+			metric: diskUsedMetric,
+			threshold: 85,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			evaluationPeriods: 2,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+		});
+		diskUsedAlarm.addAlarmAction(notifyAlarmTopic);
+		diskUsedAlarm.addOkAction(notifyAlarmTopic);
 
 		// RDS storage autoscales from 20 GB to 50 GB; the instance only falls below 1 GB free for a
 		// quarter of an hour when it is stuck at that ceiling (or autoscaling is not keeping up).
@@ -646,6 +735,7 @@ export class BackendStack extends cdk.Stack {
 					systemStatusAlarm,
 					instanceStatusAlarm,
 					dbFreeStorageAlarm,
+					diskUsedAlarm,
 				],
 			}),
 		);
@@ -668,8 +758,9 @@ export class BackendStack extends cdk.Stack {
 				],
 			}),
 			new cloudwatch.GraphWidget({
-				title: "Backend CPU (%)",
+				title: "Backend CPU and disk (%)",
 				width: 8,
+				right: [diskUsedMetric],
 				left: [
 					new cloudwatch.Metric({
 						namespace: "AWS/EC2",
