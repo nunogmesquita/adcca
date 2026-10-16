@@ -2964,6 +2964,11 @@ export const pt = {
 			female: "Feminino",
 			saveError: "Erro ao guardar estado clínico",
 		},
+		notACoach: {
+			message:
+				"Esta conta não está associada a um treinador, por isso não tem equipas na área do treinador.",
+			backToAdmin: "Voltar ao painel de administração",
+		},
 		layout: {
 			roleLabel: "Treinador",
 			home: "Início",
