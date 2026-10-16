@@ -37,7 +37,14 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(ForbiddenException::class)
     fun handleForbidden(ex: ForbiddenException): ProblemDetail {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.message ?: "Forbidden")
+        val detail = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.message ?: "Forbidden")
+        ex.code?.let { detail.setProperty("code", it) }
+        return detail
+    }
+
+    @ExceptionHandler(UnauthorizedException::class)
+    fun handleUnauthorized(ex: UnauthorizedException): ProblemDetail {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.message ?: "Unauthorized")
     }
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
@@ -90,5 +97,8 @@ class GlobalExceptionHandler {
 class NotFoundException(message: String) : RuntimeException(message)
 class BadRequestException(message: String) : RuntimeException(message)
 class ConflictException(message: String) : RuntimeException(message)
-class ForbiddenException(message: String) : RuntimeException(message)
+
+/** [code] is a stable, machine-readable reason the SPA can act on, returned as the problem's `code`. */
+class ForbiddenException(message: String, val code: String? = null) : RuntimeException(message)
+class UnauthorizedException(message: String) : RuntimeException(message)
 class TooManyRequestsException(message: String) : RuntimeException(message)
