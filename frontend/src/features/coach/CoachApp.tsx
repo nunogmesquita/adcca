@@ -11,6 +11,7 @@ import { CoachLayout } from "@/features/coach/layout/CoachLayout";
 import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
+import { CalendarPage } from "@/features/coach/teams/CalendarPage";
 import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
@@ -34,6 +35,7 @@ export function CoachApp() {
 					<Route path="equipas" element={<MinhasEquipasPage />} />
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 						<Route index element={<Navigate to="plantel" replace />} />
+						<Route path="calendario" element={<CalendarPage />} />
 						<Route path="plantel" element={<PlantelPage />} />
 						<Route path="equipa-tecnica" element={<StaffPage />} />
 						<Route path="funcoes" element={<FunctionsPage />} />

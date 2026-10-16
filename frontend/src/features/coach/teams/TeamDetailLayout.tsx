@@ -8,6 +8,7 @@ import { TeamHubHeader } from "../components/TeamHubHeader";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
 const TABS = [
+	{ path: "calendario", key: "calendar" as const },
 	{ path: "plantel", key: "plantel" as const },
 	{ path: "equipa-tecnica", key: "staff" as const },
 	{ path: "funcoes", key: "functions" as const },
