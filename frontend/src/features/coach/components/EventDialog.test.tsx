@@ -1,0 +1,93 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { training } from "./calendarFixtures";
+import { EventDialog } from "./EventDialog";
+
+afterEach(cleanup);
+
+const defaults = { date: "2026-10-13", location: "Pavilhão" };
+
+function show(props: Partial<React.ComponentProps<typeof EventDialog>> = {}) {
+	const onSave = vi.fn().mockResolvedValue(undefined);
+	const onDelete = vi.fn().mockResolvedValue(undefined);
+	render(
+		<EventDialog
+			event={null}
+			defaults={defaults}
+			onSave={onSave}
+			onDelete={onDelete}
+			onClose={vi.fn()}
+			{...props}
+		/>,
+	);
+	return { onSave, onDelete };
+}
+
+describe("EventDialog", () => {
+	it("starts a new event on the picked day, as a training at the usual place", async () => {
+		const { onSave } = show();
+		expect(screen.getByDisplayValue("Pavilhão")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		// 18:00-19:30 Lisbon time on 13 October (summer time) is 17:00-18:30 UTC.
+		expect(onSave).toHaveBeenCalledWith({
+			type: "TRAINING",
+			title: null,
+			startsAt: "2026-10-13T17:00:00.000Z",
+			endsAt: "2026-10-13T18:30:00.000Z",
+			location: "Pavilhão",
+			notes: null,
+			version: undefined,
+		});
+	});
+
+	it("saves another kind of event with a title", async () => {
+		const { onSave } = show();
+		await userEvent.selectOptions(screen.getByRole("combobox"), "MEETING_PARENTS");
+		await userEvent.type(screen.getByRole("textbox", { name: /Título/ }), "Reunião de pais");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({ type: "MEETING_PARENTS", title: "Reunião de pais" }),
+		);
+	});
+
+	it("will not save an event that ends before it starts", async () => {
+		const { onSave } = show();
+		const end = screen.getByLabelText(/Fim/);
+		await userEvent.clear(end);
+		await userEvent.type(end, "17:00");
+		expect(screen.getByText("O fim tem de ser depois do início.")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Guardar evento" })).toBeDisabled();
+		expect(onSave).not.toHaveBeenCalled();
+	});
+
+	it("edits an existing event in Lisbon time and sends its version back", async () => {
+		const event = training("a", "2026-12-15", 3, { version: 4 });
+		const { onSave } = show({ event });
+		// 17:00Z in December is 17:00 in Lisbon (winter time).
+		expect(screen.getByLabelText(/Início/)).toHaveValue("17:00");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({ startsAt: "2026-12-15T17:00:00.000Z", version: 4 }),
+		);
+	});
+
+	it("shows why saving failed and stays open", async () => {
+		show({ onSave: vi.fn().mockRejectedValue(new Error("Este evento foi alterado por Rui.")) });
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(await screen.findByText("Este evento foi alterado por Rui.")).toBeInTheDocument();
+	});
+
+	it("only offers to cancel an existing event, and asks first", async () => {
+		const { onDelete } = show();
+		expect(screen.queryByRole("button", { name: "Cancelar evento" })).not.toBeInTheDocument();
+		cleanup();
+		const shown = show({ event: training("a", "2026-10-13", 1) });
+		await userEvent.click(screen.getByRole("button", { name: "Cancelar evento" }));
+		expect(screen.getByText("Cancelar este evento?")).toBeInTheDocument();
+		expect(shown.onDelete).not.toHaveBeenCalled();
+		await userEvent.click(screen.getByRole("button", { name: "Cancelar evento", description: "" }));
+		await waitFor(() => expect(shown.onDelete).toHaveBeenCalled());
+		expect(onDelete).not.toHaveBeenCalled();
+	});
+});

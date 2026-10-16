@@ -1,0 +1,188 @@
+import { useState } from "react";
+import {
+	EVENT_TYPES,
+	type TeamEvent,
+	type TeamEventInput,
+	type TeamEventType,
+} from "@/api/coachCalendar";
+import { Field } from "@/components/form/Field";
+import { SelectField } from "@/components/form/SelectField";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { t } from "@/i18n";
+import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
+import { eventTypeLabel } from "../calendar/eventStyle";
+
+const TITLE_MAX = 120;
+const LOCATION_MAX = 255;
+const NOTES_MAX = 2000;
+
+interface EventDialogProps {
+	/** The event being edited, or null for a new one. */
+	readonly event: TeamEvent | null;
+	/** Pre-fills a new event: the day picked on the calendar, and where the team usually trains. */
+	readonly defaults: { date: string; location: string | null };
+	/** Saves the event; a rejection (e.g. someone saved first) is shown here and the dialog stays open. */
+	readonly onSave: (input: TeamEventInput) => Promise<void>;
+	/** Deletes the event. Only offered when editing. */
+	readonly onDelete?: () => Promise<void>;
+	readonly onClose: () => void;
+}
+
+/** Creates or edits one calendar event; times are entered in Lisbon time. */
+export function EventDialog({ event, defaults, onSave, onDelete, onClose }: EventDialogProps) {
+	const initial = event
+		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
+		: null;
+	const [type, setType] = useState<TeamEventType>(event?.type ?? "TRAINING");
+	const [title, setTitle] = useState(event?.title ?? "");
+	const [date, setDate] = useState(initial?.start.date ?? defaults.date);
+	const [start, setStart] = useState(initial?.start.time ?? "18:00");
+	const [end, setEnd] = useState(initial?.end.time ?? "19:30");
+	const [location, setLocation] = useState(event?.location ?? defaults.location ?? "");
+	const [notes, setNotes] = useState(event?.notes ?? "");
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+	const endsBeforeStart = start !== "" && end !== "" && end <= start;
+	const incomplete = date === "" || start === "" || end === "";
+
+	const run = async (action: () => Promise<void>) => {
+		setSaving(true);
+		setError(null);
+		try {
+			await action();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			setConfirmingDelete(false);
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const submit = (e: React.SyntheticEvent) => {
+		e.preventDefault();
+		if (incomplete || endsBeforeStart) return;
+		void run(() =>
+			onSave({
+				type,
+				title: title.trim() || null,
+				startsAt: lisbonInstant(date, start),
+				endsAt: lisbonInstant(date, end),
+				location: location.trim() || null,
+				notes: notes.trim() || null,
+				version: event?.version,
+			}),
+		);
+	};
+
+	return (
+		<Dialog
+			open
+			onClose={onClose}
+			title={event ? t("coach.calendar.eventEdit") : t("coach.calendar.eventNew")}
+			maxWidth="max-w-lg"
+		>
+			<form onSubmit={submit} className="space-y-3">
+				{error && <Alert>{error}</Alert>}
+				<SelectField
+					label={t("coach.calendar.eventKind")}
+					value={type}
+					onChange={(v) => setType(v as TeamEventType)}
+					options={EVENT_TYPES.map((value) => ({ value, label: eventTypeLabel(value) }))}
+				/>
+				<Field
+					label={t("coach.calendar.eventTitle")}
+					value={title}
+					onChange={setTitle}
+					maxLength={TITLE_MAX}
+					placeholder={t("coach.calendar.eventTitlePlaceholder")}
+				/>
+				<Field
+					label={t("coach.calendar.eventDate")}
+					type="date"
+					value={date}
+					onChange={setDate}
+					required
+				/>
+				<div className="grid grid-cols-2 gap-3">
+					<Field
+						label={t("coach.calendar.eventStart")}
+						type="time"
+						value={start}
+						onChange={setStart}
+						required
+					/>
+					<Field
+						label={t("coach.calendar.eventEnd")}
+						type="time"
+						value={end}
+						onChange={setEnd}
+						required
+					/>
+				</div>
+				{endsBeforeStart && (
+					<p role="alert" className="text-xs text-status-danger-text">
+						{t("coach.calendar.eventEndBeforeStart")}
+					</p>
+				)}
+				<Field
+					label={t("coach.calendar.eventLocation")}
+					value={location}
+					onChange={setLocation}
+					maxLength={LOCATION_MAX}
+				/>
+				<label className="block">
+					<span className="text-label mb-1 block text-on-surface-variant">
+						{t("coach.calendar.eventNotes")}
+					</span>
+					<textarea
+						value={notes}
+						maxLength={NOTES_MAX}
+						rows={3}
+						onChange={(e) => setNotes(e.target.value)}
+						className="form-input resize-y"
+					/>
+				</label>
+				<DialogFooter>
+					{event && onDelete && (
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setConfirmingDelete(true)}
+							className="mr-auto"
+						>
+							{t("coach.calendar.eventDelete")}
+						</Button>
+					)}
+					<Button type="button" variant="outline" onClick={onClose}>
+						{t("common.cancel")}
+					</Button>
+					<Button
+						type="submit"
+						loading={saving}
+						loadingText={t("common.saving")}
+						disabled={saving || incomplete || endsBeforeStart}
+					>
+						{t("coach.calendar.eventSave")}
+					</Button>
+				</DialogFooter>
+			</form>
+
+			<ConfirmDialog
+				open={confirmingDelete}
+				title={t("coach.calendar.eventDeleteTitle")}
+				message={t("coach.calendar.eventDeleteMessage")}
+				confirmLabel={t("coach.calendar.eventDeleteConfirm")}
+				cancelLabel={t("coach.calendar.eventKeep")}
+				loading={saving}
+				loadingText={t("common.saving")}
+				onConfirm={() => onDelete && void run(onDelete)}
+				onCancel={() => setConfirmingDelete(false)}
+			/>
+		</Dialog>
+	);
+}
