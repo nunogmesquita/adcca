@@ -13,6 +13,7 @@ import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
+import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
@@ -33,6 +34,7 @@ export function CoachApp() {
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 						<Route index element={<Navigate to="plantel" replace />} />
 						<Route path="plantel" element={<PlantelPage />} />
+						<Route path="equipa-tecnica" element={<StaffPage />} />
 					</Route>
 					<Route path="horarios" element={<AdminSchedulesPage />} />
 					<Route path="perfil" element={<CoachProfilePage />} />

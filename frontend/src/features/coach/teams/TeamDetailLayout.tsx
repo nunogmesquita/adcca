@@ -7,7 +7,10 @@ import { t } from "@/i18n";
 import { TeamHubHeader } from "../components/TeamHubHeader";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
-const TABS = [{ path: "plantel", key: "plantel" as const }];
+const TABS = [
+	{ path: "plantel", key: "plantel" as const },
+	{ path: "equipa-tecnica", key: "staff" as const },
+];
 
 export function TeamDetailLayout() {
 	const { teamId } = useParams<{ teamId: string }>();
@@ -58,7 +61,7 @@ export function TeamDetailLayout() {
 	}
 
 	return (
-		<TeamProvider value={teamContext}>
+		<TeamProvider value={{ ...teamContext, onStaffChange: setStaff }}>
 			<div>
 				<TeamHubHeader
 					name={teamContext.teamName}

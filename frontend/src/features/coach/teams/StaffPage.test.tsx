@@ -1,0 +1,135 @@
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TeamStaffMember } from "@/api/coachTeams";
+import { StaffPage } from "./StaffPage";
+import { TeamProvider } from "./TeamContext";
+
+const api = vi.hoisted(() => ({
+	fetchStaff: vi.fn(),
+	fetchStaffCandidates: vi.fn(),
+	addStaffMember: vi.fn(),
+	createStaffPerson: vi.fn(),
+	setStaffFunctions: vi.fn(),
+	removeStaffMember: vi.fn(),
+	STAFF_FUNCTIONS: [
+		"TREINADOR_PRINCIPAL",
+		"TREINADOR_ADJUNTO",
+		"TREINADOR_GR",
+		"PREPARADOR_FISICO",
+		"DELEGADO",
+		"FISIOTERAPEUTA",
+		"TEAM_MANAGER",
+		"ANALISTA",
+		"OUTRO",
+	],
+}));
+vi.mock("@/api/coachTeams", () => api);
+vi.mock("../profile/CoachProfileContext", () => ({
+	useCoachProfile: () => ({ profile: { id: "me" } }),
+}));
+
+const me: TeamStaffMember = {
+	coachId: "me",
+	name: "Eu Treinador",
+	kind: "COACH",
+	phone: null,
+	photoUrl: null,
+	functions: [{ function: "TREINADOR_PRINCIPAL", label: null }],
+};
+const rita: TeamStaffMember = {
+	coachId: "c2",
+	name: "Rita Gomes",
+	kind: "STAFF",
+	phone: "912345678",
+	photoUrl: null,
+	functions: [{ function: "FISIOTERAPEUTA", label: null }],
+};
+
+const onStaffChange = vi.fn();
+
+function show() {
+	render(
+		<TeamProvider
+			value={{
+				teamId: "t1",
+				teamName: "Iniciados A",
+				sport: "Futsal",
+				level: "Iniciados",
+				onStaffChange,
+			}}
+		>
+			<StaffPage />
+		</TeamProvider>,
+	);
+}
+
+beforeEach(() => {
+	for (const fn of Object.values(api))
+		if (typeof fn === "function" && "mockReset" in fn) fn.mockReset();
+	api.fetchStaff.mockResolvedValue([me, rita]);
+	api.fetchStaffCandidates.mockResolvedValue([]);
+	onStaffChange.mockReset();
+});
+afterEach(cleanup);
+
+describe("StaffPage", () => {
+	it("lists the staff, marks the signed-in coach and tells the header who is on the team", async () => {
+		show();
+		expect(await screen.findByText("Rita Gomes")).toBeInTheDocument();
+		expect(screen.getByText("Você")).toBeInTheDocument();
+		expect(screen.getByText("Treinador principal")).toBeInTheDocument();
+		await waitFor(() =>
+			expect(onStaffChange).toHaveBeenLastCalledWith([
+				{ id: "me", name: "Eu Treinador" },
+				{ id: "c2", name: "Rita Gomes" },
+			]),
+		);
+	});
+
+	it("invites the coach to add someone when the team has no staff", async () => {
+		api.fetchStaff.mockResolvedValue([]);
+		show();
+		expect(await screen.findByText("Ainda não há ninguém na equipa técnica.")).toBeInTheDocument();
+	});
+
+	it("changes a person's functions", async () => {
+		api.setStaffFunctions.mockResolvedValue([
+			me,
+			{ ...rita, functions: [{ function: "ANALISTA", label: null }] },
+		]);
+		show();
+		await screen.findByText("Rita Gomes");
+		const card = screen.getByText("Rita Gomes").closest("li") as HTMLElement;
+		await userEvent.click(within(card).getByRole("button", { name: "Alterar funções" }));
+		await userEvent.click(screen.getByLabelText("Fisioterapeuta"));
+		await userEvent.click(screen.getByLabelText("Analista"));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar funções" }));
+
+		await waitFor(() =>
+			expect(api.setStaffFunctions).toHaveBeenCalledWith("t1", "c2", [
+				{ function: "ANALISTA", label: null },
+			]),
+		);
+		expect(await screen.findByText("Analista")).toBeInTheDocument();
+	});
+
+	it("asks before removing someone, then removes them", async () => {
+		api.removeStaffMember.mockResolvedValue([me]);
+		show();
+		await screen.findByText("Rita Gomes");
+		await userEvent.click(screen.getByRole("button", { name: "Retirar da equipa: Rita Gomes" }));
+		expect(screen.getByText("Retirar Rita Gomes?")).toBeInTheDocument();
+		expect(api.removeStaffMember).not.toHaveBeenCalled();
+
+		await userEvent.click(screen.getByRole("button", { name: "Retirar" }));
+		await waitFor(() => expect(api.removeStaffMember).toHaveBeenCalledWith("t1", "c2"));
+		await waitFor(() => expect(screen.queryByText("Rita Gomes")).not.toBeInTheDocument());
+	});
+
+	it("shows an error when the staff can't be loaded", async () => {
+		api.fetchStaff.mockRejectedValue(new Error("Sem permissão"));
+		show();
+		expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
+	});
+});

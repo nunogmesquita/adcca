@@ -23,6 +23,7 @@ function show(path = "/treinador/equipas/t1/plantel") {
 			<Routes>
 				<Route path="/treinador/equipas/:teamId" element={<TeamDetailLayout />}>
 					<Route path="plantel" element={<p>Conteúdo do plantel</p>} />
+					<Route path="equipa-tecnica" element={<p>Conteúdo da equipa técnica</p>} />
 				</Route>
 			</Routes>
 		</MemoryRouter>,
@@ -42,8 +43,15 @@ describe("TeamDetailLayout", () => {
 		expect(screen.getByText("Futsal · Iniciados")).toBeInTheDocument();
 		const tabs = screen.getByRole("navigation", { name: "Secções da equipa" });
 		expect(tabs).toHaveTextContent("Plantel");
+		expect(tabs).toHaveTextContent("Equipa técnica");
 		expect(tabs).not.toHaveTextContent("Macrociclo");
 		expect(screen.getByText("Conteúdo do plantel")).toBeInTheDocument();
+	});
+
+	it("opens the staff tab", async () => {
+		api.fetchTeamById.mockResolvedValue(team);
+		show("/treinador/equipas/t1/equipa-tecnica");
+		expect(await screen.findByText("Conteúdo da equipa técnica")).toBeInTheDocument();
 	});
 
 	it("says so when the team can't be loaded", async () => {
