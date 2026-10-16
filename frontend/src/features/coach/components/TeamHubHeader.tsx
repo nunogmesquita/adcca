@@ -23,7 +23,7 @@ export function TeamHubHeader({ name, subtitle, staff }: TeamHubHeaderProps) {
 	const more = staff.length - shown.length;
 
 	return (
-		<header className="relative isolate overflow-hidden rounded-xl bg-navy text-white">
+		<header className="relative isolate overflow-hidden rounded-xl border border-white/10 bg-navy text-white">
 			<CourtLines className="pointer-events-none absolute -right-10 top-1/2 -z-10 h-56 -translate-y-1/2 text-white/10 sm:h-72" />
 			<div className="flex flex-col gap-5 px-5 py-5 sm:px-8 sm:py-7">
 				<Link
