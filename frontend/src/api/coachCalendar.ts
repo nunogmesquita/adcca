@@ -88,6 +88,11 @@ export async function fetchCalendar(
 	return response.json();
 }
 
+export async function fetchSeasonSettings(teamId: string): Promise<TeamSeasonSettings> {
+	const response = await authFetch(`${base(teamId)}/settings`);
+	return response.json();
+}
+
 export async function saveSeasonSettings(
 	teamId: string,
 	settings: { trainingStart?: string; trainingEnd?: string; wellnessEnabled?: boolean },

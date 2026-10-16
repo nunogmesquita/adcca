@@ -39,6 +39,7 @@ export function TeamDetailLayout() {
 					teamName: team.name,
 					sport: team.sport,
 					level: team.level,
+					schedule: team.schedule,
 				});
 			})
 			.catch((err) => {
