@@ -95,6 +95,15 @@ updates:
         patterns:
           - "*"
 
+  # Caddy reverse proxy on the backend instance (infrastructure/caddy/Dockerfile, read by CDK)
+  - package-ecosystem: "docker"
+    directory: "/infrastructure/caddy"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "dependencies"
+      - "infrastructure"
+
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"

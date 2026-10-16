@@ -353,6 +353,13 @@ export class BackendStack extends cdk.Stack {
 		// real file for the same reason as the refresh script: it stays shellcheck-able.
 		const watchdogScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-watchdog.sh"), "utf-8");
 
+		// Caddy image, pinned by digest in caddy/Dockerfile (the only place Dependabot can see it).
+		const caddyDockerfile = fs.readFileSync(path.join(__dirname, "..", "caddy", "Dockerfile"), "utf-8");
+		const caddyImage = /^FROM\s+(\S+)\s*$/m.exec(caddyDockerfile)?.[1];
+		if (!caddyImage?.includes("@sha256:")) {
+			throw new Error("infrastructure/caddy/Dockerfile must have a FROM line pinned by @sha256 digest");
+		}
+
 		// Disk metric script — publishes DiskUsedPercent every five minutes (see the script).
 		const diskMetricScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-disk-metric.sh"), "utf-8");
 
@@ -397,7 +404,7 @@ export class BackendStack extends cdk.Stack {
 				"--log-opt max-size=10m --log-opt max-file=3 " +
 				"-v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro " +
 				"-v adcca_caddy_data:/data -v adcca_caddy_config:/config " +
-				"caddy:2-alpine",
+				caddyImage,
 
 			// Watchdog: restart the backend when its HEALTHCHECK goes unhealthy.
 			"cat > /usr/local/bin/adcca-watchdog.sh << 'ADCCA_WATCHDOG_EOF'",
