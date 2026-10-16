@@ -7,7 +7,10 @@ import pt.adcca.model.enums.FunctionDocKind
 
 interface FunctionDocRepository : JpaRepository<FunctionDoc, UUID> {
 
-    fun findByTeamIdAndKind(teamId: UUID, kind: FunctionDocKind): FunctionDoc?
+    /** The team's own document, not a game's version. */
+    fun findByTeamIdAndKindAndEventIdIsNull(teamId: UUID, kind: FunctionDocKind): FunctionDoc?
 
-    fun findByKindAndTeamIdIn(kind: FunctionDocKind, teamIds: Collection<UUID>): List<FunctionDoc>
+    fun findByEventIdAndKind(eventId: UUID, kind: FunctionDocKind): FunctionDoc?
+
+    fun findByKindAndTeamIdInAndEventIdIsNull(kind: FunctionDocKind, teamIds: Collection<UUID>): List<FunctionDoc>
 }

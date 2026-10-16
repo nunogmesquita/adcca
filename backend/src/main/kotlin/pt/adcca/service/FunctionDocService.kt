@@ -34,7 +34,7 @@ class FunctionDocService(
     @Transactional(readOnly = true)
     fun get(teamId: UUID, kind: FunctionDocKind, coachId: UUID): FunctionDocResponse {
         val team = accessibleTeam(teamId, coachId)
-        return toResponse(team, kind, functionDocRepository.findByTeamIdAndKind(teamId, kind))
+        return toResponse(team, kind, functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(teamId, kind))
     }
 
     @Transactional
@@ -55,7 +55,10 @@ class FunctionDocService(
     fun sources(teamId: UUID, kind: FunctionDocKind, coachId: UUID): List<FunctionDocSourceResponse> {
         accessibleTeam(teamId, coachId)
         val accessible = teamRepository.findAccessibleIdsByCoachId(coachId).filter { it != teamId }
-        val withDoc = functionDocRepository.findByKindAndTeamIdIn(kind, accessible).map { it.teamId }.toSet()
+        val withDoc = functionDocRepository.findByKindAndTeamIdInAndEventIdIsNull(
+            kind,
+            accessible,
+        ).map { it.teamId }.toSet()
         return teamRepository.findAllById(withDoc)
             .sortedWith(compareByDescending<Team> { it.activity.season }.thenBy { it.name })
             .map {
@@ -74,7 +77,7 @@ class FunctionDocService(
     fun copyFrom(teamId: UUID, kind: FunctionDocKind, coachId: UUID, sourceTeamId: UUID): FunctionDocResponse {
         val team = accessibleTeam(teamId, coachId)
         val source = accessibleTeam(sourceTeamId, coachId)
-        val sourceDoc = functionDocRepository.findByTeamIdAndKind(sourceTeamId, kind)
+        val sourceDoc = functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(sourceTeamId, kind)
             ?: throw NotFoundException(Messages.FUNCTION_DOC_NOT_FOUND)
 
         val sourceStaff = teamStaffService.members(source).associateBy { it.coachId }
@@ -82,7 +85,7 @@ class FunctionDocService(
         val content = FunctionDocRules.copied(sourceDoc.content, targetStaffIds) { column ->
             vacantLabel(column, sourceStaff)
         }
-        val existing = functionDocRepository.findByTeamIdAndKind(teamId, kind)
+        val existing = functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(teamId, kind)
         return store(team, kind, coachId, content, existing?.version)
     }
 
@@ -93,7 +96,7 @@ class FunctionDocService(
         content: FunctionDocContent,
         version: Long?,
     ): FunctionDocResponse {
-        val existing = functionDocRepository.findByTeamIdAndKind(team.id!!, kind)
+        val existing = functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(team.id!!, kind)
         if (existing != null && existing.version != version) throw stale(existing)
         val doc = existing ?: FunctionDoc(teamId = team.id!!, kind = kind, content = content)
         doc.content = content

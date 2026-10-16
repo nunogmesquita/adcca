@@ -5,7 +5,6 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
 import jakarta.persistence.Version
 import java.util.UUID
 import org.hibernate.annotations.JdbcTypeCode
@@ -31,10 +30,7 @@ data class FunctionDocContent(
 )
 
 @Entity
-@Table(
-    name = "function_docs",
-    uniqueConstraints = [UniqueConstraint(columnNames = ["team_id", "kind"])],
-)
+@Table(name = "function_docs")
 class FunctionDoc(
 
     @Column(name = "team_id", nullable = false)
@@ -50,6 +46,10 @@ class FunctionDoc(
 
     @Column(name = "updated_by")
     var updatedBy: UUID? = null,
+
+    /** Set when this is one game's own version of the document; null for the team's. */
+    @Column(name = "event_id")
+    var eventId: UUID? = null,
 
 ) : BaseEntity() {
 
