@@ -17,10 +17,18 @@ interface GuestDialogProps {
 	readonly onAddGuest: (guest: GuestCandidate) => void;
 	readonly onAddTrial: (name: string) => void;
 	readonly onClose: () => void;
+	/** Children on trial are only for training attendance, so a call-up hides that choice. */
+	readonly allowTrial?: boolean;
 }
 
 /** Adds someone to this training who is not in the squad: a club athlete, or a child on trial. */
-export function GuestDialog({ search, onAddGuest, onAddTrial, onClose }: GuestDialogProps) {
+export function GuestDialog({
+	search,
+	onAddGuest,
+	onAddTrial,
+	onClose,
+	allowTrial = true,
+}: GuestDialogProps) {
 	const [mode, setMode] = useState<Mode>("club");
 	const [query, setQuery] = useState("");
 	const [found, setFound] = useState<GuestCandidate[] | null>(null);
@@ -63,7 +71,10 @@ export function GuestDialog({ search, onAddGuest, onAddTrial, onClose }: GuestDi
 	return (
 		<Dialog open onClose={onClose} title={t("coach.attendance.guestTitle")} maxWidth="max-w-lg">
 			<form onSubmit={submit} className="space-y-4">
-				<div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1">
+				<div
+					role="tablist"
+					className={`${allowTrial ? "flex" : "hidden"} gap-1 rounded-lg bg-surface-container p-1`}
+				>
 					{(["club", "trial"] as const).map((m) => (
 						<button
 							key={m}
