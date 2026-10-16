@@ -219,6 +219,7 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Any log line with `level=ERROR` | alarm `adcca-backend-errors`: email |
 | Any log line with `level=ERROR` | `adcca-log-notifier` emails the line itself (logger, message, flowId, top of the stack); at most one email per 5 min, the rest are counted |
 | `level=WARN` lines (incl. SPA `CLIENT_ERROR`) | daily digest at 09:30 Lisbon from the same function; no email on a quiet day |
+| Browser crash (React error boundary, `window.onerror`, unhandled rejection) | the SPA posts to `POST /api/v1/client-errors`; logged as WARN `CLIENT_ERROR ...`; graphed on the dashboard, no alarm |
 | 3+ JVM starts in 30 min | alarm `adcca-backend-restart-loop`: email |
 | No `HEARTBEAT` line for 2 h | alarm `adcca-backend-heartbeat-missing`: email (container, DB or log shipping down) |
 | No `INVOICE_RUN_COMPLETED` line in a day | alarm `adcca-backend-invoice-run-missing`: email (up to a day late) |
@@ -250,6 +251,13 @@ by themselves. Check the last run with `aws ssm describe-association-executions 
 patches within the AL2023 release the AMI was pinned to; moving to a newer release is the AMI context reset
 described in `backend-stack.ts`. The Caddy proxy image is pinned by digest in `infrastructure/caddy/Dockerfile`
 (Dependabot opens a PR for a new digest; merging it changes the user-data, which replaces the instance).
+
+**Frontend crashes.** `RouteErrorBoundary` shows a Portuguese notice instead of a blank page (and recovers on
+navigation); `utils/clientErrors.ts` reports the crash. It drops noise (dropped connections, cancelled requests,
+cross-origin "Script error.", failed API calls the backend already logged), de-duplicates, and sends at most 5
+per page load. The endpoint is public and limited to 60 requests/hour per client; the server removes control
+characters, masks e-mail addresses, drops ids and query strings from the route and keeps six stack frames. Search
+`CLIENT_ERROR` in `/adcca/backend`. A flood right after a deploy usually means a stale script in open tabs.
 
 **Blind spot:** there is no outside-in uptime check, so Cloudflare, DNS or Caddy failing while the app
 is healthy goes unnoticed; the heartbeat only proves the app and its database are alive.

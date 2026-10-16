@@ -579,6 +579,18 @@ export class BackendStack extends cdk.Stack {
 		);
 		systemStatusAlarm.addOkAction(notifyAlarmTopic);
 
+		// Browser crashes reported by the SPA (ClientErrorService.CLIENT_ERROR_MARKER). Dashboard only,
+		// deliberately no alarm: they are WARN lines, one broken extension or an old tab can produce
+		// them, and the daily digest already summarises them. A sudden climb after a deploy is the
+		// signal worth looking for here.
+		const clientErrorsFilter = logGroup.addMetricFilter("ClientErrors", {
+			filterPattern: logs.FilterPattern.literal('"CLIENT_ERROR"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "ClientErrors",
+			metricValue: "1",
+			defaultValue: 0,
+		});
+
 		// The counterpart for the guest: the instance's own status check fails when the OS has hung
 		// or run out of memory, which `recover` (host-level) does not fix but a reboot usually does.
 		// The container comes back by itself (--restart always, adcca-watchdog.timer).
@@ -741,13 +753,15 @@ export class BackendStack extends cdk.Stack {
 		);
 		dashboard.addWidgets(
 			new cloudwatch.GraphWidget({
-				title: "Errors and restarts",
+				title: "Errors, restarts and browser crashes",
 				width: 8,
 				left: [
 					appErrorsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
 					appStartsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
 					emailFailureMetricFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
 				],
+				// Browser crashes are far more numerous than server errors; their own axis keeps both readable.
+				right: [clientErrorsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) })],
 			}),
 			new cloudwatch.GraphWidget({
 				title: "Heartbeat and invoice run (per hour)",

@@ -113,6 +113,8 @@ class SecurityConfiguration(
             // (X-Parent-Verification header + ownership check), like the enrollment routes above.
             .requestMatchers(HttpMethod.POST, "/api/v1/equipment/orders").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
+            // Crash reports from the SPA, including from visitors who are not signed in.
+            .requestMatchers(HttpMethod.POST, "/api/v1/client-errors").permitAll()
     }
 
     /**
