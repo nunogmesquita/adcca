@@ -2890,10 +2890,6 @@ export const pt = {
 			sortName: "Nome",
 			sortStatus: "Estado clínico",
 			viewDetails: "Ver detalhes",
-			colJersey: "#",
-			colAthlete: "Atleta",
-			colStatus: "Estado",
-			colActions: "Ações",
 			returnDate: "Ret:",
 		},
 		clinicalStatus: {
@@ -2914,7 +2910,6 @@ export const pt = {
 			positionPlace: "{{position}}º lugar",
 			statsLine:
 				"{{gamesPlayed}}J {{wins}}V {{draws}}E {{losses}}D · GM {{goalsFor}} GS {{goalsAgainst}}",
-			title: "Competição",
 			add: "Adicionar competição",
 			edit: "Editar",
 			delete: "Eliminar",
@@ -2924,7 +2919,6 @@ export const pt = {
 			errorSave: "Não foi possível guardar a competição.",
 			errorDelete: "Não foi possível eliminar a competição.",
 			loading: "A carregar a competição...",
-			confirm: "Confirmar",
 			cancel: "Cancelar",
 			save: "Guardar",
 			saving: "A guardar...",
@@ -2942,14 +2936,11 @@ export const pt = {
 			nextOpponentsHint: "Separados por vírgula",
 			editTitle: "Editar competição",
 			createTitle: "Nova competição",
-			nameRequired: "Nome da competição *",
 			namePlaceholder: "Campeonato Distrital Infantis",
 			opponentPlaceholder: "Desportivo de Aves, AD Lousada",
 			nextPrefix: "Próx:",
-			serieDisplay: "Série {{serie}}",
 		},
 		placeholder: {
-			title: "Em breve",
 			message: "Esta funcionalidade estará disponível em breve.",
 		},
 		athleteModal: {
