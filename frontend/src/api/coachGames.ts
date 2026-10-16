@@ -1,0 +1,58 @@
+import type { PlayerPosition } from "@/utils/playerPosition";
+import { authFetch } from "./authFetch";
+import { API_BASE_URL } from "./http";
+
+export interface CallUpPlayer {
+	athleteId: string;
+	name: string;
+	jerseyNumber: number | null;
+	position: PlayerPosition | null;
+	birthYear: number;
+	/** Trains with the team but is not in its squad. */
+	guest: boolean;
+	called: boolean;
+	/** Has an open injury: cannot be called up. */
+	injured: boolean;
+}
+
+export interface CallUp {
+	eventId: string;
+	/** Null until saved once; send it back so a save over someone else's is refused. */
+	version: number | null;
+	maxPlayers: number;
+	meetingTime: string | null;
+	meetingPlace: string | null;
+	kit: string | null;
+	notes: string | null;
+	players: CallUpPlayer[];
+}
+
+export interface CallUpInput {
+	version: number | null;
+	maxPlayers: number;
+	meetingTime: string | null;
+	meetingPlace: string | null;
+	kit: string | null;
+	notes: string | null;
+	players: { athleteId: string; guest: boolean }[];
+}
+
+const url = (teamId: string, eventId: string) =>
+	`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/calendar/events/${eventId}/call-up`;
+
+export async function fetchCallUp(teamId: string, eventId: string): Promise<CallUp> {
+	const response = await authFetch(url(teamId, eventId));
+	return response.json();
+}
+
+export async function saveCallUp(
+	teamId: string,
+	eventId: string,
+	input: CallUpInput,
+): Promise<CallUp> {
+	const response = await authFetch(url(teamId, eventId), {
+		method: "PUT",
+		body: JSON.stringify(input),
+	});
+	return response.json();
+}

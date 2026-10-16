@@ -12,6 +12,40 @@ export const EVENT_TYPES = [
 
 export type TeamEventType = (typeof EVENT_TYPES)[number];
 
+export type HomeAway = "HOME" | "AWAY";
+
+/** SIMPLE records goals, shots, fouls and cards; ADVANCED adds shot outcomes, transitions and the 5x4. */
+export type AnalysisMode = "SIMPLE" | "ADVANCED";
+
+export interface GameResult {
+	goalsFor: number | null;
+	goalsAgainst: number | null;
+	extraTimeFor: number | null;
+	extraTimeAgainst: number | null;
+	penaltiesFor: number | null;
+	penaltiesAgainst: number | null;
+}
+
+export interface GameDetails {
+	homeAway: HomeAway;
+	opponent: string;
+	competition: string | null;
+	/** False for a friendly. */
+	official: boolean;
+	serie: string | null;
+	/** The matchday ("jornada"). */
+	round: string | null;
+	venue: string | null;
+	/** 20, 25 or 30. */
+	halfMinutes: number;
+	analysisMode: AnalysisMode;
+	/** Whether the live game ties events to players. */
+	recordPlayers: boolean;
+	result: GameResult;
+	externalSource: string | null;
+	externalId: string | null;
+}
+
 export interface TeamEvent {
 	id: string;
 	type: TeamEventType;
@@ -24,6 +58,8 @@ export interface TeamEvent {
 	version: number;
 	/** The UT number, for trainings. */
 	utNumber: number | null;
+	/** Present for games. */
+	game?: GameDetails | null;
 }
 
 export interface TeamEventInput {
@@ -35,6 +71,8 @@ export interface TeamEventInput {
 	notes: string | null;
 	/** The version being edited, when changing an existing event. */
 	version?: number;
+	/** Required when the type is GAME. */
+	game?: GameDetails | null;
 }
 
 export interface TeamSeasonSettings {

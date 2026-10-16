@@ -14,6 +14,10 @@ import { WelcomePage } from "@/features/coach/profile/WelcomePage";
 import { AttendancePage } from "@/features/coach/teams/AttendancePage";
 import { CalendarPage } from "@/features/coach/teams/CalendarPage";
 import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
+import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
+import { GameFunctionsPage } from "@/features/coach/teams/GameFunctionsPage";
+import { GameLayout } from "@/features/coach/teams/GameLayout";
+import { GamesPage } from "@/features/coach/teams/GamesPage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
@@ -37,6 +41,12 @@ export function CoachApp() {
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 						<Route index element={<Navigate to="plantel" replace />} />
 						<Route path="calendario" element={<CalendarPage />} />
+						<Route path="jogos" element={<GamesPage />} />
+						<Route path="jogos/:eventId" element={<GameLayout />}>
+							<Route index element={<Navigate to="convocatoria" replace />} />
+							<Route path="convocatoria" element={<GameCallUpPage />} />
+							<Route path="funcoes" element={<GameFunctionsPage />} />
+						</Route>
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
 						<Route path="equipa-tecnica" element={<StaffPage />} />

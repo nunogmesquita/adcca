@@ -90,4 +90,65 @@ describe("EventDialog", () => {
 		await waitFor(() => expect(shown.onDelete).toHaveBeenCalled());
 		expect(onDelete).not.toHaveBeenCalled();
 	});
+
+	it("asks for the game's details when the event is a game, and sends them", async () => {
+		const { onSave } = show({
+			defaults: { date: "2026-10-17", location: "Pavilhão", competition: "Distrital" },
+		});
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		const save = screen.getByRole("button", { name: "Guardar evento" });
+		expect(save).toBeDisabled();
+		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await userEvent.click(save);
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "GAME",
+				game: expect.objectContaining({
+					opponent: "Académico",
+					competition: "Distrital",
+					halfMinutes: 25,
+					homeAway: "HOME",
+				}),
+			}),
+		);
+	});
+
+	it("does not send game details for other kinds of event", async () => {
+		const { onSave } = show();
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty("game");
+	});
+
+	it("opens an existing game with its details", () => {
+		const event = training("g", "2026-10-17", 0, {
+			type: "GAME",
+			utNumber: null,
+			game: {
+				homeAway: "AWAY",
+				opponent: "Académico",
+				competition: null,
+				official: false,
+				serie: null,
+				round: null,
+				venue: null,
+				halfMinutes: 30,
+				analysisMode: "ADVANCED",
+				recordPlayers: false,
+				result: {
+					goalsFor: null,
+					goalsAgainst: null,
+					extraTimeFor: null,
+					extraTimeAgainst: null,
+					penaltiesFor: null,
+					penaltiesAgainst: null,
+				},
+				externalSource: null,
+				externalId: null,
+			},
+		});
+		show({ event });
+		expect(screen.getByDisplayValue("Académico")).toBeInTheDocument();
+		expect(screen.getByRole("radio", { name: "Avançado" })).toBeChecked();
+		expect(screen.getByLabelText(/Jogo oficial/)).not.toBeChecked();
+	});
 });

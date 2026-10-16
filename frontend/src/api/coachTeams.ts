@@ -286,6 +286,8 @@ export interface FunctionDoc {
 	kind: "GAME" | "TRAINING";
 	/** Null until saved once; send it back so a save over someone else's is refused. */
 	version: number | null;
+	/** True when this is one game's own version rather than the team's document. */
+	override: boolean;
 	moments: FunctionMoment[];
 	columns: FunctionColumn[];
 	/** momentId → columnId → bullet tasks. */
@@ -314,20 +316,36 @@ export interface FunctionDocSource {
 const functionsUrl = (teamId: string, kind: FunctionDocKind) =>
 	`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/functions/${kind}`;
 
+const withEvent = (url: string, eventId?: string) => (eventId ? `${url}?eventId=${eventId}` : url);
+
+/** The team's document, or, with [eventId], that game's version (the team's until it has its own). */
 export async function fetchFunctionDoc(
 	teamId: string,
 	kind: FunctionDocKind,
+	eventId?: string,
 ): Promise<FunctionDoc> {
-	const response = await authFetch(functionsUrl(teamId, kind));
+	const response = await authFetch(withEvent(functionsUrl(teamId, kind), eventId));
 	return response.json();
+}
+
+/** Drops a game's own version, so the game uses the team's document again. */
+export async function deleteFunctionOverride(
+	teamId: string,
+	kind: FunctionDocKind,
+	eventId: string,
+): Promise<void> {
+	await authFetch(`${functionsUrl(teamId, kind)}/override?eventId=${eventId}`, {
+		method: "DELETE",
+	});
 }
 
 export async function saveFunctionDoc(
 	teamId: string,
 	kind: FunctionDocKind,
 	doc: FunctionDocSave,
+	eventId?: string,
 ): Promise<FunctionDoc> {
-	const response = await authFetch(functionsUrl(teamId, kind), {
+	const response = await authFetch(withEvent(functionsUrl(teamId, kind), eventId), {
 		method: "PUT",
 		body: JSON.stringify(doc),
 	});

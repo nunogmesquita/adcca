@@ -1,0 +1,91 @@
+import type { CallUp, CallUpInput, CallUpPlayer } from "@/api/coachGames";
+
+/** A call-up as it is edited: the players, and the fields as text. */
+export interface CallUpDraft {
+	maxPlayers: string;
+	meetingTime: string;
+	meetingPlace: string;
+	kit: string;
+	notes: string;
+	players: CallUpPlayer[];
+}
+
+export const MIN_FOR_LIVE_GAME = 5;
+
+export function toDraft(callUp: CallUp, lisbonTime: (instant: string) => string): CallUpDraft {
+	return {
+		maxPlayers: String(callUp.maxPlayers),
+		meetingTime: callUp.meetingTime ? lisbonTime(callUp.meetingTime) : "",
+		meetingPlace: callUp.meetingPlace ?? "",
+		kit: callUp.kit ?? "",
+		notes: callUp.notes ?? "",
+		players: callUp.players,
+	};
+}
+
+export const calledCount = (draft: CallUpDraft) => draft.players.filter((p) => p.called).length;
+
+export const maxOf = (draft: CallUpDraft): number | null => {
+	const n = Number(draft.maxPlayers);
+	return Number.isInteger(n) && n >= 1 && n <= 30 ? n : null;
+};
+
+/** Calls an athlete up or takes them off; injured athletes are never called up. */
+export function toggle(draft: CallUpDraft, athleteId: string): CallUpDraft {
+	return {
+		...draft,
+		players: draft.players.flatMap((p) => {
+			if (p.athleteId !== athleteId) return [p];
+			if (p.injured) return [p];
+			// A guest who is taken off the call-up leaves the list altogether.
+			if (p.guest && p.called) return [];
+			return [{ ...p, called: !p.called }];
+		}),
+	};
+}
+
+export function addGuest(
+	draft: CallUpDraft,
+	guest: { athleteId: string; name: string; birthYear: number },
+): CallUpDraft {
+	if (draft.players.some((p) => p.athleteId === guest.athleteId)) return draft;
+	const player: CallUpPlayer = {
+		athleteId: guest.athleteId,
+		name: guest.name,
+		jerseyNumber: null,
+		position: null,
+		birthYear: guest.birthYear,
+		guest: true,
+		called: true,
+		injured: false,
+	};
+	return { ...draft, players: [...draft.players, player] };
+}
+
+/** Over the usual maximum: allowed, but worth a warning. */
+export const overMax = (draft: CallUpDraft) => {
+	const max = maxOf(draft);
+	return max !== null && calledCount(draft) > max;
+};
+
+export function toInput(
+	draft: CallUpDraft,
+	version: number | null,
+	meetingInstant: (time: string) => string | null,
+): CallUpInput {
+	return {
+		version,
+		maxPlayers: maxOf(draft) ?? 14,
+		meetingTime: draft.meetingTime ? meetingInstant(draft.meetingTime) : null,
+		meetingPlace: draft.meetingPlace.trim() || null,
+		kit: draft.kit.trim() || null,
+		notes: draft.notes.trim() || null,
+		players: draft.players
+			.filter((p) => p.called)
+			.map((p) => ({ athleteId: p.athleteId, guest: p.guest })),
+	};
+}
+
+export function isDirty(a: CallUpDraft, b: CallUpDraft): boolean {
+	return JSON.stringify(a) !== JSON.stringify(b);
+}
