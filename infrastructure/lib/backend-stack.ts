@@ -185,6 +185,13 @@ export class BackendStack extends cdk.Stack {
 				ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email"),
 			),
 		);
+		// The shared association inbox is not read by the person who can act on an alarm, so the
+		// maintainer is subscribed too (SSM parameter created by hand, like the one above).
+		alarmTopic.addSubscription(
+			new snsSubscriptions.EmailSubscription(
+				ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email"),
+			),
+		);
 		const notifyAlarmTopic = new cloudwatchActions.SnsAction(alarmTopic);
 
 		// Email delivery failures are swallowed by the backend (a mail outage must not break
@@ -207,6 +214,7 @@ export class BackendStack extends cdk.Stack {
 			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
 		});
 		emailFailureAlarm.addAlarmAction(notifyAlarmTopic);
+		emailFailureAlarm.addOkAction(notifyAlarmTopic);
 
 		// The Docker awslogs driver writes the container's stream to this group, nothing more.
 		// (CloudWatchAgentServerPolicy used to grant this, plus metrics and log groups account-wide.)
@@ -414,6 +422,7 @@ export class BackendStack extends cdk.Stack {
 			new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER),
 			notifyAlarmTopic,
 		);
+		systemStatusAlarm.addOkAction(notifyAlarmTopic);
 
 		// How the API is reached: api.adcca.pt is a proxied Cloudflare record pointing at the
 		// Elastic IP. Cloudflare terminates TLS and forwards plain HTTP to Caddy on :80, and
