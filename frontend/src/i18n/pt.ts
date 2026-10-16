@@ -3007,6 +3007,7 @@ export const pt = {
 			viewSeason: "Época",
 			addEvent: "Novo evento",
 			nothingToday: "Sem eventos.",
+			eventCount: "{{count}} eventos",
 			emptyAgenda: "Sem eventos neste período.",
 			weekNumber: "Semana {{week}}",
 			utLabel: "UT {{number}}",
