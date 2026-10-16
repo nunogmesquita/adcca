@@ -18,8 +18,10 @@ import pt.adcca.model.FunctionDoc
 import pt.adcca.model.FunctionDocContent
 import pt.adcca.model.Team
 import pt.adcca.model.enums.FunctionDocKind
+import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.FunctionDocRepository
+import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
 /** The "Funções de jogo" and "Funções de treino" documents of a team. */
@@ -29,12 +31,36 @@ class FunctionDocService(
     private val coachRepository: CoachRepository,
     private val functionDocRepository: FunctionDocRepository,
     private val teamStaffService: TeamStaffService,
+    private val eventRepository: TeamEventRepository,
 ) {
 
     @Transactional(readOnly = true)
-    fun get(teamId: UUID, kind: FunctionDocKind, coachId: UUID): FunctionDocResponse {
+    fun get(teamId: UUID, kind: FunctionDocKind, coachId: UUID, eventId: UUID? = null): FunctionDocResponse {
         val team = accessibleTeam(teamId, coachId)
-        return toResponse(team, kind, functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(teamId, kind))
+        if (eventId == null) {
+            return toResponse(team, kind, functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(teamId, kind))
+        }
+        checkGame(teamId, eventId)
+        val override = functionDocRepository.findByEventIdAndKind(eventId, kind)
+        val doc = override ?: functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(teamId, kind)
+        return toResponse(team, kind, doc, override = override != null, version = override?.version)
+    }
+
+    /** Drops one game's own version, so the game uses the team's document again. */
+    @Transactional
+    fun deleteOverride(teamId: UUID, kind: FunctionDocKind, coachId: UUID, eventId: UUID) {
+        accessibleTeam(teamId, coachId)
+        checkGame(teamId, eventId)
+        functionDocRepository.findByEventIdAndKind(eventId, kind)?.let { functionDocRepository.delete(it) }
+    }
+
+    private fun checkGame(teamId: UUID, eventId: UUID) {
+        val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
+        if (event.teamId != teamId || event.type != TeamEventType.GAME) {
+            throw NotFoundException(
+                Messages.EVENT_NOT_FOUND,
+            )
+        }
     }
 
     @Transactional
@@ -43,11 +69,13 @@ class FunctionDocService(
         kind: FunctionDocKind,
         coachId: UUID,
         request: SaveFunctionDocRequest,
+        eventId: UUID? = null,
     ): FunctionDocResponse {
         val team = accessibleTeam(teamId, coachId)
+        if (eventId != null) checkGame(teamId, eventId)
         val staffIds = teamStaffService.members(team).map { it.coachId }.toSet()
         val content = FunctionDocRules.validated(request, staffIds)
-        return store(team, kind, coachId, content, request.version)
+        return store(team, kind, coachId, content, request.version, eventId)
     }
 
     /** Teams of any season whose document of this kind the coach can copy. */
@@ -95,14 +123,19 @@ class FunctionDocService(
         coachId: UUID,
         content: FunctionDocContent,
         version: Long?,
+        eventId: UUID? = null,
     ): FunctionDocResponse {
-        val existing = functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(team.id!!, kind)
+        val existing = if (eventId == null) {
+            functionDocRepository.findByTeamIdAndKindAndEventIdIsNull(team.id!!, kind)
+        } else {
+            functionDocRepository.findByEventIdAndKind(eventId, kind)
+        }
         if (existing != null && existing.version != version) throw stale(existing)
-        val doc = existing ?: FunctionDoc(teamId = team.id!!, kind = kind, content = content)
+        val doc = existing ?: FunctionDoc(teamId = team.id!!, kind = kind, content = content, eventId = eventId)
         doc.content = content
         doc.updatedBy = coachId
         try {
-            return toResponse(team, kind, functionDocRepository.saveAndFlush(doc))
+            return toResponse(team, kind, functionDocRepository.saveAndFlush(doc), override = eventId != null)
         } catch (e: OptimisticLockingFailureException) {
             throw ConflictException(Messages.FUNCTION_DOC_STALE_ANON).apply { initCause(e) }
         }
@@ -123,7 +156,13 @@ class FunctionDocService(
             .take(FunctionDocRules.MAX_LABEL)
     }
 
-    private fun toResponse(team: Team, kind: FunctionDocKind, doc: FunctionDoc?): FunctionDocResponse {
+    private fun toResponse(
+        team: Team,
+        kind: FunctionDocKind,
+        doc: FunctionDoc?,
+        override: Boolean = false,
+        version: Long? = doc?.version,
+    ): FunctionDocResponse {
         val content = doc?.content ?: FunctionDocRules.starter(kind)
         val staff = teamStaffService.members(team)
         val byId = staff.associateBy { it.coachId }
@@ -135,7 +174,8 @@ class FunctionDocService(
         }
         return FunctionDocResponse(
             kind = kind,
-            version = doc?.version,
+            version = version,
+            override = override,
             moments = content.moments.map { FunctionMomentDto(it.id, it.name) },
             columns = columns.map { column ->
                 val person = column.coachId?.let { byId[it] }

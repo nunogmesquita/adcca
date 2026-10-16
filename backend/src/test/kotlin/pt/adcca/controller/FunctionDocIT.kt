@@ -9,6 +9,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -38,6 +39,7 @@ class FunctionDocIT : IntegrationTestBase() {
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var functionRepository: TeamStaffFunctionRepository
+    @Autowired private lateinit var eventRepository: pt.adcca.repository.TeamEventRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -187,6 +189,82 @@ class FunctionDocIT : IntegrationTestBase() {
             content = """{"sourceTeamId":"${foreign.id}"}"""
         }.andExpect { status { isForbidden() } }
     }
+
+    @Test
+    fun `a game uses the team's document until it gets a version of its own`() {
+        save(team, "game", null, tasks = listOf("Do clube")).andExpect { status { isOk() } }
+        val game = game(team)
+
+        mvc.get("${path(team, "game")}?eventId=${game.id}") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.override") { value(false) }
+            jsonPath("$.version") { doesNotExist() }
+            jsonPath("$.cells.m1['${me.id}'][0]") { value("Do clube") }
+        }
+
+        putPath(
+            "${path(team, "game")}?eventId=${game.id}",
+            """{"version":null,"moments":[{"id":"m1","name":"Pré-jogo"}],"columns":[{"coachId":"${me.id}"}],
+               "cells":{"m1":{"${me.id}":["Só neste jogo"]}},"notes":""}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.override") { value(true) }
+            jsonPath("$.version") { value(0) }
+        }
+
+        mvc.get("${path(team, "game")}?eventId=${game.id}") { with(coachJwt) }.andExpect {
+            jsonPath("$.override") { value(true) }
+            jsonPath("$.cells.m1['${me.id}'][0]") { value("Só neste jogo") }
+        }
+        // The team's own document is untouched.
+        mvc.get(path(team, "game")) { with(coachJwt) }.andExpect {
+            jsonPath("$.override") { value(false) }
+            jsonPath("$.cells.m1['${me.id}'][0]") { value("Do clube") }
+        }
+    }
+
+    @Test
+    fun `dropping a game's version goes back to the team's document`() {
+        save(team, "game", null, tasks = listOf("Do clube")).andExpect { status { isOk() } }
+        val game = game(team)
+        putPath(
+            "${path(team, "game")}?eventId=${game.id}",
+            """{"moments":[{"id":"m1","name":"Pré-jogo"}],"columns":[{"coachId":"${me.id}"}],"cells":{},"notes":"x"}""",
+        ).andExpect { status { isOk() } }
+
+        mvc.delete("${path(team, "game")}/override?eventId=${game.id}") { with(coachJwt) }
+            .andExpect { status { isNoContent() } }
+        mvc.get("${path(team, "game")}?eventId=${game.id}") { with(coachJwt) }.andExpect {
+            jsonPath("$.override") { value(false) }
+            jsonPath("$.cells.m1['${me.id}'][0]") { value("Do clube") }
+        }
+    }
+
+    @Test
+    fun `only a game of the team can have its own version`() {
+        val training = eventRepository.saveAndFlush(
+            pt.adcca.model.TeamEvent(
+                team.id!!, pt.adcca.model.enums.TeamEventType.TRAINING, null,
+                java.time.Instant.parse("2026-10-13T17:00:00Z"), java.time.Instant.parse("2026-10-13T18:00:00Z"),
+            ),
+        )
+        mvc.get("${path(team, "game")}?eventId=${training.id}") { with(coachJwt) }.andExpect { status { isNotFound() } }
+        val otherGame = game(foreign)
+        mvc.get("${path(team, "game")}?eventId=${otherGame.id}") { with(coachJwt) }.andExpect { status { isNotFound() } }
+    }
+
+    private fun putPath(path: String, body: String) = mvc.put(path) {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun game(of: Team) = eventRepository.saveAndFlush(
+        pt.adcca.model.TeamEvent(
+            of.id!!, pt.adcca.model.enums.TeamEventType.GAME, null,
+            java.time.Instant.parse("2026-10-17T09:00:00Z"), java.time.Instant.parse("2026-10-17T10:30:00Z"),
+        ),
+    )
 
     private fun path(of: Team, kind: String) = "/api/v1/admin/coaches/my-teams/${of.id}/functions/$kind"
 
