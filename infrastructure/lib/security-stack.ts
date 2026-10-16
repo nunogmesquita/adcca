@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+import * as accessanalyzer from "aws-cdk-lib/aws-accessanalyzer";
 import * as cloudtrail from "aws-cdk-lib/aws-cloudtrail";
 import * as events from "aws-cdk-lib/aws-events";
 import * as targets from "aws-cdk-lib/aws-events-targets";
@@ -91,6 +92,14 @@ export class SecurityStack extends cdk.Stack {
 				detail: { "finding-severity-counts": { CRITICAL: [{ exists: true }] } },
 			},
 			targets: [notify],
+		});
+
+		// Flags S3 buckets, IAM roles and similar resources shared outside this account (the
+		// documents bucket holds citizen cards). External-access analysis has no charge; the
+		// unused-access analyzer does, so it is not enabled. Findings are read in the console.
+		new accessanalyzer.CfnAnalyzer(this, "ExternalAccessAnalyzer", {
+			analyzerName: "adcca-external-access",
+			type: "ACCOUNT",
 		});
 	}
 }
