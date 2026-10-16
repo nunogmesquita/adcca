@@ -6,6 +6,8 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.UpdateCompetitionRequest
 import pt.adcca.controller.dto.toResponse
+import pt.adcca.controller.dto.UpdateCompetitionRequest.Companion.MAX_OPPONENT_LENGTH
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.TeamCompetition
@@ -90,6 +92,10 @@ class CoachCompetitionService(
     }
 
     private fun TeamCompetition.applyRequest(request: UpdateCompetitionRequest) {
+        // Bean Validation does not reach list elements on Kotlin constructor parameters.
+        if (request.nextOpponents.any { it.length > MAX_OPPONENT_LENGTH }) {
+            throw BadRequestException(Messages.COMPETITION_OPPONENT_TOO_LONG.format(MAX_OPPONENT_LENGTH))
+        }
         competitionName = request.competitionName
         serie = request.serie
         position = request.position

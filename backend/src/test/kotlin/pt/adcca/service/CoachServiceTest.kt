@@ -18,11 +18,14 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.SportEntity
 import pt.adcca.model.Coach
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SportRepository
 
 @ExtendWith(MockitoExtension::class)
 class CoachServiceTest {
@@ -39,9 +42,18 @@ class CoachServiceTest {
     @Mock
     private lateinit var coachPaymentService: CoachPaymentService
 
+    @Mock
+    private lateinit var sportRepository: SportRepository
+
+    private val knownSports = listOf("Futsal", "Voleibol", "Xadrez").map { SportEntity(sport = it) }
+
     @BeforeEach
     fun setUp() {
         Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+        Mockito.lenient().`when`(sportRepository.findAllById(any<Iterable<String>>())).thenAnswer { call ->
+            val asked = (call.arguments[0] as Iterable<*>).toSet()
+            knownSports.filter { it.sport in asked }
+        }
     }
 
     private fun createCoach(
@@ -183,6 +195,19 @@ class CoachServiceTest {
         assertEquals("987654321", result.nif)
         assertEquals("12345678ZZ9", result.cc)
         verify(coachRepository).save(coach)
+    }
+
+    @Test
+    fun `Should refuse a sport that is not in the sports table`() {
+        val id = UUID.randomUUID()
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
+
+        val ex = assertThrows(BadRequestException::class.java) {
+            coachService.updateCoach(id, UpdateCoachRequest(name = "Coach", sports = listOf("Futsal", "Quidditch")))
+        }
+
+        assertEquals("Modalidade desconhecida: Quidditch", ex.message)
+        Mockito.verify(coachRepository, Mockito.never()).save(any<Coach>())
     }
 
     @Test

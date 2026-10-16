@@ -7,18 +7,21 @@ import pt.adcca.controller.dto.CoachDocumentResponse
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SportRepository
 
 @Service
 class CoachService(
     private val coachRepository: CoachRepository,
     private val documentService: DocumentService,
     private val coachPaymentService: CoachPaymentService,
+    private val sportRepository: SportRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -30,6 +33,7 @@ class CoachService(
 
     @Transactional
     fun createCoach(request: CreateCoachRequest): CoachResponse {
+        validateSports(request.sports)
         val coach = Coach(name = request.name.trim())
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
@@ -41,10 +45,21 @@ class CoachService(
     fun updateCoach(id: UUID, request: UpdateCoachRequest): CoachResponse {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
+        validateSports(request.sports)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService)
+    }
+
+    private fun validateSports(sports: List<String>?) {
+        val requested = sports.orEmpty().toSet()
+        if (requested.isEmpty()) return
+        val known = sportRepository.findAllById(requested).map { it.sport }.toSet()
+        val unknown = requested - known
+        if (unknown.isNotEmpty()) {
+            throw BadRequestException(Messages.COACH_SPORT_INVALID.format(unknown.sorted().joinToString()))
+        }
     }
 
     @Transactional

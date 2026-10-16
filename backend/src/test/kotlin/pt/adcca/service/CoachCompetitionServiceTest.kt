@@ -14,6 +14,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.UpdateCompetitionRequest
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -214,6 +215,21 @@ class CoachCompetitionServiceTest {
 
         assertEquals(30, existing.points)
         verify(teamCompetitionRepository).deleteByTeamIdAndSeason(teamId, "2024/2025")
+    }
+
+    @Test
+    fun `upsertCompetition refuses an opponent name over the limit`() {
+        val coachId = UUID.randomUUID()
+        val teamId = UUID.randomUUID()
+        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(createTeam(teamId, coachId))
+
+        assertThrows(BadRequestException::class.java) {
+            service.upsertCompetition(
+                teamId,
+                coachId,
+                createRequest().copy(nextOpponents = listOf("x".repeat(UpdateCompetitionRequest.MAX_OPPONENT_LENGTH + 1))),
+            )
+        }
     }
 
     // --- Helpers ---
