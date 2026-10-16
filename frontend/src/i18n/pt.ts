@@ -2841,13 +2841,10 @@ export const pt = {
 	coach: {
 		dashboard: {
 			welcome: "Bem-vindo",
-			subtitle: "Painel do treinador — consulte os seus atletas, equipas e horários.",
-			athletesTitle: "Atletas",
-			athletesDesc: "Consultar os atletas inscritos nas suas atividades",
-			teamsTitle: "Minhas Equipas",
-			teamsDesc: "Ver e gerir as suas equipas e convocatórias",
-			schedulesTitle: "Horários",
-			schedulesDesc: "Consultar os horários das suas atividades",
+			subtitle: "Painel do treinador: as suas equipas e atletas desta época.",
+			teamsStat: "Equipas",
+			athletesStat: "Atletas",
+			allTeams: "Ver todas",
 		},
 		myTeams: {
 			title: "Minhas Equipas",
