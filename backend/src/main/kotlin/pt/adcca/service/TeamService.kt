@@ -280,8 +280,18 @@ class TeamService(
             .findByTeamIdInAndSeason(teams.mapNotNull { it.id }, resolvedSeason)
             .associateBy { it.team.id }
 
+        // The squad count excludes athletes whose enrollment was cancelled.
+        val activeAthletes = enrollmentRepository
+            .findActiveAthleteRefsByActivityIdIn(teams.map { it.activity.id!! }.distinct())
+            .groupBy({ it.activityId }, { it.athleteId })
+            .mapValues { it.value.toSet() }
+
         return teams.map { team ->
-            team.toMyTeamResponse(competition = competitions[team.id])
+            val active = activeAthletes[team.activity.id].orEmpty()
+            team.toMyTeamResponse(
+                competition = competitions[team.id],
+                athleteCount = team.teamAthletes.count { it.athlete.id in active },
+            )
         }
     }
 

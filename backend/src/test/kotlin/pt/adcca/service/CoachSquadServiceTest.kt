@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
@@ -31,7 +32,9 @@ import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityAthleteRef
 import pt.adcca.repository.AthleteClinicalStatusRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
 
 @ExtendWith(MockitoExtension::class)
@@ -48,6 +51,9 @@ class CoachSquadServiceTest {
 
     @Mock
     private lateinit var documentService: DocumentService
+
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
 
     // --- getSquad ---
 
@@ -68,6 +74,7 @@ class CoachSquadServiceTest {
         ).apply { id = UUID.randomUUID() }
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
         whenever(athleteClinicalStatusRepository.findByTeamId(teamId))
             .thenReturn(listOf(clinicalStatus))
         whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId)))
@@ -94,6 +101,7 @@ class CoachSquadServiceTest {
         val team = createTeamWithAthlete(teamId, coachId, athleteId)
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
         whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
         whenever(documentService.getPhotoUrls(eq(EntityType.ATHLETE), any())).thenReturn(emptyMap())
 
@@ -102,6 +110,35 @@ class CoachSquadServiceTest {
         assertEquals(1, result.size)
         assertNull(result[0].clinicalStatus)
         assertNull(result[0].photoUrl)
+    }
+
+    @Test
+    fun `getSquad leaves out athletes whose enrollment was cancelled`() {
+        val coachId = UUID.randomUUID()
+        val athleteId = UUID.randomUUID()
+        val teamId = UUID.randomUUID()
+        val team = createTeamWithAthlete(teamId, coachId, athleteId)
+
+        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team, athleteId)
+        whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
+
+        assertEquals(emptyList<Any>(), service.getSquad(teamId, coachId))
+    }
+
+    @Test
+    fun `updateClinicalStatus refuses an athlete whose enrollment was cancelled`() {
+        val coachId = UUID.randomUUID()
+        val athleteId = UUID.randomUUID()
+        val teamId = UUID.randomUUID()
+        val team = createTeamWithAthlete(teamId, coachId, athleteId)
+
+        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team, athleteId)
+
+        assertThrows(NotFoundException::class.java) {
+            service.updateClinicalStatus(teamId, athleteId, coachId, UpdateClinicalStatusRequest(ClinicalStatus.AVAILABLE))
+        }
     }
 
     @Test
@@ -124,6 +161,7 @@ class CoachSquadServiceTest {
         val team = createTeamWithAthlete(teamId, otherCoachId, UUID.randomUUID())
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
 
         assertThrows(ForbiddenException::class.java) {
             service.getSquad(teamId, coachId)
@@ -137,6 +175,7 @@ class CoachSquadServiceTest {
         val team = createTeamWithMultipleAthletes(teamId, coachId)
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
         whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
         whenever(documentService.getPhotoUrls(eq(EntityType.ATHLETE), any())).thenReturn(emptyMap())
 
@@ -165,6 +204,7 @@ class CoachSquadServiceTest {
         )
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
         whenever(athleteClinicalStatusRepository.findByTeamIdAndAthleteId(teamId, athleteId))
             .thenReturn(null)
         whenever(athleteClinicalStatusRepository.save(any<AthleteClinicalStatus>())).thenAnswer {
@@ -199,6 +239,7 @@ class CoachSquadServiceTest {
         )
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
         whenever(athleteClinicalStatusRepository.findByTeamIdAndAthleteId(teamId, athleteId))
             .thenReturn(existing)
         whenever(athleteClinicalStatusRepository.save(any<AthleteClinicalStatus>())).thenAnswer {
@@ -223,6 +264,7 @@ class CoachSquadServiceTest {
         val team = createTeamWithAthlete(teamId, coachId, otherAthleteId)
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
 
         val request = UpdateClinicalStatusRequest(status = ClinicalStatus.INJURED)
 
@@ -240,6 +282,7 @@ class CoachSquadServiceTest {
         val team = createTeamWithAthlete(teamId, otherCoachId, athleteId)
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        stubActiveEnrollments(team)
 
         val request = UpdateClinicalStatusRequest(status = ClinicalStatus.INJURED)
 
@@ -249,6 +292,15 @@ class CoachSquadServiceTest {
     }
 
     // --- Helpers ---
+
+    /** Every athlete on the roster has a confirmed enrollment, unless a test says otherwise. */
+    private fun stubActiveEnrollments(team: Team, vararg except: UUID) {
+        val refs = team.teamAthletes
+            .filter { it.athlete.id !in except }
+            .map { ActivityAthleteRef(team.activity.id!!, it.athlete.id!!) }
+        Mockito.lenient().`when`(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(team.activity.id!!)))
+            .thenReturn(refs)
+    }
 
     private fun createTeamWithAthlete(
         teamId: UUID,

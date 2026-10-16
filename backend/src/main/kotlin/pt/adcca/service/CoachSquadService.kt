@@ -7,17 +7,21 @@ import pt.adcca.controller.dto.ClinicalStatusResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteClinicalStatus
+import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.enums.ClinicalStatus
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteClinicalStatusRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
 
 @Service
 class CoachSquadService(
     private val teamRepository: TeamRepository,
     private val athleteClinicalStatusRepository: AthleteClinicalStatusRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val documentService: DocumentService,
 ) {
 
@@ -29,9 +33,10 @@ class CoachSquadService(
 
         val clinicalStatuses = athleteClinicalStatusRepository.findByTeamId(teamId)
             .associateBy { it.athlete.id }
-        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, team.teamAthletes.map { it.athlete.id!! })
+        val squad = activeSquad(team)
+        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, squad.map { it.athlete.id!! })
 
-        return team.teamAthletes
+        return squad
             .map { ta -> ta.toSquadResponse(clinicalStatuses[ta.athlete.id], photoUrls[ta.athlete.id]) }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
@@ -48,13 +53,21 @@ class CoachSquadService(
 
         CoachTeamAccess.require(team, coachId)
 
-        val teamAthlete = team.teamAthletes.find { it.athlete.id == athleteId }
+        val teamAthlete = activeSquad(team).find { it.athlete.id == athleteId }
             ?: throw NotFoundException("Atleta não encontrado nesta equipa")
 
         val clinicalStatus = upsertClinicalStatus(team, teamAthlete.athlete, teamId, athleteId, request)
         val photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))[athleteId]
 
         return teamAthlete.toSquadResponse(clinicalStatus, photoUrl)
+    }
+
+    /** The squad is the roster minus athletes whose enrollment was cancelled; their history stays. */
+    private fun activeSquad(team: Team): List<TeamAthlete> {
+        val active = enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(team.activity.id!!))
+            .map { it.athleteId }
+            .toSet()
+        return team.teamAthletes.filter { it.athlete.id in active }
     }
 
     private fun TeamAthlete.toSquadResponse(status: AthleteClinicalStatus?, photoUrl: String?) =
@@ -79,8 +92,8 @@ class CoachSquadService(
         )
 
     private fun upsertClinicalStatus(
-        team: pt.adcca.model.Team,
-        athlete: pt.adcca.model.Athlete,
+        team: Team,
+        athlete: Athlete,
         teamId: UUID,
         athleteId: UUID,
         request: UpdateClinicalStatusRequest,

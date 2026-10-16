@@ -14,4 +14,16 @@ interface TeamAthleteRepository : JpaRepository<TeamAthlete, TeamAthleteId> {
 
     @Query("SELECT DISTINCT ta.id.athleteId FROM TeamAthlete ta WHERE ta.id.teamId IN :teamIds")
     fun findAthleteIdsByTeamIdIn(teamIds: Collection<UUID>): List<UUID>
+
+    /** Athletes on the teams who still have an ACTIVE enrollment in the team's activity. */
+    @Query(
+        """
+        SELECT DISTINCT ta.id.athleteId FROM TeamAthlete ta, Enrollment e
+        WHERE ta.id.teamId IN :teamIds
+          AND e.athlete.id = ta.id.athleteId
+          AND e.activity.id = ta.team.activity.id
+          AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
+        """,
+    )
+    fun findActiveAthleteIdsByTeamIdIn(teamIds: Collection<UUID>): List<UUID>
 }

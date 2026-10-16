@@ -77,7 +77,7 @@ class CoachScopeService(
             if (headedActivities.isNotEmpty()) {
                 addAll(enrollmentRepository.findAthleteIdsByActivityIdInAndStatusIn(headedActivities, VISIBLE_STATUSES))
             }
-            if (teamIds.isNotEmpty()) addAll(teamAthleteRepository.findAthleteIdsByTeamIdIn(teamIds))
+            if (teamIds.isNotEmpty()) addAll(teamAthleteRepository.findActiveAthleteIdsByTeamIdIn(teamIds))
         }
         val parentIds = when {
             athleteIds.isEmpty() -> emptySet()

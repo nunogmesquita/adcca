@@ -24,7 +24,10 @@ data class CompetitionSummaryResponse(
 
 // --- Mapping extensions ---
 
-fun Team.toMyTeamResponse(competition: TeamCompetition? = null): MyTeamResponse {
+fun Team.toMyTeamResponse(
+    competition: TeamCompetition? = null,
+    athleteCount: Int = this.teamAthletes.size,
+): MyTeamResponse {
     val effectiveSchedule = this.schedule ?: this.activity.schedule
 
     return MyTeamResponse(
@@ -32,7 +35,7 @@ fun Team.toMyTeamResponse(competition: TeamCompetition? = null): MyTeamResponse 
         name = this.name,
         sport = this.activity.sport,
         level = this.activity.level,
-        athleteCount = this.teamAthletes.size,
+        athleteCount = athleteCount,
         schedule = effectiveSchedule
             .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))
             .map { it.toScheduleResponse() },

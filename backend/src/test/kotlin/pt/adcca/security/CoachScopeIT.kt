@@ -18,6 +18,7 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
@@ -29,6 +30,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
@@ -55,6 +57,8 @@ class CoachScopeIT : IntegrationTestBase() {
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
 
     @Autowired private lateinit var teamRepository: TeamRepository
+
+    @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var ownActivity: Activity
@@ -153,6 +157,29 @@ class CoachScopeIT : IntegrationTestBase() {
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].athleteName") { value("Teammate") }
         }
+    }
+
+    @Test
+    fun `an athlete whose enrollment was cancelled leaves the team coach's scope`() {
+        val staffCoach = coachRepository.save(Coach(name = "Roster Coach").apply { cognitoSub = "roster-coach-sub" })
+        coachRepository.findAll().filter { it.id != staffCoach.id }.forEach {
+            it.cognitoSub = null
+            coachRepository.save(it)
+        }
+        val shared = activityRepository.save(activity("Futsal", null).apply { level = "JUVENIS" })
+        val stays = enrol("Stays", shared)
+        val leaves = enrol("Leaves", shared)
+        teamOf("Juvenis A", shared, staffCoach, stays).also { team ->
+            team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, leaves.id!!), team, leaves))
+            teamRepository.saveAndFlush(team)
+        }
+        enrollmentRepository.findByAthleteId(leaves.id!!).forEach {
+            it.status = EnrollmentStatus.CANCELLED
+            enrollmentRepository.saveAndFlush(it)
+        }
+
+        mvc.get("/api/v1/admin/athletes/${stays.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/athletes/${leaves.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
     }
 
     @Test

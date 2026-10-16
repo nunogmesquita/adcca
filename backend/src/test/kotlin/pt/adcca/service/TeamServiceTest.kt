@@ -33,6 +33,7 @@ import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamCompetition
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityAthleteRef
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -148,6 +149,7 @@ class TeamServiceTest {
         whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team1, team2))
         whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team1.id!!, team2.id!!), "2026/2027"))
             .thenReturn(listOf(standings))
+        whenever(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(activity.id!!))).thenReturn(emptyList())
 
         // When
         val result = teamService.getTeamsByCoach(coachId, "2026/2027")
@@ -156,6 +158,30 @@ class TeamServiceTest {
         assertEquals(9, result.single { it.name == "Equipa A" }.competitionSummary?.points)
         assertNull(result.single { it.name == "Equipa B" }.competitionSummary)
         verify(teamCompetitionRepository, never()).findByTeamIdAndSeason(any(), any())
+    }
+
+    @Test
+    fun `A coach's team count leaves out athletes whose enrollment was cancelled`() {
+        // Given
+        val coachId = UUID.randomUUID()
+        val activity = createActivity()
+        val team = createTeam(name = "Equipa A", activity = activity)
+        val stays = createAthlete("Fica")
+        val leaves = createAthlete("Saiu")
+        listOf(stays, leaves).forEach {
+            team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, it.id!!), team, it))
+        }
+        whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team))
+        whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team.id!!), "2026/2027"))
+            .thenReturn(emptyList())
+        whenever(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(activity.id!!)))
+            .thenReturn(listOf(ActivityAthleteRef(activity.id!!, stays.id!!)))
+
+        // When
+        val result = teamService.getTeamsByCoach(coachId, "2026/2027")
+
+        // Then
+        assertEquals(1, result.single().athleteCount)
     }
 
     @Test
