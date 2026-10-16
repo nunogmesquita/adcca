@@ -262,3 +262,94 @@ export async function removeStaffMember(
 	const response = await authFetch(`${staffUrl(teamId)}/${coachId}`, { method: "DELETE" });
 	return response.json();
 }
+
+// --- Funções documents ---
+
+/** The two documents a team keeps, as they appear in the URL. */
+export type FunctionDocKind = "game" | "training";
+
+export interface FunctionMoment {
+	id: string;
+	name: string;
+}
+
+/** A column of the document: a person on the staff, or a vacant role copied from another team. */
+export interface FunctionColumn {
+	id: string;
+	coachId: string | null;
+	name: string;
+	functions: StaffFunctionEntry[];
+	vacant: boolean;
+}
+
+export interface FunctionDoc {
+	kind: "GAME" | "TRAINING";
+	/** Null until saved once; send it back so a save over someone else's is refused. */
+	version: number | null;
+	moments: FunctionMoment[];
+	columns: FunctionColumn[];
+	/** momentId → columnId → bullet tasks. */
+	cells: Record<string, Record<string, string[]>>;
+	notes: string;
+	updatedAt: string | null;
+	updatedByName: string | null;
+}
+
+export interface FunctionDocSave {
+	version: number | null;
+	moments: FunctionMoment[];
+	columns: { id: string; coachId: string | null; label: string | null }[];
+	cells: Record<string, Record<string, string[]>>;
+	notes: string;
+}
+
+export interface FunctionDocSource {
+	teamId: string;
+	teamName: string;
+	sport: string;
+	level: string;
+	season: string;
+}
+
+const functionsUrl = (teamId: string, kind: FunctionDocKind) =>
+	`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/functions/${kind}`;
+
+export async function fetchFunctionDoc(
+	teamId: string,
+	kind: FunctionDocKind,
+): Promise<FunctionDoc> {
+	const response = await authFetch(functionsUrl(teamId, kind));
+	return response.json();
+}
+
+export async function saveFunctionDoc(
+	teamId: string,
+	kind: FunctionDocKind,
+	doc: FunctionDocSave,
+): Promise<FunctionDoc> {
+	const response = await authFetch(functionsUrl(teamId, kind), {
+		method: "PUT",
+		body: JSON.stringify(doc),
+	});
+	return response.json();
+}
+
+export async function fetchFunctionDocSources(
+	teamId: string,
+	kind: FunctionDocKind,
+): Promise<FunctionDocSource[]> {
+	const response = await authFetch(`${functionsUrl(teamId, kind)}/sources`);
+	return response.json();
+}
+
+export async function copyFunctionDoc(
+	teamId: string,
+	kind: FunctionDocKind,
+	sourceTeamId: string,
+): Promise<FunctionDoc> {
+	const response = await authFetch(`${functionsUrl(teamId, kind)}/copy`, {
+		method: "POST",
+		body: JSON.stringify({ sourceTeamId }),
+	});
+	return response.json();
+}
