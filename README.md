@@ -215,7 +215,7 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Signal | Where it goes |
 |---|---|
 | EC2 system status check fails | alarm `adcca-backend-system-status-failed`: auto-recover + email |
-| EC2 instance status check fails (3 min) | alarm `adcca-backend-instance-status-failed`: reboot + email |
+| EC2 instance status check fails (5 min) | alarm `adcca-backend-instance-status-failed`: reboot + email |
 | Any log line with `level=ERROR` | alarm `adcca-backend-errors`: email |
 | 3+ JVM starts in 30 min | alarm `adcca-backend-restart-loop`: email |
 | No `HEARTBEAT` line for 2 h | alarm `adcca-backend-heartbeat-missing`: email (container, DB or log shipping down) |

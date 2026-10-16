@@ -591,8 +591,9 @@ export class BackendStack extends cdk.Stack {
 			}),
 			threshold: 0,
 			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
-			// Three minutes, not two: a guest reboot (patching) briefly fails this check on purpose.
-			evaluationPeriods: 3,
+			// Five minutes: the weekly patch reboot briefly fails this check on purpose, and a second
+			// reboot while the first is still coming up would only prolong the outage.
+			evaluationPeriods: 5,
 			treatMissingData: cloudwatch.TreatMissingData.MISSING,
 		});
 		instanceStatusAlarm.addAlarmAction(
