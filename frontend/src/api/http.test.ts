@@ -14,6 +14,25 @@ describe("publicFetch", () => {
 		await expect(publicFetch("/x")).rejects.toEqual(new ApiError("Esta edição está cheia.", 409));
 	});
 
+	it("passes on the server's stable reason code", async () => {
+		const problem = { detail: "Nenhum treinador associado a esta conta", code: "NOT_A_COACH" };
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(JSON.stringify(problem), { status: 403 })),
+		);
+
+		await expect(publicFetch("/x")).rejects.toMatchObject({ status: 403, code: "NOT_A_COACH" });
+	});
+
+	it("has no code when the server sent none", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: "x" }), { status: 400 })),
+		);
+
+		await expect(publicFetch("/x")).rejects.toMatchObject({ code: undefined });
+	});
+
 	it("falls back to a Portuguese message, never the status line", async () => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>", { status: 502 })));
 

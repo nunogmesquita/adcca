@@ -2,11 +2,15 @@ import { t } from "@/i18n";
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
-/** A failed API call. The message is meant for the user (Portuguese). */
+/**
+ * A failed API call. The message is meant for the user (Portuguese). `code` is a stable reason the
+ * server may add (for example NOT_A_COACH) for the UI to act on instead of parsing the message.
+ */
 export class ApiError extends Error {
 	constructor(
 		message: string,
 		readonly status: number,
+		readonly code?: string,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -31,7 +35,11 @@ export async function throwIfNotOk(
 		body.detail
 			? body.detail
 			: null;
-	throw new ApiError(detail ?? fallback, response.status);
+	const code =
+		body && typeof body === "object" && "code" in body && typeof body.code === "string"
+			? body.code
+			: undefined;
+	throw new ApiError(detail ?? fallback, response.status, code);
 }
 
 /** fetch for the public API: JSON requests, and an ApiError (see throwIfNotOk) on failure. */
