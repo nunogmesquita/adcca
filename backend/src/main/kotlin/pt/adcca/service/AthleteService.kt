@@ -387,7 +387,8 @@ class AthleteService(
     companion object {
         const val PHOTO_DOCUMENT_TYPE = "Fotografia"
         const val CC_DOCUMENT_TYPE = "Cartão de Cidadão"
-        const val COACH_CERTIFICATE_DOCUMENT_TYPE = "Certificado de Treinador"
+        const val TPTD_CERTIFICATE_DOCUMENT_TYPE = "Cédula de Treinador (TPTD)"
+        const val UEFA_LICENSE_DOCUMENT_TYPE = "Licença UEFA"
         const val CRIMINAL_RECORD_DOCUMENT_TYPE = "Registo Criminal"
         private const val MIN_SEARCH_LENGTH = 3
         private const val MAX_SEARCH_RESULTS = 10

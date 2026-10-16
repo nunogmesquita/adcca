@@ -33,10 +33,15 @@ data class NotificationSection<T>(
     val items: List<T>,
 )
 
-/** A coach whose coaching licence has expired (EXPIRED) or expires within 30 days (EXPIRING). */
+/**
+ * A coaching licence that has expired (EXPIRED) or expires within 30 days (EXPIRING). A coach with
+ * both a TPTD and a UEFA licence in that state appears once for each.
+ */
 data class LicenseExpiryNotification(
     val coachId: String,
     val coachName: String,
+    /** TPTD or UEFA. */
+    val licenseType: String,
     val licenseValidUntil: String,
     val status: String,
 )

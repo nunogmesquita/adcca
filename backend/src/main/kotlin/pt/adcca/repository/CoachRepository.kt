@@ -24,11 +24,15 @@ interface CoachRepository : JpaRepository<Coach, UUID> {
     )
     fun hasHistory(id: UUID): Boolean
 
-    /** Active coaches whose licence ends on or before [date], soonest first. */
-    fun findByActiveTrueAndKindAndLicenseValidUntilLessThanEqualOrderByLicenseValidUntil(
-        kind: CoachKind,
-        date: LocalDate,
-    ): List<Coach>
+    /** Active coaches with a TPTD or UEFA licence that ends on or before [date]. */
+    @Query(
+        """
+        SELECT c FROM Coach c
+        WHERE c.active = true AND c.kind = :kind
+          AND (c.tptdValidUntil <= :date OR c.uefaValidUntil <= :date)
+        """,
+    )
+    fun findWithLicenceEndingBy(kind: CoachKind, date: LocalDate): List<Coach>
 
     fun existsByEmailIgnoreCase(email: String): Boolean
 

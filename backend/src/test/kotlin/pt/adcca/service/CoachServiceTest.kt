@@ -131,7 +131,8 @@ class CoachServiceTest {
             listOf(
                 documentResponse(DocumentType.PHOTO),
                 documentResponse(DocumentType.CITIZEN_CARD),
-                documentResponse(DocumentType.COACH_CERTIFICATE),
+                documentResponse(DocumentType.TPTD_CERTIFICATE),
+                documentResponse(DocumentType.UEFA_LICENSE),
                 documentResponse(DocumentType.CRIMINAL_RECORD),
             ),
         )
@@ -144,9 +145,10 @@ class CoachServiceTest {
         assertEquals(AthleteService.PHOTO_DOCUMENT_TYPE, labelsByType[DocumentType.PHOTO.name])
         assertEquals(AthleteService.CC_DOCUMENT_TYPE, labelsByType[DocumentType.CITIZEN_CARD.name])
         assertEquals(
-            AthleteService.COACH_CERTIFICATE_DOCUMENT_TYPE,
-            labelsByType[DocumentType.COACH_CERTIFICATE.name],
+            AthleteService.TPTD_CERTIFICATE_DOCUMENT_TYPE,
+            labelsByType[DocumentType.TPTD_CERTIFICATE.name],
         )
+        assertEquals(AthleteService.UEFA_LICENSE_DOCUMENT_TYPE, labelsByType[DocumentType.UEFA_LICENSE.name])
         assertEquals(
             AthleteService.CRIMINAL_RECORD_DOCUMENT_TYPE,
             labelsByType[DocumentType.CRIMINAL_RECORD.name],

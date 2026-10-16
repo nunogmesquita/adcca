@@ -24,9 +24,10 @@ fun Coach.applyFieldsFrom(request: CoachFieldsRequest) {
     nif = request.nif?.ifBlank { null }
     cc = request.cc?.ifBlank { null }
     ccValidity = request.ccValidity
-    licenseNumber = request.licenseNumber?.ifBlank { null }?.trim()
-    licenseLevel = request.licenseLevel
-    licenseValidUntil = request.licenseValidUntil
+    tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
+    tptdValidUntil = request.tptdValidUntil
+    uefaGrade = request.uefaGrade
+    uefaValidUntil = request.uefaValidUntil
     monthlyPayment = request.monthlyPayment
 }
 

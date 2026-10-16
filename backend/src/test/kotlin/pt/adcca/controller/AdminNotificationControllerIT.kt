@@ -70,19 +70,21 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
         duplicateReviewRepository.deleteAll()
         coachRepository.deleteAll()
         val today = LocalDate.now()
-        coachRepository.save(Coach(name = "Licenca Vencida", licenseValidUntil = today.minusDays(5)))
-        coachRepository.save(Coach(name = "Licenca A Vencer", licenseValidUntil = today.plusDays(10)))
-        coachRepository.save(Coach(name = "Licenca Longe", licenseValidUntil = today.plusDays(200)))
+        coachRepository.save(Coach(name = "Licenca Vencida").apply { tptdValidUntil = today.minusDays(5) })
+        coachRepository.save(Coach(name = "Licenca A Vencer").apply { uefaValidUntil = today.plusDays(10) })
+        coachRepository.save(Coach(name = "Licenca Longe").apply { tptdValidUntil = today.plusDays(200) })
         coachRepository.save(Coach(name = "Sem Licenca"))
-        coachRepository.save(Coach(name = "Inativa", licenseValidUntil = today.minusDays(1), active = false))
-        coachRepository.save(Coach(name = "Staff", licenseValidUntil = today.minusDays(1), kind = CoachKind.STAFF))
+        coachRepository.save(Coach(name = "Inativa", active = false).apply { tptdValidUntil = today.minusDays(1) })
+        coachRepository.save(Coach(name = "Staff", kind = CoachKind.STAFF).apply { tptdValidUntil = today.minusDays(1) })
 
         mockMvc.get("/api/v1/admin/notifications").andExpect {
             status { isOk() }
             jsonPath("$.licenseExpiry.total") { value(2) }
             jsonPath("$.licenseExpiry.items[0].coachName") { value("Licenca Vencida") }
+            jsonPath("$.licenseExpiry.items[0].licenseType") { value("TPTD") }
             jsonPath("$.licenseExpiry.items[0].status") { value("EXPIRED") }
             jsonPath("$.licenseExpiry.items[1].coachName") { value("Licenca A Vencer") }
+            jsonPath("$.licenseExpiry.items[1].licenseType") { value("UEFA") }
             jsonPath("$.licenseExpiry.items[1].status") { value("EXPIRING") }
             jsonPath("$.badgeCount") { value(2) }
         }

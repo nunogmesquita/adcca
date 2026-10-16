@@ -70,9 +70,10 @@ class CoachControllerIT : IntegrationTestBase() {
             "givenName" to "Maria Inês",
             "familyName" to "da Silva",
             "kind" to "STAFF",
-            "licenseNumber" to "TPTD-1234",
-            "licenseLevel" to "GRAU_II",
-            "licenseValidUntil" to "2027-06-30",
+            "tptdNumber" to "TPTD-1234",
+            "tptdValidUntil" to "2027-06-30",
+            "uefaGrade" to "B",
+            "uefaValidUntil" to "2028-01-31",
         )
 
         mockMvc.post("/api/v1/admin/coaches") {
@@ -85,8 +86,10 @@ class CoachControllerIT : IntegrationTestBase() {
             jsonPath("$.familyName") { value("da Silva") }
             jsonPath("$.kind") { value("STAFF") }
             jsonPath("$.accountStatus") { value("NO_ACCOUNT") }
-            jsonPath("$.licenseLevel") { value("GRAU_II") }
-            jsonPath("$.licenseValidUntil") { value("2027-06-30") }
+            jsonPath("$.tptdNumber") { value("TPTD-1234") }
+            jsonPath("$.tptdValidUntil") { value("2027-06-30") }
+            jsonPath("$.uefaGrade") { value("B") }
+            jsonPath("$.uefaValidUntil") { value("2028-01-31") }
         }
     }
 

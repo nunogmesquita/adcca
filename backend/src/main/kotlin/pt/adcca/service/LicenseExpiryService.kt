@@ -10,21 +10,35 @@ import pt.adcca.repository.CoachRepository
 
 enum class LicenseExpiryStatus { EXPIRED, EXPIRING }
 
-data class LicenseExpiry(val coach: Coach, val status: LicenseExpiryStatus)
+/** The two licences a coach can hold. */
+enum class LicenseType { TPTD, UEFA }
 
-/** Coaches whose coaching licence has run out or will within a month. */
+/** One licence of one coach that has run out or will soon. A coach with both may appear twice. */
+data class LicenseExpiry(
+    val coach: Coach,
+    val type: LicenseType,
+    val validUntil: LocalDate,
+    val status: LicenseExpiryStatus,
+)
+
+/** Coaches whose TPTD or UEFA licence has run out or will within a month. */
 @Service
 class LicenseExpiryService(private val coachRepository: CoachRepository) {
 
-    /** Expired first, then soonest. Only active coaches who have a licence date. */
+    /** Expired first, then soonest. Only active coaches, and only licences that have a date. */
     @Transactional(readOnly = true)
-    fun findExpiring(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<LicenseExpiry> =
-        coachRepository
-            .findByActiveTrueAndKindAndLicenseValidUntilLessThanEqualOrderByLicenseValidUntil(
-                CoachKind.COACH,
-                today.plusDays(WARNING_DAYS),
-            )
-            .map { LicenseExpiry(it, statusOf(it.licenseValidUntil!!, today)) }
+    fun findExpiring(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<LicenseExpiry> {
+        val limit = today.plusDays(WARNING_DAYS)
+        return coachRepository.findWithLicenceEndingBy(CoachKind.COACH, limit)
+            .flatMap { coach ->
+                listOf(LicenseType.TPTD to coach.tptdValidUntil, LicenseType.UEFA to coach.uefaValidUntil)
+                    .mapNotNull { (type, validUntil) ->
+                        validUntil?.takeIf { !it.isAfter(limit) }
+                            ?.let { LicenseExpiry(coach, type, it, statusOf(it, today)) }
+                    }
+            }
+            .sortedWith(compareBy<LicenseExpiry> { it.status.ordinal }.thenBy { it.validUntil })
+    }
 
     companion object {
         const val WARNING_DAYS = 30L

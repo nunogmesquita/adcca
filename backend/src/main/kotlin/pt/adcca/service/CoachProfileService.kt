@@ -53,9 +53,10 @@ class CoachProfileService(
         coach.cc = request.cc?.ifBlank { null }
         coach.ccValidity = request.ccValidity
         coach.sports = request.sports ?: emptyList()
-        coach.licenseNumber = request.licenseNumber?.ifBlank { null }?.trim()
-        coach.licenseLevel = request.licenseLevel
-        coach.licenseValidUntil = request.licenseValidUntil
+        coach.tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
+        coach.tptdValidUntil = request.tptdValidUntil
+        coach.uefaGrade = request.uefaGrade
+        coach.uefaValidUntil = request.uefaValidUntil
         if (coach.activatedAt == null) coach.activatedAt = now()
 
         if (request.complete == true) {
@@ -101,9 +102,10 @@ class CoachProfileService(
             ccValidity = full.ccValidity,
             sports = coach.sports,
             availableSports = sportRepository.findAll().map { it.sport }.sorted(),
-            licenseNumber = coach.licenseNumber,
-            licenseLevel = coach.licenseLevel,
-            licenseValidUntil = full.licenseValidUntil,
+            tptdNumber = coach.tptdNumber,
+            tptdValidUntil = full.tptdValidUntil,
+            uefaGrade = coach.uefaGrade,
+            uefaValidUntil = full.uefaValidUntil,
             photoUrl = full.photoUrl,
             documents = full.documents,
             profileComplete = coach.profileCompletedAt != null,

@@ -58,7 +58,8 @@ class AdminNotificationService(
                     LicenseExpiryNotification(
                         coachId = it.coach.id.toString(),
                         coachName = it.coach.name,
-                        licenseValidUntil = it.coach.licenseValidUntil.toString(),
+                        licenseType = it.type.name,
+                        licenseValidUntil = it.validUntil.toString(),
                         status = it.status.name,
                     )
                 },
