@@ -1,0 +1,166 @@
+import {
+	ATTENDANCE_STATUSES,
+	type AttendanceRow,
+	type AttendanceStatus,
+	trained,
+	type Wellness,
+} from "@/api/coachAttendance";
+import { SelectField } from "@/components/form/SelectField";
+import { Badge } from "@/components/ui/Badge";
+import { ChipGroup } from "@/components/ui/ChipGroup";
+import { t } from "@/i18n";
+import { withEffort, withStatus } from "../attendance/attendanceSheet";
+
+const EFFORT = Array.from({ length: 11 }, (_, i) => i);
+const WELLNESS_SCALE = Array.from({ length: 7 }, (_, i) => String(i + 1));
+const NOTE_MAX = 500;
+
+const WELLNESS_FIELDS = [
+	["sleep", "coach.attendance.sleep"],
+	["fatigue", "coach.attendance.fatigue"],
+	["stress", "coach.attendance.stress"],
+	["soreness", "coach.attendance.soreness"],
+] as const;
+
+interface AttendanceRowCardProps {
+	readonly row: AttendanceRow;
+	readonly minutes: number;
+	readonly wellnessEnabled: boolean;
+	readonly onChange: (row: AttendanceRow) => void;
+	/** Only guests and trial children can be taken off the sheet. */
+	readonly onRemove?: () => void;
+	/** Unique on the page, so the radio groups don't share a name. */
+	readonly index: number;
+}
+
+/** One athlete on the attendance sheet: status, then effort and wellness for those who trained. */
+export function AttendanceRowCard({
+	row,
+	minutes,
+	wellnessEnabled,
+	onChange,
+	onRemove,
+	index,
+}: AttendanceRowCardProps) {
+	const didTrain = trained(row.status);
+	const wellness: Wellness = row.wellness ?? {
+		sleep: null,
+		fatigue: null,
+		stress: null,
+		soreness: null,
+	};
+
+	return (
+		<li className="rounded-xl border border-border bg-surface p-4">
+			<div className="flex items-start gap-3">
+				<span className="w-9 shrink-0 pt-0.5 text-center font-display text-2xl leading-none text-primary">
+					{row.jerseyNumber ?? "–"}
+				</span>
+				<div className="min-w-0 flex-1">
+					<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+						<span className="text-sm font-semibold text-on-surface">{row.name}</span>
+						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
+						{row.trial && <Badge variant="purple">{t("coach.attendance.trial")}</Badge>}
+						{row.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
+						{row.birthYear != null && row.guest && (
+							<span className="text-xs text-text-light">{row.birthYear}</span>
+						)}
+					</p>
+				</div>
+				{onRemove && (
+					<button
+						type="button"
+						onClick={onRemove}
+						aria-label={t("coach.attendance.removeRow", { name: row.name })}
+						className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
+					>
+						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+							close
+						</span>
+					</button>
+				)}
+			</div>
+
+			<div className="mt-3">
+				<ChipGroup<AttendanceStatus>
+					legend={t("coach.attendance.statusFor", { name: row.name })}
+					hideLegend
+					name={`status-${index}`}
+					options={ATTENDANCE_STATUSES.map((value) => ({
+						value,
+						label: t(`coach.attendance.status.${value}`),
+					}))}
+					value={row.status}
+					onChange={(status) => onChange(withStatus(row, status))}
+				/>
+			</div>
+
+			{didTrain && (
+				<div className="mt-3 space-y-3">
+					<ChipGroup<string>
+						legend={`${t("coach.attendance.effort")} · ${row.name}`}
+						name={`effort-${index}`}
+						options={EFFORT.map((n) => ({ value: String(n), label: String(n) }))}
+						value={row.rpe == null ? null : String(row.rpe)}
+						onChange={(v) => onChange(withEffort(row, Number(v), minutes))}
+						hint={effortHint(row.rpe, row.loadAu)}
+					/>
+					{wellnessEnabled && (
+						<fieldset>
+							<legend className="text-label mb-1 text-on-surface">
+								{t("coach.attendance.wellness")}
+							</legend>
+							<p className="mb-2 text-xs text-text-light">{t("coach.attendance.wellnessHint")}</p>
+							<div className="grid grid-cols-2 gap-3">
+								{WELLNESS_FIELDS.map(([key, label]) => (
+									<SelectField
+										key={key}
+										label={t(label)}
+										value={wellness[key]?.toString() ?? ""}
+										nullable
+										nullLabel="—"
+										onChange={(v) =>
+											onChange({
+												...row,
+												wellness: { ...wellness, [key]: v === "" ? null : Number(v) },
+											})
+										}
+										options={WELLNESS_SCALE.map((n) => ({ value: n, label: n }))}
+									/>
+								))}
+							</div>
+						</fieldset>
+					)}
+				</div>
+			)}
+
+			<label className="mt-3 block">
+				<span className="sr-only">
+					{t("coach.attendance.note")} · {row.name}
+				</span>
+				<input
+					type="text"
+					value={row.note ?? ""}
+					maxLength={NOTE_MAX}
+					onChange={(e) => onChange({ ...row, note: e.target.value })}
+					placeholder={`${t("coach.attendance.note")}: ${t("coach.attendance.notePlaceholder")}`}
+					className="min-h-10 w-full rounded border border-border bg-surface px-2 text-sm text-on-surface focus:border-primary focus:outline-none"
+				/>
+			</label>
+		</li>
+	);
+}
+
+function effortHint(rpe: number | null, load: number | null): string | undefined {
+	if (rpe == null) return undefined;
+	const anchors: Record<number, string> = {
+		0: t("coach.attendance.effort0"),
+		3: t("coach.attendance.effort3"),
+		5: t("coach.attendance.effort5"),
+		7: t("coach.attendance.effort7"),
+		10: t("coach.attendance.effort10"),
+	};
+	const anchor = anchors[rpe];
+	const loadText = load == null ? "" : t("coach.attendance.effortLoad", { load: String(load) });
+	return [anchor, loadText].filter(Boolean).join(" · ") || undefined;
+}
