@@ -3038,6 +3038,7 @@ export const pt = {
 			generateMissing: "Gerar treinos em falta",
 			trainingPeriod: "Período de treinos",
 			savePeriod: "Guardar período",
+			eventKind: "Tipo de evento",
 			eventTitle: "Título",
 			eventTitlePlaceholder: "Opcional",
 			eventDate: "Dia",
