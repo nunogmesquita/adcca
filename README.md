@@ -180,8 +180,7 @@ Prefer stack outputs and names over IDs: the instance ID changes whenever the in
 | DB credentials | Secrets Manager `adcca/db-credentials` (RDS-generated) |
 | App secrets | Secrets Manager `adcca/app-secrets` (generated OTP signing secret) |
 | Image tag in use | SSM `/adcca/backend/image-tag` |
-| Budget email | SSM `/adcca/notification-email` (created by hand; `AdccaBudget` fails without it). Only the budget alerts go here now |
-| Alarm, alert and log-notifier email | SSM `/adcca/alert-email` (created by hand; `AdccaBackend` and `AdccaSecurity` fail without it) |
+| Alarm, alert, budget and log-notifier email | SSM `/adcca/alert-email` (created by hand; `AdccaBackend`, `AdccaSecurity` and `AdccaBudget` fail without it). `/adcca/notification-email` is no longer used |
 | Logs | CloudWatch `/adcca/backend`, stream `backend`, 90 days, JSON with `flowId` |
 | Buckets | `adcca-frontend-600696219223`, `adcca-documents-600696219223` (versioned) |
 | Cognito | pool `adcca-users` (ADMIN and COACH groups only; invite-only) |
@@ -227,7 +226,7 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | Root volume over 85 % (10 min) | alarm `adcca-backend-disk-used`: email (metric `Adcca/Host` `DiskUsedPercent`, published every 5 min by `adcca-disk-metric.timer`) |
 | Any `EMAIL_SEND_FAILED` log line | alarm `adcca-backend-email-send-failures`: email |
 | Container unhealthy or missing | `adcca-watchdog.timer` restarts it or re-runs the refresh |
-| Spend | budget `adcca-account-monthly` ($50) + AWS's zero-spend budget |
+| Spend | budget `adcca-monthly-budget` ($50) + AWS's zero-spend budget |
 | IAM change outside CloudFormation | rule `adcca-iam-changes`: email (topic `ADCCA security alerts`) |
 | Root user API call in eu-west-1 | rule `adcca-root-activity`: email |
 | CRITICAL vulnerability in a pushed image | rule `adcca-ecr-critical-finding`: email |
@@ -241,10 +240,11 @@ alarm SNS topic, so the emails reach both alarm addresses, and keeps its throttl
 anything sensitive must be masked before it is logged. Test it without waiting for a failure:
 `aws lambda invoke --function-name adcca-log-notifier --payload '{"mode":"digest"}' --cli-binary-format raw-in-base64-out /dev/stdout`.
 
-Every alarm, the log notifier's emails and the security alerts go to `/adcca/alert-email` only, and an alarm
-emails again when it clears. The association's shared inbox (`/adcca/notification-email`) receives just the
-budget alerts. To change who is told, change the parameter and redeploy; each new address must confirm the SNS
-subscription once.
+Every alarm, the log notifier's emails, the security alerts and the budget alerts go to `/adcca/alert-email`
+only, and an alarm emails again when it clears. Nothing goes to the association's shared inbox. To change who is
+told, change the parameter and redeploy `AdccaBackend`, `AdccaSecurity` and `AdccaBudget`; each new address must
+confirm the SNS subscriptions once (budget emails need no confirmation). AWS's own zero-spend budget is not in
+CDK: its subscriber was changed with `aws budgets` and has to be changed the same way.
 The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
 `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
 alarms depend on: do not rename them without changing the metric filters in `backend-stack.ts`.
@@ -341,7 +341,7 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 ### Landmines
 
 1. **SSM parameter references resolve at deploy time.** A missing parameter (e.g.
-   `/adcca/notification-email`, `/adcca/alert-email`) fails the whole stack deploy.
+   `/adcca/alert-email`) fails the whole stack deploy.
 2. **Never put CloudFront in front of the Elastic IP.** It cannot take an IP as an origin.
 3. **`awslogs-stream-prefix` is ECS-only.** Docker takes `awslogs-stream`. The wrong option kept
    the app from starting for three months.

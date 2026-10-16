@@ -19,13 +19,14 @@ export class BudgetStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props?: cdk.StackProps) {
 		super(scope, id, props);
 
-		// Notification email from Parameter Store (created manually)
-		const notificationEmail = ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email");
+		// Notification email from Parameter Store (created manually): the maintainer, like every other
+		// alarm and alert. Budget emails need no confirmation click, unlike SNS subscriptions.
+		const alertEmail = ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email");
 
 		const emailSubscribers = [
 			{
 				subscriptionType: "EMAIL",
-				address: notificationEmail,
+				address: alertEmail,
 			},
 		];
 
@@ -58,7 +59,11 @@ export class BudgetStack extends cdk.Stack {
 		// still time to act.
 		new budgets.CfnBudget(this, "AccountBudget", {
 			budget: {
-				budgetName: "adcca-account-monthly",
+				// Renamed from "adcca-account-monthly" when the subscriber changed: CloudFormation replaces a
+				// budget whenever its notifications change, and a replacement with the same fixed name
+				// fails (or deletes the new budget when it cleans up the old one). A new name makes it a
+				// plain create-then-delete. Keep the name on later changes unless the subscribers change.
+				budgetName: "adcca-monthly-budget",
 				budgetType: "COST",
 				timeUnit: "MONTHLY",
 				budgetLimit: {
