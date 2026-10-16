@@ -7,12 +7,15 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.DuplicateMatchType
 import pt.adcca.model.DuplicateReview
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.DuplicateReviewRepository
 import pt.adcca.repository.ParentRepository
 
@@ -21,6 +24,7 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
     @Autowired private lateinit var mockMvc: MockMvc
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var parentRepository: ParentRepository
+    @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var duplicateReviewRepository: DuplicateReviewRepository
 
     private fun athlete(name: String): Athlete {
@@ -58,6 +62,29 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
             jsonPath("$.duplicates.items[0].id") { value(confident.id.toString()) }
             jsonPath("$.duplicates.items[0].matchType") { value("CONFIDENT") }
             jsonPath("$.duplicates.items[1].id") { value(nearMiss.id.toString()) }
+        }
+    }
+
+    @Test
+    fun `lists coaches whose licence ended or ends within a month, and counts them in the badge`() {
+        duplicateReviewRepository.deleteAll()
+        coachRepository.deleteAll()
+        val today = LocalDate.now()
+        coachRepository.save(Coach(name = "Licenca Vencida", licenseValidUntil = today.minusDays(5)))
+        coachRepository.save(Coach(name = "Licenca A Vencer", licenseValidUntil = today.plusDays(10)))
+        coachRepository.save(Coach(name = "Licenca Longe", licenseValidUntil = today.plusDays(200)))
+        coachRepository.save(Coach(name = "Sem Licenca"))
+        coachRepository.save(Coach(name = "Inativa", licenseValidUntil = today.minusDays(1), active = false))
+        coachRepository.save(Coach(name = "Staff", licenseValidUntil = today.minusDays(1), kind = CoachKind.STAFF))
+
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            status { isOk() }
+            jsonPath("$.licenseExpiry.total") { value(2) }
+            jsonPath("$.licenseExpiry.items[0].coachName") { value("Licenca Vencida") }
+            jsonPath("$.licenseExpiry.items[0].status") { value("EXPIRED") }
+            jsonPath("$.licenseExpiry.items[1].coachName") { value("Licenca A Vencer") }
+            jsonPath("$.licenseExpiry.items[1].status") { value("EXPIRING") }
+            jsonPath("$.badgeCount") { value(2) }
         }
     }
 }

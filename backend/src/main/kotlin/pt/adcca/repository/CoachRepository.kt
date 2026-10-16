@@ -1,9 +1,11 @@
 package pt.adcca.repository
 
+import java.time.LocalDate
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 
 interface CoachRepository : JpaRepository<Coach, UUID> {
     fun findByCognitoSub(cognitoSub: String): Coach?
@@ -21,6 +23,12 @@ interface CoachRepository : JpaRepository<Coach, UUID> {
         """,
     )
     fun hasHistory(id: UUID): Boolean
+
+    /** Active coaches whose licence ends on or before [date], soonest first. */
+    fun findByActiveTrueAndKindAndLicenseValidUntilLessThanEqualOrderByLicenseValidUntil(
+        kind: CoachKind,
+        date: LocalDate,
+    ): List<Coach>
 
     fun existsByEmailIgnoreCase(email: String): Boolean
 
