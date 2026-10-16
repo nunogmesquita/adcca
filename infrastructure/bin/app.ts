@@ -9,6 +9,7 @@ import { AWS_ACCOUNT, env } from "../lib/config";
 import { DatabaseStack } from "../lib/database-stack";
 import { FrontendStack } from "../lib/frontend-stack";
 import { NetworkStack } from "../lib/network-stack";
+import { SecurityStack } from "../lib/security-stack";
 import { StorageStack } from "../lib/storage-stack";
 
 const app = new cdk.App();
@@ -65,6 +66,8 @@ if (!apiUrl) {
 const frontend = new FrontendStack(app, "AdccaFrontend", { env, apiUrl });
 
 new BudgetStack(app, "AdccaBudget", { env });
+
+new SecurityStack(app, "AdccaSecurity", { env });
 
 // CI/CD: GitHub OIDC provider + deploy role. Override the OIDC subject prefix via:
 // cdk deploy AdccaCicd -c githubSubjectPrefix=repo:owner@<id>/name@<id>
