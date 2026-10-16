@@ -7,7 +7,9 @@ import type * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as iam from "aws-cdk-lib/aws-iam";
+import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
+import * as logsDestinations from "aws-cdk-lib/aws-logs-destinations";
 import type * as rds from "aws-cdk-lib/aws-rds";
 import type * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
@@ -548,6 +550,56 @@ export class BackendStack extends cdk.Stack {
 		});
 		dbFreeStorageAlarm.addAlarmAction(notifyAlarmTopic);
 		dbFreeStorageAlarm.addOkAction(notifyAlarmTopic);
+
+		// Log notifier: the alarms above say THAT something is wrong; this says WHAT. Every ERROR line
+		// is emailed with its logger, message, flowId and the top of the stack trace (at most one email
+		// per five minutes, with a count of the ones held back). The AppErrors alarm stays as the
+		// backstop that works even if this function is broken. Source and tests: lambda/log-notifier.
+		// Free tier: Lambda (1M requests, always free), Logs subscription delivery and SSM standard
+		// parameters cost nothing at this volume.
+		const notifierStateParameter = "/adcca/log-notifier/state";
+		const logNotifier = new lambda.Function(this, "LogNotifier", {
+			functionName: "adcca-log-notifier",
+			description: "Emails the backend's ERROR log lines and a daily WARN digest",
+			runtime: lambda.Runtime.PYTHON_3_12,
+			architecture: lambda.Architecture.ARM_64,
+			handler: "index.handler",
+			code: lambda.Code.fromAsset(path.join(__dirname, "..", "lambda", "log-notifier"), {
+				exclude: ["test_*.py", "__pycache__"],
+			}),
+			memorySize: 128,
+			timeout: cdk.Duration.seconds(60),
+			environment: {
+				TOPIC_ARN: alarmTopic.topicArn,
+				LOG_GROUP: logGroup.logGroupName,
+				STATE_PARAM: notifierStateParameter,
+			},
+			logGroup: new logs.LogGroup(this, "LogNotifierLogGroup", {
+				retention: logs.RetentionDays.TWO_WEEKS,
+				removalPolicy: cdk.RemovalPolicy.DESTROY,
+			}),
+		});
+		alarmTopic.grantPublish(logNotifier);
+		// The throttle state (last email time, held-back count) lives in one standard parameter.
+		logNotifier.addToRolePolicy(
+			new iam.PolicyStatement({
+				actions: ["ssm:GetParameter", "ssm:PutParameter"],
+				resources: [
+					this.formatArn({
+						service: "ssm",
+						resource: "parameter",
+						// formatArn adds the "/" separator, so the name goes in without its leading one.
+						resourceName: notifierStateParameter.replace(/^\//, ""),
+					}),
+				],
+			}),
+		);
+		new logs.SubscriptionFilter(this, "ErrorLogsToNotifier", {
+			logGroup,
+			destination: new logsDestinations.LambdaDestination(logNotifier),
+			filterPattern: logs.FilterPattern.literal('{ $.level = "ERROR" }'),
+			filterName: "errors-to-notifier",
+		});
 
 		// One dashboard (3 are free, with up to 50 metrics each) so "is something wrong?" is a single
 		// page: alarm states first, then the metrics behind them, then the latest ERROR lines.
