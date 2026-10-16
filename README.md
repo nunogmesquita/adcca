@@ -334,7 +334,15 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 - **Scheduled jobs stay in-process** (ShedLock keeps them single-run).
 - **`api.adcca.pt` stays proxied** through Cloudflare for now.
 - **No deploy blocking** around enrollment periods, and **no Savings Plan** yet.
-- **Coaches are read-only**, scoped to their own teams and activities. Every write is admin-only.
+- **Coaches see only their own teams** (staff on the team, or head coach of its activity) and never
+  government ids, health numbers or fee status. What they may *write* is limited to their own
+  profile and, in the coming phases, the data they own on their teams (attendance, call-ups,
+  plans, games). Rosters, enrollments, fees, athlete records, coach pay and invites stay admin-only.
+- **Coach accounts are invite-only.** The admin creates the coach (name and email), then invites;
+  the coach sets a password and confirms their name (the pool requires a given and a family name),
+  completes a pre-filled profile (phone and birth date required), and can edit it afterwards. The
+  email is the login and only an admin changes it. Staff records (`kind = STAFF`) never log in.
+  Deactivating a coach keeps their login and history; deleting one with history is refused.
 - **Parents have no accounts.** Self-service is gated by an emailed one-time code.
 - **Sibling discount is derived by the server; the coach-child discount is set by an admin.**
 
