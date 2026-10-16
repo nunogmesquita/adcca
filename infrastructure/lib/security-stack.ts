@@ -44,13 +44,12 @@ export class SecurityStack extends cdk.Stack {
 			enableFileValidation: true,
 		});
 
-		// Where the rules below notify: the same inbox as the budget and backend alarms (an SSM
-		// parameter created by hand). The subscription has to be confirmed once from that inbox.
+		// Where the rules below notify: the maintainer only (SSM parameter created by hand, shared with
+		// the backend alarms), not the association's inbox. The subscription has to be confirmed once
+		// from the maintainer's inbox.
 		const alertsTopic = new sns.Topic(this, "SecurityAlertsTopic", { displayName: "ADCCA security alerts" });
 		alertsTopic.addSubscription(
-			new snsSubscriptions.EmailSubscription(
-				ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email"),
-			),
+			new snsSubscriptions.EmailSubscription(ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email")),
 		);
 		const notify = new targets.SnsTopic(alertsTopic);
 

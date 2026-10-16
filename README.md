@@ -180,8 +180,8 @@ Prefer stack outputs and names over IDs: the instance ID changes whenever the in
 | DB credentials | Secrets Manager `adcca/db-credentials` (RDS-generated) |
 | App secrets | Secrets Manager `adcca/app-secrets` (generated OTP signing secret) |
 | Image tag in use | SSM `/adcca/backend/image-tag` |
-| Alarm / budget email | SSM `/adcca/notification-email` (created by hand; stacks fail without it) |
-| Maintainer alarm email | SSM `/adcca/alert-email` (created by hand; `AdccaBackend` fails without it) |
+| Budget email | SSM `/adcca/notification-email` (created by hand; `AdccaBudget` fails without it). Only the budget alerts go here now |
+| Alarm, alert and log-notifier email | SSM `/adcca/alert-email` (created by hand; `AdccaBackend` and `AdccaSecurity` fail without it) |
 | Logs | CloudWatch `/adcca/backend`, stream `backend`, 90 days, JSON with `flowId` |
 | Buckets | `adcca-frontend-600696219223`, `adcca-documents-600696219223` (versioned) |
 | Cognito | pool `adcca-users` (ADMIN and COACH groups only; invite-only) |
@@ -241,7 +241,10 @@ alarm SNS topic, so the emails reach both alarm addresses, and keeps its throttl
 anything sensitive must be masked before it is logged. Test it without waiting for a failure:
 `aws lambda invoke --function-name adcca-log-notifier --payload '{"mode":"digest"}' --cli-binary-format raw-in-base64-out /dev/stdout`.
 
-Every alarm emails both `/adcca/notification-email` and `/adcca/alert-email`, and again when it clears.
+Every alarm, the log notifier's emails and the security alerts go to `/adcca/alert-email` only, and an alarm
+emails again when it clears. The association's shared inbox (`/adcca/notification-email`) receives just the
+budget alerts. To change who is told, change the parameter and redeploy; each new address must confirm the SNS
+subscription once.
 The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
 `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
 alarms depend on: do not rename them without changing the metric filters in `backend-stack.ts`.

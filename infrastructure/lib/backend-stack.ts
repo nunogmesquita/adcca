@@ -190,18 +190,19 @@ export class BackendStack extends cdk.Stack {
 			removalPolicy: cdk.RemovalPolicy.DESTROY,
 		});
 
-		// Where the alarms below notify: the same address as the budget alerts (an SSM parameter
-		// created by hand). The subscription has to be confirmed once from that inbox.
+		// Where the alarms below notify, and the log notifier's ERROR emails and WARN digest: the
+		// maintainer only (SSM parameter created by hand). The shared association inbox is not read
+		// by the person who can act on an alarm, and these emails would be noise there. The
+		// subscription has to be confirmed once from that inbox.
 		const alarmTopic = new sns.Topic(this, "AlarmTopic", { displayName: "ADCCA backend alarms" });
 		alarmTopic.addSubscription(
-			new snsSubscriptions.EmailSubscription(
-				ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email"),
-			),
-		);
-		// The shared association inbox is not read by the person who can act on an alarm, so the
-		// maintainer is subscribed too (SSM parameter created by hand, like the one above).
-		alarmTopic.addSubscription(
 			new snsSubscriptions.EmailSubscription(ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email")),
+		);
+		// CDK numbers subscriptions in the order they are added. This one used to be the second, and a
+		// new logical id would make CloudFormation replace it with an unconfirmed subscription (no
+		// alarm emails until someone clicks a link), so the original id is kept.
+		(alarmTopic.node.findChild("TokenSubscription:1").node.defaultChild as sns.CfnSubscription).overrideLogicalId(
+			"AlarmTopicTokenSubscription2BA1DA226",
 		);
 		const notifyAlarmTopic = new cloudwatchActions.SnsAction(alarmTopic);
 
