@@ -343,4 +343,13 @@ object Messages {
     const val USER_NOT_ADMIN = "O utilizador não é administrador"
     const val USER_IS_COACH = "A conta de um treinador gere-se na página do treinador"
     const val USER_INVITE_NOT_PENDING = "O utilizador já definiu a palavra-passe"
+
+    // Exercise library
+    const val EXERCISE_NOT_FOUND = "Exercício não encontrado."
+    const val EXERCISE_VERSION_NOT_FOUND = "Versão do exercício não encontrada."
+    const val EXERCISE_NAME_REQUIRED = "Indique o nome do exercício."
+    const val EXERCISE_FIELD_INVALID = "Há um valor inválido no exercício: %s."
+    const val EXERCISE_DIAGRAM_INVALID = "O esquema tem de ser uma imagem carregada."
+    const val EXERCISE_DIAGRAM_NOT_YOURS = "Só pode confirmar os esquemas que carregou."
+    const val EXERCISE_ONLY_AUTHOR_DELETES = "Só quem criou o exercício o pode apagar."
 }
