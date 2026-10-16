@@ -2,14 +2,18 @@ package pt.adcca.controller
 
 import java.util.UUID
 import pt.adcca.controller.dto.AthleteDetailResponse
+import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
+import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
+import pt.adcca.controller.dto.TeamResponse
 import pt.adcca.service.CoachScope
 
 /*
  * Coach-facing views of admin read models. Coaches see contact and sporting data for their own
- * athletes, but never government ids (NIF, CC, NISS, health number), documents, or fees.
+ * athletes, but never government ids (NIF, CC, NISS, health number), documents, fees, or whether a
+ * family's fees are suspended.
  */
 
 internal fun AthleteListResponse.forCoach() = copy(totalMonthlyFee = null)
@@ -39,3 +43,9 @@ internal fun ParentDetailResponse.forCoach(scope: CoachScope) = copy(
         .filter { UUID.fromString(it.id) in scope.athleteIds }
         .map { it.copy(totalMonthlyFee = null, hasAthleteOverride = false, enrollmentFees = emptyList()) },
 )
+
+internal fun ActivityResponse.forCoach() = copy(suspendedAthleteCount = 0)
+
+internal fun ActivityEnrolledAthleteResponse.forCoach() = copy(suspended = false)
+
+internal fun TeamResponse.forCoach() = copy(athletes = athletes.map { it.copy(suspended = false) })

@@ -43,7 +43,6 @@ class CoachSquadService(
                 gender = athlete.gender.name,
                 jerseyNumber = ta.jerseyNumber,
                 photoUrl = photoUrl,
-                healthNumber = athlete.healthNumber,
                 height = athlete.height,
                 weight = athlete.weight,
                 clinicalStatus = clinicalStatus?.let {
@@ -85,7 +84,6 @@ class CoachSquadService(
             gender = athlete.gender.name,
             jerseyNumber = teamAthlete.jerseyNumber,
             photoUrl = photoUrl,
-            healthNumber = athlete.healthNumber,
             height = athlete.height,
             weight = athlete.weight,
             clinicalStatus = ClinicalStatusResponse(

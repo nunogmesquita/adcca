@@ -15,7 +15,6 @@ data class SquadAthleteResponse(
     val gender: String,
     val jerseyNumber: Int?,
     val photoUrl: String?,
-    val healthNumber: String?,
     val height: Int?,
     val weight: Int?,
     val clinicalStatus: ClinicalStatusResponse?,

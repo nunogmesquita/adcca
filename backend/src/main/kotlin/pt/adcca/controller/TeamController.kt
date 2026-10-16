@@ -56,6 +56,7 @@ class TeamController(
             level = level,
         ).filter { scope == null || it.id!! in scope.teamIds }
             .map { it.toResponse(checker) }
+            .map { if (scope == null) it else it.forCoach() }
     }
 
     @GetMapping("/by-activity/{activityId}")
@@ -75,8 +76,10 @@ class TeamController(
 
     @GetMapping("/{id}")
     fun getTeamById(@PathVariable id: UUID): TeamResponse {
-        coachScopeService.currentScope()?.requireTeam(id)
-        return teamService.getTeamById(id).toResponse(suspensionChecker())
+        val scope = coachScopeService.currentScope()
+        scope?.requireTeam(id)
+        val response = teamService.getTeamById(id).toResponse(suspensionChecker())
+        return if (scope == null) response else response.forCoach()
     }
 
     @PostMapping
