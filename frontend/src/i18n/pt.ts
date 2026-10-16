@@ -2921,13 +2921,6 @@ export const pt = {
 		},
 		team: {
 			plantel: "Plantel",
-			macrociclo: "Macrociclo",
-			mesociclo: "Mesociclo",
-			microciclo: "Microciclo",
-			treinos: "Treinos",
-			jogos: "Jogos",
-			treinosLong: "Unidades de Treino",
-			jogosLong: "Análise de Jogo",
 			backToTeams: "← Minhas Equipas",
 			errorLoad: "Erro ao carregar equipa",
 			notFound: "Equipa não encontrada",
@@ -2992,9 +2985,6 @@ export const pt = {
 			namePlaceholder: "Campeonato Distrital Infantis",
 			opponentPlaceholder: "Desportivo de Aves, AD Lousada",
 			nextPrefix: "Próx:",
-		},
-		placeholder: {
-			message: "Esta funcionalidade estará disponível em breve.",
 		},
 		rosterEntry: {
 			title: "Número e posição",

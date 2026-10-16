@@ -12,10 +12,8 @@ import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
-import { PlaceholderPage } from "@/features/coach/teams/PlaceholderPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
-import { t } from "@/i18n";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
 export function CoachApp() {
@@ -35,23 +33,6 @@ export function CoachApp() {
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 						<Route index element={<Navigate to="plantel" replace />} />
 						<Route path="plantel" element={<PlantelPage />} />
-						<Route
-							path="macrociclo"
-							element={<PlaceholderPage title={t("coach.team.macrociclo")} />}
-						/>
-						<Route
-							path="mesociclo"
-							element={<PlaceholderPage title={t("coach.team.mesociclo")} />}
-						/>
-						<Route
-							path="microciclo"
-							element={<PlaceholderPage title={t("coach.team.microciclo")} />}
-						/>
-						<Route
-							path="treinos"
-							element={<PlaceholderPage title={t("coach.team.treinosLong")} />}
-						/>
-						<Route path="jogos" element={<PlaceholderPage title={t("coach.team.jogosLong")} />} />
 					</Route>
 					<Route path="horarios" element={<AdminSchedulesPage />} />
 					<Route path="perfil" element={<CoachProfilePage />} />

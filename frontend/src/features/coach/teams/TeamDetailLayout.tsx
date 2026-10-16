@@ -6,14 +6,7 @@ import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
-const TABS = [
-	{ path: "plantel", key: "plantel" as const },
-	{ path: "macrociclo", key: "macrociclo" as const },
-	{ path: "mesociclo", key: "mesociclo" as const },
-	{ path: "microciclo", key: "microciclo" as const },
-	{ path: "treinos", key: "treinos" as const },
-	{ path: "jogos", key: "jogos" as const },
-];
+const TABS = [{ path: "plantel", key: "plantel" as const }];
 
 export function TeamDetailLayout() {
 	const { teamId } = useParams<{ teamId: string }>();
