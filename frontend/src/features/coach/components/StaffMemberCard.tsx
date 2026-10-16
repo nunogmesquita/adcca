@@ -3,6 +3,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
+import { staffFunctionLabel } from "../functions/staffFunctionLabel";
 
 interface StaffMemberCardProps {
 	readonly member: TeamStaffMember;
@@ -41,9 +42,7 @@ export function StaffMemberCard({
 								key={entry.function}
 								className="rounded bg-surface-container px-2 py-0.5 text-xs font-medium text-on-surface-variant"
 							>
-								{entry.function === "OUTRO" && entry.label
-									? entry.label
-									: t(`coach.staff.function.${entry.function}`)}
+								{staffFunctionLabel(entry)}
 							</li>
 						))}
 					</ul>
