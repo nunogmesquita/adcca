@@ -9,6 +9,7 @@ import {
 } from "@/api/admin";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
+import { BlackoutsSection } from "./components/BlackoutsSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
@@ -80,6 +81,7 @@ export function SettingsPage() {
 				/>
 				<div className="flex flex-col gap-6">
 					<SeasonsSection />
+					{activeSeason && <BlackoutsSection season={activeSeason.name} />}
 					<SeasonEndSection
 						form={form}
 						onChange={setForm}
