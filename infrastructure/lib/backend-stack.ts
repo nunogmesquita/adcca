@@ -166,6 +166,16 @@ export class BackendStack extends cdk.Stack {
 			}),
 		);
 
+		// Publish the disk metric (adcca-disk-metric.sh). PutMetricData cannot be scoped to a
+		// resource, so the namespace condition is what keeps the grant narrow.
+		instanceRole.addToPolicy(
+			new iam.PolicyStatement({
+				actions: ["cloudwatch:PutMetricData"],
+				resources: ["*"],
+				conditions: { StringEquals: { "cloudwatch:namespace": "Adcca/Host" } },
+			}),
+		);
+
 		// Allow the instance (boot + refresh script) to read the image tag parameter.
 		imageTagParameter.grantRead(instanceRole);
 
@@ -343,6 +353,9 @@ export class BackendStack extends cdk.Stack {
 		// real file for the same reason as the refresh script: it stays shellcheck-able.
 		const watchdogScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-watchdog.sh"), "utf-8");
 
+		// Disk metric script — publishes DiskUsedPercent every five minutes (see the script).
+		const diskMetricScript = fs.readFileSync(path.join(__dirname, "..", "scripts", "adcca-disk-metric.sh"), "utf-8");
+
 		// User data script: install Docker + Caddy, write refresh script, run it
 		const userData = ec2.UserData.forLinux();
 		userData.addCommands(
@@ -413,8 +426,34 @@ export class BackendStack extends cdk.Stack {
 			"WantedBy=timers.target",
 			"EOF",
 
+			// Disk metric: DiskUsedPercent to CloudWatch every five minutes.
+			"cat > /usr/local/bin/adcca-disk-metric.sh << 'ADCCA_DISK_METRIC_EOF'",
+			diskMetricScript,
+			"ADCCA_DISK_METRIC_EOF",
+			"chmod +x /usr/local/bin/adcca-disk-metric.sh",
+
+			"cat > /etc/systemd/system/adcca-disk-metric.service << 'EOF'",
+			"[Unit]",
+			"Description=Publish the root volume usage to CloudWatch",
+			"[Service]",
+			"Type=oneshot",
+			"ExecStart=/usr/local/bin/adcca-disk-metric.sh",
+			"EOF",
+
+			"cat > /etc/systemd/system/adcca-disk-metric.timer << 'EOF'",
+			"[Unit]",
+			"Description=Run the ADCCA disk metric publisher every five minutes",
+			"[Timer]",
+			"OnBootSec=2min",
+			"OnUnitActiveSec=5min",
+			"AccuracySec=30s",
+			"[Install]",
+			"WantedBy=timers.target",
+			"EOF",
+
 			"systemctl daemon-reload",
 			"systemctl enable --now adcca-watchdog.timer",
+			"systemctl enable --now adcca-disk-metric.timer",
 		);
 
 		// EC2 Instance
