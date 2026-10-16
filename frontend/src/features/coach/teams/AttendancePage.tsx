@@ -7,6 +7,7 @@ import {
 	fetchGuestCandidates,
 	saveAttendance,
 } from "@/api/coachAttendance";
+import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import {
@@ -22,6 +23,7 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { AttendanceRowCard } from "../components/AttendanceRowCard";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
+import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { useTeamContext } from "./TeamContext";
 
 const draftKey = (eventId: string) => `adcca-attendance-draft-${eventId}`;
@@ -55,6 +57,7 @@ export function AttendancePage() {
 	const [saving, setSaving] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [adding, setAdding] = useState(false);
+	const [media, setMedia] = useState<MediaLink[]>([]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -76,6 +79,13 @@ export function AttendancePage() {
 		return () => {
 			cancelled = true;
 		};
+	}, [teamId, eventId]);
+
+	useEffect(() => {
+		// Video links are an extra: the attendance sheet works without them.
+		fetchMedia(teamId, eventId)
+			.then(setMedia)
+			.catch(() => undefined);
 	}, [teamId, eventId]);
 
 	const search = useCallback((query: string) => fetchGuestCandidates(teamId, query), [teamId]);
@@ -169,6 +179,19 @@ export function AttendancePage() {
 			<Button variant="outline" onClick={() => setAdding(true)}>
 				{t("coach.attendance.addGuest")}
 			</Button>
+
+			<MediaLinksPanel
+				links={media}
+				isGame={false}
+				onAdd={async (input) => {
+					const created = await addMedia(teamId, eventId, input);
+					setMedia((list) => [...list, created]);
+				}}
+				onRemove={async (id) => {
+					await removeMedia(teamId, eventId, id);
+					setMedia((list) => list.filter((l) => l.id !== id));
+				}}
+			/>
 
 			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
 				<p role="status" className="text-sm text-text-light">
