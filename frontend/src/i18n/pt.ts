@@ -2962,6 +2962,9 @@ export const pt = {
 		},
 		layout: {
 			roleLabel: "Treinador",
+			home: "Início",
+			teams: "Equipas",
+			profileTab: "Perfil",
 		},
 	},
 } as const;
