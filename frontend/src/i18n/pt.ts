@@ -1048,6 +1048,7 @@ export const pt = {
 		},
 		layout: {
 			orgName: "Associação Desportiva do Colégio das Caldinhas",
+			roleLabel: "Admin",
 			dashboard: "Dashboard",
 			athletes: "Atletas",
 			parents: "EE",
