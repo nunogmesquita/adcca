@@ -34,6 +34,9 @@ class InvoiceScheduler(
     @SchedulerLock(name = "invoiceGeneration", lockAtLeastFor = "5m", lockAtMostFor = "30m")
     fun run() {
         runForDate(LocalDate.now())
+        // Logged on every daily run, not only on payment day, so a CloudWatch alarm on its absence
+        // catches a job that never ran (container down at 08:00, scheduler thread dead).
+        log.info(RUN_COMPLETED_MARKER)
     }
 
     fun runForDate(today: LocalDate) {
@@ -90,5 +93,10 @@ class InvoiceScheduler(
         if (overdue > 0) {
             log.info("Marked {} invoices as OVERDUE for {}", overdue, previousMonth)
         }
+    }
+
+    companion object {
+        /** Stable token in the daily completion line; the metric filter in BackendStack matches it. */
+        const val RUN_COMPLETED_MARKER = "INVOICE_RUN_COMPLETED"
     }
 }

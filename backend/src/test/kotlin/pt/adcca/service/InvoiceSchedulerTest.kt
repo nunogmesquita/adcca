@@ -1,9 +1,14 @@
 package pt.adcca.service
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -145,5 +150,37 @@ class InvoiceSchedulerTest {
 
         // Parent2 still processed despite parent1 failure.
         verify(invoiceDeliveryService).deliver(invoice2)
+    }
+
+    private fun completionLinesDuring(block: () -> Unit): Int {
+        val logger = org.slf4j.LoggerFactory.getLogger(InvoiceScheduler::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().also { it.start() }
+        logger.addAppender(appender)
+        try {
+            block()
+        } finally {
+            logger.detachAppender(appender)
+        }
+        return appender.list.count { it.formattedMessage == InvoiceScheduler.RUN_COMPLETED_MARKER }
+    }
+
+    @Test
+    fun `logs the completion marker on a day that is not payment day`() {
+        // A day of month that today can never be, so run() takes the skip path.
+        settingsWithDay(if (LocalDate.now().dayOfMonth == 1) 2 else 1)
+
+        assertEquals(1, completionLinesDuring { scheduler.run() })
+    }
+
+    @Test
+    fun `does not log the completion marker when the run fails`() {
+        whenever(settingsService.getSettings()).thenThrow(IllegalStateException("db down"))
+
+        assertEquals(
+            0,
+            completionLinesDuring {
+                assertThrows(IllegalStateException::class.java) { scheduler.run() }
+            },
+        )
     }
 }

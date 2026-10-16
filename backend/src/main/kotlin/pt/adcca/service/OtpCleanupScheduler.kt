@@ -25,5 +25,13 @@ class OtpCleanupScheduler(
         if (deleted > 0) {
             log.info("Purged {} expired OTP challenges", deleted)
         }
+        // Proves hourly that the JVM is alive, the scheduler thread runs and the database answers;
+        // the CloudWatch alarm on this marker is how an outage nobody reported surfaces.
+        log.info(HEARTBEAT_MARKER)
+    }
+
+    companion object {
+        /** Stable token in the hourly liveness line; the metric filter in BackendStack matches it. */
+        const val HEARTBEAT_MARKER = "HEARTBEAT"
     }
 }

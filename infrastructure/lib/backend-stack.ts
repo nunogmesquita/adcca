@@ -172,7 +172,8 @@ export class BackendStack extends cdk.Stack {
 		// CloudWatch Logs — log group for backend application logs
 		const logGroup = new logs.LogGroup(this, "BackendLogGroup", {
 			logGroupName: "/adcca/backend",
-			retention: logs.RetentionDays.TWO_WEEKS,
+			// Long enough to answer "a parent says this happened last month"; the volume is a few MB.
+			retention: logs.RetentionDays.THREE_MONTHS,
 			removalPolicy: cdk.RemovalPolicy.DESTROY,
 		});
 
@@ -183,6 +184,11 @@ export class BackendStack extends cdk.Stack {
 			new snsSubscriptions.EmailSubscription(
 				ssm.StringParameter.valueForStringParameter(this, "/adcca/notification-email"),
 			),
+		);
+		// The shared association inbox is not read by the person who can act on an alarm, so the
+		// maintainer is subscribed too (SSM parameter created by hand, like the one above).
+		alarmTopic.addSubscription(
+			new snsSubscriptions.EmailSubscription(ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email")),
 		);
 		const notifyAlarmTopic = new cloudwatchActions.SnsAction(alarmTopic);
 
@@ -206,6 +212,95 @@ export class BackendStack extends cdk.Stack {
 			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
 		});
 		emailFailureAlarm.addAlarmAction(notifyAlarmTopic);
+		emailFailureAlarm.addOkAction(notifyAlarmTopic);
+
+		// ERROR lines in the JSON log. Strict on purpose (one is enough): the volume is tiny, and a
+		// line that is not really an error should be downgraded to WARN in the code, not tolerated.
+		// The full lines are emailed separately by the log notifier; this alarm is the backstop that
+		// works even if that Lambda is broken.
+		const appErrorsFilter = logGroup.addMetricFilter("AppErrors", {
+			filterPattern: logs.FilterPattern.literal('{ $.level = "ERROR" }'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "AppErrors",
+			metricValue: "1",
+			defaultValue: 0,
+		});
+		const appErrorsAlarm = new cloudwatch.Alarm(this, "AppErrorsAlarm", {
+			alarmName: "adcca-backend-errors",
+			alarmDescription: "The backend logged at least one ERROR (search level=ERROR in /adcca/backend)",
+			metric: appErrorsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+			threshold: 0,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+		});
+		appErrorsAlarm.addAlarmAction(notifyAlarmTopic);
+		appErrorsAlarm.addOkAction(notifyAlarmTopic);
+
+		// Spring Boot's "Started AdccaServiceApplication" line is written once per JVM start. A deploy
+		// is one start; three in half an hour is a crash loop (OOM, bad config, failing migration)
+		// that the watchdog and `--restart always` would otherwise hide.
+		const appStartsFilter = logGroup.addMetricFilter("AppStarts", {
+			filterPattern: logs.FilterPattern.literal('"Started AdccaServiceApplication"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "AppStarts",
+			metricValue: "1",
+			defaultValue: 0,
+		});
+		const appStartsAlarm = new cloudwatch.Alarm(this, "AppStartsAlarm", {
+			alarmName: "adcca-backend-restart-loop",
+			alarmDescription: "The backend JVM started 3+ times in 30 minutes (crash loop; check docker logs)",
+			metric: appStartsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(30) }),
+			threshold: 3,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+		});
+		appStartsAlarm.addAlarmAction(notifyAlarmTopic);
+		appStartsAlarm.addOkAction(notifyAlarmTopic);
+
+		// Dead-man switches: these alarm on the ABSENCE of a line, so missing data counts as breaching.
+		// HEARTBEAT is written hourly by OtpCleanupScheduler.HEARTBEAT_MARKER. Two empty hours in a
+		// row means the container is down, the database is unreachable, or logs stopped shipping.
+		// It does not see Cloudflare, DNS or Caddy failing while the app itself is fine.
+		const heartbeatFilter = logGroup.addMetricFilter("Heartbeat", {
+			filterPattern: logs.FilterPattern.literal('"HEARTBEAT"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "Heartbeat",
+			metricValue: "1",
+		});
+		const heartbeatAlarm = new cloudwatch.Alarm(this, "HeartbeatAlarm", {
+			alarmName: "adcca-backend-heartbeat-missing",
+			alarmDescription: "No HEARTBEAT log line for 2 hours: the backend or its database is down, or logs stopped",
+			metric: heartbeatFilter.metric({ statistic: "Sum", period: cdk.Duration.hours(1) }),
+			threshold: 1,
+			comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+			evaluationPeriods: 2,
+			treatMissingData: cloudwatch.TreatMissingData.BREACHING,
+		});
+		heartbeatAlarm.addAlarmAction(notifyAlarmTopic);
+		heartbeatAlarm.addOkAction(notifyAlarmTopic);
+
+		// INVOICE_RUN_COMPLETED is written by every 08:00 InvoiceScheduler run (InvoiceScheduler
+		// .RUN_COMPLETED_MARKER), payment day or not. Invoices are money, so a skipped run matters.
+		// Daily periods close at midnight UTC, so this can fire up to a day after the missed run.
+		const invoiceRunFilter = logGroup.addMetricFilter("InvoiceRunCompleted", {
+			filterPattern: logs.FilterPattern.literal('"INVOICE_RUN_COMPLETED"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "InvoiceRunCompleted",
+			metricValue: "1",
+		});
+		const invoiceRunAlarm = new cloudwatch.Alarm(this, "InvoiceRunAlarm", {
+			alarmName: "adcca-backend-invoice-run-missing",
+			alarmDescription: "The daily invoice job did not complete (no INVOICE_RUN_COMPLETED line in a day)",
+			metric: invoiceRunFilter.metric({ statistic: "Sum", period: cdk.Duration.days(1) }),
+			threshold: 1,
+			comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.BREACHING,
+		});
+		invoiceRunAlarm.addAlarmAction(notifyAlarmTopic);
+		invoiceRunAlarm.addOkAction(notifyAlarmTopic);
 
 		// The Docker awslogs driver writes the container's stream to this group, nothing more.
 		// (CloudWatchAgentServerPolicy used to grant this, plus metrics and log groups account-wide.)
@@ -412,6 +507,130 @@ export class BackendStack extends cdk.Stack {
 		systemStatusAlarm.addAlarmAction(
 			new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.RECOVER),
 			notifyAlarmTopic,
+		);
+		systemStatusAlarm.addOkAction(notifyAlarmTopic);
+
+		// The counterpart for the guest: the instance's own status check fails when the OS has hung
+		// or run out of memory, which `recover` (host-level) does not fix but a reboot usually does.
+		// The container comes back by itself (--restart always, adcca-watchdog.timer).
+		const instanceStatusAlarm = new cloudwatch.Alarm(this, "InstanceStatusAlarm", {
+			alarmName: "adcca-backend-instance-status-failed",
+			alarmDescription: "Backend EC2 instance status check failed — rebooting the instance",
+			metric: new cloudwatch.Metric({
+				namespace: "AWS/EC2",
+				metricName: "StatusCheckFailed_Instance",
+				dimensionsMap: { InstanceId: instance.instanceId },
+				statistic: "Maximum",
+				period: cdk.Duration.minutes(1),
+			}),
+			threshold: 0,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			// Three minutes, not two: a guest reboot (patching) briefly fails this check on purpose.
+			evaluationPeriods: 3,
+			treatMissingData: cloudwatch.TreatMissingData.MISSING,
+		});
+		instanceStatusAlarm.addAlarmAction(
+			new cloudwatchActions.Ec2Action(cloudwatchActions.Ec2InstanceAction.REBOOT),
+			notifyAlarmTopic,
+		);
+		instanceStatusAlarm.addOkAction(notifyAlarmTopic);
+
+		// RDS storage autoscales from 20 GB to 50 GB; the instance only falls below 1 GB free for a
+		// quarter of an hour when it is stuck at that ceiling (or autoscaling is not keeping up).
+		const dbFreeStorageAlarm = new cloudwatch.Alarm(this, "DbFreeStorageAlarm", {
+			alarmName: "adcca-database-low-storage",
+			alarmDescription: "RDS has had under 1 GB of free storage for 15 minutes (autoscaling may have hit its limit)",
+			metric: props.dbInstance.metricFreeStorageSpace({ statistic: "Minimum", period: cdk.Duration.minutes(5) }),
+			threshold: 1024 * 1024 * 1024,
+			comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+			evaluationPeriods: 3,
+			treatMissingData: cloudwatch.TreatMissingData.MISSING,
+		});
+		dbFreeStorageAlarm.addAlarmAction(notifyAlarmTopic);
+		dbFreeStorageAlarm.addOkAction(notifyAlarmTopic);
+
+		// One dashboard (3 are free, with up to 50 metrics each) so "is something wrong?" is a single
+		// page: alarm states first, then the metrics behind them, then the latest ERROR lines.
+		const dashboard = new cloudwatch.Dashboard(this, "Dashboard", { dashboardName: "adcca" });
+		dashboard.addWidgets(
+			new cloudwatch.AlarmStatusWidget({
+				title: "Alarms",
+				width: 24,
+				height: 4,
+				alarms: [
+					appErrorsAlarm,
+					appStartsAlarm,
+					heartbeatAlarm,
+					invoiceRunAlarm,
+					emailFailureAlarm,
+					systemStatusAlarm,
+					instanceStatusAlarm,
+					dbFreeStorageAlarm,
+				],
+			}),
+		);
+		dashboard.addWidgets(
+			new cloudwatch.GraphWidget({
+				title: "Errors and restarts",
+				width: 8,
+				left: [
+					appErrorsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+					appStartsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+					emailFailureMetricFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+				],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Heartbeat and invoice run (per hour)",
+				width: 8,
+				left: [
+					heartbeatFilter.metric({ statistic: "Sum", period: cdk.Duration.hours(1) }),
+					invoiceRunFilter.metric({ statistic: "Sum", period: cdk.Duration.hours(1) }),
+				],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Backend CPU (%)",
+				width: 8,
+				left: [
+					new cloudwatch.Metric({
+						namespace: "AWS/EC2",
+						metricName: "CPUUtilization",
+						dimensionsMap: { InstanceId: instance.instanceId },
+						statistic: "Average",
+						period: cdk.Duration.minutes(5),
+					}),
+				],
+			}),
+		);
+		dashboard.addWidgets(
+			new cloudwatch.GraphWidget({
+				title: "Database CPU (%)",
+				width: 8,
+				left: [props.dbInstance.metricCPUUtilization({ period: cdk.Duration.minutes(5) })],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Database connections",
+				width: 8,
+				left: [props.dbInstance.metricDatabaseConnections({ period: cdk.Duration.minutes(5) })],
+			}),
+			new cloudwatch.GraphWidget({
+				title: "Database free storage (bytes)",
+				width: 8,
+				left: [props.dbInstance.metricFreeStorageSpace({ period: cdk.Duration.minutes(5) })],
+			}),
+		);
+		dashboard.addWidgets(
+			new cloudwatch.LogQueryWidget({
+				title: "Latest ERROR lines",
+				width: 24,
+				height: 8,
+				logGroupNames: [logGroup.logGroupName],
+				queryLines: [
+					"fields @timestamp, logger_name, message, flowId",
+					'filter level = "ERROR"',
+					"sort @timestamp desc",
+					"limit 20",
+				],
+			}),
 		);
 
 		// How the API is reached: api.adcca.pt is a proxied Cloudflare record pointing at the
