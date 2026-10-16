@@ -1,3 +1,4 @@
+export { Alert } from "./Alert";
 export { Avatar } from "./Avatar";
 export { Badge } from "./Badge";
 export { Button } from "./Button";
@@ -29,6 +30,7 @@ export { PhotoGrid } from "./PhotoGrid";
 export { largestVariant, ResponsiveImage } from "./ResponsiveImage";
 export { RichTextEditor } from "./RichTextEditor";
 export { Section, SectionHeader } from "./Section";
+export { StatCard } from "./StatCard";
 export { ThemeToggle } from "./ThemeToggle";
 export { ToggleSwitch } from "./ToggleSwitch";
 export type { TypeaheadItem } from "./Typeahead";

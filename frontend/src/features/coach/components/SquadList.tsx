@@ -1,0 +1,79 @@
+import type { SquadAthlete } from "@/api/coachTeams";
+import { Avatar } from "@/components/ui/Avatar";
+import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
+import { initials } from "@/utils/initials";
+import { ClinicalStatusBadge } from "./ClinicalStatusBadge";
+
+interface SquadListProps {
+	athletes: SquadAthlete[];
+	onSelect: (athlete: SquadAthlete) => void;
+}
+
+/**
+ * The squad as one row per athlete: shirt number, name, availability and a way in to the details.
+ * Rows stack on a phone and never need sideways scrolling.
+ */
+export function SquadList({ athletes, onSelect }: Readonly<SquadListProps>) {
+	return (
+		<ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+			{athletes.map((athlete) => (
+				<li key={athlete.athleteId}>
+					<SquadRow athlete={athlete} onSelect={() => onSelect(athlete)} />
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function SquadRow({
+	athlete,
+	onSelect,
+}: Readonly<{ athlete: SquadAthlete; onSelect: () => void }>) {
+	const clinical = athlete.clinicalStatus;
+	const status = clinical?.status ?? "AVAILABLE";
+	const note = returnNote(status, clinical?.injuryDescription, clinical?.expectedReturn);
+
+	return (
+		<button
+			type="button"
+			onClick={onSelect}
+			aria-label={`${athlete.name}: ${t("coach.plantel.viewDetails")}`}
+			className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-dim focus-visible:bg-surface-dim"
+		>
+			<span className="w-9 shrink-0 text-center font-display text-2xl leading-none text-primary">
+				{athlete.jerseyNumber ?? "—"}
+			</span>
+			<Avatar
+				initial={initials(athlete.name)}
+				photoUrl={athlete.photoUrl}
+				alt=""
+				size="sm"
+				className="h-9 w-9 shrink-0 text-xs"
+			/>
+			<span className="min-w-0 flex-1">
+				<span className="block truncate text-sm font-medium text-on-surface">{athlete.name}</span>
+				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+					<ClinicalStatusBadge status={status} />
+					{note && <span className="text-[11px] text-text-light">{note}</span>}
+				</span>
+			</span>
+			<span className="material-symbols-outlined text-[20px] text-text-muted" aria-hidden="true">
+				chevron_right
+			</span>
+		</button>
+	);
+}
+
+function returnNote(
+	status: string,
+	injury: string | null | undefined,
+	expectedReturn: string | null | undefined,
+): string | null {
+	const back = expectedReturn
+		? `${t("coach.plantel.returnDate")} ${formatDate(expectedReturn)}`
+		: null;
+	if (status === "INJURED") return [injury, back].filter(Boolean).join(" · ") || null;
+	if (status === "RECOVERING") return back;
+	return null;
+}

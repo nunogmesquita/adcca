@@ -345,7 +345,7 @@ export function AthleteDetailPage() {
 		<>
 			<Button
 				variant="outline"
-				onClick={() => navigate(`/admin/inscricoes?athleteId=${athleteId}`)}
+				onClick={() => navigate(`${panelBase}/inscricoes?athleteId=${athleteId}`)}
 			>
 				{t("admin.athletes.enroll")}
 			</Button>

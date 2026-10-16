@@ -1,50 +1,69 @@
+import { Link } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
+import { Alert, EmptyState, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
+import { NotACoachNotice } from "../components/NotACoachNotice";
+import { TeamCard } from "../components/TeamCard";
+import { useActiveSeasonTeams } from "../hooks/useActiveSeasonTeams";
 
 export function CoachDashboard() {
 	const { user } = useAuth();
+	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
+	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
 
 	return (
-		<div>
-			<h1 className="font-heading text-2xl font-semibold text-on-surface">
-				{t("coach.dashboard.welcome")}
-				{user?.name ? `, ${user.name}` : ""}
-			</h1>
-			<p className="mt-1 text-sm text-text-light">{t("coach.dashboard.subtitle")}</p>
+		<div className="space-y-8">
+			<header>
+				<h1 className="font-heading text-2xl font-semibold text-on-surface">
+					{t("coach.dashboard.welcome")}
+					{user?.name ? `, ${user.name}` : ""}
+				</h1>
+				<p className="mt-1 text-sm text-text-light">{t("coach.dashboard.subtitle")}</p>
+			</header>
 
-			<div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				<DashboardCard
-					title={t("coach.dashboard.athletesTitle")}
-					description={t("coach.dashboard.athletesDesc")}
-					to="/treinador/atletas"
-				/>
-				<DashboardCard
-					title={t("coach.dashboard.teamsTitle")}
-					description={t("coach.dashboard.teamsDesc")}
-					to="/treinador/equipas"
-				/>
-				<DashboardCard
-					title={t("coach.dashboard.schedulesTitle")}
-					description={t("coach.dashboard.schedulesDesc")}
-					to="/treinador/horarios"
-				/>
-			</div>
+			{notACoach && <NotACoachNotice />}
+			{error && <Alert>{error}</Alert>}
+			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
+
+			{!loading && !error && !notACoach && (
+				<>
+					<div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+						<StatCard
+							label={t("coach.dashboard.teamsStat")}
+							value={String(teams.length)}
+							to="/treinador/equipas"
+						/>
+						<StatCard
+							label={t("coach.dashboard.athletesStat")}
+							value={String(athletes)}
+							to="/treinador/atletas"
+						/>
+					</div>
+
+					<section aria-labelledby="coach-teams-heading">
+						<div className="mb-3 flex items-center justify-between">
+							<h2 id="coach-teams-heading" className="text-lg font-semibold text-on-surface">
+								{t("coach.myTeams.title")}
+							</h2>
+							<Link
+								to="/treinador/equipas"
+								className="text-sm font-medium text-primary hover:underline"
+							>
+								{t("coach.dashboard.allTeams")}
+							</Link>
+						</div>
+						{teams.length === 0 ? (
+							<EmptyState variant="card" message={t("coach.myTeams.noTeams")} />
+						) : (
+							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+								{teams.map((team) => (
+									<TeamCard key={team.id} team={team} />
+								))}
+							</div>
+						)}
+					</section>
+				</>
+			)}
 		</div>
-	);
-}
-
-function DashboardCard({
-	title,
-	description,
-	to,
-}: Readonly<{ title: string; description: string; to: string }>) {
-	return (
-		<a
-			href={to}
-			className="block rounded-xl border border-border bg-surface p-6 shadow-sm transition hover:border-primary/50 hover:shadow-md"
-		>
-			<h2 className="text-lg font-semibold text-on-surface">{title}</h2>
-			<p className="mt-1 text-sm text-text-light">{description}</p>
-		</a>
 	);
 }

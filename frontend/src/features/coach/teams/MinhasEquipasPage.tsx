@@ -1,57 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
 import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
-import { fetchSeasons, type Season } from "@/api/seasons";
+import { Alert, EmptyState } from "@/components/ui";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
+import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
+import { NotACoachNotice } from "../components/NotACoachNotice";
+import { TeamCard } from "../components/TeamCard";
+import { isNotACoach } from "../hooks/useActiveSeasonTeams";
 
 export function MinhasEquipasPage() {
-	const navigate = useNavigate();
+	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 	const [teams, setTeams] = useState<MyTeam[]>([]);
-	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [selectedSeason, setSelectedSeason] = useState("");
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [notACoach, setNotACoach] = useState(false);
 
-	// Load seasons on mount
 	useEffect(() => {
-		fetchSeasons()
-			.then((data) => {
-				setSeasons(data);
-				const active = data.find((s) => s.active);
-				setSelectedSeason(active?.name ?? data[0]?.name ?? "");
-				// No season to load teams for: clear the spinner here.
-				if (data.length === 0) setLoading(false);
-			})
-			.catch(() => {
-				setError(t("coach.myTeams.errorLoad"));
-				setLoading(false);
-			});
-	}, []);
-
-	// Load teams when season changes
-	const loadTeams = useCallback(async () => {
 		if (!selectedSeason) return;
+		let cancelled = false;
 		setLoading(true);
 		setError(null);
-		try {
-			const data = await fetchMyTeams(selectedSeason);
-			setTeams(data);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.myTeams.errorLoad"));
-		} finally {
-			setLoading(false);
-		}
+		setNotACoach(false);
+		fetchMyTeams(selectedSeason)
+			.then((data) => {
+				if (!cancelled) setTeams(data);
+			})
+			.catch((err) => {
+				if (cancelled) return;
+				setTeams([]);
+				if (isNotACoach(err)) setNotACoach(true);
+				else setError(err instanceof Error ? err.message : t("coach.myTeams.errorLoad"));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [selectedSeason]);
-
-	useEffect(() => {
-		loadTeams();
-	}, [loadTeams]);
 
 	return (
 		<div>
-			{/* Header */}
-			<div className="flex items-center justify-between">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h1 className="font-heading text-2xl font-semibold text-on-surface">
 						{t("coach.myTeams.title")}
@@ -70,119 +60,26 @@ export function MinhasEquipasPage() {
 				)}
 			</div>
 
-			{/* Error banner */}
-			{error && (
-				<div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-					{error}
+			{notACoach && (
+				<div className="mt-4">
+					<NotACoachNotice />
 				</div>
 			)}
+			{error && <Alert className="mt-4">{error}</Alert>}
 
-			{/* Loading */}
 			{loading && <p className="mt-6 text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
 
-			{/* Empty state */}
-			{!loading && !error && teams.length === 0 && (
-				<div className="mt-8 rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-					<p className="text-sm text-text-light">{t("coach.myTeams.noTeams")}</p>
-				</div>
+			{!loading && !error && !notACoach && selectedSeason && teams.length === 0 && (
+				<EmptyState variant="card" message={t("coach.myTeams.noTeams")} className="mt-8" />
 			)}
 
-			{/* Team cards grid */}
 			{!loading && teams.length > 0 && (
-				<div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+				<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 					{teams.map((team) => (
-						<MyTeamCard
-							key={team.id}
-							team={team}
-							onClick={() => navigate(`/treinador/equipas/${team.id}`)}
-						/>
+						<TeamCard key={team.id} team={team} />
 					))}
 				</div>
 			)}
 		</div>
 	);
-}
-
-// --- Team Card Component ---
-
-function MyTeamCard({ team, onClick }: Readonly<{ team: MyTeam; onClick: () => void }>) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className="block w-full cursor-pointer rounded-xl border border-border bg-surface p-5 text-left shadow-sm transition hover:border-primary/50 hover:shadow-md"
-		>
-			{/* Header: sport icon + name */}
-			<div className="flex items-start justify-between">
-				<div>
-					<h3 className="text-sm font-semibold text-on-surface">
-						{sportEmoji(team.sport)} {team.name}
-					</h3>
-					<p className="mt-0.5 text-xs text-text-light">
-						{team.sport} · {team.level}
-					</p>
-				</div>
-				<span className="rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-medium text-text-light">
-					{team.athleteCount === 1
-						? t("coach.myTeams.athleteCount", { count: String(team.athleteCount) })
-						: t("coach.myTeams.athleteCountPlural", { count: String(team.athleteCount) })}
-				</span>
-			</div>
-
-			{/* Schedule */}
-			{team.schedule.length > 0 && (
-				<div className="mt-3 flex flex-wrap gap-1.5">
-					{team.schedule.map((slot) => (
-						<span
-							key={`${slot.weekday}-${slot.startTime}`}
-							className="inline-flex items-center rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-medium text-text-light"
-						>
-							{formatWeekday(slot.weekday)} {slot.startTime}–{slot.endTime}
-						</span>
-					))}
-				</div>
-			)}
-
-			{/* Competition summary */}
-			{team.competitionSummary && (
-				<div className="mt-3 flex items-center gap-1.5 text-xs text-text-light">
-					<span>📊</span>
-					<span>
-						{team.competitionSummary.position != null
-							? `${t("coach.competition.positionPlace", { position: String(team.competitionSummary.position) })} · `
-							: ""}
-						{team.competitionSummary.points} {t("coach.myTeams.points")}
-					</span>
-				</div>
-			)}
-		</button>
-	);
-}
-
-// --- Helpers ---
-
-function formatWeekday(weekday: string): string {
-	const map: Record<string, string> = {
-		MONDAY: t("coach.myTeams.weekdaysShort.MONDAY"),
-		TUESDAY: t("coach.myTeams.weekdaysShort.TUESDAY"),
-		WEDNESDAY: t("coach.myTeams.weekdaysShort.WEDNESDAY"),
-		THURSDAY: t("coach.myTeams.weekdaysShort.THURSDAY"),
-		FRIDAY: t("coach.myTeams.weekdaysShort.FRIDAY"),
-		SATURDAY: t("coach.myTeams.weekdaysShort.SATURDAY"),
-		SUNDAY: t("coach.myTeams.weekdaysShort.SUNDAY"),
-	};
-	return map[weekday] ?? weekday;
-}
-
-function sportEmoji(sport: string): string {
-	const map: Record<string, string> = {
-		Futsal: "⚽",
-		Voleibol: "🏐",
-		Xadrez: "♟️",
-		Patinagem: "⛸️",
-		Ginástica: "🤸",
-		Ténis: "🎾",
-		Dança: "💃",
-	};
-	return map[sport] ?? "🏆";
 }

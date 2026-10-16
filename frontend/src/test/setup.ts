@@ -27,3 +27,18 @@ if (typeof globalThis.localStorage?.setItem !== "function") {
 	};
 	Object.defineProperty(globalThis, "localStorage", { value: memoryStorage, configurable: true });
 }
+
+// jsdom has no matchMedia. Default to "nothing matches" (a wide, light-scheme screen); a test that
+// cares stubs its own.
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
+	window.matchMedia = (query: string): MediaQueryList => ({
+		matches: false,
+		media: query,
+		onchange: null,
+		addEventListener: () => {},
+		removeEventListener: () => {},
+		addListener: () => {},
+		removeListener: () => {},
+		dispatchEvent: () => false,
+	});
+}

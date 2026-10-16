@@ -31,7 +31,8 @@ export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRou
 	}
 
 	if (requiredRole === "ADMIN" && !user.isAdmin) {
-		return <Navigate to="/" replace />;
+		// A coach who opens the admin panel belongs in their own.
+		return <Navigate to={user.isCoach ? "/treinador" : "/"} replace />;
 	}
 
 	if (requiredRole === "COACH" && !user.isCoach && !user.isAdmin) {

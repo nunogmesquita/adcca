@@ -6,6 +6,7 @@ import {
 	fetchAdminActivities,
 	fetchAdminEnrollments,
 } from "@/api/admin.ts";
+import { StatCard } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { t } from "@/i18n";
@@ -209,35 +210,5 @@ export function AdminDashboard() {
 				</div>
 			)}
 		</div>
-	);
-}
-
-function StatCard({
-	label,
-	value,
-	subtitle,
-	to,
-	variant = "default",
-}: Readonly<{
-	label: string;
-	value: string;
-	subtitle?: string;
-	to: string;
-	variant?: "default" | "warning";
-}>) {
-	const borderClass =
-		variant === "warning"
-			? "border-status-warning-text/30 bg-status-warning-bg"
-			: "border-border bg-surface";
-
-	return (
-		<Link
-			to={to}
-			className={`block rounded-xl border p-5 transition hover:shadow-sm hover:border-primary/50 ${borderClass}`}
-		>
-			<p className="text-xs font-medium uppercase tracking-wider text-text-light">{label}</p>
-			<p className="mt-1 text-3xl font-bold text-on-surface">{value}</p>
-			{subtitle && <p className="mt-0.5 text-xs text-text-light">{subtitle}</p>}
-		</Link>
 	);
 }

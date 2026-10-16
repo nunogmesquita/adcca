@@ -1,0 +1,103 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SquadAthlete } from "@/api/coachTeams";
+import { AthleteDetailModal } from "./AthleteDetailModal";
+
+const api = vi.hoisted(() => ({ updateClinicalStatus: vi.fn() }));
+
+vi.mock("@/api/coachTeams", () => api);
+
+const athlete: SquadAthlete = {
+	athleteId: "a1",
+	name: "Tomás Ferreira",
+	birthDate: "2013-03-10",
+	gender: "M",
+	jerseyNumber: 7,
+	photoUrl: null,
+	height: 150,
+	weight: 42,
+	clinicalStatus: null,
+};
+
+function show(overrides: Partial<SquadAthlete> = {}) {
+	const onUpdated = vi.fn();
+	const onClose = vi.fn();
+	render(
+		<AthleteDetailModal
+			athlete={{ ...athlete, ...overrides }}
+			teamId="t1"
+			onClose={onClose}
+			onUpdated={onUpdated}
+		/>,
+	);
+	return { onUpdated, onClose };
+}
+
+beforeEach(() => {
+	api.updateClinicalStatus.mockReset();
+});
+
+afterEach(() => {
+	cleanup();
+});
+
+describe("AthleteDetailModal", () => {
+	it("shows the athlete's sporting profile and no government ids", () => {
+		show();
+
+		expect(screen.getByText(/#7 · Masculino/)).toBeInTheDocument();
+		expect(screen.getByText("10/03/2013")).toBeInTheDocument();
+		expect(screen.getByText("150 cm")).toBeInTheDocument();
+		expect(screen.getByText("42 kg")).toBeInTheDocument();
+		expect(screen.queryByText(/SNS/)).toBeNull();
+	});
+
+	it("labels a female athlete, and an unknown gender with a dash instead of a guess", () => {
+		show({ gender: "F" });
+		expect(screen.getByText(/Feminino/)).toBeInTheDocument();
+		cleanup();
+
+		show({ gender: "X" });
+		expect(screen.queryByText(/Feminino/)).toBeNull();
+		expect(screen.queryByText(/Masculino/)).toBeNull();
+	});
+
+	it("asks for injury details only when the athlete is injured or recovering", async () => {
+		show();
+		expect(screen.queryByLabelText("Descrição da lesão")).toBeNull();
+
+		await userEvent.selectOptions(screen.getByRole("combobox"), "INJURED");
+
+		expect(screen.getByLabelText("Descrição da lesão")).toBeInTheDocument();
+		expect(screen.getByLabelText("Data prevista de retorno")).toBeInTheDocument();
+	});
+
+	it("saves the status and hands the updated athlete back", async () => {
+		const updated = { ...athlete, clinicalStatus: { status: "INJURED" } };
+		api.updateClinicalStatus.mockResolvedValue(updated);
+		const { onUpdated } = show();
+
+		await userEvent.selectOptions(screen.getByRole("combobox"), "INJURED");
+		await userEvent.type(screen.getByLabelText("Descrição da lesão"), "Entorse");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		expect(api.updateClinicalStatus).toHaveBeenCalledWith("t1", "a1", {
+			status: "INJURED",
+			injuryDescription: "Entorse",
+			expectedReturn: null,
+			notes: null,
+		});
+		expect(onUpdated).toHaveBeenCalledWith(updated);
+	});
+
+	it("shows why saving failed and stays open", async () => {
+		api.updateClinicalStatus.mockRejectedValue(new Error("Não tem permissão"));
+		const { onUpdated } = show();
+
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		expect(await screen.findByRole("alert")).toHaveTextContent("Não tem permissão");
+		expect(onUpdated).not.toHaveBeenCalled();
+	});
+});

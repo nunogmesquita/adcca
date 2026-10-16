@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { fetchTeamById } from "@/api/teams";
+import { Alert } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
@@ -21,10 +22,18 @@ export function TeamDetailLayout() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		if (!teamId) return;
+		let cancelled = false;
+		setTeamContext(null);
+		if (!teamId) {
+			setError(t("coach.team.notFound"));
+			setLoading(false);
+			return;
+		}
+		setError(null);
 		setLoading(true);
 		fetchTeamById(teamId)
 			.then((team) => {
+				if (cancelled) return;
 				setTeamContext({
 					teamId: team.id,
 					teamName: team.name,
@@ -33,9 +42,15 @@ export function TeamDetailLayout() {
 				});
 			})
 			.catch((err) => {
+				if (cancelled) return;
 				setError(err instanceof Error ? err.message : t("coach.team.errorLoad"));
 			})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [teamId]);
 
 	if (loading) {
@@ -43,11 +58,7 @@ export function TeamDetailLayout() {
 	}
 
 	if (error || !teamContext) {
-		return (
-			<div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-				{error ?? t("coach.team.notFound")}
-			</div>
-		);
+		return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 	}
 
 	return (
@@ -63,7 +74,7 @@ export function TeamDetailLayout() {
 				</div>
 
 				{/* Tab navigation */}
-				<nav className="mt-4 flex gap-1 border-b border-border">
+				<nav className="mt-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border">
 					{TABS.map((tab) => (
 						<NavLink
 							key={tab.path}

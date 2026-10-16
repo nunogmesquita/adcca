@@ -340,7 +340,7 @@ export function TeamsPage() {
 
 			{/* Error banner */}
 			{error && (
-				<div className="mt-4 rounded-lg border border-red-200 bg-status-danger-bg px-4 py-3 text-sm text-status-danger-text">
+				<div className="mt-4 rounded-lg border border-status-danger-text/30 bg-status-danger-bg px-4 py-3 text-sm text-status-danger-text">
 					{error}
 					<button
 						type="button"
