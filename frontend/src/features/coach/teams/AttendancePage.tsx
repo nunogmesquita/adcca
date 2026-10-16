@@ -24,6 +24,7 @@ import { AttendanceRowCard } from "../components/AttendanceRowCard";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
+import { TrainingTabs } from "../components/TrainingTabs";
 import { useTeamContext } from "./TeamContext";
 
 const draftKey = (eventId: string) => `adcca-attendance-draft-${eventId}`;
@@ -159,6 +160,8 @@ export function AttendancePage() {
 					{load > 0 && ` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
 				</p>
 			</header>
+
+			<TrainingTabs eventId={eventId} />
 
 			{error && <Alert>{error}</Alert>}
 

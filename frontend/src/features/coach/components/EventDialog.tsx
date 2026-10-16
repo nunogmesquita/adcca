@@ -39,6 +39,8 @@ interface EventDialogProps {
 	readonly onClose: () => void;
 	/** Where to take the attendance of this event; shown for trainings that already exist. */
 	readonly attendanceHref?: string;
+	/** Where to plan this training; shown next to the attendance link. */
+	readonly planHref?: string;
 }
 
 /** Creates or edits one calendar event; times are entered in Lisbon time. */
@@ -49,6 +51,7 @@ export function EventDialog({
 	onDelete,
 	onClose,
 	attendanceHref,
+	planHref,
 }: EventDialogProps) {
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
@@ -170,16 +173,31 @@ export function EventDialog({
 						className="form-input resize-y"
 					/>
 				</label>
-				{event && attendanceHref && event.type === "TRAINING" && (
-					<Link
-						to={attendanceHref}
-						className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
-					>
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-							fact_check
-						</span>
-						{t("coach.attendance.openSheet")}
-					</Link>
+				{event && event.type === "TRAINING" && (planHref || attendanceHref) && (
+					<div className="grid gap-2 sm:grid-cols-2">
+						{planHref && (
+							<Link
+								to={planHref}
+								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+							>
+								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+									edit_note
+								</span>
+								{t("coach.plan.open")}
+							</Link>
+						)}
+						{attendanceHref && (
+							<Link
+								to={attendanceHref}
+								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
+							>
+								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+									fact_check
+								</span>
+								{t("coach.attendance.openSheet")}
+							</Link>
+						)}
+					</div>
 				)}
 				<DialogFooter>
 					{event && onDelete && (
