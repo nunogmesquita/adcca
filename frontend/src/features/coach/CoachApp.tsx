@@ -13,6 +13,7 @@ import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
 import { AttendancePage } from "@/features/coach/teams/AttendancePage";
 import { CalendarPage } from "@/features/coach/teams/CalendarPage";
+import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage";
 import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
 import { GameFunctionsPage } from "@/features/coach/teams/GameFunctionsPage";
@@ -58,6 +59,7 @@ export function CoachApp() {
 						<Route path="equipa-tecnica" element={<StaffPage />} />
 						<Route path="funcoes" element={<FunctionsPage />} />
 					</Route>
+					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
 					<Route path="horarios" element={<AdminSchedulesPage />} />
 					<Route path="perfil" element={<CoachProfilePage />} />
 					<Route path="boas-vindas" element={<WelcomePage />} />
