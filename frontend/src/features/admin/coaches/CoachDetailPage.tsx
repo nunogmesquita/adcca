@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
 	type CoachDetail,
-	createCoachAccount,
+	deactivateCoach,
 	deleteCoach,
-	disableCoachAccount,
 	fetchCoachById,
 	fetchSports,
+	inviteCoach,
 	type UpdateCoachRequest,
 	updateCoach,
 } from "@/api/admin.ts";
@@ -23,7 +23,8 @@ import { validateCc, validateNif, yesterdayIso } from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
-		name: c.name,
+		givenName: c.givenName ?? "",
+		familyName: c.familyName,
 		birthDate: c.birthDate,
 		sports: c.sports,
 		phone: c.phone,
@@ -227,10 +228,10 @@ export function CoachDetailPage() {
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label={t("admin.coaches.form.labelName")}
-						value={form.name}
+						value={form.givenName ?? ""}
 						required
 						editing={editing}
-						onChange={(v) => setForm({ ...form, name: v })}
+						onChange={(v) => setForm({ ...form, givenName: v })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelBirthDate")}
@@ -469,7 +470,7 @@ export function CoachDetailPage() {
 								if (!id) return;
 								setAccountLoading(true);
 								try {
-									const updated = await disableCoachAccount(id);
+									const updated = await deactivateCoach(id);
 									setCoach(updated);
 									setForm(buildFormFromCoach(updated));
 								} catch (err) {
@@ -503,7 +504,7 @@ export function CoachDetailPage() {
 									if (!id) return;
 									setAccountLoading(true);
 									try {
-										const updated = await createCoachAccount(id);
+										const updated = await inviteCoach(id);
 										setCoach(updated);
 										setForm(buildFormFromCoach(updated));
 									} catch (err) {
