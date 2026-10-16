@@ -35,11 +35,23 @@ export interface AuthUser {
 	isCoach: boolean;
 }
 
+/**
+ * What Cognito still wants at a first sign-in besides the new password: the attributes it names
+ * (the pool requires given and family name), with whatever it already knows about them.
+ */
+export interface NewPasswordChallenge {
+	requiredAttributes: string[];
+	known: Record<string, string>;
+}
+
 interface AuthContextValue {
 	user: AuthUser | null;
 	loading: boolean;
 	login: (email: string, password: string) => Promise<LoginResult>;
-	completeNewPassword: (newPassword: string) => Promise<void>;
+	/** Set while a first sign-in is waiting for its new password. */
+	newPasswordChallenge: NewPasswordChallenge | null;
+	/** [attributes] must cover everything in [newPasswordChallenge].requiredAttributes. */
+	completeNewPassword: (newPassword: string, attributes?: Record<string, string>) => Promise<void>;
 	updateProfile: (attrs: { name: string }) => Promise<void>;
 	changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
 	logout: (reason?: LogoutReason) => void;
@@ -56,6 +68,16 @@ export type LoginResult =
 	| { status: "ERROR"; message: string };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/** The string attributes of the user Cognito sends with the challenge, e.g. a given name. */
+function knownAttributes(userAttributes: unknown): Record<string, string> {
+	if (!userAttributes || typeof userAttributes !== "object") return {};
+	return Object.fromEntries(
+		Object.entries(userAttributes).filter(
+			(entry): entry is [string, string] => typeof entry[1] === "string",
+		),
+	);
+}
 
 function performUpdateAttributes(user: CognitoUser, name: string): Promise<void> {
 	return new Promise((resolve, reject) => {
@@ -123,6 +145,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [cognitoUser, setCognitoUser] = useState<CognitoUser | null>(null);
+	const [newPasswordChallenge, setNewPasswordChallenge] = useState<NewPasswordChallenge | null>(
+		null,
+	);
 	// Latest session seen, kept so sign-out can revoke its refresh token after local storage is cleared.
 	const sessionRef = useRef<CognitoUserSession | null>(null);
 
@@ -218,8 +243,12 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					onFailure: (err) => {
 						resolve({ status: "ERROR", message: err.message || t("auth.login.errorLogin") });
 					},
-					newPasswordRequired: () => {
+					newPasswordRequired: (userAttributes, requiredAttributes) => {
 						setCognitoUser(authUser);
+						setNewPasswordChallenge({
+							requiredAttributes: Array.isArray(requiredAttributes) ? requiredAttributes : [],
+							known: knownAttributes(userAttributes),
+						});
 						resolve({ status: "NEW_PASSWORD_REQUIRED" });
 					},
 				});
@@ -229,27 +258,24 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	);
 
 	const completeNewPassword = useCallback(
-		(newPassword: string): Promise<void> => {
+		(newPassword: string, attributes: Record<string, string> = {}): Promise<void> => {
 			return new Promise((resolve, reject) => {
 				if (!cognitoUser) {
 					reject(new Error("No active session"));
 					return;
 				}
-				cognitoUser.completeNewPasswordChallenge(
-					newPassword,
-					{},
-					{
-						onSuccess: (session) => {
-							sessionRef.current = session;
-							recordActivity(Date.now());
-							setUser(extractUser(session));
-							resolve();
-						},
-						onFailure: (err) => {
-							reject(new Error(err.message || t("auth.changePassword.errorChange")));
-						},
+				cognitoUser.completeNewPasswordChallenge(newPassword, attributes, {
+					onSuccess: (session) => {
+						sessionRef.current = session;
+						recordActivity(Date.now());
+						setNewPasswordChallenge(null);
+						setUser(extractUser(session));
+						resolve();
 					},
-				);
+					onFailure: (err) => {
+						reject(new Error(err.message || t("auth.changePassword.errorChange")));
+					},
+				});
 			});
 		},
 		[cognitoUser, extractUser],
@@ -286,13 +312,24 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			user,
 			loading,
 			login,
+			newPasswordChallenge,
 			completeNewPassword,
 			updateProfile,
 			changePassword,
 			logout,
 			getToken,
 		}),
-		[user, loading, login, completeNewPassword, updateProfile, changePassword, logout, getToken],
+		[
+			user,
+			loading,
+			login,
+			newPasswordChallenge,
+			completeNewPassword,
+			updateProfile,
+			changePassword,
+			logout,
+			getToken,
+		],
 	);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

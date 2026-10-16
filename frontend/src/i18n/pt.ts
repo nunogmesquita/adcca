@@ -2558,6 +2558,9 @@ export const pt = {
 			errorChange: "Erro ao alterar palavra-passe",
 			errorMismatch: "As palavras-passe não coincidem",
 			errorMinLength: "A palavra-passe deve ter pelo menos 12 caracteres",
+			givenNameLabel: "Nome próprio",
+			familyNameLabel: "Apelido",
+			errorNames: "Indique o nome próprio e o apelido",
 		},
 		errorInvalidSession: "Sessão inválida",
 		idle: {
