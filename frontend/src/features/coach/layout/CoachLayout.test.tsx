@@ -12,6 +12,10 @@ const auth = vi.hoisted(() => ({
 	},
 }));
 
+vi.mock("@/api/coachProfile", () => ({
+	fetchMyProfile: vi.fn().mockResolvedValue({ id: "c1", profileComplete: true }),
+}));
+
 vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({ user: auth.user, logout: vi.fn() }),
 }));

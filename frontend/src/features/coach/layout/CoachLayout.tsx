@@ -4,6 +4,7 @@ import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
 import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
+import { CoachProfileProvider } from "../profile/CoachProfileContext";
 
 export function CoachLayout() {
 	const { user, logout } = useAuth();
@@ -61,7 +62,9 @@ export function CoachLayout() {
 			>
 				<PanelBaseProvider base="/treinador">
 					<ReadOnlyProvider readOnly={true}>
-						<Outlet />
+						<CoachProfileProvider>
+							<Outlet />
+						</CoachProfileProvider>
 					</ReadOnlyProvider>
 				</PanelBaseProvider>
 			</PanelShell>
