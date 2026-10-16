@@ -128,6 +128,16 @@ export const pt = {
 			system: "Preferência do sistema",
 			toggle: "Alternar tema",
 		},
+		panel: {
+			menuOpen: "Abrir menu",
+			menuClose: "Fechar menu",
+			navLabel: "Navegação principal",
+			tabsLabel: "Secções principais",
+			collapse: "Recolher menu lateral",
+			expand: "Expandir menu lateral",
+			switchToAdmin: "Painel de administração",
+			switchToCoach: "Área do treinador",
+		},
 	},
 
 	navigation: {
