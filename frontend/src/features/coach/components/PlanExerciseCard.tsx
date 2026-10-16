@@ -1,0 +1,101 @@
+import { Badge } from "@/components/ui/Badge";
+import { t } from "@/i18n";
+import type { DraftExercise, VolumeRow } from "../plan/utPlan";
+
+interface PlanExerciseCardProps {
+	readonly exercise: DraftExercise;
+	readonly volume: VolumeRow;
+	readonly canMoveUp: boolean;
+	readonly canMoveDown: boolean;
+	readonly onEdit: () => void;
+	readonly onMove: (direction: -1 | 1) => void;
+	readonly onRemove: () => void;
+}
+
+const BUTTON =
+	"flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-light transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
+
+/** One exercise of a training plan: what it is, how long it takes and where it sits in the session. */
+export function PlanExerciseCard({
+	exercise,
+	volume,
+	canMoveUp,
+	canMoveDown,
+	onEdit,
+	onMove,
+	onRemove,
+}: PlanExerciseCardProps) {
+	const { content } = exercise;
+	const name = content.name;
+	return (
+		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">
+			{content.diagramUrl && (
+				<img
+					src={content.diagramUrl}
+					alt=""
+					loading="lazy"
+					className="h-20 w-20 shrink-0 rounded-lg border border-border bg-white object-contain"
+				/>
+			)}
+			<div className="min-w-0 flex-1">
+				<button
+					type="button"
+					onClick={onEdit}
+					aria-label={`${t("coach.plan.edit")}: ${name}`}
+					className="block max-w-full cursor-pointer truncate text-left font-medium text-on-surface hover:text-primary"
+				>
+					{name}
+				</button>
+				<p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-light">
+					<span>{t("coach.plan.exerciseVolume", { minutes: String(volume.minutes) })}</span>
+					<span>{t("coach.plan.cumulative", { minutes: String(volume.cumulative) })}</span>
+					{content.players != null && (
+						<span>{t("coach.library.playersShort", { count: String(content.players) })}</span>
+					)}
+					{exercise.sourceExerciseId && exercise.sourceVersion != null && (
+						<Badge variant="gray">
+							{t("coach.plan.fromLibrary", { version: String(exercise.sourceVersion) })}
+						</Badge>
+					)}
+				</p>
+				{content.objectives && (
+					<p className="mt-1 line-clamp-2 text-xs text-text-light">{content.objectives}</p>
+				)}
+			</div>
+			<div className="flex shrink-0 flex-col items-center sm:flex-row">
+				<button
+					type="button"
+					className={BUTTON}
+					disabled={!canMoveUp}
+					onClick={() => onMove(-1)}
+					aria-label={`${t("coach.plan.moveUp")}: ${name}`}
+				>
+					<span className="material-symbols-outlined" aria-hidden="true">
+						arrow_upward
+					</span>
+				</button>
+				<button
+					type="button"
+					className={BUTTON}
+					disabled={!canMoveDown}
+					onClick={() => onMove(1)}
+					aria-label={`${t("coach.plan.moveDown")}: ${name}`}
+				>
+					<span className="material-symbols-outlined" aria-hidden="true">
+						arrow_downward
+					</span>
+				</button>
+				<button
+					type="button"
+					className={BUTTON}
+					onClick={onRemove}
+					aria-label={`${t("coach.plan.remove")}: ${name}`}
+				>
+					<span className="material-symbols-outlined" aria-hidden="true">
+						close
+					</span>
+				</button>
+			</div>
+		</li>
+	);
+}

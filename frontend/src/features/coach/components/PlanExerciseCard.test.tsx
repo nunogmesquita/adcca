@@ -1,0 +1,73 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DraftExercise } from "../plan/utPlan";
+import { PlanExerciseCard } from "./PlanExerciseCard";
+
+afterEach(cleanup);
+
+const exercise: DraftExercise = {
+	key: "k1",
+	sourceExerciseId: "e1",
+	sourceVersion: 3,
+	content: {
+		name: "Rondo 4x2",
+		part: "INITIAL",
+		form: null,
+		space: null,
+		players: 6,
+		constraints: null,
+		objectives: "Circulação",
+		description: null,
+		durationMinutes: 10,
+		repetitions: 2,
+		restSeconds: null,
+		diagramDocumentId: null,
+		diagramUrl: null,
+	},
+};
+
+function show(over: { up?: boolean; down?: boolean } = {}) {
+	const handlers = { onEdit: vi.fn(), onMove: vi.fn(), onRemove: vi.fn() };
+	render(
+		<ul>
+			<PlanExerciseCard
+				exercise={exercise}
+				volume={{ key: "k1", minutes: 20, cumulative: 35 }}
+				canMoveUp={over.up ?? true}
+				canMoveDown={over.down ?? true}
+				{...handlers}
+			/>
+		</ul>,
+	);
+	return handlers;
+}
+
+describe("PlanExerciseCard", () => {
+	it("shows the time it takes, the running total, players and where it came from", () => {
+		show();
+		expect(screen.getByText("20 min")).toBeInTheDocument();
+		expect(screen.getByText("Acumulado: 35 min")).toBeInTheDocument();
+		expect(screen.getByText("6 jogadores")).toBeInTheDocument();
+		expect(screen.getByText("Biblioteca · versão 3")).toBeInTheDocument();
+		expect(screen.getByText("Circulação")).toBeInTheDocument();
+	});
+
+	it("edits, moves and removes", async () => {
+		const { onEdit, onMove, onRemove } = show();
+		await userEvent.click(screen.getByRole("button", { name: "Editar: Rondo 4x2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Subir: Rondo 4x2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Descer: Rondo 4x2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Retirar: Rondo 4x2" }));
+		expect(onEdit).toHaveBeenCalled();
+		expect(onMove).toHaveBeenNthCalledWith(1, -1);
+		expect(onMove).toHaveBeenNthCalledWith(2, 1);
+		expect(onRemove).toHaveBeenCalled();
+	});
+
+	it("cannot move past the ends of its part", () => {
+		show({ up: false, down: false });
+		expect(screen.getByRole("button", { name: "Subir: Rondo 4x2" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Descer: Rondo 4x2" })).toBeDisabled();
+	});
+});
