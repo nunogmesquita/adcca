@@ -12,6 +12,7 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as logsDestinations from "aws-cdk-lib/aws-logs-destinations";
 import type * as rds from "aws-cdk-lib/aws-rds";
 import type * as s3 from "aws-cdk-lib/aws-s3";
+import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as sns from "aws-cdk-lib/aws-sns";
 import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
@@ -599,6 +600,33 @@ export class BackendStack extends cdk.Stack {
 			destination: new logsDestinations.LambdaDestination(logNotifier),
 			filterPattern: logs.FilterPattern.literal('{ $.level = "ERROR" }'),
 			filterName: "errors-to-notifier",
+		});
+
+		// Daily digest: WARN lines (including the SPA's CLIENT_ERROR reports) are too frequent to email
+		// one by one, so once a day the same function summarises the last 24 hours with Logs Insights
+		// (grouped by logger and message) and stays silent on a quiet day. EventBridge Scheduler is
+		// used because it takes a time zone (09:30 Lisbon all year), which a plain rule cannot.
+		logGroup.grant(logNotifier, "logs:StartQuery");
+		// GetQueryResults has no resource-level permission; it only returns the caller's own queries.
+		logNotifier.addToRolePolicy(new iam.PolicyStatement({ actions: ["logs:GetQueryResults"], resources: ["*"] }));
+
+		const digestSchedulerRole = new iam.Role(this, "WarnDigestSchedulerRole", {
+			assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com", {
+				conditions: { StringEquals: { "aws:SourceAccount": this.account } },
+			}),
+		});
+		logNotifier.grantInvoke(digestSchedulerRole);
+		new scheduler.CfnSchedule(this, "WarnDigestSchedule", {
+			name: "adcca-warn-digest",
+			description: "Daily digest of backend WARN lines (log notifier, digest mode)",
+			scheduleExpression: "cron(30 9 * * ? *)",
+			scheduleExpressionTimezone: "Europe/Lisbon",
+			flexibleTimeWindow: { mode: "OFF" },
+			target: {
+				arn: logNotifier.functionArn,
+				roleArn: digestSchedulerRole.roleArn,
+				input: JSON.stringify({ mode: "digest" }),
+			},
 		});
 
 		// One dashboard (3 are free, with up to 50 metrics each) so "is something wrong?" is a single
