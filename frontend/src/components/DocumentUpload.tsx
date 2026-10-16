@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import {
 	confirmUpload,
 	type DocumentInfo,
+	type DocumentSource,
 	type DocumentType,
 	deleteDocument,
 	type EntityType,
@@ -18,6 +19,9 @@ const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 
 type UploadState = "idle" | "uploading" | "success" | "error";
 
+/** The admin routes, which work for any entity. */
+const ADMIN_SOURCE: DocumentSource = { requestUploadUrl, confirmUpload, deleteDocument };
+
 interface DocumentUploadProps {
 	entityType: EntityType;
 	entityId: string;
@@ -27,6 +31,8 @@ interface DocumentUploadProps {
 	onUploadComplete?: (doc: DocumentInfo) => void;
 	onDelete?: () => void;
 	disabled?: boolean;
+	/** Where the file is uploaded; the admin routes unless a page says otherwise. */
+	source?: DocumentSource;
 }
 
 export function DocumentUpload({
@@ -38,6 +44,7 @@ export function DocumentUpload({
 	onUploadComplete,
 	onDelete,
 	disabled = false,
+	source = ADMIN_SOURCE,
 }: Readonly<DocumentUploadProps>) {
 	const [state, setState] = useState<UploadState>("idle");
 	const [error, setError] = useState<string | null>(null);
@@ -60,7 +67,7 @@ export function DocumentUpload({
 		setError(null);
 
 		try {
-			const { documentId, uploadUrl } = await requestUploadUrl({
+			const { documentId, uploadUrl } = await source.requestUploadUrl({
 				entityType,
 				entityId,
 				docType,
@@ -70,7 +77,7 @@ export function DocumentUpload({
 			});
 
 			await uploadFileToS3(uploadUrl, file);
-			const confirmed = await confirmUpload(documentId);
+			const confirmed = await source.confirmUpload(documentId);
 
 			setState("success");
 			onUploadComplete?.(confirmed);
@@ -87,10 +94,10 @@ export function DocumentUpload({
 	}
 
 	async function handleDelete() {
-		if (!currentDocument) return;
+		if (!currentDocument || !source.deleteDocument) return;
 		setDeleting(true);
 		try {
-			await deleteDocument(currentDocument.id);
+			await source.deleteDocument(currentDocument.id);
 			setShowDeleteDialog(false);
 			setShowImagePreview(false);
 			onDelete?.();
@@ -101,6 +108,7 @@ export function DocumentUpload({
 		}
 	}
 
+	const canDelete = source.deleteDocument !== undefined;
 	const accept = ".jpg,.jpeg,.png,.pdf";
 	const isImage = currentDocument?.contentType?.startsWith("image/");
 
@@ -155,14 +163,16 @@ export function DocumentUpload({
 								>
 									{t("common.replace")}
 								</button>
-								<button
-									type="button"
-									onClick={() => setShowDeleteDialog(true)}
-									disabled={disabled || deleting}
-									className="text-xs text-text-light hover:text-primary hover:underline cursor-pointer disabled:opacity-50"
-								>
-									{t("common.delete")}
-								</button>
+								{canDelete && (
+									<button
+										type="button"
+										onClick={() => setShowDeleteDialog(true)}
+										disabled={disabled || deleting}
+										className="text-xs text-text-light hover:text-primary hover:underline cursor-pointer disabled:opacity-50"
+									>
+										{t("common.delete")}
+									</button>
+								)}
 							</div>
 						</>
 					)}
@@ -235,16 +245,18 @@ export function DocumentUpload({
 						>
 							{t("common.replace")}
 						</Button>
-						<Button
-							variant="danger"
-							size="sm"
-							onClick={() => {
-								setShowImagePreview(false);
-								setShowDeleteDialog(true);
-							}}
-						>
-							{t("common.delete")}
-						</Button>
+						{canDelete && (
+							<Button
+								variant="danger"
+								size="sm"
+								onClick={() => {
+									setShowImagePreview(false);
+									setShowDeleteDialog(true);
+								}}
+							>
+								{t("common.delete")}
+							</Button>
+						)}
 					</DialogFooter>
 				</Dialog>
 			)}

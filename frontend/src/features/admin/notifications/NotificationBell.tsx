@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { type CcExpiryNotification, requestCcRenewal } from "@/api/adminNotifications";
+import {
+	type CcExpiryNotification,
+	type LicenseExpiryNotification,
+	requestCcRenewal,
+} from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
@@ -15,7 +19,8 @@ export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
 	const { badgeCount, duplicates, ccExpiry } = notifications;
-	const isEmpty = duplicates.total === 0 && ccExpiry.total === 0;
+	const licenseExpiry = notifications.licenseExpiry ?? { total: 0, items: [] };
+	const isEmpty = duplicates.total === 0 && ccExpiry.total === 0 && licenseExpiry.total === 0;
 	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
@@ -96,6 +101,28 @@ export function NotificationBell() {
 												className="block border-t border-border px-4 py-3 text-center text-xs font-medium text-primary hover:underline"
 											>
 												{t("admin.notifications.viewAll", { count: ccExpiry.total })}
+											</Link>
+										)}
+									</section>
+								)}
+								{licenseExpiry.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.licenseExpiryTitle")}
+											total={licenseExpiry.total}
+										/>
+										<ul className="divide-y divide-border">
+											{licenseExpiry.items.map((item) => (
+												<LicenseExpiryItem key={item.coachId} item={item} onNavigate={close} />
+											))}
+										</ul>
+										{licenseExpiry.total > licenseExpiry.items.length && (
+											<Link
+												to="/admin/equipa-tecnica"
+												onClick={close}
+												className="block border-t border-border px-4 py-3 text-center text-xs font-medium text-primary hover:underline"
+											>
+												{t("admin.notifications.viewAll", { count: licenseExpiry.total })}
 											</Link>
 										)}
 									</section>
@@ -233,6 +260,41 @@ function CcExpiryItem({
 				</button>
 			</div>
 			{notice && <p className="text-xs text-text-light">{notice}</p>}
+		</li>
+	);
+}
+
+function LicenseExpiryItem({
+	item,
+	onNavigate,
+}: {
+	item: LicenseExpiryNotification;
+	onNavigate: () => void;
+}) {
+	const expired = item.status === "EXPIRED";
+	const date = formatDate(item.licenseValidUntil);
+
+	return (
+		<li className="px-4 py-3 space-y-1">
+			<div className="flex items-center justify-between gap-2">
+				<Link
+					to={`/admin/equipa-tecnica/${item.coachId}`}
+					className="text-sm font-medium text-primary hover:underline"
+					onClick={onNavigate}
+				>
+					{item.coachName}
+				</Link>
+				{expired && (
+					<span className="rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
+						{t("admin.notifications.ccExpiredTag")}
+					</span>
+				)}
+			</div>
+			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
+				{expired
+					? t("admin.notifications.licenseExpired", { date })
+					: t("admin.notifications.licenseExpiring", { date })}
+			</p>
 		</li>
 	);
 }

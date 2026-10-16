@@ -5,6 +5,7 @@ import type { MyTeam } from "@/api/coachTeams";
 import { CoachDashboard } from "./CoachDashboard";
 
 const teams = vi.hoisted(() => ({
+	profile: null as { licenseValidUntil: string | null } | null,
 	state: { teams: [], loading: false, error: null, notACoach: false } as {
 		teams: unknown[];
 		loading: boolean;
@@ -17,6 +18,9 @@ vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({ user: { name: "Rui", isAdmin: false } }),
 }));
 vi.mock("../hooks/useActiveSeasonTeams", () => ({ useActiveSeasonTeams: () => teams.state }));
+vi.mock("../profile/CoachProfileContext", () => ({
+	useCoachProfile: () => ({ profile: teams.profile }),
+}));
 
 function team(id: string, name: string, athleteCount: number): MyTeam {
 	return {
@@ -39,6 +43,7 @@ function show() {
 }
 
 beforeEach(() => {
+	teams.profile = null;
 	teams.state = { teams: [], loading: false, error: null, notACoach: false };
 });
 
@@ -97,5 +102,40 @@ describe("CoachDashboard", () => {
 
 		expect(screen.getByRole("status")).toHaveTextContent("não está associada a um treinador");
 		expect(screen.queryByText("Equipas")).toBeNull();
+	});
+
+	it("warns the coach when their licence has expired, with a way to update it", () => {
+		teams.profile = { licenseValidUntil: "2020-01-01" };
+
+		show();
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"A sua licença de treinador expirou a 01/01/2020.",
+		);
+		expect(screen.getByRole("link", { name: "Atualizar no perfil" })).toHaveAttribute(
+			"href",
+			"/treinador/perfil",
+		);
+	});
+
+	it("warns, more gently, when the licence runs out within a month", () => {
+		const soon = new Date();
+		soon.setDate(soon.getDate() + 10);
+		teams.profile = { licenseValidUntil: soon.toISOString().slice(0, 10) };
+
+		show();
+
+		expect(screen.getByRole("status")).toHaveTextContent("A sua licença de treinador é válida até");
+	});
+
+	it("says nothing about a licence that is fine or not recorded", () => {
+		teams.profile = { licenseValidUntil: "2999-01-01" };
+		show();
+		expect(screen.queryByText(/licença/)).toBeNull();
+		cleanup();
+
+		teams.profile = { licenseValidUntil: null };
+		show();
+		expect(screen.queryByText(/licença/)).toBeNull();
 	});
 });

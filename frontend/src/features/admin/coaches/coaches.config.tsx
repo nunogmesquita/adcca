@@ -4,6 +4,10 @@ import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
+import {
+	CoachAccountStatusBadge,
+	coachAccountStatusLabel,
+} from "./components/CoachAccountStatusBadge";
 
 export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "sports" | "hasAccount";
 
@@ -53,7 +57,11 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 			case "sports":
 				return (c.sports ?? []).join(", ");
 			case "hasAccount":
-				return c.hasAccount ? "1" : "0";
+				return String(
+					["NO_ACCOUNT", "INVITED", "PROFILE_PENDING", "ACTIVE", "INACTIVE"].indexOf(
+						c.accountStatus,
+					),
+				);
 		}
 	},
 	exportMapper: (c) => ({
@@ -62,7 +70,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		birthDate: formatDate(c.birthDate),
 		phone: c.phone ?? "",
 		email: c.email ?? "",
-		hasAccount: c.hasAccount ? t("common.yes") : t("common.no"),
+		hasAccount: coachAccountStatusLabel(c.accountStatus),
 	}),
 };
 
@@ -95,12 +103,10 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 				<span className="text-text-light">—</span>
 			);
 		case "hasAccount":
-			return c.hasAccount ? (
-				<span className="inline-flex items-center gap-1 rounded-full bg-status-success-bg px-2 py-0.5 text-xs font-medium text-status-success-text">
-					{t("admin.coaches.sections.accountActive")}
-				</span>
+			return c.kind === "STAFF" ? (
+				<span className="text-xs text-text-light">{t("admin.coaches.account.staff")}</span>
 			) : (
-				<span className="text-xs text-text-light">—</span>
+				<CoachAccountStatusBadge status={c.accountStatus} />
 			);
 	}
 }

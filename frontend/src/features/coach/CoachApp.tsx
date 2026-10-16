@@ -6,9 +6,11 @@ import { AthletesPage } from "@/features/admin/athletes/AthletesPage";
 import { ParentDetailPage } from "@/features/admin/parents/ParentDetailPage";
 import { ParentsPage } from "@/features/admin/parents/ParentsPage";
 import { AdminSchedulesPage } from "@/features/admin/schedules/SchedulesPage";
-import { ProfilePage } from "@/features/admin/settings/ProfilePage";
 import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
+import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
+import { ProfileGate } from "@/features/coach/profile/ProfileGate";
+import { WelcomePage } from "@/features/coach/profile/WelcomePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PlaceholderPage } from "@/features/coach/teams/PlaceholderPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
@@ -20,31 +22,41 @@ export function CoachApp() {
 	return (
 		<Routes>
 			<Route element={<CoachLayout />}>
-				<Route index element={<CoachDashboard />} />
-				<Route path="atletas" element={<AthletesPage />} />
-				<Route path="atletas/:id" element={<AthleteDetailPage />} />
-				<Route path="encarregados-educacao" element={<ParentsPage />} />
-				<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
-				<Route path="atividades" element={<ActivitiesPage />} />
-				<Route path="atividades/:id" element={<ActivityDetailPage />} />
-				<Route path="equipas" element={<MinhasEquipasPage />} />
-				<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
-					<Route index element={<Navigate to="plantel" replace />} />
-					<Route path="plantel" element={<PlantelPage />} />
-					<Route
-						path="macrociclo"
-						element={<PlaceholderPage title={t("coach.team.macrociclo")} />}
-					/>
-					<Route path="mesociclo" element={<PlaceholderPage title={t("coach.team.mesociclo")} />} />
-					<Route
-						path="microciclo"
-						element={<PlaceholderPage title={t("coach.team.microciclo")} />}
-					/>
-					<Route path="treinos" element={<PlaceholderPage title={t("coach.team.treinosLong")} />} />
-					<Route path="jogos" element={<PlaceholderPage title={t("coach.team.jogosLong")} />} />
+				{/* The gate sends a coach with an unfinished profile to the welcome steps first. */}
+				<Route element={<ProfileGate />}>
+					<Route index element={<CoachDashboard />} />
+					<Route path="atletas" element={<AthletesPage />} />
+					<Route path="atletas/:id" element={<AthleteDetailPage />} />
+					<Route path="encarregados-educacao" element={<ParentsPage />} />
+					<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
+					<Route path="atividades" element={<ActivitiesPage />} />
+					<Route path="atividades/:id" element={<ActivityDetailPage />} />
+					<Route path="equipas" element={<MinhasEquipasPage />} />
+					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
+						<Route index element={<Navigate to="plantel" replace />} />
+						<Route path="plantel" element={<PlantelPage />} />
+						<Route
+							path="macrociclo"
+							element={<PlaceholderPage title={t("coach.team.macrociclo")} />}
+						/>
+						<Route
+							path="mesociclo"
+							element={<PlaceholderPage title={t("coach.team.mesociclo")} />}
+						/>
+						<Route
+							path="microciclo"
+							element={<PlaceholderPage title={t("coach.team.microciclo")} />}
+						/>
+						<Route
+							path="treinos"
+							element={<PlaceholderPage title={t("coach.team.treinosLong")} />}
+						/>
+						<Route path="jogos" element={<PlaceholderPage title={t("coach.team.jogosLong")} />} />
+					</Route>
+					<Route path="horarios" element={<AdminSchedulesPage />} />
+					<Route path="perfil" element={<CoachProfilePage />} />
+					<Route path="boas-vindas" element={<WelcomePage />} />
 				</Route>
-				<Route path="horarios" element={<AdminSchedulesPage />} />
-				<Route path="perfil" element={<ProfilePage />} />
 			</Route>
 		</Routes>
 	);

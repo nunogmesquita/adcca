@@ -17,6 +17,14 @@ export interface CcExpiryNotification {
 	renewalRequestedAt: string | null;
 }
 
+/** A coach whose coaching licence has expired (EXPIRED) or expires within 30 days (EXPIRING). */
+export interface LicenseExpiryNotification {
+	coachId: string;
+	coachName: string;
+	licenseValidUntil: string;
+	status: "EXPIRED" | "EXPIRING";
+}
+
 /** emailSent is false when email is disabled in this environment (the request is still recorded). */
 export interface CcRenewalRequestResult {
 	requestedAt: string;
@@ -28,6 +36,8 @@ export interface AdminNotifications {
 	badgeCount: number;
 	duplicates: NotificationSection<DuplicateReview>;
 	ccExpiry: NotificationSection<CcExpiryNotification>;
+	/** Missing from a server older than this section, so readers treat it as empty. */
+	licenseExpiry?: NotificationSection<LicenseExpiryNotification>;
 }
 
 export async function fetchAdminNotifications(): Promise<AdminNotifications> {

@@ -23,13 +23,24 @@ export interface DocumentInfo {
 	uploadedAt: string | null;
 }
 
-interface UploadUrlResponse {
+/**
+ * Where an upload goes. Admins use the admin routes for any entity; a coach has their own routes
+ * that only ever touch their own profile and cannot delete.
+ */
+export interface DocumentSource {
+	requestUploadUrl: (params: RequestUploadParams) => Promise<UploadUrlResponse>;
+	confirmUpload: (documentId: string) => Promise<DocumentInfo>;
+	/** Left out where deleting is not allowed; the component then offers only replacing. */
+	deleteDocument?: (documentId: string) => Promise<void>;
+}
+
+export interface UploadUrlResponse {
 	documentId: string;
 	uploadUrl: string;
 	expiresInSeconds: number;
 }
 
-interface RequestUploadParams {
+export interface RequestUploadParams {
 	entityType: EntityType;
 	entityId: string;
 	docType: DocumentType;

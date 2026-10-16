@@ -48,14 +48,23 @@ export {
 	unlinkSibling,
 	updateAthlete,
 } from "./athletes";
-export type { Coach, CoachDetail, UpdateCoachRequest } from "./coaches";
+export type {
+	Coach,
+	CoachAccountStatus,
+	CoachDetail,
+	CoachKind,
+	LicenseLevel,
+	UpdateCoachRequest,
+} from "./coaches";
 export {
 	createCoach,
-	createCoachAccount,
+	deactivateCoach,
 	deleteCoach,
-	disableCoachAccount,
 	fetchCoachById,
 	fetchCoaches,
+	inviteCoach,
+	reactivateCoach,
+	resendCoachInvite,
 	updateCoach,
 } from "./coaches";
 export type {
