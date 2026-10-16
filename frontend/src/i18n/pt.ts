@@ -2875,6 +2875,9 @@ export const pt = {
 			teamsStat: "Equipas",
 			athletesStat: "Atletas",
 			allTeams: "Ver todas",
+			licenseExpired: "A sua licença de treinador expirou a {{date}}.",
+			licenseExpiring: "A sua licença de treinador é válida até {{date}}.",
+			updateLicense: "Atualizar no perfil",
 		},
 		myTeams: {
 			title: "Minhas Equipas",

@@ -2,13 +2,18 @@ import { Link } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { Alert, EmptyState, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
 import { useActiveSeasonTeams } from "../hooks/useActiveSeasonTeams";
+import { useCoachProfile } from "../profile/CoachProfileContext";
+import { licenseStatus } from "../profile/licenseStatus";
 
 export function CoachDashboard() {
 	const { user } = useAuth();
 	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
+	const { profile } = useCoachProfile();
+	const license = licenseStatus(profile?.licenseValidUntil);
 	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
 
 	return (
@@ -21,6 +26,25 @@ export function CoachDashboard() {
 				<p className="mt-1 text-sm text-text-light">{t("coach.dashboard.subtitle")}</p>
 			</header>
 
+			{license && profile?.licenseValidUntil && (
+				<Alert
+					tone={license === "expired" ? "danger" : "warning"}
+					action={
+						<Link to="/treinador/perfil" className="font-semibold underline">
+							{t("coach.dashboard.updateLicense")}
+						</Link>
+					}
+				>
+					{t(
+						license === "expired"
+							? "coach.dashboard.licenseExpired"
+							: "coach.dashboard.licenseExpiring",
+						{
+							date: formatDate(profile.licenseValidUntil),
+						},
+					)}
+				</Alert>
+			)}
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
 			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
