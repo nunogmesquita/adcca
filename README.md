@@ -221,6 +221,7 @@ Pull requests run `cdk diff` and post it as a comment; a synth error fails the j
 | No `HEARTBEAT` line for 2 h | alarm `adcca-backend-heartbeat-missing`: email (container, DB or log shipping down) |
 | No `INVOICE_RUN_COMPLETED` line in a day | alarm `adcca-backend-invoice-run-missing`: email (up to a day late) |
 | RDS free storage < 1 GB for 15 min | alarm `adcca-database-low-storage`: email |
+| Root volume over 85 % (10 min) | alarm `adcca-backend-disk-used`: email (metric `Adcca/Host` `DiskUsedPercent`, published every 5 min by `adcca-disk-metric.timer`) |
 | Any `EMAIL_SEND_FAILED` log line | alarm `adcca-backend-email-send-failures`: email |
 | Container unhealthy or missing | `adcca-watchdog.timer` restarts it or re-runs the refresh |
 | Spend | budget `adcca-account-monthly` ($50) + AWS's zero-spend budget |
@@ -234,6 +235,13 @@ Every alarm emails both `/adcca/notification-email` and `/adcca/alert-email`, an
 The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
 `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
 alarms depend on: do not rename them without changing the metric filters in `backend-stack.ts`.
+**Patching.** `adcca-weekly-patching` (State Manager, `AWS-RunPatchBaseline`, Install + reboot if needed) runs
+Sunday 03:00 UTC (03:00 or 04:00 in Lisbon). Expect about two minutes of API downtime; the containers come back
+by themselves. Check the last run with `aws ssm describe-association-executions --association-id <id>`. This
+patches within the AL2023 release the AMI was pinned to; moving to a newer release is the AMI context reset
+described in `backend-stack.ts`. The Caddy proxy image is pinned by digest in `infrastructure/caddy/Dockerfile`
+(Dependabot opens a PR for a new digest; merging it changes the user-data, which replaces the instance).
+
 **Blind spot:** there is no outside-in uptime check, so Cloudflare, DNS or Caddy failing while the app
 is healthy goes unnoticed; the heartbeat only proves the app and its database are alive.
 
