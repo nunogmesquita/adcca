@@ -14,9 +14,10 @@ import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamRepository
 
 /**
- * What a coach may see through the read-only admin routes the coach panel uses: the activities
- * they coach or whose teams they belong to, those activities' teams, the athletes enrolled in or
- * rostered on them, and those athletes' parents.
+ * What a coach may see through the read-only admin routes the coach panel uses: the teams they may
+ * open (see [CoachTeamAccess]), the activities those teams belong to or that they head, the athletes
+ * rostered on those teams (all enrolled athletes of an activity they head), and those athletes'
+ * parents. A coach on one team of an activity does not see its sibling teams or their athletes.
  */
 data class CoachScope(
     val activityIds: Set<UUID>,
@@ -66,15 +67,17 @@ class CoachScopeService(
     }
 
     private fun scopeOf(coachId: UUID): CoachScope {
-        val coachedActivities = activityRepository.findIdsByCoachId(coachId)
+        val headedActivities = activityRepository.findIdsByCoachId(coachId).toSet()
         val teamActivities = teamRepository.findActivityIdsByCoachId(coachId)
-        val activityIds = (coachedActivities + teamActivities).toSet()
+        val activityIds = headedActivities + teamActivities
         if (activityIds.isEmpty()) return CoachScope.EMPTY
 
-        val teamIds = teamRepository.findIdsByActivityIdIn(activityIds).toSet()
+        val teamIds = teamRepository.findAccessibleIdsByCoachId(coachId).toSet()
         val athleteIds = buildSet {
-            addAll(enrollmentRepository.findAthleteIdsByActivityIdInAndStatusIn(activityIds, VISIBLE_STATUSES))
-            if (teamIds.isNotEmpty()) addAll(teamAthleteRepository.findAthleteIdsByTeamIdIn(teamIds))
+            if (headedActivities.isNotEmpty()) {
+                addAll(enrollmentRepository.findAthleteIdsByActivityIdInAndStatusIn(headedActivities, VISIBLE_STATUSES))
+            }
+            if (teamIds.isNotEmpty()) addAll(teamAthleteRepository.findActiveAthleteIdsByTeamIdIn(teamIds))
         }
         val parentIds = when {
             athleteIds.isEmpty() -> emptySet()

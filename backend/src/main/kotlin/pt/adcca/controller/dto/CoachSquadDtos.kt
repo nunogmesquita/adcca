@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -15,7 +16,6 @@ data class SquadAthleteResponse(
     val gender: String,
     val jerseyNumber: Int?,
     val photoUrl: String?,
-    val healthNumber: String?,
     val height: Int?,
     val weight: Int?,
     val clinicalStatus: ClinicalStatusResponse?,
@@ -34,7 +34,9 @@ data class ClinicalStatusResponse(
 data class UpdateClinicalStatusRequest(
     @field:NotNull
     val status: ClinicalStatus,
+    @field:Size(max = 500)
     val injuryDescription: String? = null,
     val expectedReturn: LocalDate? = null,
+    @field:Size(max = 2000)
     val notes: String? = null,
 )

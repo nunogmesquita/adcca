@@ -7,9 +7,12 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.security.oauth2.jwt.Jwt
+import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
+import pt.adcca.error.UnauthorizedException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
 
@@ -50,14 +53,15 @@ class CoachAuthServiceTest {
     }
 
     @Test
-    fun `Should throw when no coach found for JWT sub`() {
+    fun `Should refuse with NOT_A_COACH when the account is not linked to a coach`() {
         val service = createService(cognitoEnabled = true)
         whenever(coachRepository.findByCognitoSub("unknown-sub")).thenReturn(null)
 
         val jwt = createJwt("unknown-sub")
-        assertThrows<NotFoundException> {
+        val ex = assertThrows<ForbiddenException> {
             service.resolveCoach(jwt)
         }
+        assertEquals(CoachAuthService.NOT_A_COACH, ex.code)
     }
 
     @Test
@@ -94,13 +98,12 @@ class CoachAuthServiceTest {
     }
 
     @Test
-    fun `Should use fallback when jwt is null even if cognito enabled`() {
+    fun `Should be unauthorized without a token when cognito is enabled, never another coach`() {
         val service = createService(cognitoEnabled = true)
-        val coach = createCoach("Sofia", "sub-x")
-        whenever(coachRepository.findAll()).thenReturn(listOf(coach))
 
-        // jwt=null triggers fallback path (!cognitoEnabled || jwt == null)
-        val result = service.resolveCoach(null)
-        assertEquals("Sofia", result.name)
+        assertThrows<UnauthorizedException> {
+            service.resolveCoach(null)
+        }
+        verifyNoInteractions(coachRepository)
     }
 }

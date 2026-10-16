@@ -72,15 +72,17 @@ class AdminActivityController(
         val activities = activityService.getActivitiesBySeason(targetSeason)
             .filter { scope == null || it.id!! in scope.activityIds }
         val counts = activityService.enrollmentCounts(activities.map { it.id!! })
-        return activities.map { it.toAdminResponse(counts[it.id]) }
+        return activities.map { it.toAdminResponse(counts[it.id]) }.map { if (scope == null) it else it.forCoach() }
     }
 
     @GetMapping("/activities/{id}")
     @Transactional(readOnly = true)
     fun getActivity(@PathVariable id: UUID): ActivityResponse {
-        coachScopeService.currentScope()?.requireActivity(id)
+        val scope = coachScopeService.currentScope()
+        scope?.requireActivity(id)
         val activity = activityService.getActivityById(id)
-        return activity.toAdminResponse(activityService.enrollmentCounts(listOf(id))[id])
+        val response = activity.toAdminResponse(activityService.enrollmentCounts(listOf(id))[id])
+        return if (scope == null) response else response.forCoach()
     }
 
     @PostMapping("/activities")
@@ -222,10 +224,12 @@ class AdminActivityController(
     @GetMapping("/activities/{id}/athletes")
     @Transactional(readOnly = true)
     fun getActivityAthletes(@PathVariable id: UUID): List<ActivityEnrolledAthleteResponse> {
-        coachScopeService.currentScope()?.requireActivity(id)
+        val scope = coachScopeService.currentScope()
+        scope?.requireActivity(id)
         // Include both confirmed (ACTIVE) and WAITLISTED so the admin sees the full picture.
         // Confirmed first, then waitlisted in FIFO (createdAt) order.
         val enrollments = enrollmentRepository.findByActivityId(id)
+            .filter { scope == null || it.athlete.id!! in scope.athleteIds }
             .filter {
                 it.status == pt.adcca.model.EnrollmentStatus.ACTIVE ||
                     it.status == pt.adcca.model.EnrollmentStatus.WAITLISTED
@@ -252,7 +256,7 @@ class AdminActivityController(
                 enrollmentId = enrollment.id.toString(),
                 enrollmentStatus = enrollment.status.name,
                 suspended = suspended,
-            )
+            ).let { if (scope == null) it else it.forCoach() }
         }
     }
 

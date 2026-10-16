@@ -8,6 +8,8 @@ interface TeamCompetitionRepository : JpaRepository<TeamCompetition, UUID> {
 
     fun findByTeamIdAndSeason(teamId: UUID, season: String): TeamCompetition?
 
+    fun findByTeamIdInAndSeason(teamIds: Collection<UUID>, season: String): List<TeamCompetition>
+
     fun findByTeamId(teamId: UUID): List<TeamCompetition>
 
     fun deleteByTeamIdAndSeason(teamId: UUID, season: String)

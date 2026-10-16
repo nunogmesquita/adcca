@@ -536,6 +536,40 @@ class DocumentServiceTest {
         verify(storageService, never()).deleteObject(any())
     }
 
+    @Test
+    fun `getPhotoUrls signs one photo per entity, the newest, with a single query`() {
+        // Given
+        val withTwo = UUID.randomUUID()
+        val withPending = UUID.randomUUID()
+        val without = UUID.randomUUID()
+        val older = createDoc(withTwo, DocumentStatus.ACTIVE).apply { uploadedAt = Instant.parse("2026-01-01T00:00:00Z") }
+        val newer = createDoc(withTwo, DocumentStatus.ACTIVE).apply { uploadedAt = Instant.parse("2026-06-01T00:00:00Z") }
+        val pending = createDoc(withPending, DocumentStatus.PENDING)
+        whenever(storageProperties.presignedDownloadExpiryMinutes).thenReturn(15L)
+        whenever(
+            documentRepository.findByEntityTypeAndEntityIdInAndDocType(
+                EntityType.ATHLETE,
+                listOf(withTwo, withPending, without),
+                DocumentType.PHOTO,
+            ),
+        ).thenReturn(listOf(older, newer, pending))
+        whenever(storageService.generatePresignedDownloadUrl(eq(newer.s3Key), any<Duration>()))
+            .thenReturn(URI("https://s3.example.com/newer").toURL())
+
+        // When
+        val result = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(withTwo, withPending, without))
+
+        // Then
+        assertEquals(mapOf(withTwo to "https://s3.example.com/newer"), result)
+        verify(storageService, never()).generatePresignedDownloadUrl(eq(older.s3Key), any<Duration>())
+    }
+
+    @Test
+    fun `getPhotoUrls does not query for an empty list`() {
+        assertEquals(emptyMap<UUID, String>(), documentService.getPhotoUrls(EntityType.ATHLETE, emptyList()))
+        verify(documentRepository, never()).findByEntityTypeAndEntityIdInAndDocType(any(), any(), any())
+    }
+
     private fun createDoc(entityId: UUID, status: DocumentStatus): Document {
         return Document(
             entityType = EntityType.ATHLETE,

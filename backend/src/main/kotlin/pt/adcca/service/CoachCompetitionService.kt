@@ -6,29 +6,31 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.UpdateCompetitionRequest
 import pt.adcca.controller.dto.toResponse
-import pt.adcca.error.ForbiddenException
+import pt.adcca.controller.dto.UpdateCompetitionRequest.Companion.MAX_OPPONENT_LENGTH
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.TeamCompetition
-import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
 
+/**
+ * A team belongs to one activity and so to one season, so its standings row is always keyed by
+ * that season (never the active one): editing last season's team edits last season's standings.
+ */
 @Service
 class CoachCompetitionService(
     private val teamRepository: TeamRepository,
     private val teamCompetitionRepository: TeamCompetitionRepository,
-    private val seasonRepository: SeasonRepository,
 ) {
 
-    fun getCompetition(teamId: UUID, coachId: UUID, season: String?): TeamCompetitionResponse? {
+    fun getCompetition(teamId: UUID, coachId: UUID): TeamCompetitionResponse? {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
-        val resolvedSeason = season ?: getActiveSeasonName()
-        val competition = teamCompetitionRepository.findByTeamIdAndSeason(teamId, resolvedSeason)
+        val competition = teamCompetitionRepository.findByTeamIdAndSeason(teamId, team.activity.season)
             ?: return null
 
         return competition.toResponse()
@@ -43,15 +45,15 @@ class CoachCompetitionService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
-        val activeSeason = getActiveSeasonName()
-        val existing = teamCompetitionRepository.findByTeamIdAndSeason(teamId, activeSeason)
+        val season = team.activity.season
+        val existing = teamCompetitionRepository.findByTeamIdAndSeason(teamId, season)
 
         val competition = if (existing != null) {
             updateExisting(existing, request)
         } else {
-            createNew(team, activeSeason, request)
+            createNew(team, season, request)
         }
 
         return competition.toResponse()
@@ -62,10 +64,9 @@ class CoachCompetitionService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
-        val activeSeason = getActiveSeasonName()
-        teamCompetitionRepository.deleteByTeamIdAndSeason(teamId, activeSeason)
+        teamCompetitionRepository.deleteByTeamIdAndSeason(teamId, team.activity.season)
     }
 
     private fun updateExisting(
@@ -91,6 +92,10 @@ class CoachCompetitionService(
     }
 
     private fun TeamCompetition.applyRequest(request: UpdateCompetitionRequest) {
+        // Bean Validation does not reach list elements on Kotlin constructor parameters.
+        if (request.nextOpponents.any { it.length > MAX_OPPONENT_LENGTH }) {
+            throw BadRequestException(Messages.COMPETITION_OPPONENT_TOO_LONG.format(MAX_OPPONENT_LENGTH))
+        }
         competitionName = request.competitionName
         serie = request.serie
         position = request.position
@@ -102,17 +107,5 @@ class CoachCompetitionService(
         goalsFor = request.goalsFor
         goalsAgainst = request.goalsAgainst
         nextOpponents = request.nextOpponents
-    }
-
-    private fun validateCoachMembership(coachIds: List<UUID>, coachId: UUID) {
-        if (coachId !in coachIds) {
-            throw ForbiddenException("Não tem permissão para aceder a esta equipa")
-        }
-    }
-
-    private fun getActiveSeasonName(): String {
-        val activeSeason = seasonRepository.findByIsActiveTrue()
-            .orElseThrow { NotFoundException("Nenhuma época ativa encontrada") }
-        return activeSeason.name
     }
 }

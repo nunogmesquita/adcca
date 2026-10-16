@@ -276,14 +276,22 @@ class TeamService(
         val resolvedSeason = season ?: getActiveSeasonName()
         val teams = teamRepository.findByCoachIdAndSeason(coachId, resolvedSeason)
 
-        // Batch-load competition data for the coach's teams in this season
-        val teamIds = teams.mapNotNull { it.id }
-        val competitions = teamIds.mapNotNull { teamId ->
-            teamCompetitionRepository.findByTeamIdAndSeason(teamId, resolvedSeason)?.let { teamId to it }
-        }.toMap()
+        val competitions = teamCompetitionRepository
+            .findByTeamIdInAndSeason(teams.mapNotNull { it.id }, resolvedSeason)
+            .associateBy { it.team.id }
+
+        // The squad count excludes athletes whose enrollment was cancelled.
+        val activeAthletes = enrollmentRepository
+            .findActiveAthleteRefsByActivityIdIn(teams.map { it.activity.id!! }.distinct())
+            .groupBy({ it.activityId }, { it.athleteId })
+            .mapValues { it.value.toSet() }
 
         return teams.map { team ->
-            team.toMyTeamResponse(competition = competitions[team.id])
+            val active = activeAthletes[team.activity.id].orEmpty()
+            team.toMyTeamResponse(
+                competition = competitions[team.id],
+                athleteCount = team.teamAthletes.count { it.athlete.id in active },
+            )
         }
     }
 

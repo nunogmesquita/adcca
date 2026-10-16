@@ -4,13 +4,17 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
+import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
+import pt.adcca.error.UnauthorizedException
 import pt.adcca.model.Coach
 import pt.adcca.repository.CoachRepository
 
 /**
  * Resolves the currently authenticated Coach from the JWT token.
  * In non-prod (cognito.enabled=false), falls back to the first coach in the database.
+ * With Cognito on there is never a fallback: no token is a 401, and a signed-in account that is
+ * not linked to a coach (an admin, for instance) is a 403 with code [NOT_A_COACH].
  */
 @Service
 class CoachAuthService(
@@ -26,15 +30,15 @@ class CoachAuthService(
      * or the very first coach in the database as a fallback.
      */
     fun resolveCoach(jwt: Jwt?): Coach {
-        if (!cognitoEnabled || jwt == null) {
+        if (!cognitoEnabled) {
             return fallbackCoach()
         }
 
-        val sub = jwt.subject
-            ?: throw NotFoundException("JWT does not contain a sub claim")
+        val sub = jwt?.subject
+            ?: throw UnauthorizedException("Sessão inválida")
 
         return coachRepository.findByCognitoSub(sub)
-            ?: throw NotFoundException("Nenhum treinador associado a esta conta")
+            ?: throw ForbiddenException("Nenhum treinador associado a esta conta", NOT_A_COACH)
     }
 
     private fun fallbackCoach(): Coach {
@@ -46,5 +50,9 @@ class CoachAuthService(
         }
         return coaches.firstOrNull()
             ?: throw NotFoundException("Nenhum treinador encontrado na base de dados")
+    }
+
+    companion object {
+        const val NOT_A_COACH = "NOT_A_COACH"
     }
 }

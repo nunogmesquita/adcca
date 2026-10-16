@@ -14,6 +14,7 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.ScheduleSlotRequest
@@ -29,8 +30,10 @@ import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.TeamCompetition
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityAthleteRef
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -134,6 +137,52 @@ class TeamServiceTest {
     }
 
     // --- Tests ---
+
+    @Test
+    fun `Should load the standings of all of a coach's teams with one query`() {
+        // Given
+        val coachId = UUID.randomUUID()
+        val activity = createActivity()
+        val team1 = createTeam(name = "Equipa A", activity = activity)
+        val team2 = createTeam(name = "Equipa B", activity = activity)
+        val standings = TeamCompetition(team = team1, season = "2026/2027", competitionName = "Liga", points = 9)
+        whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team1, team2))
+        whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team1.id!!, team2.id!!), "2026/2027"))
+            .thenReturn(listOf(standings))
+        whenever(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(activity.id!!))).thenReturn(emptyList())
+
+        // When
+        val result = teamService.getTeamsByCoach(coachId, "2026/2027")
+
+        // Then
+        assertEquals(9, result.single { it.name == "Equipa A" }.competitionSummary?.points)
+        assertNull(result.single { it.name == "Equipa B" }.competitionSummary)
+        verify(teamCompetitionRepository, never()).findByTeamIdAndSeason(any(), any())
+    }
+
+    @Test
+    fun `A coach's team count leaves out athletes whose enrollment was cancelled`() {
+        // Given
+        val coachId = UUID.randomUUID()
+        val activity = createActivity()
+        val team = createTeam(name = "Equipa A", activity = activity)
+        val stays = createAthlete("Fica")
+        val leaves = createAthlete("Saiu")
+        listOf(stays, leaves).forEach {
+            team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, it.id!!), team, it))
+        }
+        whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team))
+        whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team.id!!), "2026/2027"))
+            .thenReturn(emptyList())
+        whenever(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(activity.id!!)))
+            .thenReturn(listOf(ActivityAthleteRef(activity.id!!, stays.id!!)))
+
+        // When
+        val result = teamService.getTeamsByCoach(coachId, "2026/2027")
+
+        // Then
+        assertEquals(1, result.single().athleteCount)
+    }
 
     @Test
     fun `Should return teams by season and sport`() {

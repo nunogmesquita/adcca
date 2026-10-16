@@ -6,19 +6,22 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ClinicalStatusResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
-import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteClinicalStatus
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
 import pt.adcca.model.enums.ClinicalStatus
-import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteClinicalStatusRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
 
 @Service
 class CoachSquadService(
     private val teamRepository: TeamRepository,
     private val athleteClinicalStatusRepository: AthleteClinicalStatusRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val documentService: DocumentService,
 ) {
 
@@ -26,37 +29,16 @@ class CoachSquadService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
         val clinicalStatuses = athleteClinicalStatusRepository.findByTeamId(teamId)
             .associateBy { it.athlete.id }
+        val squad = activeSquad(team)
+        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, squad.map { it.athlete.id!! })
 
-        return team.teamAthletes.map { ta ->
-            val athlete = ta.athlete
-            val clinicalStatus = clinicalStatuses[athlete.id]
-            val photoUrl = getPhotoUrl(athlete.id!!)
-
-            SquadAthleteResponse(
-                athleteId = athlete.id!!,
-                name = athlete.name,
-                birthDate = athlete.birthDate.toString(),
-                gender = athlete.gender.name,
-                jerseyNumber = ta.jerseyNumber,
-                photoUrl = photoUrl,
-                healthNumber = athlete.healthNumber,
-                height = athlete.height,
-                weight = athlete.weight,
-                clinicalStatus = clinicalStatus?.let {
-                    ClinicalStatusResponse(
-                        status = it.status,
-                        injuryDescription = it.injuryDescription,
-                        expectedReturn = it.expectedReturn,
-                        notes = it.notes,
-                        updatedAt = it.updatedAt,
-                    )
-                },
-            )
-        }.sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
+        return squad
+            .map { ta -> ta.toSquadResponse(clinicalStatuses[ta.athlete.id], photoUrls[ta.athlete.id]) }
+            .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
 
     @Transactional
@@ -69,38 +51,49 @@ class CoachSquadService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
-        val teamAthlete = team.teamAthletes.find { it.athlete.id == athleteId }
+        val teamAthlete = activeSquad(team).find { it.athlete.id == athleteId }
             ?: throw NotFoundException("Atleta não encontrado nesta equipa")
 
-        val athlete = teamAthlete.athlete
-        val clinicalStatus = upsertClinicalStatus(team, athlete, teamId, athleteId, request)
-        val photoUrl = getPhotoUrl(athlete.id!!)
+        val clinicalStatus = upsertClinicalStatus(team, teamAthlete.athlete, teamId, athleteId, request)
+        val photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))[athleteId]
 
-        return SquadAthleteResponse(
+        return teamAthlete.toSquadResponse(clinicalStatus, photoUrl)
+    }
+
+    /** The squad is the roster minus athletes whose enrollment was cancelled; their history stays. */
+    private fun activeSquad(team: Team): List<TeamAthlete> {
+        val active = enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(team.activity.id!!))
+            .map { it.athleteId }
+            .toSet()
+        return team.teamAthletes.filter { it.athlete.id in active }
+    }
+
+    private fun TeamAthlete.toSquadResponse(status: AthleteClinicalStatus?, photoUrl: String?) =
+        SquadAthleteResponse(
             athleteId = athlete.id!!,
             name = athlete.name,
             birthDate = athlete.birthDate.toString(),
             gender = athlete.gender.name,
-            jerseyNumber = teamAthlete.jerseyNumber,
+            jerseyNumber = jerseyNumber,
             photoUrl = photoUrl,
-            healthNumber = athlete.healthNumber,
             height = athlete.height,
             weight = athlete.weight,
-            clinicalStatus = ClinicalStatusResponse(
-                status = clinicalStatus.status,
-                injuryDescription = clinicalStatus.injuryDescription,
-                expectedReturn = clinicalStatus.expectedReturn,
-                notes = clinicalStatus.notes,
-                updatedAt = clinicalStatus.updatedAt,
-            ),
+            clinicalStatus = status?.let {
+                ClinicalStatusResponse(
+                    status = it.status,
+                    injuryDescription = it.injuryDescription,
+                    expectedReturn = it.expectedReturn,
+                    notes = it.notes,
+                    updatedAt = it.updatedAt,
+                )
+            },
         )
-    }
 
     private fun upsertClinicalStatus(
-        team: pt.adcca.model.Team,
-        athlete: pt.adcca.model.Athlete,
+        team: Team,
+        athlete: Athlete,
         teamId: UUID,
         athleteId: UUID,
         request: UpdateClinicalStatusRequest,
@@ -126,17 +119,5 @@ class CoachSquadService(
             )
             athleteClinicalStatusRepository.save(newStatus)
         }
-    }
-
-    private fun validateCoachMembership(coachIds: List<UUID>, coachId: UUID) {
-        if (coachId !in coachIds) {
-            throw ForbiddenException("Não tem permissão para aceder a esta equipa")
-        }
-    }
-
-    private fun getPhotoUrl(athleteId: UUID): String? {
-        return documentService.getDocuments(EntityType.ATHLETE, athleteId)
-            .find { it.docType == DocumentType.PHOTO.name }
-            ?.downloadUrl
     }
 }

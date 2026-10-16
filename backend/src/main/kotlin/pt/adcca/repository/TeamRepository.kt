@@ -35,6 +35,7 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
+        LEFT JOIN FETCH a.coach
         LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
@@ -61,10 +62,12 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        JOIN t.coaches c
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
-        WHERE c.id = :coachId AND a.season = :season
+        WHERE a.season = :season AND (
+            a.coach.id = :coachId OR
+            EXISTS (SELECT 1 FROM t.coaches c WHERE c.id = :coachId)
+        )
         """,
     )
     fun findByCoachIdAndSeason(coachId: UUID, season: String): List<Team>
@@ -75,4 +78,14 @@ interface TeamRepository : JpaRepository<Team, UUID> {
 
     @Query("SELECT t.id FROM Team t WHERE t.activity.id IN :activityIds")
     fun findIdsByActivityIdIn(activityIds: Collection<UUID>): List<UUID>
+
+    /** Teams [coachId] may open: staff on them, or head coach of their activity (see CoachTeamAccess). */
+    @Query(
+        """
+        SELECT t.id FROM Team t
+        WHERE t.activity.coach.id = :coachId
+           OR EXISTS (SELECT 1 FROM t.coaches c WHERE c.id = :coachId)
+        """,
+    )
+    fun findAccessibleIdsByCoachId(coachId: UUID): List<UUID>
 }
