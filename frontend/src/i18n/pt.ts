@@ -3050,6 +3050,7 @@ export const pt = {
 			tabCallUp: "Convocatória",
 			tabFunctions: "Funções",
 			tabLive: "Ao vivo",
+			tabStats: "Estatísticas",
 			sections: "Secções do jogo",
 			functionsTeam: "A usar as funções da equipa. Se as alterar, ficam só para este jogo.",
 			functionsOverride: "Versão só para este jogo. As funções da equipa não mudam.",
@@ -3067,6 +3068,10 @@ export const pt = {
 			minTotal: "Min total",
 			yellowShort: "CA",
 			redShort: "CV",
+			tab: "Estatísticas",
+			loading: "A carregar as estatísticas...",
+			errorLoad: "Não foi possível carregar as estatísticas.",
+			empty: "Ainda não há eventos registados neste jogo.",
 			correct: "Corrigir eventos",
 			correctHint:
 				"Altere o minuto, o jogador ou o resultado de um evento, ou retire-o. As estatísticas são recalculadas.",

@@ -17,6 +17,7 @@ import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
 import { GameFunctionsPage } from "@/features/coach/teams/GameFunctionsPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
+import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
 import { GamesPage } from "@/features/coach/teams/GamesPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
@@ -48,6 +49,7 @@ export function CoachApp() {
 							<Route path="convocatoria" element={<GameCallUpPage />} />
 							<Route path="funcoes" element={<GameFunctionsPage />} />
 							<Route path="ao-vivo" element={<LiveGamePage />} />
+							<Route path="estatisticas" element={<GameStatsPage />} />
 						</Route>
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
