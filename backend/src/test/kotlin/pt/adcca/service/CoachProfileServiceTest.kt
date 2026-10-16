@@ -25,9 +25,11 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.model.Coach
 import pt.adcca.model.LicenseLevel
+import pt.adcca.model.SportEntity
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SportRepository
 
 @ExtendWith(MockitoExtension::class)
 class CoachProfileServiceTest {
@@ -40,6 +42,9 @@ class CoachProfileServiceTest {
 
     @Mock
     private lateinit var documentService: DocumentService
+
+    @Mock
+    private lateinit var sportRepository: SportRepository
 
     @InjectMocks
     private lateinit var service: CoachProfileService
@@ -58,6 +63,8 @@ class CoachProfileServiceTest {
         // Not every test gets as far as saving or listing documents.
         Mockito.lenient().`when`(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
         Mockito.lenient().`when`(documentService.getDocuments(EntityType.COACH, id)).thenReturn(emptyList())
+        Mockito.lenient().`when`(sportRepository.findAll())
+            .thenReturn(listOf(SportEntity("Xadrez"), SportEntity("Futsal")))
     }
 
     private fun request(complete: Boolean? = null, phone: String? = "912345678", birthDate: LocalDate? = LocalDate.of(1990, 5, 1)) =
@@ -96,6 +103,7 @@ class CoachProfileServiceTest {
 
         assertEquals("rita@adcca.pt", profile.email)
         assertEquals(listOf("phone", "birthDate"), profile.missingFields)
+        assertEquals(listOf("Futsal", "Xadrez"), profile.availableSports)
         assertFalse(profile.profileComplete)
     }
 

@@ -25,6 +25,8 @@ data class CoachProfileResponse(
     val cc: String?,
     val ccValidity: String?,
     val sports: List<String>,
+    /** Every sport the club has, for the coach to pick from. */
+    val availableSports: List<String>,
     val licenseNumber: String?,
     val licenseLevel: LicenseLevel?,
     val licenseValidUntil: String?,

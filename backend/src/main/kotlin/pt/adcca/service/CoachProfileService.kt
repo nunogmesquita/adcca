@@ -18,6 +18,7 @@ import pt.adcca.model.Coach
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SportRepository
 
 /** What a coach sees and edits about themselves, and the documents they upload for their profile. */
 @Service
@@ -25,6 +26,7 @@ class CoachProfileService(
     private val coachRepository: CoachRepository,
     private val coachService: CoachService,
     private val documentService: DocumentService,
+    private val sportRepository: SportRepository,
 ) {
 
     /** The first time a coach opens their profile after signing in counts as activating the account. */
@@ -98,6 +100,7 @@ class CoachProfileService(
             cc = coach.cc,
             ccValidity = full.ccValidity,
             sports = coach.sports,
+            availableSports = sportRepository.findAll().map { it.sport }.sorted(),
             licenseNumber = coach.licenseNumber,
             licenseLevel = coach.licenseLevel,
             licenseValidUntil = full.licenseValidUntil,
