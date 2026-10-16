@@ -2973,6 +2973,17 @@ export const pt = {
 			female: "Feminino",
 			saveError: "Erro ao guardar estado clínico",
 		},
+		license: {
+			number: "N.º da cédula de treinador",
+			level: "Grau",
+			validUntil: "Válida até",
+			levels: {
+				GRAU_I: "Grau I",
+				GRAU_II: "Grau II",
+				GRAU_III: "Grau III",
+				GRAU_IV: "Grau IV",
+			},
+		},
 		notACoach: {
 			message:
 				"Esta conta não está associada a um treinador, por isso não tem equipas na área do treinador.",

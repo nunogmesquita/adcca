@@ -1,5 +1,7 @@
 export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
+export type { CoachLicenseValue } from "./CoachLicenseFields";
+export { CoachLicenseFields, licenseLevelLabel } from "./CoachLicenseFields";
 export { ConsentCheckbox } from "./ConsentCheckbox";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
 export { Field } from "./Field";
