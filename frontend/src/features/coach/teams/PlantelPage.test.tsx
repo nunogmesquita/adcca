@@ -24,6 +24,7 @@ function athlete(
 		birthDate: "2013-01-01",
 		gender: "M",
 		jerseyNumber: jersey,
+		position: null,
 		photoUrl: null,
 		height: null,
 		weight: null,

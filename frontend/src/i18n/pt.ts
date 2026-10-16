@@ -2996,6 +2996,11 @@ export const pt = {
 		placeholder: {
 			message: "Esta funcionalidade estará disponível em breve.",
 		},
+		rosterEntry: {
+			title: "Número e posição",
+			save: "Guardar número e posição",
+			saveError: "Não foi possível guardar o número e a posição.",
+		},
 		athleteModal: {
 			birthDate: "Data de nascimento",
 			height: "Altura",

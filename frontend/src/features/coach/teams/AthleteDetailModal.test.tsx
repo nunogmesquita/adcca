@@ -14,11 +14,17 @@ const athlete: SquadAthlete = {
 	birthDate: "2013-03-10",
 	gender: "M",
 	jerseyNumber: 7,
+	position: null,
 	photoUrl: null,
 	height: 150,
 	weight: 42,
 	clinicalStatus: null,
 };
+
+/** The clinical status is the second select: the first is the player's position. */
+function statusSelect() {
+	return screen.getAllByRole("combobox")[1];
+}
 
 function show(overrides: Partial<SquadAthlete> = {}) {
 	const onUpdated = vi.fn();
@@ -29,6 +35,7 @@ function show(overrides: Partial<SquadAthlete> = {}) {
 			teamId="t1"
 			onClose={onClose}
 			onUpdated={onUpdated}
+			onRosterEntrySaved={vi.fn()}
 		/>,
 	);
 	return { onUpdated, onClose };
@@ -67,7 +74,7 @@ describe("AthleteDetailModal", () => {
 		show();
 		expect(screen.queryByLabelText("Descrição da lesão")).toBeNull();
 
-		await userEvent.selectOptions(screen.getByRole("combobox"), "INJURED");
+		await userEvent.selectOptions(statusSelect(), "INJURED");
 
 		expect(screen.getByLabelText("Descrição da lesão")).toBeInTheDocument();
 		expect(screen.getByLabelText("Data prevista de retorno")).toBeInTheDocument();
@@ -78,7 +85,7 @@ describe("AthleteDetailModal", () => {
 		api.updateClinicalStatus.mockResolvedValue(updated);
 		const { onUpdated } = show();
 
-		await userEvent.selectOptions(screen.getByRole("combobox"), "INJURED");
+		await userEvent.selectOptions(statusSelect(), "INJURED");
 		await userEvent.type(screen.getByLabelText("Descrição da lesão"), "Entorse");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 

@@ -3,6 +3,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
+import { positionLabel } from "@/utils/playerPosition";
 import { ClinicalStatusBadge } from "./ClinicalStatusBadge";
 
 interface SquadListProps {
@@ -53,6 +54,11 @@ function SquadRow({
 			/>
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-sm font-medium text-on-surface">{athlete.name}</span>
+				{athlete.position && (
+					<span className="block text-[11px] text-text-light">
+						{positionLabel(athlete.position)}
+					</span>
+				)}
 				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
 					<ClinicalStatusBadge status={status} />
 					{note && <span className="text-[11px] text-text-light">{note}</span>}
