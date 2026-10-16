@@ -473,3 +473,27 @@ layer(base);
 		}
 	}
 }
+
+/* Paper: only the `.print-root` of a PrintSheet is printed, in light colours on A4. */
+.print-root {
+	display: none;
+}
+
+@media print {
+	@page {
+		size: A4 landscape;
+		margin: 10mm;
+	}
+
+	body > *:not(.print-root) {
+		display: none !important;
+	}
+
+	.print-root {
+		display: block;
+		background: #fff;
+		color: #111;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+}
