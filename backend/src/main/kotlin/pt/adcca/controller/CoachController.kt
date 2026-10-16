@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
+import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
@@ -94,6 +95,18 @@ class CoachController(
     ): TeamCompetitionResponse? {
         val coach = coachAuthService.resolveCoach(jwt)
         return coachCompetitionService.getCompetition(teamId, coach.id!!)
+    }
+
+    @PutMapping("/my-teams/{teamId}/squad/{athleteId}")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun updateRosterEntry(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable athleteId: UUID,
+        @Valid @RequestBody request: UpdateRosterEntryRequest,
+    ): SquadAthleteResponse {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachSquadService.updateRosterEntry(teamId, athleteId, coach.id!!, request)
     }
 
     @PutMapping("/my-teams/{teamId}/competition")

@@ -1,11 +1,14 @@
 package pt.adcca.controller.dto
 
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.ClinicalStatus
+import pt.adcca.model.enums.PlayerPosition
 
 // --- Responses ---
 
@@ -15,6 +18,7 @@ data class SquadAthleteResponse(
     val birthDate: String,
     val gender: String,
     val jerseyNumber: Int?,
+    val position: PlayerPosition?,
     val photoUrl: String?,
     val height: Int?,
     val weight: Int?,
@@ -39,4 +43,12 @@ data class UpdateClinicalStatusRequest(
     val expectedReturn: LocalDate? = null,
     @field:Size(max = 2000)
     val notes: String? = null,
+)
+
+/** A player's number and position on the team; both may be cleared. */
+data class UpdateRosterEntryRequest(
+    @field:Min(0)
+    @field:Max(MAX_JERSEY_NUMBER)
+    val jerseyNumber: Int? = null,
+    val position: PlayerPosition? = null,
 )

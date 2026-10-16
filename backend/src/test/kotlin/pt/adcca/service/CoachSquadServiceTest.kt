@@ -55,6 +55,9 @@ class CoachSquadServiceTest {
     @Mock
     private lateinit var enrollmentRepository: EnrollmentRepository
 
+    @Mock
+    private lateinit var teamService: TeamService
+
     // --- getSquad ---
 
     @Test

@@ -19,6 +19,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.ScheduleSlotRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -30,6 +31,7 @@ import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.TeamCompetition
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
@@ -42,6 +44,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.TeamStaffFunctionRepository
 
 @ExtendWith(MockitoExtension::class)
 class TeamServiceTest {
@@ -72,6 +75,9 @@ class TeamServiceTest {
 
     @Mock
     private lateinit var teamCompetitionRepository: TeamCompetitionRepository
+
+    @Mock
+    private lateinit var teamStaffFunctionRepository: TeamStaffFunctionRepository
 
     // --- Helper functions ---
 
@@ -575,14 +581,40 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = teamService.updateAthleteJerseyNumber(
+        val result = teamService.updateRosterEntry(
             teamId = team.id!!,
             athleteId = athlete.id!!,
             jerseyNumber = 99,
+            position = PlayerPosition.PIVOT,
         )
 
         // Then
         assertEquals(99, result.teamAthletes[0].jerseyNumber)
+        assertEquals(PlayerPosition.PIVOT, result.teamAthletes[0].position)
+    }
+
+    @Test
+    fun `Should refuse a jersey number already used on the team`() {
+        // Given
+        val team = createTeam()
+        val first = createAthlete()
+        val second = createAthlete()
+        listOf(first to 7, second to 9).forEach { (athlete, number) ->
+            team.teamAthletes.add(
+                TeamAthlete(
+                    id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+                    team = team,
+                    athlete = athlete,
+                    jerseyNumber = number,
+                ),
+            )
+        }
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+
+        // When / Then
+        assertThrows(ConflictException::class.java) {
+            teamService.updateRosterEntry(team.id!!, second.id!!, jerseyNumber = 7, position = null)
+        }
     }
 
     @Test
@@ -601,10 +633,11 @@ class TeamServiceTest {
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
-        val result = teamService.updateAthleteJerseyNumber(
+        val result = teamService.updateRosterEntry(
             teamId = team.id!!,
             athleteId = athlete.id!!,
             jerseyNumber = null,
+            position = null,
         )
 
         // Then

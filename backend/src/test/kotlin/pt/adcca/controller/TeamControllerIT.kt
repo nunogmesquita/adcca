@@ -338,15 +338,16 @@ class TeamControllerIT : IntegrationTestBase() {
             ),
         )
 
-        val request = mapOf("jerseyNumber" to 99)
+        val request = mapOf("jerseyNumber" to 99, "position" to "ALA")
 
         // When / Then
-        mockMvc.put("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}/jersey") {
+        mockMvc.put("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
         }.andExpect {
             status { isOk() }
             jsonPath("$.athletes[0].jerseyNumber") { value(99) }
+            jsonPath("$.athletes[0].position") { value("ALA") }
         }
     }
 
