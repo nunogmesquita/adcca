@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { t } from "@/i18n";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
+import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
 import { AddActivityPage } from "./features/enrollment/AddActivityPage";
 import { AddActivitySearchPage } from "./features/enrollment/AddActivitySearchPage";
@@ -39,6 +40,14 @@ function PanelLoading() {
 }
 
 export function App() {
+	return (
+		<RouteErrorBoundary>
+			<AppRoutes />
+		</RouteErrorBoundary>
+	);
+}
+
+function AppRoutes() {
 	return (
 		<Routes>
 			{/* Public pages */}

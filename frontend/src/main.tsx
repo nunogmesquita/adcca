@@ -7,6 +7,9 @@ import { IdleSessionGuard } from "./auth/IdleSessionGuard";
 import { TokenProviderInit } from "./auth/TokenProviderInit";
 import { ScrollToTop } from "./components/ScrollToTop";
 import "./styles/global.css";
+import { installGlobalErrorReporting } from "./utils/clientErrors";
+
+installGlobalErrorReporting();
 
 createRoot(document.getElementById("root") as HTMLElement).render(
 	<StrictMode>
