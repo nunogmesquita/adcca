@@ -1,0 +1,115 @@
+import type { ExerciseContent, ExerciseInput, UtPart } from "@/api/coachLibrary";
+
+/** An exercise as typed into the form: numbers stay text until they are sent. */
+export interface ExerciseForm {
+	name: string;
+	part: UtPart;
+	form: string;
+	space: string;
+	players: string;
+	constraints: string;
+	objectives: string;
+	description: string;
+	durationMinutes: string;
+	repetitions: string;
+	restSeconds: string;
+	diagramDocumentId: string | null;
+	diagramUrl: string | null;
+}
+
+export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
+	return {
+		name: "",
+		part,
+		form: "",
+		space: "",
+		players: "",
+		constraints: "",
+		objectives: "",
+		description: "",
+		durationMinutes: "",
+		repetitions: "",
+		restSeconds: "",
+		diagramDocumentId: null,
+		diagramUrl: null,
+	};
+}
+
+const text = (value: string | null | undefined) => value ?? "";
+const num = (value: number | null | undefined) => (value == null ? "" : String(value));
+
+export function toExerciseForm(content: ExerciseContent): ExerciseForm {
+	return {
+		name: content.name,
+		part: content.part,
+		form: text(content.form),
+		space: text(content.space),
+		players: num(content.players),
+		constraints: text(content.constraints),
+		objectives: text(content.objectives),
+		description: text(content.description),
+		durationMinutes: num(content.durationMinutes),
+		repetitions: num(content.repetitions),
+		restSeconds: num(content.restSeconds),
+		diagramDocumentId: content.diagramDocumentId,
+		diagramUrl: content.diagramUrl,
+	};
+}
+
+const orNull = (value: string) => value.trim() || null;
+const intOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
+
+export function toExerciseInput(form: ExerciseForm): ExerciseInput {
+	return {
+		name: form.name.trim(),
+		part: form.part,
+		form: orNull(form.form),
+		space: orNull(form.space),
+		players: intOrNull(form.players),
+		constraints: orNull(form.constraints),
+		objectives: orNull(form.objectives),
+		description: orNull(form.description),
+		durationMinutes: intOrNull(form.durationMinutes),
+		repetitions: intOrNull(form.repetitions),
+		restSeconds: intOrNull(form.restSeconds),
+		diagramDocumentId: form.diagramDocumentId,
+	};
+}
+
+/** The same exercise content once trimmed and typed, so a change is a real one. */
+export function sameExercise(a: ExerciseInput, b: ExerciseInput): boolean {
+	return JSON.stringify(a) === JSON.stringify(b);
+}
+
+const LIMITS = {
+	players: [0, 40],
+	durationMinutes: [0, 300],
+	repetitions: [1, 99],
+	restSeconds: [0, 3600],
+} as const;
+
+type NumericField = keyof typeof LIMITS;
+
+/** Whole number inside the limits the server accepts, or empty. */
+export function numberProblem(field: NumericField, value: string): boolean {
+	if (value.trim() === "") return false;
+	const n = Number(value);
+	const [min, max] = LIMITS[field];
+	return !Number.isInteger(n) || n < min || n > max;
+}
+
+/** The first thing wrong with the form, as the field's name, or null when it can be saved. */
+export function exerciseProblem(form: ExerciseForm): "name" | NumericField | null {
+	if (form.name.trim() === "") return "name";
+	for (const field of Object.keys(LIMITS) as NumericField[]) {
+		if (numberProblem(field, form[field])) return field;
+	}
+	return null;
+}
+
+/** Minutes an exercise takes: how long one go lasts times how many goes. */
+export function exerciseVolume(
+	content: Pick<ExerciseInput, "durationMinutes" | "repetitions">,
+): number {
+	return (content.durationMinutes ?? 0) * (content.repetitions ?? 1);
+}
