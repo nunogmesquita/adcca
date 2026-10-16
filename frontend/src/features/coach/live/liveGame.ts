@@ -67,6 +67,13 @@ export const SHOT_OUTCOMES_ADVANCED = [
 export const CORNER_SIDES = ["DIREITO", "ESQUERDO"] as const;
 export const TRANSITIONS = ["1X0", "2X0", "3X0", "2X1", "3X1", "3X2"] as const;
 
+/** Any outcome a live event can carry. */
+export type Outcome =
+	| (typeof GOAL_TYPES)[number]
+	| (typeof SHOT_OUTCOMES_ADVANCED)[number]
+	| (typeof CORNER_SIDES)[number]
+	| (typeof TRANSITIONS)[number];
+
 /** A team plays short for two minutes after a red card, or until the other team scores. */
 export const PENALTY_SECONDS = 120;
 export const FOULS_BEFORE_NO_WALL = 5;
