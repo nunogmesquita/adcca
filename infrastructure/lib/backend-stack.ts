@@ -188,9 +188,7 @@ export class BackendStack extends cdk.Stack {
 		// The shared association inbox is not read by the person who can act on an alarm, so the
 		// maintainer is subscribed too (SSM parameter created by hand, like the one above).
 		alarmTopic.addSubscription(
-			new snsSubscriptions.EmailSubscription(
-				ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email"),
-			),
+			new snsSubscriptions.EmailSubscription(ssm.StringParameter.valueForStringParameter(this, "/adcca/alert-email")),
 		);
 		const notifyAlarmTopic = new cloudwatchActions.SnsAction(alarmTopic);
 
@@ -215,6 +213,94 @@ export class BackendStack extends cdk.Stack {
 		});
 		emailFailureAlarm.addAlarmAction(notifyAlarmTopic);
 		emailFailureAlarm.addOkAction(notifyAlarmTopic);
+
+		// ERROR lines in the JSON log. Strict on purpose (one is enough): the volume is tiny, and a
+		// line that is not really an error should be downgraded to WARN in the code, not tolerated.
+		// The full lines are emailed separately by the log notifier; this alarm is the backstop that
+		// works even if that Lambda is broken.
+		const appErrorsFilter = logGroup.addMetricFilter("AppErrors", {
+			filterPattern: logs.FilterPattern.literal('{ $.level = "ERROR" }'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "AppErrors",
+			metricValue: "1",
+			defaultValue: 0,
+		});
+		const appErrorsAlarm = new cloudwatch.Alarm(this, "AppErrorsAlarm", {
+			alarmName: "adcca-backend-errors",
+			alarmDescription: "The backend logged at least one ERROR (search level=ERROR in /adcca/backend)",
+			metric: appErrorsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+			threshold: 0,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+		});
+		appErrorsAlarm.addAlarmAction(notifyAlarmTopic);
+		appErrorsAlarm.addOkAction(notifyAlarmTopic);
+
+		// Spring Boot's "Started AdccaServiceApplication" line is written once per JVM start. A deploy
+		// is one start; three in half an hour is a crash loop (OOM, bad config, failing migration)
+		// that the watchdog and `--restart always` would otherwise hide.
+		const appStartsFilter = logGroup.addMetricFilter("AppStarts", {
+			filterPattern: logs.FilterPattern.literal('"Started AdccaServiceApplication"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "AppStarts",
+			metricValue: "1",
+			defaultValue: 0,
+		});
+		const appStartsAlarm = new cloudwatch.Alarm(this, "AppStartsAlarm", {
+			alarmName: "adcca-backend-restart-loop",
+			alarmDescription: "The backend JVM started 3+ times in 30 minutes (crash loop; check docker logs)",
+			metric: appStartsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(30) }),
+			threshold: 3,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+		});
+		appStartsAlarm.addAlarmAction(notifyAlarmTopic);
+		appStartsAlarm.addOkAction(notifyAlarmTopic);
+
+		// Dead-man switches: these alarm on the ABSENCE of a line, so missing data counts as breaching.
+		// HEARTBEAT is written hourly by OtpCleanupScheduler.HEARTBEAT_MARKER. Two empty hours in a
+		// row means the container is down, the database is unreachable, or logs stopped shipping.
+		// It does not see Cloudflare, DNS or Caddy failing while the app itself is fine.
+		const heartbeatFilter = logGroup.addMetricFilter("Heartbeat", {
+			filterPattern: logs.FilterPattern.literal('"HEARTBEAT"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "Heartbeat",
+			metricValue: "1",
+		});
+		const heartbeatAlarm = new cloudwatch.Alarm(this, "HeartbeatAlarm", {
+			alarmName: "adcca-backend-heartbeat-missing",
+			alarmDescription: "No HEARTBEAT log line for 2 hours: the backend or its database is down, or logs stopped",
+			metric: heartbeatFilter.metric({ statistic: "Sum", period: cdk.Duration.hours(1) }),
+			threshold: 1,
+			comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+			evaluationPeriods: 2,
+			treatMissingData: cloudwatch.TreatMissingData.BREACHING,
+		});
+		heartbeatAlarm.addAlarmAction(notifyAlarmTopic);
+		heartbeatAlarm.addOkAction(notifyAlarmTopic);
+
+		// INVOICE_RUN_COMPLETED is written by every 08:00 InvoiceScheduler run (InvoiceScheduler
+		// .RUN_COMPLETED_MARKER), payment day or not. Invoices are money, so a skipped run matters.
+		// Daily periods close at midnight UTC, so this can fire up to a day after the missed run.
+		const invoiceRunFilter = logGroup.addMetricFilter("InvoiceRunCompleted", {
+			filterPattern: logs.FilterPattern.literal('"INVOICE_RUN_COMPLETED"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "InvoiceRunCompleted",
+			metricValue: "1",
+		});
+		const invoiceRunAlarm = new cloudwatch.Alarm(this, "InvoiceRunAlarm", {
+			alarmName: "adcca-backend-invoice-run-missing",
+			alarmDescription: "The daily invoice job did not complete (no INVOICE_RUN_COMPLETED line in a day)",
+			metric: invoiceRunFilter.metric({ statistic: "Sum", period: cdk.Duration.days(1) }),
+			threshold: 1,
+			comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.BREACHING,
+		});
+		invoiceRunAlarm.addAlarmAction(notifyAlarmTopic);
+		invoiceRunAlarm.addOkAction(notifyAlarmTopic);
 
 		// The Docker awslogs driver writes the container's stream to this group, nothing more.
 		// (CloudWatchAgentServerPolicy used to grant this, plus metrics and log groups account-wide.)
