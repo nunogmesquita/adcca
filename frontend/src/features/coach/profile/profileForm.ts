@@ -1,4 +1,4 @@
-import type { LicenseLevel } from "@/api/coaches";
+import type { UefaGrade } from "@/api/coaches";
 import type { CoachProfile, CoachProfileUpdate } from "@/api/coachProfile";
 import { t } from "@/i18n";
 import { validateCc, validateNif, validatePhone } from "@/utils/validation";
@@ -13,9 +13,10 @@ export interface CoachProfileFormValue {
 	cc: string;
 	ccValidity: string;
 	sports: string[];
-	licenseNumber: string;
-	licenseLevel: LicenseLevel | "";
-	licenseValidUntil: string;
+	tptdNumber: string;
+	tptdValidUntil: string;
+	uefaGrade: UefaGrade | "";
+	uefaValidUntil: string;
 }
 
 export type ProfileField = keyof CoachProfileFormValue;
@@ -30,9 +31,10 @@ export function toFormValue(profile: CoachProfile): CoachProfileFormValue {
 		cc: profile.cc ?? "",
 		ccValidity: profile.ccValidity ?? "",
 		sports: profile.sports,
-		licenseNumber: profile.licenseNumber ?? "",
-		licenseLevel: profile.licenseLevel ?? "",
-		licenseValidUntil: profile.licenseValidUntil ?? "",
+		tptdNumber: profile.tptdNumber ?? "",
+		tptdValidUntil: profile.tptdValidUntil ?? "",
+		uefaGrade: profile.uefaGrade ?? "",
+		uefaValidUntil: profile.uefaValidUntil ?? "",
 	};
 }
 
@@ -49,9 +51,10 @@ export function toUpdateRequest(
 		cc: value.cc.trim() || null,
 		ccValidity: value.ccValidity || null,
 		sports: value.sports,
-		licenseNumber: value.licenseNumber.trim() || null,
-		licenseLevel: value.licenseLevel || null,
-		licenseValidUntil: value.licenseValidUntil || null,
+		tptdNumber: value.tptdNumber.trim() || null,
+		tptdValidUntil: value.tptdValidUntil || null,
+		uefaGrade: value.uefaGrade || null,
+		uefaValidUntil: value.uefaValidUntil || null,
 		...(complete ? { complete: true } : {}),
 	};
 }

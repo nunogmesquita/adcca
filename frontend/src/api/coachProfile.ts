@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import type { LicenseLevel } from "./coaches";
+import type { UefaGrade } from "./coaches";
 import type { DocumentInfo, DocumentSource } from "./documents";
 import { API_BASE_URL } from "./http";
 
@@ -18,9 +18,10 @@ export interface CoachProfile {
 	sports: string[];
 	/** Every sport the club has, to pick from. */
 	availableSports: string[];
-	licenseNumber: string | null;
-	licenseLevel: LicenseLevel | null;
-	licenseValidUntil: string | null;
+	tptdNumber: string | null;
+	tptdValidUntil: string | null;
+	uefaGrade: UefaGrade | null;
+	uefaValidUntil: string | null;
 	photoUrl: string | null;
 	documents: DocumentInfo[];
 	profileComplete: boolean;
@@ -37,9 +38,10 @@ export interface CoachProfileUpdate {
 	cc: string | null;
 	ccValidity: string | null;
 	sports: string[];
-	licenseNumber: string | null;
-	licenseLevel: LicenseLevel | null;
-	licenseValidUntil: string | null;
+	tptdNumber: string | null;
+	tptdValidUntil: string | null;
+	uefaGrade: UefaGrade | null;
+	uefaValidUntil: string | null;
 	/** True when finishing the welcome steps. */
 	complete?: boolean;
 }

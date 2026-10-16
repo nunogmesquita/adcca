@@ -31,9 +31,10 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		nif: c.nif,
 		cc: c.cc,
 		ccValidity: c.ccValidity,
-		licenseNumber: c.licenseNumber,
-		licenseLevel: c.licenseLevel,
-		licenseValidUntil: c.licenseValidUntil,
+		tptdNumber: c.tptdNumber,
+		tptdValidUntil: c.tptdValidUntil,
+		uefaGrade: c.uefaGrade,
+		uefaValidUntil: c.uefaValidUntil,
 		monthlyPayment: c.monthlyPayment,
 	};
 }
@@ -118,9 +119,10 @@ export function CoachDetailPage() {
 				nif: form.nif || null,
 				cc: form.cc || null,
 				ccValidity: form.ccValidity || null,
-				licenseNumber: form.licenseNumber || null,
-				licenseLevel: form.licenseLevel || null,
-				licenseValidUntil: form.licenseValidUntil || null,
+				tptdNumber: form.tptdNumber || null,
+				tptdValidUntil: form.tptdValidUntil || null,
+				uefaGrade: form.uefaGrade || null,
+				uefaValidUntil: form.uefaValidUntil || null,
 				familyName: form.familyName || null,
 				monthlyPayment: form.monthlyPayment ?? null,
 			};
@@ -312,16 +314,18 @@ export function CoachDetailPage() {
 				<CoachLicenseFields
 					editing={editing}
 					value={{
-						licenseNumber: form.licenseNumber ?? "",
-						licenseLevel: form.licenseLevel ?? "",
-						licenseValidUntil: form.licenseValidUntil ?? "",
+						tptdNumber: form.tptdNumber ?? "",
+						tptdValidUntil: form.tptdValidUntil ?? "",
+						uefaGrade: form.uefaGrade ?? "",
+						uefaValidUntil: form.uefaValidUntil ?? "",
 					}}
 					onChange={(license) =>
 						setForm({
 							...form,
-							licenseNumber: license.licenseNumber,
-							licenseLevel: license.licenseLevel || null,
-							licenseValidUntil: license.licenseValidUntil,
+							tptdNumber: license.tptdNumber,
+							tptdValidUntil: license.tptdValidUntil,
+							uefaGrade: license.uefaGrade || null,
+							uefaValidUntil: license.uefaValidUntil,
 						})
 					}
 				/>
@@ -464,12 +468,23 @@ export function CoachDetailPage() {
 					<DocumentUpload
 						entityType="COACH"
 						entityId={id as string}
-						docType="COACH_CERTIFICATE"
-						label={t("admin.coaches.sections.coachCertificate")}
+						docType="TPTD_CERTIFICATE"
+						label={t("admin.coaches.sections.tptdCertificate")}
 						currentDocument={
-							coach.documents?.find((d) => d.docType === "COACH_CERTIFICATE") as
+							coach.documents?.find((d) => d.docType === "TPTD_CERTIFICATE") as
 								| DocumentInfo
 								| undefined
+						}
+						onUploadComplete={() => refreshCoach()}
+						onDelete={() => refreshCoach()}
+					/>
+					<DocumentUpload
+						entityType="COACH"
+						entityId={id as string}
+						docType="UEFA_LICENSE"
+						label={t("admin.coaches.sections.uefaLicense")}
+						currentDocument={
+							coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as DocumentInfo | undefined
 						}
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}

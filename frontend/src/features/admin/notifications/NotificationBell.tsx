@@ -113,7 +113,11 @@ export function NotificationBell() {
 										/>
 										<ul className="divide-y divide-border">
 											{licenseExpiry.items.map((item) => (
-												<LicenseExpiryItem key={item.coachId} item={item} onNavigate={close} />
+												<LicenseExpiryItem
+													key={`${item.coachId}-${item.licenseType}`}
+													item={item}
+													onNavigate={close}
+												/>
 											))}
 										</ul>
 										{licenseExpiry.total > licenseExpiry.items.length && (
@@ -292,8 +296,8 @@ function LicenseExpiryItem({
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
 				{expired
-					? t("admin.notifications.licenseExpired", { date })
-					: t("admin.notifications.licenseExpiring", { date })}
+					? t("admin.notifications.licenseExpired", { type: item.licenseType, date })
+					: t("admin.notifications.licenseExpiring", { type: item.licenseType, date })}
 			</p>
 		</li>
 	);

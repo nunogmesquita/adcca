@@ -39,9 +39,10 @@ const profile: CoachProfile = {
 	ccValidity: null,
 	sports: ["Futsal"],
 	availableSports: ["Futsal", "Xadrez"],
-	licenseNumber: "TPTD-1",
-	licenseLevel: "GRAU_II",
-	licenseValidUntil: "2027-06-30",
+	tptdNumber: "TPTD-1",
+	tptdValidUntil: "2027-06-30",
+	uefaGrade: "B",
+	uefaValidUntil: "2028-01-31",
 	photoUrl: null,
 	documents: [],
 	profileComplete: true,
@@ -73,7 +74,7 @@ describe("CoachProfilePage", () => {
 
 		expect(screen.getByRole("heading", { name: "O meu perfil" })).toBeInTheDocument();
 		expect(screen.getByLabelText(/Nome próprio/)).toHaveValue("Rita");
-		expect(screen.getByLabelText("N.º da cédula de treinador")).toHaveValue("TPTD-1");
+		expect(screen.getByLabelText("N.º da cédula")).toHaveValue("TPTD-1");
 		expect(screen.getByRole("button", { name: "Futsal" })).toHaveAttribute("aria-pressed", "true");
 		expect(screen.getByText("Fotografia")).toBeInTheDocument();
 		expect(screen.getByLabelText("Palavra-passe atual")).toBeInTheDocument();

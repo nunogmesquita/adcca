@@ -18,9 +18,10 @@ const value: CoachProfileFormValue = {
 	cc: "",
 	ccValidity: "",
 	sports: ["Futsal"],
-	licenseNumber: "",
-	licenseLevel: "",
-	licenseValidUntil: "",
+	tptdNumber: "",
+	tptdValidUntil: "",
+	uefaGrade: "",
+	uefaValidUntil: "",
 };
 
 describe("PersonalFields", () => {
@@ -88,11 +89,11 @@ describe("QualificationFields", () => {
 		const onChange = vi.fn();
 		render(<QualificationFields value={value} onChange={onChange} availableSports={[]} />);
 
-		fireEvent.change(screen.getByLabelText("N.º da cédula de treinador"), {
+		fireEvent.change(screen.getByLabelText("N.º da cédula"), {
 			target: { value: "TPTD-1" },
 		});
 
-		expect(onChange).toHaveBeenCalledWith({ ...value, licenseNumber: "TPTD-1" });
+		expect(onChange).toHaveBeenCalledWith({ ...value, tptdNumber: "TPTD-1" });
 	});
 });
 
@@ -115,7 +116,8 @@ describe("CoachDocuments", () => {
 		for (const label of [
 			"Fotografia",
 			"Cartão de Cidadão",
-			"Certificado de treinador",
+			"Cédula de treinador (TPTD)",
+			"Licença UEFA",
 			"Registo criminal",
 		]) {
 			expect(screen.getByText(label)).toBeInTheDocument();

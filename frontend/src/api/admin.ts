@@ -53,7 +53,7 @@ export type {
 	CoachAccountStatus,
 	CoachDetail,
 	CoachKind,
-	LicenseLevel,
+	UefaGrade,
 	UpdateCoachRequest,
 } from "./coaches";
 export {

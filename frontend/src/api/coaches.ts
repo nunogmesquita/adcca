@@ -5,8 +5,8 @@ import { API_BASE_URL } from "./http";
 /** A coach may be invited to sign in; staff (a delegado, a physio...) never can. */
 export type CoachKind = "COACH" | "STAFF";
 
-/** The coaching licence grade. */
-export type LicenseLevel = "GRAU_I" | "GRAU_II" | "GRAU_III" | "GRAU_IV";
+/** The UEFA coaching licence grade. */
+export type UefaGrade = "C" | "B" | "A" | "PRO";
 
 /** How far a coach is in getting access: from no login to a finished profile. */
 export type CoachAccountStatus =
@@ -32,9 +32,11 @@ export interface Coach {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
-	licenseNumber: string | null;
-	licenseLevel: LicenseLevel | null;
-	licenseValidUntil: string | null;
+	/** The TPTD (cédula de treinador). */
+	tptdNumber: string | null;
+	tptdValidUntil: string | null;
+	uefaGrade: UefaGrade | null;
+	uefaValidUntil: string | null;
 	monthlyPayment: number | null;
 	hasAccount: boolean;
 	documents: DocumentInfo[];
@@ -55,9 +57,10 @@ export interface UpdateCoachRequest {
 	nif?: string | null;
 	cc?: string | null;
 	ccValidity?: string | null;
-	licenseNumber?: string | null;
-	licenseLevel?: LicenseLevel | null;
-	licenseValidUntil?: string | null;
+	tptdNumber?: string | null;
+	tptdValidUntil?: string | null;
+	uefaGrade?: UefaGrade | null;
+	uefaValidUntil?: string | null;
 	monthlyPayment?: number | null;
 }
 
@@ -82,9 +85,10 @@ export async function createCoach(request: {
 	email?: string;
 	nif?: string;
 	cc?: string;
-	licenseNumber?: string;
-	licenseLevel?: LicenseLevel;
-	licenseValidUntil?: string;
+	tptdNumber?: string;
+	tptdValidUntil?: string;
+	uefaGrade?: UefaGrade;
+	uefaValidUntil?: string;
 	monthlyPayment?: number | null;
 }): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches`, {

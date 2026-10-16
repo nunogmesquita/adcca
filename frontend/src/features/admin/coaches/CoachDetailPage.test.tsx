@@ -112,7 +112,7 @@ describe("CoachDetailPage", () => {
 		expect(screen.getAllByText("11100005ZZ20").length).toBeGreaterThanOrEqual(1);
 	});
 
-	it("should render all four optional document upload slots", async () => {
+	it("should render all five optional document upload slots", async () => {
 		render(<CoachDetailPage />);
 
 		await waitFor(() => {
@@ -120,7 +120,8 @@ describe("CoachDetailPage", () => {
 		});
 
 		expect(screen.getAllByText("Cartão de Cidadão").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText("Certificado de Treinador").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Cédula de Treinador (TPTD)").length).toBeGreaterThanOrEqual(1);
+		expect(screen.getAllByText("Licença UEFA").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Fotografia").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Registo Criminal").length).toBeGreaterThanOrEqual(1);
 	});

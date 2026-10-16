@@ -31,9 +31,10 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 	const [familyName, setFamilyName] = useState("");
 	const [kind, setKind] = useState<CoachKind>("COACH");
 	const [license, setLicense] = useState<CoachLicenseValue>({
-		licenseNumber: "",
-		licenseLevel: "",
-		licenseValidUntil: "",
+		tptdNumber: "",
+		tptdValidUntil: "",
+		uefaGrade: "",
+		uefaValidUntil: "",
 	});
 	const [birthDate, setBirthDate] = useState("");
 	const [phone, setPhone] = useState("");
@@ -75,9 +76,10 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 				email: email || undefined,
 				nif: nif || undefined,
 				cc: cc || undefined,
-				licenseNumber: license.licenseNumber || undefined,
-				licenseLevel: license.licenseLevel || undefined,
-				licenseValidUntil: license.licenseValidUntil || undefined,
+				tptdNumber: license.tptdNumber || undefined,
+				tptdValidUntil: license.tptdValidUntil || undefined,
+				uefaGrade: license.uefaGrade || undefined,
+				uefaValidUntil: license.uefaValidUntil || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
 			onSave(coach.id);
