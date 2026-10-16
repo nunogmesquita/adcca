@@ -352,6 +352,13 @@ class CognitoService(
                     .build(),
             )
             log.info("Removed {} from {} group in Cognito", maskEmail(normalizedEmail), groupName)
+        } catch (e: UserNotFoundException) {
+            log.warn(
+                "{} no longer exists in Cognito, nothing to remove from {}",
+                maskEmail(normalizedEmail),
+                groupName,
+                e,
+            )
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
             log.error("Failed to remove {} from {}: {}", maskEmail(normalizedEmail), groupName, e.message, e)
             throw e
@@ -377,6 +384,8 @@ class CognitoService(
                     .build(),
             )
             log.info("Disabled Cognito account for: {}", maskEmail(normalizedEmail))
+        } catch (e: UserNotFoundException) {
+            log.warn("{} no longer exists in Cognito, nothing to disable", maskEmail(normalizedEmail), e)
         } catch (e: software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException) {
             log.error("Failed to disable Cognito account for {}: {}", maskEmail(normalizedEmail), e.message, e)
             throw e

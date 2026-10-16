@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
@@ -530,6 +531,26 @@ class CognitoServiceTest {
 
         // Then
         verify(cognitoClient, never()).adminRemoveUserFromGroup(any<AdminRemoveUserFromGroupRequest>())
+    }
+
+    @Test
+    fun `removeFromGroup ignores a user that no longer exists in Cognito`() {
+        // Given
+        whenever(cognitoClient.adminRemoveUserFromGroup(any<AdminRemoveUserFromGroupRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User does not exist.").build())
+
+        // When / Then
+        assertDoesNotThrow { cognitoService.removeFromGroup("ghost@example.com", "COACH") }
+    }
+
+    @Test
+    fun `disableUser ignores a user that no longer exists in Cognito`() {
+        // Given
+        whenever(cognitoClient.adminDisableUser(any<AdminDisableUserRequest>()))
+            .thenThrow(UserNotFoundException.builder().message("User does not exist.").build())
+
+        // When / Then
+        assertDoesNotThrow { cognitoService.disableUser("ghost@example.com") }
     }
 
     // --- disableUser ---
