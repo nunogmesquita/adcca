@@ -229,6 +229,7 @@ class AdminActivityController(
         // Include both confirmed (ACTIVE) and WAITLISTED so the admin sees the full picture.
         // Confirmed first, then waitlisted in FIFO (createdAt) order.
         val enrollments = enrollmentRepository.findByActivityId(id)
+            .filter { scope == null || it.athlete.id!! in scope.athleteIds }
             .filter {
                 it.status == pt.adcca.model.EnrollmentStatus.ACTIVE ||
                     it.status == pt.adcca.model.EnrollmentStatus.WAITLISTED

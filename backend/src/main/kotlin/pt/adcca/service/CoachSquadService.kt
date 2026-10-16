@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ClinicalStatusResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
-import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AthleteClinicalStatus
 import pt.adcca.model.enums.ClinicalStatus
@@ -26,7 +25,7 @@ class CoachSquadService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
         val clinicalStatuses = athleteClinicalStatusRepository.findByTeamId(teamId)
             .associateBy { it.athlete.id }
@@ -68,7 +67,7 @@ class CoachSquadService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
         val teamAthlete = team.teamAthletes.find { it.athlete.id == athleteId }
             ?: throw NotFoundException("Atleta não encontrado nesta equipa")
@@ -123,12 +122,6 @@ class CoachSquadService(
                 notes = request.notes,
             )
             athleteClinicalStatusRepository.save(newStatus)
-        }
-    }
-
-    private fun validateCoachMembership(coachIds: List<UUID>, coachId: UUID) {
-        if (coachId !in coachIds) {
-            throw ForbiddenException("Não tem permissão para aceder a esta equipa")
         }
     }
 

@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.UpdateCompetitionRequest
 import pt.adcca.controller.dto.toResponse
-import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.TeamCompetition
@@ -25,7 +24,7 @@ class CoachCompetitionService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
         val resolvedSeason = season ?: getActiveSeasonName()
         val competition = teamCompetitionRepository.findByTeamIdAndSeason(teamId, resolvedSeason)
@@ -43,7 +42,7 @@ class CoachCompetitionService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
         val activeSeason = getActiveSeasonName()
         val existing = teamCompetitionRepository.findByTeamIdAndSeason(teamId, activeSeason)
@@ -62,7 +61,7 @@ class CoachCompetitionService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        validateCoachMembership(team.coaches.map { it.id!! }, coachId)
+        CoachTeamAccess.require(team, coachId)
 
         val activeSeason = getActiveSeasonName()
         teamCompetitionRepository.deleteByTeamIdAndSeason(teamId, activeSeason)
@@ -102,12 +101,6 @@ class CoachCompetitionService(
         goalsFor = request.goalsFor
         goalsAgainst = request.goalsAgainst
         nextOpponents = request.nextOpponents
-    }
-
-    private fun validateCoachMembership(coachIds: List<UUID>, coachId: UUID) {
-        if (coachId !in coachIds) {
-            throw ForbiddenException("Não tem permissão para aceder a esta equipa")
-        }
     }
 
     private fun getActiveSeasonName(): String {

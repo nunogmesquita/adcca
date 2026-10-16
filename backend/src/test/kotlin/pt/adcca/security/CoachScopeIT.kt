@@ -21,6 +21,9 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
@@ -29,6 +32,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamRepository
 
 /**
  * The read routes the coach panel shares with admins return only the coach's own activities,
@@ -49,6 +53,8 @@ class CoachScopeIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteRepository: AthleteRepository
 
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
+
+    @Autowired private lateinit var teamRepository: TeamRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var ownActivity: Activity
@@ -125,6 +131,40 @@ class CoachScopeIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a coach on one team does not reach the sibling team of the same activity`() {
+        val staffCoach = coachRepository.save(Coach(name = "Staff Coach").apply { cognitoSub = "staff-coach-sub" })
+        val shared = activityRepository.save(activity("Futsal", null).apply { level = "INICIADOS" })
+        val sibling = enrol("Sibling Athlete", shared)
+        val mine = enrol("Teammate", shared)
+        val teamA = teamOf("Iniciados A", shared, staffCoach, mine)
+        val teamB = teamOf("Iniciados B", shared, null, sibling)
+
+        // Only coaches with a cognito sub resolve; make the staff coach the first one.
+        coachRepository.findAll().filter { it.id != staffCoach.id }.forEach {
+            it.cognitoSub = null
+            coachRepository.save(it)
+        }
+
+        mvc.get("/api/v1/admin/teams/${teamA.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/teams/${teamB.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/athletes/${sibling.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/activities/${shared.id}/athletes") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].athleteName") { value("Teammate") }
+        }
+    }
+
+    @Test
+    fun `the head coach of an activity reaches all its teams`() {
+        val teamA = teamOf("Petizes A", ownActivity, null, ownAthlete)
+        val teamB = teamOf("Petizes B", ownActivity, null, enrol("Second Athlete", ownActivity))
+
+        mvc.get("/api/v1/admin/teams/${teamA.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/teams/${teamB.id}") { with(coachJwt) }.andExpect { status { isOk() } }
+    }
+
+    @Test
     fun `admins still see everything`() {
         val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
         mvc.get("/api/v1/admin/athletes") { with(admin) }.andExpect {
@@ -145,6 +185,14 @@ class CoachScopeIT : IntegrationTestBase() {
         location = "Pavilhão",
         program = "Regular",
     ).apply { this.coach = coach }
+
+    private fun teamOf(name: String, activity: Activity, staff: Coach?, athlete: Athlete): Team {
+        val team = Team(name = name, activity = activity)
+        if (staff != null) team.coaches.add(staff)
+        teamRepository.saveAndFlush(team)
+        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, athlete.id!!), team, athlete))
+        return teamRepository.saveAndFlush(team)
+    }
 
     private fun enrol(name: String, activity: Activity): Athlete {
         val parent = parentRepository.save(
