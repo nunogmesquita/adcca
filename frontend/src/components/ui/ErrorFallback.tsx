@@ -15,7 +15,7 @@ export function ErrorFallback({
 	return (
 		<section
 			role="alert"
-			className="relative isolate flex min-h-[70svh] items-center overflow-hidden bg-navy"
+			className="relative isolate flex min-h-svh items-center overflow-hidden bg-navy"
 		>
 			<CourtLines className="pointer-events-none absolute inset-0 -z-10 m-auto w-[min(1100px,140%)] text-white/10" />
 			<div className="container py-20">
