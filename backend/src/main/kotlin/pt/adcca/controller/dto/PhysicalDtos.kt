@@ -144,3 +144,20 @@ data class PhysicalAthleteResponse(
     val loadFlag: String?,
     val loadRatio: Double?,
 )
+
+/** One thing the coach should look at, with where to go to do it. */
+data class CoachTodoResponse(
+    /**
+     * ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, LOAD_FLAG, LICENCE_EXPIRING or
+     * PROFILE_INCOMPLETE.
+     */
+    val type: String,
+    val teamId: UUID? = null,
+    val teamName: String? = null,
+    val eventId: UUID? = null,
+    val athleteId: UUID? = null,
+    val athleteName: String? = null,
+    val date: LocalDate? = null,
+    /** Which licence, or HIGH/LOW for a load flag. */
+    val detail: String? = null,
+)
