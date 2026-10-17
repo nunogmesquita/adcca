@@ -9,11 +9,11 @@ export function HoopiPage() {
 				image="/images/adcca/adcca2.jpeg"
 				title={t("pages.hoopi.title")}
 				subtitle={t("pages.hoopi.subtitle")}
-				label={t("pages.hoopi.heroCategory")}
 			/>
 			<ProgramOverview
 				paragraphs={pt.pages.hoopi.description}
 				highlights={{ title: t("pages.hoopi.activitiesTitle"), items: pt.pages.hoopi.activities }}
+				outro={pt.pages.hoopi.outro}
 			/>
 			<NextStep
 				title={t("pages.hoopi.ctaTitle")}

@@ -194,7 +194,7 @@ export const pt = {
 			athletes: "atletas",
 			sportsValue: "8",
 			sports: "modalidades",
-			years: "anos de clube, desde {{year}}",
+			years: "anos de história",
 		},
 	},
 
@@ -371,7 +371,7 @@ export const pt = {
 		},
 		schedules: {
 			title: "Horários e Atividades {{season}}",
-			subtitle: "Encontre a atividade certa para o seu filho",
+			subtitle: "Encontre a atividade certa para o/a seu/sua filho/a",
 			heroLabel: "Época {{season}}",
 			heroTitle: "Horários de treino",
 			comingSoonTitle: "Os horários de {{season}} estão a ser preparados.",
@@ -441,7 +441,7 @@ export const pt = {
 		},
 		modalidades: {
 			heroTitle: "Modalidades",
-			heroDescription: "Seis modalidades, do bebé na piscina ao júnior em competição.",
+			heroDescription: "Seis modalidades, para miúdos e graúdos.",
 			detailsToggle: "Conquistas e notas",
 			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",
@@ -460,10 +460,9 @@ export const pt = {
 				location: "Pavilhão Colégio das Caldinhas",
 				conquests: [
 					"Campeão Distrital de Iniciados (2014/2015, 2017/2018)",
-					"Campeão Distrital de Juniores (2024/2025)",
-					"Presença na fase final do Campeonato Nacional de Iniciados",
-					"Final da Taça de Juniores (2014/2015)",
-					"Múltiplas conquistas em provas extra, em diferentes escalões",
+					"Campeão Distrital de Júniores (2024/2025)",
+					"Presença na fase final do Campeonato Nacional de Iniciados (2017/2018)",
+					"Final da Taça de Júniores (2014/2015)",
 				],
 				notes: [
 					"Fundado na época 2011/2012 com os escalões de Infantis e Iniciados.",
@@ -503,7 +502,6 @@ export const pt = {
 				],
 				notes: [
 					"Terceira modalidade a integrar a ADCCA (2014/2015).",
-					"Atletas dos 6 aos 18 anos.",
 					"Grande envolvimento das famílias nos torneios.",
 				],
 			},
@@ -520,8 +518,6 @@ export const pt = {
 				notes: [
 					"Criada em Setembro de 2019 em parceria com a APINA.",
 					"Combinação de Ballet com Dança Criativa desde 2021/2022.",
-					"Aborda o esquema corporal, educação auditiva e dinâmica corporal.",
-					"Idades entre os 3 e os 6 anos.",
 				],
 			},
 			gymnastics: {
@@ -538,7 +534,7 @@ export const pt = {
 				],
 			},
 			swimming: {
-				title: "Adaptação ao Meio Aquático",
+				title: "Adaptação Meio Aquático",
 				badge: "Formação",
 				genders: "Segurança / Lazer",
 				description:
@@ -546,7 +542,6 @@ export const pt = {
 				location: "Piscina das Termas das Caldas da Saúde",
 				conquests: ["Programa reconhecido pela comunidade escolar"],
 				notes: [
-					"Obrigatória a presença de um adulto na piscina para bebés.",
 					"Foco na adaptação e segurança no meio aquático.",
 					"Indicada para crianças a partir dos primeiros meses de vida.",
 				],
@@ -555,13 +550,13 @@ export const pt = {
 		hoopi: {
 			title: "Hoopi",
 			subtitle: "Programa de Desenvolvimento Integral — quartas-feiras à tarde",
-			heroCategory: "Programa Multisport",
 			activitiesTitle: "Atividades incluídas",
 			viewSchedules: "Ver horários",
 			description: [
-				"O Programa de Desenvolvimento Integral (Hoopi), constitui-se como uma parte fundamental da Associação Desportiva do Colégio das Caldinhas (ADCCA), integrado no Projeto Educativo do Colégio das Caldinhas. Procura potenciar aprendizagens e fomentar valores que complementem as vivências curriculares.",
-				"Destinam-se a crianças com idades compreendidas entre os 6 e os 12 anos, sejam elas alunos do 1.º e 2.º CEB do INA ou escolas da comunidade envolvente. Têm inscrição obrigatória com uma fidelização mínima de um período escolar e desenvolvem-se às quartas-feiras à tarde, entre as 15h e as 17h.",
+				"O Programa de Desenvolvimento Integral (Hoopi), constitui-se como uma parte fundamental da ADCCA, integrado no Projeto Educativo do Colégio das Caldinhas. Procura potenciar aprendizagens e fomentar valores que complementem as vivências curriculares.",
 			],
+			outro:
+				"Destinam-se a crianças com idades compreendidas entre os 6 e os 12 anos, sejam elas alunos do 1.º e 2.º CEB do INA ou escolas da comunidade envolvente. Têm inscrição obrigatória com uma fidelização mínima de um período escolar e desenvolvem-se às quartas-feiras à tarde, entre as 14h30 e as 18h30.",
 			activities: ["Patinagem", "Ténis", "Xadrez", "Karaté"],
 			ctaTitle: "Inscreva o seu filho no Hoopi",
 			ctaDescription: "Veja os dias e horários de cada atividade e faça a inscrição online.",
@@ -579,9 +574,10 @@ export const pt = {
 				"Inscrição por dias ou por semanas",
 			],
 			description: [
-				"As Férias Culturais e Desportivas são atividades organizadas pela Associação Desportiva Colégio das Caldinhas (ADCCA), abertas a todas as crianças com idades compreendidas entre os 6 e os 13 anos (para alunos internos ou externos às escolas que integram o Centro Educativo do Colégio das Caldinhas).",
-				"Nas interrupções letivas de Natal, da Páscoa, no Verão e antes do regresso às aulas, a ADCCA inspira-se em imaginários lúdicos e divertidos para preparar atividades que ajudem as nossas crianças, atendendo às suas características, a viver mais e melhor centradas, cada uma destas épocas festivas, sempre com atenção aos outros e ao mundo que os rodeia.",
+				"As Férias Culturais e Desportivas são atividades organizadas pela ADCCA, abertas a todas as crianças com idades compreendidas entre os 6 e os 13 anos (para alunos internos ou externos às escolas que integram o Centro Educativo do Colégio das Caldinhas).",
 			],
+			outro:
+				"Nas interrupções letivas de Natal, da Páscoa, no Verão e antes do regresso às aulas, a ADCCA inspira-se em imaginários lúdicos e divertidos para preparar atividades que ajudem as nossas crianças, atendendo às suas características, a viver mais e melhor centradas, cada uma destas épocas festivas, sempre com atenção aos outros e ao mundo que os rodeia.",
 			ctaTitle: "Garanta o lugar do seu filho",
 			ctaDescription: "Escolha os dias que lhe dão jeito e faça a inscrição online.",
 			ctaClosedTitle: "Ainda não há uma edição aberta",
@@ -610,10 +606,11 @@ export const pt = {
 				"Jogos, atividades em grupo e convívio",
 			],
 			description: [
-				"As Colónias de Férias do Colégio das Caldinhas são uma oportunidade para as crianças viverem dias diferentes, cheios de diversão, amizade e novas experiências. Destinadas aos alunos do 3.º e 4.º ano, estas colónias decorrem habitualmente durante o verão e têm a duração aproximada de uma semana, de segunda a sexta-feira.",
+				"As Colónias de Férias do Colégio das Caldinhas são uma oportunidade para as crianças viverem dias diferentes, cheios de diversão, amizade e novas experiências. Destinadas aos alunos do 3.º e 4.º ano o Instituto Nun'Álvres (INA), estas colónias decorrem durante o verão e têm a duração aproximada de uma semana, de segunda a sexta-feira.",
 				"Num ambiente de convívio e partilha, as crianças participam em jogos e atividades divertidas, desfrutam de momentos em grupo e são convidadas a crescer a nível pessoal, espiritual e comunitário, aprendendo a valorizar a amizade, a atenção aos outros e o mundo que as rodeia.",
-				"As atividades decorrem num espaço preparado para esta experiência, a Casa de Esposende — Chalet Viana, proporcionando uma semana longe da rotina, repleta de memórias para guardar!",
 			],
+			outro:
+				"As atividades decorrem num espaço preparado para esta experiência, a Casa de Esposende — Chalet Viana, proporcionando uma semana longe da rotina, repleta de memórias para guardar!",
 			ctaTitle: "Garanta o lugar do seu filho",
 			ctaDescription: "Uma semana em Esposende, com vagas limitadas.",
 			ctaClosedTitle: "Ainda não há uma edição aberta",
@@ -632,7 +629,7 @@ export const pt = {
 			description: [
 				"Através da estreita ligação que a ADCCA mantém com o Centro Educativo do Colégio das Caldinhas e as suas respetivas escolas que o constituem, o serviço de prolongamento dos alunos do Instituto Nun'Álvres (INA), está sob a alçada da ADCCA.",
 				"Trata-se do acompanhamento e dinamização das atividades, após o término das aulas para os alunos do 1.º e 2.º Ciclo de ensino, do INA. Diariamente, entre as 17h e as 19h, os alunos do INA são acompanhados em dois momentos diferentes:",
-				"O primeiro é constituído por um tempo onde lancham e um tempo onde realizam os seus trabalhos casa e as suas tarefas escolares, diárias.",
+				"O primeiro é constituído por um tempo onde lancham seguido de um tempo onde realizam os seus trabalhos casa e as suas tarefas escolares, diárias.",
 			],
 			activities: [
 				"Jogos de tabuleiro",
@@ -654,7 +651,7 @@ export const pt = {
 			description: [
 				"A vida de quem mais gostamos é uma festa que não tem fim!",
 				"Celebrar a vida é o que fazemos de melhor! O projeto Party in Company foi pensado para ajudar os alunos e amigos do Colégio das Caldinhas a celebrar a vida da melhor maneira possível... com os seus, entre os seus, na sua casa-mãe e com os maiores dos amigos!",
-				"Connosco a regra é SER FELIZ e AGRADECIDO! Veja se o anima:",
+				"Connosco a regra é ser feliz e agradecido!",
 			],
 			highlights: [
 				"Somos felizes a praticar o seu desporto preferido",
@@ -2857,7 +2854,7 @@ export const pt = {
 			enroll: "Inscrever",
 		},
 		activityCard: {
-			bornIn: "Nascidos em {{years}}",
+			bornIn: "Nascidos entre {{years}}",
 			enroll: "Inscrever",
 			enrollIn: "Inscrever em {{activity}}",
 		},

@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { FOUNDING_YEAR, yearsActive } from "@/utils/yearsActive";
+import { yearsActive } from "@/utils/yearsActive";
 
 interface TrustStripProps {
 	/** "compact" for the home page band, "large" for Quem Somos. */
@@ -12,7 +12,7 @@ export function TrustStrip({ size = "compact", className = "" }: TrustStripProps
 	const facts = [
 		{ value: t("club.facts.athletesValue"), label: t("club.facts.athletes") },
 		{ value: t("club.facts.sportsValue"), label: t("club.facts.sports") },
-		{ value: String(yearsActive()), label: t("club.facts.years", { year: FOUNDING_YEAR }) },
+		{ value: String(yearsActive()), label: t("club.facts.years") },
 	];
 	const valueClass =
 		size === "large"
