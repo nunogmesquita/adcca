@@ -98,6 +98,8 @@ export interface AthleteDetail {
 	enrollmentHistory: AthleteEnrollmentHistoryEntry[];
 	documents: AthleteDocument[];
 	photoUrl: string | null;
+	/** Whether the guardian lets the club record physical tests and the training-load report. */
+	physicalConsent: boolean;
 	createdAt: string;
 }
 
@@ -156,6 +158,15 @@ export async function createAthlete(request: UpdateAthleteRequest): Promise<Athl
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes`, {
 		method: "POST",
 		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
+/** The admin records the physical monitoring declaration, e.g. one given on paper. */
+export async function setPhysicalConsent(id: string, granted: boolean): Promise<AthleteDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}/physical-consent`, {
+		method: "PUT",
+		body: JSON.stringify({ granted }),
 	});
 	return response.json();
 }
