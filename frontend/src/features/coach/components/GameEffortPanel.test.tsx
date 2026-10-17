@@ -48,8 +48,15 @@ describe("GameEffortPanel", () => {
 		const onSave = show([]);
 		await userEvent.selectOptions(screen.getByRole("combobox", { name: "Esforço: Ana" }), "8");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
-		expect(onSave).toHaveBeenCalledWith([{ athleteId: "a", rpe: 8 }]);
+		expect(onSave).toHaveBeenCalledWith([{ athleteId: "a", rpe: 8, minutes: 30 }]);
 		expect(await screen.findByText("Esforço guardado")).toBeInTheDocument();
+	});
+
+	it("sends no minutes for a player who did not play", async () => {
+		const onSave = show([]);
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: "Esforço: Rui" }), "4");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
+		expect(onSave).toHaveBeenCalledWith([{ athleteId: "r", rpe: 4, minutes: null }]);
 	});
 
 	it("can clear an effort", async () => {

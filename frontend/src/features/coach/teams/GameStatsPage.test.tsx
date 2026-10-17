@@ -186,7 +186,9 @@ describe("GameStatsPage", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
 		await waitFor(() =>
-			expect(extras.saveEfforts).toHaveBeenCalledWith("t1", "g1", [{ athleteId: "a", rpe: 8 }]),
+			expect(extras.saveEfforts).toHaveBeenCalledWith("t1", "g1", [
+				expect.objectContaining({ athleteId: "a", rpe: 8 }),
+			]),
 		);
 	});
 
