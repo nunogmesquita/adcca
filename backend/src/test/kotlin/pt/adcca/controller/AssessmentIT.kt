@@ -1,0 +1,292 @@
+package pt.adcca.controller
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteInjury
+import pt.adcca.model.Coach
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.MeasurementKind
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AssessmentRepository
+import pt.adcca.repository.AthleteInjuryRepository
+import pt.adcca.repository.AthleteMeasurementRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.MetricDefinitionRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamRepository
+
+/** A team's testing sessions, the club's list of tests, and the squad's physical overview. */
+class AssessmentIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var parentRepository: ParentRepository
+    @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
+    @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var metricRepository: MetricDefinitionRepository
+    @Autowired private lateinit var assessmentRepository: AssessmentRepository
+    @Autowired private lateinit var measurementRepository: AthleteMeasurementRepository
+    @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
+
+    private lateinit var mvc: MockMvc
+    private lateinit var team: Team
+    private lateinit var foreign: Team
+    private lateinit var ana: Athlete
+    private lateinit var rui: Athlete
+    private lateinit var anaSubmission: EnrollmentSubmission
+    private lateinit var cmj: UUID
+    private lateinit var weight: UUID
+
+    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+
+    @BeforeEach
+    fun seed() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        coachRepository.findAll().forEach {
+            it.cognitoSub = null
+            coachRepository.save(it)
+        }
+        seasonRepository.findAll().forEach {
+            it.isActive = false
+            seasonRepository.save(it)
+        }
+        seasonRepository.saveAndFlush(seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true })
+        val me = coachRepository.save(Coach(name = "Assess Me").apply { cognitoSub = "assess-sub" })
+        val activity = activityRepository.save(activity("INICIADOS"))
+        ana = enrol("Ana", activity, consent = true)
+        rui = enrol("Rui", activity, consent = null)
+        team = teamOf("Iniciados A", activity, me, ana, rui)
+        foreign = teamOf("Juvenis", activityRepository.save(activity("JUVENIS")), coachRepository.save(Coach(name = "Other")))
+        cmj = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "CMJ" }.id!!
+        weight = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "PESO" }.id!!
+    }
+
+    private fun base(of: Team = team) = "/api/v1/admin/coaches/my-teams/${of.id}"
+
+    private fun save(body: String, id: String? = null, of: Team = team): ResultActionsDsl {
+        val url = if (id == null) "${base(of)}/assessments" else "${base(of)}/assessments/$id"
+        return if (id == null) {
+            mvc.post(url) {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+            }
+        } else {
+            mvc.put(url) {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+            }
+        }
+    }
+
+    private fun idOf(result: ResultActionsDsl) =
+        Regex("\"id\":\"([^\"]+)\"").find(result.andReturn().response.contentAsString)!!.groupValues[1]
+
+    private fun values(vararg v: Triple<Athlete, UUID, String>) =
+        v.joinToString(",", "[", "]") { (a, m, x) -> """{"athleteId":"${a.id}","metricId":"$m","value":$x}""" }
+
+    @Test
+    fun `a testing session is saved with a result per athlete and test, and read back`() {
+        val id = idOf(
+            save("""{"assessedOn":"2026-10-10","title":"Início de época","values":${values(Triple(ana, cmj, "31.5"))}}""")
+                .andExpect {
+                    status { isCreated() }
+                    jsonPath("$.version") { value(0) }
+                    jsonPath("$.values[0].value") { value(31.5) }
+                },
+        )
+        mvc.get("${base()}/assessments") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].title") { value("Início de época") }
+            jsonPath("$[0].athletes") { value(1) }
+            jsonPath("$[0].values") { value(1) }
+        }
+        mvc.get("${base()}/assessments/$id") { with(coachJwt) }.andExpect { jsonPath("$.values.length()") { value(1) } }
+    }
+
+    @Test
+    fun `saving again replaces the results and needs the loaded version`() {
+        val id = idOf(save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))}}"""))
+        save("""{"assessedOn":"2026-10-11","version":0,"values":${values(Triple(ana, cmj, "32"))}}""", id).andExpect {
+            status { isOk() }
+            jsonPath("$.version") { value(1) }
+            jsonPath("$.assessedOn") { value("2026-10-11") }
+            jsonPath("$.values[0].value") { value(32.0) }
+        }
+        save("""{"assessedOn":"2026-10-11","version":0,"values":[]}""", id).andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `results are refused for an athlete without consent, outside the squad, repeated or malformed`() {
+        save("""{"assessedOn":"2026-10-10","values":${values(Triple(rui, cmj, "30"))}}""")
+            .andExpect { status { isBadRequest() } }
+        val outsider = enrol("Fora", activityRepository.save(activity("INFANTIS")), consent = true)
+        save("""{"assessedOn":"2026-10-10","values":${values(Triple(outsider, cmj, "30"))}}""")
+            .andExpect { status { isBadRequest() } }
+        save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"), Triple(ana, cmj, "31"))}}""")
+            .andExpect { status { isBadRequest() } }
+        save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "-1"))}}""")
+            .andExpect { status { isBadRequest() } }
+        save("""{"assessedOn":"2026-10-10","values":[{"athleteId":"${ana.id}","metricId":"${UUID.randomUUID()}","value":3}]}""")
+            .andExpect { status { isBadRequest() } }
+        save("""{"values":[]}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a coach cannot use another team's sessions`() {
+        val id = idOf(save("""{"assessedOn":"2026-10-10","values":[]}"""))
+        mvc.get("${base(foreign)}/assessments") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("${base(foreign)}/assessments/$id") { with(coachJwt) }.andExpect { status { isForbidden() } }
+        mvc.get("${base()}/assessments/${UUID.randomUUID()}") { with(coachJwt) }.andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `withdrawing consent hides the results already recorded`() {
+        val id = idOf(save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))}}"""))
+        anaSubmission.consentPhysical = false
+        submissionRepository.saveAndFlush(anaSubmission)
+        mvc.get("${base()}/assessments/$id") { with(coachJwt) }.andExpect { jsonPath("$.values.length()") { value(0) } }
+    }
+
+    @Test
+    fun `weight and height results also become the athlete's measurements, once per day`() {
+        val id = idOf(save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, weight, "47.6"))}}"""))
+        assertEquals(48, athleteRepository.findById(ana.id!!).get().weight)
+        save("""{"assessedOn":"2026-10-10","version":0,"values":${values(Triple(ana, weight, "48.2"))}}""", id)
+            .andExpect { status { isOk() } }
+        assertEquals(48, athleteRepository.findById(ana.id!!).get().weight)
+        val history = measurementRepository.findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(ana.id!!, MeasurementKind.WEIGHT)
+        assertEquals(1, history.size)
+    }
+
+    @Test
+    fun `deleting a session removes its results`() {
+        val id = idOf(save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))}}"""))
+        mvc.delete("${base()}/assessments/$id") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        assertEquals(0, assessmentRepository.count())
+    }
+
+    @Test
+    fun `the club's tests are listed and coaches add their own`() {
+        mvc.get("/api/v1/coach/metrics") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(11) }
+            jsonPath("$[?(@.code=='SPRINT_10')].unit") { value("s") }
+            jsonPath("$[?(@.code=='SPRINT_10')].higherIsBetter") { value(false) }
+        }
+        val created = mvc.post("/api/v1/coach/metrics") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Flexões","unit":"rep","higherIsBetter":true}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.builtin") { value(false) }
+        }
+        val id = idOf(created)
+        mvc.put("/api/v1/coach/metrics/$id") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Flexões em 1 min","unit":"rep","higherIsBetter":true}"""
+        }.andExpect { jsonPath("$.name") { value("Flexões em 1 min") } }
+        mvc.put("/api/v1/coach/metrics/$cmj") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Outro","higherIsBetter":true}"""
+        }.andExpect { status { isBadRequest() } }
+        mvc.post("/api/v1/coach/metrics") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"unit":"s"}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `the physical overview shows consent, open injuries and load flags per athlete`() {
+        injuryRepository.saveAndFlush(AthleteInjury(athleteId = rui.id!!, startedOn = LocalDate.now(), description = "Joelho"))
+        mvc.get("${base()}/physical") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.name=='Ana')].consent") { value(true) }
+            jsonPath("$[?(@.name=='Ana')].loadFlag") { value("UNKNOWN") }
+            jsonPath("$[?(@.name=='Rui')].consent") { value(false) }
+            jsonPath("$[?(@.name=='Rui')].injury.description") { value("Joelho") }
+        }
+        mvc.get("${base(foreign)}/physical") { with(coachJwt) }.andExpect { status { isForbidden() } }
+    }
+
+    private fun activity(level: String) = Activity(
+        sport = "Futsal",
+        level = level,
+        season = SEASON,
+        price = BigDecimal("30.00"),
+        location = "Pavilhão",
+        program = "Regular",
+    )
+
+    private fun teamOf(name: String, activity: Activity, staff: Coach, vararg athletes: Athlete): Team {
+        val newTeam = Team(name = name, activity = activity)
+        newTeam.coaches.add(staff)
+        teamRepository.saveAndFlush(newTeam)
+        athletes.forEach { newTeam.teamAthletes.add(TeamAthlete(TeamAthleteId(newTeam.id!!, it.id!!), newTeam, it)) }
+        return teamRepository.saveAndFlush(newTeam)
+    }
+
+    private fun enrol(name: String, activity: Activity, consent: Boolean?): Athlete {
+        val parent = parentRepository.save(
+            Parent(name = "$name Parent", email = "ass-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990", address = "Rua A"),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
+        )
+        val created = EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = SEASON,
+            consentCancel = true,
+            consentData = true,
+            consentPhysical = consent,
+        )
+        created.enrollments.add(Enrollment(submission = created, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
+        val saved = submissionRepository.save(created)
+        if (name == "Ana") anaSubmission = saved
+        return athlete
+    }
+
+    private companion object {
+        const val SEASON = "2026/2027"
+    }
+}
