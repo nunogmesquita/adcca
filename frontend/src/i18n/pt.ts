@@ -863,6 +863,8 @@ export const pt = {
 				"Tomei conhecimento e autorizo a ADCCA a utilizar os meus dados pessoais relativos à identificação, endereço e contactos para fins diretamente relacionados com a gestão da formação pela ADCCA, bem como a divulgação de ações de formação e/ou outros eventos relacionados com a sua atividade.",
 			consentImage:
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
+			consentPhysical:
+				"Autorizo a ADCCA a registar e guardar os testes físicos, a carga de treino e as lesões do meu educando, para acompanhar a sua condição física. Estes dados são vistos apenas pela direção e pelos treinadores do atleta, e nunca são partilhados com terceiros.",
 			observations: "Observações",
 			observationsHint: "Algo que o clube deva saber, por exemplo alergias ou horários.",
 			submitBtn: "Submeter inscrição",
@@ -1162,6 +1164,15 @@ export const pt = {
 				payments: "Pagamentos",
 				equipment: "Equipamentos",
 				citizenCard: "Cartão de Cidadão",
+				physical: "Monitorização física",
+			},
+			physicalConsent: {
+				granted:
+					"O encarregado de educação autorizou o registo de testes físicos, carga de treino e lesões.",
+				notGranted:
+					"Sem autorização para o registo de testes físicos e carga de treino. O encarregado pode dá-la na inscrição; se a deu em papel ou por email, registe-a aqui.",
+				switchLabel: "Autorização para a monitorização física",
+				error: "Não foi possível guardar a autorização.",
 			},
 			form: {
 				title: "Novo atleta",
