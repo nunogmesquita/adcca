@@ -178,6 +178,7 @@ class EnrollmentService(
             consentCancel = request.consentCancel,
             consentData = request.consentData,
             consentImage = request.consentImage,
+            consentPhysical = request.consentPhysical,
             observations = withDiscountClaims(request),
         )
 
@@ -341,6 +342,7 @@ class EnrollmentService(
             consentCancel = latestSubmission?.consentCancel ?: true,
             consentData = latestSubmission?.consentData ?: true,
             consentImage = latestSubmission?.consentImage,
+            consentPhysical = latestSubmission?.consentPhysical,
         )
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, selections))
