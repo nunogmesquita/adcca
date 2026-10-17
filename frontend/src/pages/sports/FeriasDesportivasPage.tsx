@@ -31,6 +31,7 @@ export function FeriasDesportivasPage() {
 					title: t("pages.feriasDesportivas.highlightsTitle"),
 					items: pt.pages.feriasDesportivas.highlights,
 				}}
+				outro={pt.pages.feriasDesportivas.outro}
 			/>
 
 			<Section title={t("pages.feriasDesportivas.typesTitle")} tone="dim" titleStyle="plain">

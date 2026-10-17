@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ButtonLink, Crest, ResponsiveImage } from "@/components/ui";
+import { ButtonLink, ResponsiveImage } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 
@@ -32,8 +32,6 @@ export function HomeHero() {
 
 			<div className="container w-full py-10 md:py-14">
 				<div className="flex max-w-2xl flex-col items-start">
-					<Crest className="animate-chant h-16 w-auto md:h-20" size={80} />
-
 					<h1 className="mt-4 flex flex-col">
 						<span
 							className="animate-chant font-display text-[clamp(4.5rem,2.5rem+8vw,9.5rem)] font-extrabold uppercase leading-[0.85] tracking-tight text-white"

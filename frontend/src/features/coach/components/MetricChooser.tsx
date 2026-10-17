@@ -20,16 +20,19 @@ export function MetricChooser({ metrics, selectedIds, onToggle, onAdd }: MetricC
 				{metrics.map((m) => {
 					const on = selectedIds.includes(m.id);
 					return (
-						<button
-							key={m.id}
-							type="button"
-							role="checkbox"
-							aria-checked={on}
-							onClick={() => onToggle(m.id)}
-							className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm transition ${on ? "border-primary bg-primary/10 font-medium text-primary" : "border-border bg-surface text-on-surface hover:bg-surface-dim"}`}
-						>
-							{m.name}
-						</button>
+						<label key={m.id} className="relative">
+							<input
+								type="checkbox"
+								checked={on}
+								onChange={() => onToggle(m.id)}
+								className="peer sr-only"
+							/>
+							<span
+								className={`flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${on ? "border-primary bg-primary/10 font-medium text-primary" : "border-border bg-surface text-on-surface hover:bg-surface-dim"}`}
+							>
+								{m.name}
+							</span>
+						</label>
 					);
 				})}
 				<Button type="button" variant="ghost" size="sm" onClick={onAdd}>

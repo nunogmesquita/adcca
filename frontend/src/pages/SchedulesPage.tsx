@@ -240,7 +240,7 @@ export function SchedulesPage() {
 
 			{infoItems.length > 0 && (
 				<Section title={t("pages.schedules.importantInfo")} titleStyle="plain" spacing="md">
-					<CheckList items={infoItems} columns={2} className="max-w-4xl text-on-surface" />
+					<CheckList items={infoItems} className="max-w-4xl text-on-surface" />
 				</Section>
 			)}
 

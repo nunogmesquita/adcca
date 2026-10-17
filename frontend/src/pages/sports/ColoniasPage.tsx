@@ -26,6 +26,7 @@ export function ColoniasPage() {
 					title: t("pages.colonias.highlightsTitle"),
 					items: pt.pages.colonias.highlights,
 				}}
+				outro={pt.pages.colonias.outro}
 			/>
 			<ProgramEnrollment
 				open={open}

@@ -43,7 +43,7 @@ describe("ActivityCard", () => {
 		renderCard();
 
 		expect(screen.getByRole("heading", { name: "Benjamins" })).toBeInTheDocument();
-		expect(screen.getByText("Nascidos em 2016-2017")).toBeInTheDocument();
+		expect(screen.getByText("Nascidos entre 2016-2017")).toBeInTheDocument();
 		expect(screen.getAllByRole("listitem")).toHaveLength(2);
 		expect(screen.getByText("25 €/mês")).toBeInTheDocument();
 		expect(screen.getByText("Traz garrafa de água.")).toBeInTheDocument();
