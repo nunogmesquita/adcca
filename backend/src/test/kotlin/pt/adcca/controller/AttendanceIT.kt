@@ -19,7 +19,7 @@ import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
-import pt.adcca.model.AthleteClinicalStatus
+import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -30,12 +30,11 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
-import pt.adcca.model.enums.ClinicalStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
-import pt.adcca.repository.AthleteClinicalStatusRepository
+import pt.adcca.repository.AthleteInjuryRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -58,7 +57,7 @@ class AttendanceIT : IntegrationTestBase() {
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
-    @Autowired private lateinit var clinicalRepository: AthleteClinicalStatusRepository
+    @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
     @Autowired private lateinit var teamSeasonRepository: TeamSeasonRepository
 
     private lateinit var mvc: MockMvc
@@ -104,9 +103,7 @@ class AttendanceIT : IntegrationTestBase() {
 
     @Test
     fun `an athlete with an open injury is suggested as injured`() {
-        clinicalRepository.saveAndFlush(
-            AthleteClinicalStatus(team = team, athlete = rui, status = ClinicalStatus.INJURED),
-        )
+        injuryRepository.saveAndFlush(AthleteInjury(athleteId = rui.id!!, startedOn = LocalDate.now()))
         mvc.get(sheet(training)) { with(coachJwt) }.andExpect {
             jsonPath("$.rows[?(@.name=='Rui')].status") { value("INJURED") }
             jsonPath("$.rows[?(@.name=='Rui')].injured") { value(true) }

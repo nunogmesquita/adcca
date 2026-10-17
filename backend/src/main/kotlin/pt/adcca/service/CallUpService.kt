@@ -15,9 +15,7 @@ import pt.adcca.model.CalledUpPlayer
 import pt.adcca.model.CallUp
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
-import pt.adcca.model.enums.ClinicalStatus
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.AthleteClinicalStatusRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
@@ -31,7 +29,7 @@ class CallUpService(
     private val eventRepository: TeamEventRepository,
     private val callUpRepository: CallUpRepository,
     private val athleteRepository: AthleteRepository,
-    private val clinicalRepository: AthleteClinicalStatusRepository,
+    private val injuryService: InjuryService,
     private val coachRepository: CoachRepository,
     private val squadService: CoachSquadService,
 ) {
@@ -77,7 +75,7 @@ class CallUpService(
         if (rows.map { it.first }.toSet().size != rows.size) throw BadRequestException(Messages.CALL_UP_DUPLICATE)
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         val athletes = athleteRepository.findAllById(rows.map { it.first }).associateBy { it.id!! }
-        val injured = injuredIds(team)
+        val injured = injuryService.injuredIds(squadIds + rows.map { it.first })
         return rows.map { (athleteId, guest) ->
             val athlete = athletes[athleteId] ?: throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
             checkCanBeCalled(athlete.name, athleteId, guest, squadIds, injured)
@@ -98,9 +96,7 @@ class CallUpService(
     }
 
     private fun injuredIds(team: Team): Set<UUID> =
-        clinicalRepository.findByTeamId(team.id!!)
-            .filter { it.status == ClinicalStatus.INJURED || it.status == ClinicalStatus.RECOVERING }
-            .mapNotNull { it.athlete.id }.toSet()
+        injuryService.injuredIds(squadService.activeSquad(team).map { it.athlete.id!! })
 
     private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?): CallUpResponse {
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }

@@ -21,7 +21,7 @@ import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
-import pt.adcca.model.AthleteClinicalStatus
+import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Coach
 import pt.adcca.model.Parent
 import pt.adcca.model.Team
@@ -33,7 +33,6 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityAthleteRef
-import pt.adcca.repository.AthleteClinicalStatusRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
 
@@ -47,7 +46,7 @@ class CoachSquadServiceTest {
     private lateinit var teamRepository: TeamRepository
 
     @Mock
-    private lateinit var athleteClinicalStatusRepository: AthleteClinicalStatusRepository
+    private lateinit var injuryService: InjuryService
 
     @Mock
     private lateinit var documentService: DocumentService
@@ -67,19 +66,17 @@ class CoachSquadServiceTest {
         val teamId = UUID.randomUUID()
         val team = createTeamWithAthlete(teamId, coachId, athleteId, jerseyNumber = 7)
 
-        val clinicalStatus = AthleteClinicalStatus(
-            team = team,
-            athlete = team.teamAthletes[0].athlete,
-            status = ClinicalStatus.INJURED,
-            injuryDescription = "Entorse",
+        val injury = AthleteInjury(
+            athleteId = athleteId,
+            startedOn = LocalDate.of(2026, 2, 1),
+            description = "Entorse",
             expectedReturn = LocalDate.of(2026, 3, 1),
             notes = "Fisioterapia",
         ).apply { id = UUID.randomUUID() }
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team)
-        whenever(athleteClinicalStatusRepository.findByTeamId(teamId))
-            .thenReturn(listOf(clinicalStatus))
+        whenever(injuryService.open(listOf(athleteId))).thenReturn(mapOf(athleteId to injury))
         whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId)))
             .thenReturn(mapOf(athleteId to "https://s3.example.com/photo.jpg"))
 
@@ -105,7 +102,6 @@ class CoachSquadServiceTest {
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team)
-        whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
         whenever(documentService.getPhotoUrls(eq(EntityType.ATHLETE), any())).thenReturn(emptyMap())
 
         val result = service.getSquad(teamId, coachId)
@@ -124,7 +120,6 @@ class CoachSquadServiceTest {
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team, athleteId)
-        whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
 
         assertEquals(emptyList<Any>(), service.getSquad(teamId, coachId))
     }
@@ -179,7 +174,6 @@ class CoachSquadServiceTest {
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team)
-        whenever(athleteClinicalStatusRepository.findByTeamId(teamId)).thenReturn(emptyList())
         whenever(documentService.getPhotoUrls(eq(EntityType.ATHLETE), any())).thenReturn(emptyMap())
 
         val result = service.getSquad(teamId, coachId)
@@ -208,11 +202,9 @@ class CoachSquadServiceTest {
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team)
-        whenever(athleteClinicalStatusRepository.findByTeamIdAndAthleteId(teamId, athleteId))
-            .thenReturn(null)
-        whenever(athleteClinicalStatusRepository.save(any<AthleteClinicalStatus>())).thenAnswer {
-            (it.arguments[0] as AthleteClinicalStatus).apply { id = UUID.randomUUID() }
-        }
+        whenever(injuryService.setStatus(eq(athleteId), eq(coachId), eq(ClinicalStatus.INJURED), any())).thenReturn(
+            AthleteInjury(athleteId, LocalDate.now(), description = "Rotura muscular").apply { id = UUID.randomUUID() },
+        )
         whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))).thenReturn(emptyMap())
 
         val result = service.updateClinicalStatus(teamId, athleteId, coachId, request)
@@ -224,18 +216,11 @@ class CoachSquadServiceTest {
     }
 
     @Test
-    fun `updateClinicalStatus updates existing clinical status`() {
+    fun `updateClinicalStatus to available ends the injury`() {
         val coachId = UUID.randomUUID()
         val athleteId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
         val team = createTeamWithAthlete(teamId, coachId, athleteId)
-
-        val existing = AthleteClinicalStatus(
-            team = team,
-            athlete = team.teamAthletes[0].athlete,
-            status = ClinicalStatus.INJURED,
-            injuryDescription = "Old injury",
-        ).apply { id = UUID.randomUUID() }
 
         val request = UpdateClinicalStatusRequest(
             status = ClinicalStatus.AVAILABLE,
@@ -243,19 +228,14 @@ class CoachSquadServiceTest {
 
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team)
-        whenever(athleteClinicalStatusRepository.findByTeamIdAndAthleteId(teamId, athleteId))
-            .thenReturn(existing)
-        whenever(athleteClinicalStatusRepository.save(any<AthleteClinicalStatus>())).thenAnswer {
-            it.arguments[0]
-        }
+        whenever(injuryService.setStatus(eq(athleteId), eq(coachId), eq(ClinicalStatus.AVAILABLE), any()))
+            .thenReturn(null)
         whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))).thenReturn(emptyMap())
 
         val result = service.updateClinicalStatus(teamId, athleteId, coachId, request)
 
-        assertEquals(ClinicalStatus.AVAILABLE, result.clinicalStatus!!.status)
-        // When AVAILABLE, injury fields should be cleared
-        assertNull(result.clinicalStatus.injuryDescription)
-        assertNull(result.clinicalStatus.expectedReturn)
+        // Available means no open injury, so there is no status to show.
+        assertNull(result.clinicalStatus)
     }
 
     @Test
