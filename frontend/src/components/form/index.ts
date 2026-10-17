@@ -19,4 +19,5 @@ export { ReviewPanel } from "./ReviewPanel";
 export { SelectField } from "./SelectField";
 export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";
+export { TextAreaField } from "./TextAreaField";
 export { YesNoField } from "./YesNoField";

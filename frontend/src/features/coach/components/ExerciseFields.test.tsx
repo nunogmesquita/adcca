@@ -1,0 +1,63 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ExerciseForm, emptyExerciseForm } from "../library/exerciseForm";
+import { ExerciseFields } from "./ExerciseFields";
+
+afterEach(cleanup);
+
+function Harness({ initial, spy }: { initial: ExerciseForm; spy: (f: ExerciseForm) => void }) {
+	const [form, setForm] = useState(initial);
+	return (
+		<ExerciseFields
+			form={form}
+			upload={vi.fn()}
+			onChange={(next) => {
+				setForm(next);
+				spy(next);
+			}}
+		/>
+	);
+}
+
+describe("ExerciseFields", () => {
+	it("edits the name, the part and the numbers", async () => {
+		const spy = vi.fn();
+		render(<Harness initial={emptyExerciseForm()} spy={spy} />);
+		await userEvent.type(screen.getByLabelText(/Nome/), "Rondo");
+		await userEvent.selectOptions(screen.getByRole("combobox"), "INITIAL");
+		await userEvent.type(screen.getByLabelText("Duração (min)"), "10");
+		expect(spy).toHaveBeenLastCalledWith(
+			expect.objectContaining({ part: "INITIAL", durationMinutes: "10" }),
+		);
+		expect(spy.mock.calls.some(([f]) => f.name === "Rondo")).toBe(true);
+	});
+
+	it("only lets digits into the numeric fields", async () => {
+		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
+		const players = screen.getByLabelText("Nº de jogadores");
+		await userEvent.type(players, "a6b");
+		expect(players).toHaveValue("6");
+	});
+
+	it("adds up the volume of one go times the number of goes", () => {
+		render(
+			<Harness
+				initial={{ ...emptyExerciseForm(), durationMinutes: "10", repetitions: "3" }}
+				spy={vi.fn()}
+			/>,
+		);
+		expect(screen.getByText("Volume: 30 min")).toBeInTheDocument();
+	});
+
+	it("warns when a number is out of range", () => {
+		render(<Harness initial={{ ...emptyExerciseForm(), durationMinutes: "500" }} spy={vi.fn()} />);
+		expect(screen.getByText("A duração vai de 0 a 300 minutos.")).toBeInTheDocument();
+	});
+
+	it("shows the diagram field", () => {
+		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
+		expect(screen.getByRole("link", { name: /tactical-board.com/ })).toBeInTheDocument();
+	});
+});

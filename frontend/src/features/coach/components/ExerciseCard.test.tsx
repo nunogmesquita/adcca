@@ -1,0 +1,59 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ExerciseSummary } from "@/api/coachLibrary";
+import { ExerciseCard } from "./ExerciseCard";
+
+afterEach(cleanup);
+
+const exercise: ExerciseSummary = {
+	id: "e1",
+	name: "Rondo 4x2",
+	part: "INITIAL",
+	players: 6,
+	durationMinutes: 10,
+	objectives: "Circulação de bola",
+	diagramUrl: null,
+	authorName: "Rita",
+	authorId: "c1",
+	updatedAt: "2026-10-16T10:00:00Z",
+};
+
+describe("ExerciseCard", () => {
+	it("shows the part, players, duration and objectives", () => {
+		render(
+			<ul>
+				<ExerciseCard exercise={exercise} actionLabel="Abrir" onAction={() => {}} />
+			</ul>,
+		);
+		expect(screen.getByText("Rondo 4x2")).toBeInTheDocument();
+		expect(screen.getByText("Parte inicial")).toBeInTheDocument();
+		expect(screen.getByText("6 jogadores")).toBeInTheDocument();
+		expect(screen.getByText("10 min")).toBeInTheDocument();
+		expect(screen.getByText("Circulação de bola")).toBeInTheDocument();
+	});
+
+	it("does the action when chosen", async () => {
+		const onAction = vi.fn();
+		render(
+			<ul>
+				<ExerciseCard exercise={exercise} actionLabel="Abrir" onAction={onAction} />
+			</ul>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Abrir: Rondo 4x2" }));
+		expect(onAction).toHaveBeenCalledWith(exercise);
+	});
+
+	it("shows the diagram when there is one", () => {
+		const { container } = render(
+			<ul>
+				<ExerciseCard
+					exercise={{ ...exercise, diagramUrl: "https://s3/d" }}
+					actionLabel="Abrir"
+					onAction={() => {}}
+				/>
+			</ul>,
+		);
+		expect(container.querySelector("img")).toHaveAttribute("src", "https://s3/d");
+	});
+});
