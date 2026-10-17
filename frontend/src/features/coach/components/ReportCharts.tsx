@@ -29,6 +29,7 @@ export function ReportCharts({ report }: ReportChartsProps) {
 					title={t("coach.physical.report.charts.weekly")}
 					data={weekly}
 					colors={{ load: "#b30909" }}
+					legend={false}
 					formatValue={(v) => `${formatNumber(v, 0)} ${t("coach.physical.report.unit")}`}
 					formatTick={(v) => String(v)}
 				/>

@@ -24,6 +24,8 @@ interface BarChartCardProps {
 	formatValue?: (value: number) => string;
 	/** How an axis tick reads; euros unless told otherwise. */
 	formatTick?: (value: number) => string;
+	/** Names each series under the chart; a single unnamed series does not need it. */
+	legend?: boolean;
 }
 
 export function BarChartCard({
@@ -32,6 +34,7 @@ export function BarChartCard({
 	colors,
 	formatValue = (v) => `${v.toFixed(2)} €`,
 	formatTick = (v) => `${v}€`,
+	legend = true,
 }: Readonly<BarChartCardProps>) {
 	const keys = Object.keys(colors);
 	const ct = useChartTheme();
@@ -70,7 +73,7 @@ export function BarChartCard({
 								color: ct.tooltipText,
 							}}
 						/>
-						<Legend wrapperStyle={{ fontSize: 11, color: ct.tickFill }} />
+						{legend && <Legend wrapperStyle={{ fontSize: 11, color: ct.tickFill }} />}
 						{keys.map((key) => (
 							<Bar key={key} dataKey={key} fill={colors[key]} radius={[3, 3, 0, 0]} />
 						))}
