@@ -39,6 +39,10 @@ class EnrollmentSubmission(
     @Column(name = "consent_image")
     var consentImage: Boolean? = null,
 
+    /** Lets the club record the athlete's physical tests, training load and injuries. */
+    @Column(name = "consent_physical")
+    var consentPhysical: Boolean? = null,
+
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 

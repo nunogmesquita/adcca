@@ -142,6 +142,7 @@ class AdminEnrollmentService(
             consentCancel = true,
             consentData = true,
             consentImage = null,
+            consentPhysical = null,
             observations = request.observations?.trim()?.ifBlank { null },
         )
 

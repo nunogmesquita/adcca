@@ -162,6 +162,7 @@ class AthleteService(
             enrollmentHistory = mapEnrollmentHistory(submissions),
             documents = mapDocuments(athleteId),
             photoUrl = getPhotoUrl(athleteId),
+            physicalConsent = PhysicalConsent.granted(submissions),
             createdAt = athlete.createdAt.toString(),
         )
     }

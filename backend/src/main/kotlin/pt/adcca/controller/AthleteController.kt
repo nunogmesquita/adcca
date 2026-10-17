@@ -24,6 +24,7 @@ import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.controller.dto.SetFeeOverrideRequest
+import pt.adcca.controller.dto.SetPhysicalConsentRequest
 import pt.adcca.controller.dto.SetJoinMonthPercentageRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
@@ -32,6 +33,7 @@ import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeCalculationService
+import pt.adcca.service.PhysicalConsentService
 import pt.adcca.service.SeasonService
 
 @Suppress("TooManyFunctions")
@@ -43,6 +45,7 @@ class AthleteController(
     private val feeCalculationService: FeeCalculationService,
     private val adminEnrollmentService: AdminEnrollmentService,
     private val seasonService: SeasonService,
+    private val physicalConsentService: PhysicalConsentService,
 ) {
 
     // --- Athletes ---
@@ -68,6 +71,17 @@ class AthleteController(
     @PreAuthorize("hasRole('ADMIN')")
     fun createAthlete(@Valid @RequestBody request: UpdateAthleteRequest): AthleteDetailResponse {
         return athleteService.createAthlete(request)
+    }
+
+    /** The admin records the declaration when a guardian gave it on paper or by email. */
+    @PutMapping("/athletes/{id}/physical-consent")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun setPhysicalConsent(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: SetPhysicalConsentRequest,
+    ): AthleteDetailResponse {
+        physicalConsentService.set(id, request.granted == true)
+        return athleteService.getAthleteById(id)
     }
 
     @GetMapping("/athletes/{id}")

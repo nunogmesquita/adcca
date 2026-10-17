@@ -60,7 +60,14 @@ data class AthleteDetailResponse(
     val enrollmentHistory: List<AthleteEnrollmentHistoryEntry>,
     val documents: List<AthleteDocumentResponse>,
     val photoUrl: String?,
+    /** Whether the guardian lets the club record physical tests and the training-load report. */
+    val physicalConsent: Boolean,
     val createdAt: String,
+)
+
+data class SetPhysicalConsentRequest(
+    @field:jakarta.validation.constraints.NotNull(message = Messages.PHYSICAL_CONSENT_REQUIRED)
+    val granted: Boolean? = null,
 )
 
 data class AthleteSiblingResponse(

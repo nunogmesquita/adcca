@@ -41,6 +41,8 @@ data class CreateEnrollmentRequest(
 
     override val consentImage: Boolean? = null,
 
+    override val consentPhysical: Boolean? = null,
+
     @field:Size(max = 2000)
     override val observations: String? = null,
 ) : EnrollmentSubmissionFieldsRequest
@@ -218,6 +220,8 @@ data class RenewEnrollmentRequest(
     override var consentData: Boolean,
 
     override val consentImage: Boolean? = null,
+
+    override val consentPhysical: Boolean? = null,
 
     @field:Size(max = 2000)
     override val observations: String? = null,

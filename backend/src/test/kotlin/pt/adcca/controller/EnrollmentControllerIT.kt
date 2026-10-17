@@ -46,6 +46,9 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var parentRepository: ParentRepository
 
+    @Autowired
+    private lateinit var submissionRepository: pt.adcca.repository.EnrollmentSubmissionRepository
+
 
     // Pin payment day to 31 so the AFTER_COMMIT catch-up billing listener short-circuits and this IT
     // does not leave stray invoices/line items in the shared container (which would break other ITs).
@@ -114,6 +117,44 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             jsonPath("$.enrollmentCount") { value(1) }
             jsonPath("$.athleteName") { value("Pedro Santos") }
         }
+    }
+
+    @Test
+    fun `the physical monitoring declaration is stored, and optional like the image one`() {
+        fun enrol(email: String, physical: Boolean?): Boolean? {
+            val request = CreateEnrollmentRequest(
+                athlete = AthleteRequest(
+                    name = "Atleta $email",
+                    birthDate = LocalDate.of(2016, 5, 20),
+                    gender = "M",
+                    schoolYear = "ANO_5",
+                    isCaldinhasStudent = true,
+                ),
+                parent = ParentRequest(
+                    name = "Pai $email",
+                    email = email,
+                    phone = "913456789",
+                    relation = "PAI",
+                    whatsAppConsent = false,
+                ),
+                selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+                hasSibling = false,
+                isCoachChild = false,
+                consentCancel = true,
+                consentData = true,
+                consentPhysical = physical,
+            )
+            val id = mockMvc.post("/api/v1/enrollments") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(request)
+            }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
+                .let { objectMapper.readTree(it).get("submissionId").asText() }
+            return submissionRepository.findById(java.util.UUID.fromString(id)).get().consentPhysical
+        }
+
+        assertEquals(true, enrol("fisico-sim@example.com", true))
+        assertEquals(false, enrol("fisico-nao@example.com", false))
+        assertEquals(null, enrol("fisico-nada@example.com", null))
     }
 
     @Test
