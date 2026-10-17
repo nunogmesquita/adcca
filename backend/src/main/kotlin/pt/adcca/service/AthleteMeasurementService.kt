@@ -37,6 +37,26 @@ class AthleteMeasurementService(
     }
 
     /**
+     * A coach's reading for a day: saving the same assessment again corrects that day's reading
+     * instead of adding another.
+     */
+    @Transactional
+    fun upsertForDay(athlete: Athlete, kind: MeasurementKind, value: Int, on: LocalDate, coachId: UUID) {
+        val existing = measurementRepository.findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(
+            athlete.id!!,
+            kind,
+        )
+            .firstOrNull { it.measuredOn == on && it.source == MeasurementSource.COACH }
+        if (existing == null) {
+            record(athlete, kind, value, on, MeasurementSource.COACH, coachId)
+        } else if (existing.value != value) {
+            existing.value = value
+            measurementRepository.saveAndFlush(existing)
+            showLatest(athlete, kind)
+        }
+    }
+
+    /**
      * After the athlete's own height or weight were typed on a form: adds a reading when the value
      * is not the one already on record, so the history keeps up with the athlete.
      */
