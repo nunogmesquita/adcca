@@ -4,6 +4,7 @@ import {
 	type AthleteDetail,
 	deleteAthlete,
 	fetchAthleteById,
+	setPhysicalConsent,
 	type UpdateAthleteRequest,
 	updateAthlete,
 } from "@/api/athletes";
@@ -40,6 +41,7 @@ import { AthleteForm } from "./components/AthleteForm";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
 import { PdfPickerDialog } from "./components/PdfActions";
+import { PhysicalConsentSection } from "./components/PhysicalConsentSection";
 import { SiblingsSection } from "./components/SiblingsSection";
 import { TeamsSection } from "./components/TeamsSection";
 
@@ -434,6 +436,15 @@ export function AthleteDetailPage() {
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
 			</DetailSection>
+
+			{!readOnly && (
+				<DetailSection title={t("admin.athletes.sections.physical")}>
+					<PhysicalConsentSection
+						granted={athlete.physicalConsent}
+						onChange={async (granted) => setAthlete(await setPhysicalConsent(athleteId, granted))}
+					/>
+				</DetailSection>
+			)}
 
 			{!readOnly && (
 				<>
