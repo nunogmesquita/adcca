@@ -1166,6 +1166,7 @@ export const pt = {
 				citizenCard: "Cartão de Cidadão",
 				physical: "Monitorização física",
 			},
+			physicalReport: "Relatório físico",
 			physicalConsent: {
 				granted:
 					"O encarregado de educação autorizou o registo de testes físicos, carga de treino e lesões.",
@@ -2956,6 +2957,7 @@ export const pt = {
 			calendar: "Calendário",
 			games: "Jogos",
 			stats: "Estatísticas",
+			physical: "Físico",
 			backToTeams: "Minhas Equipas",
 			sections: "Secções da equipa",
 			staffAria: "{{count}} pessoas na equipa técnica",

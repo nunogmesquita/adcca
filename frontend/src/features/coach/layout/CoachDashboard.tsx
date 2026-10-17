@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { Alert, EmptyState, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
 import { useActiveSeasonTeams } from "../hooks/useActiveSeasonTeams";
@@ -23,6 +26,17 @@ export function CoachDashboard() {
 		return status && validUntil ? [{ type, status, validUntil }] : [];
 	});
 	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
+	const [todos, setTodos] = useState<CoachTodo[] | null>(null);
+	const [todoError, setTodoError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (notACoach) return;
+		fetchCoachTodos()
+			.then(setTodos)
+			.catch((err) =>
+				setTodoError(err instanceof Error ? err.message : t("coach.todos.errorLoad")),
+			);
+	}, [notACoach]);
 
 	return (
 		<div className="space-y-8">
@@ -70,6 +84,8 @@ export function CoachDashboard() {
 							to="/treinador/atletas"
 						/>
 					</div>
+
+					<CoachTodos todos={todos} error={todoError} />
 
 					<section aria-labelledby="coach-teams-heading">
 						<div className="mb-3 flex items-center justify-between">

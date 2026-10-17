@@ -33,6 +33,7 @@ import { ProfilePage } from "@/features/admin/settings/ProfilePage";
 import { SettingsPage } from "@/features/admin/settings/SettingsPage";
 import { TeamsPage } from "@/features/admin/teams/TeamsPage";
 import { UsersPage } from "@/features/admin/users/UsersPage";
+import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
 
 /** The admin panel under /admin, loaded on demand (see App). */
 export function AdminApp() {
@@ -42,6 +43,7 @@ export function AdminApp() {
 				<Route index element={<AdminDashboard />} />
 				<Route path="atletas" element={<AthletesPage />} />
 				<Route path="atletas/:id" element={<AthleteDetailPage />} />
+				<Route path="atletas/:id/fisico" element={<PhysicalReportPage />} />
 				<Route path="encarregados-educacao" element={<ParentsPage />} />
 				<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
 				<Route path="equipa-tecnica" element={<CoachesPage />} />

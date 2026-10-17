@@ -8,9 +8,11 @@ import { ParentsPage } from "@/features/admin/parents/ParentsPage";
 import { AdminSchedulesPage } from "@/features/admin/schedules/SchedulesPage";
 import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
+import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
 import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
+import { AssessmentPage } from "@/features/coach/teams/AssessmentPage";
 import { AttendancePage } from "@/features/coach/teams/AttendancePage";
 import { CalendarPage } from "@/features/coach/teams/CalendarPage";
 import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage";
@@ -22,6 +24,7 @@ import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
 import { GamesPage } from "@/features/coach/teams/GamesPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
+import { PhysicalPage } from "@/features/coach/teams/PhysicalPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
@@ -38,6 +41,7 @@ export function CoachApp() {
 					<Route index element={<CoachDashboard />} />
 					<Route path="atletas" element={<AthletesPage />} />
 					<Route path="atletas/:id" element={<AthleteDetailPage />} />
+					<Route path="atletas/:id/fisico" element={<PhysicalReportPage />} />
 					<Route path="encarregados-educacao" element={<ParentsPage />} />
 					<Route path="encarregados-educacao/:id" element={<ParentDetailPage />} />
 					<Route path="atividades" element={<ActivitiesPage />} />
@@ -59,6 +63,8 @@ export function CoachApp() {
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
 						<Route path="equipa-tecnica" element={<StaffPage />} />
+						<Route path="fisico" element={<PhysicalPage />} />
+						<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
 						<Route path="funcoes" element={<FunctionsPage />} />
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />

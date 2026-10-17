@@ -14,6 +14,8 @@ const teams = vi.hoisted(() => ({
 	},
 }));
 
+const todoApi = vi.hoisted(() => ({ fetchCoachTodos: vi.fn() }));
+vi.mock("@/api/coachPhysical", () => todoApi);
 vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({ user: { name: "Rui", isAdmin: false } }),
 }));
@@ -43,12 +45,48 @@ function show() {
 }
 
 beforeEach(() => {
+	todoApi.fetchCoachTodos.mockReset();
+	todoApi.fetchCoachTodos.mockResolvedValue([]);
 	teams.profile = null;
 	teams.state = { teams: [], loading: false, error: null, notACoach: false };
 });
 
 afterEach(() => {
 	cleanup();
+});
+
+describe("CoachDashboard to-dos", () => {
+	it("lists what needs doing, each leading to where it is done", async () => {
+		todoApi.fetchCoachTodos.mockResolvedValue([
+			{
+				type: "ATTENDANCE_MISSING",
+				teamId: "t1",
+				teamName: "Iniciados A",
+				eventId: "e1",
+				athleteId: null,
+				athleteName: null,
+				date: "2026-10-13",
+				detail: null,
+			},
+		]);
+		show();
+		expect(
+			await screen.findByRole("link", {
+				name: /Falta registar as presenças do treino de 13\/10\/2026/,
+			}),
+		).toHaveAttribute("href", "/treinador/equipas/t1/presencas/e1");
+	});
+
+	it("says all is well when there is nothing to do", async () => {
+		show();
+		expect(await screen.findByText("Está tudo em dia.")).toBeInTheDocument();
+	});
+
+	it("shows why the list could not be loaded", async () => {
+		todoApi.fetchCoachTodos.mockRejectedValue(new Error("Sem ligação"));
+		show();
+		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
+	});
 });
 
 describe("CoachDashboard", () => {
