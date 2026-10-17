@@ -24,3 +24,55 @@ data class InjuryResponse(
     val notes: String?,
     val open: Boolean,
 )
+
+data class AttendanceStatsResponse(val sessions: Int, val attended: Int, val percent: Int?)
+
+data class LoadStatsResponse(
+    val acute: Int,
+    val chronicWeekly: Double,
+    val ratio: Double?,
+    /** OK, HIGH, LOW or UNKNOWN. */
+    val flag: String,
+    val monotony: Double?,
+    val strain: Double?,
+    /** The last eight weeks, oldest first. */
+    val weeks: List<WeekLoadResponse>,
+)
+
+data class WeekLoadResponse(val weekStart: LocalDate, val load: Int)
+
+/** One training or game that counts towards the athlete's load. */
+data class SessionPointResponse(
+    val date: LocalDate,
+    /** TRAINING or GAME. */
+    val kind: String,
+    val rpe: Int?,
+    val minutes: Int?,
+    val load: Int?,
+    /** Sleep, fatigue, stress and soreness added up (4-28), when the check-in was done. */
+    val hooper: Int?,
+)
+
+data class MetricPointResponse(val date: LocalDate, val value: java.math.BigDecimal)
+
+data class MetricSeriesResponse(
+    val metricId: UUID,
+    val name: String,
+    val unit: String?,
+    val higherIsBetter: Boolean,
+    val points: List<MetricPointResponse>,
+)
+
+/** The physical report of one athlete; without the guardian's declaration it is locked and empty. */
+data class PhysicalReportResponse(
+    val athleteId: UUID,
+    val name: String,
+    val consent: Boolean,
+    /** Whether every season is shown, or only those of the coach's own teams. */
+    val allSeasons: Boolean,
+    val attendance: AttendanceStatsResponse?,
+    val load: LoadStatsResponse?,
+    val sessions: List<SessionPointResponse>,
+    val metrics: List<MetricSeriesResponse>,
+    val injuries: List<InjuryResponse>,
+)

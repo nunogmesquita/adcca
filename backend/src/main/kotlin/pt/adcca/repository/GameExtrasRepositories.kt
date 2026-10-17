@@ -8,6 +8,7 @@ import pt.adcca.model.MediaLink
 
 interface GameEffortRepository : JpaRepository<GameEffort, GameEffortId> {
     fun findByIdEventId(eventId: UUID): List<GameEffort>
+    fun findByIdAthleteId(athleteId: UUID): List<GameEffort>
     fun deleteByIdEventId(eventId: UUID)
 }
 
