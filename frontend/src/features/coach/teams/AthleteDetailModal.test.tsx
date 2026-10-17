@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SquadAthlete } from "@/api/coachTeams";
@@ -70,7 +70,13 @@ describe("AthleteDetailModal", () => {
 		expect(screen.queryByText(/Masculino/)).toBeNull();
 	});
 
-	it("asks for injury details only when the athlete is injured or recovering", async () => {
+	it("offers only available or injured, since an injury is open until it ends", () => {
+		show();
+		const options = within(statusSelect()).getAllByRole("option");
+		expect(options.map((o) => o.textContent)).toEqual(["Disponível", "Lesionado"]);
+	});
+
+	it("asks for injury details only when the athlete is injured", async () => {
 		show();
 		expect(screen.queryByLabelText("Descrição da lesão")).toBeNull();
 

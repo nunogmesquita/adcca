@@ -127,8 +127,6 @@ export function AthleteDetailModal({
 						options={[
 							{ value: "AVAILABLE", label: t("coach.clinicalStatus.available") },
 							{ value: "INJURED", label: t("coach.clinicalStatus.injured") },
-							{ value: "RECOVERING", label: t("coach.clinicalStatus.recovering") },
-							{ value: "SUSPENDED", label: t("coach.clinicalStatus.suspended") },
 						]}
 					/>
 
