@@ -6,6 +6,8 @@ export interface GameEffort {
 	athleteId: string;
 	/** Perceived effort 0-10 (Borg CR-10). */
 	rpe: number;
+	/** Minutes the player was on court, which makes the game load effort times minutes. */
+	minutes?: number | null;
 }
 
 export interface MediaLink {

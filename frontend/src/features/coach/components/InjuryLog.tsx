@@ -1,0 +1,136 @@
+import { useState } from "react";
+import type { Injury, InjuryInput } from "@/api/coachPhysical";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
+import { InjuryDialog } from "./InjuryDialog";
+
+interface InjuryLogProps {
+	readonly injuries: readonly Injury[];
+	/** Only the coaches of the athlete's current squad write; everyone else reads. */
+	readonly canEdit: boolean;
+	readonly onStart: (input: InjuryInput) => Promise<void>;
+	readonly onUpdate: (id: string, input: InjuryInput) => Promise<void>;
+	readonly onDelete: (id: string) => Promise<void>;
+}
+
+const todayIso = () => new Date().toLocaleDateString("sv-SE");
+
+/** An athlete's injuries, newest first: register one, end it, correct it or remove it. */
+export function InjuryLog({ injuries, canEdit, onStart, onUpdate, onDelete }: InjuryLogProps) {
+	const [dialog, setDialog] = useState<{ injury: Injury | null } | null>(null);
+	const [deleting, setDeleting] = useState<Injury | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const hasOpen = injuries.some((i) => i.open);
+
+	const run = async (action: () => Promise<void>, fallback: string) => {
+		setError(null);
+		try {
+			await action();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : fallback);
+		}
+	};
+
+	const end = (injury: Injury) =>
+		run(
+			() =>
+				onUpdate(injury.id, {
+					startedOn: injury.startedOn,
+					endedOn: todayIso() < injury.startedOn ? injury.startedOn : todayIso(),
+					description: injury.description,
+					expectedReturn: injury.expectedReturn,
+					notes: injury.notes,
+				}),
+			t("coach.physical.injuries.errorSave"),
+		);
+
+	return (
+		<section aria-label={t("coach.physical.injuries.title")} className="space-y-3">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<h3 className="text-base font-semibold text-on-surface">
+					{t("coach.physical.injuries.title")}
+				</h3>
+				{canEdit && !hasOpen && (
+					<Button size="sm" variant="outline" onClick={() => setDialog({ injury: null })}>
+						{t("coach.physical.injuries.add")}
+					</Button>
+				)}
+			</div>
+			{error && <Alert>{error}</Alert>}
+			{injuries.length === 0 ? (
+				<p className="text-sm text-text-light">{t("coach.physical.injuries.empty")}</p>
+			) : (
+				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+					{injuries.map((injury) => (
+						<li
+							key={injury.id}
+							className="flex flex-wrap items-start justify-between gap-3 px-4 py-3"
+						>
+							<div className="min-w-0 text-sm">
+								<p className="flex flex-wrap items-center gap-2 font-medium text-on-surface">
+									{injury.description ?? t("coach.physical.injuries.title")}
+									{injury.open && <Badge variant="red">{t("coach.physical.injuries.open")}</Badge>}
+								</p>
+								<p className="text-xs text-text-light">
+									{injury.endedOn
+										? t("coach.physical.injuries.range", {
+												from: formatDate(injury.startedOn),
+												to: formatDate(injury.endedOn),
+											})
+										: t("coach.physical.injuries.since", { date: formatDate(injury.startedOn) })}
+									{injury.open &&
+										injury.expectedReturn &&
+										` · ${t("coach.physical.injuries.expected", { date: formatDate(injury.expectedReturn) })}`}
+								</p>
+								{injury.notes && <p className="mt-1 text-xs text-text-light">{injury.notes}</p>}
+							</div>
+							{canEdit && (
+								<div className="flex shrink-0 flex-wrap gap-1">
+									{injury.open && (
+										<Button size="sm" variant="outline" onClick={() => void end(injury)}>
+											{t("coach.physical.injuries.end")}
+										</Button>
+									)}
+									<Button size="sm" variant="ghost" onClick={() => setDialog({ injury })}>
+										{t("coach.physical.injuries.edit")}
+									</Button>
+									<Button size="sm" variant="ghost" onClick={() => setDeleting(injury)}>
+										{t("coach.physical.injuries.delete")}
+									</Button>
+								</div>
+							)}
+						</li>
+					))}
+				</ul>
+			)}
+
+			{dialog && (
+				<InjuryDialog
+					injury={dialog.injury}
+					onClose={() => setDialog(null)}
+					onSave={async (input) => {
+						await (dialog.injury ? onUpdate(dialog.injury.id, input) : onStart(input));
+						setDialog(null);
+					}}
+				/>
+			)}
+			<ConfirmDialog
+				open={deleting !== null}
+				title={t("coach.physical.injuries.deleteTitle")}
+				message={t("coach.physical.injuries.deleteBody")}
+				confirmLabel={t("coach.physical.injuries.delete")}
+				onConfirm={async () => {
+					const target = deleting;
+					setDeleting(null);
+					if (target)
+						await run(() => onDelete(target.id), t("coach.physical.injuries.errorDelete"));
+				}}
+				onCancel={() => setDeleting(null)}
+			/>
+		</section>
+	);
+}

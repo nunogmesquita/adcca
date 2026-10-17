@@ -12,6 +12,7 @@ const TABS = [
 	{ path: "jogos", key: "games" as const },
 	{ path: "estatisticas", key: "stats" as const },
 	{ path: "plantel", key: "plantel" as const },
+	{ path: "fisico", key: "physical" as const },
 	{ path: "equipa-tecnica", key: "staff" as const },
 	{ path: "funcoes", key: "functions" as const },
 ];

@@ -29,9 +29,12 @@ export function GameEffortPanel({ players, efforts, onSave }: GameEffortPanelPro
 		setError(null);
 		try {
 			await onSave(
-				Object.entries(draft).flatMap(([athleteId, rpe]) =>
-					rpe == null ? [] : [{ athleteId, rpe }],
-				),
+				Object.entries(draft).flatMap(([athleteId, rpe]) => {
+					if (rpe == null) return [];
+					const played = players.find((p) => p.player.id === athleteId)?.seconds ?? 0;
+					const minutes = Math.round(played / 60);
+					return [{ athleteId, rpe, minutes: minutes > 0 ? minutes : null }];
+				}),
 			);
 			setSaved(true);
 		} catch (err) {

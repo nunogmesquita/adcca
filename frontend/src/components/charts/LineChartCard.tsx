@@ -20,6 +20,8 @@ interface LineChartCardProps {
 	data: LineChartDataPoint[];
 	color?: string;
 	formatValue?: (value: number) => string;
+	/** How an axis tick reads; euros unless told otherwise. */
+	formatTick?: (value: number) => string;
 }
 
 export function LineChartCard({
@@ -27,6 +29,7 @@ export function LineChartCard({
 	data,
 	color = "#4F4677",
 	formatValue = (v) => `${v.toFixed(0)} €`,
+	formatTick = (v) => `${v}€`,
 }: Readonly<LineChartCardProps>) {
 	const ct = useChartTheme();
 
@@ -46,7 +49,7 @@ export function LineChartCard({
 							tick={{ fontSize: 11, fill: ct.tickFill }}
 							tickLine={false}
 							axisLine={false}
-							tickFormatter={(v) => `${v}€`}
+							tickFormatter={(v) => formatTick(Number(v))}
 						/>
 						<Tooltip
 							formatter={(value) => [formatValue(Number(value)), ""]}

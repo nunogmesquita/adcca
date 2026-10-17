@@ -343,6 +343,14 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
   completes a pre-filled profile (phone and birth date required), and can edit it afterwards. The
   email is the login and only an admin changes it. Staff records (`kind = STAFF`) never log in.
   Deactivating a coach keeps their login and history; deleting one with history is refused.
+- **Physical monitoring needs the guardian's declaration.** The enrollment form has an optional
+  checkbox, like the image one; the latest enrollment decides (a renewal that leaves it unticked
+  withdraws it), and the admin can record one given on paper on the athlete's page. Without it
+  nobody can record test results for the athlete, and their physical report (training load,
+  acute:chronic ratio, tests) is locked. Injuries are not locked: availability is operational.
+  Coaches of an athlete's current squad see every season of their history; a coach of a past
+  season sees only that season (and no injuries); the admin reads everything and writes nothing.
+  The data is kept indefinitely and never shown to parents or exported in bulk.
 - **Parents have no accounts.** Self-service is gated by an emailed one-time code.
 - **Sibling discount is derived by the server; the coach-child discount is set by an admin.**
 
