@@ -20,9 +20,19 @@ interface BarChartCardProps {
 	title: string;
 	data: BarChartDataPoint[];
 	colors: Record<string, string>;
+	/** How a value reads in the tooltip; euros unless told otherwise. */
+	formatValue?: (value: number) => string;
+	/** How an axis tick reads; euros unless told otherwise. */
+	formatTick?: (value: number) => string;
 }
 
-export function BarChartCard({ title, data, colors }: Readonly<BarChartCardProps>) {
+export function BarChartCard({
+	title,
+	data,
+	colors,
+	formatValue = (v) => `${v.toFixed(2)} €`,
+	formatTick = (v) => `${v}€`,
+}: Readonly<BarChartCardProps>) {
 	const keys = Object.keys(colors);
 	const ct = useChartTheme();
 
@@ -48,10 +58,10 @@ export function BarChartCard({ title, data, colors }: Readonly<BarChartCardProps
 							tick={{ fontSize: 11, fill: ct.tickFill }}
 							tickLine={false}
 							axisLine={false}
-							tickFormatter={(v) => `${v}€`}
+							tickFormatter={(v) => formatTick(Number(v))}
 						/>
 						<Tooltip
-							formatter={(value) => [`${Number(value).toFixed(2)} €`, ""]}
+							formatter={(value) => [formatValue(Number(value)), ""]}
 							contentStyle={{
 								fontSize: 12,
 								borderRadius: 8,
