@@ -41,7 +41,8 @@ class SeasonCloneIT : IntegrationTestBase() {
             ),
         )
 
-        val newSeasonName = "2098/2099"
+        // Outside fromSeason's 2010–2099 range, so the clone target never collides with the source.
+        val newSeasonName = "2100/2101"
         seasonRepository.findByName(newSeasonName).ifPresent { seasonRepository.delete(it) }
         seasonService.createSeason(
             name = newSeasonName,
