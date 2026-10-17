@@ -300,6 +300,33 @@ aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
 send `/usr/local/bin/adcca-refresh.sh` to the instance as above. If the bad release ran a
 migration, restore the database first (next item); Flyway does not roll back.
 
+**Connect to the database** to look at or change live data. RDS sits in an isolated subnet with
+no public endpoint and the instance has no SSH, so the only way in is a Session Manager
+port-forward through the instance. Needs `brew install --cask session-manager-plugin` once.
+
+```bash
+ID=$(aws ec2 describe-instances --filters Name=tag:Name,Values=adcca-backend \
+  Name=instance-state-name,Values=running --query 'Reservations[0].Instances[0].InstanceId' --output text)
+DB=$(aws rds describe-db-instances --query \
+  "DBInstances[?starts_with(DBInstanceIdentifier,'adccadatabase-')].Endpoint.Address | [0]" --output text)
+aws ssm start-session --target "$ID" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters "{\"host\":[\"$DB\"],\"portNumber\":[\"5432\"],\"localPortNumber\":[\"15432\"]}"
+# in another terminal, the password for user adcca_admin:
+aws secretsmanager get-secret-value --secret-id adcca/db-credentials \
+  --query SecretString --output text | jq -r .password
+```
+
+Leave the session open and point any client at `localhost:15432`, database `adcca`, user
+`adcca_admin`, SSL mode `require`: `psql` (`brew install libpq`), IntelliJ's Database tool
+or pgAdmin all work. pgAdmin's own SSH tunnel option does not apply; Session Manager is the
+tunnel. Cloud9 is closed to new AWS customers and the RDS Query Editor only supports Aurora,
+so neither is an option.
+
+This is production as the admin user. Snapshot first
+(`aws rds create-db-snapshot --db-instance-identifier <id> --db-snapshot-identifier adcca-manual-<date>`),
+make changes inside `BEGIN; … COMMIT;` and check the result before committing. Change rows
+only: schema changes go in a Flyway migration, which runs on every container start.
+
 **Restore the database** from the pre-deploy snapshot: restore `adcca-predeploy-<run>` to a new
 instance, check it, then point the stack at it. `AdccaDatabase` refuses in-place replacement
 (stack policy), on purpose. Point-in-time restore covers the last 7 days.
