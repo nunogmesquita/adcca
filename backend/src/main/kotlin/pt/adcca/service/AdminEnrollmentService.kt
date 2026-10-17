@@ -42,6 +42,7 @@ class AdminEnrollmentService(
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
     private val teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository,
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
+    private val measurementService: AthleteMeasurementService,
 ) {
 
     /**
@@ -131,6 +132,7 @@ class AdminEnrollmentService(
         val athlete = athleteRepository.save(
             AthleteFactory.create(request = request.athlete, parent = parent),
         )
+        measurementService.reconcile(athlete)
         duplicateCheck.afterCommit(athlete.id!!)
 
         val submission = EnrollmentSubmission(
@@ -193,6 +195,7 @@ class AdminEnrollmentService(
         val identityBefore = athlete.toIdentity()
         athlete.applyFieldsFrom(request.athlete)
         athleteRepository.save(athlete)
+        measurementService.reconcile(athlete)
         if (athlete.toIdentity() != identityBefore) duplicateCheck.afterCommit(athlete.id!!)
 
         // Update parent
