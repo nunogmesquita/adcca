@@ -361,4 +361,8 @@ object Messages {
     const val TEMPLATE_NOT_FOUND = "Modelo de treino não encontrado."
     const val TEMPLATE_NAME_REQUIRED = "Indique o nome do modelo."
     const val TEMPLATE_ONLY_AUTHOR_DELETES = "Só quem criou o modelo o pode apagar."
+
+    // Physical monitoring declaration
+    const val PHYSICAL_CONSENT_REQUIRED = "Indique se o consentimento foi dado."
+    const val PHYSICAL_CONSENT_NO_ENROLLMENT = "O atleta ainda não tem inscrições."
 }
