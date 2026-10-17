@@ -352,4 +352,13 @@ object Messages {
     const val EXERCISE_DIAGRAM_INVALID = "O esquema tem de ser uma imagem carregada."
     const val EXERCISE_DIAGRAM_NOT_YOURS = "Só pode confirmar os esquemas que carregou."
     const val EXERCISE_ONLY_AUTHOR_DELETES = "Só quem criou o exercício o pode apagar."
+
+    // Training plans and templates
+    const val PLAN_ONLY_TRAINING = "Só as sessões de treino têm plano."
+    const val PLAN_TOO_MANY = "Um plano tem no máximo %s exercícios."
+    const val PLAN_EXERCISE_INVALID = "Falta o conteúdo de um exercício do plano."
+    const val PLAN_STALE = "Este plano foi alterado entretanto. Recarregue a página para ver a versão mais recente."
+    const val TEMPLATE_NOT_FOUND = "Modelo de treino não encontrado."
+    const val TEMPLATE_NAME_REQUIRED = "Indique o nome do modelo."
+    const val TEMPLATE_ONLY_AUTHOR_DELETES = "Só quem criou o modelo o pode apagar."
 }
