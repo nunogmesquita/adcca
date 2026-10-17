@@ -4,24 +4,23 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ClinicalStatusResponse
+import pt.adcca.controller.dto.InjuryRequest
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.Athlete
-import pt.adcca.model.AthleteClinicalStatus
+import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.enums.ClinicalStatus
 import pt.adcca.model.enums.EntityType
-import pt.adcca.repository.AthleteClinicalStatusRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
 
 @Service
 class CoachSquadService(
     private val teamRepository: TeamRepository,
-    private val athleteClinicalStatusRepository: AthleteClinicalStatusRepository,
+    private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
     private val documentService: DocumentService,
     private val teamService: TeamService,
@@ -33,13 +32,12 @@ class CoachSquadService(
 
         CoachTeamAccess.require(team, coachId)
 
-        val clinicalStatuses = athleteClinicalStatusRepository.findByTeamId(teamId)
-            .associateBy { it.athlete.id }
         val squad = activeSquad(team)
+        val injuries = injuryService.open(squad.map { it.athlete.id!! })
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, squad.map { it.athlete.id!! })
 
         return squad
-            .map { ta -> ta.toSquadResponse(clinicalStatuses[ta.athlete.id], photoUrls[ta.athlete.id]) }
+            .map { ta -> ta.toSquadResponse(injuries[ta.athlete.id], photoUrls[ta.athlete.id]) }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
 
@@ -58,10 +56,19 @@ class CoachSquadService(
         val teamAthlete = activeSquad(team).find { it.athlete.id == athleteId }
             ?: throw NotFoundException("Atleta não encontrado nesta equipa")
 
-        val clinicalStatus = upsertClinicalStatus(team, teamAthlete.athlete, teamId, athleteId, request)
+        val injury = injuryService.setStatus(
+            athleteId,
+            coachId,
+            request.status,
+            InjuryRequest(
+                description = request.injuryDescription,
+                expectedReturn = request.expectedReturn,
+                notes = request.notes,
+            ),
+        )
         val photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))[athleteId]
 
-        return teamAthlete.toSquadResponse(clinicalStatus, photoUrl)
+        return teamAthlete.toSquadResponse(injury, photoUrl)
     }
 
     @Transactional
@@ -90,7 +97,7 @@ class CoachSquadService(
         return team.teamAthletes.filter { it.athlete.id in active }
     }
 
-    private fun TeamAthlete.toSquadResponse(status: AthleteClinicalStatus?, photoUrl: String?) =
+    private fun TeamAthlete.toSquadResponse(injury: AthleteInjury?, photoUrl: String?) =
         SquadAthleteResponse(
             athleteId = athlete.id!!,
             name = athlete.name,
@@ -101,44 +108,14 @@ class CoachSquadService(
             photoUrl = photoUrl,
             height = athlete.height,
             weight = athlete.weight,
-            clinicalStatus = status?.let {
+            clinicalStatus = injury?.let {
                 ClinicalStatusResponse(
-                    status = it.status,
-                    injuryDescription = it.injuryDescription,
+                    status = ClinicalStatus.INJURED,
+                    injuryDescription = it.description,
                     expectedReturn = it.expectedReturn,
                     notes = it.notes,
                     updatedAt = it.updatedAt,
                 )
             },
         )
-
-    private fun upsertClinicalStatus(
-        team: Team,
-        athlete: Athlete,
-        teamId: UUID,
-        athleteId: UUID,
-        request: UpdateClinicalStatusRequest,
-    ): AthleteClinicalStatus {
-        val injuryDescription = if (request.status == ClinicalStatus.AVAILABLE) null else request.injuryDescription
-        val expectedReturn = if (request.status == ClinicalStatus.AVAILABLE) null else request.expectedReturn
-
-        val existing = athleteClinicalStatusRepository.findByTeamIdAndAthleteId(teamId, athleteId)
-        return if (existing != null) {
-            existing.status = request.status
-            existing.injuryDescription = injuryDescription
-            existing.expectedReturn = expectedReturn
-            existing.notes = request.notes
-            athleteClinicalStatusRepository.save(existing)
-        } else {
-            val newStatus = AthleteClinicalStatus(
-                team = team,
-                athlete = athlete,
-                status = request.status,
-                injuryDescription = injuryDescription,
-                expectedReturn = expectedReturn,
-                notes = request.notes,
-            )
-            athleteClinicalStatusRepository.save(newStatus)
-        }
-    }
 }

@@ -45,7 +45,7 @@ class GameExtrasService(
     fun efforts(teamId: UUID, eventId: UUID, coachId: UUID): List<GameEffortDto> {
         accessibleTeam(teamId, coachId)
         val event = gameOf(teamId, eventId)
-        return effortRepository.findByIdEventId(event.id!!).map { GameEffortDto(it.id.athleteId, it.rpe) }
+        return effortRepository.findByIdEventId(event.id!!).map { GameEffortDto(it.id.athleteId, it.rpe, it.minutes) }
     }
 
     /** Replaces the game's efforts with those sent; only called-up players, 0-10. */
@@ -54,22 +54,31 @@ class GameExtrasService(
         accessibleTeam(teamId, coachId)
         val event = gameOf(teamId, eventId)
         val called = callUpRepository.findByEventId(event.id!!)?.players.orEmpty().map { it.athleteId }.toSet()
-        val valid = efforts.map { validEffort(it, called) }.toMap()
+        val valid = efforts.map { validEffort(it, called) }.associateBy { it.athleteId }.values.toList()
         effortRepository.deleteByIdEventId(event.id!!)
         effortRepository.flush()
         effortRepository.saveAll(
-            valid.map { (athlete, rpe) -> GameEffort(GameEffortId(event.id!!, athlete), rpe, coachId, Instant.now()) },
+            valid.map {
+                GameEffort(
+                    GameEffortId(event.id!!, it.athleteId!!),
+                    it.rpe!!,
+                    it.minutes,
+                    coachId,
+                    Instant.now(),
+                )
+            },
         )
-        return valid.map { GameEffortDto(it.key, it.value) }
+        return valid
     }
 
-    /** A called-up player with an effort from 0 to 10. */
-    private fun validEffort(dto: GameEffortDto, called: Set<UUID>): Pair<UUID, Int> {
+    /** A called-up player with an effort from 0 to 10 and, when known, the minutes played. */
+    private fun validEffort(dto: GameEffortDto, called: Set<UUID>): GameEffortDto {
         val athlete = dto.athleteId
         val rpe = dto.rpe
         if (athlete == null || rpe == null) throw BadRequestException(Messages.EFFORT_INVALID)
         if (rpe !in 0..MAX_RPE || athlete !in called) throw BadRequestException(Messages.EFFORT_INVALID)
-        return athlete to rpe
+        if (dto.minutes != null && dto.minutes !in 0..MAX_MINUTES) throw BadRequestException(Messages.EFFORT_INVALID)
+        return dto
     }
 
     @Transactional(readOnly = true)
@@ -185,5 +194,6 @@ class GameExtrasService(
 
     private companion object {
         const val MAX_RPE = 10
+        const val MAX_MINUTES = 120
     }
 }

@@ -25,6 +25,9 @@ class GameEffort(
     var id: GameEffortId,
     @Column(nullable = false)
     var rpe: Int,
+    /** Minutes the player was on court, which makes the game's load effort times minutes. */
+    @Column
+    var minutes: Int? = null,
     @Column(name = "updated_by")
     var updatedBy: UUID? = null,
     @Column(name = "updated_at", nullable = false)

@@ -365,4 +365,24 @@ object Messages {
     // Physical monitoring declaration
     const val PHYSICAL_CONSENT_REQUIRED = "Indique se o consentimento foi dado."
     const val PHYSICAL_CONSENT_NO_ENROLLMENT = "O atleta ainda não tem inscrições."
+
+    // Injuries
+    const val INJURY_NOT_FOUND = "Lesão não encontrada."
+    const val INJURY_ALREADY_OPEN = "O atleta já tem uma lesão em aberto. Termine-a antes de registar outra."
+    const val INJURY_DATES = "O fim da lesão não pode ser antes do início."
+    const val INJURY_SUSPENDED_GONE = "O estado 'suspenso' já não existe; só se registam lesões."
+    const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
+
+    // Assessments and metrics
+    const val ASSESSMENT_NOT_FOUND = "Avaliação não encontrada."
+    const val ASSESSMENT_DATE_REQUIRED = "Indique a data da avaliação."
+    const val ASSESSMENT_VALUE_INVALID = "Há um resultado inválido: indique o atleta, a prova e um valor."
+    const val ASSESSMENT_NOT_IN_SQUAD = "Só se registam resultados de atletas do plantel."
+    const val ASSESSMENT_NO_CONSENT = "%s não tem autorização do encarregado de educação para o registo físico."
+    const val ASSESSMENT_DUPLICATE = "Há resultados repetidos para o mesmo atleta e a mesma prova."
+    const val ASSESSMENT_STALE =
+        "Esta avaliação foi alterada entretanto. Recarregue a página para ver a versão mais recente."
+    const val METRIC_NOT_FOUND = "Prova não encontrada."
+    const val METRIC_NAME_REQUIRED = "Indique o nome da prova e se um valor mais alto é melhor."
+    const val METRIC_BUILTIN = "As provas do clube não se alteram."
 }

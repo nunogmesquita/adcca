@@ -53,6 +53,7 @@ class EnrollmentService(
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val uploadGrantService: UploadGrantService,
+    private val measurementService: AthleteMeasurementService,
 ) {
 
     @Transactional
@@ -75,6 +76,7 @@ class EnrollmentService(
         )
 
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
+        measurementService.reconcile(athlete)
 
         // Server-side duplicate re-check (the frontend match is UX only). Records a review for
         // admin follow-up after commit; never blocks the enrollment.
@@ -155,6 +157,7 @@ class EnrollmentService(
         athlete.applyFieldsFrom(request)
         athlete.parent = parent
         athleteRepository.save(athlete)
+        measurementService.reconcile(athlete)
     }
 
     /**

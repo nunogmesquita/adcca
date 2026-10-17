@@ -51,6 +51,9 @@ class ActivityServiceTest {
     @Mock
     private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
 
+    @Mock
+    private lateinit var measurementService: AthleteMeasurementService
+
     @InjectMocks
     private lateinit var activityService: ActivityService
 

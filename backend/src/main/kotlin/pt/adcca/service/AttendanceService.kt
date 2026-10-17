@@ -19,9 +19,7 @@ import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.AttendanceStatus
-import pt.adcca.model.enums.ClinicalStatus
 import pt.adcca.model.enums.TeamEventType
-import pt.adcca.repository.AthleteClinicalStatusRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SessionAttendanceRepository
@@ -38,7 +36,7 @@ class AttendanceService(
     private val attendanceRepository: SessionAttendanceRepository,
     private val seasonRepository: TeamSeasonRepository,
     private val athleteRepository: AthleteRepository,
-    private val clinicalRepository: AthleteClinicalStatusRepository,
+    private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
     private val squadService: CoachSquadService,
 ) {
@@ -154,9 +152,9 @@ class AttendanceService(
         val minutes = Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
         val saved = attendanceRepository.findByEventId(event.id!!)
         val squad = squadService.activeSquad(team)
-        val injured = clinicalRepository.findByTeamId(team.id!!)
-            .filter { it.status == ClinicalStatus.INJURED || it.status == ClinicalStatus.RECOVERING }
-            .mapNotNull { it.athlete.id }.toSet()
+        val injured = injuryService.injuredIds(
+            squad.map { it.athlete.id!! } + saved.filter { it.guest }.mapNotNull { it.athleteId },
+        )
         val savedByAthlete = saved.filter { it.athleteId != null }.associateBy { it.athleteId!! }
         val guestAthletes = athleteRepository.findAllById(saved.filter { it.guest }.mapNotNull { it.athleteId })
             .associateBy { it.id!! }

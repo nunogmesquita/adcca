@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
 
-data class GameEffortDto(val athleteId: UUID? = null, val rpe: Int? = null)
+data class GameEffortDto(val athleteId: UUID? = null, val rpe: Int? = null, val minutes: Int? = null)
 
 data class SaveGameEffortRequest(val efforts: List<GameEffortDto>? = null)
 

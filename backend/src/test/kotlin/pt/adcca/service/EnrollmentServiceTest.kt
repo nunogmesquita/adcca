@@ -47,6 +47,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var uploadGrantService: UploadGrantService
 
+    @Mock
+    private lateinit var measurementService: AthleteMeasurementService
+
     @InjectMocks
     private lateinit var enrollmentService: EnrollmentService
 

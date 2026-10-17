@@ -45,6 +45,7 @@ class AthleteService(
     private val duplicateCheck: DuplicateCheck,
     private val duplicateReviewService: DuplicateReviewService,
     private val ccExpiryService: CcExpiryService,
+    private val measurementService: AthleteMeasurementService,
 ) {
 
     /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
@@ -328,6 +329,7 @@ class AthleteService(
         val identityBefore = athlete.toIdentity()
         applyAthleteFields(athlete, request)
         athleteRepository.save(athlete)
+        measurementService.reconcile(athlete)
         if (athlete.toIdentity() != identityBefore) duplicateCheck.afterCommit(id)
 
         if (request.parent != null) {
@@ -363,6 +365,7 @@ class AthleteService(
         )
         applyAthleteFields(athlete, request)
         val savedAthlete = athleteRepository.save(athlete)
+        measurementService.reconcile(savedAthlete)
         duplicateCheck.afterCommit(savedAthlete.id!!)
 
         // Link siblings bidirectionally

@@ -49,6 +49,8 @@ abstract class IntegrationTestBase {
             // Catalog/default rows seeded by Flyway migration V1.
             "equipment_items",
             "financial_categories",
+            // The club's standard test metrics, seeded by migration V38.
+            "metric_definitions",
         )
 
         // Seeded equipment_items reference documents, so a CASCADE TRUNCATE of documents would wipe
@@ -78,5 +80,7 @@ abstract class IntegrationTestBase {
             jdbcTemplate.execute("TRUNCATE TABLE $quoted RESTART IDENTITY CASCADE")
         }
         jdbcTemplate.execute("DELETE FROM $DOCUMENTS_TABLE")
+        // Metrics coaches added during a test go; the seeded ones stay.
+        jdbcTemplate.execute("DELETE FROM metric_definitions WHERE builtin = FALSE")
     }
 }

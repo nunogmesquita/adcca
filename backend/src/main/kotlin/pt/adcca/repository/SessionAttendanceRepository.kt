@@ -8,6 +8,8 @@ interface SessionAttendanceRepository : JpaRepository<SessionAttendance, UUID> {
 
     fun findByEventId(eventId: UUID): List<SessionAttendance>
 
+    fun findByAthleteId(athleteId: UUID): List<SessionAttendance>
+
     fun findByEventIdIn(eventIds: Collection<UUID>): List<SessionAttendance>
 
     fun deleteByEventId(eventId: UUID)
