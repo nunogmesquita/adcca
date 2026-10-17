@@ -43,6 +43,7 @@ export function useEnrollmentFormState({
 	const [consentCancel, setConsentCancel] = useState(false);
 	const [consentData, setConsentData] = useState(false);
 	const [consentImage, setConsentImage] = useState(false);
+	const [consentPhysical, setConsentPhysical] = useState(false);
 	const [observations, setObservations] = useState("");
 	const [submissionResult, setSubmissionResult] = useState<{
 		athleteId: string;
@@ -97,7 +98,9 @@ export function useEnrollmentFormState({
 		consentData,
 		setConsentData,
 		consentImage,
+		consentPhysical,
 		setConsentImage,
+		setConsentPhysical,
 		observations,
 		setObservations,
 		submissionResult,

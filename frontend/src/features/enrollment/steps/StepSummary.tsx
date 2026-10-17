@@ -15,7 +15,9 @@ interface StepSummaryProps {
 	consentData: boolean;
 	setConsentData: (v: boolean) => void;
 	consentImage: boolean;
+	consentPhysical: boolean;
 	setConsentImage: (v: boolean) => void;
+	setConsentPhysical: (v: boolean) => void;
 	observations: string;
 	setObservations: (v: string) => void;
 	submitting: boolean;
@@ -32,7 +34,9 @@ export function StepSummary({
 	consentData,
 	setConsentData,
 	consentImage,
+	consentPhysical,
 	setConsentImage,
+	setConsentPhysical,
 	observations,
 	setObservations,
 	submitting,
@@ -61,6 +65,9 @@ export function StepSummary({
 				</ConsentCheckbox>
 				<ConsentCheckbox checked={consentImage} onChange={setConsentImage} optional>
 					{t("enrollment.stepSummary.consentImage")}
+				</ConsentCheckbox>
+				<ConsentCheckbox checked={consentPhysical} onChange={setConsentPhysical} optional>
+					{t("enrollment.stepSummary.consentPhysical")}
 				</ConsentCheckbox>
 			</FieldGroup>
 
