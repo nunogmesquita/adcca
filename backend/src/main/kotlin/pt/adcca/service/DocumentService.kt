@@ -19,6 +19,7 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.DocumentRepository
 
 @Service
+@Suppress("TooManyFunctions")
 class DocumentService(
     private val documentRepository: DocumentRepository,
     private val storageService: StorageService,
@@ -41,7 +42,7 @@ class DocumentService(
 
         if (publicUpload) {
             handlePublicReplace(entityType, entityId, docType, replaceDocumentId)
-        } else if (!isNewsImage(entityType, docType)) {
+        } else if (!keepsEveryUpload(entityType, docType)) {
             removeExistingDocument(entityType, entityId, docType)
         }
 
@@ -156,6 +157,27 @@ class DocumentService(
         }
     }
 
+    /** A diagram must be a confirmed upload of the right kind. */
+    @Transactional(readOnly = true)
+    fun validateExerciseDiagram(documentId: UUID) {
+        val document = documentRepository.findById(documentId).orElse(null)
+        val valid = document != null &&
+            document.entityType == EntityType.EXERCISE &&
+            document.docType == DocumentType.EXERCISE_DIAGRAM &&
+            document.status == DocumentStatus.ACTIVE
+        if (!valid) throw BadRequestException(Messages.EXERCISE_DIAGRAM_INVALID)
+    }
+
+    /** Download URLs for confirmed documents; ids that are unknown or unconfirmed are absent. */
+    @Transactional(readOnly = true)
+    fun getDownloadUrls(documentIds: Collection<UUID>): Map<UUID, String> {
+        if (documentIds.isEmpty()) return emptyMap()
+        val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
+        return documentRepository.findAllById(documentIds)
+            .filter { it.status == DocumentStatus.ACTIVE }
+            .associate { it.id!! to storageService.generatePresignedDownloadUrl(it.s3Key, expiry).toString() }
+    }
+
     private fun isActiveImage(
         documentId: UUID,
         entityType: EntityType,
@@ -218,8 +240,10 @@ class DocumentService(
         documentRepository.delete(document)
     }
 
-    private fun isNewsImage(entityType: EntityType, docType: DocumentType): Boolean =
-        entityType == EntityType.NEWS && docType == DocumentType.NEWS_IMAGE
+    /** News images pile up, and exercise diagrams must outlive the exercise versions and plans that use them. */
+    private fun keepsEveryUpload(entityType: EntityType, docType: DocumentType): Boolean =
+        (entityType == EntityType.NEWS && docType == DocumentType.NEWS_IMAGE) ||
+            docType == DocumentType.EXERCISE_DIAGRAM
 
     private fun toResponse(document: Document): DocumentResponse {
         val downloadUrl = if (document.status == DocumentStatus.ACTIVE) {
@@ -258,6 +282,8 @@ class DocumentService(
         val normalized = contentType.lowercase().substringBefore(';').trim()
         val allowed = if (docType == DocumentType.NEWS_IMAGE) {
             normalized.startsWith("image/")
+        } else if (docType == DocumentType.EXERCISE_DIAGRAM) {
+            normalized in ALLOWED_DIAGRAM_CONTENT_TYPES
         } else {
             normalized in ALLOWED_DOCUMENT_CONTENT_TYPES
         }
@@ -277,6 +303,7 @@ class DocumentService(
             "image/gif" to "gif",
             "image/heic" to "heic",
         )
+        private val ALLOWED_DIAGRAM_CONTENT_TYPES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
         private val ALLOWED_DOCUMENT_CONTENT_TYPES = setOf(
             "application/pdf",
             "image/jpeg",

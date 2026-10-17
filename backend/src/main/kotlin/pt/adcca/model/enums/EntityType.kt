@@ -6,4 +6,7 @@ enum class EntityType {
     COACH,
     NEWS,
     EQUIPMENT_ITEM,
+
+    /** The diagrams a coach uploaded for library exercises; the entity id is the uploading coach. */
+    EXERCISE,
 }

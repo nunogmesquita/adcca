@@ -1,0 +1,200 @@
+package pt.adcca.controller
+
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Coach
+import pt.adcca.model.Document
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.DocumentRepository
+import pt.adcca.repository.ExerciseRepository
+
+/** The club's exercise library over HTTP: filters, overwriting with versions, restoring, diagrams. */
+class ExerciseLibraryIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var documentRepository: DocumentRepository
+    @Autowired private lateinit var exerciseRepository: ExerciseRepository
+
+    private lateinit var mvc: MockMvc
+    private lateinit var me: Coach
+    private lateinit var other: Coach
+
+    private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
+
+    @BeforeEach
+    fun seed() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        coachRepository.findAll().forEach {
+            it.cognitoSub = null
+            coachRepository.save(it)
+        }
+        me = coachRepository.save(Coach(name = "Library Me").apply { cognitoSub = "library-sub" })
+        other = coachRepository.save(Coach(name = "Library Other"))
+    }
+
+    private fun create(body: String): ResultActionsDsl = mvc.post("/api/v1/coach/exercises") {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun createdId(body: String): String =
+        create(body).andExpect { status { isCreated() } }.andReturn().response.contentAsString.let {
+            Regex("\"id\":\"([^\"]+)\"").find(it)!!.groupValues[1]
+        }
+
+    private fun overwrite(id: String, body: String): ResultActionsDsl = mvc.put("/api/v1/coach/exercises/$id") {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun diagram(owner: UUID, status: DocumentStatus = DocumentStatus.ACTIVE): Document =
+        documentRepository.save(
+            Document(
+                entityType = EntityType.EXERCISE,
+                entityId = owner,
+                docType = DocumentType.EXERCISE_DIAGRAM,
+                fileName = "d.png",
+                contentType = "image/png",
+                s3Key = "documents/EXERCISE/$owner/EXERCISE_DIAGRAM/${UUID.randomUUID()}.png",
+                status = status,
+            ),
+        )
+
+    @Test
+    fun `an exercise is created with its first version and read back`() {
+        val id = createdId(
+            """{"name":"Rondo 4x2","part":"INITIAL","form":"Jogo reduzido","space":"20x20","players":6,
+                "objectives":"Circulação de bola","durationMinutes":10,"repetitions":3,"restSeconds":60}""",
+        )
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Rondo 4x2") }
+            jsonPath("$.currentVersion") { value(1) }
+            jsonPath("$.versions.length()") { value(1) }
+            jsonPath("$.authorName") { value("Library Me") }
+        }
+    }
+
+    @Test
+    fun `the library filters by part, players, author and text`() {
+        createdId("""{"name":"Rondo","part":"INITIAL","players":6,"objectives":"posse"}""")
+        createdId("""{"name":"Jogo 5x5","part":"MAIN","players":10,"description":"Jogo condicionado"}""")
+        mvc.get("/api/v1/coach/exercises?part=MAIN") { with(coachJwt) }
+            .andExpect { jsonPath("$.length()") { value(1) } }
+        mvc.get("/api/v1/coach/exercises?players=6") { with(coachJwt) }
+            .andExpect { jsonPath("$[0].name") { value("Rondo") } }
+        mvc.get("/api/v1/coach/exercises?q=condicionado") { with(coachJwt) }
+            .andExpect { jsonPath("$[0].name") { value("Jogo 5x5") } }
+        mvc.get("/api/v1/coach/exercises?authorId=${other.id}") { with(coachJwt) }
+            .andExpect { jsonPath("$.length()") { value(0) } }
+        mvc.get("/api/v1/coach/exercises?part=NOPE") { with(coachJwt) }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `overwriting adds a version and an identical save does not`() {
+        val id = createdId("""{"name":"Rondo","part":"INITIAL","players":6}""")
+        overwrite(id, """{"name":"Rondo","part":"INITIAL","players":6}""").andExpect {
+            jsonPath("$.currentVersion") { value(1) }
+        }
+        overwrite(id, """{"name":"Rondo 5x2","part":"INITIAL","players":7}""").andExpect {
+            status { isOk() }
+            jsonPath("$.currentVersion") { value(2) }
+            jsonPath("$.versions.length()") { value(2) }
+        }
+    }
+
+    @Test
+    fun `an old version can be restored as the newest one`() {
+        val id = createdId("""{"name":"Rondo","part":"INITIAL","players":6}""")
+        overwrite(id, """{"name":"Outro","part":"MAIN","players":8}""").andExpect { status { isOk() } }
+        mvc.post("/api/v1/coach/exercises/$id/versions/1/restore") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Rondo") }
+            jsonPath("$.currentVersion") { value(3) }
+            jsonPath("$.versions.length()") { value(3) }
+        }
+        mvc.post("/api/v1/coach/exercises/$id/versions/9/restore") { with(coachJwt) }
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `invalid exercises are refused`() {
+        create("""{"part":"MAIN"}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"WARMUP"}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","durationMinutes":1000}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","repetitions":0}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","diagramDocumentId":"${UUID.randomUUID()}"}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `only a confirmed diagram can be attached, and a new upload keeps the old one`() {
+        val pending = diagram(me.id!!, DocumentStatus.PENDING)
+        create("""{"name":"x","part":"MAIN","diagramDocumentId":"${pending.id}"}""")
+            .andExpect { status { isBadRequest() } }
+
+        val first = diagram(me.id!!)
+        val id = createdId("""{"name":"x","part":"MAIN","diagramDocumentId":"${first.id}"}""")
+        mvc.post("/api/v1/coach/exercises/diagrams/upload-url") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"fileName":"b.png","contentType":"image/png","fileSize":1000}"""
+        }.andExpect { status { isOk() } }
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }
+            .andExpect { jsonPath("$.diagramDocumentId") { value(first.id.toString()) } }
+        assertEquals(3, documentRepository.findByEntityTypeAndEntityId(EntityType.EXERCISE, me.id!!).size)
+    }
+
+    @Test
+    fun `diagram uploads must be images and only the uploader confirms`() {
+        mvc.post("/api/v1/coach/exercises/diagrams/upload-url") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"fileName":"b.pdf","contentType":"application/pdf","fileSize":1000}"""
+        }.andExpect { status { isBadRequest() } }
+
+        val foreign = diagram(other.id!!, DocumentStatus.PENDING)
+        mvc.post("/api/v1/coach/exercises/diagrams/${foreign.id}/confirm") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `only the author deletes an exercise`() {
+        val mine = createdId("""{"name":"Meu","part":"MAIN"}""")
+        mvc.delete("/api/v1/coach/exercises/$mine") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        assertEquals(0, exerciseRepository.count())
+
+        val theirs = exerciseRepository.save(
+            pt.adcca.model.Exercise("Deles", pt.adcca.model.enums.UtPart.MAIN, createdBy = other.id, updatedBy = other.id),
+        )
+        mvc.delete("/api/v1/coach/exercises/${theirs.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `anonymous callers are refused`() {
+        mvc.get("/api/v1/coach/exercises").andExpect { status { isUnauthorized() } }
+    }
+}

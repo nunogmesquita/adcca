@@ -8,4 +8,5 @@ enum class DocumentType {
     CRIMINAL_RECORD,
     NEWS_IMAGE,
     EQUIPMENT_IMAGE,
+    EXERCISE_DIAGRAM,
 }
