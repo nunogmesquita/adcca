@@ -26,6 +26,7 @@ import { PlantelPage } from "@/features/coach/teams/PlantelPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
+import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
 export function CoachApp() {
@@ -54,6 +55,7 @@ export function CoachApp() {
 							<Route path="ao-vivo" element={<LiveGamePage />} />
 							<Route path="estatisticas" element={<GameStatsPage />} />
 						</Route>
+						<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
 						<Route path="equipa-tecnica" element={<StaffPage />} />

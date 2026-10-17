@@ -1,0 +1,388 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import {
+	createExercise,
+	fetchExercise,
+	fetchExercises,
+	UT_PARTS,
+	updateExercise,
+	uploadDiagram,
+} from "@/api/coachLibrary";
+import {
+	createTemplate,
+	deletePlan,
+	deleteTemplate,
+	fetchPlan,
+	fetchTemplate,
+	fetchTemplates,
+	savePlan,
+	type TemplateSummary,
+} from "@/api/coachPlans";
+import { TextAreaField } from "@/components/form/TextAreaField";
+import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { t } from "@/i18n";
+import { lisbonParts } from "../calendar/calendarDates";
+import { dayTitle } from "../components/CalendarAgenda";
+import { LibraryPicker } from "../components/LibraryPicker";
+import { PlanExerciseCard } from "../components/PlanExerciseCard";
+import { PlanExerciseDialog } from "../components/PlanExerciseDialog";
+import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
+import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
+import { TemplatePicker } from "../components/TemplatePicker";
+import { TrainingTabs } from "../components/TrainingTabs";
+import { UtPlanSheet } from "../components/UtPlanSheet";
+import { useTeamCalendar } from "../hooks/useTeamCalendar";
+import {
+	addExercise,
+	type DraftExercise,
+	draftFromPlan,
+	draftFromTemplate,
+	emptyDraft,
+	fitAgainst,
+	fromLibrary,
+	isDirty,
+	moveExercise,
+	type PlanDraft,
+	partMinutes,
+	removeExercise,
+	replaceExercise,
+	toSaveInput,
+	toTemplateInput,
+	volumes,
+} from "../plan/utPlan";
+import { useCoachProfile } from "../profile/CoachProfileContext";
+import { useTeamContext } from "./TeamContext";
+
+const MS_PER_MINUTE = 60_000;
+
+type Dialog =
+	| { kind: "exercise"; exercise: DraftExercise | null; part: (typeof UT_PARTS)[number] }
+	| { kind: "library" }
+	| { kind: "templates" }
+	| { kind: "saveTemplate" }
+	| { kind: "delete" };
+
+const inLibrary = async (input: Parameters<typeof createExercise>[0]) => {
+	const created = await createExercise(input);
+	return { id: created.id, currentVersion: created.currentVersion, diagramUrl: created.diagramUrl };
+};
+
+const updateInLibrary = async (id: string, input: Parameters<typeof createExercise>[0]) => {
+	const updated = await updateExercise(id, input);
+	return { id: updated.id, currentVersion: updated.currentVersion, diagramUrl: updated.diagramUrl };
+};
+
+/** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
+export function TrainingPlanPage() {
+	const { teamId, teamName } = useTeamContext();
+	const { profile } = useCoachProfile();
+	const { eventId = "" } = useParams<{ eventId: string }>();
+	const { calendar, loading: calendarLoading, error: calendarError } = useTeamCalendar(teamId);
+	const [saved, setSaved] = useState<PlanDraft | null>(null);
+	const [version, setVersion] = useState<number | null>(null);
+	const [exists, setExists] = useState(false);
+	const [draft, setDraft] = useState<PlanDraft>(emptyDraft());
+	const [loadError, setLoadError] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [saving, setSaving] = useState(false);
+	const [justSaved, setJustSaved] = useState(false);
+	const [dialog, setDialog] = useState<Dialog | null>(null);
+
+	useEffect(() => {
+		let current = true;
+		fetchPlan(teamId, eventId)
+			.then((plan) => {
+				if (!current) return;
+				const loaded = draftFromPlan(plan);
+				setSaved(loaded);
+				setDraft(loaded);
+				setVersion(plan.version);
+				setExists(plan.exists);
+			})
+			.catch((err) => {
+				if (current) setLoadError(err instanceof Error ? err.message : t("coach.plan.errorLoad"));
+			});
+		return () => {
+			current = false;
+		};
+	}, [teamId, eventId]);
+
+	const change = (next: PlanDraft) => {
+		setDraft(next);
+		setJustSaved(false);
+	};
+
+	const searchLibrary = useCallback(fetchExercises, []);
+	const loadTemplates = useCallback(fetchTemplates, []);
+
+	const event = calendar?.events.find((e) => e.id === eventId && e.type === "TRAINING");
+	if (calendarLoading || (!saved && !loadError)) {
+		return <p className="text-sm text-text-light">{t("coach.plan.loading")}</p>;
+	}
+	const failure = calendarError ?? loadError;
+	if (failure || !event || !saved) return <Alert>{failure ?? t("coach.plan.notTraining")}</Alert>;
+
+	const start = lisbonParts(event.startsAt);
+	const end = lisbonParts(event.endsAt);
+	const sessionMinutes = Math.round(
+		(new Date(event.endsAt).getTime() - new Date(event.startsAt).getTime()) / MS_PER_MINUTE,
+	);
+	const dirty = isDirty(draft, saved);
+	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
+	let status = "";
+	if (dirty) status = t("coach.plan.unsaved");
+	else if (justSaved) status = t("coach.plan.saved");
+
+	const save = async () => {
+		setSaving(true);
+		setError(null);
+		try {
+			const plan = await savePlan(teamId, eventId, toSaveInput(draft, version));
+			const next = draftFromPlan(plan);
+			setSaved(next);
+			setDraft(next);
+			setVersion(plan.version);
+			setExists(true);
+			setJustSaved(true);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.plan.errorSave"));
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const remove = async () => {
+		setDialog(null);
+		try {
+			await deletePlan(teamId, eventId);
+			const blank = emptyDraft();
+			setSaved(blank);
+			setDraft(blank);
+			setVersion(null);
+			setExists(false);
+			setJustSaved(false);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.plan.errorDelete"));
+		}
+	};
+
+	const pickFromLibrary = async (id: string) => {
+		setDialog(null);
+		try {
+			change(addExercise(draft, fromLibrary(await fetchExercise(id))));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
+		}
+	};
+
+	const useTemplate = async (template: TemplateSummary) => {
+		change(draftFromTemplate(await fetchTemplate(template.id)));
+		setDialog(null);
+	};
+
+	const closeDialog = () => setDialog(null);
+
+	return (
+		<div className="space-y-5">
+			<Link
+				to="../calendario"
+				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
+			>
+				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+					arrow_back
+				</span>
+				{t("coach.plan.back")}
+			</Link>
+
+			<header>
+				<h2 className="text-lg font-semibold text-on-surface">
+					{t("coach.plan.title")}
+					{event.utNumber != null &&
+						` · ${t("coach.calendar.utLabel", { number: String(event.utNumber) })}`}
+				</h2>
+				<p className="mt-1 text-sm text-text-light first-letter:uppercase">
+					{t("coach.plan.sessionLine", {
+						day: dayTitle(start.date),
+						start: start.time,
+						end: end.time,
+						minutes: String(sessionMinutes),
+					})}
+				</p>
+			</header>
+
+			<TrainingTabs eventId={eventId} />
+
+			{error && <Alert>{error}</Alert>}
+
+			<PlanVolumeSummary fit={fitAgainst(draft, sessionMinutes)} />
+
+			<div className="grid gap-4 sm:grid-cols-2">
+				<TextAreaField
+					label={t("coach.plan.objectives")}
+					value={draft.objectives}
+					maxLength={4000}
+					placeholder={t("coach.plan.objectivesPlaceholder")}
+					onChange={(objectives) => change({ ...draft, objectives })}
+				/>
+				<TextAreaField
+					label={t("coach.plan.material")}
+					value={draft.material}
+					maxLength={4000}
+					placeholder={t("coach.plan.materialPlaceholder")}
+					onChange={(material) => change({ ...draft, material })}
+				/>
+			</div>
+
+			{UT_PARTS.map((part) => {
+				const exercises = draft.exercises.filter((e) => e.content.part === part);
+				return (
+					<section key={part} aria-label={t(`coach.library.part.${part}`)} className="space-y-3">
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<h3 className="text-base font-semibold text-on-surface">
+								{t(`coach.library.part.${part}`)}
+								<span className="ml-2 text-sm font-normal text-text-light">
+									{t("coach.plan.partTotal", { minutes: String(partMinutes(draft, part)) })}
+								</span>
+							</h3>
+							<div className="flex flex-wrap gap-2">
+								<Button size="sm" variant="outline" onClick={() => setDialog({ kind: "library" })}>
+									{t("coach.plan.addFromLibrary")}
+								</Button>
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => setDialog({ kind: "exercise", exercise: null, part })}
+								>
+									{t("coach.plan.addNew")}
+								</Button>
+							</div>
+						</div>
+						{exercises.length === 0 && (
+							<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-light">
+								{t("coach.plan.emptyPart")}
+							</p>
+						)}
+						<ul className="space-y-2">
+							{exercises.map((exercise, index) => (
+								<PlanExerciseCard
+									key={exercise.key}
+									exercise={exercise}
+									volume={
+										rows.get(exercise.key) ?? { key: exercise.key, minutes: 0, cumulative: 0 }
+									}
+									canMoveUp={index > 0}
+									canMoveDown={index < exercises.length - 1}
+									onEdit={() => setDialog({ kind: "exercise", exercise, part })}
+									onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
+									onRemove={() => change(removeExercise(draft, exercise.key))}
+								/>
+							))}
+						</ul>
+					</section>
+				);
+			})}
+
+			<TextAreaField
+				label={t("coach.plan.observations")}
+				value={draft.observations}
+				rows={4}
+				maxLength={4000}
+				placeholder={t("coach.plan.observationsPlaceholder")}
+				onChange={(observations) => change({ ...draft, observations })}
+			/>
+
+			<div className="flex flex-wrap gap-2">
+				<Button variant="outline" onClick={() => setDialog({ kind: "templates" })}>
+					{t("coach.plan.useTemplate")}
+				</Button>
+				<Button
+					variant="outline"
+					disabled={draft.exercises.length === 0}
+					onClick={() => setDialog({ kind: "saveTemplate" })}
+				>
+					{t("coach.plan.saveTemplate")}
+				</Button>
+				<Button variant="outline" onClick={() => window.print()}>
+					{t("coach.plan.print")}
+				</Button>
+				{exists && (
+					<Button variant="outline" onClick={() => setDialog({ kind: "delete" })}>
+						{t("coach.plan.delete")}
+					</Button>
+				)}
+			</div>
+
+			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+				<p role="status" className="text-sm text-text-light">
+					{status}
+				</p>
+				<Button
+					onClick={save}
+					loading={saving}
+					loadingText={t("common.saving")}
+					disabled={saving || !dirty}
+				>
+					{t("coach.plan.save")}
+				</Button>
+			</div>
+
+			{dialog?.kind === "exercise" && (
+				<PlanExerciseDialog
+					key={dialog.exercise?.key ?? "new"}
+					exercise={dialog.exercise}
+					defaultPart={dialog.part}
+					upload={uploadDiagram}
+					createInLibrary={inLibrary}
+					updateInLibrary={updateInLibrary}
+					onClose={closeDialog}
+					onSave={(exercise) => {
+						change(
+							dialog.exercise ? replaceExercise(draft, exercise) : addExercise(draft, exercise),
+						);
+						closeDialog();
+					}}
+				/>
+			)}
+			{dialog?.kind === "library" && (
+				<LibraryPicker
+					search={searchLibrary}
+					onPick={(exercise) => void pickFromLibrary(exercise.id)}
+					onClose={closeDialog}
+				/>
+			)}
+			{dialog?.kind === "templates" && (
+				<TemplatePicker
+					load={loadTemplates}
+					canDelete={(template) => template.authorId === profile?.id}
+					onUse={useTemplate}
+					onDelete={(template) => deleteTemplate(template.id)}
+					onClose={closeDialog}
+				/>
+			)}
+			{dialog?.kind === "saveTemplate" && (
+				<SaveTemplateDialog
+					onClose={closeDialog}
+					onSave={async (name) => {
+						await createTemplate(toTemplateInput(draft, name));
+						closeDialog();
+					}}
+				/>
+			)}
+			<ConfirmDialog
+				open={dialog?.kind === "delete"}
+				title={t("coach.plan.deleteTitle")}
+				message={t("coach.plan.deleteBody")}
+				confirmLabel={t("coach.plan.delete")}
+				onConfirm={remove}
+				onCancel={closeDialog}
+			/>
+
+			<UtPlanSheet
+				teamName={teamName}
+				event={event}
+				draft={draft}
+				sessionMinutes={sessionMinutes}
+			/>
+		</div>
+	);
+}

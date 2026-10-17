@@ -1,0 +1,107 @@
+import { authFetch } from "./authFetch";
+import type { ExerciseContent, ExerciseInput } from "./coachLibrary";
+import { API_BASE_URL } from "./http";
+
+/** An exercise of a plan, and the library exercise it was copied from. */
+export interface PlanExercise {
+	sourceExerciseId: string | null;
+	sourceVersion: number | null;
+	content: ExerciseContent;
+}
+
+export interface PlanExerciseInput {
+	sourceExerciseId: string | null;
+	sourceVersion: number | null;
+	content: ExerciseInput;
+}
+
+export interface UtPlan {
+	/** False while the training has no plan; the rest is then empty. */
+	exists: boolean;
+	version: number | null;
+	objectives: string | null;
+	material: string | null;
+	observations: string | null;
+	exercises: PlanExercise[];
+	updatedByName: string | null;
+	updatedAt: string | null;
+}
+
+export interface SavePlanInput {
+	/** The version that was loaded; null when the training had no plan. */
+	version: number | null;
+	objectives: string | null;
+	material: string | null;
+	observations: string | null;
+	exercises: PlanExerciseInput[];
+}
+
+export interface TemplateSummary {
+	id: string;
+	name: string;
+	exerciseCount: number;
+	totalMinutes: number;
+	authorName: string | null;
+	authorId: string | null;
+}
+
+export interface Template {
+	id: string;
+	name: string;
+	objectives: string | null;
+	material: string | null;
+	exercises: PlanExercise[];
+	authorName: string | null;
+	authorId: string | null;
+}
+
+export interface SaveTemplateInput {
+	name: string;
+	objectives: string | null;
+	material: string | null;
+	exercises: PlanExerciseInput[];
+}
+
+const plan = (teamId: string, eventId: string) =>
+	`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/calendar/events/${eventId}/plan`;
+const TEMPLATES = `${API_BASE_URL}/api/v1/coach/ut-templates`;
+
+export async function fetchPlan(teamId: string, eventId: string): Promise<UtPlan> {
+	const response = await authFetch(plan(teamId, eventId));
+	return response.json();
+}
+
+export async function savePlan(
+	teamId: string,
+	eventId: string,
+	input: SavePlanInput,
+): Promise<UtPlan> {
+	const response = await authFetch(plan(teamId, eventId), {
+		method: "PUT",
+		body: JSON.stringify(input),
+	});
+	return response.json();
+}
+
+export async function deletePlan(teamId: string, eventId: string): Promise<void> {
+	await authFetch(plan(teamId, eventId), { method: "DELETE" });
+}
+
+export async function fetchTemplates(): Promise<TemplateSummary[]> {
+	const response = await authFetch(TEMPLATES);
+	return response.json();
+}
+
+export async function fetchTemplate(id: string): Promise<Template> {
+	const response = await authFetch(`${TEMPLATES}/${id}`);
+	return response.json();
+}
+
+export async function createTemplate(input: SaveTemplateInput): Promise<Template> {
+	const response = await authFetch(TEMPLATES, { method: "POST", body: JSON.stringify(input) });
+	return response.json();
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+	await authFetch(`${TEMPLATES}/${id}`, { method: "DELETE" });
+}

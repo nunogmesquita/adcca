@@ -1,0 +1,219 @@
+import type { ExerciseContent, ExerciseInput, UtPart } from "@/api/coachLibrary";
+import { UT_PARTS } from "@/api/coachLibrary";
+import type {
+	PlanExercise,
+	PlanExerciseInput,
+	SavePlanInput,
+	SaveTemplateInput,
+	UtPlan,
+} from "@/api/coachPlans";
+import { exerciseVolume } from "../library/exerciseForm";
+
+/** An exercise in the plan being edited; the key tells two identical copies apart on screen. */
+export interface DraftExercise {
+	key: string;
+	sourceExerciseId: string | null;
+	sourceVersion: number | null;
+	content: ExerciseContent;
+}
+
+export interface PlanDraft {
+	objectives: string;
+	material: string;
+	observations: string;
+	exercises: DraftExercise[];
+}
+
+let counter = 0;
+export function newKey(): string {
+	counter += 1;
+	return `ex-${Date.now().toString(36)}-${counter}`;
+}
+
+export function emptyDraft(): PlanDraft {
+	return { objectives: "", material: "", observations: "", exercises: [] };
+}
+
+export function draftExercise(exercise: PlanExercise): DraftExercise {
+	return { key: newKey(), ...exercise };
+}
+
+export function draftFromPlan(plan: UtPlan): PlanDraft {
+	return {
+		objectives: plan.objectives ?? "",
+		material: plan.material ?? "",
+		observations: plan.observations ?? "",
+		exercises: plan.exercises.map(draftExercise),
+	};
+}
+
+/** A template gives the objectives, the material and the exercises; the notes stay for after the training. */
+export function draftFromTemplate(template: {
+	objectives: string | null;
+	material: string | null;
+	exercises: PlanExercise[];
+}): PlanDraft {
+	return {
+		objectives: template.objectives ?? "",
+		material: template.material ?? "",
+		observations: "",
+		exercises: template.exercises.map(draftExercise),
+	};
+}
+
+const orNull = (value: string) => value.trim() || null;
+
+/** What the server stores for an exercise: the content without the picture's temporary address. */
+export function toInput(content: ExerciseContent): ExerciseInput {
+	const { diagramUrl: _ignored, ...input } = content;
+	return input;
+}
+
+/** The exercises in training order: all of the first part, then the second, then the last. */
+export function inOrder(exercises: readonly DraftExercise[]): DraftExercise[] {
+	return UT_PARTS.flatMap((part) => exercises.filter((e) => e.content.part === part));
+}
+
+function exerciseInputs(draft: PlanDraft): PlanExerciseInput[] {
+	return inOrder(draft.exercises).map((e) => ({
+		sourceExerciseId: e.sourceExerciseId,
+		sourceVersion: e.sourceVersion,
+		content: toInput(e.content),
+	}));
+}
+
+export function toSaveInput(draft: PlanDraft, version: number | null): SavePlanInput {
+	return {
+		version,
+		objectives: orNull(draft.objectives),
+		material: orNull(draft.material),
+		observations: orNull(draft.observations),
+		exercises: exerciseInputs(draft),
+	};
+}
+
+export function toTemplateInput(draft: PlanDraft, name: string): SaveTemplateInput {
+	return {
+		name: name.trim(),
+		objectives: orNull(draft.objectives),
+		material: orNull(draft.material),
+		exercises: exerciseInputs(draft),
+	};
+}
+
+/** Whether what is on screen differs from what was saved. */
+export function isDirty(draft: PlanDraft, saved: PlanDraft): boolean {
+	return JSON.stringify(toSaveInput(draft, null)) !== JSON.stringify(toSaveInput(saved, null));
+}
+
+export function addExercise(draft: PlanDraft, exercise: DraftExercise): PlanDraft {
+	return { ...draft, exercises: [...draft.exercises, exercise] };
+}
+
+export function replaceExercise(draft: PlanDraft, exercise: DraftExercise): PlanDraft {
+	return {
+		...draft,
+		exercises: draft.exercises.map((e) => (e.key === exercise.key ? exercise : e)),
+	};
+}
+
+export function removeExercise(draft: PlanDraft, key: string): PlanDraft {
+	return { ...draft, exercises: draft.exercises.filter((e) => e.key !== key) };
+}
+
+/** Moves an exercise one place earlier or later among the exercises of its own part. */
+export function moveExercise(draft: PlanDraft, key: string, direction: -1 | 1): PlanDraft {
+	const moved = draft.exercises.find((e) => e.key === key);
+	if (!moved) return draft;
+	const peers = draft.exercises.filter((e) => e.content.part === moved.content.part);
+	const from = peers.findIndex((e) => e.key === key);
+	const to = from + direction;
+	if (to < 0 || to >= peers.length) return draft;
+	const reordered = [...peers];
+	reordered.splice(from, 1);
+	reordered.splice(to, 0, moved);
+	let next = 0;
+	return {
+		...draft,
+		exercises: draft.exercises.map((e) =>
+			e.content.part === moved.content.part ? (reordered[next++] as DraftExercise) : e,
+		),
+	};
+}
+
+export interface VolumeRow {
+	key: string;
+	/** Minutes this exercise takes: one go times the number of goes. */
+	minutes: number;
+	/** Minutes of the plan up to and including this exercise. */
+	cumulative: number;
+}
+
+/** Minutes per exercise, running through the plan in training order. */
+export function volumes(draft: PlanDraft): VolumeRow[] {
+	let running = 0;
+	return inOrder(draft.exercises).map((e) => {
+		const minutes = exerciseVolume(e.content);
+		running += minutes;
+		return { key: e.key, minutes, cumulative: running };
+	});
+}
+
+export function partMinutes(draft: PlanDraft, part: UtPart): number {
+	return draft.exercises
+		.filter((e) => e.content.part === part)
+		.reduce((sum, e) => sum + exerciseVolume(e.content), 0);
+}
+
+export function totalMinutes(draft: PlanDraft): number {
+	return draft.exercises.reduce((sum, e) => sum + exerciseVolume(e.content), 0);
+}
+
+export interface FitAgainstSession {
+	planned: number;
+	session: number;
+	/** Positive when the plan is shorter than the training, negative when it runs over. */
+	remaining: number;
+	over: boolean;
+}
+
+export function fitAgainst(draft: PlanDraft, sessionMinutes: number): FitAgainstSession {
+	const planned = totalMinutes(draft);
+	return {
+		planned,
+		session: sessionMinutes,
+		remaining: sessionMinutes - planned,
+		over: planned > sessionMinutes,
+	};
+}
+
+/** Turns a library exercise into a copy for the plan, remembering where it came from. */
+export function fromLibrary(
+	exercise: ExerciseContent & { id: string; currentVersion: number },
+): DraftExercise {
+	const { id, currentVersion, ...content } = exercise;
+	return {
+		key: newKey(),
+		sourceExerciseId: id,
+		sourceVersion: currentVersion,
+		content: toContent(content as ExerciseContent),
+	};
+}
+
+function toContent(source: ExerciseContent): ExerciseContent {
+	return {
+		name: source.name,
+		part: source.part,
+		form: source.form,
+		space: source.space,
+		players: source.players,
+		constraints: source.constraints,
+		objectives: source.objectives,
+		description: source.description,
+		durationMinutes: source.durationMinutes,
+		repetitions: source.repetitions,
+		restSeconds: source.restSeconds,
+		diagramDocumentId: source.diagramDocumentId,
+		diagramUrl: source.diagramUrl,
+	};
+}
