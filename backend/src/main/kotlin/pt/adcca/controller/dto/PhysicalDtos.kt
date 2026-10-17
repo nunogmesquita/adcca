@@ -76,3 +76,71 @@ data class PhysicalReportResponse(
     val metrics: List<MetricSeriesResponse>,
     val injuries: List<InjuryResponse>,
 )
+
+data class MetricResponse(
+    val id: UUID,
+    val code: String,
+    val name: String,
+    val unit: String?,
+    val higherIsBetter: Boolean,
+    val builtin: Boolean,
+)
+
+data class MetricRequest(
+    @field:Size(max = 80)
+    val name: String? = null,
+    @field:Size(max = 20)
+    val unit: String? = null,
+    val higherIsBetter: Boolean? = null,
+)
+
+data class AssessmentValueDto(
+    val athleteId: UUID? = null,
+    val metricId: UUID? = null,
+    val value: java.math.BigDecimal? = null,
+)
+
+data class SaveAssessmentRequest(
+    val assessedOn: LocalDate? = null,
+    @field:Size(max = 120)
+    val title: String? = null,
+    /** The version that was loaded; null for a new assessment. */
+    val version: Long? = null,
+    val values: List<AssessmentValueDto>? = null,
+)
+
+data class AssessmentSummaryResponse(
+    val id: UUID,
+    val assessedOn: LocalDate,
+    val title: String?,
+    val athletes: Int,
+    val values: Int,
+)
+
+data class AssessmentResponse(
+    val id: UUID,
+    val assessedOn: LocalDate,
+    val title: String?,
+    val version: Long,
+    val values: List<AssessmentValueDto>,
+)
+
+data class OpenInjuryResponse(
+    val id: UUID,
+    val startedOn: LocalDate,
+    val description: String?,
+    val expectedReturn: LocalDate?,
+)
+
+/** One squad athlete as the physical tab shows them. */
+data class PhysicalAthleteResponse(
+    val athleteId: UUID,
+    val name: String,
+    val jerseyNumber: Int?,
+    /** Whether the guardian lets the club record this athlete's physical data. */
+    val consent: Boolean,
+    val injury: OpenInjuryResponse?,
+    /** OK, HIGH, LOW or UNKNOWN; null while there is no consent. */
+    val loadFlag: String?,
+    val loadRatio: Double?,
+)

@@ -1,0 +1,52 @@
+package pt.adcca.service
+
+import java.util.UUID
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.OpenInjuryResponse
+import pt.adcca.controller.dto.PhysicalAthleteResponse
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.repository.TeamRepository
+
+/** The squad as the physical tab shows it: who may be monitored, who is injured, whose load needs a look. */
+@Service
+class TeamPhysicalService(
+    private val teamRepository: TeamRepository,
+    private val squadService: CoachSquadService,
+    private val consentService: PhysicalConsentService,
+    private val injuryService: InjuryService,
+    private val reportService: PhysicalReportService,
+) {
+
+    @Transactional(readOnly = true)
+    fun overview(teamId: UUID, coachId: UUID): List<PhysicalAthleteResponse> {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        CoachTeamAccess.require(team, coachId)
+        val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
+        val ids = squad.map { it.athlete.id!! }
+        val consent = consentService.grantedFor(ids)
+        val injuries = injuryService.open(ids)
+        return squad.map { member ->
+            val id = member.athlete.id!!
+            val load = if (consent[id] == true) reportService.report(id, HistoryScope.ALL).load else null
+            PhysicalAthleteResponse(
+                athleteId = id,
+                name = member.athlete.name,
+                jerseyNumber = member.jerseyNumber,
+                consent = consent[id] == true,
+                injury = injuries[id]?.let {
+                    OpenInjuryResponse(
+                        it.id!!,
+                        it.startedOn,
+                        it.description,
+                        it.expectedReturn,
+                    )
+                },
+                loadFlag = load?.flag,
+                loadRatio = load?.ratio,
+            )
+        }
+    }
+}
