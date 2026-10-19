@@ -82,7 +82,4 @@ enum class TransactionStatus {
 
     /** Paid, but the invoice could not take it (already paid or cancelled); the amount went to the parent's credit. */
     CREDITED,
-
-    /** A payment callback arrived for an invoice that had already been cancelled — flagged for admin follow-up. */
-    PAID_ON_CANCELLED,
 }

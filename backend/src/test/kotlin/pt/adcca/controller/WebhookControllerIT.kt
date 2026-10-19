@@ -1,7 +1,10 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.TestPropertySource
@@ -12,10 +15,12 @@ import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.Parent
+import pt.adcca.model.PaymentMethod
 import pt.adcca.model.TransactionStatus
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ParentCreditRepository
 import pt.adcca.repository.ParentRepository
 
 @TestPropertySource(properties = ["app.ifthenpay.enabled=true"])
@@ -33,7 +38,10 @@ class WebhookControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var transactionRepository: IfthenpayTransactionRepository
 
-    private fun setupInvoiceWithTransaction(): Pair<Invoice, String> {
+    @Autowired
+    private lateinit var parentCreditRepository: ParentCreditRepository
+
+    private fun invoice(status: InvoiceStatus = InvoiceStatus.SENT): Invoice {
         val parent = parentRepository.save(
             Parent(
                 name = "Webhook Parent",
@@ -41,110 +49,155 @@ class WebhookControllerIT : IntegrationTestBase() {
                 relation = ParentRelation.MAE,
             ),
         )
-        val invoice = invoiceRepository.save(
+        return invoiceRepository.save(
             Invoice(
                 parent = parent,
                 referenceMonth = "2026-10",
                 grossAmount = BigDecimal("50.00"),
                 netAmount = BigDecimal("50.00"),
-                status = InvoiceStatus.SENT,
+                status = status,
             ),
         )
-        val orderId = invoice.id.toString().take(15)
-        transactionRepository.save(
-            IfthenpayTransaction(
-                invoice = invoice,
-                orderId = orderId,
-                amount = invoice.netAmount,
-                status = TransactionStatus.PENDING,
-            ),
-        )
-        return invoice to orderId
     }
 
-    @Test
-    fun `webhook marks invoice as PAID`() {
-        val (invoice, orderId) = setupInvoiceWithTransaction()
+    private fun instrument(invoice: Invoice, method: PaymentMethod = PaymentMethod.MULTIBANCO): String {
+        val orderId = transactionRepository.nextOrderId().toString()
+        transactionRepository.save(
+            IfthenpayTransaction(invoice = invoice, orderId = orderId, method = method, amount = invoice.netAmount),
+        )
+        return orderId
+    }
 
+    private fun callback(orderId: String, amount: String = "50.00", key: String = "test-apk") =
         mockMvc.get("/api/v1/webhooks/ifthenpay") {
-            param("val", "50.00")
-            param("oid", orderId)
-            param("tid", "txn-123")
-            param("apk", "test-apk")
-        }.andExpect {
+            param("key", key)
+            param("orderId", orderId)
+            param("amount", amount)
+            param("requestId", "req-1")
+            param("payment_datetime", "16-10-2026 10:30:00")
+            param("payment_method", "MB")
+        }
+
+    private fun statusOf(invoice: Invoice) = invoiceRepository.findById(invoice.id!!).get().status
+
+    @Test
+    fun `callback marks the invoice PAID and assigns a receipt number`() {
+        val invoice = invoice()
+        val orderId = instrument(invoice)
+
+        callback(orderId).andExpect {
             status { isOk() }
             content { string("ok") }
         }
 
         val updated = invoiceRepository.findById(invoice.id!!).get()
         assertEquals(InvoiceStatus.PAID, updated.status)
+        assertNotNull(updated.receiptNumber)
+        assertEquals(TransactionStatus.PAID, transactionRepository.findByOrderId(orderId)!!.status)
     }
 
     @Test
-    fun `webhook rejects invalid anti-phishing key`() {
-        val (_, orderId) = setupInvoiceWithTransaction()
+    fun `callback with a wrong key is rejected`() {
+        val invoice = invoice()
+        val orderId = instrument(invoice)
 
-        mockMvc.get("/api/v1/webhooks/ifthenpay") {
-            param("val", "50.00")
-            param("oid", orderId)
-            param("tid", "txn-456")
-            param("apk", "wrong-key")
-        }.andExpect {
-            status { isBadRequest() }
-        }
+        callback(orderId, key = "wrong-key").andExpect { status { isBadRequest() } }
+
+        assertEquals(InvoiceStatus.SENT, statusOf(invoice))
     }
 
     @Test
-    fun `webhook rejects unknown orderId`() {
-        mockMvc.get("/api/v1/webhooks/ifthenpay") {
-            param("val", "50.00")
-            param("oid", "unknown-order")
-            param("tid", "txn-789")
-            param("apk", "test-apk")
-        }.andExpect {
-            status { isBadRequest() }
-        }
+    fun `callback for an unknown order id is rejected`() {
+        callback("999999999").andExpect { status { isBadRequest() } }
     }
 
     @Test
-    fun `webhook rejects amount not matching invoice net amount`() {
-        val (invoice, orderId) = setupInvoiceWithTransaction()
-
-        mockMvc.get("/api/v1/webhooks/ifthenpay") {
-            param("val", "10.00")
-            param("oid", orderId)
-            param("tid", "txn-mismatch")
-            param("apk", "test-apk")
-        }.andExpect {
-            status { isBadRequest() }
-        }
-
-        // Invoice must remain unpaid on a mismatched amount.
-        val updated = invoiceRepository.findById(invoice.id!!).get()
-        assertEquals(InvoiceStatus.SENT, updated.status)
-        val txn = transactionRepository.findByOrderId(orderId)!!
-        assertEquals(TransactionStatus.FAILED, txn.status)
+    fun `callback without the required parameters is rejected`() {
+        mockMvc.get("/api/v1/webhooks/ifthenpay").andExpect { status { isBadRequest() } }
     }
 
     @Test
-    fun `webhook replay does not re-process an already-paid transaction`() {
-        val (invoice, orderId) = setupInvoiceWithTransaction()
+    fun `callback with a different amount is rejected and the instrument is flagged`() {
+        val invoice = invoice()
+        val orderId = instrument(invoice)
 
-        val call = {
-            mockMvc.get("/api/v1/webhooks/ifthenpay") {
-                param("val", "50.00")
-                param("oid", orderId)
-                param("tid", "txn-123")
-                param("apk", "test-apk")
-            }.andExpect { status { isOk() } }
+        callback(orderId, amount = "10.00").andExpect { status { isBadRequest() } }
+
+        assertEquals(InvoiceStatus.SENT, statusOf(invoice))
+        assertEquals(TransactionStatus.FAILED, transactionRepository.findByOrderId(orderId)!!.status)
+    }
+
+    @Test
+    fun `a replayed callback is acknowledged without paying twice`() {
+        val invoice = invoice()
+        val orderId = instrument(invoice)
+
+        callback(orderId).andExpect { status { isOk() } }
+        val receipt = invoiceRepository.findById(invoice.id!!).get().receiptNumber
+        callback(orderId).andExpect { status { isOk() } }
+
+        assertEquals(receipt, invoiceRepository.findById(invoice.id!!).get().receiptNumber)
+        assertEquals(0, parentCreditRepository.findByParentId(invoice.parent.id!!).size)
+    }
+
+    @Test
+    fun `paying the second instrument of a paid invoice becomes parent credit`() {
+        val invoice = invoice()
+        val multibanco = instrument(invoice, PaymentMethod.MULTIBANCO)
+        val mbway = instrument(invoice, PaymentMethod.MBWAY_LINK)
+
+        callback(multibanco).andExpect { status { isOk() } }
+        callback(mbway, amount = "50.00").andExpect { status { isOk() } }
+
+        assertEquals(InvoiceStatus.PAID, statusOf(invoice))
+        assertEquals(TransactionStatus.CREDITED, transactionRepository.findByOrderId(mbway)!!.status)
+        val credits = parentCreditRepository.findByParentId(invoice.parent.id!!)
+        assertEquals(1, credits.size)
+        assertEquals(0, BigDecimal("50.00").compareTo(credits.single().remaining))
+    }
+
+    @Test
+    fun `payment on a cancelled invoice becomes parent credit`() {
+        val invoice = invoice(InvoiceStatus.CANCELLED)
+        val orderId = instrument(invoice)
+
+        callback(orderId).andExpect { status { isOk() } }
+
+        assertEquals(InvoiceStatus.CANCELLED, statusOf(invoice))
+        assertEquals(1, parentCreditRepository.findByParentId(invoice.parent.id!!).size)
+    }
+
+    @Test
+    fun `a refund notice is acknowledged and changes nothing`() {
+        val invoice = invoice()
+        val orderId = instrument(invoice)
+
+        callback(orderId, amount = "-50.00").andExpect { status { isOk() } }
+
+        assertEquals(InvoiceStatus.SENT, statusOf(invoice))
+        assertEquals(TransactionStatus.PENDING, transactionRepository.findByOrderId(orderId)!!.status)
+    }
+
+    @Test
+    fun `two simultaneous callbacks for one invoice pay it once and credit the other`() {
+        val invoice = invoice()
+        val first = instrument(invoice, PaymentMethod.MULTIBANCO)
+        val second = instrument(invoice, PaymentMethod.MBWAY_LINK)
+
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            pool.invokeAll(
+                listOf(first, second).map { id ->
+                    Callable { callback(id).andReturn() }
+                },
+            ).forEach { it.get() }
+        } finally {
+            pool.shutdown()
         }
 
-        call() // first: pays
-        call() // replay: no-op, still OK
-
-        val updated = invoiceRepository.findById(invoice.id!!).get()
-        assertEquals(InvoiceStatus.PAID, updated.status)
-        val txn = transactionRepository.findByOrderId(orderId)!!
-        assertEquals(TransactionStatus.PAID, txn.status)
+        val statuses = listOf(first, second).map { transactionRepository.findByOrderId(it)!!.status }
+        assertEquals(listOf(TransactionStatus.CREDITED, TransactionStatus.PAID), statuses.sortedBy { it.name })
+        assertEquals(InvoiceStatus.PAID, statusOf(invoice))
+        assertEquals(1, parentCreditRepository.findByParentId(invoice.parent.id!!).size)
     }
 }
