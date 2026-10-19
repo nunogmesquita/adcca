@@ -8,6 +8,7 @@ import java.math.BigDecimal
 
 private const val MAX_DISCOUNT = 100L
 private const val MAX_PAYMENT_DAY = 28L
+private const val MAX_PAYMENT_DAYS = 90L
 private const val MAX_MONTH = 12L
 private const val MAX_DAY = 31L
 const val MAX_SCHEDULES_INFO_ITEMS = 20
@@ -21,7 +22,9 @@ data class SettingsResponse(
     val siblingCoachChildCumulative: Boolean,
     val multiActivityCoachChildCumulative: Boolean,
     val paymentDayOfMonth: Int,
-    val paymentReminderDayOfMonth: Int,
+    val paymentDueDays: Int,
+    val paymentGraceDays: Int,
+    val paymentReminderIntervalDays: Int,
     val birthdayEmailEnabled: Boolean,
     val schedulesInfoItems: List<String>,
     val seasonEndMonth: Int,
@@ -59,9 +62,19 @@ data class UpdateSettingsRequest(
     var paymentDayOfMonth: Int,
 
     @field:NotNull
+    @field:Min(0)
+    @field:Max(MAX_PAYMENT_DAYS)
+    var paymentDueDays: Int,
+
+    @field:NotNull
+    @field:Min(0)
+    @field:Max(MAX_PAYMENT_DAYS)
+    var paymentGraceDays: Int,
+
+    @field:NotNull
     @field:Min(1)
-    @field:Max(MAX_PAYMENT_DAY)
-    var paymentReminderDayOfMonth: Int,
+    @field:Max(MAX_PAYMENT_DAYS)
+    var paymentReminderIntervalDays: Int,
 
     @field:NotNull
     var birthdayEmailEnabled: Boolean,

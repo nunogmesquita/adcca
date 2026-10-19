@@ -17,10 +17,13 @@ import pt.adcca.controller.dto.GenerateInvoiceRequest
 import pt.adcca.controller.dto.InvoiceDetailResponse
 import pt.adcca.controller.dto.InvoiceLineItemResponse
 import pt.adcca.controller.dto.InvoiceResponse
+import pt.adcca.controller.dto.PaymentInstrumentResponse
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
+import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.InvoiceCancellationService
 import pt.adcca.service.InvoiceGenerationService
@@ -38,6 +41,7 @@ class InvoiceController(
     private val paymentReminderService: PaymentReminderService,
     private val invoiceCancellationService: InvoiceCancellationService,
     private val paymentNoticeService: PaymentNoticeService,
+    private val transactionRepository: IfthenpayTransactionRepository,
 ) {
 
     @GetMapping
@@ -111,6 +115,8 @@ class InvoiceController(
         netAmount = netAmount,
         status = status.name,
         payLinkUrl = payLinkUrl,
+        dueDate = dueDate?.toString(),
+        paymentNoteNumber = paymentNoteNumber,
         sentAt = sentAt?.toString(),
         paidAt = paidAt?.toString(),
         createdAt = createdAt?.toString(),
@@ -127,6 +133,8 @@ class InvoiceController(
         netAmount = netAmount,
         status = status.name,
         payLinkUrl = payLinkUrl,
+        dueDate = dueDate?.toString(),
+        paymentNoteNumber = paymentNoteNumber,
         sentAt = sentAt?.toString(),
         paidAt = paidAt?.toString(),
         createdAt = createdAt?.toString(),
@@ -138,5 +146,20 @@ class InvoiceController(
                 type = it.type.name,
             )
         },
+        payments = transactionRepository.findAllByInvoiceId(id!!)
+            .sortedByDescending { it.createdAt }
+            .map { it.toResponse() },
+    )
+
+    private fun IfthenpayTransaction.toResponse() = PaymentInstrumentResponse(
+        orderId = orderId,
+        method = method.name,
+        status = status.name,
+        amount = amount,
+        entity = entity,
+        reference = reference,
+        payLinkUrl = payLinkUrl,
+        expiresAt = expiresAt?.toString(),
+        paidAt = paidAt?.toString(),
     )
 }

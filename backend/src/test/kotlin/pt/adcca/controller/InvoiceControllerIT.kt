@@ -9,12 +9,16 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
+import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
+import pt.adcca.model.PaymentMethod
+import pt.adcca.model.TransactionStatus
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 
@@ -28,6 +32,8 @@ class InvoiceControllerIT : IntegrationTestBase() {
     private lateinit var parentRepository: ParentRepository
     @Autowired
     private lateinit var invoiceRepository: InvoiceRepository
+    @Autowired
+    private lateinit var transactionRepository: IfthenpayTransactionRepository
 
     private fun createInvoice(): Invoice {
         val parent = parentRepository.save(
@@ -64,6 +70,32 @@ class InvoiceControllerIT : IntegrationTestBase() {
                 jsonPath("$.id") { value(invoice.id.toString()) }
                 jsonPath("$.lineItems.length()") { value(1) }
                 jsonPath("$.netAmount") { value(45.00) }
+            }
+    }
+
+    @Test
+    fun `GET detail lists the payment instruments, newest first`() {
+        val invoice = createInvoice().apply {
+            dueDate = java.time.LocalDate.of(2026, 11, 16)
+            paymentNoteNumber = "2026/7"
+        }.let { invoiceRepository.save(it) }
+        transactionRepository.save(
+            IfthenpayTransaction(
+                invoice = invoice, orderId = transactionRepository.nextOrderId().toString(),
+                method = PaymentMethod.MULTIBANCO, amount = invoice.netAmount,
+                entity = "12537", reference = "598026190", status = TransactionStatus.PAID,
+            ),
+        )
+
+        mockMvc.get("/api/v1/admin/invoices/${invoice.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.dueDate") { value("2026-11-16") }
+                jsonPath("$.paymentNoteNumber") { value("2026/7") }
+                jsonPath("$.payments.length()") { value(1) }
+                jsonPath("$.payments[0].method") { value("MULTIBANCO") }
+                jsonPath("$.payments[0].status") { value("PAID") }
+                jsonPath("$.payments[0].reference") { value("598026190") }
             }
     }
 

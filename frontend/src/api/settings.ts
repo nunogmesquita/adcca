@@ -9,7 +9,12 @@ export interface AssociationSettings {
 	siblingCoachChildCumulative: boolean;
 	multiActivityCoachChildCumulative: boolean;
 	paymentDayOfMonth: number;
-	paymentReminderDayOfMonth: number;
+	/** Days from sending an invoice to its due date (Vencimento). */
+	paymentDueDays: number;
+	/** Days after the due date during which the Multibanco reference and MB WAY link stay valid. */
+	paymentGraceDays: number;
+	/** Days between reminders once an invoice is overdue. */
+	paymentReminderIntervalDays: number;
 	birthdayEmailEnabled: boolean;
 	schedulesInfoItems: string[];
 	/** Day and month on which every season ends; drives the CC-expiry alert. */

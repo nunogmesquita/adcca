@@ -13,6 +13,7 @@ import { RenewalPage } from "./features/enrollment/RenewalPage";
 import { RenewalSearchPage } from "./features/enrollment/RenewalSearchPage";
 import { EquipmentOrderPage } from "./features/equipment/EquipmentOrderPage";
 import { FeriasDesportivasEnrollmentPage } from "./features/ferias-desportivas/FeriasDesportivasEnrollmentPage";
+import { PaymentResultPage } from "./features/payment/PaymentResultPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -73,6 +74,9 @@ function AppRoutes() {
 				<Route path="festas-de-aniversario" element={<BirthdaysPage />} />
 				<Route path="aluguer-do-pavilhao" element={<RentalPage />} />
 				<Route path="contactos" element={<ContactsPage />} />
+				<Route path="pagamento/sucesso" element={<PaymentResultPage variant="success" />} />
+				<Route path="pagamento/erro" element={<PaymentResultPage variant="error" />} />
+				<Route path="pagamento/cancelado" element={<PaymentResultPage variant="cancelled" />} />
 				<Route path="*" element={<NotFoundPage />} />
 			</Route>
 

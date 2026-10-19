@@ -13,6 +13,8 @@ data class InvoiceResponse(
     val netAmount: BigDecimal,
     val status: String,
     val payLinkUrl: String?,
+    val dueDate: String?,
+    val paymentNoteNumber: String?,
     val sentAt: String?,
     val paidAt: String?,
     val createdAt: String?,
@@ -29,10 +31,13 @@ data class InvoiceDetailResponse(
     val netAmount: BigDecimal,
     val status: String,
     val payLinkUrl: String?,
+    val dueDate: String?,
+    val paymentNoteNumber: String?,
     val sentAt: String?,
     val paidAt: String?,
     val createdAt: String?,
     val lineItems: List<InvoiceLineItemResponse>,
+    val payments: List<PaymentInstrumentResponse>,
 )
 
 data class InvoiceLineItemResponse(
@@ -45,4 +50,17 @@ data class InvoiceLineItemResponse(
 data class GenerateInvoiceRequest(
     val parentId: String,
     val referenceMonth: String,
+)
+
+/** One Multibanco reference or MB WAY link issued for an invoice. */
+data class PaymentInstrumentResponse(
+    val orderId: String,
+    val method: String,
+    val status: String,
+    val amount: BigDecimal,
+    val entity: String?,
+    val reference: String?,
+    val payLinkUrl: String?,
+    val expiresAt: String?,
+    val paidAt: String?,
 )

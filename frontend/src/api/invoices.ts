@@ -12,6 +12,10 @@ export interface InvoiceListItem {
 	netAmount: number;
 	status: string;
 	payLinkUrl: string | null;
+	/** ISO date (yyyy-MM-dd) after which the invoice goes overdue. */
+	dueDate: string | null;
+	/** The Nota de Pagamento number, e.g. "2026/7". */
+	paymentNoteNumber: string | null;
 	sentAt: string | null;
 	paidAt: string | null;
 	createdAt: string | null;
@@ -24,8 +28,22 @@ export interface InvoiceLineItem {
 	type: string;
 }
 
+/** A Multibanco reference or MB WAY link issued for an invoice. */
+export interface PaymentInstrument {
+	orderId: string;
+	method: "MULTIBANCO" | "MBWAY_LINK";
+	status: "PENDING" | "PAID" | "EXPIRED" | "SUPERSEDED" | "CREDITED" | "FAILED";
+	amount: number;
+	entity: string | null;
+	reference: string | null;
+	payLinkUrl: string | null;
+	expiresAt: string | null;
+	paidAt: string | null;
+}
+
 export interface InvoiceDetail extends InvoiceListItem {
 	lineItems: InvoiceLineItem[];
+	payments: PaymentInstrument[];
 }
 
 export async function fetchInvoicesByParent(parentId: string): Promise<InvoiceListItem[]> {

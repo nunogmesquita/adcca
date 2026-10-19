@@ -369,6 +369,28 @@ export const pt = {
 			message: "A página que procura não existe ou mudou de sítio.",
 			backHome: "Ir para o início",
 		},
+		paymentResult: {
+			backHome: "Ir para o início",
+			contactUs: "Contacte-nos",
+			success: {
+				label: "Pagamento",
+				title: "Pagamento recebido",
+				message:
+					"Obrigado! Assim que o pagamento for confirmado enviamos o recibo para o seu email. Se não o receber nas próximas horas, contacte-nos.",
+			},
+			error: {
+				label: "Pagamento",
+				title: "Não foi possível concluir o pagamento",
+				message:
+					"O pagamento não foi concluído e nada foi cobrado. Pode tentar de novo com o link do email, ou pagar por Multibanco com os dados da Nota de Pagamento.",
+			},
+			cancelled: {
+				label: "Pagamento",
+				title: "Pagamento cancelado",
+				message:
+					"Cancelou o pagamento e nada foi cobrado. Pode pagar mais tarde com o link do email ou por Multibanco, até à data de validade.",
+			},
+		},
 		schedules: {
 			title: "Horários e Atividades {{season}}",
 			subtitle: "Encontre a atividade certa para o/a seu/sua filho/a",
@@ -1486,7 +1508,24 @@ export const pt = {
 				loadingInvoices: "A carregar faturas...",
 				noInvoices: "Nenhuma fatura registada.",
 				creditApplied: "Crédito aplicado",
-				paymentLink: "Link de pagamento",
+				paymentLink: "Link MB WAY",
+				dueDate: "Vencimento",
+				paymentNote: "Nota de Pagamento",
+				entityReference: "Entidade {{entity}} · Ref. {{reference}}",
+				validUntil: "válido até {{date}}",
+				creditedNote: "pagamento duplicado: convertido em crédito",
+				method: {
+					MULTIBANCO: "Multibanco",
+					MBWAY_LINK: "MB WAY",
+				},
+				instrumentStatus: {
+					PENDING: "Por pagar",
+					PAID: "Pago",
+					CREDITED: "Crédito",
+					EXPIRED: "Expirado",
+					SUPERSEDED: "Substituído",
+					FAILED: "Falhou",
+				},
 				resendEmail: "Reenviar email",
 				sendReminder: "Enviar lembrete",
 				reminderSent: "Lembrete enviado",
@@ -2410,7 +2449,16 @@ export const pt = {
 				pairSiblingCoach: "Irmãos + Filho de treinador",
 				pairMultiCoach: "Múltiplas atividades + Filho de treinador",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
-				paymentReminderDayLabel: "Dia do mês para lembretes de pagamento",
+			},
+			paymentTerms: {
+				dueDaysLabel: "Dias até ao vencimento",
+				dueDaysHint: "O vencimento é a data de envio da fatura mais estes dias.",
+				graceDaysLabel: "Dias de validade após o vencimento",
+				graceDaysHint:
+					"A referência Multibanco e o link MB WAY continuam válidos durante estes dias.",
+				reminderIntervalLabel: "Dias entre lembretes",
+				reminderIntervalHint:
+					"Um lembrete segue no dia em que a fatura fica em atraso e depois a cada estes dias.",
 			},
 			blackouts: {
 				title: "Feriados e pausas letivas",
