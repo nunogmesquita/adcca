@@ -13,6 +13,7 @@ import jakarta.persistence.Table
 import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 
 @Entity
 @Table(name = "invoices")
@@ -51,6 +52,13 @@ class Invoice(
     @Column(name = "paid_at")
     var paidAt: Instant? = null,
 
+    /** Printed as "Vencimento"; set when the invoice is first sent. After it, the invoice goes OVERDUE. */
+    @Column(name = "due_date")
+    var dueDate: LocalDate? = null,
+
+    @Column(name = "last_reminder_at")
+    var lastReminderAt: Instant? = null,
+
     /** Formatted receipt number "YYYY/NNNN", allocated once when the invoice is paid. */
     @Column(name = "receipt_number", length = 20)
     var receiptNumber: String? = null,
@@ -60,6 +68,16 @@ class Invoice(
 
     @Column(name = "receipt_sequence")
     var receiptSequence: Int? = null,
+
+    /** Formatted Nota de Pagamento number "YYYY/N", allocated when the invoice is first sent. */
+    @Column(name = "payment_note_number", length = 20)
+    var paymentNoteNumber: String? = null,
+
+    @Column(name = "payment_note_year")
+    var paymentNoteYear: Int? = null,
+
+    @Column(name = "payment_note_sequence")
+    var paymentNoteSequence: Int? = null,
 
     @OneToMany(mappedBy = "invoice", cascade = [CascadeType.ALL], orphanRemoval = true)
     var lineItems: MutableList<InvoiceLineItem> = mutableListOf(),

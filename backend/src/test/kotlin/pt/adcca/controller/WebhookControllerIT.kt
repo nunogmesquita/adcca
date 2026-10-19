@@ -55,6 +55,7 @@ class WebhookControllerIT : IntegrationTestBase() {
             IfthenpayTransaction(
                 invoice = invoice,
                 orderId = orderId,
+                amount = invoice.netAmount,
                 status = TransactionStatus.PENDING,
             ),
         )

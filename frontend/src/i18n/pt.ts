@@ -606,7 +606,7 @@ export const pt = {
 				"Jogos, atividades em grupo e convívio",
 			],
 			description: [
-				"As Colónias de Férias do Colégio das Caldinhas são uma oportunidade para as crianças viverem dias diferentes, cheios de diversão, amizade e novas experiências. Destinadas aos alunos do 3.º e 4.º ano o Instituto Nun'Álvres (INA), estas colónias decorrem durante o verão e têm a duração aproximada de uma semana, de segunda a sexta-feira.",
+				"As Colónias de Férias do Colégio das Caldinhas são uma oportunidade para as crianças viverem dias diferentes, cheios de diversão, amizade e novas experiências. Destinadas aos alunos do 3.º e 4.º ano do Instituto Nun'Álvres (INA), estas colónias decorrem durante o verão e têm a duração aproximada de uma semana, de segunda a sexta-feira.",
 				"Num ambiente de convívio e partilha, as crianças participam em jogos e atividades divertidas, desfrutam de momentos em grupo e são convidadas a crescer a nível pessoal, espiritual e comunitário, aprendendo a valorizar a amizade, a atenção aos outros e o mundo que as rodeia.",
 			],
 			outro:

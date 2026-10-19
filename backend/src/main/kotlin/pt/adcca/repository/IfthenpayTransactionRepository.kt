@@ -2,9 +2,21 @@ package pt.adcca.repository
 
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.IfthenpayTransaction
+import pt.adcca.model.TransactionStatus
 
 interface IfthenpayTransactionRepository : JpaRepository<IfthenpayTransaction, UUID> {
-    fun findByInvoiceId(invoiceId: UUID): IfthenpayTransaction?
+
+    /** Order ids are unique, so the callback identifies exactly one instrument. */
     fun findByOrderId(orderId: String): IfthenpayTransaction?
+
+    /** An invoice accumulates instruments over its life; this returns all of them, any status. */
+    fun findAllByInvoiceId(invoiceId: UUID): List<IfthenpayTransaction>
+
+    fun findAllByInvoiceIdAndStatus(invoiceId: UUID, status: TransactionStatus): List<IfthenpayTransaction>
+
+    /** Allocates the next numeric order id for a new instrument. */
+    @Query(value = "SELECT nextval('ifthenpay_order_seq')", nativeQuery = true)
+    fun nextOrderId(): Long
 }

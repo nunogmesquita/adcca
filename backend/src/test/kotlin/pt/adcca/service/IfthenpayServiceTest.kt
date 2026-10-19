@@ -226,6 +226,7 @@ class IfthenpayServiceTest {
         val transaction = IfthenpayTransaction(
             invoice = invoice,
             orderId = "order-123",
+            amount = invoice.netAmount,
             status = TransactionStatus.PENDING,
         )
         transaction.id = UUID.randomUUID()

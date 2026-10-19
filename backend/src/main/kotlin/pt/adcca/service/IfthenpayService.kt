@@ -55,6 +55,7 @@ class IfthenpayService(
         val transaction = IfthenpayTransaction(
             invoice = invoice,
             orderId = orderId,
+            amount = invoice.netAmount,
             payLinkUrl = payLinkUrl,
             status = TransactionStatus.PENDING,
         )

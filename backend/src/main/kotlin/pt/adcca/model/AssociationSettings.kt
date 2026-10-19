@@ -40,6 +40,18 @@ class AssociationSettings(
     @Column(name = "payment_reminder_day_of_month", nullable = false)
     var paymentReminderDayOfMonth: Int = 20,
 
+    /** Days from sending an invoice to its Vencimento (due date). */
+    @Column(name = "payment_due_days", nullable = false)
+    var paymentDueDays: Int = 8,
+
+    /** Days after the Vencimento during which the Multibanco reference and MB WAY link stay payable. */
+    @Column(name = "payment_grace_days", nullable = false)
+    var paymentGraceDays: Int = 30,
+
+    /** Days between payment reminders for an overdue invoice. */
+    @Column(name = "payment_reminder_interval_days", nullable = false)
+    var paymentReminderIntervalDays: Int = 15,
+
     /** First receipt number allocated the first time a given calendar year is used. */
     @Column(name = "receipt_number_start", nullable = false)
     var receiptNumberStart: Int = 1,
