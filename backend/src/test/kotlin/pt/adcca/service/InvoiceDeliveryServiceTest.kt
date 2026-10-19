@@ -2,12 +2,12 @@ package pt.adcca.service
 
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
@@ -17,6 +17,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
+import pt.adcca.model.AssociationSettings
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
@@ -29,7 +30,6 @@ import pt.adcca.repository.InvoiceRepository
 @MockitoSettings(strictness = Strictness.LENIENT)
 class InvoiceDeliveryServiceTest {
 
-    @InjectMocks
     private lateinit var service: InvoiceDeliveryService
 
     @Mock
@@ -42,6 +42,19 @@ class InvoiceDeliveryServiceTest {
     private lateinit var receiptNumberService: ReceiptNumberService
     @Mock
     private lateinit var receiptPdfService: ReceiptPdfService
+    @Mock
+    private lateinit var paymentNoteNumberService: PaymentNoteNumberService
+    @Mock
+    private lateinit var settingsService: SettingsService
+
+    @org.junit.jupiter.api.BeforeEach
+    fun setUp() {
+        service = InvoiceDeliveryService(
+            paymentInstrumentService, emailService, invoiceRepository, receiptNumberService,
+            receiptPdfService, paymentNoteNumberService, settingsService,
+        )
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentDueDays = 8))
+    }
 
     private fun invoice(): Invoice {
         val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
@@ -59,6 +72,20 @@ class InvoiceDeliveryServiceTest {
     private fun link(inv: Invoice, url: String) = IfthenpayTransaction(
         invoice = inv, orderId = "1", method = PaymentMethod.MBWAY_LINK, amount = inv.netAmount, payLinkUrl = url,
     )
+
+    @Test
+    fun `sets the due date and payment note number before issuing the instruments`() {
+        val inv = invoice()
+        whenever(paymentInstrumentService.ensureLivePair(inv)).thenReturn(PaymentInstruments(null, null))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+        val order = org.mockito.Mockito.inOrder(paymentNoteNumberService, paymentInstrumentService)
+
+        val result = service.deliver(inv)
+
+        assertEquals(LocalDate.now().plusDays(8), result.dueDate)
+        order.verify(paymentNoteNumberService).assign(inv)
+        order.verify(paymentInstrumentService).ensureLivePair(inv)
+    }
 
     @Test
     fun `creates pay link, emails it, and marks the invoice sent`() {
