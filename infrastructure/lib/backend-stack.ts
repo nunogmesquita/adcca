@@ -179,6 +179,22 @@ export class BackendStack extends cdk.Stack {
 			}),
 		);
 
+		// ifthenpay keys and the on/off switch live in Parameter Store (SecureString, created by
+		// hand), read by the refresh script with one GetParametersByPath. SecureStrings are
+		// encrypted with the AWS-managed aws/ssm key, which the role may use via SSM.
+		instanceRole.addToPolicy(
+			new iam.PolicyStatement({
+				actions: ["ssm:GetParametersByPath"],
+				resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter/adcca/ifthenpay`],
+			}),
+		);
+		instanceRole.addToPolicy(
+			new iam.PolicyStatement({
+				actions: ["ssm:GetParameter"],
+				resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter/adcca/ifthenpay/*`],
+			}),
+		);
+
 		// Allow the instance (boot + refresh script) to read the image tag parameter.
 		imageTagParameter.grantRead(instanceRole);
 
