@@ -263,7 +263,7 @@ class InvoiceAdjustmentServiceTest {
         val enr = enrollment()
         val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT).apply { payLinkUrl = "https://pay/old" }
         val transaction = IfthenpayTransaction(
-            invoice = invoice, orderId = "order", payLinkUrl = "https://pay/old", status = TransactionStatus.PENDING,
+            invoice = invoice, orderId = "order", amount = invoice.netAmount, payLinkUrl = "https://pay/old", status = TransactionStatus.PENDING,
         )
         whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
