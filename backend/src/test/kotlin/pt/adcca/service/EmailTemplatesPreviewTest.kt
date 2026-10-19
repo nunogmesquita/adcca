@@ -26,6 +26,11 @@ class EmailTemplatesPreviewTest {
             lineItem("Seguro - Futsal (Tomás)", "20.00"),
         ),
         "payLink" to "https://pay.example.com/abc",
+        "dueDate" to "16/11/2026",
+        "noteNumber" to "2026/7",
+        "mbEntity" to "12537",
+        "mbReference" to "598 026 190",
+        "mbValidUntil" to "16/12/2026",
     )
 
     private val fixtures: Map<String, Map<String, Any?>> = mapOf(

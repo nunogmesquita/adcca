@@ -35,10 +35,7 @@ class PaymentReminderServiceTest {
     private lateinit var invoiceRepository: pt.adcca.repository.InvoiceRepository
 
     @Mock
-    private lateinit var emailService: EmailService
-
-    @Mock
-    private lateinit var paymentInstrumentService: PaymentInstrumentService
+    private lateinit var paymentNoticeService: PaymentNoticeService
 
     @Mock
     private lateinit var settingsService: SettingsService
@@ -63,23 +60,21 @@ class PaymentReminderServiceTest {
     fun `sendRemindersForAllUnpaid sends one reminder per unpaid invoice`() {
         val invoices = listOf(invoice(InvoiceStatus.SENT), invoice(InvoiceStatus.OVERDUE))
         whenever(invoiceRepository.findByStatusIn(any())).thenReturn(invoices)
-        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(true)
+        whenever(paymentNoticeService.sendReminder(any())).thenReturn(true)
 
         val result = service.sendRemindersForAllUnpaid()
 
         assertEquals(2, result.sent)
         assertEquals(0, result.skipped)
-        // Each reminder carries live payment instruments (reused unless expired or the amount changed).
-        invoices.forEach { verify(paymentInstrumentService).ensureLivePair(it) }
         assertEquals(0, result.failed)
-        verify(emailService, times(2)).sendPaymentReminder(any(), any())
+        verify(paymentNoticeService, times(2)).sendReminder(any())
         invoices.forEach { assertNotNull(it.lastReminderAt) }
     }
 
     @Test
     fun `sendRemindersForAllUnpaid counts a disabled or templateless send as skipped`() {
         whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(invoice(InvoiceStatus.SENT)))
-        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(false)
+        whenever(paymentNoticeService.sendReminder(any())).thenReturn(false)
 
         val result = service.sendRemindersForAllUnpaid()
 
@@ -91,7 +86,7 @@ class PaymentReminderServiceTest {
     fun `a reminder that was not sent leaves lastReminderAt untouched`() {
         val inv = invoice(InvoiceStatus.SENT)
         whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(inv))
-        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(false)
+        whenever(paymentNoticeService.sendReminder(any())).thenReturn(false)
 
         service.sendRemindersForAllUnpaid()
 
@@ -101,7 +96,7 @@ class PaymentReminderServiceTest {
     @Test
     fun `sendRemindersForAllUnpaid counts a thrown send as failed`() {
         whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(invoice(InvoiceStatus.OVERDUE)))
-        whenever(emailService.sendPaymentReminder(any(), any())).thenThrow(RuntimeException("SES down"))
+        whenever(paymentNoticeService.sendReminder(any())).thenThrow(RuntimeException("SES down"))
 
         val result = service.sendRemindersForAllUnpaid()
 
@@ -118,7 +113,7 @@ class PaymentReminderServiceTest {
 
         assertEquals(0, result.sent)
         assertEquals(1, result.skipped)
-        verify(emailService, never()).sendPaymentReminder(any(), any())
+        verify(paymentNoticeService, never()).sendReminder(any())
     }
 
     @Test
@@ -152,7 +147,7 @@ class PaymentReminderServiceTest {
         val inv = dueInvoice(InvoiceStatus.SENT, "2026-11-16")
         // Marking it OVERDUE makes the next query return it.
         sweepWith(sent = listOf(inv), overdue = listOf(inv))
-        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(true)
+        whenever(paymentNoticeService.sendReminder(any())).thenReturn(true)
 
         val result = service.runDailySweep(today)
 
@@ -165,7 +160,7 @@ class PaymentReminderServiceTest {
     fun `the sweep reminds an overdue invoice once the interval has passed`() {
         val inv = dueInvoice(InvoiceStatus.OVERDUE, "2026-10-01", lastReminder = "2026-11-05T09:00:00Z")
         sweepWith(overdue = listOf(inv))
-        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(true)
+        whenever(paymentNoticeService.sendReminder(any())).thenReturn(true)
 
         assertEquals(1, service.runDailySweep(today).sent)
     }
@@ -178,14 +173,14 @@ class PaymentReminderServiceTest {
         val result = service.runDailySweep(today)
 
         assertEquals(0, result.sent)
-        verify(emailService, never()).sendPaymentReminder(any(), any())
+        verify(paymentNoticeService, never()).sendReminder(any())
     }
 
     @Test
     fun `the sweep still marks invoices overdue when no email goes out`() {
         val inv = dueInvoice(InvoiceStatus.SENT, "2026-11-16")
         sweepWith(sent = listOf(inv), overdue = listOf(inv))
-        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(false)
+        whenever(paymentNoticeService.sendReminder(any())).thenReturn(false)
 
         service.runDailySweep(today)
 

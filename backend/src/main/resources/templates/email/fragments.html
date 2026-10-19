@@ -24,5 +24,37 @@
     </tbody>
 </table>
 
+<!--/* Vencimento plus the Multibanco box and the MB WAY button. Each part renders only when its variable is set. */-->
+<th:block th:fragment="paymentOptions">
+    <p th:if="${dueDate != null}">Vencimento: <strong th:text="${dueDate}">16/11/2026</strong></p>
+    <table th:if="${mbReference != null}" role="presentation" cellpadding="0" cellspacing="0" border="0"
+           style="margin:12px 0;border:1px solid #d9d9d9;border-radius:6px;">
+        <tr>
+            <td colspan="2" style="padding:8px 14px;background:#f4f4f4;font-weight:bold;">Pagamento por Multibanco</td>
+        </tr>
+        <tr>
+            <td style="padding:6px 14px;color:#777;">Entidade</td>
+            <td style="padding:6px 14px;font-weight:bold;letter-spacing:1px;" th:text="${mbEntity}">12537</td>
+        </tr>
+        <tr>
+            <td style="padding:6px 14px;color:#777;">Referência</td>
+            <td style="padding:6px 14px;font-weight:bold;letter-spacing:1px;" th:text="${mbReference}">598 026 190</td>
+        </tr>
+        <tr>
+            <td style="padding:6px 14px;color:#777;">Valor</td>
+            <td style="padding:6px 14px;font-weight:bold;" th:text="|${netAmount} EUR|">45.00 EUR</td>
+        </tr>
+        <tr th:if="${mbValidUntil != null}">
+            <td style="padding:6px 14px;color:#777;">Válido até</td>
+            <td style="padding:6px 14px;" th:text="${mbValidUntil}">16/12/2026</td>
+        </tr>
+    </table>
+    <p th:if="${not #strings.isEmpty(payLink)}">
+        Ou pague por <strong>MB WAY</strong>:<br>
+        <a th:href="${payLink}" href="#"
+           style="display:inline-block;margin-top:6px;padding:10px 20px;background-color:#b30909;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Pagar com MB WAY</a>
+    </p>
+</th:block>
+
 </body>
 </html>

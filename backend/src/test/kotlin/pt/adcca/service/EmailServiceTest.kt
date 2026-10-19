@@ -23,11 +23,13 @@ import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
+import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
+import pt.adcca.model.PaymentMethod
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import software.amazon.awssdk.services.sesv2.SesV2Client
@@ -87,6 +89,31 @@ class EmailServiceTest {
         return inv
     }
 
+    private fun notice(
+        mbwayLink: String?,
+        pdf: ByteArray? = null,
+        multibanco: Boolean = false,
+    ): PaymentNotice {
+        val invoice = createInvoice(createParent())
+        return PaymentNotice(
+            instruments = PaymentInstruments(
+                multibanco = IfthenpayTransaction(
+                    invoice = invoice, orderId = "100001", method = PaymentMethod.MULTIBANCO,
+                    amount = invoice.netAmount, entity = "12537", reference = "598026190",
+                    expiresAt = Instant.parse("2026-12-17T00:00:00Z"),
+                ).takeIf { multibanco },
+                mbwayLink = mbwayLink?.let {
+                    IfthenpayTransaction(
+                        invoice = invoice, orderId = "100002", method = PaymentMethod.MBWAY_LINK,
+                        amount = invoice.netAmount, payLinkUrl = it,
+                    )
+                },
+            ),
+            noteNumber = "2026/7",
+            pdf = pdf,
+        )
+    }
+
     /** Stubs SES and returns a captor holding every request sent. */
     private fun captureSent() = argumentCaptor<SendEmailRequest>().also { captor ->
         whenever(sesClient.sendEmail(captor.capture()))
@@ -104,7 +131,7 @@ class EmailServiceTest {
         val service = createService(enabled = false)
         val parent = createParent()
 
-        service.sendPaymentEmail(createInvoice(parent), parent, "https://pay.link")
+        service.sendPaymentEmail(createInvoice(parent), parent, notice("https://pay.link"))
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
@@ -124,8 +151,8 @@ class EmailServiceTest {
         val parent = createParent()
         val invoice = createInvoice(parent)
 
-        service.sendPaymentEmail(invoice, parent, "https://pay.link")
-        assertFalse(service.sendPaymentReminder(invoice, parent))
+        service.sendPaymentEmail(invoice, parent, notice("https://pay.link"))
+        assertFalse(service.sendPaymentReminder(invoice, parent, notice(null)))
         assertFalse(service.sendEquipmentPickupReady("maria@test.com", "Maria", listOf("T-shirt")))
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
@@ -138,7 +165,7 @@ class EmailServiceTest {
         val sent = captureSent()
         val parent = createParent()
 
-        createService().sendPaymentEmail(createInvoice(parent), parent, "https://pay.link/abc")
+        createService().sendPaymentEmail(createInvoice(parent), parent, notice("https://pay.link/abc"))
 
         val request = sent.firstValue
         assertEquals("ADCCA - Pagamento mensal Outubro 2026", request.subject)
@@ -156,7 +183,7 @@ class EmailServiceTest {
         val parent = createParent()
         val invoice = createInvoice(parent).apply { creditApplied = BigDecimal.ZERO }
 
-        createService().sendPaymentEmail(invoice, parent, "https://pay.link")
+        createService().sendPaymentEmail(invoice, parent, notice("https://pay.link"))
         createService().sendInvoiceCancelled(invoice, parent)
 
         assertFalse(sent.firstValue.html.contains("Crédito"))
@@ -193,11 +220,51 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `the payment email shows the Multibanco box and the due date`() {
+        val sent = captureSent()
+        val parent = createParent()
+        val invoice = createInvoice(parent).apply { dueDate = LocalDate.of(2026, 11, 16) }
+
+        createService().sendPaymentEmail(invoice, parent, notice("https://pinpay.pt/x", multibanco = true))
+
+        val html = sent.firstValue.html
+        assertTrue(html.contains("12537"), html)
+        assertTrue(html.contains("598 026 190"), html)
+        assertTrue(html.contains("16/12/2026"), html)
+        assertTrue(html.contains("16/11/2026"), html)
+        assertTrue(html.contains("Pagar com MB WAY"), html)
+        assertTrue(html.contains("2026/7"), html)
+    }
+
+    @Test
+    fun `the payment email carries the note PDF as an attachment when there is one`() {
+        val sent = captureSent()
+        val parent = createParent()
+
+        createService().sendPaymentEmail(
+            createInvoice(parent), parent, notice("https://pinpay.pt/x", pdf = byteArrayOf(1, 2, 3)),
+        )
+
+        val raw = String(sent.firstValue.content().raw().data().asByteArray())
+        assertTrue(raw.contains("Nota_de_Pagamento_2026_7.pdf"), raw)
+    }
+
+    @Test
+    fun `the payment email goes out plain when the PDF is missing`() {
+        val sent = captureSent()
+        val parent = createParent()
+
+        createService().sendPaymentEmail(createInvoice(parent), parent, notice("https://pinpay.pt/x"))
+
+        assertNull(sent.firstValue.content().raw())
+    }
+
+    @Test
     fun `sendPaymentReminder omits the pay button when the invoice has no pay link`() {
         val sent = captureSent()
         val parent = createParent()
 
-        assertTrue(createService().sendPaymentReminder(createInvoice(parent), parent))
+        assertTrue(createService().sendPaymentReminder(createInvoice(parent), parent, notice(null)))
 
         assertEquals("ADCCA - Lembrete de pagamento Outubro 2026", sent.firstValue.subject)
         assertFalse(sent.firstValue.html.contains("Efetuar pagamento"))
@@ -494,7 +561,7 @@ class EmailServiceTest {
         val sent = captureSent()
         val parent = createParent()
 
-        createService().sendPaymentEmail(createInvoice(parent), parent, "https://pay.link/parity")
+        createService().sendPaymentEmail(createInvoice(parent), parent, notice("https://pay.link/parity"))
 
         val request = sent.firstValue
         assertEquals("noreply@adcca.pt", request.fromEmailAddress())

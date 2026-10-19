@@ -22,10 +22,9 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
-import pt.adcca.service.EmailService
 import pt.adcca.service.InvoiceCancellationService
 import pt.adcca.service.InvoiceGenerationService
-import pt.adcca.service.PaymentInstrumentService
+import pt.adcca.service.PaymentNoticeService
 import pt.adcca.service.PaymentReminderService
 import pt.adcca.service.ReminderResult
 
@@ -36,10 +35,9 @@ import pt.adcca.service.ReminderResult
 class InvoiceController(
     private val invoiceRepository: InvoiceRepository,
     private val invoiceGenerationService: InvoiceGenerationService,
-    private val emailService: EmailService,
     private val paymentReminderService: PaymentReminderService,
     private val invoiceCancellationService: InvoiceCancellationService,
-    private val paymentInstrumentService: PaymentInstrumentService,
+    private val paymentNoticeService: PaymentNoticeService,
 ) {
 
     @GetMapping
@@ -72,8 +70,7 @@ class InvoiceController(
     fun resendEmail(@PathVariable id: UUID) {
         val invoice = invoiceRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
-        val instruments = paymentInstrumentService.ensureLivePair(invoice)
-        emailService.sendPaymentEmail(invoice, invoice.parent, instruments.mbwayLink?.payLinkUrl ?: "")
+        paymentNoticeService.sendPaymentEmail(invoice)
     }
 
     /** Manually sends a payment reminder for a single unpaid invoice. */

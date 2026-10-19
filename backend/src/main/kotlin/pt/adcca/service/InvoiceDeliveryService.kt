@@ -18,12 +18,11 @@ import pt.adcca.repository.InvoiceRepository
  */
 @Service
 class InvoiceDeliveryService(
-    private val paymentInstrumentService: PaymentInstrumentService,
+    private val paymentNoticeService: PaymentNoticeService,
     private val emailService: EmailService,
     private val invoiceRepository: InvoiceRepository,
     private val receiptNumberService: ReceiptNumberService,
     private val receiptPdfService: ReceiptPdfService,
-    private val paymentNoteNumberService: PaymentNoteNumberService,
     private val settingsService: SettingsService,
     private val clock: Clock = Clock.system(BusinessTime.ZONE_ID),
 ) {
@@ -40,9 +39,7 @@ class InvoiceDeliveryService(
         if (invoice.netAmount.signum() == 0) return settleByCredit(invoice)
         // The due date comes first: the payment instruments stay valid until it plus the grace period.
         invoice.dueDate = LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
-        paymentNoteNumberService.assign(invoice)
-        val instruments = paymentInstrumentService.ensureLivePair(invoice)
-        emailService.sendPaymentEmail(invoice, invoice.parent, instruments.mbwayLink?.payLinkUrl ?: "")
+        paymentNoticeService.sendPaymentEmail(invoice)
         invoice.status = InvoiceStatus.SENT
         invoice.sentAt = clock.instant()
         return invoiceRepository.save(invoice)

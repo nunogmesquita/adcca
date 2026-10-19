@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
+import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.Parent
 import software.amazon.awssdk.core.SdkBytes
@@ -72,15 +73,19 @@ class EmailService(
         log.info("Contact form email sent")
     }
 
-    fun sendPaymentEmail(invoice: Invoice, parent: Parent, payLinkUrl: String) {
+    /**
+     * The monthly payment email: Vencimento, the Multibanco reference, the MB WAY button and the
+     * Nota de Pagamento PDF as an attachment (when [notice] has one).
+     */
+    fun sendPaymentEmail(invoice: Invoice, parent: Parent, notice: PaymentNotice) {
         if (!enabled) {
             log.debug("Email disabled, skipping payment email for invoice {}", invoice.id)
             return
         }
 
-        val email = renderInvoiceEmail(TEMPLATE_PAYMENT_NOTIFICATION, invoice, parent, payLinkUrl) ?: return
+        val email = renderInvoiceEmail(TEMPLATE_PAYMENT_NOTIFICATION, invoice, parent, notice) ?: return
 
-        sendEmail(parent.email, email.subject, email.html)
+        sendWithNote(parent.email, email, notice)
         log.info("Payment email sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
     }
 
@@ -90,16 +95,15 @@ class EmailService(
      * because email is globally disabled or the template failed to render — the bulk reminder
      * caller uses this to tally sent vs skipped.
      */
-    fun sendPaymentReminder(invoice: Invoice, parent: Parent): Boolean {
+    fun sendPaymentReminder(invoice: Invoice, parent: Parent, notice: PaymentNotice): Boolean {
         if (!enabled) {
             log.debug("Email disabled, skipping payment reminder for invoice {}", invoice.id)
             return false
         }
 
-        val email = renderInvoiceEmail(TEMPLATE_PAYMENT_REMINDER, invoice, parent, invoice.payLinkUrl)
-            ?: return false
+        val email = renderInvoiceEmail(TEMPLATE_PAYMENT_REMINDER, invoice, parent, notice) ?: return false
 
-        sendEmail(parent.email, email.subject, email.html)
+        sendWithNote(parent.email, email, notice)
         log.info("Payment reminder sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
         return true
     }
@@ -198,8 +202,8 @@ class EmailService(
         log.info("Receipt email with PDF sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
     }
 
-    /** Renders one of the invoice templates; [creditApplied] is null when no credit was applied. */
-    private fun renderInvoiceEmail(template: String, invoice: Invoice, parent: Parent, payLinkUrl: String?) =
+    /** Renders one of the invoice templates; [notice] is null for the emails that carry no payment data. */
+    private fun renderInvoiceEmail(template: String, invoice: Invoice, parent: Parent, notice: PaymentNotice?) =
         emailRenderer.render(
             template,
             mapOf(
@@ -208,9 +212,33 @@ class EmailService(
                 "netAmount" to invoice.netAmount.toPlainString(),
                 "creditApplied" to invoice.creditApplied.takeIf { it.signum() != 0 }?.toPlainString(),
                 "lineItems" to invoice.lineItems,
-                "payLink" to payLinkUrl,
-            ),
+                "payLink" to notice?.instruments?.mbwayLink?.payLinkUrl,
+                "dueDate" to invoice.dueDate?.format(DATE_PT),
+                "noteNumber" to notice?.noteNumber,
+            ) + multibancoVariables(notice?.instruments?.multibanco),
         )
+
+    private fun multibancoVariables(multibanco: IfthenpayTransaction?): Map<String, String?> =
+        if (multibanco == null) {
+            emptyMap()
+        } else {
+            mapOf(
+                "mbEntity" to multibanco.entity,
+                "mbReference" to PaymentDisplay.reference(multibanco.reference),
+                "mbValidUntil" to PaymentDisplay.lastPayableDate(multibanco)?.format(DATE_PT),
+            )
+        }
+
+    /** Sends [email] with the Nota de Pagamento attached when there is one, or plain when there is not. */
+    private fun sendWithNote(to: String, email: RenderedEmail, notice: PaymentNotice) {
+        val pdf = notice.pdf
+        if (pdf == null) {
+            sendEmail(to, email.subject, email.html)
+        } else {
+            val fileName = "Nota_de_Pagamento_${notice.noteNumber.orEmpty().replace('/', '_')}.pdf"
+            sendEmailWithAttachment(to, email.subject, email.html, pdf, fileName)
+        }
+    }
 
     fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = LocalDate.now()) {
         if (!enabled) {

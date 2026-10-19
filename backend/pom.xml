@@ -27,6 +27,7 @@
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <flying-saucer.version>10.5.0</flying-saucer.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <zxing.version>3.5.3</zxing.version>
         <springdoc.version>3.1.1</springdoc.version>
         <!-- jakarta-mail.version is a Spring Boot-managed property controlling jakarta.mail-api;
              keep it at the Spring Boot 4.1 default (2.1.5) so the API resolves. -->
@@ -121,6 +122,18 @@
             <groupId>org.xhtmlrenderer</groupId>
             <artifactId>flying-saucer-pdf</artifactId>
             <version>${flying-saucer.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+        <dependency>
+            <!-- Only to decode the generated QR codes in tests -->
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>${zxing.version}</version>
+            <scope>test</scope>
         </dependency>
 
         <!-- Jakarta Mail (compose MIME messages for SES raw sends with attachments) -->
