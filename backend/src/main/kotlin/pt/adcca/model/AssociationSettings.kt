@@ -36,7 +36,7 @@ class AssociationSettings(
     @Column(name = "payment_day_of_month", nullable = false)
     var paymentDayOfMonth: Int = 8,
 
-    /** Day of month on which the automated payment-reminder job emails parents with unpaid invoices. */
+    /** No longer used: reminders now follow the due date and [paymentReminderIntervalDays]. Dropped later. */
     @Column(name = "payment_reminder_day_of_month", nullable = false)
     var paymentReminderDayOfMonth: Int = 20,
 

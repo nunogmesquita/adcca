@@ -1,9 +1,12 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
@@ -20,21 +23,28 @@ class InvoiceDeliveryService(
     private val invoiceRepository: InvoiceRepository,
     private val receiptNumberService: ReceiptNumberService,
     private val receiptPdfService: ReceiptPdfService,
+    private val paymentNoteNumberService: PaymentNoteNumberService,
+    private val settingsService: SettingsService,
+    private val clock: Clock = Clock.system(BusinessTime.ZONE_ID),
 ) {
 
     private val log = LoggerFactory.getLogger(InvoiceDeliveryService::class.java)
 
     /**
-     * Issues the payment instruments, sends the payment email, and persists the invoice as SENT. A
-     * missing instrument is tolerated (the email is still sent), matching the batch behavior.
+     * Sets the due date (Vencimento) and payment note number, issues the payment instruments,
+     * sends the payment email, and persists the invoice as SENT. A missing instrument is tolerated
+     * (the email is still sent), matching the batch behavior.
      */
     @Transactional
     fun deliver(invoice: Invoice): Invoice {
         if (invoice.netAmount.signum() == 0) return settleByCredit(invoice)
+        // The due date comes first: the payment instruments stay valid until it plus the grace period.
+        invoice.dueDate = LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
+        paymentNoteNumberService.assign(invoice)
         val instruments = paymentInstrumentService.ensureLivePair(invoice)
         emailService.sendPaymentEmail(invoice, invoice.parent, instruments.mbwayLink?.payLinkUrl ?: "")
         invoice.status = InvoiceStatus.SENT
-        invoice.sentAt = Instant.now()
+        invoice.sentAt = clock.instant()
         return invoiceRepository.save(invoice)
     }
 

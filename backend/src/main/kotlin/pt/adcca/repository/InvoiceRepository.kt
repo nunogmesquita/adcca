@@ -1,6 +1,7 @@
 package pt.adcca.repository
 
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
@@ -27,6 +28,7 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     fun findByParentIdAndReferenceMonthAndOffCycleFalse(parentId: UUID, referenceMonth: String): Invoice?
 
     fun findByStatus(status: InvoiceStatus): List<Invoice>
+    fun findByStatusAndDueDateBefore(status: InvoiceStatus, date: LocalDate): List<Invoice>
     fun findByStatusIn(statuses: Collection<InvoiceStatus>): List<Invoice>
     fun findByReferenceMonth(referenceMonth: String): List<Invoice>
     fun findByStatusAndReferenceMonth(status: InvoiceStatus, referenceMonth: String): List<Invoice>

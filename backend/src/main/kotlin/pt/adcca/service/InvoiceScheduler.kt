@@ -8,22 +8,20 @@ import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import pt.adcca.config.BusinessTime
-import pt.adcca.model.InvoiceStatus
-import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 
 /**
  * Daily scheduled job that on the configured payment day:
  * 1. Generates invoices for all active parents
- * 2. Creates ifthenpay Pay By Link for each invoice
- * 3. Sends payment email via SES
- * 4. Marks previous month's unpaid invoices as OVERDUE
+ * 2. Issues the Multibanco reference and MB WAY link for each invoice
+ * 3. Sends the payment email via SES
+ *
+ * Invoices go OVERDUE, and get reminders, from [PaymentReminderScheduler] once their due date passes.
  */
 @Component
 class InvoiceScheduler(
     private val settingsService: SettingsService,
     private val parentRepository: ParentRepository,
-    private val invoiceRepository: InvoiceRepository,
     private val invoiceGenerationService: InvoiceGenerationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
 ) {
@@ -50,7 +48,6 @@ class InvoiceScheduler(
         val referenceMonth = YearMonth.from(today).format(DateTimeFormatter.ofPattern("yyyy-MM"))
 
         generateAndSendInvoices(referenceMonth)
-        markOverdueInvoices(referenceMonth)
 
         log.info("Invoice generation completed for {}", today)
     }
@@ -75,24 +72,6 @@ class InvoiceScheduler(
         }
 
         log.info("Invoices generated: {}, errors: {}", generated, errors)
-    }
-
-    private fun markOverdueInvoices(currentMonth: String) {
-        val previousMonth = YearMonth.parse(currentMonth).minusMonths(1)
-            .format(DateTimeFormatter.ofPattern("yyyy-MM"))
-
-        val sentInvoices = invoiceRepository.findByStatusAndReferenceMonth(InvoiceStatus.SENT, previousMonth)
-        var overdue = 0
-
-        for (invoice in sentInvoices) {
-            invoice.status = InvoiceStatus.OVERDUE
-            invoiceRepository.save(invoice)
-            overdue++
-        }
-
-        if (overdue > 0) {
-            log.info("Marked {} invoices as OVERDUE for {}", overdue, previousMonth)
-        }
     }
 
     companion object {
