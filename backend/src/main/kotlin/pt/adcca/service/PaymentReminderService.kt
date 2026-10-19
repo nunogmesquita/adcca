@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Instant
 import java.util.UUID
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -72,7 +73,13 @@ class PaymentReminderService(
             try {
                 // A reminder reuses the live instruments; new ones only if they expired or the amount changed.
                 paymentInstrumentService.ensureLivePair(invoice)
-                if (emailService.sendPaymentReminder(invoice, invoice.parent)) sent++ else skipped++
+                if (emailService.sendPaymentReminder(invoice, invoice.parent)) {
+                    invoice.lastReminderAt = Instant.now()
+                    invoiceRepository.save(invoice)
+                    sent++
+                } else {
+                    skipped++
+                }
             } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
                 log.error("Failed to send payment reminder for invoice {}: {}", invoice.id, e.message, e)
                 failed++

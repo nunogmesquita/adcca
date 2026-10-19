@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -65,6 +67,7 @@ class PaymentReminderServiceTest {
         invoices.forEach { verify(paymentInstrumentService).ensureLivePair(it) }
         assertEquals(0, result.failed)
         verify(emailService, times(2)).sendPaymentReminder(any(), any())
+        invoices.forEach { assertNotNull(it.lastReminderAt) }
     }
 
     @Test
@@ -76,6 +79,17 @@ class PaymentReminderServiceTest {
 
         assertEquals(0, result.sent)
         assertEquals(1, result.skipped)
+    }
+
+    @Test
+    fun `a reminder that was not sent leaves lastReminderAt untouched`() {
+        val inv = invoice(InvoiceStatus.SENT)
+        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(inv))
+        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(false)
+
+        service.sendRemindersForAllUnpaid()
+
+        assertNull(inv.lastReminderAt)
     }
 
     @Test
