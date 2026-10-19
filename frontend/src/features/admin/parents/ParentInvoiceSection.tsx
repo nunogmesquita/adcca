@@ -10,6 +10,7 @@ import {
 } from "@/api/invoices";
 import { Badge, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
 
 interface ParentInvoiceSectionProps {
 	parentId: string;
@@ -108,17 +109,12 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								<span>{t("common.total")}</span>
 								<span>{detail.netAmount.toFixed(2)} EUR</span>
 							</div>
+							<InvoicePaymentDetails
+								dueDate={detail.dueDate}
+								paymentNoteNumber={detail.paymentNoteNumber}
+								payments={detail.payments}
+							/>
 							<div className="flex items-center gap-2 pt-2">
-								{inv.payLinkUrl && (
-									<a
-										href={inv.payLinkUrl}
-										target="_blank"
-										rel="noopener noreferrer"
-										className="text-xs text-primary hover:underline"
-									>
-										{t("admin.parents.invoices.paymentLink")}
-									</a>
-								)}
 								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
 									<button
 										type="button"
