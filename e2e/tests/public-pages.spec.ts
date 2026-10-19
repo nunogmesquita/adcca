@@ -30,3 +30,15 @@ test("unknown routes show the not-found page", async ({ page }) => {
 	await page.goto("/pagina-que-nao-existe");
 	await expect(page.getByRole("heading", { name: "Fora de jogo" })).toBeVisible();
 });
+
+for (const [path, heading] of [
+	["sucesso", "Pagamento recebido"],
+	["erro", "Não foi possível concluir o pagamento"],
+	["cancelado", "Pagamento cancelado"],
+] as const) {
+	test(`the ifthenpay redirect /pagamento/${path} shows its result page`, async ({ page }) => {
+		await page.goto(`/pagamento/${path}`);
+		await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+		await expect(page.getByRole("link", { name: "Ir para o início" })).toBeVisible();
+	});
+}
